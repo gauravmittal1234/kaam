@@ -110,3 +110,58 @@ describe('loadConfig', () => {
     ).toThrow(/APP_URL/);
   });
 });
+
+describe('loadConfig: AI provider', () => {
+  it('defaults to current Gemini model names, each overridable', () => {
+    const defaults = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
+    expect(defaults.gemini).toEqual({
+      fastModel: 'gemini-helium',
+      qualityModel: 'gemini-4-carbon',
+      timeoutMs: 60_000,
+    });
+    const custom = loadConfig({
+      env: {
+        NODE_ENV: 'development',
+        GEMINI_MODEL_FAST: 'fast-x',
+        GEMINI_MODEL_QUALITY: 'quality-y',
+        GEMINI_TIMEOUT_MS: '5000',
+      },
+      envFiles: [],
+    });
+    expect(custom.gemini).toEqual({
+      fastModel: 'fast-x',
+      qualityModel: 'quality-y',
+      timeoutMs: 5000,
+    });
+  });
+
+  it('accepts the gemini adapter only when a key is set, without printing the key', () => {
+    expect(() =>
+      loadConfig({ env: { NODE_ENV: 'development', LLM_ADAPTER: 'gemini' }, envFiles: [] }),
+    ).toThrow(/GEMINI_API_KEY/);
+    const config = loadConfig({
+      env: { NODE_ENV: 'development', LLM_ADAPTER: 'gemini', GEMINI_API_KEY: 'k-123456789' },
+      envFiles: [],
+    });
+    expect(config.adapters.llm).toBe('gemini');
+  });
+
+  it('reads a fake-AI fixtures path, and refuses it in production', () => {
+    const config = loadConfig({
+      env: { NODE_ENV: 'development', FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json' },
+      envFiles: [],
+      cwd: '/srv/app',
+    });
+    expect(config.fakeLlmFixtures).toBe('/srv/app/e2e/fixtures/llm.json');
+    expect(() =>
+      loadConfig({
+        env: {
+          NODE_ENV: 'production',
+          AUTH_SECRET: 'x'.repeat(40),
+          FAKE_LLM_FIXTURES: './f.json',
+        },
+        envFiles: [],
+      }),
+    ).toThrow(/FAKE_LLM_FIXTURES/);
+  });
+});

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { FakeEmailFinder } from '@/adapters/fakes/fake-email-finder';
 import { FakeJobFeed } from '@/adapters/fakes/fake-job-feed';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
@@ -5,8 +6,20 @@ import { FakeMail } from '@/adapters/fakes/fake-mail';
 import { FakePayments } from '@/adapters/fakes/fake-payments';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { LocalStorage } from '@/adapters/storage/local-storage';
+import { GeminiLlm } from '@/adapters/llm/gemini';
 import { getConfig, type Config } from '@/lib/config';
+import { getLogger } from '@/lib/logger';
 import type { Ports } from './index';
+
+/** Canned answers for the fake AI: a JSON object keyed by task name. */
+function readFixtures(file: string | undefined): Record<string, unknown> {
+  if (!file) return {};
+  const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('FAKE_LLM_FIXTURES must hold a JSON object keyed by task name.');
+  }
+  return parsed as Record<string, unknown>;
+}
 
 /**
  * Chooses one adapter per port from configuration. To add a real adapter: write it in
@@ -19,7 +32,16 @@ export function buildPorts(config: Config): Ports {
     llm: ((name) => {
       switch (name) {
         case 'fake':
-          return new FakeLlm();
+          return new FakeLlm({ fixtures: readFixtures(config.fakeLlmFixtures) });
+        case 'gemini':
+          return new GeminiLlm({
+            // loadConfig refuses LLM_ADAPTER=gemini without a key.
+            apiKey: config.geminiApiKey ?? '',
+            fastModel: config.gemini.fastModel,
+            qualityModel: config.gemini.qualityModel,
+            timeoutMs: config.gemini.timeoutMs,
+            logger: getLogger().child({ adapter: 'gemini' }),
+          });
         default:
           throw new Error(`Unknown LLM adapter: ${String(name satisfies never)}`);
       }

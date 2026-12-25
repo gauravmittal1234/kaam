@@ -30,7 +30,12 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(32).optional(),
   GEMINI_API_KEY: optionalString,
   // Only adapters that exist are accepted. Later phases widen these lists.
-  LLM_ADAPTER: z.enum(['fake']).default('fake'),
+  GEMINI_MODEL_FAST: z.string().trim().min(1).max(100).default('gemini-helium'),
+  GEMINI_MODEL_QUALITY: z.string().trim().min(1).max(100).default('gemini-4-carbon'),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(60_000),
+  // A JSON file of canned answers for the fake AI, keyed by task. Never in production.
+  FAKE_LLM_FIXTURES: optionalString,
+  LLM_ADAPTER: z.enum(['fake', 'gemini']).default('fake'),
   JOB_FEED_ADAPTER: z.enum(['fake']).default('fake'),
   MAIL_ADAPTER: z.enum(['fake']).default('fake'),
   EMAIL_FINDER_ADAPTER: z.enum(['fake']).default('fake'),
@@ -54,8 +59,11 @@ export interface Config {
   databaseUrl: string;
   authSecret: string;
   geminiApiKey: string | undefined;
+  gemini: { fastModel: string; qualityModel: string; timeoutMs: number };
+  /** Absolute path of the fake AI's canned answers, if any. */
+  fakeLlmFixtures: string | undefined;
   adapters: {
-    llm: 'fake';
+    llm: 'fake' | 'gemini';
     jobFeed: 'fake';
     mail: 'fake';
     emailFinder: 'fake';
@@ -123,6 +131,12 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   if (isProduction && !values.AUTH_SECRET) {
     throw new ConfigError('AUTH_SECRET is required in production (at least 32 characters).');
   }
+  if (values.LLM_ADAPTER === 'gemini' && !values.GEMINI_API_KEY) {
+    throw new ConfigError('GEMINI_API_KEY is required when LLM_ADAPTER=gemini.');
+  }
+  if (isProduction && values.FAKE_LLM_FIXTURES) {
+    throw new ConfigError('FAKE_LLM_FIXTURES must not be set in production.');
+  }
 
   return {
     env: values.NODE_ENV,
@@ -133,6 +147,14 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
     geminiApiKey: values.GEMINI_API_KEY,
+    gemini: {
+      fastModel: values.GEMINI_MODEL_FAST,
+      qualityModel: values.GEMINI_MODEL_QUALITY,
+      timeoutMs: values.GEMINI_TIMEOUT_MS,
+    },
+    fakeLlmFixtures: values.FAKE_LLM_FIXTURES
+      ? path.resolve(cwd, values.FAKE_LLM_FIXTURES)
+      : undefined,
     adapters: {
       llm: values.LLM_ADAPTER,
       jobFeed: values.JOB_FEED_ADAPTER,

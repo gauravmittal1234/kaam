@@ -7,33 +7,59 @@ import type {
   LlmTranscript,
 } from '@/ports/llm';
 
-type Recorded = { kind: 'text' | 'structured' | 'pdf' | 'audio'; prompt?: string };
+type Recorded = {
+  kind: 'text' | 'structured' | 'pdf' | 'audio';
+  prompt?: string;
+  task?: string;
+  quality?: 'fast' | 'quality';
+  data?: { label: string; text: string }[];
+};
+
+class ScriptedError {
+  constructor(readonly error: Error) {}
+}
+
+export interface FakeLlmOptions {
+  /** Canned answers by task name, used when nothing is scripted. Reusable. */
+  fixtures?: Record<string, unknown>;
+}
 
 /**
- * A scripted stand-in for the model. It returns only what a test queued with `script()`
- * and throws otherwise, so nothing invented can reach a screen by accident.
+ * A scripted stand-in for the model. It returns only what a test queued with `script()`,
+ * or the fixture for the request's `task`, and throws otherwise, so nothing invented can
+ * reach a screen by accident.
  */
 export class FakeLlm implements LlmPort {
   readonly requests: Recorded[] = [];
   private readonly queue: unknown[] = [];
+  private readonly fixtures: Record<string, unknown>;
+
+  constructor(options: FakeLlmOptions = {}) {
+    this.fixtures = options.fixtures ?? {};
+  }
+
+  /** Make the next call fail with this error. */
+  scriptError(error: Error): void {
+    this.queue.push(new ScriptedError(error));
+  }
 
   script(...responses: unknown[]): void {
     this.queue.push(...responses);
   }
 
   async generateText(request: LlmTextRequest): Promise<string> {
-    this.requests.push({ kind: 'text', prompt: request.prompt });
-    return String(this.next());
+    this.record('text', request);
+    return String(this.next(request.task));
   }
 
   async generateStructured<T>(request: LlmStructuredRequest<T>): Promise<T> {
-    this.requests.push({ kind: 'structured', prompt: request.prompt });
-    return request.schema.parse(this.next());
+    this.record('structured', request);
+    return request.schema.parse(this.next(request.task));
   }
 
   async readPdf<T>(request: LlmPdfRequest<T>): Promise<T> {
-    this.requests.push({ kind: 'pdf', prompt: request.prompt });
-    return request.schema.parse(this.next());
+    this.record('pdf', request);
+    return request.schema.parse(this.next(request.task));
   }
 
   async transcribeAudio(_request: LlmAudioRequest): Promise<LlmTranscript> {
@@ -41,10 +67,23 @@ export class FakeLlm implements LlmPort {
     return this.next() as LlmTranscript;
   }
 
-  private next(): unknown {
-    if (this.queue.length === 0) {
-      throw new Error('FakeLlm: nothing scripted. No AI provider is configured for this call.');
+  private record(kind: Recorded['kind'], request: LlmTextRequest): void {
+    this.requests.push({
+      kind,
+      prompt: request.prompt,
+      task: request.task,
+      quality: request.quality,
+      data: request.data,
+    });
+  }
+
+  private next(task?: string): unknown {
+    if (this.queue.length > 0) {
+      const item = this.queue.shift();
+      if (item instanceof ScriptedError) throw item.error;
+      return item;
     }
-    return this.queue.shift();
+    if (task !== undefined && Object.hasOwn(this.fixtures, task)) return this.fixtures[task];
+    throw new Error('FakeLlm: nothing scripted. No AI provider is configured for this call.');
   }
 }

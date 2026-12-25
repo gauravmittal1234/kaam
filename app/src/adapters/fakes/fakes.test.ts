@@ -83,3 +83,34 @@ describe('FakeJobFeed and FakeEmailFinder', () => {
     });
   });
 });
+
+describe('FakeLlm fixtures', () => {
+  const schema = z.object({ name: z.string() });
+
+  it('answers a named task from its fixture when nothing is scripted', async () => {
+    const llm = new FakeLlm({ fixtures: { 'profile.parse': { name: 'Asha' }, greet: 'hello' } });
+    expect(await llm.generateStructured({ task: 'profile.parse', prompt: 'p', schema })).toEqual({
+      name: 'Asha',
+    });
+    expect(await llm.generateText({ task: 'greet', prompt: 'p' })).toBe('hello');
+    // Fixtures are reusable; a scripted response still wins.
+    llm.script({ name: 'Ravi' });
+    expect(await llm.generateStructured({ task: 'profile.parse', prompt: 'p', schema })).toEqual({
+      name: 'Ravi',
+    });
+  });
+
+  it('still fails loudly for a task with no fixture, and validates fixtures too', async () => {
+    const llm = new FakeLlm({ fixtures: { bad: { name: 1 } } });
+    await expect(llm.generateText({ task: 'other', prompt: 'p' })).rejects.toThrow(
+      /nothing scripted/i,
+    );
+    await expect(llm.generateStructured({ task: 'bad', prompt: 'p', schema })).rejects.toThrow();
+  });
+
+  it('can be scripted to fail', async () => {
+    const llm = new FakeLlm();
+    llm.scriptError(new Error('provider down'));
+    await expect(llm.generateText({ prompt: 'p' })).rejects.toThrow('provider down');
+  });
+});

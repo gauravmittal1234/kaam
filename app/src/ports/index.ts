@@ -9,6 +9,7 @@ import type { StoragePort } from './storage';
 export type * from './email-finder';
 export type * from './job-feed';
 export type * from './llm';
+export { LlmError } from './llm';
 export type * from './mail';
 export type * from './notify';
 export type * from './payments';

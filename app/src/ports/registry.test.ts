@@ -1,4 +1,9 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { FakeLlm } from '@/adapters/fakes/fake-llm';
+import { GeminiLlm } from '@/adapters/llm/gemini';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { loadConfig } from '@/lib/config';
@@ -14,6 +19,27 @@ describe('ports registry', () => {
     expect(Object.keys(ports).sort()).toEqual(
       ['emailFinder', 'jobFeed', 'llm', 'mail', 'notify', 'payments', 'storage'].sort(),
     );
+  });
+
+  it('builds the Gemini adapter when asked, and the fake by default', () => {
+    const gemini = buildPorts(
+      loadConfig({
+        env: { NODE_ENV: 'test', LLM_ADAPTER: 'gemini', GEMINI_API_KEY: 'k-123456789' },
+        envFiles: [],
+      }),
+    );
+    expect(gemini.llm).toBeInstanceOf(GeminiLlm);
+    const fake = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
+    expect(fake.llm).toBeInstanceOf(FakeLlm);
+  });
+
+  it('gives the fake AI its canned answers from the fixtures file', async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'kaam-fx-')), 'llm.json');
+    writeFileSync(file, JSON.stringify({ greet: 'hello' }));
+    const ports = buildPorts(
+      loadConfig({ env: { NODE_ENV: 'test', FAKE_LLM_FIXTURES: file }, envFiles: [] }),
+    );
+    expect(await ports.llm.generateText({ task: 'greet', prompt: 'p' })).toBe('hello');
   });
 
   it('returns the same set on every call', () => {

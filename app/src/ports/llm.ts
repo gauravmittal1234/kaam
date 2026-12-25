@@ -15,6 +15,10 @@ export interface LlmTextRequest {
   prompt: string;
   data?: LlmDataSection[];
   maxOutputTokens?: number;
+  /** A short fixed name for this kind of call, e.g. "profile.parse_resume". Used in logs and by the fake. */
+  task?: string;
+  /** "fast" (default) for routine work, "quality" where a stronger model is worth the cost. */
+  quality?: 'fast' | 'quality';
 }
 
 export interface LlmStructuredRequest<T> extends LlmTextRequest {
@@ -36,6 +40,31 @@ export interface LlmAudioRequest {
 export interface LlmTranscript {
   text: string;
   segments: { startSeconds: number; endSeconds: number; speaker?: string; text: string }[];
+}
+
+export type LlmErrorKind =
+  | 'timeout'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'rejected_input'
+  | 'not_authorised'
+  | 'invalid_output'
+  | 'not_supported';
+
+/**
+ * A failed AI call. The message never carries the prompt, the data or the model's
+ * output: only what kind of failure it was.
+ */
+export class LlmError extends Error {
+  readonly kind: LlmErrorKind;
+  readonly status: number | undefined;
+
+  constructor(kind: LlmErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = 'LlmError';
+    this.kind = kind;
+    this.status = status;
+  }
 }
 
 export interface LlmPort {
