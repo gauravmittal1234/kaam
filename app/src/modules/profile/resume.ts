@@ -1,0 +1,238 @@
+import { randomBytes } from 'node:crypto';
+import { recordAudit } from '@/lib/audit';
+import { errors } from '@/lib/errors';
+import { enqueue } from '@/lib/jobs/queue';
+import { getLogger } from '@/lib/logger';
+import { LlmError } from '@/ports/llm';
+import { getPorts } from '@/ports/registry';
+import { toResumeDraft } from './draft';
+import { PARSE_RESUME_PDF_PROMPT, PARSE_RESUME_SYSTEM, PARSE_RESUME_TEXT_PROMPT } from './prompts';
+import {
+  countResumeFilesSince,
+  discardPendingResumeFiles,
+  getOwnResumeFile,
+  getPendingResumeFile,
+  getResumeFile,
+  hasConfirmedProfile,
+  insertResumeFile,
+  updateResumeParse,
+} from './queries';
+import type { ResumeSource } from './schema';
+import {
+  LIMITS,
+  aiPdfResumeSchema,
+  aiResumeSchema,
+  resumeDraftSchema,
+  type ResumeDraft,
+} from './types';
+
+/** Taking in a resume, reading it with the AI in the background, and who may see it. */
+
+export const PARSE_RESUME_JOB = 'profile.parse_resume';
+const PDF_MAGIC = '%PDF-';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PARSE_MAX_OUTPUT_TOKENS = 16_000;
+
+export type OnboardingState =
+  | { stage: 'start'; hasProfile: boolean }
+  | { stage: 'reading'; hasProfile: boolean; resumeFileId: number; since: Date }
+  | { stage: 'review'; hasProfile: boolean; resumeFileId: number; draft: ResumeDraft }
+  | {
+      stage: 'unreadable' | 'failed';
+      hasProfile: boolean;
+      resumeFileId: number;
+      source: ResumeSource;
+    };
+
+const newKey = (userId: number, extension: 'pdf' | 'txt') =>
+  `resumes/${userId}/${randomBytes(16).toString('hex')}.${extension}`;
+
+async function removeFiles(keys: string[]): Promise<void> {
+  const { storage } = getPorts();
+  for (const key of keys) {
+    try {
+      await storage.remove(key);
+    } catch (error) {
+      // The row is already marked deleted; a leftover file is unreachable.
+      getLogger().warn('resume.file_not_removed', { err: error });
+    }
+  }
+}
+
+async function submit(
+  userId: number,
+  source: ResumeSource,
+  bytes: Uint8Array,
+): Promise<{ resumeFileId: number }> {
+  const since = new Date(Date.now() - DAY_MS);
+  if ((await countResumeFilesSince(userId, since)) >= LIMITS.resumesPerDay) {
+    throw errors.rateLimited('You have added a lot of resumes today. Try again tomorrow.');
+  }
+  await removeFiles(await discardPendingResumeFiles(userId));
+
+  const storageKey = newKey(userId, source === 'pdf' ? 'pdf' : 'txt');
+  await getPorts().storage.put(storageKey, bytes, {
+    contentType: source === 'pdf' ? 'application/pdf' : 'text/plain; charset=utf-8',
+  });
+  const resumeFileId = await insertResumeFile({
+    userId,
+    source,
+    storageKey,
+    textStorageKey: source === 'text' ? storageKey : null,
+    byteSize: bytes.length,
+  });
+  // The job carries only the id: resume content never sits in the queue.
+  await enqueue(PARSE_RESUME_JOB, { resumeFileId }, { maxAttempts: 2 });
+  await recordAudit({
+    actorUserId: userId,
+    action: 'resume.submitted',
+    subjectType: 'resume_file',
+    subjectId: resumeFileId,
+    detail: { source, bytes: bytes.length },
+  });
+  return { resumeFileId };
+}
+
+export async function submitResumeText(
+  userId: number,
+  text: string,
+): Promise<{ resumeFileId: number }> {
+  const cleaned = text
+    .replace(/\r\n?/g, '\n')
+    .replace(/\u0000/g, '')
+    .trim();
+  if (cleaned.length < LIMITS.resumeTextMinChars) {
+    throw errors.validation('That is too short to be a resume. Paste the whole thing.');
+  }
+  if (cleaned.length > LIMITS.resumeTextMaxChars) {
+    throw errors.validation('That is too long. Paste the resume only, up to 50,000 characters.');
+  }
+  return submit(userId, 'text', new TextEncoder().encode(cleaned));
+}
+
+export async function submitResumePdf(
+  userId: number,
+  bytes: Uint8Array,
+  declaredType: string,
+): Promise<{ resumeFileId: number }> {
+  const isPdf =
+    declaredType.split(';')[0]?.trim().toLowerCase() === 'application/pdf' &&
+    new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes(PDF_MAGIC);
+  if (!isPdf) throw errors.validation('Upload your resume as a PDF file.');
+  if (bytes.length > LIMITS.resumePdfBytes) {
+    throw errors.validation('That file is over 5 MB. Upload a smaller PDF.');
+  }
+  return submit(userId, 'pdf', bytes);
+}
+
+/**
+ * The background job: read one resume with the AI and save the draft.
+ * Safe to run again: it does nothing once the resume has an outcome. It records a
+ * failure instead of throwing, so a retry cannot spend on the same resume twice.
+ */
+export async function parseResumeFile(resumeFileId: number): Promise<void> {
+  const file = await getResumeFile(resumeFileId);
+  if (!file || file.confirmedAt) return;
+  if (file.parseStatus !== 'queued' && file.parseStatus !== 'parsing') return;
+  await updateResumeParse(file.id, { parseStatus: 'parsing' });
+
+  const { llm, storage } = getPorts();
+  try {
+    const bytes = await storage.get(file.storageKey);
+    if (!bytes) {
+      await updateResumeParse(file.id, { parseStatus: 'failed', parseError: 'missing_file' });
+      return;
+    }
+
+    let draft: ResumeDraft | null;
+    let textStorageKey: string | undefined;
+    if (file.source === 'text') {
+      const resumeText = new TextDecoder().decode(bytes);
+      const read = await llm.generateStructured({
+        task: 'profile.parse_resume',
+        system: PARSE_RESUME_SYSTEM,
+        prompt: PARSE_RESUME_TEXT_PROMPT,
+        data: [{ label: 'resume', text: resumeText }],
+        schema: aiResumeSchema,
+        maxOutputTokens: PARSE_MAX_OUTPUT_TOKENS,
+      });
+      draft = toResumeDraft(read, resumeText);
+    } else {
+      const read = await llm.readPdf({
+        task: 'profile.parse_resume_pdf',
+        system: PARSE_RESUME_SYSTEM,
+        prompt: PARSE_RESUME_PDF_PROMPT,
+        schema: aiPdfResumeSchema,
+        pdf: bytes,
+        maxOutputTokens: PARSE_MAX_OUTPUT_TOKENS,
+      });
+      const resumeText = read.resumeText.slice(0, LIMITS.resumeTextMaxChars);
+      draft = toResumeDraft(read, resumeText);
+      if (draft) {
+        textStorageKey = newKey(file.userId, 'txt');
+        await storage.put(textStorageKey, new TextEncoder().encode(resumeText), {
+          contentType: 'text/plain; charset=utf-8',
+        });
+      }
+    }
+
+    if (!draft) {
+      await updateResumeParse(file.id, { parseStatus: 'unreadable', parseError: 'no_content' });
+      return;
+    }
+    await updateResumeParse(file.id, {
+      parseStatus: 'parsed',
+      parseError: null,
+      parsedDraft: resumeDraftSchema.parse(draft),
+      parsedAt: new Date(),
+      ...(textStorageKey ? { textStorageKey } : {}),
+    });
+  } catch (error) {
+    const kind = error instanceof LlmError ? error.kind : 'internal';
+    if (kind === 'internal') getLogger().error('resume.parse_failed', { resumeFileId, err: error });
+    // A file the AI service will not accept (damaged, locked) is unreadable, not an outage.
+    const unreadable = kind === 'rejected_input' && file.source === 'pdf';
+    await updateResumeParse(file.id, {
+      parseStatus: unreadable ? 'unreadable' : 'failed',
+      parseError: kind,
+    });
+  }
+}
+
+/** Where the candidate is in setting up or replacing their profile. */
+export async function getOnboardingState(userId: number): Promise<OnboardingState> {
+  const [file, hasProfile] = await Promise.all([
+    getPendingResumeFile(userId),
+    hasConfirmedProfile(userId),
+  ]);
+  if (!file) return { stage: 'start', hasProfile };
+  const base = { hasProfile, resumeFileId: file.id };
+  if (file.parseStatus === 'queued' || file.parseStatus === 'parsing') {
+    return { stage: 'reading', ...base, since: file.createdAt };
+  }
+  if (file.parseStatus === 'parsed') {
+    const draft = resumeDraftSchema.safeParse(file.parsedDraft);
+    if (draft.success) return { stage: 'review', ...base, draft: draft.data };
+    return { stage: 'failed', ...base, source: file.source };
+  }
+  return { stage: file.parseStatus, ...base, source: file.source };
+}
+
+/** Throw away the resume the candidate submitted but did not confirm, with its files. */
+export async function discardPendingResume(userId: number): Promise<void> {
+  await removeFiles(await discardPendingResumeFiles(userId));
+}
+
+/** The original file, for its owner only. Null for anyone else, so the caller answers 404. */
+export async function readResumeFile(
+  userId: number,
+  resumeFileId: number,
+): Promise<{ bytes: Uint8Array; contentType: string; fileName: string } | null> {
+  const file = await getOwnResumeFile(userId, resumeFileId);
+  if (!file) return null;
+  const bytes = await getPorts().storage.get(file.storageKey);
+  if (!bytes) return null;
+  return file.source === 'pdf'
+    ? { bytes, contentType: 'application/pdf', fileName: 'resume.pdf' }
+    : { bytes, contentType: 'text/plain; charset=utf-8', fileName: 'resume.txt' };
+}

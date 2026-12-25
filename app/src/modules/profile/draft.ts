@@ -1,0 +1,130 @@
+import { LIMITS, type AiResume, type ResumeDraft } from './types';
+
+/**
+ * Turn the AI's reading of a resume into the draft a candidate checks.
+ *
+ * The AI's output is untrusted: every string is trimmed and cut to length, blank items
+ * are dropped, impossible dates become "not known", and each quote is kept only if it
+ * really appears in the resume text.
+ */
+
+/** Fold away differences that do not matter when looking for a quote. */
+export function foldForMatch(value: string): string {
+  return value
+    .normalize('NFKC')
+    .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u2033]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+const clean = (value: string | null | undefined, max: number): string | null => {
+  const trimmed = (value ?? '').replace(/\s+/g, ' ').trim();
+  return trimmed ? trimmed.slice(0, max) : null;
+};
+
+const cleanBlock = (value: string | null | undefined, max: number): string | null => {
+  const trimmed = (value ?? '').trim();
+  return trimmed ? trimmed.slice(0, max) : null;
+};
+
+const wholeNumberIn = (value: number | null, min: number, max: number): number | null =>
+  value !== null && Number.isInteger(value) && value >= min && value <= max ? value : null;
+
+const year = (value: number | null) => wholeNumberIn(value, 1950, 2100);
+const month = (value: number | null) => wholeNumberIn(value, 1, 12);
+
+export function toResumeDraft(ai: AiResume, resumeText: string): ResumeDraft | null {
+  if (!ai.readable) return null;
+  const haystack = foldForMatch(resumeText);
+  const quote = (value: string): string | null => {
+    const candidate = cleanBlock(value, LIMITS.quote);
+    if (!candidate) return null;
+    const folded = foldForMatch(candidate);
+    return folded.length >= 3 && haystack.includes(folded) ? candidate : null;
+  };
+  const field = (
+    input: { value: string; source: string } | null,
+    max: number,
+    block = false,
+  ): { value: string; source: string | null } | null => {
+    const value = block ? cleanBlock(input?.value, max) : clean(input?.value, max);
+    return value && input ? { value, source: quote(input.source) } : null;
+  };
+
+  const experience: ResumeDraft['experience'] = [];
+  for (const entry of ai.experience) {
+    if (experience.length >= LIMITS.experience) break;
+    const company = clean(entry.company, 200);
+    const title = clean(entry.title, 200);
+    if (!company || !title) continue;
+    const key = `exp-${experience.length}`;
+    const highlights: ResumeDraft['experience'][number]['highlights'] = [];
+    for (const highlight of entry.highlights) {
+      if (highlights.length >= LIMITS.highlightsPerEntry) break;
+      const text = clean(highlight.text, 600);
+      if (!text) continue;
+      highlights.push({
+        key: `${key}-${highlights.length}`,
+        text,
+        source: quote(highlight.source),
+      });
+    }
+    const startYear = year(entry.startYear);
+    const endYear = entry.isCurrent ? null : year(entry.endYear);
+    experience.push({
+      key,
+      company,
+      title,
+      location: clean(entry.location, 120),
+      startYear,
+      startMonth: startYear === null ? null : month(entry.startMonth),
+      endYear,
+      endMonth: endYear === null ? null : month(entry.endMonth),
+      isCurrent: entry.isCurrent,
+      source: quote(entry.source),
+      highlights,
+    });
+  }
+
+  const education: ResumeDraft['education'] = [];
+  for (const entry of ai.education) {
+    if (education.length >= LIMITS.education) break;
+    const institution = clean(entry.institution, 200);
+    if (!institution) continue;
+    education.push({
+      key: `edu-${education.length}`,
+      institution,
+      degree: clean(entry.degree, 200),
+      fieldOfStudy: clean(entry.fieldOfStudy, 200),
+      startYear: year(entry.startYear),
+      endYear: year(entry.endYear),
+      source: quote(entry.source),
+    });
+  }
+
+  const skills: ResumeDraft['skills'] = [];
+  const seen = new Set<string>();
+  for (const skill of ai.skills) {
+    if (skills.length >= LIMITS.skills) break;
+    const name = clean(skill.name, 80);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    skills.push({ key: `skill-${skills.length}`, name, source: quote(skill.source) });
+  }
+
+  const draft: ResumeDraft = {
+    fullName: field(ai.fullName, 120),
+    headline: field(ai.headline, 200),
+    location: field(ai.location, 120),
+    summary: field(ai.summary, 2000, true),
+    experience,
+    education,
+    skills,
+  };
+  const empty =
+    !draft.fullName && experience.length === 0 && education.length === 0 && skills.length === 0;
+  return empty ? null : draft;
+}

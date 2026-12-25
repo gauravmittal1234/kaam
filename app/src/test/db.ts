@@ -12,7 +12,25 @@ export async function assertTestDatabase(pool: Pool = getPool()): Promise<void> 
   }
 }
 
-const TABLES = ['audit_logs', 'sessions', 'login_codes', 'jobs', 'dev_mail', 'users', 'companies'];
+const TABLES = [
+  'voice_intros',
+  'candidate_private_pay',
+  'candidate_preference_items',
+  'candidate_preferences',
+  'candidate_skills',
+  'education_entries',
+  'experience_highlights',
+  'experience_entries',
+  'candidate_profiles',
+  'resume_files',
+  'audit_logs',
+  'sessions',
+  'login_codes',
+  'jobs',
+  'dev_mail',
+  'users',
+  'companies',
+];
 
 /** Empty every application table. Test database only. */
 export async function resetDatabase(pool: Pool = getPool()): Promise<void> {

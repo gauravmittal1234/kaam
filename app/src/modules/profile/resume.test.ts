@@ -1,0 +1,252 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FakeLlm } from '@/adapters/fakes/fake-llm';
+import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
+import { closeDb, getPool } from '@/lib/db';
+import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
+import { createLogger } from '@/lib/logger';
+import { LlmError } from '@/ports/llm';
+import { resetPorts } from '@/ports/registry';
+import { resetDatabase } from '@/test/db';
+import { FICTIONAL_AI_RESUME, FICTIONAL_RESUME_TEXT } from '@/test/fixtures/resume';
+import { makePdf } from '@/test/pdf';
+import { useTestPorts } from '@/test/ports';
+import { createTestUser } from '@/test/users';
+import './jobs';
+import {
+  PARSE_RESUME_JOB,
+  discardPendingResume,
+  getOnboardingState,
+  parseResumeFile,
+  readResumeFile,
+  submitResumePdf,
+  submitResumeText,
+} from './resume';
+
+const pool = getPool();
+let llm: FakeLlm;
+let storage: MemoryStorage;
+let userId: number;
+
+beforeEach(async () => {
+  await resetDatabase();
+  ({ llm, storage } = useTestPorts());
+  userId = await createTestUser('asha');
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+const row = async (id: number) =>
+  (await pool.query('SELECT * FROM resume_files WHERE id = $1', [id])).rows[0] as Record<
+    string,
+    unknown
+  >;
+
+describe('submitting a resume', () => {
+  it('stores pasted text, records it as queued and queues a job that carries only the id', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    const saved = await row(resumeFileId);
+    expect(saved).toMatchObject({ user_id: userId, source: 'text', parse_status: 'queued' });
+    const key = saved.storage_key as string;
+    expect(key).toMatch(new RegExp(`^resumes/${userId}/[a-f0-9]{32}\\.txt$`));
+    expect(new TextDecoder().decode((await storage.get(key)) as Uint8Array)).toBe(
+      FICTIONAL_RESUME_TEXT,
+    );
+    const jobs = await pool.query('SELECT kind, payload FROM jobs');
+    expect(jobs.rows).toEqual([{ kind: PARSE_RESUME_JOB, payload: { resumeFileId } }]);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'reading', resumeFileId });
+  });
+
+  it('refuses pasted text that is too short or too long', async () => {
+    await expect(submitResumeText(userId, 'too short')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await expect(submitResumeText(userId, 'x'.repeat(50_001))).rejects.toMatchObject({
+      code: 'validation',
+    });
+    expect(storage.files.size).toBe(0);
+  });
+
+  it('accepts a PDF and refuses other types, disguised files and files over 5 MB', async () => {
+    const pdf = makePdf(['Asha Sample']);
+    const { resumeFileId } = await submitResumePdf(userId, pdf, 'application/pdf');
+    expect(await row(resumeFileId)).toMatchObject({ source: 'pdf', byte_size: pdf.length });
+
+    await expect(submitResumePdf(userId, pdf, 'image/png')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    const disguised = new TextEncoder().encode('<html>not a pdf</html>');
+    await expect(submitResumePdf(userId, disguised, 'application/pdf')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    const huge = new Uint8Array(5 * 1024 * 1024 + 1);
+    huge.set(pdf);
+    await expect(submitResumePdf(userId, huge, 'application/pdf')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await expect(
+      submitResumePdf(userId, new Uint8Array(0), 'application/pdf'),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('limits how many resumes one person can submit in a day', async () => {
+    for (let i = 0; i < 10; i += 1) await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    await expect(submitResumeText(userId, FICTIONAL_RESUME_TEXT)).rejects.toMatchObject({
+      code: 'rate_limited',
+    });
+    // Someone else is not affected.
+    const other = await createTestUser('ravi');
+    await submitResumeText(other, FICTIONAL_RESUME_TEXT);
+  });
+
+  it('replaces an earlier resume that was never confirmed, removing its file', async () => {
+    const first = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    const firstKey = (await row(first.resumeFileId)).storage_key as string;
+    const second = await submitResumeText(userId, `${FICTIONAL_RESUME_TEXT}\nMore.`);
+    expect((await row(first.resumeFileId)).deleted_at).not.toBeNull();
+    expect(await storage.exists(firstKey)).toBe(false);
+    expect(await getOnboardingState(userId)).toMatchObject({
+      stage: 'reading',
+      resumeFileId: second.resumeFileId,
+    });
+  });
+});
+
+describe('reading a resume with the AI', () => {
+  it('turns pasted text into a draft for review, sending the resume only as fenced data', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.script(FICTIONAL_AI_RESUME);
+    await parseResumeFile(resumeFileId);
+
+    const request = llm.requests[0];
+    expect(request).toMatchObject({ kind: 'structured', task: 'profile.parse_resume' });
+    expect(request?.prompt).not.toContain('Asha');
+    expect(request?.data).toEqual([{ label: 'resume', text: FICTIONAL_RESUME_TEXT }]);
+
+    const state = await getOnboardingState(userId);
+    expect(state.stage).toBe('review');
+    if (state.stage !== 'review') throw new Error('unreachable');
+    expect(state.draft.fullName?.value).toBe('Asha Sample');
+    expect(state.draft.experience).toHaveLength(2);
+    expect(state.draft.experience[0]?.highlights[0]?.source).toBe(
+      'Cut checkout drop-off from 31% to 22% in two quarters.',
+    );
+    expect(await row(resumeFileId)).toMatchObject({ parse_status: 'parsed', parse_error: null });
+  });
+
+  it('reads a PDF, keeps the text the AI read from it and checks quotes against that text', async () => {
+    const pdf = makePdf(FICTIONAL_RESUME_TEXT.split('\n'));
+    const { resumeFileId } = await submitResumePdf(userId, pdf, 'application/pdf');
+    llm.script({
+      ...FICTIONAL_AI_RESUME,
+      resumeText: FICTIONAL_RESUME_TEXT,
+      skills: [{ name: 'Kubernetes', source: 'not in the resume at all' }],
+    });
+    await parseResumeFile(resumeFileId);
+
+    expect(llm.requests[0]).toMatchObject({ kind: 'pdf', task: 'profile.parse_resume_pdf' });
+    const saved = await row(resumeFileId);
+    const textKey = saved.text_storage_key as string;
+    expect(textKey).toMatch(/\.txt$/);
+    expect(new TextDecoder().decode((await storage.get(textKey)) as Uint8Array)).toBe(
+      FICTIONAL_RESUME_TEXT,
+    );
+    const state = await getOnboardingState(userId);
+    if (state.stage !== 'review') throw new Error(`stage was ${state.stage}`);
+    expect(state.draft.skills).toEqual([{ key: 'skill-0', name: 'Kubernetes', source: null }]);
+  });
+
+  it('says so when nothing could be read, such as a scanned page', async () => {
+    const { resumeFileId } = await submitResumePdf(userId, makePdf([]), 'application/pdf');
+    llm.script({
+      readable: false,
+      resumeText: '',
+      fullName: null,
+      headline: null,
+      location: null,
+      summary: null,
+      experience: [],
+      education: [],
+      skills: [],
+    });
+    await parseResumeFile(resumeFileId);
+    expect(await getOnboardingState(userId)).toMatchObject({
+      stage: 'unreadable',
+      resumeFileId,
+      source: 'pdf',
+    });
+  });
+
+  it('treats a PDF the AI service rejects as unreadable', async () => {
+    const { resumeFileId } = await submitResumePdf(userId, makePdf(['x']), 'application/pdf');
+    llm.scriptError(new LlmError('rejected_input', 'status 400', 400));
+    await parseResumeFile(resumeFileId);
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'unreadable' });
+  });
+
+  it('records a clear failed state when the AI is down, without throwing', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.scriptError(new LlmError('timeout', 'too slow'));
+    await parseResumeFile(resumeFileId);
+    expect(await row(resumeFileId)).toMatchObject({
+      parse_status: 'failed',
+      parse_error: 'timeout',
+      parsed_draft: null,
+    });
+    expect(await getOnboardingState(userId)).toMatchObject({ stage: 'failed', resumeFileId });
+  });
+
+  it('records a failed state when the AI answers in the wrong shape', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.script({ nonsense: true });
+    await parseResumeFile(resumeFileId);
+    expect(await row(resumeFileId)).toMatchObject({ parse_status: 'failed' });
+  });
+
+  it('does nothing the second time, so a retried job cannot spend twice', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.script(FICTIONAL_AI_RESUME);
+    await parseResumeFile(resumeFileId);
+    await parseResumeFile(resumeFileId);
+    expect(llm.requests).toHaveLength(1);
+  });
+
+  it('runs as a background job through the worker', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.script(FICTIONAL_AI_RESUME);
+    const outcome = await runOnce({
+      workerId: 'test',
+      handlers: registeredHandlers(),
+      logger: createLogger({ level: 'error', write: () => {} }),
+    });
+    expect(outcome).toBe('done');
+    expect(await row(resumeFileId)).toMatchObject({ parse_status: 'parsed' });
+  });
+});
+
+describe('who can see a resume', () => {
+  it('keeps one person\u2019s resume and draft away from another', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.script(FICTIONAL_AI_RESUME);
+    await parseResumeFile(resumeFileId);
+    const other = await createTestUser('ravi');
+
+    expect(await getOnboardingState(other)).toEqual({ stage: 'start', hasProfile: false });
+    expect(await readResumeFile(other, resumeFileId)).toBeNull();
+    const mine = await readResumeFile(userId, resumeFileId);
+    expect(mine?.contentType).toBe('text/plain; charset=utf-8');
+    expect(mine?.fileName).toBe('resume.txt');
+    expect(new TextDecoder().decode(mine?.bytes)).toBe(FICTIONAL_RESUME_TEXT);
+  });
+
+  it('lets the candidate throw away a resume that was not confirmed', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    const other = await createTestUser('ravi');
+    await discardPendingResume(other);
+    expect((await row(resumeFileId)).deleted_at).toBeNull();
+    await discardPendingResume(userId);
+    expect((await row(resumeFileId)).deleted_at).not.toBeNull();
+    expect(storage.files.size).toBe(0);
+    expect(await getOnboardingState(userId)).toEqual({ stage: 'start', hasProfile: false });
+    expect(await readResumeFile(userId, resumeFileId)).toBeNull();
+  });
+});

@@ -1,10 +1,11 @@
-import type {
-  LlmAudioRequest,
-  LlmPdfRequest,
-  LlmPort,
-  LlmStructuredRequest,
-  LlmTextRequest,
-  LlmTranscript,
+import {
+  LlmError,
+  type LlmAudioRequest,
+  type LlmPdfRequest,
+  type LlmPort,
+  type LlmStructuredRequest,
+  type LlmTextRequest,
+  type LlmTranscript,
 } from '@/ports/llm';
 
 type Recorded = {
@@ -54,17 +55,26 @@ export class FakeLlm implements LlmPort {
 
   async generateStructured<T>(request: LlmStructuredRequest<T>): Promise<T> {
     this.record('structured', request);
-    return request.schema.parse(this.next(request.task));
+    return this.checked(request, this.next(request.task));
   }
 
   async readPdf<T>(request: LlmPdfRequest<T>): Promise<T> {
     this.record('pdf', request);
-    return request.schema.parse(this.next(request.task));
+    return this.checked(request, this.next(request.task));
   }
 
   async transcribeAudio(_request: LlmAudioRequest): Promise<LlmTranscript> {
     this.requests.push({ kind: 'audio' });
     return this.next() as LlmTranscript;
+  }
+
+  /** Like the real adapters: output that does not fit the schema is an error, never passed on. */
+  private checked<T>(request: LlmStructuredRequest<T>, value: unknown): T {
+    const parsed = request.schema.safeParse(value);
+    if (!parsed.success) {
+      throw new LlmError('invalid_output', 'FakeLlm: the scripted answer does not fit the schema.');
+    }
+    return parsed.data;
   }
 
   private record(kind: Recorded['kind'], request: LlmTextRequest): void {
