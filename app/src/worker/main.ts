@@ -14,7 +14,12 @@ async function main(): Promise<void> {
     process.once(signal, () => controller.abort());
   }
   try {
-    await runWorker({ workerId, handlers: registeredHandlers(), logger, signal: controller.signal });
+    await runWorker({
+      workerId,
+      handlers: registeredHandlers(),
+      logger,
+      signal: controller.signal,
+    });
   } finally {
     await closeDb();
   }

@@ -1,0 +1,103 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import {
+  SIGN_IN_PATH,
+  clearSessionCookie,
+  clientIp,
+  getCurrentUser,
+  homePathFor,
+  readSessionToken,
+  setSessionCookie,
+} from '@/lib/auth';
+import {
+  accountKindSchema,
+  requestSignInCode,
+  signOut,
+  verifySignInCode,
+} from '@/lib/auth/service';
+import type { AccountKind } from '@/lib/db/schema';
+import { isAppError, toPublicError } from '@/lib/errors';
+import { getLogger } from '@/lib/logger';
+
+export interface SignInState {
+  step: 'email' | 'code';
+  email: string;
+  accountKind: AccountKind;
+  error?: string;
+  notice?: string;
+}
+
+const formSchema = z.object({
+  intent: z.enum(['request', 'verify', 'restart']),
+  email: z.string().max(320).default(''),
+  accountKind: accountKindSchema.default('candidate'),
+  code: z.string().max(20).default(''),
+});
+
+function publicMessage(error: unknown): string {
+  if (!isAppError(error) || error.code === 'internal') {
+    getLogger().error('sign_in.failed', { err: error });
+  }
+  return toPublicError(error).message;
+}
+
+/** One action drives both steps of the sign-in form. Nothing personal goes in the URL. */
+export async function signInAction(
+  _previous: SignInState,
+  formData: FormData,
+): Promise<SignInState> {
+  const parsed = formSchema.safeParse({
+    intent: formData.get('intent') ?? undefined,
+    email: formData.get('email') ?? undefined,
+    accountKind: formData.get('accountKind') ?? undefined,
+    code: formData.get('code') ?? undefined,
+  });
+  if (!parsed.success) {
+    return {
+      step: 'email',
+      email: '',
+      accountKind: 'candidate',
+      error: 'Enter a valid email address.',
+    };
+  }
+  const { intent, email, accountKind, code } = parsed.data;
+
+  if (intent === 'restart') return { step: 'email', email, accountKind };
+
+  if (intent === 'request') {
+    try {
+      await requestSignInCode({ email, accountKind, ip: await clientIp() });
+    } catch (error) {
+      return { step: 'email', email, accountKind, error: publicMessage(error) };
+    }
+    return {
+      step: 'code',
+      email: email.trim().toLowerCase(),
+      accountKind,
+      notice: 'Code sent. It works for 10 minutes.',
+    };
+  }
+
+  let destination: string;
+  try {
+    const signedIn = await verifySignInCode({
+      email,
+      code,
+      currentSessionToken: await readSessionToken(),
+    });
+    await setSessionCookie(signedIn.sessionToken);
+    destination = homePathFor(signedIn.user.kind);
+  } catch (error) {
+    return { step: 'code', email, accountKind, error: publicMessage(error) };
+  }
+  redirect(destination);
+}
+
+export async function signOutAction(): Promise<void> {
+  const user = await getCurrentUser();
+  await signOut(await readSessionToken(), user?.id);
+  await clearSessionCookie();
+  redirect(SIGN_IN_PATH);
+}

@@ -27,7 +27,9 @@ describe('runMigrations', () => {
     const { rows } = await pool.query<{ version: string; checksum: string | null }>(
       'SELECT version, checksum FROM schema_migrations ORDER BY version',
     );
-    expect(rows.map((row) => row.version)).toContain('20261225_1810_create_companies_and_users.sql');
+    expect(rows.map((row) => row.version)).toContain(
+      '20261225_1810_create_companies_and_users.sql',
+    );
     expect(rows.every((row) => row.checksum?.length === 64)).toBe(true);
   });
 

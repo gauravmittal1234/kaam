@@ -1,7 +1,15 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
-import { backoffSeconds, claim, complete, enqueue, fail, getJob, STALE_LOCK_SECONDS } from './queue';
+import {
+  backoffSeconds,
+  claim,
+  complete,
+  enqueue,
+  fail,
+  getJob,
+  STALE_LOCK_SECONDS,
+} from './queue';
 
 const at = (iso: string) => new Date(iso);
 const NOW = at('2026-12-25T10:00:00Z');
@@ -91,7 +99,11 @@ describe('claim', () => {
     const id = await enqueue('a', {}, { runAt: NOW });
     await claim('w1', { now: NOW });
     const later = new Date(NOW.getTime() + (STALE_LOCK_SECONDS + 1) * 1000);
-    expect(await claim('w2', { now: later })).toMatchObject({ id, lockedBy: 'w2', attemptCount: 2 });
+    expect(await claim('w2', { now: later })).toMatchObject({
+      id,
+      lockedBy: 'w2',
+      attemptCount: 2,
+    });
   });
 
   it('marks a stale job dead instead of running it past its attempt limit', async () => {
@@ -132,7 +144,11 @@ describe('fail', () => {
     now = new Date(now.getTime() + backoffSeconds(1) * 1000);
     await claim('w1', { now });
     expect(await fail(id, 'second', { now })).toBe('dead');
-    expect(await getJob(id)).toMatchObject({ status: 'dead', attemptCount: 2, lastError: 'second' });
+    expect(await getJob(id)).toMatchObject({
+      status: 'dead',
+      attemptCount: 2,
+      lastError: 'second',
+    });
     expect(await claim('w1', { now: new Date(now.getTime() + 86_400_000) })).toBeNull();
   });
 

@@ -73,7 +73,12 @@ export async function enqueue(
     `INSERT INTO jobs (kind, payload, run_at, max_attempts)
      VALUES ($1, $2::jsonb, COALESCE($3, now()), $4)
      RETURNING id`,
-    [kind, JSON.stringify(payload), options.runAt ?? null, options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS],
+    [
+      kind,
+      JSON.stringify(payload),
+      options.runAt ?? null,
+      options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+    ],
   );
   return (rows[0] as { id: number }).id;
 }
@@ -137,7 +142,10 @@ export async function fail(
   options: { now?: Date } = {},
 ): Promise<'queued' | 'dead'> {
   const now = options.now ?? new Date();
-  const message = (error instanceof Error ? error.message : String(error)).slice(0, MAX_ERROR_LENGTH);
+  const message = (error instanceof Error ? error.message : String(error)).slice(
+    0,
+    MAX_ERROR_LENGTH,
+  );
   const { rows } = await getPool().query<{ status: 'queued' | 'dead' }>(
     `UPDATE jobs SET
        status      = CASE WHEN attempt_count >= max_attempts THEN 'dead' ELSE 'queued' END,

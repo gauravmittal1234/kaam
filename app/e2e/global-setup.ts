@@ -1,0 +1,19 @@
+import { Pool } from 'pg';
+import { runMigrations } from '../src/lib/db/migrate';
+
+/** Migrate and empty the test database before the browser tests. */
+export default async function globalSetup(): Promise<void> {
+  const connectionString = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
+  const pool = new Pool({ connectionString });
+  try {
+    const { rows } = await pool.query<{ name: string }>('SELECT current_database() AS name');
+    if (!rows[0]?.name.endsWith('_test'))
+      throw new Error('End-to-end tests need a database whose name ends in _test.');
+    await runMigrations(pool);
+    await pool.query(
+      'TRUNCATE audit_logs, sessions, login_codes, jobs, dev_mail, users, companies RESTART IDENTITY CASCADE',
+    );
+  } finally {
+    await pool.end();
+  }
+}

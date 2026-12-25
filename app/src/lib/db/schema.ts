@@ -108,7 +108,10 @@ export const auditLogs = pgTable('audit_logs', {
 
 export const devMail = pgTable('dev_mail', {
   id: id(),
-  channel: varchar('channel', { length: 20 }).$type<'email' | 'whatsapp'>().notNull().default('email'),
+  channel: varchar('channel', { length: 20 })
+    .$type<'email' | 'whatsapp'>()
+    .notNull()
+    .default('email'),
   toAddress: varchar('to_address', { length: 320 }).notNull(),
   subject: varchar('subject', { length: 300 }).notNull(),
   body: text('body').notNull(),

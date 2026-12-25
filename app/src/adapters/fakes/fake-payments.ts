@@ -19,14 +19,24 @@ export class FakePayments implements PaymentsPort {
     }
     this.counter += 1;
     const chargeId = `fake-charge-${this.counter}`;
-    this.ledger.push({ type: 'charge', chargeId, userId: request.userId, amountMinor: request.amountMinor, reference: request.reference });
+    this.ledger.push({
+      type: 'charge',
+      chargeId,
+      userId: request.userId,
+      amountMinor: request.amountMinor,
+      reference: request.reference,
+    });
     return { chargeId, status: 'succeeded' };
   }
 
   async refund(request: { chargeId: string }): Promise<void> {
-    const charge = this.ledger.find((entry) => entry.type === 'charge' && entry.chargeId === request.chargeId);
+    const charge = this.ledger.find(
+      (entry) => entry.type === 'charge' && entry.chargeId === request.chargeId,
+    );
     if (!charge) throw new Error('Unknown charge.');
-    if (this.ledger.some((entry) => entry.type === 'refund' && entry.chargeId === request.chargeId)) {
+    if (
+      this.ledger.some((entry) => entry.type === 'refund' && entry.chargeId === request.chargeId)
+    ) {
       throw new Error('This charge was already refunded.');
     }
     this.ledger.push({ ...charge, type: 'refund', amountMinor: -charge.amountMinor });

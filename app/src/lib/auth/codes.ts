@@ -22,10 +22,17 @@ export function generateCode(): string {
  * anyone who read the table. The HMAC key (AUTH_SECRET) lives outside the database.
  */
 export function hashCode(secret: string, email: string, code: string): string {
-  return createHmac('sha256', secret).update(`code:${normalizeEmail(email)}:${code}`).digest('hex');
+  return createHmac('sha256', secret)
+    .update(`code:${normalizeEmail(email)}:${code}`)
+    .digest('hex');
 }
 
-export function codeMatches(secret: string, email: string, code: string, storedHash: string): boolean {
+export function codeMatches(
+  secret: string,
+  email: string,
+  code: string,
+  storedHash: string,
+): boolean {
   const candidate = Buffer.from(hashCode(secret, email, code), 'hex');
   const stored = Buffer.from(storedHash, 'hex');
   if (stored.length !== candidate.length) return false;

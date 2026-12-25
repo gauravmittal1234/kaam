@@ -48,7 +48,10 @@ export interface RequestCodeInput {
  * Create a code and send it. Behaves the same whether or not the email has an
  * account, so it cannot be used to find out who is registered.
  */
-export async function requestSignInCode(input: RequestCodeInput, options: { now?: Date } = {}): Promise<void> {
+export async function requestSignInCode(
+  input: RequestCodeInput,
+  options: { now?: Date } = {},
+): Promise<void> {
   const now = options.now ?? new Date();
   const parsedEmail = emailSchema.safeParse(input.email);
   if (!parsedEmail.success) throw errors.validation('Enter a valid email address.');
@@ -59,7 +62,10 @@ export async function requestSignInCode(input: RequestCodeInput, options: { now?
   const windowStart = new Date(now.getTime() - RATE_WINDOW_MS);
   const db = getDb();
 
-  const count = async (column: typeof loginCodes.email | typeof loginCodes.ipHash, value: string) => {
+  const count = async (
+    column: typeof loginCodes.email | typeof loginCodes.ipHash,
+    value: string,
+  ) => {
     const [row] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(loginCodes)
@@ -118,7 +124,10 @@ export interface SignedIn {
  * Check a code. On success: mark it used, create the account if the email is new,
  * start a session. Every failure gives the same message.
  */
-export async function verifySignInCode(input: VerifyCodeInput, options: { now?: Date } = {}): Promise<SignedIn> {
+export async function verifySignInCode(
+  input: VerifyCodeInput,
+  options: { now?: Date } = {},
+): Promise<SignedIn> {
   const now = options.now ?? new Date();
   const parsedEmail = emailSchema.safeParse(input.email);
   const parsedCode = codeSchema.safeParse(input.code);
@@ -148,7 +157,10 @@ export async function verifySignInCode(input: VerifyCodeInput, options: { now?: 
         .set({ attemptCount, updatedAt: now })
         .where(eq(loginCodes.id, row.id));
       if (attemptCount >= MAX_CODE_ATTEMPTS) {
-        await recordAudit({ action: 'sign_in.code_locked', subjectType: 'login_code', subjectId: row.id }, tx);
+        await recordAudit(
+          { action: 'sign_in.code_locked', subjectType: 'login_code', subjectId: row.id },
+          tx,
+        );
       }
       return null;
     }
@@ -165,7 +177,13 @@ export async function verifySignInCode(input: VerifyCodeInput, options: { now?: 
         .values({ email, kind: row.accountKind, createdAt: now, updatedAt: now })
         .returning();
       await recordAudit(
-        { actorUserId: user?.id, action: 'user.created', subjectType: 'user', subjectId: user?.id, detail: { kind: row.accountKind } },
+        {
+          actorUserId: user?.id,
+          action: 'user.created',
+          subjectType: 'user',
+          subjectId: user?.id,
+          detail: { kind: row.accountKind },
+        },
         tx,
       );
     }
@@ -173,7 +191,13 @@ export async function verifySignInCode(input: VerifyCodeInput, options: { now?: 
 
     const session = await createSession(user.id, { now, replaces: input.currentSessionToken }, tx);
     await recordAudit(
-      { actorUserId: user.id, action: 'session.created', subjectType: 'session', subjectId: session.id, detail: { method: 'email_code' } },
+      {
+        actorUserId: user.id,
+        action: 'session.created',
+        subjectType: 'session',
+        subjectId: session.id,
+        detail: { method: 'email_code' },
+      },
       tx,
     );
     return { user, sessionToken: session.token, expiresAt: session.expiresAt };
@@ -187,5 +211,9 @@ export async function verifySignInCode(input: VerifyCodeInput, options: { now?: 
 export async function signOut(sessionToken: string | undefined, userId?: number): Promise<void> {
   if (!sessionToken) return;
   await revokeSession(sessionToken);
-  await recordAudit({ actorUserId: userId ?? null, action: 'session.revoked', detail: { reason: 'sign_out' } });
+  await recordAudit({
+    actorUserId: userId ?? null,
+    action: 'session.revoked',
+    detail: { reason: 'sign_out' },
+  });
 }

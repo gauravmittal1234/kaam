@@ -8,19 +8,29 @@ export class FakeMail implements MailPort {
 
   async send(mail: OutboundMail): Promise<SentMail> {
     this.counter += 1;
-    const ids = { messageId: `fake-msg-${this.counter}`, threadId: mail.threadId ?? `fake-thread-${this.counter}` };
+    const ids = {
+      messageId: `fake-msg-${this.counter}`,
+      threadId: mail.threadId ?? `fake-thread-${this.counter}`,
+    };
     this.sent.push({ ...mail, ...ids });
     return ids;
   }
 
-  async listThreadReplies(query: { accountId: number; threadId: string; since?: Date }): Promise<ThreadReply[]> {
+  async listThreadReplies(query: {
+    accountId: number;
+    threadId: string;
+    since?: Date;
+  }): Promise<ThreadReply[]> {
     const since = query.since;
     const all = this.replies.get(query.threadId) ?? [];
     return since ? all.filter((reply) => reply.receivedAt > since) : all;
   }
 
   /** Test tool: pretend the other side replied. */
-  simulateReply(threadId: string, reply: { from: string; bodyText: string; receivedAt?: Date }): void {
+  simulateReply(
+    threadId: string,
+    reply: { from: string; bodyText: string; receivedAt?: Date },
+  ): void {
     this.counter += 1;
     const list = this.replies.get(threadId) ?? [];
     list.push({

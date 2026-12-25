@@ -49,7 +49,13 @@ export async function createSession(
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
   const [row] = await tx
     .insert(sessions)
-    .values({ userId, tokenHash: hashSessionToken(token), expiresAt, createdAt: now, updatedAt: now })
+    .values({
+      userId,
+      tokenHash: hashSessionToken(token),
+      expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    })
     .returning({ id: sessions.id });
   return { id: (row as { id: number }).id, token, expiresAt };
 }

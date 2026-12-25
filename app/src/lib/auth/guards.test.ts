@@ -24,7 +24,9 @@ describe('assertUser', () => {
   });
 
   it('throws unauthenticated when there is none', () => {
-    expect(() => assertUser(null)).toThrowError(expect.objectContaining({ code: 'unauthenticated', status: 401 }) as AppError);
+    expect(() => assertUser(null)).toThrowError(
+      expect.objectContaining({ code: 'unauthenticated', status: 401 }) as AppError,
+    );
   });
 });
 
@@ -40,7 +42,9 @@ describe('assertRole', () => {
   });
 
   it('throws unauthenticated, not forbidden, when nobody is signed in', () => {
-    expect(() => assertRole(null, 'hiring')).toThrowError(expect.objectContaining({ code: 'unauthenticated' }) as AppError);
+    expect(() => assertRole(null, 'hiring')).toThrowError(
+      expect.objectContaining({ code: 'unauthenticated' }) as AppError,
+    );
   });
 });
 
@@ -53,7 +57,10 @@ describe('homePathFor', () => {
 
 describe('sessionCookie', () => {
   const dev = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
-  const prod = loadConfig({ env: { NODE_ENV: 'production', AUTH_SECRET: 'p'.repeat(40) }, envFiles: [] });
+  const prod = loadConfig({
+    env: { NODE_ENV: 'production', AUTH_SECRET: 'p'.repeat(40) },
+    envFiles: [],
+  });
 
   it('is httpOnly, sameSite lax and scoped to the whole site', () => {
     const { options } = sessionCookie(dev);

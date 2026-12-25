@@ -5,7 +5,13 @@ import type { Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { CODE_TTL_MS } from './codes';
-import { MAX_CODES_PER_EMAIL, MAX_CODES_PER_IP, RATE_WINDOW_MS, requestSignInCode, verifySignInCode } from './service';
+import {
+  MAX_CODES_PER_EMAIL,
+  MAX_CODES_PER_IP,
+  RATE_WINDOW_MS,
+  requestSignInCode,
+  verifySignInCode,
+} from './service';
 import { getSessionUser } from './sessions';
 
 const NOW = new Date('2026-12-25T10:00:00Z');
@@ -46,9 +52,11 @@ describe('requestSignInCode', () => {
 
   it('stores a hash, never the code, and a ten-minute expiry', async () => {
     await request();
-    const { rows } = await getPool().query<{ code_hash: string; expires_at: Date; ip_hash: string }>(
-      'SELECT code_hash, expires_at, ip_hash FROM login_codes',
-    );
+    const { rows } = await getPool().query<{
+      code_hash: string;
+      expires_at: Date;
+      ip_hash: string;
+    }>('SELECT code_hash, expires_at, ip_hash FROM login_codes');
     expect(rows).toHaveLength(1);
     expect(rows[0]?.code_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(rows[0]?.code_hash).not.toContain(lastCode());
@@ -80,9 +88,12 @@ describe('requestSignInCode', () => {
   });
 
   it('limits how many codes one address can request across emails', async () => {
-    for (let i = 0; i < MAX_CODES_PER_IP; i += 1) await request({ email: `person${i}@example.test` });
+    for (let i = 0; i < MAX_CODES_PER_IP; i += 1)
+      await request({ email: `person${i}@example.test` });
     expect(await codeOf(request({ email: 'onemore@example.test' }))).toBe('rate_limited');
-    await expect(request({ email: 'elsewhere@example.test', ip: '198.51.100.7' })).resolves.toBeUndefined();
+    await expect(
+      request({ email: 'elsewhere@example.test', ip: '198.51.100.7' }),
+    ).resolves.toBeUndefined();
   });
 });
 
@@ -97,7 +108,11 @@ describe('verifySignInCode', () => {
   it('creates a hiring account when that was chosen', async () => {
     await request({ accountKind: 'hiring' });
     const result = await verifySignInCode({ email: EMAIL, code: lastCode() }, { now: NOW });
-    expect(result.user).toMatchObject({ kind: 'hiring', companyId: null, isWorkEmailVerified: false });
+    expect(result.user).toMatchObject({
+      kind: 'hiring',
+      companyId: null,
+      isWorkEmailVerified: false,
+    });
   });
 
   it('signs an existing account in without changing its kind', async () => {
@@ -113,13 +128,18 @@ describe('verifySignInCode', () => {
 
   it('accepts the code whatever the case or spacing of the email', async () => {
     await request();
-    const result = await verifySignInCode({ email: ' ASHA.demo@example.test', code: lastCode() }, { now: NOW });
+    const result = await verifySignInCode(
+      { email: ' ASHA.demo@example.test', code: lastCode() },
+      { now: NOW },
+    );
     expect(result.user.email).toBe(EMAIL);
   });
 
   it('rejects a wrong code', async () => {
     await request();
-    expect(await codeOf(verifySignInCode({ email: EMAIL, code: wrong(lastCode()) }, { now: NOW }))).toBe('validation');
+    expect(
+      await codeOf(verifySignInCode({ email: EMAIL, code: wrong(lastCode()) }, { now: NOW })),
+    ).toBe('validation');
   });
 
   it('rejects a code that is used a second time', async () => {
@@ -133,16 +153,22 @@ describe('verifySignInCode', () => {
     await request();
     const code = lastCode();
     const expired = new Date(NOW.getTime() + CODE_TTL_MS);
-    expect(await codeOf(verifySignInCode({ email: EMAIL, code }, { now: expired }))).toBe('validation');
+    expect(await codeOf(verifySignInCode({ email: EMAIL, code }, { now: expired }))).toBe(
+      'validation',
+    );
     const justBefore = new Date(NOW.getTime() + CODE_TTL_MS - 1);
-    await expect(verifySignInCode({ email: EMAIL, code }, { now: justBefore })).resolves.toBeTruthy();
+    await expect(
+      verifySignInCode({ email: EMAIL, code }, { now: justBefore }),
+    ).resolves.toBeTruthy();
   });
 
   it('locks the code after five wrong attempts, so even the right code then fails', async () => {
     await request();
     const code = lastCode();
     for (let i = 0; i < 5; i += 1) {
-      expect(await codeOf(verifySignInCode({ email: EMAIL, code: wrong(code) }, { now: NOW }))).toBe('validation');
+      expect(
+        await codeOf(verifySignInCode({ email: EMAIL, code: wrong(code) }, { now: NOW })),
+      ).toBe('validation');
     }
     expect(await codeOf(verifySignInCode({ email: EMAIL, code }, { now: NOW }))).toBe('validation');
     const { rows } = await getPool().query('SELECT attempt_count FROM login_codes');
@@ -164,16 +190,27 @@ describe('verifySignInCode', () => {
     await request();
     const newer = lastCode();
     if (older !== newer) {
-      expect(await codeOf(verifySignInCode({ email: EMAIL, code: older }, { now: NOW }))).toBe('validation');
+      expect(await codeOf(verifySignInCode({ email: EMAIL, code: older }, { now: NOW }))).toBe(
+        'validation',
+      );
     }
-    await expect(verifySignInCode({ email: EMAIL, code: newer }, { now: NOW })).resolves.toBeTruthy();
+    await expect(
+      verifySignInCode({ email: EMAIL, code: newer }, { now: NOW }),
+    ).resolves.toBeTruthy();
   });
 
   it('does not accept a code issued to a different email', async () => {
     await request();
     const code = lastCode();
     await request({ email: 'other.demo@example.test' });
-    expect(await codeOf(verifySignInCode({ email: 'other.demo@example.test', code: wrong(lastCode()) }, { now: NOW }))).toBe('validation');
+    expect(
+      await codeOf(
+        verifySignInCode(
+          { email: 'other.demo@example.test', code: wrong(lastCode()) },
+          { now: NOW },
+        ),
+      ),
+    ).toBe('validation');
     await expect(verifySignInCode({ email: EMAIL, code }, { now: NOW })).resolves.toBeTruthy();
   });
 
@@ -181,8 +218,12 @@ describe('verifySignInCode', () => {
     let known = '';
     let unknown = '';
     await request();
-    await verifySignInCode({ email: EMAIL, code: wrong(lastCode()) }, { now: NOW }).catch((e: Error) => (known = e.message));
-    await verifySignInCode({ email: 'nobody@example.test', code: '123456' }, { now: NOW }).catch((e: Error) => (unknown = e.message));
+    await verifySignInCode({ email: EMAIL, code: wrong(lastCode()) }, { now: NOW }).catch(
+      (e: Error) => (known = e.message),
+    );
+    await verifySignInCode({ email: 'nobody@example.test', code: '123456' }, { now: NOW }).catch(
+      (e: Error) => (unknown = e.message),
+    );
     expect(known).not.toBe('');
     expect(unknown).toBe(known);
   });
@@ -204,16 +245,20 @@ describe('verifySignInCode', () => {
     await verifySignInCode({ email: EMAIL, code: lastCode() }, { now: NOW });
     await getPool().query('UPDATE users SET deleted_at = now()');
     await request();
-    expect(await codeOf(verifySignInCode({ email: EMAIL, code: lastCode() }, { now: NOW }))).toBe('validation');
+    expect(await codeOf(verifySignInCode({ email: EMAIL, code: lastCode() }, { now: NOW }))).toBe(
+      'validation',
+    );
   });
 
   it('writes an audit entry for a sign-in, without the code', async () => {
     await request();
     const code = lastCode();
     const { user } = await verifySignInCode({ email: EMAIL, code }, { now: NOW });
-    const { rows } = await getPool().query<{ action: string; actor_user_id: number; detail: unknown }>(
-      "SELECT action, actor_user_id, detail FROM audit_logs WHERE action = 'session.created'",
-    );
+    const { rows } = await getPool().query<{
+      action: string;
+      actor_user_id: number;
+      detail: unknown;
+    }>("SELECT action, actor_user_id, detail FROM audit_logs WHERE action = 'session.created'");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.actor_user_id).toBe(user.id);
     expect(JSON.stringify(rows[0]?.detail)).not.toContain(code);

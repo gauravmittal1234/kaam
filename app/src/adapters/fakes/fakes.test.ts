@@ -50,14 +50,21 @@ describe('FakeMail', () => {
 describe('FakePayments', () => {
   it('keeps a ledger of charges and refunds', async () => {
     const payments = new FakePayments();
-    const charge = await payments.charge({ userId: 101, amountMinor: 49900, currency: 'INR', reference: 'session:1' });
+    const charge = await payments.charge({
+      userId: 101,
+      amountMinor: 49900,
+      currency: 'INR',
+      reference: 'session:1',
+    });
     expect(charge.status).toBe('succeeded');
     await payments.refund({ chargeId: charge.chargeId });
     expect(payments.ledger.map((entry) => [entry.type, entry.amountMinor])).toEqual([
       ['charge', 49900],
       ['refund', -49900],
     ]);
-    await expect(payments.refund({ chargeId: charge.chargeId })).rejects.toThrow(/already refunded/i);
+    await expect(payments.refund({ chargeId: charge.chargeId })).rejects.toThrow(
+      /already refunded/i,
+    );
   });
 });
 
@@ -66,7 +73,9 @@ describe('FakeJobFeed and FakeEmailFinder', () => {
     const feed = new FakeJobFeed();
     expect(await feed.listRoles({ provider: 'greenhouse', boardToken: 'acme' })).toEqual([]);
     const finder = new FakeEmailFinder();
-    expect(await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' })).toBeNull();
+    expect(
+      await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' }),
+    ).toBeNull();
     finder.set('example.test', 'A B', 'ab@example.test');
     expect(await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' })).toEqual({
       email: 'ab@example.test',

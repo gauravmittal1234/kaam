@@ -34,7 +34,16 @@ describe('logger', () => {
       AUTH_SECRET: 's',
     });
     const out = JSON.stringify(last());
-    for (const leaked of ['abc', '"k"', '"p"', '123456', 'Bearer x', 'kaam_session=1', '"t"', '"s"']) {
+    for (const leaked of [
+      'abc',
+      '"k"',
+      '"p"',
+      '123456',
+      'Bearer x',
+      'kaam_session=1',
+      '"t"',
+      '"s"',
+    ]) {
       expect(out).not.toContain(leaked);
     }
     expect(last().token).toBe('[redacted]');
@@ -42,7 +51,12 @@ describe('logger', () => {
 
   it('never writes message bodies', () => {
     const { logger, last } = capture();
-    logger.info('mail.sent', { subject: 'Hello', body: 'Dear Priya, my pay ask is 30', text: 'x', html: '<p>x</p>' });
+    logger.info('mail.sent', {
+      subject: 'Hello',
+      body: 'Dear Priya, my pay ask is 30',
+      text: 'x',
+      html: '<p>x</p>',
+    });
     const out = JSON.stringify(last());
     expect(out).not.toContain('Dear Priya');
     expect(last().body).toBe('[redacted]');

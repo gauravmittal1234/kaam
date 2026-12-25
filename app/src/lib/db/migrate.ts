@@ -47,7 +47,9 @@ export async function runMigrations(pool: Pool, dir: string = MIGRATIONS_DIR): P
       if (known.has(name)) {
         const recorded = known.get(name);
         if (recorded && recorded !== checksum) {
-          throw new Error(`Migration ${name} changed after it was applied. Add a new file instead.`);
+          throw new Error(
+            `Migration ${name} changed after it was applied. Add a new file instead.`,
+          );
         }
         continue;
       }

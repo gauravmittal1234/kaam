@@ -6,7 +6,9 @@ export async function assertTestDatabase(pool: Pool = getPool()): Promise<void> 
   const { rows } = await pool.query<{ name: string }>('SELECT current_database() AS name');
   const name = rows[0]?.name ?? '';
   if (!name.endsWith('_test')) {
-    throw new Error(`Refusing to run tests against database "${name}": its name must end in _test.`);
+    throw new Error(
+      `Refusing to run tests against database "${name}": its name must end in _test.`,
+    );
   }
 }
 

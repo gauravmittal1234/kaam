@@ -51,7 +51,11 @@ describe('codeMatches', () => {
 
 describe('isCodeUsable', () => {
   const now = new Date('2026-12-25T10:00:00Z');
-  const fresh = { expiresAt: new Date(now.getTime() + CODE_TTL_MS), consumedAt: null, attemptCount: 0 };
+  const fresh = {
+    expiresAt: new Date(now.getTime() + CODE_TTL_MS),
+    consumedAt: null,
+    attemptCount: 0,
+  };
 
   it('is usable until the moment it expires', () => {
     expect(isCodeUsable(fresh, now)).toBe(true);

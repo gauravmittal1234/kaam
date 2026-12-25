@@ -19,9 +19,17 @@ describe('recordAudit', () => {
       subjectId: 100,
       detail: { method: 'code' },
     });
-    const { rows } = await getPool().query('SELECT actor_user_id, action, subject_type, subject_id, detail FROM audit_logs');
+    const { rows } = await getPool().query(
+      'SELECT actor_user_id, action, subject_type, subject_id, detail FROM audit_logs',
+    );
     expect(rows).toEqual([
-      { actor_user_id: actorUserId, action: 'session.created', subject_type: 'session', subject_id: 100, detail: { method: 'code' } },
+      {
+        actor_user_id: actorUserId,
+        action: 'session.created',
+        subject_type: 'session',
+        subject_id: 100,
+        detail: { method: 'code' },
+      },
     ]);
   });
 
@@ -32,7 +40,9 @@ describe('recordAudit', () => {
   });
 
   it('refuses detail that carries secrets or message content', async () => {
-    await expect(recordAudit({ action: 'x', detail: { code: '123456' } })).rejects.toThrow(/detail/);
+    await expect(recordAudit({ action: 'x', detail: { code: '123456' } })).rejects.toThrow(
+      /detail/,
+    );
     await expect(recordAudit({ action: 'x', detail: { body: 'Dear…' } })).rejects.toThrow(/detail/);
     await expect(recordAudit({ action: 'x', detail: { token: 't' } })).rejects.toThrow(/detail/);
   });

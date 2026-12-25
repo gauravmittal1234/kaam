@@ -81,7 +81,9 @@ let overrides: Partial<Ports> = {};
 /** The adapters in use. Services take what they need from here. */
 export function getPorts(): Ports {
   holder.__kaamPorts ??= buildPorts(getConfig());
-  return Object.keys(overrides).length ? { ...holder.__kaamPorts, ...overrides } : holder.__kaamPorts;
+  return Object.keys(overrides).length
+    ? { ...holder.__kaamPorts, ...overrides }
+    : holder.__kaamPorts;
 }
 
 /** Test hook: replace some ports until `resetPorts()`. */

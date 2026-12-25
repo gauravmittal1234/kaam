@@ -1,7 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
-import { SESSION_TTL_MS, createSession, getSessionUser, hashSessionToken, revokeSession } from './sessions';
+import {
+  SESSION_TTL_MS,
+  createSession,
+  getSessionUser,
+  hashSessionToken,
+  revokeSession,
+} from './sessions';
 
 const NOW = new Date('2026-12-25T10:00:00Z');
 let userId: number;
@@ -25,7 +31,9 @@ describe('createSession', () => {
     const { token, expiresAt } = await createSession(userId, { now: NOW });
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(expiresAt).toEqual(new Date(NOW.getTime() + SESSION_TTL_MS));
-    const { rows } = await getPool().query<{ token_hash: string }>('SELECT token_hash FROM sessions');
+    const { rows } = await getPool().query<{ token_hash: string }>(
+      'SELECT token_hash FROM sessions',
+    );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.token_hash).toBe(hashSessionToken(token));
     expect(rows[0]?.token_hash).not.toBe(token);

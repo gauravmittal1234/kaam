@@ -4,7 +4,12 @@ import type { EmailFinderPort, EmailFinderQuery, FoundEmail } from '@/ports/emai
 export class FakeEmailFinder implements EmailFinderPort {
   private readonly known = new Map<string, FoundEmail>();
 
-  set(companyDomain: string, fullName: string, email: string, confidence: FoundEmail['confidence'] = 'high'): void {
+  set(
+    companyDomain: string,
+    fullName: string,
+    email: string,
+    confidence: FoundEmail['confidence'] = 'high',
+  ): void {
     this.known.set(this.key({ companyDomain, fullName }), { email, confidence });
   }
 

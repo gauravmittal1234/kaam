@@ -2,7 +2,10 @@ import type { Logger } from '@/lib/logger';
 import { claim, complete, fail } from './queue';
 
 /** A handler receives the job's payload and must validate it (Zod) before use. */
-export type JobHandler = (payload: Record<string, unknown>, job: { id: number; attempt: number }) => Promise<void>;
+export type JobHandler = (
+  payload: Record<string, unknown>,
+  job: { id: number; attempt: number },
+) => Promise<void>;
 export type JobHandlers = Record<string, JobHandler>;
 
 const registry: JobHandlers = {};

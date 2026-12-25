@@ -23,7 +23,12 @@ describe('ports registry', () => {
   it('lets a test swap one port and puts it back on reset', async () => {
     const sent: string[] = [];
     overridePorts({ notify: { send: async (notice) => void sent.push(notice.subject) } });
-    await getPorts().notify.send({ channel: 'email', to: 'a@example.test', subject: 'hi', body: '-' });
+    await getPorts().notify.send({
+      channel: 'email',
+      to: 'a@example.test',
+      subject: 'hi',
+      body: '-',
+    });
     expect(sent).toEqual(['hi']);
     resetPorts();
     expect(getPorts().notify).toBeInstanceOf(DevMailboxNotify);

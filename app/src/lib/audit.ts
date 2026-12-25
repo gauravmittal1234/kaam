@@ -12,7 +12,8 @@ export interface AuditEntry {
   detail?: Record<string, unknown>;
 }
 
-const FORBIDDEN_DETAIL_KEY = /secret|token|password|cookie|^(code|otp|body|text|html|content|transcript)$/i;
+const FORBIDDEN_DETAIL_KEY =
+  /secret|token|password|cookie|^(code|otp|body|text|html|content|transcript)$/i;
 
 /** Append one row to the audit log. Pass `tx` to write inside a transaction. */
 export async function recordAudit(entry: AuditEntry, tx: DbOrTx = getDb()): Promise<void> {

@@ -30,5 +30,9 @@ export interface ThreadReply {
 export interface MailPort {
   send(mail: OutboundMail): Promise<SentMail>;
   /** Replies on one thread that Kaam started. Never reads any other thread. */
-  listThreadReplies(query: { accountId: number; threadId: string; since?: Date }): Promise<ThreadReply[]>;
+  listThreadReplies(query: {
+    accountId: number;
+    threadId: string;
+    since?: Date;
+  }): Promise<ThreadReply[]>;
 }
