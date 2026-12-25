@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaam demo</title>
+<meta name="claude:search" content="A clickable demo of a two-sided hiring platform with sample data. As a candidate you review a prepared pitch the way the hiring manager will see it, with every claim traced to your profile, then track replies, pick call times and weigh an offer. As a hiring team you read each person's work, offer call times or pass with a note, and post a role. Light interface in ink, indigo and marigold; also called a prototype or product walkthrough.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12142B;--ink2:#3A3D55;--mute:#5B5F77;--line:#E4E6EC;--line2:#CDD0DA;
+  --ground:#F6F7F9;--surface:#FFFFFF;
+  --ind:#3B3FD8;--ind-press:#2A2DA8;--ind-soft:#E8E9FB;
+  --mar:#FFB020;--mar-soft:#FFE9BF;--mar-text:#6B4400;
+  --grn:#0B5E3A;--grn-soft:#E3F4EC;
+  --display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --shadow:0 1px 2px rgba(18,20,43,.04),0 12px 28px -16px rgba(18,20,43,.16);
+}
+*{box-sizing:border-box}
+html{scrollbar-color:var(--line2) var(--ground);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 15px/22px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;caret-color:var(--ind)}
+::selection{background:var(--mar-soft);color:var(--ink)}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
+ol,ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--ind);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ind);outline-offset:2px;border-radius:6px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ic.s{width:16px;height:16px}
+
+/* type scale: 40 / 28 / 20 / 18 / 16 / 15 / 13 / 12 */
+.t-display{font:700 40px/44px var(--display);letter-spacing:-.02em;text-wrap:balance}
+.t-title{font:700 28px/32px var(--display);letter-spacing:-.015em;text-wrap:balance}
+.t-lead{font:600 20px/28px Inter,sans-serif;letter-spacing:-.005em;text-wrap:balance}
+.t-head{font:600 18px/24px Inter,sans-serif}
+.t-read{font-size:16px;line-height:26px}
+.t-sm{font-size:13px;line-height:18px}
+.t-xs{font-size:12px;line-height:16px}
+.mute{color:var(--mute)}.ink2{color:var(--ink2)}.b{font-weight:600}.num{font-variant-numeric:tabular-nums}
+
+/* chrome */
+.demo{background:var(--ink);color:#D5D7E6;font-size:13px;line-height:18px}
+.demo .wrap{display:flex;align-items:center;gap:16px;min-height:44px}
+.demo-note{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px;gap:2px}
+.seg button{height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#D5D7E6;font-weight:500;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600}
+.demo .link{background:none;border:0;color:#D5D7E6;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.demo :focus-visible{outline-color:var(--mar)}
+.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top .wrap{display:flex;align-items:center;gap:40px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px/1 var(--display);letter-spacing:-.02em}
+.mark{width:28px;height:28px;border-radius:9px;background:var(--mar);display:grid;place-items:center}
+.mark i{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.tabs{display:flex;gap:28px;height:64px;flex:1;min-width:0}
+.tabs a{display:inline-flex;align-items:center;gap:8px;height:64px;font-weight:500;color:var(--mute);text-decoration:none;border-bottom:2px solid transparent;border-top:2px solid transparent;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.count{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--mar);color:var(--ink);font:600 12px/20px Inter,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.me{display:flex;align-items:center;gap:10px}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ind-soft);color:var(--ind);display:grid;place-items:center;font:600 14px/1 Inter,sans-serif}
+.av.sm{width:32px;height:32px;font-size:12px}.av.lg{width:56px;height:56px;font-size:18px}
+.wrap{max-width:1184px;margin:0 auto;padding:0 32px}
+main{padding:48px 0 128px;outline:0}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-bottom:32px}
+.pagehead p{margin-top:8px;max-width:60ch;text-wrap:pretty;color:var(--ink2);font-size:16px;line-height:26px}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;background:var(--ind);color:#fff;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s var(--ease)}
+.btn:hover{background:var(--ind-press)}.btn:active{transform:scale(.98)}
+.btn.quiet{background:var(--surface);color:var(--ink);border-color:var(--line2)}.btn.quiet:hover{background:var(--ground);border-color:var(--ink2)}
+.btn.text{background:none;color:var(--ind);padding:0 8px}.btn.text:hover{background:var(--ind-soft)}
+.btn.sm{height:36px;padding:0 14px;border-radius:10px;font-size:14px}
+.btn:disabled{background:var(--line);color:var(--mute);border-color:transparent;cursor:default;transform:none}
+.tag{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;background:var(--ground);color:var(--ink2);font:500 13px/26px Inter,sans-serif;white-space:nowrap}
+.tag.ok{background:var(--grn-soft);color:var(--grn)}.tag.due{background:var(--mar-soft);color:var(--mar-text)}.tag.on{background:var(--ind-soft);color:var(--ind-press)}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.opt{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--surface);font-weight:500;font-size:14px;transition:background .15s,color .15s,border-color .15s}
+.opt:hover{border-color:var(--ink2)}
+.opt[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+textarea,.field{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-size:16px;line-height:26px;resize:vertical}
+textarea:focus,.field:focus{outline:2px solid var(--ind);outline-offset:0;border-color:var(--ind)}
+label.lab,.lab{display:block;font-weight:600;font-size:13px;line-height:18px;color:var(--ink2);margin-bottom:8px}
+.switch{flex:none;width:44px;height:26px;border-radius:13px;border:0;background:var(--line2);position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(18,20,43,.3);transition:transform .2s var(--ease)}
+.switch[aria-checked="true"]{background:var(--ind)}.switch[aria-checked="true"]::after{transform:translateX(18px)}
+
+/* surfaces */
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.sheet.lift{box-shadow:var(--shadow)}
+.pad{padding:24px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:12px}
+.rows>li{display:flex;align-items:center;gap:16px;padding:16px 24px;border-top:1px solid var(--line)}
+.rows>li:first-child{border-top:0}
+.rows .grow{flex:1;min-width:0}
+.rowlink{display:flex;align-items:center;gap:16px;width:100%;padding:16px 24px;border:0;background:none;text-align:left;border-radius:0;transition:background .15s}
+.rows>li.link{padding:0}.rows>li.link:first-child .rowlink{border-radius:15px 15px 0 0}.rows>li.link:last-child .rowlink{border-radius:0 0 15px 15px}
+.rowlink:hover{background:var(--ground)}
+.rowlink .go{color:var(--mute);transition:transform .2s var(--ease),color .2s}.rowlink:hover .go{transform:translateX(4px);color:var(--ind)}
+.glyph{flex:none;width:40px;height:40px;border-radius:12px;background:var(--ground);color:var(--ink2);display:grid;place-items:center}
+.glyph.hot{background:var(--mar-soft);color:var(--mar-text)}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:start}
+.cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.track{display:flex;align-items:center;width:104px;flex:none}
+.track i{width:8px;height:8px;border-radius:50%;background:var(--line2);flex:none}
+.track b{flex:1;height:2px;background:var(--line2)}
+.track i.on{background:var(--ink)}.track b.on{background:var(--ink)}
+.track i.now{background:var(--mar);box-shadow:0 0 0 3px var(--mar-soft)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+.dl dt{color:var(--mute);font-size:13px;line-height:22px}
+
+/* onboarding */
+.fact{display:flex;align-items:center;gap:16px;padding:14px 24px;border-top:1px solid var(--line);min-height:68px}
+.fact:first-child{border-top:0}
+.fact .field{padding:8px 12px;font-size:15px;line-height:22px}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-size:20px;line-height:1}
+.stepper output{min-width:120px;text-align:center;font:700 28px/32px var(--display);letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.group+.group{margin-top:24px}
+
+/* pitch packet */
+.queue{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.queue button{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;border-radius:18px;border:1px solid var(--line2);background:var(--surface);font-weight:500;font-size:14px}
+.queue button span{width:24px;height:24px;border-radius:50%;background:var(--ground);display:grid;place-items:center;font:600 12px/1 Inter,sans-serif}
+.queue button[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.queue button[aria-current="true"] span{background:var(--mar);color:var(--ink)}
+.packet{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:32px;align-items:start}
+.chan{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.chan button{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border:0;background:none;color:var(--mute);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.chan button:first-child{border-radius:15px 0 0 0}.chan button:last-child{border-radius:0 15px 0 0}
+.chan button[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.chan .dot{width:8px;height:8px;border-radius:50%;background:var(--line2)}.chan .dot.on{background:var(--grn)}
+.mailhead{padding:20px 32px;border-bottom:1px solid var(--line)}
+.mailbody{padding:28px 32px 32px}
+.mailbody p{max-width:62ch}.mailbody p+p{margin-top:16px}
+.claim{text-decoration:underline;text-decoration-color:var(--mar);text-decoration-thickness:2px;text-underline-offset:4px;border-radius:4px;cursor:help;transition:background .15s}
+.claim sup{font:600 11px/1 Inter,sans-serif;color:var(--mar-text);margin-left:2px}
+.claim.hot,.claim:hover,.claim:focus-visible{background:var(--mar-soft);outline:0}
+.attach{display:flex;flex-wrap:wrap;gap:12px;padding:20px 32px;border-top:1px solid var(--line);background:var(--ground);border-radius:0 0 15px 15px}
+.file{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);min-height:56px}
+.wave{display:flex;align-items:center;gap:2px;height:28px;position:relative}
+.wave i{width:2px;border-radius:1px;background:var(--line2)}
+.wave i.done{background:var(--ink)}
+.playbtn{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--mar);color:var(--ink);display:grid;place-items:center}
+.playbtn .ic{fill:currentColor;stroke:none;width:16px;height:16px}
+.explain{display:flex;gap:12px;align-items:flex-start;padding:16px 32px;border-bottom:1px solid var(--line)}
+.explain p{flex:1;min-width:0;color:var(--ink2)}
+.bubble{max-width:46ch;padding:12px 16px;border-radius:16px 16px 16px 4px;background:var(--ground);font-size:16px;line-height:26px}
+.bubble.out{margin-left:auto;border-radius:16px 16px 4px 16px;background:var(--ind-soft)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.src{display:flex;gap:12px;padding:12px;margin:0 -12px;border-radius:12px;transition:background .15s}
+.src.hot{background:var(--mar-soft)}
+.src .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--mar-soft);color:var(--mar-text);font:600 12px/22px Inter,sans-serif;text-align:center}
+.src.hot .n{background:var(--mar);color:var(--ink)}
+.rail>section+section{margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+.bar{position:sticky;bottom:16px;z-index:10;margin-top:24px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 2px rgba(18,20,43,.06),0 16px 40px -12px rgba(18,20,43,.28)}
+.bar p{flex:1;min-width:0;color:var(--ink2)}
+.sending{animation:send .32s var(--ease) forwards}
+@keyframes send{to{transform:translateY(-24px);opacity:0;clip-path:inset(0 0 100% 0)}}
+
+/* companies */
+.co{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 108px minmax(0,1.6fr) 148px;gap:24px;align-items:center;padding:16px 24px;border-top:1px solid var(--line)}
+.co:first-child{border-top:0}
+.co .act{justify-self:end}
+.stagehead{margin:32px 0 12px;display:flex;align-items:baseline;gap:12px}
+
+/* split */
+.split{display:grid;grid-template-columns:360px minmax(0,1fr);gap:32px;align-items:start}
+.pick{display:flex;gap:12px;align-items:flex-start;width:100%;padding:14px 12px;border:0;border-radius:12px;background:none;text-align:left;transition:background .15s}
+.pick:hover{background:rgba(18,20,43,.04)}
+.pick[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow)}
+.pick .grow{flex:1;min-width:0}
+.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhead{display:flex;gap:16px;align-items:center;padding:24px 32px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dbody{padding:28px 32px 32px}
+.dbody>section+section{margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}
+.panel{padding:24px 32px;border-bottom:1px solid var(--line);background:var(--ground)}
+.checks li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:26px}
+.checks li+li{margin-top:8px}
+.checks .ic{margin-top:3px;color:var(--grn)}
+.checks li.warn .ic{color:var(--mar-text)}
+
+/* range strip */
+.strip{position:relative;height:64px;min-width:200px}
+.strip .rail-l{position:absolute;left:0;right:0;top:28px;height:8px;border-radius:4px;background:var(--line)}
+.strip .band{position:absolute;top:28px;height:8px;background:#B9BCF2;border-radius:4px}
+.strip .tick{position:absolute;top:22px;width:2px;height:20px;border-radius:1px;background:var(--ink);transform:translateX(-1px)}
+.strip .tick.ind{background:var(--ind)}
+.strip .span{position:absolute;top:26px;height:12px;border-radius:6px;background:var(--ink)}
+.strip .lbl{position:absolute;transform:translateX(-50%);white-space:nowrap;font:600 12px/16px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.strip .lbl.top{top:0}.strip .lbl.bot{top:48px;color:var(--ind-press)}
+.pay{display:grid;grid-template-columns:140px 132px minmax(0,1fr) minmax(0,220px);gap:24px;align-items:center;padding:20px 24px;border-top:1px solid var(--line)}
+.pay:first-child{border-top:0}
+.total{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:20px 24px;border-top:1px solid var(--line);background:var(--ground);border-radius:0 0 15px 15px}
+
+/* role builder */
+.say{font:500 22px/44px Inter,sans-serif;letter-spacing:-.01em}
+.say select,.say input{appearance:none;-webkit-appearance:none;border:0;border-bottom:2px solid var(--ind);border-radius:0;background:transparent;color:var(--ind-press);font:inherit;font-weight:600;padding:0 2px;height:36px;max-width:100%}
+.say select{padding-right:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%232A2DA8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") right 4px center no-repeat;cursor:pointer}
+.say input,.say select{field-sizing:content}.say input{min-width:6ch}
+.say select:focus-visible,.say input:focus-visible{outline:0;background-color:var(--ind-soft);border-radius:6px 6px 0 0}
+
+.toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:40;display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100vw - 32px));padding:12px 18px;border-radius:12px;background:var(--ink);color:#fff;font-weight:500;box-shadow:0 16px 40px -12px rgba(18,20,43,.5);transition:transform .3s var(--ease),opacity .2s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+body:has(.bar) .toast{bottom:104px}
+.toast .ic{color:var(--mar)}
+.enter{animation:enter .4s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:1000px){
+  .cols,.cols.even,.packet,.split{grid-template-columns:minmax(0,1fr)}
+  .co{grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+  .co>*{grid-column:1}.co .act{grid-column:2;grid-row:1/span 4;align-self:center}
+  .pay{grid-template-columns:minmax(0,1fr) auto;gap:12px 16px}
+  .pay .strip,.pay .ask{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  .t-display{font-size:30px;line-height:34px}
+  .t-title{font-size:24px;line-height:28px}
+  main{padding:28px 0 160px}
+  .pagehead{margin-bottom:24px;gap:16px}
+  .demo-note,.me .t-sm{display:none}
+  .demo .wrap{justify-content:space-between}
+  .top .wrap{height:56px;justify-content:space-between}
+  .tabs{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--line);gap:0;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+  .tabs a{flex:1 1 auto;justify-content:center;font-size:12px;gap:4px;border-bottom:0;padding:0 4px}
+  .tabs .count{min-width:18px;height:18px;line-height:18px;padding:0 5px;font-size:11px}
+  .chan .ic{display:none}
+  .acts{width:100%}.acts .btn{flex:1}.acts .btn.text{flex:0 0 auto}
+  .tabs a[aria-current="page"]{border-top-color:var(--ink)}
+  .bar{bottom:76px;flex-wrap:wrap;padding:12px}.bar p{flex-basis:100%;padding:0 4px}
+  .bar .btn{flex:1}
+  body:has(.bar) .toast{bottom:204px}
+  .toast{bottom:76px;left:16px;right:16px;max-width:none;transform:translateY(16px)}
+  .toast.show{transform:none}
+  .rows>li,.rowlink,.fact,.co,.pay,.total{padding-left:16px;padding-right:16px}
+  .mailhead,.mailbody,.attach,.explain,.dhead,.dbody,.panel{padding-left:20px;padding-right:20px}
+  .pad{padding:20px}
+  .track{width:72px}
+  .say{font-size:19px;line-height:40px}
+  .hide-s{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo"><div class="wrap">
+  <span class="demo-note">Demo with sample data. Nothing is really sent.</span>
+  <div class="seg" role="group" aria-label="View as" id="seg"></div>
+  <button class="link" data-act="reset">Restart</button>
+</div></div>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i></span>Kaam</div>
+  <nav class="tabs" aria-label="Main" id="tabs"></nav>
+  <div class="me" id="me"></div>
+</div></header>
+<main id="view" tabindex="-1"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const P = {
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/>',
+  people: '<circle cx="9" cy="8.5" r="3.25"/><path d="M3 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16 5.6a3.2 3.2 0 0 1 0 5.8M18 14.4c1.9.7 3 2.6 3 5.1"/>',
+  chat: '<path d="M4 5.5a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-5 4v-4a1 1 0 0 1-1-1z"/>',
+  play: '<path d="M8 5.5v13l11-6.5z"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  doc: '<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16h.01"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M9 8.5h6M9 11.5h6M9 8.5c4 0 4 6 0 6l4 3"/>'
+};
+const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+const STAGES = ['Sent', 'Opened', 'Replied', 'Call', 'Offer'];
+const first = n => n.split(' ')[0];
+const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2);
+const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
+
+function mkPitch(o) { return Object.assign({ status: 'ready', edited: null }, o); }
+function seed() {
+  return {
+    side: 'c', onboarded: false,
+    profile: [
+      ['Current role', 'Product Manager, Kite Lending · since 2023'],
+      ['Before that', 'Associate PM, Parcelwise · 2020 to 2023'],
+      ['Experience', '6 years in product, 3 in payments'],
+      ['Strongest work', 'Cut failed mandates by a third; launched merchant auto-pay'],
+      ['Based in', 'Bengaluru · open to Hyderabad and remote']
+    ],
+    editing: null,
+    want: { roles: { 'Product Manager': 1, 'Senior PM': 1, 'Growth PM': 0 }, stage: { 'Seed': 0, 'Series A': 1, 'Series B': 1, 'Large company': 1 }, where: { 'Bengaluru': 1, 'Hyderabad': 1, 'Remote': 1, 'Pune': 0 } },
+    floor: 32,
+    pitches: [
+      mkPitch({ id: 'lumen', company: 'Lumen Pay', to: 'Priya Nair', toRole: 'Head of Product', role: 'Product Manager, Payments', pay: '₹38–46 L', study: 'Recovering failed UPI mandates for small merchants', subject: 'An idea for your failed UPI mandates',
+        body: [['Hi Priya,'], ['I run payments growth at ', { t: 'Kite Lending', s: 1 }, ' and have spent the last year on mandate failures, where we ', { t: 'cut failed mandates by a third', s: 2 }, '.'], ['I looked at how Lumen Pay retries failed mandates for small merchants and wrote up one change, with a two-week test on a single merchant cohort.'], ['The two-page note, my resume and a 42-second voice intro are attached. I have also applied for the ', { t: 'Product Manager, Payments', s: 3 }, ' role.'], ['Aarav']],
+        src: [['Product Manager, Kite Lending, since 2023', 'Your resume'], ['Failed mandates down by a third', 'Your resume, confirmed by you'], ['Open role, posted 12 days ago', 'Lumen Pay careers page']],
+        short: 'Hi Priya, I work on mandate failures at Kite Lending and wrote a two-page note on one change to how Lumen Pay retries them for small merchants. Sharing it here in case it is useful. I have applied for the PM, Payments role too.',
+        why: 'Priya owns payments product and opened this role herself. She is the person most likely to decide.' }),
+      mkPitch({ id: 'rivet', company: 'Rivet Freight', to: 'Arjun Rao', toRole: 'Co-founder', role: 'Senior PM, Marketplace', pay: '₹32–40 L', study: 'Filling return loads on the Pune to Hyderabad lane', subject: 'A way to fill your return loads',
+        body: [['Hi Arjun,'], ['I have built ', { t: 'two-sided pricing for a lending marketplace', s: 1 }, ' and spent a weekend looking at how Rivet matches return loads.'], ['I wrote a short note on one pricing change for the Pune to Hyderabad lane, with a way to test it on 50 trucks before rolling it out.'], ['The note, my resume and a 42-second voice intro are attached, and I have applied for the ', { t: 'Senior PM, Marketplace', s: 2 }, ' role.'], ['Aarav']],
+        src: [['Merchant pricing at Kite Lending, 2023 to now', 'Your resume'], ['Open role, posted 5 days ago', 'Rivet Freight careers page']],
+        short: 'Hi Arjun, I have built marketplace pricing at a lender and wrote a short note on filling return loads on your Pune to Hyderabad lane. Sharing it here. I have applied for the Senior PM, Marketplace role as well.',
+        why: 'At a 40-person company the co-founder still reads every product hire. Arjun runs the marketplace side.' }),
+      mkPitch({ id: 'opal', company: 'Opal Cloud', to: 'Kavya Menon', toRole: 'Hiring manager', role: 'Product Manager, Growth', pay: '₹42–52 L', study: 'Lifting trial activation for India SMB sign-ups', subject: 'Three fixes for SMB trial activation',
+        body: [['Hi Kavya,'], ['I signed up for an Opal Cloud trial as a small business and noted where I got stuck. I have ', { t: 'six years in product', s: 1 }, ', the last three on activation and payments.'], ['I wrote up three fixes for trial activation, in the order I would test them.'], ['The note, my resume and a 42-second voice intro are attached. I have applied for the ', { t: 'Product Manager, Growth', s: 2 }, ' role as well.'], ['Aarav']],
+        src: [['6 years in product, 3 in payments', 'Your profile, confirmed by you'], ['Open role, posted 9 days ago', 'Opal Cloud careers page']],
+        short: 'Hi Kavya, I tried the Opal Cloud trial as a small business and wrote up three activation fixes in the order I would test them. Sharing the note here. I have applied for the PM, Growth role too.',
+        why: 'Kavya is named as the hiring manager on the job post, so the note reaches the person who will interview you.' })
+    ],
+    current: 'lumen', tab: 'email', editMsg: false,
+    channels: { email: true, linkedin: true, whatsapp: true },
+    track: [
+      { id: 'tessel', company: 'Tessel Health', person: 'Anita Desai', stage: 4, note: 'Offer in · reply due Friday' },
+      { id: 'harbor', company: 'Harbor Insure', person: 'Sneha Pillai', stage: 2, note: 'Wants a call' },
+      { id: 'cinder', company: 'Cinder Labs', person: 'Rohit Shah', stage: 2, note: 'Asked a question' },
+      { id: 'monsoon', company: 'Monsoon Energy', person: 'Farhan Ali', stage: 1, note: 'Opened twice · follow-up in 2 days' },
+      { id: 'bright', company: 'Brightloop', person: 'Ishaan Verma', stage: 0, note: 'Sent yesterday · day 1 of 4' }
+    ],
+    companies: [
+      { id: 'bright', name: 'Brightloop', stage: 'Seed', meta: 'Edtech · Bengaluru', role: 'Product Manager', pay: '₹24–30 L', why: 'You shipped auto-pay; they are adding subscriptions.' },
+      { id: 'tally', name: 'Tallyfin', stage: 'Seed', meta: 'Fintech · Remote', role: 'Founding PM', pay: '₹26–32 L', why: 'UPI reconciliation sits close to your mandate work.', to: 'Rhea Dutt', toRole: 'Co-founder', study: 'Getting small shops to reconcile UPI sales daily' },
+      { id: 'rivet', name: 'Rivet Freight', stage: 'Series A', meta: 'Logistics · Hyderabad', role: 'Senior PM, Marketplace', pay: '₹32–40 L', why: 'Two-sided pricing, which you built at Kite.' },
+      { id: 'monsoon', name: 'Monsoon Energy', stage: 'Series A', meta: 'Climate · Pune', role: 'Product Manager', pay: '₹30–36 L', why: 'Financing flows for rooftop solar buyers.' },
+      { id: 'cinder', name: 'Cinder Labs', stage: 'Series A', meta: 'Developer tools · Bengaluru', role: 'Senior PM', pay: '₹34–42 L', why: 'Usage billing is their next product.' },
+      { id: 'north', name: 'Northwind Mobility', stage: 'Series A', meta: 'Mobility · Hyderabad', role: 'Senior PM, Payments', pay: '₹34–40 L', why: 'They are moving driver payouts to UPI auto-pay.', to: 'Imran Sheikh', toRole: 'Head of Product', study: 'Cutting failed driver payouts on bank holidays' },
+      { id: 'lumen', name: 'Lumen Pay', stage: 'Series B', meta: 'Fintech · Bengaluru', role: 'Product Manager, Payments', pay: '₹38–46 L', why: 'Mandate failures are their stated problem and your strongest work.' },
+      { id: 'tessel', name: 'Tessel Health', stage: 'Series B', meta: 'Healthtech · Bengaluru', role: 'Product Manager', pay: '₹36–44 L', why: 'Recurring payments for care plans.' },
+      { id: 'kettle', name: 'Kettle Commerce', stage: 'Series B', meta: 'Commerce · Bengaluru', role: 'PM, Checkout', pay: '₹38–44 L', why: 'Drop-off at the payment step is their stated priority.', to: 'Divya Krishnan', toRole: 'Director of Product', study: 'Recovering UPI payments that time out at checkout' },
+      { id: 'opal', name: 'Opal Cloud', stage: 'Large company', meta: 'SaaS · Bengaluru', role: 'Product Manager, Growth', pay: '₹42–52 L', why: 'Trial activation for India small businesses.' },
+      { id: 'harbor', name: 'Harbor Insure', stage: 'Large company', meta: 'Insurtech · Remote', role: 'Product Manager, Claims', pay: '₹40–48 L', why: 'Premium auto-debit is a mandate product.' }
+    ],
+    filter: 'All', preparing: null,
+    threads: [
+      { id: 'sneha', who: 'Sneha Pillai', role: 'Director of Product', org: 'Harbor Insure', via: 'Email', text: 'Hi Aarav, I liked the note, especially the test plan. Can we talk for 20 minutes this week? Pick whichever time suits you.', slots: ['Mon 3:30 pm', 'Mon 5:00 pm', 'Tue 11:00 am'], slot: null, draft: '', done: false },
+      { id: 'rohit', who: 'Rohit Shah', role: 'CTO', org: 'Cinder Labs', via: 'LinkedIn', text: 'Thanks for reaching out. What is your notice period?', slots: null, slot: null, draft: 'Hi Rohit, my notice period is 60 days and my company is open to a buy-out. Happy to share more on a short call.', done: false }
+    ],
+    openThread: 'sneha', offerSent: false, booked: {},
+    people: [
+      { id: 'sana', name: 'Sana Iyer', now: 'Senior PM at a payments gateway · 8 years', via: 'Vouched for by Karthik R. in your engineering team', study: 'A pricing change for settlement fees on small-ticket payments', sum: 'Proposes a flat fee below ₹200 in place of a percentage, with a model of what it does to margin by merchant size and a four-week test on new sign-ups only.', points: ['Eight years in payments, five at a gateway.', 'Led the settlement-fee redesign at her current company.', 'Karthik worked with her for two years and vouches for her.'], check: 'Expects more than your budget. Open to a larger ESOP share.', exp: [48, 52], due: 1, status: 'new' },
+      { id: 'dev', name: 'Dev Varma', now: 'Product analyst at a neobank · 4 years', via: 'Pitched you directly', study: 'Three fixes for merchant onboarding drop-off', sum: 'Rebuilt your merchant onboarding as a clickable prototype and marked three places where merchants give up, each with a suggested fix and how to measure it.', points: ['Built a working prototype of your onboarding flow.', 'Strong on measurement; four years in analytics.', 'Moving into product from analytics.'], check: 'Below the 5 to 8 years you asked for.', exp: [28, 32], due: 2, status: 'new' },
+      { id: 'meera', name: 'Meera Rao', now: 'PM at a logistics company · 7 years', via: 'Pitched you directly', study: 'What marketplace pricing teaches about settlement fees', sum: 'Maps a seller-pricing change she ran across 4,000 sellers onto your settlement fees, and says plainly where the comparison breaks down.', points: ['Seven years in product, all in marketplaces.', 'Ran a pricing change across 4,000 sellers.', 'Clear about what she does not know.'], check: 'No direct payments experience.', exp: [38, 42], due: 3, status: 'new' }
+    ],
+    openPerson: 'sana', act: null,
+    answered: 24, owed: 25,
+    roles: [{ title: 'Product Manager, Payments', meta: 'Open 12 days · 212 pitches in · 1 in interviews' }, { title: 'Senior Backend Engineer', meta: 'Open 20 days · 341 pitches in · 3 in interviews' }],
+    draft: { who: 'Product designer', type: 'on contract for 3 months', place: 'remote', must: 'shipped fintech dashboards', pay: '₹1.5 L a month', problem: 'Merchants cannot find yesterday’s settlements on our dashboard. How would you fix that?', promise: '3' },
+    posted: false
+  };
+}
+const AARAV = { id: 'aarav', name: 'Aarav Mehta', now: 'PM at Kite Lending · 6 years', via: 'Pitched you directly, a few minutes ago', study: 'Recovering failed UPI mandates for small merchants', sum: 'Proposes retrying on the merchant’s settlement day instead of a fixed 24 hours, with a two-week test on one merchant cohort. Lists what could go wrong, including bank-side throttling.', points: ['Three years on recurring payments at a lender.', 'Cut failed mandates by a third at his current company.', 'Has applied on your careers page as well.'], check: 'No card payments experience. 60 days notice, open to buy-out.', exp: [40, 44], due: 3, status: 'new' };
+
+let S = seed();
+const pitch = id => S.pitches.find(p => p.id === id);
+const ready = () => S.pitches.filter(p => p.status === 'ready');
+const waiting = () => S.threads.filter(t => !t.done);
+const owedPeople = () => S.people.filter(p => p.status === 'new');
+const needs = () => ready().length + waiting().length + (S.offerSent ? 0 : 1);
+const setTrack = (id, company, person, stage, note) => { const t = S.track.find(x => x.id === id); if (t) Object.assign(t, { stage, note }); else S.track.unshift({ id, company, person, stage, note }); };
+
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.innerHTML = ic('check', 's') + `<span>${esc(msg)}</span>`; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3600); }
+function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
+const home = () => S.side === 'h' ? 'h-today' : S.onboarded ? 'c-today' : 'c-start';
+
+const trackViz = s => `<span class="track" role="img" aria-label="Stage: ${STAGES[s]}">${STAGES.map((_, i) => `${i ? `<b class="${i <= s ? 'on' : ''}"></b>` : ''}<i class="${i < s ? 'on' : i === s ? 'now' : ''}"></i>`).join('')}</span>`;
+const bars = Array.from({ length: 36 }, (_, i) => 6 + Math.round(Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6)) * 20));
+const wave = (id, who) => `<button class="playbtn" data-act="play" data-id="${id}" aria-label="Play ${esc(who)} voice intro">${ic('play')}</button><span class="wave" id="wave-${id}" aria-hidden="true">${bars.map(h => `<i style="height:${h}px"></i>`).join('')}</span>`;
+function strip({ lo, hi, band, marks }) {
+  const x = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
+  const w = (a, b) => ((b - a) / (hi - lo) * 100).toFixed(2) + '%';
+  return `<div class="strip"><span class="rail-l"></span><span class="band" style="left:${x(band[0])};width:${w(band[0], band[1])}"></span>${marks.map(m => m.r
+    ? `<span class="span" style="left:${x(m.r[0])};width:${w(m.r[0], m.r[1])}"></span><span class="lbl top" style="left:${x((m.r[0] + m.r[1]) / 2)}">${esc(m.label)}</span>`
+    : `<span class="tick ${m.tone || ''}" style="left:${x(m.v)}"></span><span class="lbl ${m.side}" style="left:${x(m.v)}">${esc(m.label)}</span>`).join('')}</div>`;
+}
+const head = (h1, p, right = '') => `<div class="pagehead"><div><h1 class="t-display">${esc(h1)}</h1>${p ? `<p>${esc(p)}</p>` : ''}</div>${right}</div>`;
+
+const V = {};
+
+V['c-start'] = () => {
+  const grp = (key, label) => `<div class="group"><div class="lab">${label}</div><div class="tags">${Object.entries(S.want[key]).map(([k, on]) => `<button class="opt" aria-pressed="${!!on}" data-act="want" data-id="${key}|${k}">${k}</button>`).join('')}</div></div>`;
+  return head('We read your resume. Is this right?', 'Everything written for you later comes only from these facts, so fix anything that is off.') +
+  `<div class="cols"><section aria-label="Your profile" class="sheet">${S.profile.map(([k, v], i) => `<div class="fact"><div style="flex:1;min-width:0"><div class="t-sm mute">${k}</div>${S.editing === i ? `<input class="field" id="fact-${i}" data-fact="${i}" value="${esc(v)}" aria-label="${k}">` : `<div class="b">${esc(v)}</div>`}</div><button class="btn text sm" data-act="edit-fact" data-id="${i}">${S.editing === i ? 'Done' : 'Edit'}</button></div>`).join('')}</section>
+  <section aria-label="What you want next" class="sheet pad"><h2 class="t-head" style="margin-bottom:20px">What you want next</h2>
+  ${grp('roles', 'Roles')}${grp('stage', 'Company stage')}${grp('where', 'Where')}
+  <div class="group"><div class="lab">Lowest fixed pay you would take, a year</div><div class="stepper"><button data-act="floor" data-id="-1" aria-label="Lower by ₹1 lakh">−</button><output aria-live="polite">₹${S.floor} L</output><button data-act="floor" data-id="1" aria-label="Raise by ₹1 lakh">+</button></div></div>
+  <button class="btn" style="width:100%;margin-top:28px" data-act="onboard">Find my companies ${ic('arrow', 's')}</button></section></div>`;
+};
+
+V['c-today'] = () => {
+  const r = ready(), w = waiting(), n = needs();
+  const items = [
+    ...r.map(p => ({ g: 'doc', t: `Pitch for ${p.company}`, d: `To ${p.to}, ${p.toRole} · ${p.study}`, act: 'open-pitch', id: p.id })),
+    ...w.map(t => ({ g: t.via === 'Email' ? 'mail' : 'people', t: t.slots ? `${t.who} wants a call` : `${t.who} wrote back`, d: `${t.org} · “${t.text}”`, act: 'open-thread', id: t.id, hot: 1 })),
+    ...(S.offerSent ? [] : [{ g: 'coin', t: 'Tessel Health made an offer', d: '₹36 L fixed, below the usual range · reply due Friday', act: 'nav', id: 'c-offers', hot: 1 }])
+  ];
+  const sent = S.track.length, rep = S.track.filter(t => t.stage >= 2).length;
+  return head(n ? `${WORD[n] || n} ${n === 1 ? 'thing needs' : 'things need'} you today` : 'Nothing needs you right now', n ? 'Each takes about a minute. Everything else is moving on its own.' : 'Your pitches are out and the clocks are running. Prepare another whenever you like.', n ? '' : `<a class="btn" href="#c-companies">See companies</a>`) +
+  `<div class="cols"><section aria-label="Needs you">${items.length ? `<ul class="sheet rows lift">${items.map(i => `<li class="link"><button class="rowlink" data-act="${i.act}" data-id="${i.id}"><span class="glyph ${i.hot ? 'hot' : ''}">${ic(i.g)}</span><span class="grow"><span class="b" style="display:block">${esc(i.t)}</span><span class="t-sm mute clip" style="display:block">${esc(i.d)}</span></span>${ic('arrow', 'go')}</button></li>`).join('')}</ul>` : `<div class="sheet pad mute">You are all caught up.</div>`}</section>
+  <section aria-label="In motion"><div class="sec"><h2 class="t-head">In motion</h2><span class="t-sm mute num">${sent} sent · ${rep} replied · 1 offer</span></div>
+  <ul class="sheet rows">${S.track.map(t => `<li><span class="grow"><span class="b" style="display:block">${esc(t.company)}</span><span class="t-sm mute clip" style="display:block">${esc(t.note)}</span></span>${trackViz(t.stage)}<span class="t-sm b hide-s" style="width:56px;text-align:right">${STAGES[t.stage]}</span></li>`).join('')}</ul>
+  <p class="t-sm mute" style="margin-top:12px">No reply in 4 days? A follow-up is drafted and waits for your approval.</p></section></div>`;
+};
+
+V['c-pitch'] = () => {
+  const p = pitch(S.current);
+  if (!p || p.status !== 'ready') return head('This pitch is already handled', '') + `<a class="btn" href="#c-today">Back to Today</a>`;
+  const q = ready(), f = first(p.to);
+  const body = p.edited != null ? p.edited.split(/\n{2,}/).map(x => `<p>${esc(x)}</p>`).join('')
+    : p.body.map(par => `<p>${par.map(s => typeof s === 'string' ? esc(s) : `<span class="claim" tabindex="0" data-src="${s.s}">${esc(s.t)}<sup>${s.s}</sup></span>`).join('')}</p>`).join('');
+  const plain = p.edited != null ? p.edited : p.body.map(par => par.map(s => typeof s === 'string' ? s : s.t).join('')).join('\n\n');
+  const on = S.channels;
+  const sw = k => `<button class="switch" role="switch" aria-checked="${on[k]}" data-act="chan" data-id="${k}" aria-label="Include ${k}"></button>`;
+  const panels = {
+    email: `<div class="mailhead"><dl class="dl"><dt>From</dt><dd class="b">Aarav Mehta <span class="mute" style="font-weight:400">· your own Gmail</span></dd><dt>To</dt><dd class="b">${esc(p.to)} <span class="mute" style="font-weight:400">· ${esc(p.toRole)}, ${esc(p.company)}</span></dd><dt>Subject</dt><dd class="b">${esc(p.subject)}</dd></dl></div>
+      <div class="mailbody t-read">${S.editMsg ? `<label class="lab" for="msg">Your message</label><textarea id="msg" rows="11" data-field="msg">${esc(plain)}</textarea><p class="t-sm mute" style="margin-top:8px">Claims are traced again after you save.</p>` : body}</div>
+      <div class="attach"><div class="file">${ic('doc')}<div><div class="b t-sm">Case study</div><div class="t-xs mute">2 pages · ${esc(p.study)}</div></div></div><div class="file">${ic('doc')}<div><div class="b t-sm">Resume for this role</div><div class="t-xs mute">1 page · reordered, nothing added</div></div></div><div class="file">${wave('p', 'your')}<span class="t-xs mute num">0:42</span></div></div>`,
+    linkedin: `<div class="explain">${sw('linkedin')}<p><span class="b">We copy this and open ${esc(f)}’s profile. You press send.</span><br>LinkedIn does not allow tools to send for you, and this keeps your account safe.</p></div>
+      <div class="mailbody t-read"><div class="chat"><div class="bubble out">${esc(p.short)}</div></div><p class="t-sm mute num" style="margin-top:12px;max-width:none;text-align:right">${p.short.length} of 300 characters</p></div>`,
+    whatsapp: `<div class="explain">${sw('whatsapp')}<p><span class="b">Never sent cold.</span> Your email carries a link. If ${esc(f)} taps it, this arrives on WhatsApp from Kaam’s number and replies come back to you here.</p></div>
+      <div class="mailbody t-read"><div class="chat"><div class="bubble" style="display:flex;align-items:center;gap:12px;width:fit-content">${wave('w', 'your')}<span class="t-xs mute num">0:42</span></div><div class="bubble">Aarav Mehta, PM at Kite Lending. Note on ${esc(lc(p.study))} and resume below.</div></div></div>`
+  };
+  const names = [on.email && 'Email', on.linkedin && 'LinkedIn', on.whatsapp && 'WhatsApp link'].filter(Boolean);
+  return `<div class="queue" role="group" aria-label="Pitches ready">${q.map((x, i) => `<button aria-current="${x.id === p.id}" data-act="open-pitch" data-id="${x.id}"><span>${i + 1}</span>${esc(x.company)}</button>`).join('')}</div>
+  <div class="pagehead" style="margin-bottom:24px"><div><h1 class="t-title">This is what ${esc(f)} will see</h1><p>${esc(p.role)} at ${esc(p.company)}. Read it once, change anything, then send.</p></div></div>
+  <div class="packet"><div><div class="sheet lift" id="sheet">
+    <div class="chan" role="tablist" aria-label="Channel">${[['email', 'mail', 'Email'], ['linkedin', 'people', 'LinkedIn'], ['whatsapp', 'chat', 'WhatsApp']].map(([k, g, l]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-id="${k}">${ic(g)}${l}<span class="dot ${on[k] ? 'on' : ''}" title="${on[k] ? 'Included' : 'Not included'}"></span></button>`).join('')}</div>
+    ${S.tab === 'email' ? `<div class="explain" style="padding-top:12px;padding-bottom:12px;align-items:center">${sw('email')}<p class="t-sm">Sent from your own address, so replies come straight to you.</p></div>` : ''}
+    <div role="tabpanel">${panels[S.tab]}</div></div></div>
+  <aside class="rail"><section aria-label="Sources"><h2 class="t-head">Every claim, traced</h2><p class="t-sm mute" style="margin:4px 0 12px">Nothing here is outside your profile.</p>
+    ${p.edited != null ? `<p class="t-sm ink2">You edited this message. Claims will be checked again before it goes.</p>` : p.src.map(([c, s], i) => `<div class="src" data-src="${i + 1}"><span class="n">${i + 1}</span><div><div class="b t-sm">${esc(c)}</div><div class="t-xs mute">${esc(s)}</div></div></div>`).join('')}</section>
+    <section><h2 class="t-head">Why ${esc(f)}</h2><p class="ink2" style="margin-top:8px">${esc(p.why)}</p></section>
+    <section><h2 class="t-head">What this role pays</h2><dl class="dl" style="margin-top:8px"><dt>Fixed</dt><dd class="b num">${esc(p.pay)}</dd><dt>Variable</dt><dd>10–15% of fixed</dd><dt>ESOP</dt><dd>Usually offered</dd></dl></section></aside></div>
+  <div class="bar"><p class="t-sm">${names.length ? `Goes by <span class="b">${names.join(', ')}</span>` : 'Choose at least one channel'}</p>
+    ${S.editMsg ? `<button class="btn quiet" data-act="save-msg">Save message</button>` : `<button class="btn text" data-act="skip" data-id="${p.id}">Skip</button><button class="btn quiet" data-act="edit-msg">Edit</button><button class="btn" data-act="send" data-id="${p.id}" ${names.length ? '' : 'disabled'}>Approve and send</button>`}</div>`;
+};
+
+V['c-companies'] = () => {
+  const stages = ['Seed', 'Series A', 'Series B', 'Large company'];
+  const show = S.filter === 'All' ? stages : [S.filter];
+  const state = c => {
+    const p = pitch(c.id), t = S.track.find(x => x.id === c.id);
+    if (S.preparing === c.id) return `<span class="tag on">Reading their product…</span>`;
+    if (p && p.status === 'ready') return `<button class="btn sm" data-act="open-pitch" data-id="${c.id}">Review pitch</button>`;
+    if (p && p.status === 'skipped') return `<span class="tag">Skipped</span>`;
+    if (t) return `<span class="tag ${t.stage >= 2 ? 'ok' : ''}">${STAGES[t.stage]}</span>`;
+    return `<button class="btn quiet sm" data-act="prepare" data-id="${c.id}" ${S.preparing ? 'disabled' : ''}>Prepare pitch</button>`;
+  };
+  return head(`${S.companies.length} companies fit you right now`, 'Each has an open role that matches your profile and pays above your floor. Each row says why.') +
+  `<div class="tags" role="group" aria-label="Filter by stage">${['All', ...stages].map(s => `<button class="opt" aria-pressed="${S.filter === s}" data-act="filter" data-id="${s}">${s}</button>`).join('')}</div>` +
+  show.map(st => { const cs = S.companies.filter(c => c.stage === st); return `<div class="stagehead"><h2 class="t-head">${st}</h2><span class="t-sm mute num">${cs.length}</span></div><div class="sheet">${cs.map(c => `<div class="co"><div><div class="b">${esc(c.name)}</div><div class="t-sm mute">${esc(c.meta)}</div></div><div class="ink2">${esc(c.role)}</div><div class="b num">${esc(c.pay)}</div><div class="t-sm ink2">${esc(c.why)}</div><div class="act">${state(c)}</div></div>`).join('')}</div>`; }).join('');
+};
+
+V['c-inbox'] = () => {
+  const t = S.threads.find(x => x.id === S.openThread) || S.threads[0], n = waiting().length;
+  const canSend = !t.slots || t.slot;
+  return head(n ? `${WORD[n]} ${n === 1 ? 'reply is' : 'replies are'} waiting on you` : 'You have answered everyone', 'Email, LinkedIn and WhatsApp replies land here, matched to the company.') +
+  `<div class="split"><div role="group" aria-label="Conversations">${S.threads.map(x => `<button class="pick" aria-pressed="${x.id === t.id}" data-act="open-thread" data-id="${x.id}"><span class="av">${initials(x.who)}</span><span class="grow"><span style="display:flex;justify-content:space-between;gap:8px"><span class="b clip">${esc(x.who)}</span><span class="tag ${x.done ? 'ok' : 'due'}" style="height:22px;line-height:22px;font-size:12px">${x.done ? 'Answered' : 'Waiting'}</span></span><span class="t-sm mute clip" style="display:block">${esc(x.org)} · ${esc(x.via)}</span><span class="t-sm ink2 clip" style="display:block;margin-top:4px">${esc(x.text)}</span></span></button>`).join('')}</div>
+  <section class="sheet lift" aria-label="Conversation with ${esc(t.who)}"><div class="dhead"><span class="av lg">${initials(t.who)}</span><div style="flex:1;min-width:200px"><h2 class="t-lead">${esc(t.who)}</h2><div class="t-sm mute">${esc(t.role)}, ${esc(t.org)} · replied by ${esc(t.via)}</div></div><span class="t-sm b">${STAGES[t.done && t.slot ? 3 : 2]}</span>${trackViz(t.done && t.slot ? 3 : 2)}</div>
+  <div class="dbody"><div class="chat"><div class="bubble">${esc(t.text)}</div>${t.done ? `<div class="bubble out">${esc(t.draft)}</div>` : ''}</div>
+  ${t.done ? `<div style="margin-top:20px"><span class="tag ok">${ic('check', 's')}${t.slot ? `Call booked · ${esc(t.slot)}` : 'Reply sent'}</span></div>` : `
+  ${t.slots ? `<div style="margin-top:24px"><div class="lab">Pick a time</div><div class="tags">${t.slots.map(s => `<button class="opt" aria-pressed="${t.slot === s}" data-act="slot" data-id="${s}">${s}</button>`).join('')}</div></div>` : ''}
+  <div style="margin-top:20px"><label class="lab" for="reply">Your reply, drafted for you</label><textarea id="reply" rows="3" data-field="draft" ${canSend ? '' : 'placeholder="Pick a time and the reply is written for you."'}>${esc(t.draft)}</textarea></div>
+  <div style="margin-top:16px;display:flex;justify-content:flex-end"><button class="btn" data-act="reply" data-id="${t.id}" ${canSend ? '' : 'disabled'}>Send reply</button></div>`}</div></section></div>`;
+};
+
+V['c-referrals'] = () => {
+  const ins = [['karthik', 'Karthik R.', 'Engineering Manager, Lumen Pay · 4 years there', 'Worked with three PMs hired last year'], ['ananya', 'Ananya S.', 'Senior PM, Opal Cloud · 2 years there', 'Sat on 20 PM interview panels'], ['vikram', 'Vikram M.', 'Product Lead, Rivet Freight · 3 years there', 'Hiring for his own team']];
+  const ses = [['review', 'Profile review', '20 min', '₹600'], ['mock', 'Mock interview', '45 min', '₹1,500']];
+  return head('Get an insider on your side', 'You pay for their time and honest feedback. A referral is never for sale: if they think you fit, referring you is their call, and they keep their company’s own bonus.') +
+  `<ul class="sheet rows">${ins.map(([id, n, r, x]) => `<li style="flex-wrap:wrap;row-gap:12px"><span class="av">${initials(n)}</span><span class="grow" style="flex-basis:260px"><span class="b" style="display:block">${n}</span><span class="t-sm mute" style="display:block">${r}</span><span class="tags" style="margin-top:8px"><span class="tag ok">${ic('shield', 's')}Works there</span><span class="tag">${x}</span></span></span>
+  <span class="tags">${ses.map(([k, l, d, pr]) => { const key = id + k; return S.booked[key] ? `<span class="tag ok" style="height:36px;padding:0 14px">${ic('check', 's')}${l} requested</span>` : `<button class="btn quiet sm" data-act="book" data-id="${key}">${l} · ${d} · <span class="num">${pr}</span></button>`; }).join('')}</span></li>`).join('')}</ul>
+  <p class="t-sm mute" style="margin-top:12px">Prices are sample figures. No payment is taken until they accept, and it is released only after the session.</p>`;
+};
+
+V['c-offers'] = () => {
+  const qs = ['What is the strike price, and the last valuation?', 'What is the vesting schedule and the cliff?', 'How long can I exercise after leaving?', 'Has there been a buyback, and when?'];
+  const msg = 'Hi Anita,\n\nThank you for the offer. I am keen to join. Based on the scope we discussed and what similar roles pay, I would like to ask for a fixed pay of ₹41 L and a joining bonus of ₹2 L to cover my notice buy-out.\n\nCould you also share the strike price and vesting terms for the options?\n\nAarav';
+  return head('Your offer is below the usual range', 'Tessel Health offered ₹36 L fixed. Here is what to ask for, and a message you can send. Reply due Friday.') +
+  `<div class="sheet">
+  <div class="pay"><div class="b">Fixed pay</div><div class="t-title num">₹36 L</div>${strip({ lo: 30, hi: 50, band: [38, 46], marks: [{ v: 36, label: 'Offered ₹36 L', side: 'top' }, { v: 41, label: 'Ask ₹41 L', side: 'bot', tone: 'ind' }] })}<div class="ask t-sm ink2">Similar roles pay ₹38–46 L. Ask for <span class="b">₹41 L</span>.</div></div>
+  <div class="pay"><div class="b">Variable pay</div><div class="t-title num">10%</div>${strip({ lo: 5, hi: 20, band: [10, 15], marks: [{ v: 10, label: 'Offered 10%', side: 'top' }] })}<div class="ask t-sm ink2">In range. Ask what share was <span class="b">paid out last year</span>.</div></div>
+  <div class="pay"><div class="b">Joining bonus</div><div class="t-title num">None</div>${strip({ lo: -1, hi: 4, band: [1, 3], marks: [{ v: 0, label: 'Offered ₹0', side: 'top' }, { v: 2, label: 'Ask ₹2 L', side: 'bot', tone: 'ind' }] })}<div class="ask t-sm ink2">Often ₹1–3 L when notice is bought out. Ask for <span class="b">₹2 L</span>.</div></div>
+  <div class="pay"><div class="b">ESOP</div><div class="t-title num">₹12 L</div><div class="t-sm ink2 ask" style="grid-column:3/-1">Over 4 years. There is no reliable market data for options, so the number alone tells you little. Ask the four questions below first.</div></div>
+  <div class="total"><span class="b">First-year cash</span><span class="t-title num">₹39.6 L</span><span class="mute" style="align-self:center;display:flex">${ic('arrow')}</span><span class="t-title num" style="color:var(--ind-press)">₹47.1 L</span><span class="t-sm mute">if they agree to both asks</span></div></div>
+  <div class="cols even" style="margin-top:32px"><section class="sheet pad"><h2 class="t-head" style="margin-bottom:12px">Ask these about the options</h2><ol class="checks">${qs.map(q => `<li class="warn">${ic('alert')}<span>${q}</span></li>`).join('')}</ol></section>
+  <section class="sheet lift pad"><h2 class="t-head" style="margin-bottom:12px">Your counter, ready to send</h2><div class="t-read" style="white-space:pre-line">${esc(msg)}</div><div style="margin-top:20px">${S.offerSent ? `<span class="tag ok">${ic('check', 's')}Sent to Anita by email</span>` : `<button class="btn" data-act="counter">Approve and send</button>`}</div></section></div>`;
+};
+
+const NOTES = {
+  'More experience needed': p => `Hi ${first(p.name)}, thank you for the work you put into this. For this role we need someone with more years in payments, so we will not be moving ahead. Your note was clear and specific, and I would be glad to hear from you for future roles.`,
+  'Different background needed': p => `Hi ${first(p.name)}, thank you for the work you put into this. We need direct payments experience for this role, so we will not be moving ahead. The thinking in your note was strong, and I hope we cross paths again.`,
+  'Pay outside our budget': p => `Hi ${first(p.name)}, thank you for the work you put into this. The pay you are looking for is above what we can offer for this role, so we will not be moving ahead for now. If that changes on either side, I would like to talk.`,
+  'Role on hold': p => `Hi ${first(p.name)}, thank you for the work you put into this. We have paused this role for now. I will keep your note and write to you first when it reopens.`
+};
+const SLOTS = ['Mon 3:30 pm', 'Tue 11:00 am', 'Tue 4:00 pm', 'Wed 10:30 am'];
+const STAT = { call: ['ok', 'Call times offered', 'Times sent'], booked: ['ok', 'Call booked', 'Booked'], passed: ['', 'Passed with a note', 'Passed'], asked: ['on', 'Question sent', 'Asked'] };
+
+V['h-today'] = () => {
+  const list = owedPeople(), n = list.length;
+  const p = S.people.find(x => x.id === S.openPerson) || S.people[0];
+  const a = S.act && S.act.id === p.id ? S.act : null;
+  const foot = (label, ok) => `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn text" data-act="h-cancel">Cancel</button><button class="btn" data-act="h-send" ${ok ? '' : 'disabled'}>${label}</button></div>`;
+  const panel = !a ? '' : a.mode === 'call' ? `<div class="panel enter"><div class="lab">Offer ${esc(first(p.name))} one or more times</div><div class="tags">${SLOTS.map(s => `<button class="opt" aria-pressed="${a.slots.includes(s)}" data-act="h-slot" data-id="${s}">${s}</button>`).join('')}</div>${foot(a.slots.length ? `Offer ${a.slots.length} ${a.slots.length === 1 ? 'time' : 'times'}` : 'Offer times', a.slots.length)}</div>`
+    : a.mode === 'pass' ? `<div class="panel enter"><div class="lab">Why are you passing?</div><div class="tags">${Object.keys(NOTES).map(r => `<button class="opt" aria-pressed="${a.reason === r}" data-act="h-reason" data-id="${r}">${r}</button>`).join('')}</div>${a.reason ? `<div style="margin-top:16px"><label class="lab" for="note">${esc(first(p.name))} will receive this</label><textarea id="note" rows="4" data-field="note">${esc(a.note)}</textarea></div>` : ''}${foot('Send note', a.reason)}</div>`
+    : `<div class="panel enter"><label class="lab" for="ask">Your question for ${esc(first(p.name))}</label><textarea id="ask" rows="3" data-field="ask" placeholder="For example: how would this change if the bank throttles retries?">${esc(a.ask)}</textarea>${foot('Send question', true)}</div>`;
+  const st = STAT[p.status];
+  return head(n ? `${WORD[n]} ${n === 1 ? 'person is' : 'people are'} waiting on you` : 'Everyone has an answer', n ? 'Picked from 212 for Product Manager, Payments. Each sent work on your problem, so read that first.' : 'Nobody is waiting on a reply from you. Candidates notice that.',
+    `<div><div class="t-title num">${S.answered} answered</div><div class="t-sm mute">inside your 3-day promise · none missed</div></div>`) +
+  `<div class="split"><div role="group" aria-label="Candidates">${S.people.map(x => { const s = STAT[x.status]; return `<button class="pick" aria-pressed="${x.id === p.id}" data-act="person" data-id="${x.id}"><span class="av">${initials(x.name)}</span><span class="grow"><span style="display:flex;justify-content:space-between;gap:8px"><span class="b clip">${esc(x.name)}</span><span class="tag ${s ? s[0] : 'due'}" style="height:22px;line-height:22px;font-size:12px">${s ? s[2] : x.due === 1 ? 'Due tomorrow' : `${x.due} days left`}</span></span><span class="t-sm mute clip" style="display:block">${esc(x.now)}</span><span class="t-sm ink2 clip" style="display:block;margin-top:4px">${esc(x.study)}</span></span></button>`; }).join('')}</div>
+  <section class="sheet lift" aria-label="${esc(p.name)}"><div class="dhead"><span class="av lg">${initials(p.name)}</span><div style="flex:1;min-width:200px"><h2 class="t-lead">${esc(p.name)}</h2><div class="t-sm mute">${esc(p.now)}</div></div>
+    ${st ? `<span class="tag ${st[0]}">${ic('check', 's')}${st[1]}${p.slot ? ` · ${esc(p.slot)}` : ''}</span>` : `<div class="tags acts"><button class="btn text" data-act="h-open" data-id="ask">Ask</button><button class="btn quiet" data-act="h-open" data-id="pass">Pass with a note</button><button class="btn" data-act="h-open" data-id="call">Set up a call</button></div>`}</div>
+  ${panel}
+  <div class="dbody"><section><div class="t-sm mute">Their answer to your problem · 2 pages</div><h3 class="t-lead" style="margin:4px 0 12px">${esc(p.study)}</h3><p class="t-read ink2" style="max-width:62ch">${esc(p.sum)}</p><div class="file" style="margin-top:16px;width:fit-content;background:var(--ground)">${wave('h', first(p.name) + '’s')}<span class="t-xs mute num">0:40</span><span class="t-sm b">Voice intro</span></div></section>
+  <section><ul class="checks">${p.points.map(x => `<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}<li class="warn">${ic('alert')}<span>${esc(p.check)}</span></li></ul><div class="tags" style="margin-top:16px"><span class="tag ok">${ic('shield', 's')}Identity verified</span><span class="tag ok">${ic('shield', 's')}Current employer verified</span><span class="tag">${esc(p.via)}</span></div></section>
+  <section><div class="sec"><h3 class="b">Pay against your budget</h3><span class="t-sm mute">Budget ₹38–46 L</span></div>${strip({ lo: 22, hi: 58, band: [38, 46], marks: [{ r: p.exp, label: `Expects ₹${p.exp[0]}–${p.exp[1]} L` }] })}</section></div></section></div>`;
+};
+
+const previewHTML = () => { const d = S.draft; return `<dl class="dl" style="gap:16px 20px"><dt>Role</dt><dd class="b">${esc(d.who)} · ${esc(d.type.replace(/^on /, ''))} · ${esc(d.place.replace(/^in /, ''))}</dd><dt>Must have</dt><dd>Has ${esc(d.must || '…')}</dd><dt>Pay</dt><dd class="b num">${esc(d.pay || '…')}</dd><dt>Pitch on</dt><dd>${esc(d.problem || '…')}</dd><dt>Promise</dt><dd>Every candidate hears back within ${esc(d.promise)} days</dd></dl>`; };
+V['h-roles'] = () => {
+  const d = S.draft, sel = (k, opts) => `<select data-draft="${k}" aria-label="${k}">${opts.map(o => `<option ${d[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+  return head('Tell us who you need', 'Say it the way you would to a colleague. Candidates pitch against the problem you set, so you read work, not keyword-matched resumes.') +
+  `<div class="cols even"><section class="sheet lift pad" aria-label="New role"><p class="say">I need a ${sel('who', ['Product designer', 'Product manager', 'Backend engineer', 'Content writer', 'Finance lead'])} ${sel('type', ['on contract for 3 months', 'full-time', 'part-time, 20 hours a week'])}, working ${sel('place', ['remote', 'in Bengaluru, 3 days in office', 'in Hyderabad, on site'])}, who has <input data-draft="must" value="${esc(d.must)}" aria-label="Must have">. We can pay <input data-draft="pay" value="${esc(d.pay)}" aria-label="Pay">.</p>
+  <div style="margin-top:24px"><label class="lab" for="problem">The problem they should pitch on</label><textarea id="problem" rows="3" data-draft="problem">${esc(d.problem)}</textarea></div>
+  <div style="margin-top:20px"><div class="lab">Every candidate hears back within</div><div class="tags">${['2', '3', '5'].map(x => `<button class="opt" aria-pressed="${d.promise === x}" data-act="promise" data-id="${x}">${x} days</button>`).join('')}</div></div></section>
+  <section aria-label="What candidates will see"><div class="sec"><h2 class="t-head">What candidates will see</h2></div><div class="sheet pad" id="preview">${previewHTML()}</div>
+  <div style="margin-top:16px">${S.posted ? `<span class="tag ok">${ic('check', 's')}Published</span>` : `<button class="btn" data-act="post">Publish role</button>`}</div></section></div>
+  <div class="sec" style="margin-top:48px"><h2 class="t-head">Open roles</h2><span class="t-sm mute num">${S.roles.length}</span></div><ul class="sheet rows">${S.roles.map(r => `<li><span class="grow"><span class="b" style="display:block">${esc(r.title)}</span><span class="t-sm mute">${esc(r.meta)}</span></span></li>`).join('')}</ul>`;
+};
+
+const NAV = { c: [['c-today', 'Today'], ['c-companies', 'Companies'], ['c-inbox', 'Replies'], ['c-referrals', 'Insiders'], ['c-offers', 'Offer']], h: [['h-today', 'Today'], ['h-roles', 'Roles']] };
+function render(anim) {
+  let r = location.hash.slice(1);
+  if (!V[r]) r = home();
+  if (r[0] === 'c' && !S.onboarded) r = 'c-start';
+  if (r === 'c-start' && S.onboarded) r = 'c-today';
+  S.side = r[0];
+  const active = r === 'c-pitch' ? 'c-today' : r;
+  const badge = { 'c-today': needs(), 'c-inbox': waiting().length, 'h-today': owedPeople().length };
+  document.getElementById('seg').innerHTML = `<button aria-pressed="${S.side === 'c'}" data-act="side" data-id="c">Aarav, candidate</button><button aria-pressed="${S.side === 'h'}" data-act="side" data-id="h">Priya, hiring</button>`;
+  document.getElementById('tabs').innerHTML = (S.side === 'c' && !S.onboarded) ? '' : NAV[S.side].map(([h, l]) => `<a href="#${h}" ${h === active ? 'aria-current="page"' : ''}>${l}${badge[h] ? `<span class="count">${badge[h]}</span>` : ''}</a>`).join('');
+  const me = S.side === 'c' ? ['Aarav Mehta', 'Product manager'] : ['Priya Nair', 'Lumen Pay'];
+  document.getElementById('me').innerHTML = `<div class="t-sm" style="text-align:right"><div class="b">${me[0]}</div><div class="mute">${me[1]}</div></div><span class="av sm">${initials(me[0])}</span>`;
+  document.getElementById('view').innerHTML = `<div class="wrap ${anim ? 'enter' : ''}">${V[r]()}</div>`;
+  window.claude?.hot?.snapshot?.(() => S);
+}
+
+function afterPitch(msg) {
+  const next = ready()[0]; S.tab = 'email'; S.editMsg = false;
+  if (next) { S.current = next.id; if (location.hash === '#c-pitch') render(true); else go('c-pitch'); scrollTo(0, 0); } else go('c-today');
+  toast(msg);
+}
+const ACT = {
+  nav: id => go(id),
+  side: id => { S.side = id; location.hash = home(); render(true); },
+  reset: () => { S = seed(); location.hash = 'c-start'; render(true); toast('Demo restarted.'); },
+  want: id => { const [k, v] = id.split('|'); S.want[k][v] = S.want[k][v] ? 0 : 1; render(); },
+  floor: id => { S.floor = Math.max(10, Math.min(90, S.floor + +id)); render(); },
+  'edit-fact': id => { S.editing = S.editing === +id ? null : +id; render(); if (S.editing != null) document.getElementById('fact-' + id)?.focus(); },
+  onboard: () => { S.onboarded = true; S.editing = null; go('c-today'); toast('Found 11 companies. Three pitches are ready.'); },
+  'open-pitch': id => { S.current = id; S.tab = 'email'; S.editMsg = false; go('c-pitch'); },
+  tab: id => { S.tab = id; S.editMsg = false; render(); },
+  chan: id => { S.channels[id] = !S.channels[id]; render(); },
+  'edit-msg': () => { S.tab = 'email'; S.editMsg = true; render(); document.getElementById('msg')?.focus(); },
+  'save-msg': () => { const p = pitch(S.current), el = document.getElementById('msg'); const orig = p.body.map(par => par.map(s => typeof s === 'string' ? s : s.t).join('')).join('\n\n'); p.edited = el.value.trim() === orig ? null : el.value.trim(); S.editMsg = false; render(); },
+  skip: id => { pitch(id).status = 'skipped'; afterPitch('Skipped. Nothing was sent.'); },
+  send: id => {
+    const p = pitch(id), on = S.channels, sheet = document.getElementById('sheet');
+    const done = () => {
+      p.status = 'sent'; setTrack(p.id, p.company, p.to, 0, 'Sent just now · day 0 of 4');
+      if (id === 'lumen' && !S.people.some(x => x.id === 'aarav')) { S.people.unshift(JSON.parse(JSON.stringify(AARAV))); S.openPerson = 'aarav'; }
+      const bits = [on.email && 'Email sent', on.linkedin && 'LinkedIn message copied', on.whatsapp && 'WhatsApp link included'].filter(Boolean).join(' · ');
+      afterPitch(`${bits}.` + (id === 'lumen' ? ' Switch to Priya to see it arrive.' : ''));
+    };
+    if (sheet && !matchMedia('(prefers-reduced-motion:reduce)').matches) { sheet.classList.add('sending'); setTimeout(done, 300); } else done();
+  },
+  filter: id => { S.filter = id; render(); },
+  prepare: id => {
+    S.preparing = id; render();
+    setTimeout(() => { const c = S.companies.find(x => x.id === id); if (!c || S.preparing !== id) return; S.preparing = null; const f = first(c.to);
+      S.pitches.push(mkPitch({ id: c.id, company: c.name, to: c.to, toRole: c.toRole, role: c.role, pay: c.pay, study: c.study, subject: c.study,
+        body: [[`Hi ${f},`], ['I am a product manager with ', { t: 'six years in product, three in payments', s: 1 }, `, and I spent some time with ${c.name} as an outsider.`], [`I wrote a short note on one problem I think I can help with: ${lc(c.study)}.`], ['The note, my resume and a 42-second voice intro are attached. I have applied for the ', { t: c.role, s: 2 }, ' role as well.'], ['Aarav']],
+        src: [['6 years in product, 3 in payments', 'Your profile, confirmed by you'], ['Open role', `${c.name} careers page`]],
+        short: `Hi ${f}, I am a PM with six years in product and wrote a short note on ${lc(c.study)}. Sharing it here. I have applied for the ${c.role} role too.`,
+        why: `${c.to} is the ${c.toRole.toLowerCase()} and the person most likely to decide on this role.` }));
+      if (location.hash === '#c-companies') render(); toast(`Pitch for ${c.name} is ready to review.`); }, 1400);
+  },
+  'open-thread': id => { S.openThread = id; go('c-inbox'); },
+  slot: id => { const t = S.threads.find(x => x.id === S.openThread); t.slot = id; t.draft = `Thanks ${first(t.who)}, ${id} works well for me. I will send a calendar invite right away.`; render(); },
+  reply: id => { const t = S.threads.find(x => x.id === id); t.done = true;
+    const tr = S.track.find(x => x.company === t.org); if (tr && t.slot) { tr.stage = 3; tr.note = `Call booked · ${t.slot}`; } else if (tr) tr.note = 'You replied · waiting on them';
+    if (id === 'priya') { const a = S.people.find(x => x.id === 'aarav'); if (a && t.slot) { a.status = 'booked'; a.slot = t.slot; } }
+    render(); toast(t.slot ? `Call booked for ${t.slot}.` + (id === 'priya' ? ' Priya sees it too.' : '') : `Reply to ${first(t.who)} sent as a sample.`); },
+  book: id => { S.booked[id] = true; render(); toast('Request sent. No payment is taken in this demo.'); },
+  counter: () => { S.offerSent = true; setTrack('tessel', 'Tessel Health', 'Anita Desai', 4, 'Counter sent · waiting on them'); render(); toast('Counter-offer sent as a sample.'); },
+  person: id => { S.openPerson = id; S.act = null; render(); if (innerWidth <= 1000) document.querySelector('.split .sheet')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'h-open': id => { S.act = { id: S.openPerson, mode: id, slots: [], reason: null, note: '', ask: '' }; render(); document.querySelector('.panel textarea')?.focus(); },
+  'h-cancel': () => { S.act = null; render(); },
+  'h-slot': id => { const a = S.act; a.slots = SLOTS.filter(s => s === id ? !a.slots.includes(s) : a.slots.includes(s)); render(); },
+  'h-reason': id => { const p = S.people.find(x => x.id === S.act.id); S.act.reason = id; S.act.note = NOTES[id](p); render(); },
+  'h-send': () => { const a = S.act, p = S.people.find(x => x.id === a.id); S.act = null; S.answered++;
+    const mine = p.id === 'aarav';
+    const thread = (text, slots, draft, note) => { if (!mine) return; S.threads = S.threads.filter(t => t.id !== 'priya'); S.threads.unshift({ id: 'priya', who: 'Priya Nair', role: 'Head of Product', org: 'Lumen Pay', via: 'Email', text, slots, slot: null, draft, done: false }); S.openThread = 'priya'; setTrack('lumen', 'Lumen Pay', 'Priya Nair', 2, note); };
+    if (a.mode === 'call') { p.status = 'call'; thread('Hi Aarav, your note on mandate retries was the most useful thing in my inbox this week. I would like to talk. Pick whichever time suits you.', a.slots, '', 'Wants a call');
+      toast(`${a.slots.length} ${a.slots.length === 1 ? 'time' : 'times'} offered to ${first(p.name)}.` + (mine ? ' Switch to Aarav to see it land.' : '')); }
+    else if (a.mode === 'pass') { p.status = 'passed'; thread(a.note, null, 'Thank you for reading it and for the clear answer, Priya. I would be glad to stay in touch.', 'Passed, with a note');
+      toast(`${first(p.name)} gets a clear answer today.`); }
+    else { p.status = 'asked'; thread(a.ask || 'How would this change if the bank throttles retries?', null, '', 'Asked a question');
+      toast(`Question sent to ${first(p.name)}.`); }
+    const nx = owedPeople()[0]; if (nx) S.openPerson = nx.id; render(); },
+  promise: id => { S.draft.promise = id; render(); },
+  post: () => { const d = S.draft; S.posted = true; S.roles.unshift({ title: `${d.who} · ${d.type.replace(/^on /, '')}`, meta: 'Published just now · 0 pitches in' }); render(); toast('Role published.'); },
+  play: id => { const bs = [...document.querySelectorAll(`#wave-${id} i`)]; bs.forEach(b => b.classList.remove('done')); bs.forEach((b, i) => setTimeout(() => b.classList.add('done'), i * 45)); toast('Sample only. Audio is not included in this demo.'); }
+};
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; ACT[b.dataset.act]?.(b.dataset.id); });
+document.addEventListener('input', e => {
+  const el = e.target, f = el.dataset.field;
+  if (el.dataset.fact != null) S.profile[+el.dataset.fact][1] = el.value;
+  else if (f === 'draft') { const t = S.threads.find(x => x.id === S.openThread); if (t) t.draft = el.value; }
+  else if (f === 'note' && S.act) S.act.note = el.value;
+  else if (f === 'ask' && S.act) S.act.ask = el.value;
+  else if (el.dataset.draft) { S.draft[el.dataset.draft] = el.value; const pv = document.getElementById('preview'); if (pv) pv.innerHTML = previewHTML(); }
+});
+const hot = (n, on) => { document.querySelectorAll(`[data-src="${n}"]`).forEach(x => x.classList.toggle('hot', on)); };
+for (const [ev, on] of [['mouseover', true], ['mouseout', false], ['focusin', true], ['focusout', false]])
+  document.addEventListener(ev, e => { const x = e.target.closest?.('[data-src]'); if (x) hot(x.dataset.src, on); });
+addEventListener('hashchange', () => { render(true); scrollTo(0, 0); });
+function start(d) { if (d && d.pitches && d.track && d.draft) S = d; S.preparing = null; S.editMsg = false; const q = new URLSearchParams(location.search); if (q.has('o')) S.onboarded = true; if (q.get('side')) S.side = q.get('side'); if (q.get('act')) S.act = q.get('act'); render(true); }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

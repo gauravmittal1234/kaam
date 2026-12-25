@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-25T05:18:10.591Z",
+        "reason": "user chose brand direction A (Ink and Marigold: Bricolage Grotesque headings, Inter body) on the design board"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "demo/index.html"
+        ],
+        "createdAt": "2026-12-25T05:18:10.610Z",
+        "reason": "agent: false positive on the .demo bar, a fixed-height flex row with centred children; rendered screenshots show clear space above and below the text"
+      }
+    ]
+  }
+}
