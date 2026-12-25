@@ -1,0 +1,124 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  char,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+/**
+ * Drizzle table definitions for the foundation tables.
+ * The SQL in `drizzle/` is the source of truth; these mirror it for typed queries.
+ * Later phases add `src/modules/<name>/schema.ts` and re-export it from here.
+ */
+
+const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+const createdAt = () => ts('created_at').notNull().defaultNow();
+const updatedAt = () => ts('updated_at').notNull().defaultNow();
+
+export const ACCOUNT_KINDS = ['candidate', 'hiring'] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+export const JOB_STATUSES = ['queued', 'running', 'done', 'dead'] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
+export const companies = pgTable('companies', {
+  id: id(),
+  name: varchar('name', { length: 200 }).notNull(),
+  emailDomain: varchar('email_domain', { length: 255 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const users = pgTable('users', {
+  id: id(),
+  email: varchar('email', { length: 320 }).notNull().unique('users_email_unique'),
+  displayName: varchar('display_name', { length: 120 }),
+  kind: varchar('kind', { length: 20 }).$type<AccountKind>().notNull(),
+  companyId: integer('company_id').references(() => companies.id),
+  isWorkEmailVerified: boolean('is_work_email_verified').notNull().default(false),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const loginCodes = pgTable('login_codes', {
+  id: id(),
+  email: varchar('email', { length: 320 }).notNull(),
+  codeHash: char('code_hash', { length: 64 }).notNull(),
+  accountKind: varchar('account_kind', { length: 20 }).$type<AccountKind>().notNull(),
+  ipHash: char('ip_hash', { length: 64 }).notNull(),
+  attemptCount: smallint('attempt_count').notNull().default(0),
+  expiresAt: ts('expires_at').notNull(),
+  consumedAt: ts('consumed_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const sessions = pgTable('sessions', {
+  id: id(),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id),
+  tokenHash: char('token_hash', { length: 64 }).notNull().unique('sessions_token_hash_unique'),
+  expiresAt: ts('expires_at').notNull(),
+  revokedAt: ts('revoked_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const jobs = pgTable('jobs', {
+  id: id(),
+  kind: varchar('kind', { length: 100 }).notNull(),
+  payload: jsonb('payload')
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  status: varchar('status', { length: 20 }).$type<JobStatus>().notNull().default('queued'),
+  attemptCount: smallint('attempt_count').notNull().default(0),
+  maxAttempts: smallint('max_attempts').notNull().default(5),
+  runAt: ts('run_at').notNull().defaultNow(),
+  lockedAt: ts('locked_at'),
+  lockedBy: varchar('locked_by', { length: 100 }),
+  lastError: varchar('last_error', { length: 2000 }),
+  finishedAt: ts('finished_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const auditLogs = pgTable('audit_logs', {
+  id: id(),
+  actorUserId: integer('actor_user_id').references(() => users.id),
+  action: varchar('action', { length: 100 }).notNull(),
+  subjectType: varchar('subject_type', { length: 60 }),
+  subjectId: integer('subject_id'),
+  detail: jsonb('detail')
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  createdAt: createdAt(),
+});
+
+export const devMail = pgTable('dev_mail', {
+  id: id(),
+  channel: varchar('channel', { length: 20 }).$type<'email' | 'whatsapp'>().notNull().default('email'),
+  toAddress: varchar('to_address', { length: 320 }).notNull(),
+  subject: varchar('subject', { length: 300 }).notNull(),
+  body: text('body').notNull(),
+  createdAt: createdAt(),
+});
+
+export type User = typeof users.$inferSelect;
+export type Company = typeof companies.$inferSelect;
+export type Session = typeof sessions.$inferSelect;
+export type LoginCode = typeof loginCodes.$inferSelect;
+export type Job = typeof jobs.$inferSelect;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type DevMail = typeof devMail.$inferSelect;
