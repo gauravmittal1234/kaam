@@ -26,6 +26,17 @@
         "site"
       ],
       "port": 4174
+    },
+    {
+      "name": "kaam-app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "app",
+        "run",
+        "dev"
+      ],
+      "port": 3100
     }
   ]
 }

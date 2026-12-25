@@ -8,6 +8,11 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Final product name and domain.
 - [ ] A hosting choice and a hosted database (Supabase Mumbai was the researched option).
 
+- [ ] An email-sending service and a verified sending domain for sign-in codes. Until then codes go only to the development mailbox (`/dev/mailbox`), so nobody outside a developer's machine can sign in.
+- [ ] `AUTH_SECRET` for production: a random value of 32 or more characters, kept in the host's secret store. The app refuses to start in production without it.
+- [ ] A GitHub (or other) remote. `.github/workflows/ci.yml` is written but has never run.
+- [ ] Hosting must put the visitor's address in `X-Forwarded-For` itself (most hosts do); the sign-in rate limit per address depends on it.
+
 ## Company and legal
 - [ ] Registered company; the legal name must match across Google, the payment gateway and Meta.
 - [ ] Lawyer: (a) whether Google's AI-tools rule covers Kaam's inbox reading and Connect-your-AI; (b) finding and using hiring managers' work emails under Indian data law; (c) recording interviewers' voices; (d) insider sessions sold as Kaam's own service and payment regulation.

@@ -9,8 +9,19 @@ export default defineConfig([
     rules: {
       // The structured logger is the only way to write logs.
       'no-console': 'error',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   },
-  globalIgnores(['.next/**', 'node_modules/**', 'next-env.d.ts', 'storage/**', 'playwright-report/**', 'test-results/**', 'coverage/**']),
+  globalIgnores([
+    '.next/**',
+    'node_modules/**',
+    'next-env.d.ts',
+    'storage/**',
+    'playwright-report/**',
+    'test-results/**',
+    'coverage/**',
+  ]),
 ]);
