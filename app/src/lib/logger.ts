@@ -1,0 +1,103 @@
+import { getConfig, type LogLevel } from './config';
+
+/**
+ * Structured logger: one JSON object per line.
+ *
+ * It never writes secrets, message bodies or full email addresses:
+ * - keys that look secret, and keys that hold message content, are replaced;
+ * - email addresses are masked wherever they appear;
+ * - known secret values (from configuration) are scrubbed from every string.
+ */
+
+const REDACTED = '[redacted]';
+const LEVELS: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
+
+const SECRET_KEY =
+  /secret|token|password|passwd|authorization|cookie|api[_-]?key|^(code|otp|body|text|html|payload|content|transcript)$/i;
+const EMAIL = /([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+const MAX_DEPTH = 6;
+
+export type LogFields = Record<string, unknown>;
+
+export interface Logger {
+  debug(msg: string, fields?: LogFields): void;
+  info(msg: string, fields?: LogFields): void;
+  warn(msg: string, fields?: LogFields): void;
+  error(msg: string, fields?: LogFields): void;
+  child(bound: LogFields): Logger;
+}
+
+export interface LoggerOptions {
+  level: LogLevel;
+  write?: (line: string) => void;
+  /** Exact values that must never appear in output. */
+  secretValues?: string[];
+  bound?: LogFields;
+}
+
+export function createLogger(options: LoggerOptions): Logger {
+  const write = options.write ?? ((line: string) => process.stdout.write(`${line}\n`));
+  const secrets = (options.secretValues ?? []).filter((value) => value.length >= 6);
+  const bound = options.bound ?? {};
+
+  const scrubString = (value: string): string => {
+    let out = value;
+    for (const secret of secrets) out = out.split(secret).join(REDACTED);
+    return out.replace(EMAIL, '$1***@$2');
+  };
+
+  const scrub = (value: unknown, depth: number): unknown => {
+    if (typeof value === 'string') return scrubString(value);
+    if (value === null || typeof value !== 'object') {
+      return typeof value === 'bigint' ? value.toString() : value;
+    }
+    if (depth >= MAX_DEPTH) return '[truncated]';
+    if (value instanceof Error) {
+      return {
+        name: value.name,
+        message: scrubString(value.message),
+        stack: value.stack ? scrubString(value.stack) : undefined,
+      };
+    }
+    if (value instanceof Date) return value.toISOString();
+    if (Array.isArray(value)) return value.map((item) => scrub(item, depth + 1));
+    const out: LogFields = {};
+    for (const [key, inner] of Object.entries(value)) {
+      out[key] = SECRET_KEY.test(key) ? REDACTED : scrub(inner, depth + 1);
+    }
+    return out;
+  };
+
+  const log = (level: LogLevel, msg: string, fields?: LogFields): void => {
+    if (LEVELS[level] < LEVELS[options.level]) return;
+    const entry = {
+      time: new Date().toISOString(),
+      level,
+      msg: scrubString(msg),
+      ...(scrub({ ...bound, ...fields }, 0) as LogFields),
+    };
+    write(JSON.stringify(entry));
+  };
+
+  return {
+    debug: (msg, fields) => log('debug', msg, fields),
+    info: (msg, fields) => log('info', msg, fields),
+    warn: (msg, fields) => log('warn', msg, fields),
+    error: (msg, fields) => log('error', msg, fields),
+    child: (extra) => createLogger({ ...options, write, bound: { ...bound, ...extra } }),
+  };
+}
+
+let shared: Logger | undefined;
+
+/** The process-wide logger, configured from the app configuration. */
+export function getLogger(): Logger {
+  if (!shared) {
+    const config = getConfig();
+    const secretValues = [config.authSecret, config.geminiApiKey].filter(
+      (value): value is string => typeof value === 'string',
+    );
+    shared = createLogger({ level: config.logLevel, secretValues });
+  }
+  return shared;
+}
