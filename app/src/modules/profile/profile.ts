@@ -1,0 +1,231 @@
+import { recordAudit } from '@/lib/audit';
+import { errors } from '@/lib/errors';
+import { getLogger } from '@/lib/logger';
+import { getPorts } from '@/ports/registry';
+import { getOwnResumeFile, loadProfile, writeProfile, type ProfileWrite } from './queries';
+import type { ItemOrigin } from './schema';
+import {
+  firstIssue,
+  profileInputSchema,
+  resumeDraftSchema,
+  type ConfirmedProfile,
+  type ProfileData,
+  type ProfileInput,
+  type Provenance,
+  type ResumeDraft,
+} from './types';
+
+/**
+ * The candidate's confirmed profile: confirming a draft, typing one in by hand,
+ * editing, and reading it back.
+ */
+
+/** The confirmed profile, or null until the candidate has confirmed one. Never contains pay. */
+export async function getConfirmedProfile(userId: number): Promise<ConfirmedProfile | null> {
+  return loadProfile(userId);
+}
+
+/** The plain text of the resume behind the confirmed profile, if it came from one. */
+export async function getConfirmedResumeText(userId: number): Promise<string | null> {
+  const profile = await loadProfile(userId);
+  if (!profile?.resumeFileId) return null;
+  const file = await getOwnResumeFile(userId, profile.resumeFileId);
+  if (!file?.confirmedAt || !file.textStorageKey) return null;
+  const bytes = await getPorts().storage.get(file.textStorageKey);
+  return bytes ? new TextDecoder().decode(bytes) : null;
+}
+
+/** The draft as form input, each item pointing back at the draft item it came from. */
+export function draftToInput(draft: ResumeDraft): ProfileInput {
+  return {
+    fullName: draft.fullName?.value ?? '',
+    headline: draft.headline?.value ?? null,
+    location: draft.location?.value ?? null,
+    summary: draft.summary?.value ?? null,
+    experience: draft.experience.map(({ key, source: _source, highlights, ...entry }) => ({
+      ...entry,
+      ref: key,
+      highlights: highlights.map((highlight) => ({ ref: highlight.key, text: highlight.text })),
+    })),
+    education: draft.education.map(({ key, source: _source, ...entry }) => ({
+      ...entry,
+      ref: key,
+    })),
+    skills: draft.skills.map((skill) => ({ ref: skill.key, name: skill.name })),
+  };
+}
+
+/** What an item looked like before the candidate touched it. */
+interface Baseline {
+  signature: string;
+  origin: ItemOrigin;
+  sourceQuote: string | null;
+}
+
+const sign = (...parts: unknown[]) => JSON.stringify(parts);
+const signExperience = (entry: {
+  company: string;
+  title: string;
+  location: string | null;
+  startYear: number | null;
+  startMonth: number | null;
+  endYear: number | null;
+  endMonth: number | null;
+  isCurrent: boolean;
+}) =>
+  sign(
+    'exp',
+    entry.company,
+    entry.title,
+    entry.location,
+    entry.startYear,
+    entry.startMonth,
+    entry.endYear,
+    entry.endMonth,
+    entry.isCurrent,
+  );
+const signEducation = (entry: {
+  institution: string;
+  degree: string | null;
+  fieldOfStudy: string | null;
+  startYear: number | null;
+  endYear: number | null;
+}) =>
+  sign('edu', entry.institution, entry.degree, entry.fieldOfStudy, entry.startYear, entry.endYear);
+const signHighlight = (text: string) => sign('hl', text);
+const signSkill = (name: string) => sign('skill', name);
+
+function baselineFromDraft(draft: ResumeDraft): Map<string, Baseline> {
+  const map = new Map<string, Baseline>();
+  const add = (key: string, signature: string, sourceQuote: string | null) =>
+    map.set(key, { signature, origin: 'resume', sourceQuote });
+  for (const entry of draft.experience) {
+    add(entry.key, signExperience(entry), entry.source);
+    for (const highlight of entry.highlights) {
+      add(highlight.key, signHighlight(highlight.text), highlight.source);
+    }
+  }
+  for (const entry of draft.education) add(entry.key, signEducation(entry), entry.source);
+  for (const skill of draft.skills) add(skill.key, signSkill(skill.name), skill.source);
+  return map;
+}
+
+function baselineFromProfile(profile: ConfirmedProfile): Map<string, Baseline> {
+  const map = new Map<string, Baseline>();
+  const add = (key: string, signature: string, item: Provenance) =>
+    map.set(key, { signature, origin: item.origin, sourceQuote: item.sourceQuote });
+  for (const entry of profile.experience) {
+    add(`exp-${entry.id}`, signExperience(entry), entry);
+    for (const highlight of entry.highlights) {
+      add(`hl-${highlight.id}`, signHighlight(highlight.text), highlight);
+    }
+  }
+  for (const entry of profile.education) add(`edu-${entry.id}`, signEducation(entry), entry);
+  for (const skill of profile.skills) add(`skill-${skill.id}`, signSkill(skill.name), skill);
+  return map;
+}
+
+/**
+ * Decide each item's origin on the server. An item keeps its earlier origin only when
+ * it points at a real earlier item of the same kind and is unchanged; a changed item
+ * becomes the candidate's own but keeps the quote it started from; anything else is
+ * the candidate's own with no quote. A reference can be used once.
+ */
+function withProvenance(data: ProfileData, baseline: Map<string, Baseline>): ProfileWrite {
+  const used = new Set<string>();
+  const resolve = (ref: string | null | undefined, signature: string): Provenance => {
+    const known = ref ? baseline.get(ref) : undefined;
+    const sameKind = known && known.signature.slice(0, 6) === signature.slice(0, 6);
+    if (!ref || !known || !sameKind || used.has(ref)) {
+      return { origin: 'candidate', sourceQuote: null };
+    }
+    used.add(ref);
+    return known.signature === signature
+      ? { origin: known.origin, sourceQuote: known.sourceQuote }
+      : { origin: 'candidate', sourceQuote: known.sourceQuote };
+  };
+
+  const seenSkills = new Set<string>();
+  return {
+    header: {
+      fullName: data.fullName,
+      headline: data.headline,
+      location: data.location,
+      summary: data.summary,
+    },
+    fromResumeFileId: null,
+    experience: data.experience.map(({ ref, highlights, ...entry }) => ({
+      ...entry,
+      ...resolve(ref, signExperience(entry)),
+      highlights: highlights.map((highlight) => ({
+        text: highlight.text,
+        ...resolve(highlight.ref, signHighlight(highlight.text)),
+      })),
+    })),
+    education: data.education.map(({ ref, ...entry }) => ({
+      ...entry,
+      ...resolve(ref, signEducation(entry)),
+    })),
+    skills: data.skills
+      .filter((skill) => {
+        const folded = skill.name.toLowerCase();
+        if (seenSkills.has(folded)) return false;
+        seenSkills.add(folded);
+        return true;
+      })
+      .map((skill) => ({ name: skill.name, ...resolve(skill.ref, signSkill(skill.name)) })),
+  };
+}
+
+/**
+ * Save the candidate's profile. With `fromResumeFileId` this confirms the draft read
+ * from that resume (which must be the caller's own, read successfully and not yet
+ * confirmed). Without it, this edits the existing profile, or creates one typed in by hand.
+ */
+export async function saveProfile(
+  userId: number,
+  input: unknown,
+  options: { fromResumeFileId?: number },
+): Promise<ConfirmedProfile> {
+  const parsed = profileInputSchema.safeParse(input);
+  if (!parsed.success) throw errors.validation(firstIssue(parsed.error));
+
+  let baseline: Map<string, Baseline>;
+  if (options.fromResumeFileId !== undefined) {
+    const file = await getOwnResumeFile(userId, options.fromResumeFileId);
+    const draft = resumeDraftSchema.safeParse(file?.parsedDraft);
+    if (!file || file.confirmedAt || file.parseStatus !== 'parsed' || !draft.success) {
+      throw errors.notFound();
+    }
+    baseline = baselineFromDraft(draft.data);
+  } else {
+    const existing = await loadProfile(userId);
+    baseline = existing ? baselineFromProfile(existing) : new Map();
+  }
+
+  const write = withProvenance(parsed.data, baseline);
+  write.fromResumeFileId = options.fromResumeFileId ?? null;
+  const { created, discardedKeys } = await writeProfile(userId, write);
+
+  const { storage } = getPorts();
+  for (const key of discardedKeys) {
+    await storage.remove(key).catch((error: unknown) => {
+      getLogger().warn('resume.file_not_removed', { err: error });
+    });
+  }
+  await recordAudit({
+    actorUserId: userId,
+    action: created || write.fromResumeFileId !== null ? 'profile.confirmed' : 'profile.updated',
+    subjectType: 'candidate_profile',
+    detail: {
+      fromResume: write.fromResumeFileId !== null,
+      experience: write.experience.length,
+      education: write.education.length,
+      skills: write.skills.length,
+    },
+  });
+
+  const saved = await loadProfile(userId);
+  if (!saved) throw errors.internal('Profile was not saved.');
+  return saved;
+}

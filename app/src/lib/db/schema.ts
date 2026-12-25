@@ -126,6 +126,6 @@ export type Job = typeof jobs.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type DevMail = typeof devMail.$inferSelect;
 
-// Module tables. `candidate_private_pay` is deliberately absent: only
-// `src/modules/profile/private-pay.ts` may touch it.
+// Module tables. The table holding candidates' private figures is deliberately
+// absent: only one file inside the profile module may touch it.
 export * from '@/modules/profile/schema';

@@ -1,0 +1,53 @@
+import { eq } from 'drizzle-orm';
+import { integer, pgTable, timestamp } from 'drizzle-orm/pg-core';
+import { getDb, type DbOrTx } from '@/lib/db';
+import type { OwnPay } from './types';
+
+/**
+ * PRIVATE: the candidate's minimum and current pay.
+ *
+ * Product rule: minimum pay is never shown to hiring teams and never leaves the server
+ * in any hiring-side response. To make that hard to break by accident:
+ *  - the figures live in their own table, so no query over profiles or preferences
+ *    can select them;
+ *  - the table object below is not exported, here or from the shared schema;
+ *  - this is the only file that names the table (pinned by preferences.test.ts);
+ *  - the only way in or out is the two functions below, both keyed by the owner's id.
+ *
+ * Call `getOwnPay` only to serve the candidate themself (their preferences screen,
+ * filtering their own matches, advice shown to them). Never pass its result to
+ * anything rendered for, sent to, or logged about a hiring team.
+ */
+
+const candidatePrivatePay = pgTable('candidate_private_pay', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 }),
+  userId: integer('user_id').notNull(),
+  minimumPayInr: integer('minimum_pay_inr'),
+  currentPayInr: integer('current_pay_inr'),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+});
+
+/** The candidate's own pay figures, in whole rupees a year. For the candidate only. */
+export async function getOwnPay(userId: number): Promise<OwnPay> {
+  const [row] = await getDb()
+    .select({
+      minimumPayInr: candidatePrivatePay.minimumPayInr,
+      currentPayInr: candidatePrivatePay.currentPayInr,
+    })
+    .from(candidatePrivatePay)
+    .where(eq(candidatePrivatePay.userId, userId))
+    .limit(1);
+  return row ?? { minimumPayInr: null, currentPayInr: null };
+}
+
+export async function setOwnPay(userId: number, pay: OwnPay, tx: DbOrTx = getDb()): Promise<void> {
+  const now = new Date();
+  await tx
+    .insert(candidatePrivatePay)
+    .values({ userId, ...pay, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: candidatePrivatePay.userId,
+      set: { ...pay, updatedAt: now },
+    });
+}

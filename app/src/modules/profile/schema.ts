@@ -10,7 +10,7 @@ import {
 
 /**
  * Drizzle definitions for the profile tables. The SQL in `drizzle/` is the source of
- * truth; these mirror it. `candidate_private_pay` is deliberately not here: see
+ * truth; these mirror it. The private pay table is deliberately not here: see
  * `./private-pay.ts`.
  */
 

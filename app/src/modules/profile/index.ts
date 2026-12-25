@@ -1,0 +1,40 @@
+/**
+ * The profile module's public surface. Other modules import from here only.
+ *
+ * `getConfirmedProfile` and `getPreferences` never carry pay. `getOwnPay` is for
+ * serving the candidate themself: see ./private-pay.ts before using it.
+ */
+export { getPreferences, savePreferences } from './preferences';
+export { getOwnPay } from './private-pay';
+export { draftToInput, getConfirmedProfile, getConfirmedResumeText, saveProfile } from './profile';
+export {
+  PARSE_RESUME_JOB,
+  discardPendingResume,
+  getOnboardingState,
+  readResumeFile,
+  submitResumePdf,
+  submitResumeText,
+  type OnboardingState,
+} from './resume';
+export {
+  COMPANY_SIZE_BANDS,
+  FUNDING_STAGES,
+  INDUSTRIES,
+  LIMITS,
+  NOTICE_PERIOD_DAYS,
+  type ConfirmedProfile,
+  type OwnPay,
+  type Preferences,
+  type PreferencesInput,
+  type ProfileInput,
+  type Provenance,
+  type ResumeDraft,
+  type VoiceIntroSummary,
+} from './types';
+export {
+  VOICE_CONTENT_TYPES,
+  deleteVoiceIntro,
+  getVoiceIntro,
+  readVoiceIntro,
+  saveVoiceIntro,
+} from './voice';

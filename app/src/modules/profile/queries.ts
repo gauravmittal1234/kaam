@@ -1,6 +1,28 @@
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { candidateProfiles, resumeFiles, type ParseStatus, type ResumeSource } from './schema';
+import { errors } from '@/lib/errors';
+import {
+  PREFERENCE_KINDS,
+  candidatePreferenceItems,
+  candidatePreferences,
+  candidateProfiles,
+  candidateSkills,
+  educationEntries,
+  experienceEntries,
+  experienceHighlights,
+  resumeFiles,
+  voiceIntros,
+  type ParseStatus,
+  type PreferenceKind,
+  type ResumeSource,
+} from './schema';
+import {
+  LIMITS,
+  type ConfirmedProfile,
+  type Preferences,
+  type Provenance,
+  type VoiceIntroSummary,
+} from './types';
 
 /**
  * All database access for the profile module, except the private pay table
@@ -155,4 +177,473 @@ export async function hasConfirmedProfile(userId: number): Promise<boolean> {
     .where(and(eq(candidateProfiles.userId, userId), isNull(candidateProfiles.deletedAt)))
     .limit(1);
   return Boolean(row);
+}
+
+interface ProfileHeader {
+  fullName: string;
+  headline: string | null;
+  location: string | null;
+  summary: string | null;
+}
+
+export interface ProfileWrite {
+  header: ProfileHeader;
+  /** When set: the profile is linked to this resume, and the resume is marked confirmed. */
+  fromResumeFileId: number | null;
+  experience: (Provenance & {
+    company: string;
+    title: string;
+    location: string | null;
+    startYear: number | null;
+    startMonth: number | null;
+    endYear: number | null;
+    endMonth: number | null;
+    isCurrent: boolean;
+    highlights: (Provenance & { text: string })[];
+  })[];
+  education: (Provenance & {
+    institution: string;
+    degree: string | null;
+    fieldOfStudy: string | null;
+    startYear: number | null;
+    endYear: number | null;
+  })[];
+  skills: (Provenance & { name: string })[];
+}
+
+export async function loadProfile(
+  userId: number,
+  tx: DbOrTx = getDb(),
+): Promise<ConfirmedProfile | null> {
+  const [profile] = await tx
+    .select({
+      id: candidateProfiles.id,
+      fullName: candidateProfiles.fullName,
+      headline: candidateProfiles.headline,
+      location: candidateProfiles.location,
+      summary: candidateProfiles.summary,
+      resumeFileId: candidateProfiles.resumeFileId,
+      confirmedAt: candidateProfiles.confirmedAt,
+      updatedAt: candidateProfiles.updatedAt,
+    })
+    .from(candidateProfiles)
+    .where(and(eq(candidateProfiles.userId, userId), isNull(candidateProfiles.deletedAt)))
+    .limit(1);
+  if (!profile) return null;
+
+  const [entries, highlights, education, skills] = await Promise.all([
+    tx
+      .select({
+        id: experienceEntries.id,
+        company: experienceEntries.companyName,
+        title: experienceEntries.title,
+        location: experienceEntries.location,
+        startYear: experienceEntries.startYear,
+        startMonth: experienceEntries.startMonth,
+        endYear: experienceEntries.endYear,
+        endMonth: experienceEntries.endMonth,
+        isCurrent: experienceEntries.isCurrent,
+        origin: experienceEntries.origin,
+        sourceQuote: experienceEntries.sourceQuote,
+      })
+      .from(experienceEntries)
+      .where(
+        and(
+          eq(experienceEntries.candidateProfileId, profile.id),
+          isNull(experienceEntries.deletedAt),
+        ),
+      )
+      .orderBy(asc(experienceEntries.position), asc(experienceEntries.id))
+      .limit(LIMITS.experience),
+    tx
+      .select({
+        id: experienceHighlights.id,
+        entryId: experienceHighlights.experienceEntryId,
+        text: experienceHighlights.body,
+        origin: experienceHighlights.origin,
+        sourceQuote: experienceHighlights.sourceQuote,
+      })
+      .from(experienceHighlights)
+      .innerJoin(
+        experienceEntries,
+        eq(experienceEntries.id, experienceHighlights.experienceEntryId),
+      )
+      .where(
+        and(
+          eq(experienceEntries.candidateProfileId, profile.id),
+          isNull(experienceEntries.deletedAt),
+          isNull(experienceHighlights.deletedAt),
+        ),
+      )
+      .orderBy(asc(experienceHighlights.position), asc(experienceHighlights.id))
+      .limit(LIMITS.experience * LIMITS.highlightsPerEntry),
+    tx
+      .select({
+        id: educationEntries.id,
+        institution: educationEntries.institution,
+        degree: educationEntries.degree,
+        fieldOfStudy: educationEntries.fieldOfStudy,
+        startYear: educationEntries.startYear,
+        endYear: educationEntries.endYear,
+        origin: educationEntries.origin,
+        sourceQuote: educationEntries.sourceQuote,
+      })
+      .from(educationEntries)
+      .where(
+        and(
+          eq(educationEntries.candidateProfileId, profile.id),
+          isNull(educationEntries.deletedAt),
+        ),
+      )
+      .orderBy(asc(educationEntries.position), asc(educationEntries.id))
+      .limit(LIMITS.education),
+    tx
+      .select({
+        id: candidateSkills.id,
+        name: candidateSkills.name,
+        origin: candidateSkills.origin,
+        sourceQuote: candidateSkills.sourceQuote,
+      })
+      .from(candidateSkills)
+      .where(
+        and(eq(candidateSkills.candidateProfileId, profile.id), isNull(candidateSkills.deletedAt)),
+      )
+      .orderBy(asc(candidateSkills.position), asc(candidateSkills.id))
+      .limit(LIMITS.skills),
+  ]);
+
+  const { id: _profileId, ...header } = profile;
+  return {
+    userId,
+    ...header,
+    experience: entries.map((entry) => ({
+      ...entry,
+      highlights: highlights
+        .filter((highlight) => highlight.entryId === entry.id)
+        .map(({ entryId: _entryId, ...highlight }) => highlight),
+    })),
+    education,
+    skills,
+  };
+}
+
+/**
+ * Save a confirmed profile in one transaction: the header row is created or updated,
+ * the previous experience, education and skills are retired (soft-deleted) and the new
+ * ones written. Returns whether the profile is new, and storage keys of discarded
+ * resumes for the caller to remove.
+ */
+export async function writeProfile(
+  userId: number,
+  write: ProfileWrite,
+  now: Date = new Date(),
+): Promise<{ created: boolean; discardedKeys: string[] }> {
+  return getDb().transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: candidateProfiles.id })
+      .from(candidateProfiles)
+      .where(and(eq(candidateProfiles.userId, userId), isNull(candidateProfiles.deletedAt)))
+      .limit(1)
+      .for('update');
+
+    if (write.fromResumeFileId !== null) {
+      const confirmed = await tx
+        .update(resumeFiles)
+        .set({ confirmedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(resumeFiles.id, write.fromResumeFileId),
+            eq(resumeFiles.userId, userId),
+            eq(resumeFiles.parseStatus, 'parsed'),
+            isNull(resumeFiles.confirmedAt),
+            isNull(resumeFiles.deletedAt),
+          ),
+        )
+        .returning({ id: resumeFiles.id });
+      if (confirmed.length === 0) throw errors.notFound();
+    }
+
+    let profileId: number;
+    if (existing) {
+      profileId = existing.id;
+      await tx
+        .update(candidateProfiles)
+        .set({
+          ...write.header,
+          ...(write.fromResumeFileId !== null ? { resumeFileId: write.fromResumeFileId } : {}),
+          updatedAt: now,
+        })
+        .where(eq(candidateProfiles.id, profileId));
+      const retire = { deletedAt: now, updatedAt: now };
+      const oldEntries = tx
+        .select({ id: experienceEntries.id })
+        .from(experienceEntries)
+        .where(eq(experienceEntries.candidateProfileId, profileId));
+      await tx
+        .update(experienceHighlights)
+        .set(retire)
+        .where(
+          and(
+            inArray(experienceHighlights.experienceEntryId, oldEntries),
+            isNull(experienceHighlights.deletedAt),
+          ),
+        );
+      await tx
+        .update(experienceEntries)
+        .set(retire)
+        .where(
+          and(
+            eq(experienceEntries.candidateProfileId, profileId),
+            isNull(experienceEntries.deletedAt),
+          ),
+        );
+      await tx
+        .update(educationEntries)
+        .set(retire)
+        .where(
+          and(
+            eq(educationEntries.candidateProfileId, profileId),
+            isNull(educationEntries.deletedAt),
+          ),
+        );
+      await tx
+        .update(candidateSkills)
+        .set(retire)
+        .where(
+          and(eq(candidateSkills.candidateProfileId, profileId), isNull(candidateSkills.deletedAt)),
+        );
+    } else {
+      const [row] = await tx
+        .insert(candidateProfiles)
+        .values({
+          userId,
+          ...write.header,
+          resumeFileId: write.fromResumeFileId,
+          confirmedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({ id: candidateProfiles.id });
+      if (!row) throw new Error('Profile row was not created.');
+      profileId = row.id;
+    }
+
+    for (const [position, entry] of write.experience.entries()) {
+      const { highlights, company, ...rest } = entry;
+      const [row] = await tx
+        .insert(experienceEntries)
+        .values({ candidateProfileId: profileId, companyName: company, ...rest, position })
+        .returning({ id: experienceEntries.id });
+      if (!row) throw new Error('Experience row was not created.');
+      if (highlights.length > 0) {
+        await tx.insert(experienceHighlights).values(
+          highlights.map((highlight, index) => ({
+            experienceEntryId: row.id,
+            body: highlight.text,
+            origin: highlight.origin,
+            sourceQuote: highlight.sourceQuote,
+            position: index,
+          })),
+        );
+      }
+    }
+    if (write.education.length > 0) {
+      await tx.insert(educationEntries).values(
+        write.education.map((entry, position) => ({
+          candidateProfileId: profileId,
+          ...entry,
+          position,
+        })),
+      );
+    }
+    if (write.skills.length > 0) {
+      await tx.insert(candidateSkills).values(
+        write.skills.map((skill, position) => ({
+          candidateProfileId: profileId,
+          ...skill,
+          position,
+        })),
+      );
+    }
+
+    // A fresh confirmation settles onboarding: other unconfirmed resumes are dropped.
+    const discardedKeys =
+      write.fromResumeFileId !== null || !existing
+        ? await discardPendingResumeFiles(userId, tx)
+        : [];
+    return { created: !existing, discardedKeys };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Preferences (no pay: see ./private-pay.ts)
+// ---------------------------------------------------------------------------
+
+const KIND_TO_FIELD = {
+  role_title: 'roleTitles',
+  location: 'locations',
+  industry: 'industries',
+  funding_stage: 'fundingStages',
+  company_size: 'companySizes',
+} as const satisfies Record<PreferenceKind, keyof Preferences>;
+
+export async function loadPreferences(userId: number): Promise<Preferences> {
+  const preferences: Preferences = {
+    roleTitles: [],
+    locations: [],
+    isOpenToRemote: false,
+    industries: [],
+    fundingStages: [],
+    companySizes: [],
+    noticePeriodDays: null,
+    isSaved: false,
+  };
+  const [row] = await getDb()
+    .select({
+      id: candidatePreferences.id,
+      isOpenToRemote: candidatePreferences.isOpenToRemote,
+      noticePeriodDays: candidatePreferences.noticePeriodDays,
+    })
+    .from(candidatePreferences)
+    .where(eq(candidatePreferences.userId, userId))
+    .limit(1);
+  if (!row) return preferences;
+
+  const items = await getDb()
+    .select({ kind: candidatePreferenceItems.kind, value: candidatePreferenceItems.value })
+    .from(candidatePreferenceItems)
+    .where(
+      and(
+        eq(candidatePreferenceItems.candidatePreferenceId, row.id),
+        isNull(candidatePreferenceItems.deletedAt),
+      ),
+    )
+    .orderBy(asc(candidatePreferenceItems.position), asc(candidatePreferenceItems.id))
+    .limit(PREFERENCE_KINDS.length * 20);
+  for (const item of items) preferences[KIND_TO_FIELD[item.kind]].push(item.value);
+  return {
+    ...preferences,
+    isOpenToRemote: row.isOpenToRemote,
+    noticePeriodDays: row.noticePeriodDays,
+    isSaved: true,
+  };
+}
+
+/**
+ * Save preferences in one transaction, replacing the earlier choices. `alsoInTx` runs
+ * inside the same transaction (used to save the private pay figures alongside).
+ */
+export async function writePreferences(
+  userId: number,
+  values: Omit<Preferences, 'isSaved'>,
+  alsoInTx: (tx: DbOrTx) => Promise<void>,
+): Promise<void> {
+  const now = new Date();
+  await getDb().transaction(async (tx) => {
+    const [row] = await tx
+      .insert(candidatePreferences)
+      .values({
+        userId,
+        isOpenToRemote: values.isOpenToRemote,
+        noticePeriodDays: values.noticePeriodDays,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: candidatePreferences.userId,
+        set: {
+          isOpenToRemote: values.isOpenToRemote,
+          noticePeriodDays: values.noticePeriodDays,
+          updatedAt: now,
+        },
+      })
+      .returning({ id: candidatePreferences.id });
+    if (!row) throw new Error('Preferences row was not saved.');
+
+    await tx
+      .update(candidatePreferenceItems)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(candidatePreferenceItems.candidatePreferenceId, row.id),
+          isNull(candidatePreferenceItems.deletedAt),
+        ),
+      );
+    const items = PREFERENCE_KINDS.flatMap((kind) =>
+      values[KIND_TO_FIELD[kind]].map((value, position) => ({
+        candidatePreferenceId: row.id,
+        kind,
+        value,
+        position,
+      })),
+    );
+    if (items.length > 0) await tx.insert(candidatePreferenceItems).values(items);
+    await alsoInTx(tx);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Voice intro
+// ---------------------------------------------------------------------------
+
+const VOICE_COLUMNS = {
+  id: voiceIntros.id,
+  storageKey: voiceIntros.storageKey,
+  contentType: voiceIntros.contentType,
+  byteSize: voiceIntros.byteSize,
+  durationSeconds: voiceIntros.durationSeconds,
+  createdAt: voiceIntros.createdAt,
+};
+
+export type VoiceIntroRow = VoiceIntroSummary & { storageKey: string };
+
+/** The candidate's live recording, if any. */
+export async function getLiveVoiceIntro(userId: number): Promise<VoiceIntroRow | null> {
+  const [row] = await getDb()
+    .select(VOICE_COLUMNS)
+    .from(voiceIntros)
+    .where(and(eq(voiceIntros.userId, userId), isNull(voiceIntros.deletedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function getOwnVoiceIntro(userId: number, id: number): Promise<VoiceIntroRow | null> {
+  const [row] = await getDb()
+    .select(VOICE_COLUMNS)
+    .from(voiceIntros)
+    .where(
+      and(eq(voiceIntros.id, id), eq(voiceIntros.userId, userId), isNull(voiceIntros.deletedAt)),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** Retire the live recording (if any) and, when given, record a new one. Returns retired storage keys. */
+export async function replaceVoiceIntro(
+  userId: number,
+  next: {
+    storageKey: string;
+    contentType: string;
+    byteSize: number;
+    durationSeconds: number;
+  } | null,
+): Promise<{ retiredKeys: string[]; id: number | null }> {
+  const now = new Date();
+  return getDb().transaction(async (tx) => {
+    const retired = await tx
+      .update(voiceIntros)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(and(eq(voiceIntros.userId, userId), isNull(voiceIntros.deletedAt)))
+      .returning({ storageKey: voiceIntros.storageKey });
+    let id: number | null = null;
+    if (next) {
+      const [row] = await tx
+        .insert(voiceIntros)
+        .values({ userId, ...next, createdAt: now, updatedAt: now })
+        .returning({ id: voiceIntros.id });
+      if (!row) throw new Error('Voice intro row was not created.');
+      id = row.id;
+    }
+    return { retiredKeys: retired.map((row) => row.storageKey), id };
+  });
 }
