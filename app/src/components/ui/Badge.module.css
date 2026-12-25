@@ -1,0 +1,30 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--ground);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink2);
+  white-space: nowrap;
+  flex: none;
+}
+.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.amber {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.red {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.indigo {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}

@@ -1,0 +1,40 @@
+.av {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.lg {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+.sm {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.t0 {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.t1 {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.t2 {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.t3 {
+  background: var(--tint-rose);
+  color: var(--tint-rose-text);
+}
+.t4 {
+  background: var(--tint-teal);
+  color: var(--tint-teal-text);
+}

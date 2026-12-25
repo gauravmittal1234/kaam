@@ -1,0 +1,13 @@
+import type { ReactNode } from 'react';
+import styles from './Badge.module.css';
+
+export type BadgeTone = 'neutral' | 'green' | 'amber' | 'red' | 'indigo';
+
+/** A small label. The words must carry the meaning; colour only supports them. */
+export function Badge({ tone = 'neutral', children }: { tone?: BadgeTone; children: ReactNode }) {
+  return (
+    <span className={[styles.chip, tone !== 'neutral' && styles[tone]].filter(Boolean).join(' ')}>
+      {children}
+    </span>
+  );
+}

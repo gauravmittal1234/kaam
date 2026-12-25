@@ -1,0 +1,30 @@
+.field {
+  display: grid;
+  min-width: 0;
+}
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  margin-bottom: 6px;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+.input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px var(--red-soft);
+}
+.hint,
+.error {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.hint {
+  color: var(--mute);
+}
+.error {
+  color: var(--red);
+  font-weight: 500;
+}

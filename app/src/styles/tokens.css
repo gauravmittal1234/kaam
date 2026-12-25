@@ -1,0 +1,70 @@
+/*
+ * Design tokens: "Ink and Marigold", ported from demo/index.html (:root).
+ * Change a colour here and nowhere else.
+ */
+:root {
+  /* ink and surfaces */
+  --ink: #12142b;
+  --ink2: #3a3d55;
+  --mute: #63677a;
+  --line: #e2e4ec;
+  --line2: #cbced9;
+  --ground: #f1f2f7;
+  --surface: #ffffff;
+  --tint: #f7f8fb;
+
+  /* indigo: actions */
+  --ind: #3b3fd8;
+  --ind-press: #2a2da8;
+  --ind-soft: #ecedfc;
+  --ind-band: #c9cbf5;
+
+  /* marigold: brand and attention */
+  --mar: #ffb020;
+  --mar-soft: #fff1d6;
+  --mar-text: #6b4400;
+
+  /* status */
+  --green: #0b5e3a;
+  --green-soft: #e3f4ec;
+  --red: #a3261b;
+  --red-soft: #fce9e6;
+
+  /* avatar tints (background, text) */
+  --tint-rose: #fbe4e6;
+  --tint-rose-text: #8a1c2b;
+  --tint-teal: #ddf1f2;
+  --tint-teal-text: #0b5560;
+
+  /* type: the font variables are set by next/font in the root layout */
+  --body: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --disp:
+    var(--font-bricolage), 'Bricolage Grotesque', var(--font-inter), 'Inter', system-ui, sans-serif;
+
+  /* spacing scale used by the demo */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* shape */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --shadow-card: 0 1px 2px rgba(18, 20, 43, 0.05);
+  --shadow-pop: 0 12px 32px -10px rgba(18, 20, 43, 0.5);
+
+  /* layout */
+  --page-max: 1176px;
+  --nav-h: 56px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 820px) {
+  :root {
+    --nav-h: 52px;
+  }
+}
