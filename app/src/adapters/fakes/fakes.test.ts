@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { FakeEmailFinder } from './fake-email-finder';
+import { FakeJobFeed } from './fake-job-feed';
+import { FakeLlm } from './fake-llm';
+import { FakeMail } from './fake-mail';
+import { FakePayments } from './fake-payments';
+
+describe('FakeLlm', () => {
+  it('returns scripted structured output only if it matches the schema', async () => {
+    const llm = new FakeLlm();
+    const schema = z.object({ name: z.string() });
+    llm.script({ name: 'Asha' });
+    expect(await llm.generateStructured({ prompt: 'p', schema })).toEqual({ name: 'Asha' });
+    llm.script({ name: 42 });
+    await expect(llm.generateStructured({ prompt: 'p', schema })).rejects.toThrow();
+  });
+
+  it('fails loudly when nothing was scripted, rather than inventing output', async () => {
+    await expect(new FakeLlm().generateText({ prompt: 'p' })).rejects.toThrow(/nothing scripted/i);
+  });
+
+  it('records each request so tests can check what was asked', async () => {
+    const llm = new FakeLlm();
+    llm.script('ok');
+    await llm.generateText({ prompt: 'Summarise', data: [{ label: 'resume', text: 'untrusted' }] });
+    expect(llm.requests[0]).toMatchObject({ kind: 'text', prompt: 'Summarise' });
+  });
+});
+
+describe('FakeMail', () => {
+  it('records sent mail and returns ids; replies can be simulated', async () => {
+    const mail = new FakeMail();
+    const sent = await mail.send({
+      accountId: 101,
+      to: ['hm@example.test'],
+      cc: [],
+      subject: 'Hello',
+      bodyText: 'Hi',
+    });
+    expect(mail.sent).toHaveLength(1);
+    expect(await mail.listThreadReplies({ accountId: 101, threadId: sent.threadId })).toEqual([]);
+    mail.simulateReply(sent.threadId, { from: 'hm@example.test', bodyText: 'Thanks' });
+    const replies = await mail.listThreadReplies({ accountId: 101, threadId: sent.threadId });
+    expect(replies).toHaveLength(1);
+    expect(replies[0]).toMatchObject({ from: 'hm@example.test', bodyText: 'Thanks' });
+  });
+});
+
+describe('FakePayments', () => {
+  it('keeps a ledger of charges and refunds', async () => {
+    const payments = new FakePayments();
+    const charge = await payments.charge({ userId: 101, amountMinor: 49900, currency: 'INR', reference: 'session:1' });
+    expect(charge.status).toBe('succeeded');
+    await payments.refund({ chargeId: charge.chargeId });
+    expect(payments.ledger.map((entry) => [entry.type, entry.amountMinor])).toEqual([
+      ['charge', 49900],
+      ['refund', -49900],
+    ]);
+    await expect(payments.refund({ chargeId: charge.chargeId })).rejects.toThrow(/already refunded/i);
+  });
+});
+
+describe('FakeJobFeed and FakeEmailFinder', () => {
+  it('return only what a test put in', async () => {
+    const feed = new FakeJobFeed();
+    expect(await feed.listRoles({ provider: 'greenhouse', boardToken: 'acme' })).toEqual([]);
+    const finder = new FakeEmailFinder();
+    expect(await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' })).toBeNull();
+    finder.set('example.test', 'A B', 'ab@example.test');
+    expect(await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' })).toEqual({
+      email: 'ab@example.test',
+      confidence: 'high',
+    });
+  });
+});
