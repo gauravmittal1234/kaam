@@ -1,0 +1,26 @@
+import { randomUUID } from 'node:crypto';
+import { hostname } from 'node:os';
+import { closeDb } from '@/lib/db';
+import { registeredHandlers, runWorker } from '@/lib/jobs/worker';
+import { getLogger } from '@/lib/logger';
+import './handlers';
+
+/** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
+async function main(): Promise<void> {
+  const workerId = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
+  const logger = getLogger().child({ worker: workerId });
+  const controller = new AbortController();
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => controller.abort());
+  }
+  try {
+    await runWorker({ workerId, handlers: registeredHandlers(), logger, signal: controller.signal });
+  } finally {
+    await closeDb();
+  }
+}
+
+main().catch((error: unknown) => {
+  getLogger().error('worker.crashed', { err: error });
+  process.exitCode = 1;
+});

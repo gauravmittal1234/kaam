@@ -32,7 +32,7 @@ const schema = z.object({
   // Only adapters that exist are accepted. Later phases widen these lists.
   LLM_ADAPTER: z.enum(['fake']).default('fake'),
   JOB_FEED_ADAPTER: z.enum(['fake']).default('fake'),
-  MAIL_ADAPTER: z.enum(['dev']).default('dev'),
+  MAIL_ADAPTER: z.enum(['fake']).default('fake'),
   EMAIL_FINDER_ADAPTER: z.enum(['fake']).default('fake'),
   PAYMENTS_ADAPTER: z.enum(['fake']).default('fake'),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
@@ -57,7 +57,7 @@ export interface Config {
   adapters: {
     llm: 'fake';
     jobFeed: 'fake';
-    mail: 'dev';
+    mail: 'fake';
     emailFinder: 'fake';
     payments: 'fake';
     storage: 'local';

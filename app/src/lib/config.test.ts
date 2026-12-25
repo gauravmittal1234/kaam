@@ -33,7 +33,7 @@ describe('loadConfig', () => {
     expect(config.adapters).toEqual({
       llm: 'fake',
       jobFeed: 'fake',
-      mail: 'dev',
+      mail: 'fake',
       emailFinder: 'fake',
       payments: 'fake',
       storage: 'local',
