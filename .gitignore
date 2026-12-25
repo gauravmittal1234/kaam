@@ -9,5 +9,5 @@ playwright-report/
 test-results/
 .DS_Store
 *.log
-storage/
+/app/storage/
 .impeccable/hook.cache.json

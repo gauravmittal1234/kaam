@@ -1,7 +1,7 @@
 node_modules/
 .next/
 next-env.d.ts
-storage/
+/storage/
 playwright-report/
 test-results/
 coverage/
