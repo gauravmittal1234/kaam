@@ -9,7 +9,7 @@ Read-only review, 27 Dec 2026. I read the phase's server code and most of its sc
 
 Commits covered: fa80c17, f42d082, 9457ac7, d4f7ea1, 8b5bc9b, 64f681e, 8725ba1, 0e50358, 8e74f96, 00cfd46.
 
-Status: OPEN. Nothing has been fixed.
+Status: FIXED on `lane/fix10`, 27 Dec 2026. All 13 findings were judged real. The outcome is under each one; each has a test that failed before the fix, except the wording in 9.
 
 Counts: 0 high, 5 medium, 8 low. I found no path by which the candidate's minimum, current pay or private pay notes reach the hiring side or a counter prompt. I found none by which another company or another candidate reaches an interview, offer or draft.
 
@@ -26,22 +26,26 @@ None.
    - The draft has the same gap (`app/src/modules/negotiation/draft.ts:67-74`). For an ₹8,000-a-day contract offer on a salaried role, the AI was given `posted_pay: ₹45,00,000 to ₹60,00,000 a year` and told it may cite it.
    - Fix: compare, and pass `posted_pay` and `similar_pay`, only when the role's kind of work matches the offer's. Otherwise say they cannot be compared.
    - Tests: `negotiation.test.ts:69` covers only a day rate against yearly pay.
+   - **Fixed.** One function, `workKindOf` in `src/lib/engagement.ts`, says what kind of work pay is for, and `negotiation/compare.ts` is the one place that decides whether an offer may be set against it. On another kind of work, or when the posting does not say, there is no comparison, no range, and neither `posted_pay` nor `similar_pay` goes to the AI; the screen says why. Match scores use the same function, so a part-time or fixed-term role is no longer set against the yearly minimum (decision 340).
 
 2. **An interview goes on after the application is closed.** `app/src/modules/interviews/index.ts:182-218` (`proposeNewTimes`), `:307-345` (`acceptSlot`), `app/src/modules/interviews/queries.ts:332-359`; `app/src/modules/hiring/applications.ts:187` (`moveStage`) leaves interviews alone. Only `proposeInterview` checks for a closed stage. Reproduced:
    - Priya proposes times, then moves Asha to "Not moving forward". Asha can still accept a time, and it is booked.
    - Both then get "an interview is coming up" the day before. Priya could also offer new times on the closed application.
    - Consequence: a rejected candidate prepares for and joins a call nobody plans to hold.
    - Fix: when an application is closed, cancel its open and booked interviews in the same transaction and tell the candidate, or ask the team first. Refuse accept and new times on a closed stage, as `answerOffer` does for "not moving forward". Leave closed ones out of reminders.
+   - **Fixed.** `moveStage` cancels proposed, change-asked and future booked interviews in its own transaction and sends one notice that also covers the stage. It goes out even when the day's three stage emails are used. Reopening brings nothing back. For applications closed before this, accepting, asking for and offering times are refused and no reminder goes out; cancelling works (341).
 
 3. **After Rolish withdraws a company's review, its interviews and offers still work for the candidate.** `app/src/modules/hiring/together.ts:92-101` (`withOwnApplication` has no company check), `app/src/modules/interviews/queries.ts:332-359`. Reproduced: after `markCompanyReviewed(companyId, false)`, the candidate could accept both the time and the offer. The meeting link was still shown, reminders went to both sides, and the company's upcoming list still named the interview.
    - Scenario: staff find that a "company" is a fraud and remove its review. The team can no longer write, but the candidate is reminded to join its link and can accept its offer with no warning.
    - Fix: refuse accepting while the company is not reviewed, hide the link, stop reminders, and show a plain notice. Declining and cancelling should still work.
+   - **Fixed.** Accepting a time or an offer, and asking for other times, are refused with neutral words. Link, attendees and note are removed on the server, no calendar entry can be downloaded, no reminder goes to either side, and the company's upcoming list leaves the interview out. Declining and cancelling work. All of it returns with the review (342). The thread and counters are left open, and nobody is emailed that an interview is on hold: see PENDING.
 
 4. **The pay range can count the role itself, and jobs that are not full time.** `app/src/modules/pay/queries.ts:68-73`, `app/src/modules/pay/index.ts:38-42`, `app/src/modules/roles/queries.ts:281-284`. Reproduced: a range of "₹30 lakh to ₹95 lakh, 5 postings at 3 companies" appeared where only two postings were sound evidence.
    - **Own posting:** a company lists one job on its Greenhouse board and on Rolish. Copies posted on Rolish are never grouped, so the board copy counted as evidence for the same job and set the top of the range (₹95 lakh).
    - **Lever's "Fixed-term"** is stored in its own words (`app/src/adapters/job-feed/shared.ts:102`), gets no `engagement`, and is not in the `SHORTER` pattern. It counted as full time.
    - **"(Part-time)" in the title**, with no employment type, also counted. Greenhouse never gives a type (`greenhouse.ts:82`), so this affects that whole feed.
    - Fix: for evidence, count one posting per company, title and place whatever its source, and leave out the role's own company's copies of that title. Test the title as well as the type, and add fixed-term, temporary and similar words.
+   - **Fixed.** One posting per company, title and shared place counts, the newest, whatever board it is on. The role's own company posting the same title is left out. Part-time, fixed-term, temporary and similar work is told by the label or the title. Pay by the month with no word on the kind of work is not evidence for either kind (340, 343).
 
 5. **The check on AI drafts lets through claims nobody made.** `app/src/modules/negotiation/draft.ts:80-98`, `app/src/modules/negotiation/figures.ts:88-111`. The check asks only whether a number appears somewhere in the data, not what it is said to be. With empty reasons, `draftProblems` returned no problem for each of these (reproduced on the function, not with the real model):
    - "My current pay is ₹48 lakh": that is the offer's own figure.
@@ -52,24 +56,33 @@ None.
    - "That would double my pay", and "a joining bonus of ₹2 lakh a month".
    - Consequence: the company's ESOP text goes into the prompt, so hidden instructions there have the same room. The candidate still has to press Send, but the screen reassures them that every figure came from them, the offer or a posting.
    - Fix: refuse statements about current pay, acceptance, resignation, experience and other processes unless `candidate_reasons` says them. Tie each amount to its label and period. Leave posting counts out of the known figures. Or let the model fill fixed sentences.
+   - **Fixed.** The model writes no text any more. It picks from fixed statements, which code fills from the asks and from what postings state; the reasons are the candidate's own words, unchanged. ESOP text is not sent to it. All seven claims above are tests (344).
 
 ## Low
 
 6. **Moving an outside interview does not raise SEQUENCE.** `app/src/modules/interviews/index.ts:425-438,467-481`. Reproduced: same UID, 28 December then 30 December, both `SEQUENCE:0`. A calendar may ignore the second file and keep the old day. Fix: add one on every edit.
+   - **Fixed.** Every edit adds one.
 
 7. **No calendar cancellation can be downloaded once a booked time is given up.** `app/src/modules/interviews/index.ts:220-227,529`, `app/src/modules/interviews/components/InterviewViews.tsx:117-118`. Asking for other times, or offering new ones, clears the start, so the calendar file is null. It stays null if the interview is then cancelled (reproduced for ask, then cancel). For a plain cancellation the CANCEL file exists, but no screen links to it. While other times are being arranged, nothing says to remove the old entry. Fix: keep the last booked time for a CANCEL file, link to it, and show the "remove it" line in this state too.
+   - **Fixed.** The last booked time is kept (migration `20261227_1000`). A cancellation file, with no link or note in it, can be downloaded on both sides while times are being arranged and after a cancellation, next to the words that the earlier time no longer stands (345).
 
 8. **Old postings count with no age limit.** `app/src/modules/pay/queries.ts:67-75`. Reproduced: a posting dated 1 January 2022 was one of the five. The dates are shown, so it is disclosed. Fix: leave out postings older than a set age, for example 12 months.
+   - **Fixed.** Postings older than 365 days are left out (343).
 
 9. **"First-year cash" includes money the same page says may not be received.** `app/src/modules/offers/types.ts:80-86,122-129`. Fixed pay is added in full and marked "Guaranteed", while its note says provident fund or gratuity may be inside it. A candidate with ₹48 lakh "fixed" reads ₹48 lakh of cash. Read only. Fix: call it "First-year pay on paper", and use "Fixed" in place of "Guaranteed".
+   - **Fixed.** "First-year pay on paper", and "Fixed" in place of "Guaranteed" (346).
 
 10. **A normal sentence can make drafting fail.** `app/src/modules/negotiation/draft.ts:91-95`. "Thank you for the offer from Tidewater" and "hoping for a better offer" are refused as mentions of another offer, and "₹52-lakh" is refused as an unknown figure (all reproduced). Two such tries end in "The draft had something you did not say" and use up one of the 10 daily drafts. Fix: allow "offer from" this offer's company, drop "better" and "higher", and accept a hyphen before the unit.
+   - **Fixed.** Solved with 5: there is no check left to refuse a draft. The three sentences are tests. The hyphen is also read by the figure checker, which is now a test helper.
 
 11. **A hiring user can send a candidate unlimited emails.** `app/src/modules/interviews/index.ts:230-248`. Saving interview details sends a notice even when nothing changed. Reproduced: 40 identical saves, 40 notices. Fix: do nothing when the details are the same, and cap notices per day as stage changes do.
+   - **Fixed.** Saving the same details does nothing. Changed details are emailed about three times in 24 hours for one application, and always shown (347).
 
 12. **A counter can go out about terms that were just replaced.** `app/src/modules/negotiation/index.ts:265-296`. The offer is checked as open before the transaction and never again. If the team changes the terms in between, the message about the old ones is still sent. Read only. Fix: check again under the application lock while sending.
+   - **Fixed.** `sendCandidateMessage` takes a check that runs once the application is locked, and the offer is read there under its own lock. The test changes the terms while the message waits for that lock.
 
 13. **An acceptance can reach nobody.** `app/src/modules/hiring/together.ts:136-157`, `app/src/modules/hiring/notify.ts:36-51`. If every work-email check at the company has lapsed, the notice is dropped without a log line. Reproduced: offer accepted, 0 notices, and nothing in the service reports it back. Fix: log it, and tell the candidate that the team may not have been told.
+   - **Fixed.** It is logged as `hiring.team_not_reachable`, with the company's number only. Offers record when the team was told (migrations `20261227_1010` and `_1020`), and the offer page asks the candidate to write to the team themselves when it was not (348).
 
 ## Looked at and found sound
 

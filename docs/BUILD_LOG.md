@@ -841,3 +841,13 @@ Plan: `docs/plans/05b-pay-interviews-offers.md`. Decisions 300 to 319. Built on 
 - `@/modules/negotiation`: `getOfferHelp`, `draftCounter`, `saveCounter`, `sendCounter`. Never import it on the hiring side.
 - `@/lib/engagement`: `Engagement`, `engagementText(engagement, contractMonths)`, `PAY_PERIODS_FOR`.
 - `@/modules/outreach`: `followStage(tx, userId, pitchId, 'interview' | 'offer', now)`.
+
+## Fixes for the review of pay, interviews and offers (27 Dec 2026, `lane/fix10`)
+
+All 13 findings of `docs/reviews/10-pay-interviews-offers.md` were real and are fixed. What was done is under each finding there; the reasons are decisions 340 to 349.
+
+- New: `workKindOf` in `src/lib/engagement.ts` (which kind of work pay belongs to), `negotiation/compare.ts` (whether an offer may be set against a posting), `negotiation/own-words.ts` (typed reasons as sentences).
+- `COMPANY_MAY_ACT` and `isCompanyReviewed` in `@/modules/hiring`: ask one of them before anything that binds a candidate to a company. `withOwnApplication` works for a company on hold, so that declining does.
+- `sendCandidateMessage` takes `check(tx)`, run once the application is locked.
+- `figures.ts` moved from the negotiation module to `src/test/`: the app no longer needs it, and tests use it to check drafts from outside.
+- Match scores already stored for part-time or fixed-term roles change when they are next worked out.
