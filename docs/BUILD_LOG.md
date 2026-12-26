@@ -427,3 +427,53 @@ Plan: `docs/plans/08a-notetaker-extension.md`. Client half only; nothing under `
 - Each chunk is a standalone WebM/Opus file; `tab` is the others, `mic` is the candidate; `X-Chunk-Start-Ms` lines the tracks up.
 - `test/mock-server.ts` shows the expected behaviour for every status code and is a good source for the server's own tests.
 - Build for a given server with `KAAM_ORIGIN=<origin> npm run build`; the default is `http://localhost:3100`.
+
+## Phase 6a: Network and Groups (26 Dec 2026)
+
+Plan: `docs/plans/06a-network-groups.md`. Decisions 133 to 160. Insider sessions (6b) were not started.
+
+### Built
+
+- **Migrations**: `20261226_2100_create_connections.sql` (3 tables) and `20261226_2110_create_groups.sql` (9 tables). Applied to `kaam_test` only; `kaam_dev` gets them on the next `npm run db:migrate`.
+- **Network** (`src/modules/network`): a parser for LinkedIn's Connections file (notes block, BOM, CRLF, quoted commas and line breaks, columns in any order or missing; the older shape with company and position and the newer shape with name, address and date only); size and row caps; refusal of zip, PDF and binary files. Connections are kept per candidate, merged on re-upload by profile address, marked "no longer in your export" when missing, and really deleted on request. Grouping by company, linking to Kaam's companies by exact cleaned name only, role groups by keyword rules, optional AI sort from job titles alone, hand-set company one at a time or in bulk.
+- **Network screens**: `/network` (guide to LinkedIn's export, upload, filters by company, kind of role and year, name search, edit, delete, delete all), and "You know N people at this company" on a role and on a pitch, each with a drafted advice or referral note and "Copy message and open LinkedIn".
+- **Groups** (`src/modules/groups`): open and invite-only groups, owner / moderator / member, invite links, display names, posts and comments as plain text with https links only, sharing a role, the personal-details warning, block, leave, owner hand-over, reports with clocks, moderator removal, platform takedown, the 180-day purge, the ownerless-group repair and the activity email.
+- **Groups screens**: `/groups`, `/groups/browse`, `/groups/new`, `/groups/share?roleId=`, `/groups/join/<token>`, `/groups/<id>`, `/groups/<id>/posts/<id>`, `/groups/<id>/members`, `/groups/<id>/manage`. "Share in a group" on the role screen. Nav links "Network" and "Groups" (candidate side only).
+- **Worker**: `groups.digest` (looked for hourly) and `groups.upkeep` (every six hours: purge, ownerless repair).
+- **Config**: `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL` (both unset: screens say "to be named").
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:e2e` pass; the last lines are in the hand-back report. Unit tests went from 1245 to 1388 passed (11 skipped, as before).
+- Real, against Postgres: every network and groups function, with "another user's record", "non-member" and "hiring account" cases for each; every server action and the upload route signed out, as a hiring account, as another candidate, as a plain member, and with malformed ids.
+- The hiring wall: `groups/hiring-wall.test.ts` calls every exported function as a hiring account that has been written in as a moderator and expects "forbidden" from each; it fails if a new export is not covered. Source guards fail if hiring-side, public, API or other modules' code imports the groups or network module or names their tables (`network/privacy.test.ts`, `groups/hiring-wall.test.ts`, and the existing `hiring/pay-guard.test.ts`).
+- Browser (Playwright, 1440 and 375, no sideways scroll on each new screen): old-format upload, grouped by company, "You know 2 people" on a role, copy-and-open (the new tab is recorded, never opened, so nothing reached LinkedIn); new-format upload, told the company is missing, set by hand singly and in bulk, delete all; a non-CSV refused; invite-only group, join by link, post with markup shown as text and only the https address linked, phone-number warning, comment, unread marker, report, owner removes, members list; a hiring account sent away from ten addresses including a valid invite link and refused by the upload route; open group found, joined, left; display name changed.
+- I looked at screenshots of Network, a group, group creation and Manage at both widths.
+
+### Fake, or never run
+
+- AI title sorting ran only against the fake AI. Gemini was not called in this phase.
+- The activity email went only to a test stand-in; no email was sent. The worker timers for `groups.digest` and `groups.upkeep` were started by the browser tests but their effect was checked only by calling the functions in unit tests.
+- No real LinkedIn export was used: both fixtures are made up. The export steps shown on screen are from memory, not checked against LinkedIn tonight.
+- The platform queue, acknowledgement and takedown were exercised only from tests: there is no staff screen or route.
+- Clipboard copy was not asserted in the browser test (the status line is; the test does not read the clipboard).
+- Once, in a screenshot run, the Next.js development badge showed "1 Issue" on `/network` after an upload. Two further runs capturing the console showed no error or warning. Not explained.
+- The network route and actions were written just before their test file, so those tests passed on first run; the parser, service, groups, posts, safety and digest tests were written first.
+
+### Earlier tests and files that changed, and why
+
+- No earlier test was weakened or deleted.
+- `src/test/db.ts` and `e2e/global-setup.ts`: the 12 new tables added to the lists that empty the test database.
+- `src/components/ui/Icon.tsx` (three icons), `src/components/shell/CandidateFrame.tsx` (two nav links), `src/app/(candidate)/matches/[roleId]/page.tsx` and `src/app/(candidate-records)/pitches/[pitchId]/page.tsx` (the people-you-know card; "Share in a group"), `src/worker/main.ts` and `handlers.ts`, `src/lib/config.ts`, `.env.example`.
+
+### Left out
+
+- Insider sessions (phase 6b). Comment editing. A nav badge for unread groups (the unread marker is on the Groups screen). Staff screens for the reports queue. Realtime updates (reload to see new posts). An export of connections. Returning to an invite link after signing in (a signed-out visitor is sent to sign-in and must open the link again).
+- A member who sees a shared role that is not in their own matches gets that screen's "not found"; the post says so, and links the company's own posting when there is one.
+- Blocking is one-way and silent (decision 156).
+
+### Notes for later phases
+
+- Network: `listConnectionsAtCompany(userId, companyId)`, `listConnections(userId, filter)`, `getNetworkOverview(userId)`, `importConnections(userId, bytes)`, `connectionMessage(...)`, `safeLinkedInUrl(value)`, `toCsvCell(value)`. Candidate-side callers only; `privacy.test.ts` holds an allow-list of importers.
+- Groups: `createPost(userId, groupId, { body, sharedRoleId?, confirmed? })`, `listFeed`, `listRecentPosts`, `listMyGroups`, `getGroup`, `reportContent`; for staff tooling `listReportQueue({ now })`, `acknowledgeReport(reportId, staffLabel)`, `platformTakedown({ targetKind, targetId, reasonCode, actorLabel, reference?, reportId?, receivedAt? })`, `purgeRemovedContent()`, `repairOwnerlessGroups()`, `sendGroupDigests()`. `hiring-wall.test.ts` must list any new export.
+- `src/lib/db/tx.ts` (`inSqlTransaction`, `lockKey`) is the plain-SQL helper both modules use.
