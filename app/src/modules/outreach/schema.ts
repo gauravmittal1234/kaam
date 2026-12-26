@@ -84,6 +84,12 @@ export const outreachMessages = pgTable('outreach_messages', {
   providerMessageId: varchar('provider_message_id', { length: 255 }),
   providerThreadId: varchar('provider_thread_id', { length: 255 }),
   rfcMessageId: varchar('rfc_message_id', { length: 300 }),
+  /** The mailbox this goes from. Null with an adapter that has no mailboxes. */
+  mailboxId: integer('mailbox_id'),
+  /** The candidate said it had gone; the mailbox could not confirm it, so there are no ids. */
+  settledAt: ts('settled_at'),
+  /** Part of the send key: goes up when the candidate says a send never arrived. */
+  sendRound: smallint('send_round').notNull().default(0),
   bouncedAt: ts('bounced_at'),
   failure: varchar('failure', { length: 300 }),
   cancelReason: varchar('cancel_reason', { length: 10 }).$type<CancelReason>(),
@@ -104,6 +110,8 @@ export const outreachReplies = pgTable('outreach_replies', {
   category: varchar('category', { length: 12 }).$type<ReplyCategory>().notNull(),
   categorySource: varchar('category_source', { length: 10 }).$type<CategorySource>().notNull(),
   seenAt: ts('seen_at'),
+  /** Set when its mailbox was disconnected: text, name and address are gone. */
+  bodyDeletedAt: ts('body_deleted_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
