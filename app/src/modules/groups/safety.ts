@@ -26,9 +26,8 @@ import { cleanLine, cleanText } from './text';
  * queue and takedowns (the duties of an intermediary under India's IT Rules).
  *
  * The first half is for candidates and checks membership like everything else. The
- * second half ("the platform") is for Rolish's staff: there is no screen, route or action
- * for it yet, the functions take a staff label rather than a user, and nothing a user
- * can reach calls them.
+ * second half ("the platform") is for Rolish's staff: the functions take a staff label
+ * rather than a user, and only the staff desk (`src/app/(staff)`) may call them.
  */
 
 const HOUR_MS = 3_600_000;

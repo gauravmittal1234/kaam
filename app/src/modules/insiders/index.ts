@@ -40,12 +40,15 @@ export {
 // For staff tools only. They check no user: see `staff.ts`.
 export {
   adjustSession,
+  getSessionForStaff,
+  insiderReportsQueue,
   liftSuspension,
   listInsiderReports,
   resolveInsiderReport,
   settleSessionByStaff,
   suspendInsider,
   type InsiderReport,
+  type StaffSessionView,
 } from './staff';
 
 /** Job kind. The handler is registered in ./jobs.ts. */

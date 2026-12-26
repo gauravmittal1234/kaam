@@ -12,8 +12,8 @@ async function readStaffToken(): Promise<string | undefined> {
 }
 
 /** Read from the database once per request, so taking access away works at once. */
-export const getCurrentStaff = cache(
-  async (): Promise<StaffMember | null> => getSessionStaff(await readStaffToken()),
+export const getCurrentStaff = cache(async (): Promise<StaffMember | null> =>
+  getSessionStaff(await readStaffToken()),
 );
 
 /**

@@ -34,9 +34,10 @@ function sourceFiles(target: string): string[] {
 const relative = (file: string) => path.relative(SRC, file).split(path.sep).join('/');
 const text = (file: string) => readFileSync(file, 'utf8');
 
-/** Staff functions take no user. Nothing a user can reach may call them (checked below). */
+/** Staff functions take no user. Only the staff desk may call them (checked below). */
 const STAFF = [
   'adjustSession',
+  'getSessionForStaff',
   'liftSuspension',
   'listInsiderReports',
   'resolveInsiderReport',
@@ -118,10 +119,11 @@ describe('who can reach the module', () => {
     (file) => !relative(file).startsWith('modules/insiders/'),
   );
 
-  it('is imported only by candidate screens, their actions and the worker', () => {
+  it('is imported only by candidate screens, their actions, the staff desk and the worker', () => {
     const allowed = [
       'app/(candidate)/',
       'app/(candidate-records)/',
+      'app/(staff)/',
       'app/actions/insiders.ts',
       'worker/handlers.ts',
       'worker/main.ts',
@@ -148,6 +150,8 @@ describe('who can reach the module', () => {
       sourceFiles(path.join(SRC, 'modules/insiders/components')),
     );
     expect(screens.length).toBeGreaterThan(50);
-    expect(screens.filter((file) => calls.test(text(file))).map(relative)).toEqual([]);
+    const callers = screens.filter((file) => calls.test(text(file))).map(relative);
+    // Only the staff desk, where every page and action checks for staff first.
+    expect(callers.filter((name) => !name.startsWith('app/(staff)/'))).toEqual([]);
   });
 });

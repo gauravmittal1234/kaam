@@ -1,6 +1,10 @@
 import { registeredHandlers, registerJobHandler } from '@/lib/jobs/worker';
-import { INSIDER_UPKEEP_JOB } from './index';
+import { registerStaffQueue } from '@/modules/staff';
+import { INSIDER_UPKEEP_JOB, insiderReportsQueue } from './index';
 import { runInsiderUpkeep } from './upkeep';
+
+/** Staff are told when something waits here (see `@/modules/staff`). */
+registerStaffQueue(insiderReportsQueue);
 
 /** Background work for insider sessions. Imported once by the worker, which books it on a timer. */
 if (!registeredHandlers()[INSIDER_UPKEEP_JOB]) {

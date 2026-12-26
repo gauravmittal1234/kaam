@@ -12,7 +12,7 @@ import { formatPaise } from '@/modules/insiders/constants';
 
 /**
  * `npm run review:insiders`: where a person at Rolish handles reports about insider
- * sessions, and refunds, until there is a staff screen. Every change leaves an audit record
+ * sessions, and refunds, without the staff desk (/staff). Every change leaves an audit record
  * under the name in ROLISH_STAFF.
  *
  *   npm run review:insiders                                      open reports

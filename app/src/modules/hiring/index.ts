@@ -45,8 +45,10 @@ export { isWorkEmailTaken } from './queries';
 export { WORK_EMAIL_RECHECK_DAYS } from './types';
 export { domainBelongsTo, domainOfEmail } from './domains';
 export {
+  companiesQueue,
   getCompanyStanding,
   HELD_DECISIONS,
+  heldCompaniesQueue,
   listCompaniesToReview,
   listDoubtfulDomains,
   resolveHeldCompany,

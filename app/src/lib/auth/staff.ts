@@ -45,7 +45,9 @@ export async function addStaff(emailInput: string, nameInput: string): Promise<S
   if (!name.success) throw errors.validation('Give a name of 2 to 80 characters.');
   const member = await inSqlTransaction(async (tx) => {
     await lockAddress(tx, email);
-    if (first(await tx.query('SELECT id FROM users WHERE email = $1 AND deleted_at IS NULL', [email]))) {
+    if (
+      first(await tx.query('SELECT id FROM users WHERE email = $1 AND deleted_at IS NULL', [email]))
+    ) {
       throw errors.conflict(
         'That address already has a candidate or hiring account. Staff need an address of their own.',
       );

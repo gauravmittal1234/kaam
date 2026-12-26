@@ -81,7 +81,9 @@ describe('signing in as staff', () => {
     expect(JSON.stringify(notices)).not.toMatch(/"(subject|body)":"[^"]*staff/i);
     expect(await count('users')).toBe(0);
     expect(await count('sessions')).toBe(0);
-    expect(await getSessionStaff(result.sessionToken, { now: NOW })).toMatchObject({ email: EMAIL });
+    expect(await getSessionStaff(result.sessionToken, { now: NOW })).toMatchObject({
+      email: EMAIL,
+    });
     // And the token is worth nothing as an ordinary session.
     expect(await getSessionUser(result.sessionToken, { now: NOW })).toBeNull();
   });
@@ -103,7 +105,9 @@ describe('signing in as staff', () => {
     await addStaff(EMAIL, 'Desk One');
     const { sessionToken } = await signIn(EMAIL);
     expect(STAFF_SESSION_TTL_MS).toBe(8 * 3_600_000);
-    expect(await getSessionStaff(sessionToken, { now: later(STAFF_SESSION_TTL_MS - 1) })).toBeTruthy();
+    expect(
+      await getSessionStaff(sessionToken, { now: later(STAFF_SESSION_TTL_MS - 1) }),
+    ).toBeTruthy();
     expect(await getSessionStaff(sessionToken, { now: later(STAFF_SESSION_TTL_MS) })).toBeNull();
   });
 

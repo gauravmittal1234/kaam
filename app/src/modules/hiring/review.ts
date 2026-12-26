@@ -1,5 +1,6 @@
 import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
+import type { StaffQueue } from '@/modules/staff';
 import { isPersonalOrDisposable, registrableDomain } from './domains';
 import {
   findCompanyByDomains,
@@ -15,9 +16,9 @@ import {
 } from './queries';
 
 /**
- * A person's look at companies hiring users added. There is no admin screen: the
- * command-line script `npm run review:companies` calls these. No page, action or route may
- * call anything here but `getCompanyStanding`.
+ * A person's look at companies hiring users added, through the staff desk
+ * (`src/app/(staff)`) or `npm run review:companies`. No other page, action or route may call
+ * anything here but `getCompanyStanding` (see `src/app/(staff)/wall.test.ts`).
  */
 
 /** Companies nobody has reviewed yet, and new names held because they are already taken. */
@@ -25,6 +26,20 @@ export async function listCompaniesToReview() {
   const [companies, held] = await Promise.all([loadUnreviewedCompanies(), loadHeldCompanies()]);
   return { companies, held };
 }
+
+/** Shared with the alerts. */
+export const companiesQueue: StaffQueue = {
+  key: 'companies',
+  label: 'Companies to review',
+  quietMinutes: 30,
+  load: async () => (await loadUnreviewedCompanies()).map(({ id }) => ({ id, clocks: [] })),
+};
+export const heldCompaniesQueue: StaffQueue = {
+  key: 'held_companies',
+  label: 'Held company names',
+  quietMinutes: 30,
+  load: async () => (await loadHeldCompanies()).map(({ id }) => ({ id, clocks: [] })),
+};
 
 export const HELD_DECISIONS = ['attached', 'created', 'refused'] as const;
 export type HeldDecision = (typeof HELD_DECISIONS)[number];

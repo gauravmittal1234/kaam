@@ -35,9 +35,10 @@ function sourceFiles(root: string): string[] {
 }
 const relative = (file: string) => path.relative(SRC, file).split(path.sep).join('/');
 
-/** Staff-only and background functions: they take no user, and nothing a user can reach calls them. */
+/** Staff-only and background functions: they take no user, and nothing a user can reach calls them (checked below). */
 const NOT_FOR_USERS = [
   'acknowledgeReport',
+  'getReportForStaff',
   'listReportQueue',
   'platformDismissReport',
   'platformRemoveMember',
@@ -45,6 +46,7 @@ const NOT_FOR_USERS = [
   'purgeRemovedContent',
   'repairOwnerlessGroups',
   'sendGroupDigests',
+  'sendReportReceipt',
 ];
 /** Pure helpers: they read nothing. */
 const PURE = [
@@ -146,10 +148,11 @@ describe('who can reach the groups module', () => {
   const text = (file: string) => readFileSync(file, 'utf8');
   const IMPORTS = /@\/modules\/groups|modules\/groups\//;
 
-  it('is imported only by candidate screens, the candidate’s group actions and the worker', () => {
+  it('is imported only by candidate screens, the candidate’s group actions, the staff desk and the worker', () => {
     const allowed = [
       'app/(candidate)/groups/',
       'app/(candidate-records)/groups/',
+      'app/(staff)/',
       'app/actions/groups.ts',
       'worker/handlers.ts',
       'worker/main.ts',
@@ -178,6 +181,13 @@ describe('who can reach the groups module', () => {
     const NAMES =
       /modules\/groups|\b(group_members|group_posts|group_comments|group_invites|group_reports|group_profiles|group_takedowns|group_blocks)\b|\b(FROM|JOIN|INTO|UPDATE)\s+groups\b/;
     expect(behind.filter((file) => NAMES.test(text(file))).map(relative)).toEqual([]);
+  });
+
+  it('keeps the staff functions away from every screen and action but the staff desk’s', () => {
+    const calls = new RegExp(`\\b(${NOT_FOR_USERS.join('|')})\\b`);
+    const screens = outside.filter((file) => relative(file).startsWith('app/'));
+    const callers = screens.filter((file) => calls.test(text(file))).map(relative);
+    expect(callers.filter((name) => !name.startsWith('app/(staff)/'))).toEqual([]);
   });
 
   it('the worker uses only the job kinds, never a function that reads a group', () => {

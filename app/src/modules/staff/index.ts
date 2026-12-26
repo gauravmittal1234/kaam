@@ -7,12 +7,7 @@
  */
 export { listStaffActions, runStaffAction, type StaffActionRow } from './actions';
 export { runStaffAlerts } from './alerts';
-export {
-  registerStaffQueue,
-  type StaffClock,
-  type StaffQueue,
-  type StaffQueueItem,
-} from './queue';
+export { registerStaffQueue, type StaffClock, type StaffQueue, type StaffQueueItem } from './queue';
 
 /** Job kind. The handler is registered in ./jobs.ts. */
 export const STAFF_ALERTS_JOB = 'staff.alerts';
