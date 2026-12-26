@@ -53,6 +53,8 @@ const EXTRACT_PROMPT = [
   'Greetings, opinions, questions, plans and proposals ("I would…") are not claims: give them an empty list.',
   'For each claim give "sourceId", the id of the one source section that backs it, and "quote", a passage copied',
   'exactly, character for character, from that source. If no source backs the claim, use an empty sourceId and quote.',
+  'A resume line may begin with "[job: …]": the job it is listed under. Such a line says the candidate did this',
+  'in that job, so its evidence must be about that same job.',
   'Return one entry for every sentence number, in order.',
 ].join(' ');
 
@@ -128,7 +130,12 @@ export async function checkUnits(
       data: [
         {
           label: 'sentences',
-          text: units.map((unit, index) => `[${index}] (${unit.doc}) ${unit.text}`).join('\n'),
+          text: units
+            .map(
+              (unit, index) =>
+                `[${index}] (${unit.doc}) ${unit.lead ? `${unit.lead} ` : ''}${unit.text}`,
+            )
+            .join('\n'),
         },
         ...sources.map((source) => ({ label: `source ${source.id}`, text: source.text })),
       ],
@@ -168,7 +175,9 @@ export async function checkUnits(
         named && allowed.includes(named) && containsQuote(named.text, quote)
           ? named
           : allowed.find((candidate) => containsQuote(candidate.text, quote));
-      const found = source !== undefined;
+      // A resume highlight is backed only by what the profile says about its own job.
+      const found =
+        source !== undefined && (unit.within === undefined || containsQuote(unit.within, quote));
       // A quote that is not in the source is not evidence: it is not kept or shown as such.
       const held = found ? source : undefined;
       claims.push({
@@ -188,8 +197,9 @@ export async function checkUnits(
   }
 
   const profileTexts = sources.filter((source) => source.kind === 'profile');
-  const isOwnWords = (text: string) => {
-    const line = text.replace(/^[•\-*]\s+/, '');
+  const isOwnWords = (unit: UnitRef) => {
+    const line = unit.text.replace(/^[•\-*]\s+/, '');
+    if (unit.within !== undefined) return containsQuote(unit.within, line);
     return profileTexts.some((source) => containsQuote(source.text, line));
   };
 
@@ -200,7 +210,7 @@ export async function checkUnits(
     const unit = units[index] as UnitRef;
     if (!statesFactByRule(unit.text, options.entities)) toScreen.push(index);
     // The candidate's own confirmed words, copied as they stand, need no further backing.
-    else if (!isOwnWords(unit.text)) unscreened.add(index);
+    else if (!isOwnWords(unit)) unscreened.add(index);
   }
   if (toScreen.length > 0) {
     // A reader that sees only the sentences: no job post, no pages, nothing that could

@@ -84,23 +84,36 @@ function headlineLines(profile: ConfirmedProfile): Set<string> {
 const NUMBER = /\d+(?:[.,]\d+)*/g;
 const numbersIn = (text: string) => (text.match(NUMBER) ?? []).map((n) => n.replace(/,/g, ''));
 
+/** Figures said in words. "One" is left out: it is rarely a figure ("one of", "one idea"). */
+const NUMBER_WORD =
+  /\b(doubled?|doubling|tripled?|trebled?|quadrupled?|halved?|halving|twice|thrice|two-?fold|three-?fold|ten-?fold|percent|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|lakhs?|crores?|dozens?)\b/gi;
+
+/** Every figure in a text: numbers in digits, and figures said in words. */
+const figuresIn = (text: string) => [
+  ...numbersIn(text),
+  ...(text.match(NUMBER_WORD) ?? []).map((word) => word.toLowerCase()),
+];
+
+/** One job as the claims check reads it: the job line, then each highlight with its job named. */
+function experienceSourceLines(entry: Experience): string[] {
+  return [
+    [`${entry.title} at ${entry.company}`, period(entry), entry.location]
+      .filter(Boolean)
+      .join(', '),
+    // Each highlight names its job, so a single line can back "At X, I did Y".
+    ...entry.highlights.map(
+      (highlight) => `- As ${entry.title} at ${entry.company}: ${oneLine(highlight.text)}`,
+    ),
+  ];
+}
+
 /** The profile as the plain text claims are checked against. The candidate's name is left out. */
 export function profileSourceText(profile: ConfirmedProfile): string {
   const lines: string[] = [];
   if (profile.headline) lines.push(`Headline: ${profile.headline}`);
   if (profile.location) lines.push(`Location: ${profile.location}`);
   if (profile.summary) lines.push(`Summary: ${oneLine(profile.summary)}`);
-  for (const entry of profile.experience) {
-    lines.push(
-      [`${entry.title} at ${entry.company}`, period(entry), entry.location]
-        .filter(Boolean)
-        .join(', '),
-    );
-    // Each highlight names its job, so a single line can back "At X, I did Y".
-    for (const highlight of entry.highlights) {
-      lines.push(`- As ${entry.title} at ${entry.company}: ${oneLine(highlight.text)}`);
-    }
-  }
+  for (const entry of profile.experience) lines.push(...experienceSourceLines(entry));
   for (const entry of profile.education) {
     lines.push(
       `Education: ${[entry.degree, entry.fieldOfStudy, entry.institution, years(entry)].filter(Boolean).join(', ')}`,
@@ -112,8 +125,17 @@ export function profileSourceText(profile: ConfirmedProfile): string {
   return lines.join('\n');
 }
 
-function profileNumbers(profile: ConfirmedProfile): Set<string> {
-  return new Set(numbersIn(`${profileSourceText(profile)}\n${renderProfileResume(profile)}`));
+/** The figures of the whole profile: what a summary may use. */
+function profileFigures(profile: ConfirmedProfile): Set<string> {
+  return new Set(figuresIn(`${profileSourceText(profile)}\n${renderProfileResume(profile)}`));
+}
+
+/**
+ * The figures of one job: what a highlight listed under it may use. A number that is true
+ * of another job is not true of this one.
+ */
+function entryFigures(entry: Experience): Set<string> {
+  return new Set(figuresIn(`${experienceSourceLines(entry).join('\n')}\n${experienceLine(entry)}`));
 }
 
 interface ResumeParts {
@@ -164,11 +186,13 @@ export function buildTailoredResume(
   profile: ConfirmedProfile,
 ): { text: string; dropped: string[] } {
   const dropped: string[] = [];
-  const known = profileNumbers(profile);
-  const numbersOk = (text: string) => numbersIn(text).every((n) => known.has(n));
-  const usable = (text: string) => {
+  const usable = (text: string, known: Set<string>) => {
     const line = oneLine(text);
-    return line !== '' && line.length <= MAX_LINE_CHARS && numbersOk(line);
+    return (
+      line !== '' &&
+      line.length <= MAX_LINE_CHARS &&
+      figuresIn(line).every((figure) => known.has(figure))
+    );
   };
 
   let headline = profile.headline;
@@ -180,7 +204,7 @@ export function buildTailoredResume(
 
   let summary = profile.summary;
   if (ai.summary?.trim()) {
-    if (usable(ai.summary)) summary = ai.summary;
+    if (usable(ai.summary, profileFigures(profile))) summary = ai.summary;
     else dropped.push('summary');
   }
 
@@ -194,8 +218,10 @@ export function buildTailoredResume(
       continue;
     }
     used.add(entry.id);
+    // A highlight may only carry the figures of the job it is listed under.
+    const own = entryFigures(entry);
     const kept = item.highlights.filter((text) => {
-      if (usable(text)) return true;
+      if (usable(text, own)) return true;
       dropped.push(`highlight of experience ${entry.id}`);
       return false;
     });
@@ -266,11 +292,13 @@ export interface ResumeProblem {
  */
 export function guardResumeText(text: string, profile: ConfirmedProfile): ResumeProblem[] {
   const problems: ResumeProblem[] = [];
-  const jobs = new Set(profile.experience.map((entry) => fold(experienceLine(entry))));
+  const jobs = new Map(profile.experience.map((entry) => [fold(experienceLine(entry)), entry]));
+  /** The job the highlights being read sit under, once its line has been seen. */
+  let job: Experience | null = null;
   const schools = new Set(profile.education.map((entry) => fold(educationLine(entry))));
   const skills = new Set(profile.skills.map((skill) => fold(skill.name)));
   const heads = headlineLines(profile);
-  const known = profileNumbers(profile);
+  const known = profileFigures(profile);
   const flag = (line: string, reason: string) => problems.push({ line, reason });
 
   for (const item of parse(text)) {
@@ -291,9 +319,8 @@ export function guardResumeText(text: string, profile: ConfirmedProfile): Resume
         );
       }
     } else if (where === 'Experience' && !line.startsWith(BULLET)) {
-      if (!jobs.has(fold(line))) {
-        flag(line, 'This employer, job title or date is not in your confirmed profile.');
-      }
+      job = jobs.get(fold(line)) ?? null;
+      if (!job) flag(line, 'This employer, job title or date is not in your confirmed profile.');
     } else if (where === 'Education') {
       if (!schools.has(fold(line))) {
         flag(line, 'This education line is not in your confirmed profile.');
@@ -305,9 +332,16 @@ export function guardResumeText(text: string, profile: ConfirmedProfile): Resume
         }
       }
     } else if (isFreeText(item)) {
-      const extra = numbersIn(line).find((n) => !known.has(n));
+      // A highlight is held to the figures of its own job; the summary to the whole profile.
+      const own = where === 'Experience' && job ? entryFigures(job) : null;
+      const extra = figuresIn(line).find((figure) => !(own ?? known).has(figure));
       if (extra !== undefined) {
-        flag(line, `The number ${extra} is not in your confirmed profile.`);
+        flag(
+          line,
+          own && known.has(extra)
+            ? `The figure ${extra} is not in your confirmed profile for this job.`
+            : `The number ${extra} is not in your confirmed profile.`,
+        );
       }
     }
   }
@@ -322,4 +356,33 @@ export function resumeCheckLines(text: string): string[] {
   return parse(text)
     .filter(isFreeText)
     .map((item) => item.line);
+}
+
+/**
+ * The same lines, each highlight with the job it is listed under: `lead` names the job for
+ * the claims check, and `within` is the only part of the profile that may back the line.
+ */
+export function resumeCheckUnits(
+  text: string,
+  profile: ConfirmedProfile,
+): { text: string; lead?: string; within?: string }[] {
+  const jobs = new Map(profile.experience.map((entry) => [fold(experienceLine(entry)), entry]));
+  let job: Experience | null = null;
+  const units: { text: string; lead?: string; within?: string }[] = [];
+  for (const item of parse(text)) {
+    if (item.where === 'Experience' && !item.line.startsWith(BULLET)) {
+      job = jobs.get(fold(item.line)) ?? null;
+    }
+    if (!isFreeText(item)) continue;
+    units.push(
+      item.where === 'Experience' && job
+        ? {
+            text: item.line,
+            lead: `[job: ${job.title} at ${job.company}]`,
+            within: experienceSourceLines(job).join('\n'),
+          }
+        : { text: item.line },
+    );
+  }
+  return units;
 }

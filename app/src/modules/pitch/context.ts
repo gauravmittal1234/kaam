@@ -3,11 +3,11 @@ import { getConfirmedProfile, type ConfirmedProfile } from '@/modules/profile';
 import { getCompanyResearch, type CompanyResearch } from '@/modules/research';
 import { getRole, type RoleDetail } from '@/modules/roles';
 import type { PitchRow } from './queries';
-import { resumeCheckLines } from './resume';
+import { resumeCheckLines, resumeCheckUnits } from './resume';
 import type { DocKind } from './schema';
 import { buildSources } from './sources';
 import { documentUnits } from './text';
-import type { EvidenceSource } from './types';
+import type { EvidenceSource, UnitRef } from './types';
 
 /** What a pitch is written from and checked against, loaded once per piece of work. */
 export interface PitchContext {
@@ -62,4 +62,16 @@ export function trackedUnits(
 ): string[] {
   if (kind === 'resume') return resumeCheckLines(document.body);
   return documentUnits(kind, document).filter((unit) => !isExemptUnit(unit, profile));
+}
+
+/** The same units as the claims check takes them: a resume highlight comes with its job. */
+export function checkedUnits(
+  kind: DocKind,
+  document: { title: string | null; body: string },
+  profile: ConfirmedProfile,
+): UnitRef[] {
+  if (kind === 'resume') {
+    return resumeCheckUnits(document.body, profile).map((unit) => ({ doc: kind, ...unit }));
+  }
+  return trackedUnits(kind, document, profile).map((text) => ({ doc: kind, text }));
 }

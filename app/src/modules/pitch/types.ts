@@ -53,6 +53,10 @@ export interface EvidenceSource {
 export interface UnitRef {
   doc: DocKind;
   text: string;
+  /** Shown to the claims check before the text: the job a resume highlight is listed under. */
+  lead?: string;
+  /** When set, the only part of the profile that may back this line. */
+  within?: string;
 }
 
 export interface CheckedClaim {

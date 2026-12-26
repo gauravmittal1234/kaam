@@ -29,7 +29,8 @@ export function claimsFrom(
     );
     const sentences = [];
     for (const line of lines) {
-      const match = /^\[(\d+)\] \((\w+)\) (.*)$/.exec(line);
+      // A resume highlight is given with the job it is listed under; the answer is about the line.
+      const match = /^\[(\d+)\] \((\w+)\) (?:\[job: .*?\] )?(.*)$/.exec(line);
       if (!match) continue;
       const text = match[3] as string;
       if (options.skip?.includes(text)) continue;

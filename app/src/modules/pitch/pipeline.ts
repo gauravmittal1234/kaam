@@ -4,7 +4,7 @@ import { getLogger } from '@/lib/logger';
 import { getCompanyResearch, researchCompany, type CompanyResearch } from '@/modules/research';
 import { LlmError } from '@/ports/llm';
 import { checkUnits } from './claims';
-import { loadContext, trackedUnits, type PitchContext } from './context';
+import { checkedUnits, loadContext, trackedUnits, type PitchContext } from './context';
 import { writeDraft, type PitchDraft } from './generate';
 import { discoverRecipients } from './people';
 import {
@@ -115,9 +115,9 @@ function recordNames(profile: PitchContext['profile']): string[] {
 
 function unitsOf(docs: Partial<Docs>, context: PitchContext, skip: Set<string>): UnitRef[] {
   return DOC_KINDS.flatMap((doc) =>
-    trackedUnits(doc, docs[doc] ?? { title: null, body: '' }, context.profile)
-      .filter((text) => !skip.has(text))
-      .map((text) => ({ doc, text })),
+    checkedUnits(doc, docs[doc] ?? { title: null, body: '' }, context.profile).filter(
+      (unit) => !skip.has(unit.text),
+    ),
   );
 }
 
@@ -321,10 +321,7 @@ export async function runPitchRecheck(
     const held = currentVersions(await loadVersions(pitchId));
     const versions = DOC_KINDS.flatMap((kind) => (held[kind] ? [held[kind]] : []));
     const units: UnitRef[] = versions.flatMap((version) =>
-      trackedUnits(version.kind, version, context.profile).map((text) => ({
-        doc: version.kind,
-        text,
-      })),
+      checkedUnits(version.kind, version, context.profile),
     );
     const result = await checkUnits(units, context.sources, {
       entities: recordNames(context.profile),

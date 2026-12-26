@@ -385,6 +385,71 @@ describe('what may back a claim', () => {
   });
 });
 
+describe('a resume highlight is checked as part of its job', () => {
+  const lantern =
+    'Senior Product Manager at Lantern Labs (fictional)\n- As Senior Product Manager at Lantern Labs (fictional): Cut checkout drop-off from 31% to 22% in two quarters.';
+  const paperboat =
+    'Product Analyst at Paperboat Systems (fictional)\n- As Product Analyst at Paperboat Systems (fictional): Built the weekly merchant health report.';
+  const both: EvidenceSource[] = [{ ...SOURCES[0]!, text: `${lantern}\n${paperboat}` }];
+  const line = '• Cut checkout drop-off from 31% to 22%.';
+  const answer = {
+    sentences: [claim(0, 'Cut drop-off', 'profile', 'Cut checkout drop-off from 31% to 22%')],
+  };
+
+  it('shows the extraction pass which job the line sits under', async () => {
+    llm.script(answer, { verdicts: [{ index: 0, supported: true }] });
+    const result = await checkUnits(
+      [
+        {
+          doc: 'resume',
+          text: line,
+          lead: '[job: Senior Product Manager at Lantern Labs (fictional)]',
+          within: lantern,
+        },
+      ],
+      both,
+    );
+    expect(result.claims[0]).toMatchObject({ status: 'supported', sentence: line });
+    expect(llm.requests[0]!.data![0]!.text).toBe(
+      `[0] (resume) [job: Senior Product Manager at Lantern Labs (fictional)] ${line}`,
+    );
+  });
+
+  it('does not accept evidence from another job, though the words are in the profile', async () => {
+    llm.script(answer);
+    const result = await checkUnits(
+      [
+        {
+          doc: 'resume',
+          text: line,
+          lead: '[job: Product Analyst at Paperboat Systems (fictional)]',
+          within: paperboat,
+        },
+      ],
+      both,
+    );
+    expect(result.claims[0]).toMatchObject({ status: 'no_evidence', quote: null });
+    expect(llm.requests.map((request) => request.task)).toEqual(['pitch.claims']);
+  });
+
+  it('does not wave through a line copied word for word from another job', async () => {
+    const copied = '• Cut checkout drop-off from 31% to 22% in two quarters.';
+    llm.script({ sentences: [{ index: 0, claims: [] }] });
+    const result = await checkUnits(
+      [
+        {
+          doc: 'resume',
+          text: copied,
+          lead: '[job: Product Analyst at Paperboat Systems (fictional)]',
+          within: paperboat,
+        },
+      ],
+      both,
+    );
+    expect(result.uncovered.map((unit) => unit.text)).toEqual([copied]);
+  });
+});
+
 describe('isExemptUnit', () => {
   const profile = { fullName: 'Asha Sample' } as ConfirmedProfile;
 

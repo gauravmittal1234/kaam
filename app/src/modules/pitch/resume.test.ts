@@ -6,6 +6,7 @@ import {
   profileSourceText,
   renderProfileResume,
   resumeCheckLines,
+  resumeCheckUnits,
 } from './resume';
 
 const item = { origin: 'resume' as const, sourceQuote: null };
@@ -143,6 +144,85 @@ describe('buildTailoredResume', () => {
     expect(text).toContain('\nSkills\nSQL');
     expect(dropped.length).toBe(5);
     expect(guardResumeText(text, PROFILE)).toEqual([]);
+  });
+});
+
+describe('a highlight belongs to its own job', () => {
+  const moved = 'Cut checkout drop-off from 31% to 22% in two quarters.';
+
+  it('drops a highlight whose figures belong to another job, and keeps that job’s own words', () => {
+    const { text, dropped } = buildTailoredResume(
+      {
+        headline: null,
+        summary: null,
+        experience: [
+          { experienceId: 102, highlights: [moved] },
+          { experienceId: 101, highlights: ['Led a team of 6.'] },
+        ],
+        skills: [],
+      },
+      PROFILE,
+    );
+    const paperboat = text.slice(text.indexOf('Product Analyst — Paperboat'));
+    const underPaperboat = paperboat.slice(0, paperboat.indexOf('Senior Product Manager —'));
+    expect(underPaperboat).not.toContain('31%');
+    expect(underPaperboat).toContain('• Built the weekly merchant health report');
+    expect(dropped).toEqual(['highlight of experience 102']);
+  });
+
+  it('drops a highlight with a figure said in words that its job does not hold', () => {
+    const { text, dropped } = buildTailoredResume(
+      {
+        headline: null,
+        summary: 'Product manager who doubled revenue.',
+        experience: [
+          {
+            experienceId: 101,
+            highlights: ['Doubled checkout conversion.', 'Grew the team to forty people.'],
+          },
+          // "two quarters" is in the other job's words, not this one's.
+          { experienceId: 102, highlights: ['Built the weekly report in two quarters.'] },
+        ],
+        skills: [],
+      },
+      PROFILE,
+    );
+    expect(text).not.toMatch(/doubled|forty/i);
+    expect(text).not.toContain('Built the weekly report in two quarters.');
+    expect(dropped).toEqual([
+      'summary',
+      'highlight of experience 101',
+      'highlight of experience 101',
+      'highlight of experience 102',
+    ]);
+  });
+
+  it('refuses an edit that moves a highlight, with its number, under another job', () => {
+    const base = renderProfileResume(PROFILE);
+    const line = `• ${moved}\n`;
+    const edited = base
+      .replace(line, '')
+      .replace('• Built the weekly merchant', `${line}• Built the weekly merchant`);
+    expect(edited).not.toBe(base);
+    const problems = guardResumeText(edited, PROFILE);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({ line: `• ${moved}` });
+    expect(problems[0]?.reason).toMatch(/not in your confirmed profile for this job/);
+    // Words count as figures too.
+    const worded = base.replace('• Led a team of 6 across', '• Doubled a team of 6 across');
+    expect(guardResumeText(worded, PROFILE)[0]?.reason).toMatch(/doubled/i);
+  });
+
+  it('gives the claims check each highlight together with its job, and that job’s evidence only', () => {
+    const units = resumeCheckUnits(renderProfileResume(PROFILE), PROFILE);
+    expect(units.map((unit) => unit.text)).toEqual(resumeCheckLines(renderProfileResume(PROFILE)));
+    expect(units[0]).toEqual({ text: 'Product manager with 6 years in payments.' });
+    expect(units[1]?.lead).toBe('[job: Senior Product Manager at Lantern Labs (fictional)]');
+    expect(units[1]?.within).toContain('Cut checkout drop-off from 31% to 22%');
+    expect(units[1]?.within).not.toContain('merchant health report');
+    expect(units[3]?.lead).toBe('[job: Product Analyst at Paperboat Systems (fictional)]');
+    expect(units[3]?.within).toContain('merchant health report');
+    expect(units[3]?.within).not.toContain('31%');
   });
 });
 
