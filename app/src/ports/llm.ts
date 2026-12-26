@@ -14,6 +14,7 @@ export interface LlmTextRequest {
   system?: string;
   prompt: string;
   data?: LlmDataSection[];
+  /** How long the answer may be. An adapter adds room for thinking if its model needs it. */
   maxOutputTokens?: number;
   /** A short fixed name for this kind of call, e.g. "profile.parse_resume". Used in logs and by the fake. */
   task?: string;

@@ -89,7 +89,8 @@ describe('GeminiLlm.generateText', () => {
     expect(call.body).toMatchObject({
       model: 'fast-model',
       store: false,
-      generation_config: { max_output_tokens: 50 },
+      // Thinking counts against Google's limit, so the 50 for the answer gets room on top.
+      generation_config: { max_output_tokens: 50 + 4096 },
     });
     expect(String(call.body.system_instruction)).toContain('Be terse.');
     expect(inputText(call)).toContain('Say pong');

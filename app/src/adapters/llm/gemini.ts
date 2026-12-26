@@ -29,6 +29,12 @@ import {
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const API_REVISION = '2026-05-20';
+/**
+ * Google counts the model's thinking against the output limit. Callers say how long the
+ * answer may be, so room to think comes on top: at 300 in all, thinking took everything and
+ * no answer came (seen live, 27 Dec 2026).
+ */
+const THINKING_ROOM_TOKENS = 4096;
 const BASE_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 8000;
 
@@ -201,7 +207,9 @@ export class GeminiLlm implements LlmPort {
       input: [...leading, { type: 'text', text }],
     };
     if (request.maxOutputTokens) {
-      body.generation_config = { max_output_tokens: request.maxOutputTokens };
+      body.generation_config = {
+        max_output_tokens: request.maxOutputTokens + THINKING_ROOM_TOKENS,
+      };
     }
     if (schema) {
       const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(schema) as Record<
