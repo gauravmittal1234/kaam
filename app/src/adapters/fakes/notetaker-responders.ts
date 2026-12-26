@@ -11,7 +11,7 @@ const LINE = /^(\d+(?:\.\d+)?)\|(\d+(?:\.\d+)?)\|(.+)$/;
 /** Reads `start|end|words` lines from a made-up recording (`spokenAudio` in `src/test`). */
 export function hearFrom(audio: Uint8Array): LlmTranscript {
   const segments = new TextDecoder()
-    .decode(audio.subarray(4))
+    .decode(audio)
     .split('\n')
     .flatMap((line) => {
       const match = LINE.exec(line);
@@ -77,3 +77,16 @@ export function notesFrom(request: LlmTextRequest): unknown {
     })),
   };
 }
+
+/** The second pass: every note is supported, unless it contains one of `reject`. */
+export const checkFrom =
+  (reject: string[] = []) =>
+  (request: LlmTextRequest): unknown => {
+    const pairs = request.data?.find((section) => section.label === 'pairs')?.text ?? '';
+    return {
+      verdicts: [...pairs.matchAll(/^\[(\d+)\] (?:Note|Suggestion): (.*)$/gm)].map((match) => ({
+        index: Number(match[1]),
+        supported: !reject.some((part) => (match[2] as string).includes(part)),
+      })),
+    };
+  };

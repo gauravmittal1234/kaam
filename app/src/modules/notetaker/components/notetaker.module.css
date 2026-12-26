@@ -236,6 +236,21 @@
 .transcript > li[data-speaker='You'] .speaker {
   color: var(--ind);
 }
+/* Words that may not be real, or are not this speaker's: shown, and set apart. */
+.mark {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  max-width: 68ch;
+}
+.marked .text {
+  color: var(--ink2);
+  font-style: italic;
+}
+.marked {
+  padding-block: 8px;
+  border-block: 1px dashed var(--line2);
+}
 .gap {
   padding: 8px 0;
   border-block: 1px dashed var(--line2);

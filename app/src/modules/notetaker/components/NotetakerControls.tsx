@@ -153,7 +153,7 @@ export function DeleteNotesButton({ sessionId }: { sessionId: number }) {
   return (
     <Confirmed
       label="Delete this recording"
-      question="Delete the transcript, the notes and any audio that is left? This cannot be undone."
+      question="Delete the transcript, the notes and any audio that is left? This cannot be undone. Two things stay: a thank-you note you have already put into a reply stays in Messages, and Rolish keeps a record, with nothing of what was said, that you made and deleted a recording and, for up to 31 days, how much audio you used."
       confirm="Yes, delete everything"
       action={() => deleteNotesAction(sessionId)}
       after={() => router.replace('/notetaker')}

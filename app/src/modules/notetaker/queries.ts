@@ -225,6 +225,7 @@ export interface SessionRow {
   status: SessionStatus;
   transcriptReadyAt: Date | null;
   noticeMode: ConsentRecord['noticeMode'];
+  micOnlyBasis: ConsentRecord['micOnlyBasis'];
   confirmedAt: Date;
   noticeVersion: number;
   isNoticeCopied: boolean;
@@ -240,6 +241,7 @@ const SESSION = `id, user_id AS "userId", pitch_id AS "pitchId", mode, platform,
   chunk_seconds AS "chunkSeconds", started_at AS "startedAt", ended_at AS "endedAt",
   finish_reason AS "finishReason", finished_at AS "finishedAt", status,
   transcript_ready_at AS "transcriptReadyAt", consent_notice_mode AS "noticeMode",
+  mic_only_basis AS "micOnlyBasis",
   consent_confirmed_at AS "confirmedAt", consent_notice_version AS "noticeVersion",
   is_consent_notice_copied AS "isNoticeCopied", consent_received_at AS "consentReceivedAt",
   employer_policy AS "employerPolicy", employer_override_at AS "employerOverrideAt",
@@ -270,8 +272,9 @@ export async function insertSession(
     `INSERT INTO notetaker_sessions (user_id, client_session_id, pitch_id, mode, platform,
        extension_version, chunk_seconds, started_at, consent_notice_mode, consent_confirmed_at,
        consent_notice_version, consent_notice_sha256, is_consent_notice_copied,
-       consent_received_at, employer_result, employer_policy, employer_override_at, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14)
+       consent_received_at, employer_result, employer_policy, employer_override_at, created_at,
+       mic_only_basis)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14, $18)
      RETURNING id`,
     [
       row.userId,
@@ -291,6 +294,7 @@ export async function insertSession(
       request.employerCheck.result,
       row.employerPolicy,
       request.employerCheck.overrideConfirmedAt,
+      request.consent.micOnlyBasis,
     ],
   );
   return (rows[0] as { id: number }).id;
@@ -585,13 +589,14 @@ export async function insertSegments(
   tx: Sql,
   sessionId: number,
   chunk: { id: number; track: Track },
-  segments: { startMs: number; endMs: number; text: string }[],
+  segments: { startMs: number; endMs: number; text: string; isUncertain: boolean }[],
 ): Promise<void> {
   await tx.query(
     `INSERT INTO notetaker_segments
-       (notetaker_session_id, notetaker_chunk_id, track, start_ms, end_ms, text)
-     SELECT $1, $2, $3, s.start_ms, s.end_ms, s.text
-     FROM unnest($4::int[], $5::int[], $6::text[]) AS s (start_ms, end_ms, text)`,
+       (notetaker_session_id, notetaker_chunk_id, track, start_ms, end_ms, text, is_uncertain)
+     SELECT $1, $2, $3, s.start_ms, s.end_ms, s.text, s.is_uncertain
+     FROM unnest($4::int[], $5::int[], $6::text[], $7::boolean[])
+       AS s (start_ms, end_ms, text, is_uncertain)`,
     [
       sessionId,
       chunk.id,
@@ -599,6 +604,7 @@ export async function insertSegments(
       segments.map((segment) => segment.startMs),
       segments.map((segment) => segment.endMs),
       segments.map((segment) => segment.text),
+      segments.map((segment) => segment.isUncertain),
     ],
   );
 }
@@ -609,11 +615,15 @@ export interface SegmentRow {
   startMs: number;
   endMs: number;
   text: string;
+  /** No clear speech was found at this moment: shown as such, never used for notes. */
+  isUncertain: boolean;
 }
 
 export async function listSegments(sessionId: number, tx: Sql = sqlPool()): Promise<SegmentRow[]> {
   const { rows } = await tx.query<SegmentRow>(
-    `SELECT id, track, start_ms AS "startMs", end_ms AS "endMs", text FROM notetaker_segments
+    `SELECT id, track, start_ms AS "startMs", end_ms AS "endMs", text,
+            is_uncertain AS "isUncertain"
+     FROM notetaker_segments
      WHERE notetaker_session_id = $1 ORDER BY start_ms, id`,
     [sessionId],
   );
@@ -634,6 +644,14 @@ export async function takeUsage(
     [userId, kind, amount, now],
   );
   return (rows[0] as { id: number }).id;
+}
+
+/** Charge what the recording really holds, never less than was already taken for it. */
+export async function raiseUsage(tx: Sql, id: number, amount: number): Promise<void> {
+  await tx.query('UPDATE notetaker_usage SET amount = GREATEST(amount, $2) WHERE id = $1', [
+    id,
+    amount,
+  ]);
 }
 
 export async function returnUsage(id: number): Promise<void> {
@@ -719,12 +737,31 @@ export async function setSummaryStatus(
   );
 }
 
-export async function countSummaryAttempt(sessionId: number): Promise<void> {
-  await sqlPool().query(
-    `UPDATE notetaker_sessions SET summary_attempt_count = LEAST(summary_attempt_count + 1, 1000)
-     WHERE id = $1`,
-    [sessionId],
+/** Set the count of tries at the notes: one more, one taken back, or a new start. */
+export async function setSummaryAttempts(tx: Sql, sessionId: number, count: number): Promise<void> {
+  await tx.query('UPDATE notetaker_sessions SET summary_attempt_count = $2 WHERE id = $1', [
+    sessionId,
+    Math.max(0, count),
+  ]);
+}
+
+/** When a use of this kind will have aged out of the period, so that one more is allowed. */
+export async function usageFreeAt(
+  tx: Sql,
+  userId: number,
+  kind: UsageKind,
+  limit: number,
+  period: { now: Date; ms: number },
+): Promise<Date | null> {
+  const row = first(
+    await tx.query<{ at: Date }>(
+      `SELECT created_at AS at FROM notetaker_usage
+       WHERE user_id = $1 AND kind = $2 AND created_at > $3
+       ORDER BY created_at DESC OFFSET $4 LIMIT 1`,
+      [userId, kind, new Date(period.now.getTime() - period.ms), limit - 1],
+    ),
   );
+  return row && new Date(row.at.getTime() + period.ms);
 }
 
 // --- upkeep ------------------------------------------------------------------------
@@ -792,6 +829,31 @@ export async function listLeftoverFiles(): Promise<{ id: number; key: string }[]
     `SELECT id, storage_key AS key FROM notetaker_chunks
      WHERE storage_key IS NOT NULL AND status IN ('transcribed', 'failed', 'missing')
      ORDER BY id LIMIT 2000`,
+  );
+  return rows;
+}
+
+/** Which of these files some record still names. */
+export async function knownFiles(keys: string[]): Promise<Set<string>> {
+  const { rows } = await sqlPool().query<{ key: string }>(
+    'SELECT storage_key AS key FROM notetaker_chunks WHERE storage_key = ANY($1::text[])',
+    [keys],
+  );
+  return new Set(rows.map((row) => row.key));
+}
+
+/** Recordings with audio still in storage after the time by which it had to be gone. */
+export async function listOverdueAudio(cutoffs: {
+  finished: Date;
+  arrived: Date;
+}): Promise<{ id: number; arrivedAt: Date; finishedAt: Date | null }[]> {
+  const { rows } = await sqlPool().query<{ id: number; arrivedAt: Date; finishedAt: Date | null }>(
+    `SELECT s.id, min(c.created_at) AS "arrivedAt", s.finished_at AS "finishedAt"
+     FROM notetaker_sessions s JOIN notetaker_chunks c ON c.notetaker_session_id = s.id
+     WHERE c.storage_key IS NOT NULL
+     GROUP BY s.id HAVING s.finished_at < $1 OR min(c.created_at) < $2
+     ORDER BY s.id LIMIT 1000`,
+    [cutoffs.finished, cutoffs.arrived],
   );
   return rows;
 }

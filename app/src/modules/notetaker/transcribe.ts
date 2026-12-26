@@ -15,6 +15,7 @@ import {
   listSegments,
   lockSession,
   markTranscribed,
+  raiseUsage,
   releaseChunk,
   returnUsage,
   settleTranscript,
@@ -22,7 +23,7 @@ import {
   takeUsage,
   type ClaimedChunk,
 } from './queries';
-import { hasSound, soundIn, wasHeard } from './sound';
+import { hasSound, isTiedToSpeech, listen } from './sound';
 import { cleanSegments } from './transcript';
 
 /**
@@ -37,7 +38,6 @@ const HOLD_MS = 10 * 60 * 1000;
 export const RUN_BUDGET_MS = 8 * 60 * 1000;
 /** 32 kbit/s, the rate the extension records at: a claimed length shorter than this is wrong. */
 const BYTES_PER_SECOND = 4000;
-const WEBM_MARK = [0x1a, 0x45, 0xdf, 0xa3];
 
 export interface TranscribeOptions {
   now?: Date;
@@ -57,7 +57,9 @@ export async function dropFile(id: number, key: string): Promise<void> {
 
 type Taken = { chunk: ClaimedChunk; usageId: number | null };
 
-/** The next piece, paid for. `usageId` null: the candidate's AI limit is used up. */
+const audioSince = (now: Date) => new Date(now.getTime() - AUDIO_PERIOD_MS);
+
+/** The next piece, paid for by what is claimed of it. `usageId` null: the candidate's AI limit is used up. */
 async function take(sessionId: number, now: Date): Promise<Taken | null> {
   return inSqlTransaction(async (tx) => {
     const chunk = await claimChunk(tx, sessionId, now, new Date(now.getTime() - HOLD_MS));
@@ -66,14 +68,25 @@ async function take(sessionId: number, now: Date): Promise<Taken | null> {
     const seconds = Math.ceil(
       Math.max((chunk.durationMs ?? 0) / 1000, (chunk.byteSize ?? 0) / BYTES_PER_SECOND, 1),
     );
-    const since = new Date(now.getTime() - AUDIO_PERIOD_MS);
-    if ((await sumUsage(tx, chunk.userId, 'audio', since)) + seconds > AUDIO_SECONDS_LIMIT) {
+    const used = await sumUsage(tx, chunk.userId, 'audio', audioSince(now));
+    if (used + seconds > AUDIO_SECONDS_LIMIT) {
       await failChunk(tx, chunk.id, 'limit');
       return { chunk, usageId: null };
     }
     return { chunk, usageId: await takeUsage(tx, chunk.userId, 'audio', seconds, now) };
   });
 }
+
+/** Pay for the sound that is really there. False when that is more than is left. */
+const payInFull = (chunk: ClaimedChunk, usageId: number, seconds: number, now: Date) =>
+  inSqlTransaction(async (tx) => {
+    await lockKey(tx, `notetaker:${chunk.userId}`);
+    await raiseUsage(tx, usageId, Math.ceil(seconds));
+    const used = await sumUsage(tx, chunk.userId, 'audio', audioSince(now));
+    if (used <= AUDIO_SECONDS_LIMIT) return true;
+    await failChunk(tx, chunk.id, 'limit');
+    return false;
+  });
 
 const giveUp = async (chunk: ClaimedChunk, isTry = false) => {
   await inSqlTransaction(async (tx) => {
@@ -87,6 +100,7 @@ const giveUp = async (chunk: ClaimedChunk, isTry = false) => {
 async function writeUp(
   sessionId: number,
   { chunk, usageId }: Taken,
+  now: Date,
   stop: (error: unknown) => void,
 ): Promise<void> {
   const key = chunk.storageKey as string;
@@ -101,25 +115,29 @@ async function writeUp(
     await releaseChunk(chunk.id, false);
     return;
   }
-  if (!bytes || !WEBM_MARK.every((value, index) => bytes[index] === value)) {
-    // Gone, or not a recording at all: nothing the AI should be asked about.
+  const listened = bytes && (await listen(bytes));
+  if (!bytes || !listened) {
+    // Gone, not a recording, or one no honest extension makes: never sent to the AI.
     await returnUsage(usageId);
     return giveUp(chunk);
   }
-  const sound = soundIn(bytes);
   let segments: ReturnType<typeof cleanSegments> = [];
   try {
-    if (hasSound(sound)) {
+    if (hasSound(listened)) {
+      if (!(await payInFull(chunk, usageId, listened.seconds, now))) {
+        await returnUsage(usageId);
+        return dropFile(chunk.id, key);
+      }
       const heard = await llm.transcribeAudio({
         task: 'notetaker.transcribe',
         audio: bytes,
         mimeType: 'audio/webm',
         languageHint: 'en-IN',
       });
-      const real = heard.segments.filter((segment) => wasHeard(sound, segment));
       segments = cleanSegments(
         { startMs: chunk.startMs ?? 0, durationMs: chunk.durationMs ?? 0 },
-        { ...heard, segments: real },
+        heard,
+        (segment) => isTiedToSpeech(listened, segment),
       );
     } else {
       // Not asked, so not paid for. The piece counts as written up, with nothing said in it.
@@ -167,7 +185,9 @@ export async function settle(
       return false;
     }
     const isReady = chunks.some((chunk) => chunk.status === 'transcribed');
-    const hasWords = isReady && (await listSegments(sessionId, tx)).length > 0;
+    // Uncertain words are shown, and are nothing to take notes from.
+    const hasWords =
+      isReady && (await listSegments(sessionId, tx)).some((segment) => !segment.isUncertain);
     await settleTranscript(tx, sessionId, {
       status: isReady ? 'ready' : 'failed',
       summaryStatus: hasWords ? 'pending' : isReady ? 'skipped' : 'none',
@@ -199,7 +219,12 @@ export async function runTranscription(
         await releaseChunk(taken.chunk.id, false);
         return;
       }
-      await writeUp(sessionId, taken, (error) => void failures.push(error));
+      await writeUp(
+        sessionId,
+        taken,
+        options.now ?? new Date(),
+        (error) => void failures.push(error),
+      );
     }
   };
   await Promise.all(

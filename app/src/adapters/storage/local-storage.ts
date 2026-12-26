@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import { link, lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { link, lstat, mkdir, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   StorageConflictError,
   type StoragePort,
   type StoragePutOptions,
+  type StoredFile,
   type StoredFileInfo,
 } from '@/ports/storage';
 
@@ -115,6 +116,54 @@ export class LocalStorage implements StoragePort {
     await this.assertInside(file);
     await rm(file, { force: true });
     await rm(this.metaPath(file), { force: true });
+  }
+
+  async list(folder: string): Promise<StoredFile[]> {
+    const found: StoredFile[] = [];
+    for (const file of await this.filesUnder(this.resolve(folder))) {
+      if (path.basename(file).startsWith('.')) continue;
+      const modifiedAt = await this.modifiedAt(file);
+      const key = path.relative(this.root, file).split(path.sep).join('/');
+      if (modifiedAt) found.push({ key, modifiedAt });
+    }
+    return found;
+  }
+
+  async removeUnfinished(folder: string, before: Date): Promise<void> {
+    for (const file of await this.filesUnder(this.resolve(folder))) {
+      if (!path.basename(file).startsWith('.tmp-')) continue;
+      const modifiedAt = await this.modifiedAt(file);
+      if (modifiedAt && modifiedAt < before) await rm(file, { force: true });
+    }
+  }
+
+  /** Plain files only: a symlink is neither listed nor followed. */
+  private async filesUnder(dir: string): Promise<string[]> {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    }
+    await this.assertInside(dir);
+    const files: string[] = [];
+    for (const entry of entries) {
+      const inside = path.join(dir, entry.name);
+      if (entry.isDirectory()) files.push(...(await this.filesUnder(inside)));
+      else if (entry.isFile()) files.push(inside);
+    }
+    return files;
+  }
+
+  /** Null when the file went away in the meantime. */
+  private async modifiedAt(file: string): Promise<Date | null> {
+    try {
+      return (await lstat(file)).mtime;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
   }
 
   /** Key to absolute path. The key check alone keeps the path inside the root. */

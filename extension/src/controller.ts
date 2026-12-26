@@ -75,6 +75,8 @@ interface Auth {
   token: string;
   tokenId: string;
   accountLabel: string;
+  /** Null for a connection made before Rolish sent it. */
+  accountId: string | null;
   expiresAt: string;
 }
 
@@ -84,6 +86,12 @@ interface Pending {
   mode: SessionState['mode'];
   createdAtMs: number;
   tracks: SessionState['tracks'];
+}
+
+/** A delete Rolish has not confirmed, and whose recording it is. */
+interface PendingDelete {
+  sessionId: string;
+  accountId: string | null;
 }
 
 const SESSION_KEY = 'session';
@@ -104,6 +112,8 @@ const BADGES: Record<SessionState['phase'], { text: string; color: string; title
 
 const MESSAGES: Record<ControllerErrorCode, string> = {
   not_allowed: 'That cannot be done right now.',
+  wrong_tab:
+    'That was confirmed on another tab. Press "Take notes on this call" here and confirm again.',
   gate: 'One more step is needed before notes can start.',
   banner:
     'The recording sign could not be shown on the call tab. Open this window on the call tab and try again.',
@@ -111,6 +121,11 @@ const MESSAGES: Record<ControllerErrorCode, string> = {
   unauthorised: 'This browser is not connected to Rolish. Connect it again.',
   pairing_code_invalid: 'That code is not right or has run out. Get a new code from Rolish.',
   pairing_locked: 'Too many wrong codes. Wait ten minutes and try again.',
+  other_account:
+    'A recording from another Rolish account is still waiting here. Connect that account, or delete the recording first.',
+  limit: 'A limit was reached. Try again later.',
+  employer_forbids: 'This employer does not allow notetakers. Tick the box to start anyway.',
+  consent_required: 'Rolish did not accept the confirmation. Update the notetaker and try again.',
   network: 'Rolish could not be reached. Check your connection and try again.',
   server: 'Something went wrong at Rolish. Try again in a moment.',
 };
@@ -138,6 +153,7 @@ export class Controller {
       accountLabel: auth?.accountLabel ?? null,
       origin: this.options.origin,
       session: await this.load(),
+      undeleted: (await this.deletes()).length,
     };
   }
 
@@ -167,15 +183,25 @@ export class Controller {
     return this.serial(async () => {
       const code = rawCode.replace(/[\s-]/g, '').toUpperCase();
       if (!PAIRING_CODE_PATTERN.test(code)) return this.fail('pairing_code_invalid');
+      const before = await this.auth();
+      const state = await this.load();
+      const isWaiting = isCapturing(state.phase) || state.phase === 'stopping';
       try {
         const r = await this.api.pair(code, deviceLabel());
         const auth: Auth = {
           token: r.token,
           tokenId: r.tokenId,
           accountLabel: r.accountLabel,
+          accountId: r.accountId,
           expiresAt: r.expiresAt,
         };
         await this.chrome.storage.local.set({ [AUTH_KEY]: auth });
+        if (isWaiting && before?.accountId && before.accountId !== auth.accountId) {
+          // To this account the waiting recording does not exist: its sound would be lost.
+          await this.api.revoke().catch(() => undefined);
+          await this.chrome.storage.local.set({ [AUTH_KEY]: before });
+          return this.fail('other_account');
+        }
       } catch (error) {
         return this.fail(codeOf(error));
       }
@@ -216,10 +242,28 @@ export class Controller {
     return this.event('CANCEL', () => ({ ...IDLE_SESSION }));
   }
 
+  /**
+   * The popup opened on this tab. What was confirmed for one tab says nothing about another, so
+   * the step before the start does not follow the candidate from tab to tab.
+   */
+  opened(tabId: number | null): Promise<void> {
+    return this.serial(async () => {
+      await this.recoverNow();
+      const state = await this.load();
+      if (state.phase === 'consent' && state.tabId !== tabId) await this.leaveConsent(state);
+    });
+  }
+
   start(input: StartInput): Promise<Result> {
     return this.serial(async () => {
       const state = await this.load();
       if (state.phase !== 'consent') return this.fail('not_allowed');
+      // `tabId` is the tab in front of the candidate now. Only the confirmed one is recorded.
+      const tabId = state.tabId;
+      if (tabId === null || input.tabId !== tabId) {
+        await this.leaveConsent(state);
+        return this.fail('wrong_tab');
+      }
       const auth = await this.auth();
       if (!auth) return this.fail('unauthorised');
 
@@ -228,6 +272,7 @@ export class Controller {
       const gateInput: GateInput = {
         mode: input.mode,
         toldParticipants: input.toldParticipants,
+        wearsHeadphones: input.wearsHeadphones,
         employerPolicy: employer.policy,
         employerOverride: input.employerOverride,
         micPermission: input.micPermission,
@@ -243,7 +288,7 @@ export class Controller {
       });
 
       // The recording sign goes up before anything is recorded.
-      if (!(await this.showBanner(input.tabId, 'recording'))) return this.fail('banner');
+      if (!(await this.showBanner(tabId, 'recording'))) return this.fail('banner');
 
       let sessionId: string;
       try {
@@ -265,16 +310,16 @@ export class Controller {
         });
         sessionId = created.sessionId;
       } catch (error) {
-        await this.removeBanner(input.tabId);
+        await this.removeBanner(tabId);
         await this.forgetIfRevoked(error);
-        return this.fail(codeOf(error));
+        return this.fail(codeOf(error), undefined, wordsOf(error));
       }
 
       const recordingState: SessionState = {
         ...IDLE_SESSION,
         phase: 'consent',
         sessionId,
-        tabId: input.tabId,
+        tabId,
         mode: input.mode,
         interviewLabel: input.interviewLabel,
         startedAtMs: now,
@@ -290,7 +335,7 @@ export class Controller {
         // In my-voice-only mode the browser is never asked for the tab's audio.
         const streamId =
           input.mode === 'everyone'
-            ? await this.chrome.tabCapture.getMediaStreamId({ targetTabId: input.tabId })
+            ? await this.chrome.tabCapture.getMediaStreamId({ targetTabId: tabId })
             : null;
         await this.ensureOffscreen();
         started = await this.toOffscreen({
@@ -354,6 +399,14 @@ export class Controller {
     });
   }
 
+  /** The candidate says they deleted these at Rolish themselves. */
+  forgetDeletes(): Promise<Result> {
+    return this.serial(async () => {
+      await this.chrome.storage.local.remove(DELETES_KEY);
+      return this.done();
+    });
+  }
+
   reset(): Promise<Result> {
     return this.event('RESET', () => ({ ...IDLE_SESSION }));
   }
@@ -368,7 +421,9 @@ export class Controller {
   onTabRemoved(tabId: number): Promise<void> {
     return this.serial(async () => {
       const state = await this.load();
-      if (isCapturing(state.phase) && state.tabId === tabId) await this.stopNow('tab_closed');
+      if (state.tabId !== tabId) return;
+      if (state.phase === 'consent') await this.leaveConsent(state);
+      if (isCapturing(state.phase)) await this.stopNow('tab_closed');
     });
   }
 
@@ -424,12 +479,19 @@ export class Controller {
                 : 'interrupted',
           );
       } else if (event.type === 'drained') {
-        if (state.phase === 'stopping') await this.finish(state);
+        if (state.phase !== 'stopping') return;
+        // The report may be older than the last pieces, so the store itself is asked.
+        const reply = await this.toOffscreen({ type: 'offscreen/pending' }).catch(() => null);
+        if (reply?.ok && reply.pending === 0) await this.finish(state);
       }
     });
   }
 
   /* ---------- internals ---------- */
+
+  private async leaveConsent(state: SessionState): Promise<void> {
+    await this.move(state, 'CANCEL', { ...IDLE_SESSION });
+  }
 
   private async pauseNow(reason: 'user' | 'banner_lost'): Promise<Result> {
     const state = await this.load();
@@ -597,28 +659,41 @@ export class Controller {
   }
 
   private async rememberDelete(sessionId: string): Promise<void> {
-    const list = await this.deletes();
-    await this.chrome.storage.local.set({ [DELETES_KEY]: [...new Set([...list, sessionId])] });
+    const accountId = (await this.auth())?.accountId ?? null;
+    const others = (await this.deletes()).filter((item) => item.sessionId !== sessionId);
+    await this.chrome.storage.local.set({ [DELETES_KEY]: [...others, { sessionId, accountId }] });
   }
 
+  /** "Not found" means gone only to the account the recording belonged to. */
   private async retryDeletes(): Promise<void> {
     const list = await this.deletes();
-    if (!list.length) return;
-    const left: string[] = [];
-    for (const id of list) {
+    const auth = await this.auth();
+    if (!list.length || !auth) return;
+    const left: PendingDelete[] = [];
+    for (const item of list) {
+      if (item.accountId !== null && item.accountId !== auth.accountId) {
+        left.push(item);
+        continue;
+      }
       try {
-        await this.api.deleteSession(id);
+        await this.api.deleteSession(item.sessionId);
       } catch (error) {
-        if (!(error instanceof ApiError) || error.code !== 'not_found') left.push(id);
+        const isGone = error instanceof ApiError && error.code === 'not_found';
+        if (!isGone || item.accountId === null) left.push(item);
       }
     }
     if (left.length) await this.chrome.storage.local.set({ [DELETES_KEY]: left });
     else await this.chrome.storage.local.remove(DELETES_KEY);
   }
 
-  private async deletes(): Promise<string[]> {
+  private async deletes(): Promise<PendingDelete[]> {
     const raw = (await this.chrome.storage.local.get(DELETES_KEY))[DELETES_KEY];
-    return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : [];
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((item: unknown): PendingDelete[] => {
+      if (typeof item === 'string') return [{ sessionId: item, accountId: null }];
+      const { sessionId, accountId } = (item ?? {}) as Partial<PendingDelete>;
+      return typeof sessionId === 'string' ? [{ sessionId, accountId: accountId ?? null }] : [];
+    });
   }
 
   private async forgetIfRevoked(error: unknown): Promise<void> {
@@ -734,11 +809,16 @@ export class Controller {
     return { ok: true, view: await this.view() };
   }
 
-  private async fail(code: ControllerErrorCode, reason?: GateInputReason): Promise<Result> {
+  /** `words`: the server's own sentence, when it knows better than the general one. */
+  private async fail(
+    code: ControllerErrorCode,
+    reason?: GateInputReason,
+    words?: string | null,
+  ): Promise<Result> {
     return {
       ok: false,
       view: await this.view(),
-      error: { code, message: MESSAGES[code], ...(reason ? { reason } : {}) },
+      error: { code, message: words ?? MESSAGES[code], ...(reason ? { reason } : {}) },
     };
   }
 
@@ -762,11 +842,24 @@ function codeOf(error: unknown): ControllerErrorCode {
     case 'pairing_code_invalid':
       return 'pairing_code_invalid';
     case 'pairing_locked':
-    case 'rate_limited':
       return 'pairing_locked';
+    case 'rate_limited':
+    case 'limit_reached':
+      return 'limit';
+    case 'employer_forbids':
+    case 'consent_required':
+      return error.code;
     default:
       return 'server';
   }
+}
+
+/** Refusals only the server can explain: which limit, which employer. Shown as plain text. */
+function wordsOf(error: unknown): string | null {
+  const isExplained = ['limit', 'employer_forbids', 'consent_required'].includes(codeOf(error));
+  return isExplained && error instanceof ApiError && error.message !== error.code
+    ? error.message
+    : null;
 }
 
 function deviceLabel(): string {

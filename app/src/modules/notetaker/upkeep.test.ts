@@ -9,7 +9,8 @@ import { createTestUser } from '@/test/users';
 import { deleteNotes } from './sessions';
 import { chunkRows, jobsOf, record, recordAndFinish, sessionRow, TALK } from './testing';
 import { runTranscription } from './transcribe';
-import { runNotetakerUpkeep } from './upkeep';
+import { getNotes } from './notes';
+import { overdueAudioQueue, runNotetakerUpkeep } from './upkeep';
 
 const HOUR = 60 * 60 * 1000;
 let llm: FakeLlm;
@@ -115,4 +116,54 @@ it('erases everything of a person whose account is deleted', async () => {
   await getPool().query('UPDATE users SET deleted_at = now() WHERE id = $1', [asha]);
   await runNotetakerUpkeep();
   expect(await sessionRow(id)).toBeUndefined();
+});
+
+it('does not call audio deleted, or keep quiet to staff, while a file is still there', async () => {
+  const id = await recordAndFinish(asha);
+  const spy = vi.spyOn(storage, 'remove').mockRejectedValue(new Error('storage down'));
+  await runTranscription(id);
+  await runNotetakerUpkeep(after(20));
+  expect(await getNotes(asha, id)).toMatchObject({ status: 'ready', hasAudio: true });
+  expect(await overdueAudioQueue.load(after(20).now)).toEqual([]);
+  // One item for the recording, past its limit, with nothing in it but a number.
+  const { now } = after(26);
+  const items = await overdueAudioQueue.load(now);
+  expect(items).toEqual([
+    {
+      id,
+      clocks: [{ name: 'decision', startedAt: expect.any(Date), dueAt: expect.any(Date) }],
+    },
+  ]);
+  expect(items[0]!.clocks[0]!.dueAt.getTime()).toBeLessThan(now.getTime());
+  spy.mockRestore();
+  await runNotetakerUpkeep(after(26));
+  expect(await getNotes(asha, id)).toMatchObject({ hasAudio: false });
+  expect(await overdueAudioQueue.load(now)).toEqual([]);
+});
+
+it('tells staff about a deleted recording whose audio is still there', async () => {
+  const id = await recordAndFinish(asha);
+  vi.spyOn(storage, 'remove').mockRejectedValue(new Error('storage down'));
+  await expect(deleteNotes(asha, id)).rejects.toThrow('storage down');
+  expect(await overdueAudioQueue.load(after(26).now)).toMatchObject([{ id }]);
+});
+
+it('removes audio that no record names, and leaves what is being written alone', async () => {
+  await recordAndFinish(asha);
+  const orphan = 'notetaker/999/mic-0-abc.webm';
+  await storage.put(orphan, new Uint8Array([1]));
+  await storage.put('resumes/1/cv.pdf', new Uint8Array([1]));
+  await runNotetakerUpkeep();
+  expect(storage.files.has(orphan)).toBe(true);
+  await runNotetakerUpkeep(after(2));
+  expect(storage.files.has(orphan)).toBe(false);
+  expect(storage.files.has('resumes/1/cv.pdf')).toBe(true);
+  expect(storage.files.size).toBe(5);
+});
+
+it('sweeps up what an interrupted upload left half written', async () => {
+  const sweep = vi.spyOn(storage, 'removeUnfinished');
+  const { now } = after(0);
+  await runNotetakerUpkeep({ now });
+  expect(sweep).toHaveBeenCalledWith('notetaker', new Date(now.getTime() - HOUR));
 });

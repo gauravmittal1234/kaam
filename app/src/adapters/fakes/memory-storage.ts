@@ -3,6 +3,7 @@ import {
   StorageConflictError,
   type StoragePort,
   type StoragePutOptions,
+  type StoredFile,
   type StoredFileInfo,
 } from '@/ports/storage';
 
@@ -10,11 +11,13 @@ import {
 export class MemoryStorage implements StoragePort {
   readonly files = new Map<string, Uint8Array>();
   private readonly contentTypes = new Map<string, string>();
+  private readonly putAt = new Map<string, Date>();
 
   async put(key: string, bytes: Uint8Array, options: StoragePutOptions = {}): Promise<void> {
     assertSafeStorageKey(key);
     if (this.files.has(key) && !options.overwrite) throw new StorageConflictError();
     this.files.set(key, new Uint8Array(bytes));
+    this.putAt.set(key, new Date());
     if (options.contentType) this.contentTypes.set(key, options.contentType);
     else this.contentTypes.delete(key);
   }
@@ -40,5 +43,17 @@ export class MemoryStorage implements StoragePort {
     assertSafeStorageKey(key);
     this.files.delete(key);
     this.contentTypes.delete(key);
+  }
+
+  async list(folder: string): Promise<StoredFile[]> {
+    assertSafeStorageKey(folder);
+    return [...this.files.keys()]
+      .filter((key) => key.startsWith(`${folder}/`))
+      .map((key) => ({ key, modifiedAt: this.putAt.get(key) ?? new Date() }));
+  }
+
+  /** Nothing here is ever half written. */
+  async removeUnfinished(folder: string): Promise<void> {
+    assertSafeStorageKey(folder);
   }
 }

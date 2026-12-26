@@ -19,6 +19,8 @@ export interface LlmTextRequest {
   task?: string;
   /** "fast" (default) for routine work, "quality" where a stronger model is worth the cost. */
   quality?: 'fast' | 'quality';
+  /** How long one attempt may take, where the adapter's own limit is too short. */
+  timeoutMs?: number;
 }
 
 export interface LlmStructuredRequest<T> extends LlmTextRequest {

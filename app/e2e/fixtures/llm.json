@@ -163,6 +163,7 @@
   },
   "notetaker.transcribe": "hear",
   "notetaker.summary": { "$responder": "notetaker.summary" },
+  "notetaker.check": { "$responder": "notetaker.check" },
   "offers.counter_draft": {
     "opening": "thank_for_offer",
     "ask": "could_you_offer",

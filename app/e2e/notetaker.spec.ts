@@ -167,12 +167,12 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
   await eventually(page, async () => {
     await expect(page.getByTestId('notes-row')).toContainText('Ready', { timeout: 1000 });
   });
-  await expect(page.getByTestId('notes-row')).toContainText('your voice only');
+  await expect(page.getByTestId('notes-row')).toContainText('your microphone only');
   await shot(page, 'list');
   await page.getByRole('link', { name: 'Not linked to a role' }).click();
   await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible();
   await expect(page.getByText('What they asked')).toHaveCount(0);
-  await expect(page.getByText('Not needed: only your voice was recorded')).toBeVisible();
+  await expect(page.getByText('No. You said you were wearing headphones')).toBeVisible();
 
   // Someone else gets the answer for something that does not exist, on screen and in the API.
   const context = await browser.newContext({ baseURL });
@@ -186,6 +186,9 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
 
   // Deleting asks once more, then everything is gone.
   await page.getByRole('button', { name: 'Delete this recording' }).click();
+  await expect(
+    page.getByText('a thank-you note you have already put into a reply stays'),
+  ).toBeVisible();
   await shot(page, 'delete');
   await page.getByRole('button', { name: 'Yes, delete everything' }).click();
   await expect(page).toHaveURL(/\/notetaker$/);

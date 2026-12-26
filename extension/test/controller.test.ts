@@ -2,10 +2,20 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RolishApi } from '../src/api';
 import { Controller, type ChromeLike, type StartInput } from '../src/controller';
 import { FakeChrome } from './fake-chrome';
-import { ACCOUNT_LABEL, FORBIDDING_ID, INTERVIEWS, NOTICE_SHA, PAIRING_CODE } from './fixtures';
+import {
+  ACCOUNT_LABEL,
+  FORBIDDING_ID,
+  INTERVIEWS,
+  NOTICE_SHA,
+  OTHER_CODE,
+  OTHER_LABEL,
+  PAIRING_CODE,
+} from './fixtures';
 import { startMockServer, type MockServer } from './mock-server';
 
 const CALL_TAB = 7;
+/** A second code for the same account. */
+const AGAIN_CODE = 'ABCDEFGH';
 let server: MockServer;
 let fake: FakeChrome;
 let clock: number;
@@ -29,6 +39,7 @@ const input = (over: Partial<StartInput> = {}): StartInput => ({
   tabId: CALL_TAB,
   mode: 'everyone',
   toldParticipants: true,
+  wearsHeadphones: false,
   employerOverride: false,
   noticeCopied: true,
   interviewId: 'int_101',
@@ -56,7 +67,11 @@ const onlySession = () => [...server.sessions.values()][0];
 
 beforeEach(async () => {
   server = await startMockServer({
-    pairingCodes: { [PAIRING_CODE]: ACCOUNT_LABEL },
+    pairingCodes: {
+      [PAIRING_CODE]: ACCOUNT_LABEL,
+      [OTHER_CODE]: OTHER_LABEL,
+      [AGAIN_CODE]: ACCOUNT_LABEL,
+    },
     interviews: INTERVIEWS,
     forbiddingInterviewIds: [FORBIDDING_ID],
   });
@@ -141,6 +156,16 @@ describe('controller: consent gate', () => {
     expect((await c.view()).session.phase).toBe('consent');
   });
 
+  it('refuses "my voice only" with neither headphones nor the others told', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    expect(await c.start(input({ mode: 'mic_only', toldParticipants: false }))).toMatchObject({
+      ok: false,
+      error: { code: 'gate', reason: 'headphones_or_tell' },
+    });
+    expect(server.sessions.size).toBe(0);
+  });
+
   it('refuses when the microphone has not been allowed', async () => {
     const c = await paired();
     await c.openConsent(CALL_TAB);
@@ -170,6 +195,62 @@ describe('controller: consent gate', () => {
   });
 });
 
+describe('controller: only the tab the candidate confirmed on', () => {
+  const OTHER_TAB = 3;
+
+  it('goes back to the beginning when the popup opens on another tab', async () => {
+    const c = await paired();
+    await c.openConsent(OTHER_TAB);
+    const again = boot();
+    await again.opened(CALL_TAB);
+    expect((await again.view()).session).toMatchObject({ phase: 'idle', tabId: null });
+    expect(await again.start(input())).toMatchObject({ ok: false, error: { code: 'not_allowed' } });
+    expect(fake.streamIdCalls).toEqual([]);
+    expect(fake.injected.size).toBe(0);
+    expect(server.sessions.size).toBe(0);
+  });
+
+  it('goes back too when it cannot tell which tab it is on', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    await c.opened(null);
+    expect((await c.view()).session.phase).toBe('idle');
+  });
+
+  it('keeps the step when the popup opens again on the same tab', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    await c.opened(CALL_TAB);
+    expect((await c.view()).session).toMatchObject({ phase: 'consent', tabId: CALL_TAB });
+  });
+
+  it('refuses a start from any other tab, and asks for the ticks again', async () => {
+    const c = await paired();
+    await c.openConsent(OTHER_TAB);
+    expect(await c.start(input({ tabId: CALL_TAB }))).toMatchObject({
+      ok: false,
+      error: { code: 'wrong_tab' },
+      view: { session: { phase: 'idle' } },
+    });
+    expect(fake.streamIdCalls).toEqual([]);
+    expect(fake.injected.size).toBe(0);
+    expect(server.sessions.size).toBe(0);
+  });
+
+  it('forgets the step when its tab is closed', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    await c.onTabRemoved(CALL_TAB);
+    expect((await c.view()).session.phase).toBe('idle');
+  });
+
+  it('leaves a running recording alone when the popup opens elsewhere', async () => {
+    const c = await recording();
+    await c.opened(OTHER_TAB);
+    expect((await c.view()).session).toMatchObject({ phase: 'recording', tabId: CALL_TAB });
+  });
+});
+
 describe('controller: starting', () => {
   it('captures the call tab, shows the banner and the badge, and starts the recorder', async () => {
     const c = await recording();
@@ -190,13 +271,13 @@ describe('controller: starting', () => {
   });
 
   it('in my-voice-only mode never asks the browser for the tab audio', async () => {
-    await recording({ mode: 'mic_only', toldParticipants: false });
+    await recording({ mode: 'mic_only', toldParticipants: false, wearsHeadphones: true });
     expect(fake.streamIdCalls).toEqual([]);
     expect(fake.calls('offscreen/start')[0]).toMatchObject({ mode: 'mic_only', streamId: null });
     expect(onlySession()?.request).toMatchObject({
       mode: 'mic_only',
       tracks: ['mic'],
-      consent: { noticeMode: 'mic_only' },
+      consent: { noticeMode: 'mic_only', micOnlyBasis: 'headphones' },
     });
   });
 
@@ -227,6 +308,21 @@ describe('controller: starting', () => {
     expect(fake.offscreenOpen).toBe(false);
     expect(fake.badge.text).toBe('');
     expect((await c.view()).session.phase).toBe('idle');
+  });
+});
+
+describe('controller: refusals keep the server’s own words', () => {
+  it.each([
+    [429, 'rate_limited', 'limit', 'You have reached today’s limit of recordings.'],
+    [409, 'employer_forbids', 'employer_forbids', 'Northwind Looms does not allow notetakers.'],
+    [422, 'consent_required', 'consent_required', 'Please update the notetaker.'],
+  ] as const)('%i %s', async (status, code, shown, message) => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    server.refuseSession(status, code, message);
+    expect(await c.start(input())).toMatchObject({ ok: false, error: { code: shown, message } });
+    expect(fake.injected.size).toBe(0);
+    expect((await c.view()).session.phase).toBe('consent');
   });
 });
 
@@ -309,6 +405,27 @@ describe('controller: pause, resume, stop', () => {
     expect(fake.badge.text).toBe('');
   });
 
+  it('waits for pieces saved after "everything is sent" was reported', async () => {
+    const c = await recording({ mode: 'mic_only' });
+    fake.offscreenReplies['offscreen/stop'] = () => ({
+      ok: true,
+      tracks: [{ track: 'mic', chunkCount: 2 }],
+      pending: 2,
+    });
+    fake.offscreenReplies['offscreen/pending'] = () => ({ ok: true, pending: 2 });
+    // An earlier piece was confirmed in the moment of the Stop, and its report is read after it.
+    await Promise.all([c.stop(), c.onOffscreenEvent({ type: 'drained' })]);
+    expect(onlySession()?.finished).toBeNull();
+    expect(cleared).toBe(0);
+    expect(fake.offscreenOpen).toBe(true);
+    expect((await c.view()).session.phase).toBe('stopping');
+
+    fake.offscreenReplies['offscreen/pending'] = () => ({ ok: true, pending: 0 });
+    await c.onOffscreenEvent({ type: 'drained' });
+    expect(onlySession()?.finished).toMatchObject({ tracks: [{ track: 'mic', chunkCount: 2 }] });
+    expect((await c.view()).session.phase).toBe('uploaded');
+  });
+
   it('a "drained" report while still recording does not finish anything', async () => {
     const c = await recording();
     await c.onOffscreenEvent({ type: 'drained' });
@@ -386,11 +503,66 @@ describe('controller: delete', () => {
     const token = [...server.tokens][0] ?? '';
     server.tokens.clear(); // the server refuses for now
     await c.abort();
-    expect(fake.local.pendingDeletes).toEqual([id]);
+    expect(fake.local.pendingDeletes).toEqual([
+      { sessionId: id, accountId: onlySession()?.accountId },
+    ]);
+    expect((await c.view()).undeleted).toBe(1);
     server.tokens.add(token);
     await boot().recover();
     expect(onlySession()?.deleted).toBe(true);
     expect(fake.local.pendingDeletes).toBeUndefined();
+    expect((await boot().view()).undeleted).toBe(0);
+  });
+
+  it('keeps saying so when the browser was removed at Rolish, until the same account is back', async () => {
+    const c = await recording();
+    server.tokens.clear();
+    expect(await c.abort()).toMatchObject({ ok: true, view: { undeleted: 1 } });
+    // Somebody else connects this browser. "Not found" for them is not "deleted".
+    const other = await c.pair(OTHER_CODE);
+    expect(other).toMatchObject({ ok: true, view: { accountLabel: OTHER_LABEL, undeleted: 1 } });
+    await boot().recover();
+    expect((await boot().view()).undeleted).toBe(1);
+    expect(onlySession()?.deleted).toBe(false);
+    expect(await c.pair(AGAIN_CODE)).toMatchObject({ ok: true, view: { undeleted: 0 } });
+    expect(onlySession()?.deleted).toBe(true);
+  });
+
+  it('takes "not found" as done for the same account only', async () => {
+    const c = await recording();
+    const accountId = onlySession()?.accountId;
+    fake.local.pendingDeletes = [
+      { sessionId: 'ses_998', accountId },
+      { sessionId: 'ses_999', accountId: 'acc_somebody' },
+      'ses_997', // kept by a version that did not say whose it was
+    ];
+    await c.recover();
+    expect(fake.local.pendingDeletes).toEqual([
+      { sessionId: 'ses_999', accountId: 'acc_somebody' },
+      { sessionId: 'ses_997', accountId: null },
+    ]);
+  });
+
+  it('forgets a delete the candidate says they made at Rolish', async () => {
+    const c = await recording();
+    server.tokens.clear();
+    await c.abort();
+    expect(await c.forgetDeletes()).toMatchObject({ ok: true, view: { undeleted: 0 } });
+    expect(fake.local.pendingDeletes).toBeUndefined();
+  });
+
+  it('does not hand a waiting recording to another account', async () => {
+    const c = await recording({ mode: 'mic_only' });
+    await c.stop();
+    const { token } = fake.local.auth as { token: string };
+    server.tokens.delete(token);
+    expect(await c.pair(OTHER_CODE)).toMatchObject({
+      ok: false,
+      error: { code: 'other_account' },
+      view: { accountLabel: ACCOUNT_LABEL, session: { phase: 'stopping' } },
+    });
+    expect(server.tokens.size).toBe(0); // the new key was handed back
+    expect(await c.pair(AGAIN_CODE)).toMatchObject({ ok: true });
   });
 });
 

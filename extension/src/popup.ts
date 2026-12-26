@@ -52,13 +52,23 @@ let interviews: Interview[] | null | 'failed' = null;
 let employer: EmployerAnswer | null = null;
 let copied = false;
 let pairingCode = '';
-const form = {
+const EMPTY_FORM = {
   interviewId: '' as string,
   mode: 'everyone' as CaptureMode,
   toldParticipants: false,
+  wearsHeadphones: false,
   employerOverride: false,
   noticeCopied: false,
 };
+const form = { ...EMPTY_FORM };
+
+/** Nothing ticked: what was said about one call is never carried over to another. */
+function clearForm(): void {
+  Object.assign(form, EMPTY_FORM);
+  copied = false;
+  interviews = null;
+  employer = null;
+}
 
 function current(): View | null {
   return view;
@@ -77,6 +87,8 @@ async function act(message: PopupMessage): Promise<void> {
     const result = await send<Result>(message);
     view = result.view;
     if (!result.ok) problem = result.error.message;
+    // The rule was not known a moment ago: ask again, so that its notice and its box appear.
+    if (!result.ok && result.error.code === 'employer_forbids') void loadEmployer();
   } catch {
     problem = 'Something went wrong. Close this window and open it again.';
   }
@@ -98,6 +110,29 @@ async function findTab(): Promise<void> {
   } catch {
     tab = null;
   }
+}
+
+/** Looks again at which tab is in front, so that the tab ticked on is the tab recorded. */
+async function start(input: Omit<StartInput, 'tabId' | 'platform'>): Promise<void> {
+  await findTab();
+  if (!tab) {
+    clearForm();
+    return refresh(true);
+  }
+  await act({
+    type: 'popup/start',
+    input: { ...input, tabId: tab.id, platform: platformOf(tab.url) },
+  });
+  if (current()?.session.phase !== 'consent') clearForm();
+}
+
+/** Another tab came to the front while this window stayed open. */
+async function syncTab(): Promise<void> {
+  const before = tab?.id;
+  await findTab();
+  if (tab?.id === before) return;
+  clearForm();
+  await refresh(true);
 }
 
 async function checkMic(): Promise<void> {
@@ -145,6 +180,7 @@ function gateInput(): GateInput {
   return {
     mode: form.mode,
     toldParticipants: form.toldParticipants,
+    wearsHeadphones: form.wearsHeadphones,
     // While the answer is on its way the gate stays closed by the "checking" state below.
     employerPolicy: employer?.policy ?? 'not_checked',
     employerOverride: form.employerOverride,
@@ -153,8 +189,9 @@ function gateInput(): GateInput {
 }
 
 const GATE_HINTS: Record<GateReason, string> = {
-  tell_participants:
-    'To start, tick "I have told the other participants", or choose "My voice only".',
+  tell_participants: 'To start, tick "I have told the other participants".',
+  headphones_or_tell:
+    'To start, tick that you are wearing headphones, or that you have told the others.',
   employer_override: 'To start, tick the box in the red notice above.',
   microphone: 'To start, allow the microphone first.',
 };
@@ -166,9 +203,60 @@ function alertBox(): HTMLElement | null {
   return text ? h('p', { class: 'alert', role: 'alert' }, text) : null;
 }
 
+/** Deleted here is not deleted at Rolish until Rolish has said so. */
+function undeleted(v: View): HTMLElement | null {
+  if (v.undeleted === 0) return null;
+  return h(
+    'div',
+    { class: 'warn', id: 'undeleted', role: 'group', 'aria-label': 'Not yet deleted' },
+    h(
+      'p',
+      {},
+      h(
+        'strong',
+        {},
+        v.undeleted === 1
+          ? 'One recording is not yet deleted at Rolish.'
+          : `${v.undeleted} recordings are not yet deleted at Rolish.`,
+      ),
+    ),
+    h(
+      'p',
+      {},
+      'It is gone from this computer. Delete it at Rolish too, or connect the same account here again and it is done for you.',
+    ),
+    h(
+      'div',
+      { class: 'row' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn secondary small',
+          onclick: () => void chrome.tabs.create({ url: v.origin + PAGES.notes }),
+        },
+        'Delete it at Rolish',
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn ghost small',
+          disabled: busy,
+          onclick: () => void act({ type: 'popup/forgetDeletes' }),
+        },
+        'I have deleted it there',
+      ),
+    ),
+  );
+}
+
+const SOUND_GOES = 'The sound is sent to Rolish and written down by Google’s AI, then deleted.';
+
 function unpaired(v: View): Screen {
   return [
     h('h1', {}, 'Connect to Rolish'),
+    undeleted(v),
     h(
       'p',
       {},
@@ -237,6 +325,7 @@ function idle(v: View): Screen {
   const platform = platformOf(tab?.url);
   return [
     h('h1', {}, 'Ready when you are'),
+    undeleted(v),
     h(
       'p',
       {},
@@ -258,6 +347,7 @@ function idle(v: View): Screen {
         disabled: busy || !tab,
         onclick: () => {
           if (!tab) return;
+          clearForm();
           void act({ type: 'popup/openConsent', tabId: tab.id }).then(() => {
             if (current()?.session.phase === 'consent') {
               void loadInterviews();
@@ -271,9 +361,8 @@ function idle(v: View): Screen {
     h(
       'ul',
       { class: 'facts' },
-      h('li', {}, 'Recorded on this computer. Rolish never joins your call.'),
-      h('li', {}, 'The sound is deleted once it has been written up.'),
-      h('li', {}, 'Never used to train AI.'),
+      h('li', {}, 'Rolish never joins your call.'),
+      h('li', {}, SOUND_GOES),
     ),
     footer(v, true),
   ];
@@ -362,7 +451,74 @@ function employerNotice(): HTMLElement | null {
   );
 }
 
-function consent(v: View): Screen {
+/** The line for the meeting chat, a way to copy it, and the tick that it was said. */
+function toldParts(): HTMLElement[] {
+  return [
+    h('blockquote', { id: 'notice-text' }, NOTICE_TEXT),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn secondary small',
+        id: 'copy',
+        onclick: () => {
+          void navigator.clipboard.writeText(NOTICE_TEXT).then(
+            () => {
+              form.noticeCopied = true;
+              copied = true;
+              render();
+            },
+            () => {
+              problem = 'Could not copy. Select the line and copy it yourself.';
+              render();
+            },
+          );
+        },
+      },
+      copied ? 'Copied' : 'Copy this line',
+    ),
+    h('span', { class: 'sr', role: 'status' }, copied ? 'Copied to the clipboard.' : ''),
+    check('told', 'I have told the other participants', form.toldParticipants, (next) => {
+      form.toldParticipants = next;
+    }),
+  ];
+}
+
+function tellOthers(): HTMLElement {
+  return h(
+    'div',
+    { class: 'notice' },
+    h('h2', { id: 'tell' }, 'Tell the others first'),
+    h('p', {}, 'Paste this in the meeting chat. Rolish never posts for you.'),
+    ...toldParts(),
+  );
+}
+
+/** "My voice only" holds only if the microphone cannot hear the others. */
+function keepOthersOut(): HTMLElement {
+  return h(
+    'div',
+    { class: 'notice' },
+    h('h2', { id: 'tell' }, 'Headphones, or tell the others'),
+    h(
+      'p',
+      {},
+      'On loudspeakers your microphone hears the others too, and their words would be written down. One of these must be true:',
+    ),
+    check(
+      'headphones',
+      'I am wearing headphones, and will keep them on',
+      form.wearsHeadphones,
+      (next) => {
+        form.wearsHeadphones = next;
+      },
+    ),
+    h('p', {}, 'Or paste this in the meeting chat. Rolish never posts for you.'),
+    ...toldParts(),
+  );
+}
+
+function consent(): Screen {
   const gate =
     employer === null ? ({ allowed: false, reason: null } as const) : checkGate(gateInput());
   const hint = gate.allowed
@@ -380,20 +536,19 @@ function consent(v: View): Screen {
         class: 'stack',
         onsubmit: (event) => {
           event.preventDefault();
-          if (!gate.allowed || !tab) return;
+          if (!gate.allowed) return;
           const chosen = list.find((i) => i.id === form.interviewId);
-          const input: StartInput = {
-            tabId: v.session.tabId ?? tab.id,
+          const input: Omit<StartInput, 'tabId' | 'platform'> = {
             mode: form.mode,
             toldParticipants: form.toldParticipants,
+            wearsHeadphones: form.wearsHeadphones,
             employerOverride: form.employerOverride,
             noticeCopied: form.noticeCopied,
             interviewId: chosen?.id ?? null,
             interviewLabel: chosen ? `${chosen.companyName}, ${chosen.roleTitle}` : null,
-            platform: platformOf(tab.url),
             micPermission: mic,
           };
-          void act({ type: 'popup/start', input });
+          void start(input);
         },
       },
       h(
@@ -443,43 +598,10 @@ function consent(v: View): Screen {
         radio(
           'mic_only',
           'My voice only',
-          'Only your microphone. Nothing the others say is recorded.',
+          'Only your microphone. Without headphones it can also pick up the others.',
         ),
       ),
-      form.mode === 'everyone' &&
-        h(
-          'div',
-          { class: 'notice' },
-          h('h2', { id: 'tell' }, 'Tell the others first'),
-          h('p', {}, 'Paste this in the meeting chat. Rolish never posts for you.'),
-          h('blockquote', { id: 'notice-text' }, NOTICE_TEXT),
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn secondary small',
-              id: 'copy',
-              onclick: () => {
-                void navigator.clipboard.writeText(NOTICE_TEXT).then(
-                  () => {
-                    form.noticeCopied = true;
-                    copied = true;
-                    render();
-                  },
-                  () => {
-                    problem = 'Could not copy. Select the line and copy it yourself.';
-                    render();
-                  },
-                );
-              },
-            },
-            copied ? 'Copied' : 'Copy this line',
-          ),
-          h('span', { class: 'sr', role: 'status' }, copied ? 'Copied to the clipboard.' : ''),
-          check('told', 'I have told the other participants', form.toldParticipants, (next) => {
-            form.toldParticipants = next;
-          }),
-        ),
+      form.mode === 'everyone' ? tellOthers() : keepOthersOut(),
       mic !== 'granted' &&
         h(
           'div',
@@ -498,10 +620,16 @@ function consent(v: View): Screen {
             'Allow the microphone',
           ),
         ),
+      form.mode === 'everyone' &&
+        h(
+          'p',
+          { class: 'note' },
+          'Headphones work best: they stop the others’ voices being picked up twice.',
+        ),
       h(
         'p',
-        { class: 'note' },
-        'Headphones work best: they stop the others’ voices being picked up twice.',
+        { class: 'note', id: 'where' },
+        `${SOUND_GOES} The words stay in your Rolish account until you delete them.`,
       ),
       alertBox(),
       h('p', { class: 'hint', id: 'gate-hint', role: 'status' }, hint ?? ''),
@@ -605,7 +733,7 @@ function live(v: View): Screen {
     h(
       'p',
       {},
-      s.mode === 'mic_only' ? 'Your voice only.' : 'Everyone on the call.',
+      s.mode === 'mic_only' ? 'Your microphone only.' : 'Everyone on the call.',
       s.interviewLabel ? ` ${s.interviewLabel}.` : '',
     ),
     alertBox(),
@@ -734,7 +862,7 @@ function render(): void {
         nodes = idle(view);
         break;
       case 'consent':
-        nodes = consent(view);
+        nodes = consent();
         break;
       case 'recording':
       case 'paused':
@@ -756,7 +884,9 @@ function render(): void {
 
 async function refresh(first = false): Promise<void> {
   try {
-    view = await send<View>({ type: first ? 'popup/open' : 'popup/view' });
+    view = await send<View>(
+      first ? { type: 'popup/open', tabId: tab?.id ?? null } : { type: 'popup/view' },
+    );
   } catch {
     problem = 'The notetaker could not start. Close this window and open it again.';
   }
@@ -767,6 +897,9 @@ chrome.runtime.onMessage.addListener((message: { type?: string }) => {
   if (message?.type === 'state/changed' && !busy) void refresh();
   return false;
 });
+
+chrome.tabs.onActivated.addListener(() => void syncTab());
+chrome.windows.onFocusChanged.addListener(() => void syncTab());
 
 setInterval(() => {
   const clock = document.getElementById('clock');

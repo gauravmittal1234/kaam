@@ -18,4 +18,4 @@ export {
   type NotesView,
 } from './notes';
 export type { PointInput, PointKind } from './queries';
-export { formatClock, type GapReason, type TranscriptEntry } from './transcript';
+export { formatClock, type GapReason, type Mark, type TranscriptEntry } from './transcript';

@@ -3,7 +3,7 @@
   "name": "Rolish Interview Notetaker",
   "short_name": "Rolish Notes",
   "version": "__VERSION__",
-  "description": "Takes notes on your interview, on your own computer, only when you press start. Rolish never joins the call.",
+  "description": "Takes notes on your interview when you press start. The sound is sent to Rolish to be written up. Rolish never joins the call.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon-16.png",

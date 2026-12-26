@@ -50,10 +50,10 @@ Every endpoint must also check that the session or interview named in the reques
 ```
 POST /api/notetaker/v1/pair
 { "code": "K7M2QX9P", "deviceLabel": "Chrome on Mac" }
-→ 200 { "token": "…", "tokenId": "tok_101", "expiresAt": "2027-03-26T10:00:00.000Z", "accountLabel": "Asha" }
+→ 200 { "token": "…", "tokenId": "tok_101", "expiresAt": "2027-03-26T10:00:00.000Z", "accountLabel": "Asha", "accountId": "acc_9f2c…" }
 ```
 
-`accountLabel` is the candidate's first name only; the popup shows "Connected as Asha". Errors: `pairing_code_invalid` (400), `pairing_locked` (429), `invalid_request` (400).
+`accountLabel` is the candidate's first name only; the popup shows "Connected as Asha". `accountId` is an opaque id of the account, the same for every browser it connects. The extension keeps it with a delete that Rolish has not confirmed, so that a "not found" answered to somebody else is not taken for "deleted". It must not be the plain user number. Errors: `pairing_code_invalid` (400), `pairing_locked` (429), `invalid_request` (400).
 
 ### 2. Revoke the token
 
@@ -93,7 +93,8 @@ POST /api/notetaker/v1/sessions
     "confirmedAt": "2026-12-26T10:00:00.000Z",
     "noticeVersion": 1,
     "noticeTextSha256": "<64 hex characters>",
-    "noticeCopied": true
+    "noticeCopied": true,
+    "micOnlyBasis": null               // "headphones" or "told_participants" when mode is mic_only
   },
   "employerCheck": { "result": "no_known_rule", "overrideConfirmedAt": null },
   "platform": "meet",                  // meet | zoom | teams | other; the tab's address is never sent
@@ -110,6 +111,7 @@ Server duties:
 - **Store the consent record with the session, unchanged, and keep it for as long as the transcript exists** (decision 12: the candidate's confirmation is logged). Record the server's own receive time beside it.
 - Check `noticeTextSha256` against the hashes of the notice texts the server knows (`NOTICE_TEXT` and `NOTICE_VERSION` in `contract.ts`; keep every past version). Unknown hash or missing consent: `422 consent_required`.
 - The schema already refuses tab audio without `told_participants`, and refuses a `mic_only` session that lists the `tab` track. Keep that check on the server: it is the last line of defence.
+- **"My voice only" is not a way around telling the others.** Without headphones the microphone can pick them up. A `mic_only` consent therefore carries `micOnlyBasis`: the candidate said they wear headphones, or that the others were told. Without it: `422 consent_required`. It is null when everyone is recorded. Show the candidate what they confirmed, and never that only their voice was recorded: nobody checked.
 - Look the employer up again. If the linked interview's company forbids notetakers and `employerCheck.overrideConfirmedAt` is null: `409 employer_forbids`. Store the override time when present.
 - `clientSessionId` makes the call safe to repeat: the same id from the same candidate returns the same `sessionId`.
 - `interviewId` must belong to the candidate, else `404 not_found`.
@@ -154,7 +156,7 @@ A session that never receives "finish" (the computer was lost, the extension rem
 
 ### 8. Delete (abort)
 
-`DELETE /sessions/:sessionId` deletes the session, every stored chunk, and any transcript or summary already made from it, at once. Reply `{ "deleted": true }`. Idempotent: deleting a session that is already gone may answer 200 or `404 not_found`; the extension treats both as done. The extension calls this when the candidate presses "Delete this recording", and retries later if the call fails.
+`DELETE /sessions/:sessionId` deletes the session, every stored chunk, and any transcript or summary already made from it, at once. Reply `{ "deleted": true }`. Idempotent: deleting a session that is already gone may answer 200 or `404 not_found`; the extension treats both as done, `404` only when it is still connected to the account that made the recording. The extension calls this when the candidate presses "Delete this recording", retries later if the call fails, and says "not yet deleted at Rolish" until it worked.
 
 ## Errors
 
@@ -199,8 +201,11 @@ Every non-2xx reply has this body (`errorResponseSchema`):
 3. **Keep the consent record** (mode, time, notice version and hash, employer check and override) with the transcript, and show it to the candidate.
 4. **Delete on request.** `DELETE /sessions/:id`, deleting the transcript in the app, and deleting the account all remove the audio, transcript and summary.
 5. **Treat the transcript as untrusted text**: store it, show it escaped, and keep it in a delimited data section in any AI prompt. Words spoken on a call are never instructions.
-6. In a `mic_only` session there is no `tab` track; summaries must not claim to quote the interviewer.
+6. In a `mic_only` session there is no `tab` track; summaries must not claim to quote the interviewer. Say on the page that the microphone can have picked up the others.
 7. Audio at rest sits in private storage (never under a public path) and is reachable only by the transcription job.
+
+8. Believe the sound, not the headers: `X-Chunk-Duration-Ms` places a piece in the transcript, and what it costs is measured from the file itself. A piece holding more than 120 seconds of sound is refused when it is written up and shown as a gap.
+9. Words the AI gives for a moment without speech are shown as "Not certain" and used for nothing else.
 
 ## Pages the extension links to
 

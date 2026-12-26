@@ -11,6 +11,9 @@ export const INTERVIEWS: Interview[] = [
 export const FORBIDDING_ID = 'int_102';
 export const PAIRING_CODE = 'K7M2QX9P';
 export const ACCOUNT_LABEL = 'Asha';
+/** Somebody else who uses the same browser. */
+export const OTHER_CODE = 'P4Q5R6S7';
+export const OTHER_LABEL = 'Ravi';
 
 export const NOTICE_SHA = createHash('sha256').update(NOTICE_TEXT, 'utf8').digest('hex');
 
@@ -21,6 +24,7 @@ export function consent(mode: ConsentRecord['noticeMode'] = 'told_participants')
     noticeVersion: 1,
     noticeTextSha256: NOTICE_SHA,
     noticeCopied: true,
+    micOnlyBasis: mode === 'mic_only' ? 'headphones' : null,
   };
 }
 

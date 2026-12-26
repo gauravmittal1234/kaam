@@ -10,8 +10,14 @@ import type { ChunkRow, SegmentRow } from './queries';
 export type Speaker = 'You' | 'Others';
 export type GapReason = 'missing' | 'unreadable' | 'expired' | 'limit' | 'paused';
 
+/**
+ * Why words are shown but never used for notes. "uncertain": no clear speech was found at
+ * their time, so the AI may have made them up. "echo": the microphone's copy of the others.
+ */
+export type Mark = 'uncertain' | 'echo';
+
 export type TranscriptEntry =
-  | { type: 'turn'; speaker: Speaker; atMs: number; text: string }
+  | { type: 'turn'; speaker: Speaker; atMs: number; text: string; mark: Mark | null }
   | { type: 'gap'; whose: Speaker | 'everyone'; reason: GapReason; atMs: number; endMs: number };
 
 const PAUSE_MS = 5000;
@@ -52,7 +58,8 @@ export const wordsOf = (text: string): string[] =>
 export function cleanSegments(
   chunk: { startMs: number; durationMs: number },
   heard: LlmTranscript,
-): { startMs: number; endMs: number; text: string }[] {
+  isTied: (segment: LlmTranscript['segments'][number]) => boolean,
+): { startMs: number; endMs: number; text: string; isUncertain: boolean }[] {
   const inside = (seconds: number) =>
     chunk.startMs + Math.min(Math.max(0, Math.round(seconds * 1000)), chunk.durationMs);
   return heard.segments
@@ -62,6 +69,7 @@ export function cleanSegments(
         startMs,
         endMs: Math.max(startMs, inside(segment.endSeconds)),
         text: oneLine(segment.text).slice(0, 5000),
+        isUncertain: !isTied(segment),
       };
     })
     .filter((segment) => segment.text !== '')
@@ -89,7 +97,8 @@ function sharedInOrder(a: string[], b: string[]): number {
  * as the candidate's own words. A microphone sentence that says what the call said at the
  * same moment is that echo. Short ones ("okay, sure") are left: people do say them together.
  */
-export function echoIds(segments: SegmentRow[]): number[] {
+export function echoIds(all: SegmentRow[]): number[] {
+  const segments = all.filter((segment) => !segment.isUncertain);
   const calls = segments.filter((segment) => segment.track === 'tab');
   return segments
     .filter((segment) => {
@@ -111,23 +120,24 @@ export function echoIds(segments: SegmentRow[]): number[] {
 export interface Turn {
   speaker: Speaker;
   atMs: number;
+  mark: Mark | null;
   segments: SegmentRow[];
 }
 
 /** One speaker's sentences in a row. `breaks` are times a turn may not run across. */
-export function turnsOf(segments: SegmentRow[], breaks: number[] = []): Turn[] {
+function allTurns(segments: SegmentRow[], breaks: number[]): Turn[] {
   const echoes = new Set(echoIds(segments));
   const turns: Turn[] = [];
-  const ordered = segments
-    .filter((segment) => !echoes.has(segment.id))
-    .sort((a, b) => a.startMs - b.startMs || a.id - b.id);
+  const ordered = [...segments].sort((a, b) => a.startMs - b.startMs || a.id - b.id);
   for (const segment of ordered) {
+    const mark = segment.isUncertain ? 'uncertain' : echoes.has(segment.id) ? 'echo' : null;
     const turn = turns.at(-1);
     const last = turn?.segments.at(-1);
     const isSame =
       turn &&
       last &&
       turn.speaker === speakerOf(segment.track) &&
+      turn.mark === mark &&
       segment.startMs - last.endMs <= TURN_QUIET_MS &&
       turn.segments.reduce((sum, item) => sum + item.text.length, 0) < TURN_CHARS &&
       !breaks.some((at) => at > last.startMs && at <= segment.startMs);
@@ -136,12 +146,22 @@ export function turnsOf(segments: SegmentRow[], breaks: number[] = []): Turn[] {
       turns.push({
         speaker: speakerOf(segment.track),
         atMs: segment.startMs,
+        mark,
         segments: [segment],
       });
     }
   }
   return turns;
 }
+
+/** What notes may rest on: the turns without a mark. */
+export const turnsOf = (segments: SegmentRow[]): Turn[] => {
+  const echoes = new Set(echoIds(segments));
+  return allTurns(
+    segments.filter((segment) => !segment.isUncertain && !echoes.has(segment.id)),
+    [],
+  );
+};
 
 export const textOf = (turn: Turn) => turn.segments.map((segment) => segment.text).join(' ');
 
@@ -194,7 +214,7 @@ export function buildTranscript(
     return { ...gap, whose: 'everyone' };
   });
   gaps.push(...others);
-  const turns = turnsOf(
+  const turns = allTurns(
     segments,
     gaps.map((gap) => gap.atMs),
   ).map((turn): TranscriptEntry => ({
@@ -202,6 +222,7 @@ export function buildTranscript(
     speaker: turn.speaker,
     atMs: turn.atMs,
     text: textOf(turn),
+    mark: turn.mark,
   }));
   return [...gaps, ...turns].sort((a, b) => a.atMs - b.atMs);
 }

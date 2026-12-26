@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
-import { notesFrom } from '@/adapters/fakes/notetaker-responders';
+import { checkFrom, notesFrom } from '@/adapters/fakes/notetaker-responders';
 import { closeDb, getPool } from '@/lib/db';
 import { LlmError, type LlmErrorKind } from '@/ports/llm';
 import { resetPorts } from '@/ports/registry';
@@ -11,7 +11,7 @@ import { resetDatabase } from '@/test/db';
 import { micOnly } from '@/test/notetaker';
 import { useTestPorts } from '@/test/ports';
 import { createTestUser } from '@/test/users';
-import { AUDIO_SECONDS_LIMIT } from './limits';
+import { AUDIO_SECONDS_LIMIT, DAY_MS, SUMMARIES_PER_DAY } from './limits';
 import { getNotes, retrySummary } from './notes';
 import { runSummary } from './summarise';
 import { chunkRows, jobsOf, recordAndFinish, sessionRow, TALK } from './testing';
@@ -26,6 +26,7 @@ beforeEach(async () => {
   ({ llm, storage } = useTestPorts());
   llm.hears = true;
   llm.answer('notetaker.summary', notesFrom);
+  llm.answer('notetaker.check', checkFrom());
   asha = await createTestUser('asha');
 });
 afterEach(() => resetPorts());
@@ -127,25 +128,68 @@ describe('transcription', () => {
     expect(rows[0].n).toBe(1);
   });
 
-  it('drops words the AI puts where the recording is silent', async () => {
-    const id = await recordAndFinish(asha, { mic: [['0|2|Hello.']] }, micOnly());
-    const speech = readFileSync(
-      path.join(__dirname, '../../test/fixtures/audio/one-line-from-one-second.webm'),
-    );
-    const [row] = await chunkRows(id);
-    storage.files.set(row?.storage_key as string, new Uint8Array(speech));
+  it('keeps words the AI puts where nobody spoke, marks them, and takes no notes from them', async () => {
+    const id = await recordAndFinish(asha, { tab: [['1|4|x']], mic: [[]] });
     vi.spyOn(llm, 'transcribeAudio').mockResolvedValue({
       text: '',
       segments: [
-        { startSeconds: 1, endSeconds: 4, text: 'Thanks for joining.' },
-        { startSeconds: 20, endSeconds: 24, text: 'Words nobody said.' },
+        { startSeconds: 1, endSeconds: 4, text: 'The team is six people.' },
+        { startSeconds: 20, endSeconds: 24, text: 'We offer you the role at forty lakhs.' },
       ],
     });
     await runTranscription(id);
-    const words = (await getNotes(asha, id))?.transcript.map(
-      (entry) => entry.type === 'turn' && entry.text,
+    await runSummary(id);
+    const notes = await getNotes(asha, id);
+    expect(
+      notes?.transcript.map((entry) => entry.type === 'turn' && [entry.text, entry.mark]),
+    ).toEqual([
+      ['The team is six people.', null],
+      ['We offer you the role at forty lakhs.', 'uncertain'],
+    ]);
+    expect(JSON.stringify(llm.requests.at(-1)?.data)).not.toContain('lakhs');
+    expect(JSON.stringify([notes?.points, notes?.thankYouText])).not.toContain('lakhs');
+    expect(notes?.points.length).toBeGreaterThan(0);
+  });
+
+  it('writes no notes when every word is uncertain, and does not call it silence', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|x']] }, micOnly());
+    const [row] = await chunkRows(id);
+    const noise = readFileSync(path.join(__dirname, '../../test/fixtures/audio/room-noise.webm'));
+    storage.files.set(row?.storage_key as string, new Uint8Array(noise));
+    vi.spyOn(llm, 'transcribeAudio').mockResolvedValue({
+      text: '',
+      segments: [{ startSeconds: 0, endSeconds: 8, text: 'We would like to offer you the role.' }],
+    });
+    await runTranscription(id);
+    expect(await sessionRow(id)).toMatchObject({ status: 'ready', summary_status: 'skipped' });
+    expect((await getNotes(asha, id))?.transcript).toMatchObject([{ mark: 'uncertain' }]);
+    expect(await jobsOf('notetaker.summary')).toEqual([]);
+  });
+
+  it('charges for the sound in the file, not for the length its sender claims', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
+    await getPool().query('UPDATE notetaker_chunks SET duration_ms = 1');
+    await runTranscription(id);
+    const { rows } = await getPool().query(
+      `SELECT amount FROM notetaker_usage WHERE kind = 'audio'`,
     );
-    expect(words).toEqual(['Thanks for joining.']);
+    expect(rows).toEqual([{ amount: 30 }]);
+  });
+
+  it('holds the 30-day limit against a piece that claims to be short', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
+    await getPool().query('UPDATE notetaker_chunks SET duration_ms = 1');
+    await getPool().query(
+      `INSERT INTO notetaker_usage (user_id, kind, amount) VALUES ($1, 'audio', $2)`,
+      [asha, AUDIO_SECONDS_LIMIT - 25],
+    );
+    await runTranscription(id);
+    expect(heard()).toBe(0);
+    expect((await chunkRows(id))[0]).toMatchObject({ failure: 'limit', storage_key: null });
+    const { rows } = await getPool().query(
+      `SELECT sum(amount)::int AS n FROM notetaker_usage WHERE kind = 'audio'`,
+    );
+    expect(rows[0].n).toBe(AUDIO_SECONDS_LIMIT - 25);
   });
 
   it.each(['rejected_input', 'timeout'] as const)(
@@ -189,9 +233,11 @@ describe('transcription', () => {
   it('never sends something that is not a recording to the AI', async () => {
     const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
     const key = [...storage.files.keys()][0]!;
-    storage.files.set(key, new TextEncoder().encode('not audio at all'));
+    // It begins like a recording, and is none.
+    storage.files.set(key, new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...Buffer.from('not audio')]));
     await runTranscription(id);
     expect(heard()).toBe(0);
+    expect((await chunkRows(id))[0]).toMatchObject({ failure: 'unreadable' });
     expect((await sessionRow(id)).status).toBe('failed');
     expect(storage.files.size).toBe(0);
   });
@@ -273,13 +319,94 @@ describe('notes', () => {
     expect((await getNotes(asha, id))?.summaryStatus).toBe('ready');
   });
 
-  it('leaves the notes waiting through an AI outage', async () => {
-    const id = await written();
-    llm.answer('notetaker.summary', () => {
-      throw new LlmError('unavailable', 'down');
+  const summariesUsed = async () => {
+    const { rows } = await getPool().query(
+      `SELECT count(*)::int AS n FROM notetaker_usage WHERE kind = 'summary'`,
+    );
+    return rows[0].n as number;
+  };
+  const failWith = (task: string, kind: LlmErrorKind) =>
+    llm.answer(task, () => {
+      throw new LlmError(kind, 'no');
     });
+
+  it('waits through an AI outage at no cost', async () => {
+    const id = await written();
+    failWith('notetaker.summary', 'unavailable');
+    for (let run = 0; run < 5; run += 1) await expect(runSummary(id)).rejects.toThrow();
+    expect(await sessionRow(id)).toMatchObject({
+      summary_status: 'pending',
+      summary_attempt_count: 0,
+    });
+    expect(await summariesUsed()).toBe(0);
+  });
+
+  it('counts a call that took too long, and gives up after two', async () => {
+    const id = await written();
+    failWith('notetaker.summary', 'timeout');
     await expect(runSummary(id)).rejects.toThrow();
     expect((await sessionRow(id)).summary_status).toBe('pending');
+    await runSummary(id);
+    for (let run = 0; run < 5; run += 1) await runSummary(id);
+    expect((await sessionRow(id)).summary_status).toBe('failed');
+    expect(await summariesUsed()).toBe(2);
+    expect(llm.requests.filter((request) => request.task === 'notetaker.summary')).toHaveLength(2);
+  });
+
+  it('counts tries across runs, so a worker that keeps dying cannot go on paying', async () => {
+    const id = await written();
+    await getPool().query('UPDATE notetaker_sessions SET summary_attempt_count = 2');
+    await runSummary(id);
+    expect((await sessionRow(id)).summary_status).toBe('failed');
+    expect(await summariesUsed()).toBe(0);
+  });
+
+  it('keeps no note when the check cannot be made, and what was paid stays paid', async () => {
+    const id = await written();
+    failWith('notetaker.check', 'unavailable');
+    await expect(runSummary(id)).rejects.toThrow();
+    expect(await getNotes(asha, id)).toMatchObject({ summaryStatus: 'pending', points: [] });
+    expect(await summariesUsed()).toBe(1);
+    await runSummary(id);
+    expect(await getNotes(asha, id)).toMatchObject({ summaryStatus: 'failed', points: [] });
+    expect(await summariesUsed()).toBe(2);
+  });
+
+  it('drops a note its words do not support', async () => {
+    const id = await written();
+    llm.answer('notetaker.check', checkFrom(['six people']));
+    await runSummary(id);
+    const kinds = (await getNotes(asha, id))?.points.map((point) => point.kind);
+    expect(kinds).toContain('question');
+    expect(kinds).not.toContain('team');
+  });
+
+  it('names the daily limit, when it ends, and lets nobody press in vain', async () => {
+    const id = await written();
+    const now = new Date();
+    const hoursAgo = (hours: number) => new Date(now.getTime() - hours * 60 * 60 * 1000);
+    for (let n = 0; n < SUMMARIES_PER_DAY; n += 1) {
+      await getPool().query(
+        `INSERT INTO notetaker_usage (user_id, kind, amount, created_at)
+         VALUES ($1, 'summary', 1, $2)`,
+        [asha, hoursAgo(20 - n)],
+      );
+    }
+    await runSummary(id);
+    const until = new Date(hoursAgo(20).getTime() + DAY_MS);
+    expect(await getNotes(asha, id)).toMatchObject({
+      summaryStatus: 'failed',
+      summaryLimitUntil: until,
+    });
+    await expect(retrySummary(asha, id)).rejects.toMatchObject({
+      code: 'rate_limited',
+      message: expect.stringContaining('10 times in 24 hours'),
+    });
+    await getPool().query(`UPDATE notetaker_usage SET created_at = created_at - interval '1 day'`);
+    expect((await getNotes(asha, id))?.summaryLimitUntil).toBeNull();
+    await retrySummary(asha, id);
+    await runSummary(id);
+    expect((await getNotes(asha, id))?.summaryStatus).toBe('ready');
   });
 
   it('are the owner’s only', async () => {

@@ -3,6 +3,7 @@ import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/com
 import {
   formatClock,
   type GapReason,
+  type Mark,
   type NotesSummary,
   type NotesView,
   type PointInput,
@@ -48,7 +49,7 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
             <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
             <p className={styles.small}>
               {formatDayTime(notes.startedAt)} · {PLATFORM[notes.platform]}
-              {notes.mode === 'mic_only' ? ' · your voice only' : ''}
+              {notes.mode === 'mic_only' ? ' · your microphone only' : ''}
             </p>
           </div>
           <StatusBadge notes={notes} />
@@ -79,9 +80,14 @@ export function TrackerNotesCard({ items }: { items: NotesSummary[] }) {
 const GAP: Record<GapReason, string> = {
   missing: 'This part never reached Rolish.',
   unreadable: 'This part could not be written up.',
-  expired: 'This part was not written up in time, and its audio has been deleted.',
+  expired: 'This part was not written up in time.',
   limit: 'This part was not written up: you had used your interview notes for this period.',
   paused: 'Paused.',
+};
+const MARK: Record<Mark, string> = {
+  uncertain:
+    'Not certain. No clear speech was found here, so nobody may have said this. Not used for the notes.',
+  echo: 'The others said the same words at this moment, so your microphone probably picked them up. Not used for the notes.',
 };
 const WHOSE = { You: 'Your side', Others: 'Their side', everyone: null };
 
@@ -90,10 +96,18 @@ export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
     <ol className={styles.transcript} aria-label="Transcript">
       {entries.map((entry, index) =>
         entry.type === 'turn' ? (
-          <li key={index} id={`t${entry.atMs}`} data-testid="turn" data-speaker={entry.speaker}>
+          <li
+            key={index}
+            id={entry.mark ? undefined : `t${entry.atMs}`}
+            className={entry.mark ? styles.marked : undefined}
+            data-testid="turn"
+            data-speaker={entry.speaker}
+            data-mark={entry.mark ?? undefined}
+          >
             <span className={styles.time}>{formatClock(entry.atMs)}</span>
             <div>
               <p className={styles.speaker}>{entry.speaker}</p>
+              {entry.mark ? <p className={styles.mark}>{MARK[entry.mark]}</p> : null}
               <p className={styles.text}>{entry.text}</p>
             </div>
           </li>
@@ -121,7 +135,9 @@ function Source({
   quote: string;
   transcript: TranscriptEntry[];
 }) {
-  const turn = transcript.findLast((entry) => entry.type === 'turn' && entry.atMs <= atMs);
+  const turn = transcript.findLast(
+    (entry) => entry.type === 'turn' && entry.mark === null && entry.atMs <= atMs,
+  );
   return (
     <p className={styles.source}>
       <a href={turn ? `#t${turn.atMs}` : '#transcript'}>
@@ -224,7 +240,7 @@ export function StateNotice({ notes }: { notes: NotesView }) {
     );
   } else if (notes.status === 'failed') {
     lines.push(
-      'There is no transcript. No audio arrived, or none of it could be written up. Any audio has been deleted.',
+      `There is no transcript. No audio arrived, or none of it could be written up.${notes.hasAudio ? '' : ' No audio is left.'}`,
     );
   }
   const finish = notes.finishReason ? FINISH[notes.finishReason] : null;
@@ -240,19 +256,27 @@ export function StateNotice({ notes }: { notes: NotesView }) {
   );
 }
 
+/** What was confirmed, in the candidate's place. Nobody checked it, so nothing more is said. */
+function toldText({ noticeMode, micOnlyBasis, confirmedAt }: NotesView['consent']): string {
+  if (noticeMode === 'told_participants' || micOnlyBasis === 'told_participants') {
+    return `You confirmed this on ${formatDayTime(confirmedAt)}`;
+  }
+  return micOnlyBasis === 'headphones'
+    ? `No. You said you were wearing headphones, on ${formatDayTime(confirmedAt)}`
+    : 'Not asked for this recording';
+}
+
 export function ConsentRecord({ notes }: { notes: NotesView }) {
   const { consent } = notes;
   return (
     <>
       <dl className={styles.facts}>
         <dt>Recorded</dt>
-        <dd>{notes.mode === 'everyone' ? 'You and the others on the call' : 'Your voice only'}</dd>
-        <dt>Told the others</dt>
         <dd>
-          {consent.noticeMode === 'told_participants'
-            ? `You confirmed this on ${formatDayTime(consent.confirmedAt)}`
-            : 'Not needed: only your voice was recorded'}
+          {notes.mode === 'everyone' ? 'You and the others on the call' : 'Your microphone only'}
         </dd>
+        <dt>Told the others</dt>
+        <dd>{toldText(consent)}</dd>
         {consent.employerOverrideAt ? (
           <>
             <dt>Employer’s rule</dt>
@@ -265,10 +289,18 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
         <dt>Audio</dt>
         <dd>
           {notes.status === 'ready' || notes.status === 'failed'
-            ? 'Deleted. Rolish keeps the words, not the sound'
+            ? notes.hasAudio
+              ? 'Not all deleted yet. Rolish goes on trying until it is'
+              : 'Deleted. Rolish keeps the words, not the sound'
             : 'Deleted piece by piece as it is written up'}
         </dd>
       </dl>
+      {notes.mode === 'mic_only' ? (
+        <p className={styles.small}>
+          Without headphones your microphone can also have picked up the others. Their words then
+          stand under “You”.
+        </p>
+      ) : null}
       <p className={styles.small}>
         Only you can see this page. It stays until you delete it. Companies on Rolish cannot see
         that it exists.

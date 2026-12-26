@@ -18,8 +18,8 @@ describe('browser-test fixtures', () => {
     // Phase 2 added the canned AI note for matches, Phase 3 the three pitch answers and
     // Phase 4 the follow-up draft, the reply category and the reply draft; the review of
     // phases 2 to 4 added the screen for sentences said to hold no claim. Phase 8b added
-    // the notetaker's two, which only repeat what a test recording says, and Phase 5b the
-    // counter to an offer. Nothing else may slip in.
+    // the notetaker's two, which only repeat what a test recording says, review 09 its check
+    // of the notes, and Phase 5b the counter to an offer. Nothing else may slip in.
     expect(Object.keys(onDisk)).toEqual([
       'profile.parse_resume',
       'matching.explain',
@@ -32,6 +32,7 @@ describe('browser-test fixtures', () => {
       'outreach.reply',
       'notetaker.transcribe',
       'notetaker.summary',
+      'notetaker.check',
       'offers.counter_draft',
     ]);
     expect(aiNoteSchema.safeParse(onDisk['matching.explain']).success).toBe(true);

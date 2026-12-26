@@ -88,6 +88,15 @@ describe('pairing', () => {
     expect((await listBrowsers(asha)).map((row) => row.deviceLabel)).toEqual(['Chrome on Mac']);
   });
 
+  it('names the account by an id that is the same for each browser and tells nothing', async () => {
+    const one = (await paired(asha)).reply;
+    const two = (await paired(asha, 'Edge on Mac')).reply;
+    const other = (await paired(ravi)).reply;
+    expect(two.accountId).toBe(one.accountId);
+    expect(other.accountId).not.toBe(one.accountId);
+    expect(one.accountId).toMatch(/^acc_[0-9a-f]{32}$/);
+  });
+
   it('keeps neither the code nor the token, only hashes', async () => {
     const { code } = await createPairingCode(asha);
     const codes = JSON.stringify(
@@ -331,6 +340,27 @@ describe('creating a session', () => {
       });
     }
     expect(await count('notetaker_sessions')).toBe(0);
+  });
+
+  it('takes "my voice only" with headphones or the others told, and keeps which', async () => {
+    const api = await paired(asha);
+    const consent = micOnly().consent;
+    await expect(
+      api.createSession(micOnly({ consent: { ...consent, micOnlyBasis: null } })),
+    ).rejects.toMatchObject({ code: 'consent_required', status: 422 });
+    await api.createSession(micOnly());
+    await api.createSession(
+      micOnly({ consent: { ...consent, micOnlyBasis: 'told_participants' } }),
+    );
+    await api.createSession(sessionRequest());
+    const { rows } = await getPool().query(
+      'SELECT mic_only_basis FROM notetaker_sessions ORDER BY id',
+    );
+    expect(rows.map((row) => row.mic_only_basis)).toEqual([
+      'headphones',
+      'told_participants',
+      null,
+    ]);
   });
 
   it('refuses a microphone-only session that lists the tab', async () => {

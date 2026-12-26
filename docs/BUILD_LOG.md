@@ -851,3 +851,46 @@ All 13 findings of `docs/reviews/10-pay-interviews-offers.md` were real and are 
 - `sendCandidateMessage` takes `check(tx)`, run once the application is locked.
 - `figures.ts` moved from the negotiation module to `src/test/`: the app no longer needs it, and tests use it to check drafts from outside.
 - Match scores already stored for part-time or fixed-term roles change when they are next worked out.
+
+## Fixes for review 09 (27 Dec 2026)
+
+Plan: `docs/plans/09-notetaker-review-fixes.md`. Outcomes: under each finding in `docs/reviews/09-notetaker.md`. Decisions 330 to 339.
+
+### Built
+
+- Extension: only the tab on which the candidate confirmed can be recorded. "My voice only" needs headphones or the notice. The consent step says that the sound goes to Rolish and is written down by Google's AI; the training promise is gone. A delete that has not reached Rolish is shown, and belongs to one account. Stop loses no last pieces.
+- Listening on the server (`notetaker/sound.ts`): each piece is decoded with `opus-decoder` 0.7.12 and searched for the pitch of a voice. Words that cannot be tied to speech are stored, shown as "Not certain" and used for nothing else. Echoes are shown and marked as well.
+- Notes: their numbers, amounts, days and months must have been said there (`notetaker/facts.ts`), a second AI pass must agree (`notetaker.check`), and an answer must follow its question.
+- Money: a timeout counts, two tries end it, the daily limit is named with its end, and the 40 hours are charged by the sound in the file.
+- "Deleted" is shown only when no file is left. Upkeep removes files no record names. Staff get a count when audio outlives its limit.
+- Migrations `20261227_0900` (`notetaker_sessions.mic_only_basis`) and `20261227_0910` (`notetaker_segments.is_uncertain`).
+
+### Verified, and how
+
+- A failing test first for each finding, in the extension's unit tests and `notetaker/{sound,transcript,processing,summary,facts,upkeep,api}.test.ts`, `components/views.test.tsx`, `local-storage.test.ts` and `gemini.test.ts`.
+- The extension's own client against the real routes, and the real extension in Chromium against the app and its mock server.
+- Real Gemini, eight short calls with made-up sound: pink, brown, hum and typing noise gave no words at all. Speech in four recordings (one in noise, one very quiet, one in Hindi) came back in the right place, within about a second, and every sentence passed as speech. "Pune" was written "Puna" twice. No invented words were seen, so the guard against them is shown only with the fake AI.
+
+### Earlier tests that changed, and why
+
+- `processing.test.ts`: "drops words the AI puts where the recording is silent" now expects them to be kept and marked. The outage test now also checks that nothing is charged.
+- `sound.test.ts`: rewritten for the new detector. A file that cannot be read used to be let through to the AI; it is now refused.
+- `src/test/notetaker.ts`, `e2e/notetaker-client.ts`: made-up recordings are now real WebM and Opus (`notetaker/made-up-audio.ts`), because the old ones are no longer accepted.
+- `summary.test.ts`: `checkNotes` now returns proposals; the tests go through `keepSupported` as well.
+- `test/fixtures/resume.test.ts`: the list of canned answers has the new `notetaker.check`.
+- Extension and browser tests: "My voice only" now needs the headphones tick.
+
+### Not done
+
+- The second pass over notes has not run against real Gemini: the calls allowed were for noise and times.
+- The detector knows voices by pitch. Music and other people talking pass as speech; a whisper is marked "Not certain".
+- Numbers said in Hindi do not match, so a note that carries one is left out.
+- Whether headphones are really worn is not checked.
+- A real call on Meet, Zoom or Teams: `extension/MANUAL_TEST.md`.
+
+### For later phases
+
+- `@/ports/storage`: `list(folder)` returning `{ key, modifiedAt }[]`, and `removeUnfinished(folder, before)`. A hosted storage adapter needs both.
+- `@/ports/llm`: optional `timeoutMs` on a request.
+- `NotesView`: `hasAudio`, `summaryLimitUntil`, `consent.micOnlyBasis`. A transcript turn has `mark: 'uncertain' | 'echo' | null`.
+- The contract: `pairResponseSchema.accountId`, `consentRecordSchema.micOnlyBasis`. An extension built before this cannot start a recording against this server; none is published.

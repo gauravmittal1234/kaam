@@ -18,6 +18,7 @@ export class FakeChrome {
     'offscreen/resume': () => ({ ok: true }),
     'offscreen/stop': () => ({ ok: true, tracks: [{ track: 'mic', chunkCount: 2 }] }),
     'offscreen/drain': () => ({ ok: true }),
+    'offscreen/pending': () => ({ ok: true, pending: 0 }),
     'offscreen/abort': () => ({ ok: true }),
   };
   streamIdCalls: number[] = [];

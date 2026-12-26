@@ -147,6 +147,8 @@ async function handle(command: OffscreenCommand): Promise<OffscreenReply> {
       uploader.resume();
       return { ok: true, pending };
     }
+    case 'offscreen/pending':
+      return { ok: true, pending: (await store.list()).length };
     case 'offscreen/abort': {
       discarding = true;
       uploader.halt();

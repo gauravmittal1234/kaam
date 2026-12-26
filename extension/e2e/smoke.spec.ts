@@ -107,8 +107,17 @@ test('the popup opens, pairs, and the consent gate blocks Start', async () => {
   await popup.getByLabel('I have told the other participants').uncheck();
   await expect(start).toBeDisabled();
 
-  // "My voice only" opens it without the tick.
+  // It says where the sound goes, and promises nothing about AI training.
+  await expect(popup.locator('#where')).toHaveText(
+    /The sound is sent to Rolish and written down by Google’s AI, then deleted\./,
+  );
+  await expect(popup.getByText(/train/i)).toHaveCount(0);
+
+  // "My voice only" is not a way around telling the others: headphones, or the same tick.
   await popup.getByLabel(/My voice only/).check();
+  await expect(popup.getByText('Without headphones it can also pick up the others')).toBeVisible();
+  await expect(start).toBeDisabled();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await expect(start).toBeEnabled();
 
   // An employer that forbids notetakers closes it until the override is ticked.
@@ -123,6 +132,28 @@ test('the popup opens, pairs, and the consent gate blocks Start', async () => {
   // Nothing has been recorded or sent, and no sign is on the page, because Start was never pressed.
   expect(server.sessions.size).toBe(0);
   expect(await call.locator('rolish-notetaker-sign').count()).toBe(0);
+});
+
+test('what was confirmed on one tab is not carried to another', async () => {
+  const { popup } = await openPopupOnCall();
+  await pair(popup);
+  await popup.getByRole('button', { name: 'Take notes on this call' }).click();
+  await popup.getByLabel('I have told the other participants').check();
+  await popup.close();
+
+  const other = await context.newPage();
+  await other.goto(`${server.origin}/call?second`);
+  const tabId = await worker.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    return tabs.find((t) => (t.url ?? '').endsWith('/call?second'))?.id;
+  });
+  const again = await context.newPage();
+  await again.goto(`chrome-extension://${extensionId}/popup.html?tab=${tabId}`);
+  await expect(again.getByRole('heading', { name: 'Ready when you are' })).toBeVisible();
+  await again.getByRole('button', { name: 'Take notes on this call' }).click();
+  await expect(again.getByLabel('I have told the other participants')).not.toBeChecked();
+  await expect(again.getByRole('button', { name: 'Start notes' })).toBeDisabled();
+  expect(server.sessions.size).toBe(0);
 });
 
 test('the keyboard alone can reach and work the consent step', async () => {
@@ -143,6 +174,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   await pair(popup);
   await popup.getByRole('button', { name: 'Take notes on this call' }).click();
   await popup.getByLabel(/My voice only/).check();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await popup.getByRole('button', { name: 'Start notes' }).click();
 
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
@@ -154,7 +186,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   expect(session?.request).toMatchObject({
     mode: 'mic_only',
     tracks: ['mic'],
-    consent: { noticeMode: 'mic_only' },
+    consent: { noticeMode: 'mic_only', micOnlyBasis: 'headphones' },
   });
 
   // Chunks are two seconds long in this build; wait for at least two to arrive while recording.
@@ -207,6 +239,7 @@ test('"Delete this recording" removes the audio here and on the server', async (
   await pair(popup);
   await popup.getByRole('button', { name: 'Take notes on this call' }).click();
   await popup.getByLabel(/My voice only/).check();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await popup.getByRole('button', { name: 'Start notes' }).click();
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
   const session = [...server.sessions.values()][0];

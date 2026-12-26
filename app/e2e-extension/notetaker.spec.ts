@@ -201,13 +201,14 @@ test('"my voice only" sends one side, and removing the browser cuts it off', asy
   const { app, popup } = await connect(baseURL as string);
   await popup.getByRole('button', { name: 'Take notes on this call' }).click();
   await popup.getByLabel(/My voice only/).check();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await popup.getByRole('button', { name: 'Start notes' }).click();
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
   await popup.waitForTimeout(3000);
   await popup.getByRole('button', { name: 'Stop' }).click();
   await expect(popup.getByRole('heading', { name: 'Done' })).toBeVisible({ timeout: 30_000 });
   await openNotes(app);
-  await expect(app.getByText('Your voice only')).toBeVisible();
+  await expect(app.getByText('Your microphone only')).toBeVisible();
 
   await app.goto('/notetaker/connect');
   await app.getByTestId('browser-row').getByRole('button', { name: 'Remove' }).click();
@@ -216,6 +217,7 @@ test('"my voice only" sends one side, and removing the browser cuts it off', asy
   await popup.getByRole('button', { name: 'Close' }).click();
   await popup.getByRole('button', { name: 'Take notes on this call' }).click();
   await popup.getByLabel(/My voice only/).check();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await popup.getByRole('button', { name: 'Start notes' }).click();
   await expect(popup.getByRole('heading', { name: 'Connect to Rolish' })).toBeVisible();
 });

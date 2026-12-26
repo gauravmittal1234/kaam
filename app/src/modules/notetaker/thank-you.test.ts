@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, expect, it } from 'vitest';
-import { notesFrom } from '@/adapters/fakes/notetaker-responders';
+import { checkFrom, notesFrom } from '@/adapters/fakes/notetaker-responders';
 import { closeDb, getPool } from '@/lib/db';
 import { checkReplies, getConversation, saveReplyDraft } from '@/modules/outreach';
 import { resetPorts } from '@/ports/registry';
@@ -26,6 +26,7 @@ beforeEach(async () => {
   messageId = await sendPitch(world);
   world.llm.hears = true;
   world.llm.answer('notetaker.summary', notesFrom);
+  world.llm.answer('notetaker.check', checkFrom());
   notesId = await recordAndFinish(
     world.asha,
     TALK,

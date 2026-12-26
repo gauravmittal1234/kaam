@@ -59,16 +59,23 @@ export interface View {
   accountLabel: string | null;
   origin: string;
   session: SessionState;
+  /** Recordings the candidate deleted here that Rolish may still hold. */
+  undeleted: number;
 }
 
 export type ControllerErrorCode =
   | 'not_allowed'
+  | 'wrong_tab'
   | 'gate'
   | 'banner'
   | 'capture'
   | 'unauthorised'
   | 'pairing_code_invalid'
   | 'pairing_locked'
+  | 'other_account'
+  | 'limit'
+  | 'employer_forbids'
+  | 'consent_required'
   | 'network'
   | 'server';
 
@@ -81,9 +88,11 @@ export type Result =
     };
 
 export interface StartInput {
+  /** The tab in front of the candidate when they pressed Start. */
   tabId: number;
   mode: CaptureMode;
   toldParticipants: boolean;
+  wearsHeadphones: boolean;
   employerOverride: boolean;
   noticeCopied: boolean;
   interviewId: string | null;
@@ -99,7 +108,7 @@ export interface EmployerAnswer {
 
 /** Popup to service worker. */
 export type PopupMessage =
-  | { type: 'popup/open' }
+  | { type: 'popup/open'; tabId: number | null }
   | { type: 'popup/view' }
   | { type: 'popup/pair'; code: string }
   | { type: 'popup/disconnect' }
@@ -112,6 +121,7 @@ export type PopupMessage =
   | { type: 'popup/resume' }
   | { type: 'popup/stop' }
   | { type: 'popup/abort' }
+  | { type: 'popup/forgetDeletes' }
   | { type: 'popup/reset' };
 
 export type InterviewsAnswer = { ok: true; interviews: Interview[] } | { ok: false };
@@ -130,6 +140,7 @@ export type OffscreenCommand =
   | { type: 'offscreen/resume' }
   | { type: 'offscreen/stop' }
   | { type: 'offscreen/drain'; sessionId: string; token: string }
+  | { type: 'offscreen/pending' }
   | { type: 'offscreen/abort' };
 
 export type OffscreenReply =
@@ -157,6 +168,7 @@ export const startInputSchema = z.object({
   tabId: z.number().int().nonnegative(),
   mode: z.enum(['everyone', 'mic_only']),
   toldParticipants: z.boolean(),
+  wearsHeadphones: z.boolean(),
   employerOverride: z.boolean(),
   noticeCopied: z.boolean(),
   interviewId: z.string().min(1).max(64).nullable(),

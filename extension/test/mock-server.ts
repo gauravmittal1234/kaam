@@ -35,6 +35,8 @@ export interface StoredChunk {
 
 export interface MockSession {
   id: string;
+  /** The account that made it. For anyone else it does not exist. */
+  accountId: string;
   request: CreateSessionRequest;
   chunks: Map<string, StoredChunk>;
   /** Order in which chunks were first stored. */
@@ -67,6 +69,8 @@ export interface MockServer {
   failChunks(count: number, status: number, code?: ErrorCode): void;
   /** The next `count` chunk uploads are stored, then the connection is cut before the reply. */
   storeThenDrop(count: number): void;
+  /** The next "create session" is refused with these words. */
+  refuseSession(status: number, code: ErrorCode, message: string): void;
   /** Make the employer check fail with a 500. */
   breakEmployerCheck(): void;
   close(): Promise<void>;
@@ -81,6 +85,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   const maxChunkBytes = options.maxChunkBytes ?? LIMITS.maxChunkBytes;
   const sessions = new Map<string, MockSession>();
   const tokens = new Set<string>();
+  const accounts = new Map<string, string>();
   const requests: { method: string; path: string }[] = [];
   let failing: { count: number; status: number; code: ErrorCode } = {
     count: 0,
@@ -89,6 +94,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   };
   let dropping = 0;
   let employerBroken = false;
+  let refusal: { status: number; code: ErrorCode; message: string } | null = null;
   let nextSession = 101;
 
   const json = (res: ServerResponse, status: number, body: unknown) => {
@@ -117,9 +123,10 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       return undefined;
     }
   };
-  const authed = (req: IncomingMessage) => {
-    const header = req.headers.authorization ?? '';
-    return header.startsWith('Bearer ') && tokens.has(header.slice(7));
+  /** The account a request speaks for, or null. */
+  const accountOf = (req: IncomingMessage) => {
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+    return tokens.has(token) ? (accounts.get(token) ?? null) : null;
   };
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -144,16 +151,20 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       if (!label) return fail(res, 400, 'pairing_code_invalid');
       if (!options.reusableCodes) codes.delete(parsed.data.code); // single use
       const token = randomBytes(32).toString('base64url');
+      const accountId = `acc_${createHash('sha256').update(label).digest('hex').slice(0, 24)}`;
       tokens.add(token);
+      accounts.set(token, accountId);
       return json(res, 200, {
         token,
         tokenId: `tok_${tokens.size}`,
         expiresAt: new Date(Date.now() + LIMITS.tokenTtlDays * 86_400_000).toISOString(),
         accountLabel: label,
+        accountId,
       });
     }
 
-    if (!authed(req)) return fail(res, 401, 'unauthorised');
+    const accountId = accountOf(req);
+    if (accountId === null) return fail(res, 401, 'unauthorised');
 
     if (method === 'POST' && path === PATHS.revoke) {
       tokens.delete((req.headers.authorization ?? '').slice(7));
@@ -174,6 +185,11 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
 
     if (method === 'POST' && path === PATHS.sessions) {
       const body = await readJson(req);
+      if (refusal) {
+        const { status, code, message } = refusal;
+        refusal = null;
+        return json(res, status, { error: { code, message } });
+      }
       const parsed = createSessionRequestSchema.safeParse(body);
       if (!parsed.success) {
         const noConsent = parsed.error.issues.some((i) => i.path[0] === 'consent');
@@ -191,11 +207,12 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
         return fail(res, 409, 'employer_forbids');
       }
       let session = [...sessions.values()].find(
-        (s) => s.request.clientSessionId === r.clientSessionId,
+        (s) => s.accountId === accountId && s.request.clientSessionId === r.clientSessionId,
       );
       if (!session) {
         session = {
           id: `ses_${nextSession++}`,
+          accountId,
           request: r,
           chunks: new Map(),
           arrivals: [],
@@ -226,7 +243,8 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       }
       if (!params.success || !headers.success) return fail(res, 400, 'invalid_request');
       const session = sessions.get(params.data.sessionId);
-      if (!session || session.deleted) return fail(res, 404, 'not_found');
+      if (!session || session.deleted || session.accountId !== accountId)
+        return fail(res, 404, 'not_found');
       if (session.finished) return fail(res, 409, 'session_closed');
       const { track, seq } = params.data;
       if (!session.request.tracks.includes(track)) return fail(res, 400, 'invalid_request');
@@ -262,7 +280,8 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     const sessionMatch = path.match(new RegExp(`^${PATHS.sessions}/([^/]+)(/finish)?$`));
     if (sessionMatch) {
       const session = sessions.get(sessionMatch[1] ?? '');
-      if (!session || session.deleted) return fail(res, 404, 'not_found');
+      if (!session || session.deleted || session.accountId !== accountId)
+        return fail(res, 404, 'not_found');
       if (method === 'POST' && sessionMatch[2]) {
         const parsed = finishRequestSchema.safeParse(await readJson(req));
         if (!parsed.success) return fail(res, 400, 'invalid_request');
@@ -311,6 +330,9 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
     },
     storeThenDrop(count) {
       dropping = count;
+    },
+    refuseSession(status, code, message) {
+      refusal = { status, code, message };
     },
     breakEmployerCheck() {
       employerBroken = true;
