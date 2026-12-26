@@ -104,6 +104,8 @@ const BADGES: Record<SessionState['phase'], { text: string; color: string; title
 
 const MESSAGES: Record<ControllerErrorCode, string> = {
   not_allowed: 'That cannot be done right now.',
+  wrong_tab:
+    'That was confirmed on another tab. Press "Take notes on this call" here and confirm again.',
   gate: 'One more step is needed before notes can start.',
   banner:
     'The recording sign could not be shown on the call tab. Open this window on the call tab and try again.',
@@ -216,10 +218,28 @@ export class Controller {
     return this.event('CANCEL', () => ({ ...IDLE_SESSION }));
   }
 
+  /**
+   * The popup opened on this tab. What was confirmed for one tab says nothing about another, so
+   * the step before the start does not follow the candidate from tab to tab.
+   */
+  opened(tabId: number | null): Promise<void> {
+    return this.serial(async () => {
+      await this.recoverNow();
+      const state = await this.load();
+      if (state.phase === 'consent' && state.tabId !== tabId) await this.leaveConsent(state);
+    });
+  }
+
   start(input: StartInput): Promise<Result> {
     return this.serial(async () => {
       const state = await this.load();
       if (state.phase !== 'consent') return this.fail('not_allowed');
+      // `tabId` is the tab in front of the candidate now. Only the confirmed one is recorded.
+      const tabId = state.tabId;
+      if (tabId === null || input.tabId !== tabId) {
+        await this.leaveConsent(state);
+        return this.fail('wrong_tab');
+      }
       const auth = await this.auth();
       if (!auth) return this.fail('unauthorised');
 
@@ -243,7 +263,7 @@ export class Controller {
       });
 
       // The recording sign goes up before anything is recorded.
-      if (!(await this.showBanner(input.tabId, 'recording'))) return this.fail('banner');
+      if (!(await this.showBanner(tabId, 'recording'))) return this.fail('banner');
 
       let sessionId: string;
       try {
@@ -265,7 +285,7 @@ export class Controller {
         });
         sessionId = created.sessionId;
       } catch (error) {
-        await this.removeBanner(input.tabId);
+        await this.removeBanner(tabId);
         await this.forgetIfRevoked(error);
         return this.fail(codeOf(error));
       }
@@ -274,7 +294,7 @@ export class Controller {
         ...IDLE_SESSION,
         phase: 'consent',
         sessionId,
-        tabId: input.tabId,
+        tabId,
         mode: input.mode,
         interviewLabel: input.interviewLabel,
         startedAtMs: now,
@@ -290,7 +310,7 @@ export class Controller {
         // In my-voice-only mode the browser is never asked for the tab's audio.
         const streamId =
           input.mode === 'everyone'
-            ? await this.chrome.tabCapture.getMediaStreamId({ targetTabId: input.tabId })
+            ? await this.chrome.tabCapture.getMediaStreamId({ targetTabId: tabId })
             : null;
         await this.ensureOffscreen();
         started = await this.toOffscreen({
@@ -368,7 +388,9 @@ export class Controller {
   onTabRemoved(tabId: number): Promise<void> {
     return this.serial(async () => {
       const state = await this.load();
-      if (isCapturing(state.phase) && state.tabId === tabId) await this.stopNow('tab_closed');
+      if (state.tabId !== tabId) return;
+      if (state.phase === 'consent') await this.leaveConsent(state);
+      if (isCapturing(state.phase)) await this.stopNow('tab_closed');
     });
   }
 
@@ -430,6 +452,10 @@ export class Controller {
   }
 
   /* ---------- internals ---------- */
+
+  private async leaveConsent(state: SessionState): Promise<void> {
+    await this.move(state, 'CANCEL', { ...IDLE_SESSION });
+  }
 
   private async pauseNow(reason: 'user' | 'banner_lost'): Promise<Result> {
     const state = await this.load();

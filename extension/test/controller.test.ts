@@ -170,6 +170,62 @@ describe('controller: consent gate', () => {
   });
 });
 
+describe('controller: only the tab the candidate confirmed on', () => {
+  const OTHER_TAB = 3;
+
+  it('goes back to the beginning when the popup opens on another tab', async () => {
+    const c = await paired();
+    await c.openConsent(OTHER_TAB);
+    const again = boot();
+    await again.opened(CALL_TAB);
+    expect((await again.view()).session).toMatchObject({ phase: 'idle', tabId: null });
+    expect(await again.start(input())).toMatchObject({ ok: false, error: { code: 'not_allowed' } });
+    expect(fake.streamIdCalls).toEqual([]);
+    expect(fake.injected.size).toBe(0);
+    expect(server.sessions.size).toBe(0);
+  });
+
+  it('goes back too when it cannot tell which tab it is on', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    await c.opened(null);
+    expect((await c.view()).session.phase).toBe('idle');
+  });
+
+  it('keeps the step when the popup opens again on the same tab', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    await c.opened(CALL_TAB);
+    expect((await c.view()).session).toMatchObject({ phase: 'consent', tabId: CALL_TAB });
+  });
+
+  it('refuses a start from any other tab, and asks for the ticks again', async () => {
+    const c = await paired();
+    await c.openConsent(OTHER_TAB);
+    expect(await c.start(input({ tabId: CALL_TAB }))).toMatchObject({
+      ok: false,
+      error: { code: 'wrong_tab' },
+      view: { session: { phase: 'idle' } },
+    });
+    expect(fake.streamIdCalls).toEqual([]);
+    expect(fake.injected.size).toBe(0);
+    expect(server.sessions.size).toBe(0);
+  });
+
+  it('forgets the step when its tab is closed', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    await c.onTabRemoved(CALL_TAB);
+    expect((await c.view()).session.phase).toBe('idle');
+  });
+
+  it('leaves a running recording alone when the popup opens elsewhere', async () => {
+    const c = await recording();
+    await c.opened(OTHER_TAB);
+    expect((await c.view()).session).toMatchObject({ phase: 'recording', tabId: CALL_TAB });
+  });
+});
+
 describe('controller: starting', () => {
   it('captures the call tab, shows the banner and the badge, and starts the recorder', async () => {
     const c = await recording();

@@ -52,13 +52,22 @@ let interviews: Interview[] | null | 'failed' = null;
 let employer: EmployerAnswer | null = null;
 let copied = false;
 let pairingCode = '';
-const form = {
+const EMPTY_FORM = {
   interviewId: '' as string,
   mode: 'everyone' as CaptureMode,
   toldParticipants: false,
   employerOverride: false,
   noticeCopied: false,
 };
+const form = { ...EMPTY_FORM };
+
+/** Nothing ticked: what was said about one call is never carried over to another. */
+function clearForm(): void {
+  Object.assign(form, EMPTY_FORM);
+  copied = false;
+  interviews = null;
+  employer = null;
+}
 
 function current(): View | null {
   return view;
@@ -98,6 +107,29 @@ async function findTab(): Promise<void> {
   } catch {
     tab = null;
   }
+}
+
+/** Looks again at which tab is in front, so that the tab ticked on is the tab recorded. */
+async function start(input: Omit<StartInput, 'tabId' | 'platform'>): Promise<void> {
+  await findTab();
+  if (!tab) {
+    clearForm();
+    return refresh(true);
+  }
+  await act({
+    type: 'popup/start',
+    input: { ...input, tabId: tab.id, platform: platformOf(tab.url) },
+  });
+  if (current()?.session.phase !== 'consent') clearForm();
+}
+
+/** Another tab came to the front while this window stayed open. */
+async function syncTab(): Promise<void> {
+  const before = tab?.id;
+  await findTab();
+  if (tab?.id === before) return;
+  clearForm();
+  await refresh(true);
 }
 
 async function checkMic(): Promise<void> {
@@ -258,6 +290,7 @@ function idle(v: View): Screen {
         disabled: busy || !tab,
         onclick: () => {
           if (!tab) return;
+          clearForm();
           void act({ type: 'popup/openConsent', tabId: tab.id }).then(() => {
             if (current()?.session.phase === 'consent') {
               void loadInterviews();
@@ -362,7 +395,7 @@ function employerNotice(): HTMLElement | null {
   );
 }
 
-function consent(v: View): Screen {
+function consent(): Screen {
   const gate =
     employer === null ? ({ allowed: false, reason: null } as const) : checkGate(gateInput());
   const hint = gate.allowed
@@ -380,20 +413,18 @@ function consent(v: View): Screen {
         class: 'stack',
         onsubmit: (event) => {
           event.preventDefault();
-          if (!gate.allowed || !tab) return;
+          if (!gate.allowed) return;
           const chosen = list.find((i) => i.id === form.interviewId);
-          const input: StartInput = {
-            tabId: v.session.tabId ?? tab.id,
+          const input: Omit<StartInput, 'tabId' | 'platform'> = {
             mode: form.mode,
             toldParticipants: form.toldParticipants,
             employerOverride: form.employerOverride,
             noticeCopied: form.noticeCopied,
             interviewId: chosen?.id ?? null,
             interviewLabel: chosen ? `${chosen.companyName}, ${chosen.roleTitle}` : null,
-            platform: platformOf(tab.url),
             micPermission: mic,
           };
-          void act({ type: 'popup/start', input });
+          void start(input);
         },
       },
       h(
@@ -734,7 +765,7 @@ function render(): void {
         nodes = idle(view);
         break;
       case 'consent':
-        nodes = consent(view);
+        nodes = consent();
         break;
       case 'recording':
       case 'paused':
@@ -756,7 +787,9 @@ function render(): void {
 
 async function refresh(first = false): Promise<void> {
   try {
-    view = await send<View>({ type: first ? 'popup/open' : 'popup/view' });
+    view = await send<View>(
+      first ? { type: 'popup/open', tabId: tab?.id ?? null } : { type: 'popup/view' },
+    );
   } catch {
     problem = 'The notetaker could not start. Close this window and open it again.';
   }
@@ -767,6 +800,9 @@ chrome.runtime.onMessage.addListener((message: { type?: string }) => {
   if (message?.type === 'state/changed' && !busy) void refresh();
   return false;
 });
+
+chrome.tabs.onActivated.addListener(() => void syncTab());
+chrome.windows.onFocusChanged.addListener(() => void syncTab());
 
 setInterval(() => {
   const clock = document.getElementById('clock');

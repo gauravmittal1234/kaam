@@ -125,6 +125,28 @@ test('the popup opens, pairs, and the consent gate blocks Start', async () => {
   expect(await call.locator('rolish-notetaker-sign').count()).toBe(0);
 });
 
+test('what was confirmed on one tab is not carried to another', async () => {
+  const { popup } = await openPopupOnCall();
+  await pair(popup);
+  await popup.getByRole('button', { name: 'Take notes on this call' }).click();
+  await popup.getByLabel('I have told the other participants').check();
+  await popup.close();
+
+  const other = await context.newPage();
+  await other.goto(`${server.origin}/call?second`);
+  const tabId = await worker.evaluate(async () => {
+    const tabs = await chrome.tabs.query({});
+    return tabs.find((t) => (t.url ?? '').endsWith('/call?second'))?.id;
+  });
+  const again = await context.newPage();
+  await again.goto(`chrome-extension://${extensionId}/popup.html?tab=${tabId}`);
+  await expect(again.getByRole('heading', { name: 'Ready when you are' })).toBeVisible();
+  await again.getByRole('button', { name: 'Take notes on this call' }).click();
+  await expect(again.getByLabel('I have told the other participants')).not.toBeChecked();
+  await expect(again.getByRole('button', { name: 'Start notes' })).toBeDisabled();
+  expect(server.sessions.size).toBe(0);
+});
+
 test('the keyboard alone can reach and work the consent step', async () => {
   const { popup } = await openPopupOnCall();
   await pair(popup);

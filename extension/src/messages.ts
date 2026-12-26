@@ -63,6 +63,7 @@ export interface View {
 
 export type ControllerErrorCode =
   | 'not_allowed'
+  | 'wrong_tab'
   | 'gate'
   | 'banner'
   | 'capture'
@@ -81,6 +82,7 @@ export type Result =
     };
 
 export interface StartInput {
+  /** The tab in front of the candidate when they pressed Start. */
   tabId: number;
   mode: CaptureMode;
   toldParticipants: boolean;
@@ -99,7 +101,7 @@ export interface EmployerAnswer {
 
 /** Popup to service worker. */
 export type PopupMessage =
-  | { type: 'popup/open' }
+  | { type: 'popup/open'; tabId: number | null }
   | { type: 'popup/view' }
   | { type: 'popup/pair'; code: string }
   | { type: 'popup/disconnect' }

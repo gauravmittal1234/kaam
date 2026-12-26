@@ -33,7 +33,7 @@ const OFFSCREEN_EVENTS: readonly string[] = ['recorded', 'progress', 'drained', 
 async function handlePopup(message: PopupMessage): Promise<unknown> {
   switch (message.type) {
     case 'popup/open':
-      await controller.recover();
+      await controller.opened(typeof message.tabId === 'number' ? message.tabId : null);
       return controller.view();
     case 'popup/view':
       return controller.view();
