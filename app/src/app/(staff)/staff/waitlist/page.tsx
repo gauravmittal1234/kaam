@@ -39,6 +39,7 @@ export default async function StaffWaitlistPage() {
                 <div className={styles.title}>
                   {entry.name}
                   <Badge>{KIND_LABEL[entry.kind]}</Badge>
+                  <Badge tone="green">Confirmed</Badge>
                 </div>
                 <Facts>
                   <span>{entry.email}</span>
