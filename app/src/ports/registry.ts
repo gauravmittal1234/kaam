@@ -4,7 +4,6 @@ import { FakeEmailFinder } from '@/adapters/fakes/fake-email-finder';
 import { FakeJobFeed } from '@/adapters/fakes/fake-job-feed';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeMail } from '@/adapters/fakes/fake-mail';
-import { FakePayments } from '@/adapters/fakes/fake-payments';
 import { FakeWebResearch, type FakeWebPage } from '@/adapters/fakes/fake-web-research';
 import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
@@ -12,6 +11,7 @@ import { DbSendAttempts } from '@/adapters/mail/send-attempts';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
+import { DevPayments } from '@/adapters/payments/dev-payments';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { LiveJobFeed } from '@/adapters/job-feed/live';
 import { GeminiLlm } from '@/adapters/llm/gemini';
@@ -152,7 +152,7 @@ export function buildPorts(config: Config): Ports {
     payments: ((name) => {
       switch (name) {
         case 'fake':
-          return new FakePayments();
+          return new DevPayments();
         case 'off':
           return offPort<Ports['payments']>('payments');
         default:

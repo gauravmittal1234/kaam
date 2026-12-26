@@ -13,6 +13,15 @@ export async function assertTestDatabase(pool: Pool = getPool()): Promise<void> 
 }
 
 const TABLES = [
+  'insider_reports',
+  'insider_feedback',
+  'insider_sessions',
+  'insider_availability_changes',
+  'insider_availability',
+  'insider_profiles',
+  'dev_payments',
+  'ledger_entries',
+  'ledger_transactions',
   'group_blocks',
   'group_takedowns',
   'group_reports',

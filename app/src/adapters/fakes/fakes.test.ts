@@ -4,7 +4,6 @@ import { FakeEmailFinder } from './fake-email-finder';
 import { FakeJobFeed } from './fake-job-feed';
 import { FakeLlm } from './fake-llm';
 import { FakeMail } from './fake-mail';
-import { FakePayments } from './fake-payments';
 
 describe('FakeLlm', () => {
   it('returns scripted structured output only if it matches the schema', async () => {
@@ -45,27 +44,6 @@ describe('FakeMail', () => {
     const replies = await mail.listThreadReplies({ accountId: 101, threadId: sent.threadId });
     expect(replies).toHaveLength(1);
     expect(replies[0]).toMatchObject({ from: 'hm@example.test', bodyText: 'Thanks' });
-  });
-});
-
-describe('FakePayments', () => {
-  it('keeps a ledger of charges and refunds', async () => {
-    const payments = new FakePayments();
-    const charge = await payments.charge({
-      userId: 101,
-      amountMinor: 49900,
-      currency: 'INR',
-      reference: 'session:1',
-    });
-    expect(charge.status).toBe('succeeded');
-    await payments.refund({ chargeId: charge.chargeId });
-    expect(payments.ledger.map((entry) => [entry.type, entry.amountMinor])).toEqual([
-      ['charge', 49900],
-      ['refund', -49900],
-    ]);
-    await expect(payments.refund({ chargeId: charge.chargeId })).rejects.toThrow(
-      /already refunded/i,
-    );
   });
 });
 
