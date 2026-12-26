@@ -1,0 +1,278 @@
+import Link from 'next/link';
+import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
+import {
+  formatClock,
+  type GapReason,
+  type NotesSummary,
+  type NotesView,
+  type PointInput,
+  type PointKind,
+  type TranscriptEntry,
+} from '@/modules/notetaker';
+import { formatDayTime } from '@/modules/outreach/format';
+import styles from './notetaker.module.css';
+
+export const PLATFORM: Record<NotesSummary['platform'], string> = {
+  meet: 'Google Meet',
+  zoom: 'Zoom',
+  teams: 'Microsoft Teams',
+  other: 'Browser call',
+};
+
+export const titleOf = (notes: NotesSummary) =>
+  notes.companyName ? `${notes.roleTitle}, ${notes.companyName}` : 'Not linked to a role';
+
+export function StatusBadge({ notes }: { notes: NotesSummary }) {
+  const [tone, words]: [BadgeTone, string] =
+    notes.status === 'recording'
+      ? ['amber', 'Recording']
+      : notes.status === 'processing'
+        ? ['amber', 'Being written up']
+        : notes.status === 'failed'
+          ? ['red', 'Not written up']
+          : notes.summaryStatus === 'pending'
+            ? ['amber', 'Notes on their way']
+            : ['green', 'Ready'];
+  return <Badge tone={tone}>{words}</Badge>;
+}
+
+export const isWaiting = (notes: NotesSummary) =>
+  notes.status === 'processing' || (notes.status === 'ready' && notes.summaryStatus === 'pending');
+
+export function NotesList({ items, label }: { items: NotesSummary[]; label: string }) {
+  return (
+    <ul className={styles.list} aria-label={label}>
+      {items.map((notes) => (
+        <li key={notes.id} data-testid="notes-row">
+          <div className={styles.who}>
+            <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
+            <p className={styles.small}>
+              {formatDayTime(notes.startedAt)} · {PLATFORM[notes.platform]}
+              {notes.mode === 'mic_only' ? ' · your voice only' : ''}
+            </p>
+          </div>
+          <StatusBadge notes={notes} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** On the tracker page of the pitch an interview belongs to. */
+export function TrackerNotesCard({ items }: { items: NotesSummary[] }) {
+  return (
+    <Card data-testid="tracker-notes">
+      <CardHeader
+        title="Interview notes"
+        subtitle="Only you can see these. The company cannot."
+        actions={
+          <ButtonLink href="/notetaker" size="sm" variant="quiet">
+            All notes
+          </ButtonLink>
+        }
+      />
+      <NotesList items={items} label="Notes for this role" />
+    </Card>
+  );
+}
+
+const GAP: Record<GapReason, string> = {
+  missing: 'This part never reached Rolish.',
+  unreadable: 'This part could not be written up.',
+  expired: 'This part was not written up in time, and its audio has been deleted.',
+  limit: 'This part was not written up: you had used your interview notes for this period.',
+  paused: 'Paused.',
+};
+const WHOSE = { You: 'Your side', Others: 'Their side', everyone: null };
+
+export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
+  return (
+    <ol className={styles.transcript} aria-label="Transcript">
+      {entries.map((entry, index) =>
+        entry.type === 'turn' ? (
+          <li key={index} id={`t${entry.atMs}`} data-testid="turn" data-speaker={entry.speaker}>
+            <span className={styles.time}>{formatClock(entry.atMs)}</span>
+            <div>
+              <p className={styles.speaker}>{entry.speaker}</p>
+              <p className={styles.text}>{entry.text}</p>
+            </div>
+          </li>
+        ) : (
+          <li key={index} className={styles.gap} data-testid="gap">
+            <span className={styles.time}>{formatClock(entry.atMs)}</span>
+            <p>
+              {WHOSE[entry.whose] ? `${WHOSE[entry.whose]}: ` : ''}
+              {GAP[entry.reason]} Until {formatClock(entry.endMs)}.
+            </p>
+          </li>
+        ),
+      )}
+    </ol>
+  );
+}
+
+/** The time a point comes from, linked to that place in the transcript. */
+function Source({
+  atMs,
+  quote,
+  transcript,
+}: {
+  atMs: number;
+  quote: string;
+  transcript: TranscriptEntry[];
+}) {
+  const turn = transcript.findLast((entry) => entry.type === 'turn' && entry.atMs <= atMs);
+  return (
+    <p className={styles.source}>
+      <a href={turn ? `#t${turn.atMs}` : '#transcript'}>
+        <span className="visually-hidden">Said at </span>
+        {formatClock(atMs)}
+      </a>
+      <q>{quote}</q>
+    </p>
+  );
+}
+
+const SECTIONS: { kind: PointKind; title: string }[] = [
+  { kind: 'question', title: 'What they asked' },
+  { kind: 'answer', title: 'What you said' },
+  { kind: 'role', title: 'About the role' },
+  { kind: 'team', title: 'About the team' },
+  { kind: 'next_step', title: 'Next steps' },
+  { kind: 'follow_up', title: 'To follow up' },
+];
+
+function Points({ points, transcript }: { points: PointInput[]; transcript: TranscriptEntry[] }) {
+  return (
+    <ul className={styles.points}>
+      {points.map((point, index) => (
+        <li key={index} data-testid="point" data-kind={point.kind}>
+          <p>{point.text}</p>
+          <Source atMs={point.quoteAtMs} quote={point.quote} transcript={transcript} />
+          {point.kind === 'question' ? (
+            point.answer ? (
+              <div className={styles.answer}>
+                <p>{point.answer.text}</p>
+                <Source
+                  atMs={point.answer.atMs}
+                  quote={point.answer.quote}
+                  transcript={transcript}
+                />
+              </div>
+            ) : (
+              <p className={styles.small}>No answer was found in the transcript.</p>
+            )
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Summary({ notes }: { notes: NotesView }) {
+  const of = (kind: PointKind) => notes.points.filter((point) => point.kind === kind);
+  const practice = of('practice');
+  const sections = SECTIONS.map((section) => ({ ...section, points: of(section.kind) })).filter(
+    (section) => section.points.length > 0,
+  );
+  return (
+    <>
+      {sections.length === 0 ? (
+        <div className={styles.section}>
+          <p>Nothing here could be tied to words in the transcript. Read the transcript below.</p>
+        </div>
+      ) : null}
+      {sections.map((section) => (
+        <section key={section.kind} className={styles.section}>
+          <h3>{section.title}</h3>
+          <Points points={section.points} transcript={notes.transcript} />
+        </section>
+      ))}
+      {practice.length > 0 ? (
+        <section className={styles.section} data-testid="practice">
+          <div className={styles.row}>
+            <h3>Practice for next time</h3>
+            <Badge tone="indigo">AI suggestions</Badge>
+          </div>
+          <p className={styles.small}>
+            Ideas from an AI that read the transcript, not a judgement of your interview. Leave out
+            what does not fit.
+          </p>
+          <Points points={practice} transcript={notes.transcript} />
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+const FINISH: Partial<Record<NonNullable<NotesView['finishReason']>, string>> = {
+  tab_closed: 'The recording ended when the call’s tab was closed.',
+  interrupted: 'The recording was cut short, so the end may be missing.',
+  limit: 'The recording stopped at the four-hour limit.',
+};
+
+/** What is happening with a recording, in a sentence. Null when there is nothing to say. */
+export function StateNotice({ notes }: { notes: NotesView }) {
+  const lines: string[] = [];
+  if (notes.status === 'recording') {
+    lines.push(
+      'This is still being recorded, or its browser has not said it is finished. After 24 hours without new audio it is closed and written up as it is.',
+    );
+  } else if (notes.status === 'processing') {
+    lines.push(
+      `The audio is being written up: ${notes.progress.done} of ${notes.progress.total} pieces done. You can leave this page.`,
+    );
+  } else if (notes.status === 'failed') {
+    lines.push(
+      'There is no transcript. No audio arrived, or none of it could be written up. Any audio has been deleted.',
+    );
+  }
+  const finish = notes.finishReason ? FINISH[notes.finishReason] : null;
+  if (finish) lines.push(finish);
+  if (lines.length === 0) return null;
+  return (
+    <div className={styles.section}>
+      <p className={styles.notice} data-testid="notes-state">
+        <Icon name="info" size="sm" />
+        <span>{lines.join(' ')}</span>
+      </p>
+    </div>
+  );
+}
+
+export function ConsentRecord({ notes }: { notes: NotesView }) {
+  const { consent } = notes;
+  return (
+    <>
+      <dl className={styles.facts}>
+        <dt>Recorded</dt>
+        <dd>{notes.mode === 'everyone' ? 'You and the others on the call' : 'Your voice only'}</dd>
+        <dt>Told the others</dt>
+        <dd>
+          {consent.noticeMode === 'told_participants'
+            ? `You confirmed this on ${formatDayTime(consent.confirmedAt)}`
+            : 'Not needed: only your voice was recorded'}
+        </dd>
+        {consent.employerOverrideAt ? (
+          <>
+            <dt>Employer’s rule</dt>
+            <dd>
+              This employer does not allow notetakers. You chose to go on, on{' '}
+              {formatDayTime(consent.employerOverrideAt)}
+            </dd>
+          </>
+        ) : null}
+        <dt>Audio</dt>
+        <dd>
+          {notes.status === 'ready' || notes.status === 'failed'
+            ? 'Deleted. Rolish keeps the words, not the sound'
+            : 'Deleted piece by piece as it is written up'}
+        </dd>
+      </dl>
+      <p className={styles.small}>
+        Only you can see this page. It stays until you delete it. Companies on Rolish cannot see
+        that it exists.
+      </p>
+    </>
+  );
+}
