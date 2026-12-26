@@ -18,7 +18,8 @@ export const AI_TOP_N = 10;
 export const AI_MAX_ADJUSTMENT = 10;
 const POSTING_CHARS = 6000;
 
-const answerSchema = z.object({
+/** The only shape of answer that is accepted from the AI. */
+export const aiNoteSchema = z.object({
   note: z.string().trim().min(1).max(400),
   adjustment: z.number().int().min(-AI_MAX_ADJUSTMENT).max(AI_MAX_ADJUSTMENT),
 });
@@ -82,7 +83,7 @@ export async function explainTopMatches(
             ].join('\n'),
           },
         ],
-        schema: answerSchema,
+        schema: aiNoteSchema,
         maxOutputTokens: 300,
       });
       await writeAiNote(

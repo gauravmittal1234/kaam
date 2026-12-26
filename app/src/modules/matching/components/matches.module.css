@@ -152,6 +152,8 @@
 /* ---- the list ---- */
 .list {
   list-style: none;
+  padding: 0;
+  margin: 0;
 }
 .row {
   display: flex;
@@ -215,6 +217,8 @@
 /* ---- reasons ---- */
 .reasons {
   list-style: none;
+  padding: 0;
+  margin: 0;
   display: grid;
   gap: 8px;
   font-size: 14px;
@@ -257,17 +261,23 @@
 
 /* ---- undo bar ---- */
 .undo {
+  /* Stays in view wherever in a long list the dismissed row was. */
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 20px;
+  z-index: 40;
+  width: min(560px, calc(100vw - 24px));
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  margin-bottom: 12px;
+  padding: 10px 12px 10px 16px;
   border-radius: var(--r-lg);
   background: var(--ink);
   color: #fff;
   font-size: 14px;
   line-height: 20px;
+  box-shadow: var(--shadow-pop);
 }
 .undo span {
   flex: 1 1 200px;
@@ -441,6 +451,8 @@
 }
 .others {
   list-style: none;
+  padding: 0;
+  margin: 0;
   display: grid;
   gap: 4px;
   font-size: 14px;
@@ -449,6 +461,8 @@
 /* ---- home summary ---- */
 .homeList {
   list-style: none;
+  padding: 0;
+  margin: 0;
 }
 .homeList li {
   display: flex;
@@ -493,6 +507,10 @@
   .roleHead h1 {
     font-size: 22px;
     line-height: 28px;
+  }
+  .undo {
+    /* Above the section tabs along the bottom of a phone. */
+    bottom: calc(68px + env(safe-area-inset-bottom));
   }
   .row {
     flex-direction: column;

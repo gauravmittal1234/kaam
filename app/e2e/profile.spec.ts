@@ -103,7 +103,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await nav.getByRole('link', { name: 'Home' }).click();
   // Phase 2: home now says so above a summary of matches, in place of the old placeholder.
   await expect(page.getByText('Your profile and preferences are set.')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Matches', exact: true })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

@@ -2,6 +2,9 @@ import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // The development-only badge sits over the first tab along the bottom of a phone and
+  // swallows taps on it. Build errors still show in the terminal and the error overlay.
+  devIndicators: false,
   poweredByHeader: false,
   reactStrictMode: true,
   // The repository root holds other folders; keep Next scoped to this app.
