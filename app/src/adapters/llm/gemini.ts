@@ -225,7 +225,7 @@ export class GeminiLlm implements LlmPort {
       for (;;) {
         attempts += 1;
         try {
-          const output = await this.attempt(payload);
+          const output = await this.attempt(payload, request.timeoutMs ?? options.timeoutMs);
           options.logger?.info('llm.call', {
             ...fields,
             attempts,
@@ -256,14 +256,14 @@ export class GeminiLlm implements LlmPort {
   }
 
   /** One HTTP attempt. Throws LlmError for every failure. */
-  private async attempt(payload: string): Promise<string> {
+  private async attempt(payload: string, timeoutMs: number): Promise<string> {
     const { options } = this;
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, options.timeoutMs);
+    }, timeoutMs);
     try {
       let response: Response;
       let raw: string;

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getNotes } from '@/modules/notetaker';
+import { SUMMARIES_PER_DAY } from '@/modules/notetaker/limits';
 import {
   AutoRefresh,
   ConsentRecord,
@@ -50,8 +51,18 @@ export default async function NotesPage({ params }: { params: Promise<{ sessionI
         ) : null}
         {notes.summaryStatus === 'failed' ? (
           <div className={styles.section}>
-            <p>The notes could not be written. The transcript below is complete as it is.</p>
-            <RetryNotesButton sessionId={notes.id} />
+            {notes.summaryLimitUntil ? (
+              <p>
+                These notes were not written. Rolish writes notes up to {SUMMARIES_PER_DAY} times in
+                24 hours, and you have used them. You can ask for these after{' '}
+                {formatDayTime(notes.summaryLimitUntil)}. The transcript is below.
+              </p>
+            ) : (
+              <>
+                <p>The notes could not be written. The transcript is below.</p>
+                <RetryNotesButton sessionId={notes.id} />
+              </>
+            )}
           </div>
         ) : null}
         {notes.summaryStatus === 'skipped' ? (

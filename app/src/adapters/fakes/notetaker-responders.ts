@@ -77,3 +77,16 @@ export function notesFrom(request: LlmTextRequest): unknown {
     })),
   };
 }
+
+/** The second pass: every note is supported, unless it contains one of `reject`. */
+export const checkFrom =
+  (reject: string[] = []) =>
+  (request: LlmTextRequest): unknown => {
+    const pairs = request.data?.find((section) => section.label === 'pairs')?.text ?? '';
+    return {
+      verdicts: [...pairs.matchAll(/^\[(\d+)\] (?:Note|Suggestion): (.*)$/gm)].map((match) => ({
+        index: Number(match[1]),
+        supported: !reject.some((part) => (match[2] as string).includes(part)),
+      })),
+    };
+  };

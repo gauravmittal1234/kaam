@@ -737,12 +737,31 @@ export async function setSummaryStatus(
   );
 }
 
-export async function countSummaryAttempt(sessionId: number): Promise<void> {
-  await sqlPool().query(
-    `UPDATE notetaker_sessions SET summary_attempt_count = LEAST(summary_attempt_count + 1, 1000)
-     WHERE id = $1`,
-    [sessionId],
+/** Set the count of tries at the notes: one more, one taken back, or a new start. */
+export async function setSummaryAttempts(tx: Sql, sessionId: number, count: number): Promise<void> {
+  await tx.query('UPDATE notetaker_sessions SET summary_attempt_count = $2 WHERE id = $1', [
+    sessionId,
+    Math.max(0, count),
+  ]);
+}
+
+/** When a use of this kind will have aged out of the period, so that one more is allowed. */
+export async function usageFreeAt(
+  tx: Sql,
+  userId: number,
+  kind: UsageKind,
+  limit: number,
+  period: { now: Date; ms: number },
+): Promise<Date | null> {
+  const row = first(
+    await tx.query<{ at: Date }>(
+      `SELECT created_at AS at FROM notetaker_usage
+       WHERE user_id = $1 AND kind = $2 AND created_at > $3
+       ORDER BY created_at DESC OFFSET $4 LIMIT 1`,
+      [userId, kind, new Date(period.now.getTime() - period.ms), limit - 1],
+    ),
   );
+  return row && new Date(row.at.getTime() + period.ms);
 }
 
 // --- upkeep ------------------------------------------------------------------------

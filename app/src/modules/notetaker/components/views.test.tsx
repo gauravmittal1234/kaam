@@ -28,6 +28,7 @@ const notes = (over: Partial<NotesView> = {}): NotesView => ({
   progress: { done: 1, total: 1 },
   transcript: [],
   points: [],
+  summaryLimitUntil: null,
   thankYouText: null,
   canDraftReply: false,
   ...over,

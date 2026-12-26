@@ -216,6 +216,14 @@ describe('GeminiLlm failures', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('waits as long as a call asks for, over its own limit', async () => {
+    const slow = () =>
+      new Promise<Response>((resolve) => setTimeout(() => resolve(reply('late')), 60));
+    const { llm } = setup([slow, slow], { timeoutMs: 20 });
+    expect(await llm.generateText({ prompt: 'p', timeoutMs: 5000 })).toBe('late');
+    await expect(llm.generateText({ prompt: 'p' })).rejects.toMatchObject({ kind: 'timeout' });
+  });
+
   it('retries a dropped connection', async () => {
     const { llm, calls } = setup([
       () => Promise.reject(new TypeError('fetch failed')),

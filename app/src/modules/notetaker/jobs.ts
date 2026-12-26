@@ -18,7 +18,8 @@ if (!registeredHandlers()[NOTETAKER_TRANSCRIBE_JOB]) {
   registerJobHandler(
     NOTETAKER_SUMMARY_JOB,
     async (payload) => runSummary(payloadSchema.parse(payload).sessionId),
-    { timeoutMs: 6 * 60_000 },
+    // Two calls of up to three minutes each, and one more try at both.
+    { timeoutMs: 13 * 60_000 },
   );
   registerJobHandler(NOTETAKER_UPKEEP_JOB, async () => runNotetakerUpkeep(), {
     timeoutMs: 5 * 60_000,
