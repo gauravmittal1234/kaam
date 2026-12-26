@@ -38,6 +38,22 @@ export const hiringProfiles = pgTable('hiring_profiles', {
   jobTitle: varchar('job_title', { length: 120 }).notNull(),
   workEmail: varchar('work_email', { length: 320 }),
   workEmailVerifiedAt: ts('work_email_verified_at'),
+  workEmailRecheckedAt: ts('work_email_rechecked_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const HELD_COMPANY_STATUSES = ['waiting', 'attached', 'created', 'refused'] as const;
+export type HeldCompanyStatus = (typeof HELD_COMPANY_STATUSES)[number];
+
+export const heldCompanies = pgTable('held_companies', {
+  id: id(),
+  userId: integer('user_id').notNull(),
+  name: varchar('name', { length: 200 }).notNull(),
+  emailDomain: varchar('email_domain', { length: 255 }).notNull(),
+  matchedCompanyId: integer('matched_company_id').notNull(),
+  status: varchar('status', { length: 20 }).$type<HeldCompanyStatus>().notNull().default('waiting'),
+  resolvedAt: ts('resolved_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

@@ -8,6 +8,7 @@ import {
   companyOwnsRole,
   countMessagesSince,
   countNotesSince,
+  countStageEventsSince,
   insertMessage,
   insertNote,
   insertStageEvent,
@@ -34,6 +35,7 @@ import {
   MESSAGE_LIMIT,
   NOTES_PER_DAY,
   NOTE_LIMIT,
+  STAGE_NOTICES_PER_DAY,
   THREAD_MESSAGES_PER_DAY,
 } from './types';
 
@@ -197,6 +199,10 @@ export async function moveStage(
     if (row.stage === to) return null;
     await updateStage(tx, applicationId, to, now);
     const visible = CANDIDATE_VISIBLE_STAGES.includes(to);
+    // Every move is on the tracker. Only the first few of a day are emailed about.
+    const told = visible
+      ? await countStageEventsSince(tx, applicationId, new Date(now.getTime() - DAY_MS))
+      : 0;
     if (visible) await insertStageEvent(tx, applicationId, to, now);
     await recordAudit(
       {
@@ -208,7 +214,9 @@ export async function moveStage(
       },
       tx,
     );
-    return visible ? { candidateUserId: row.candidateUserId, pitchId: row.pitchId } : null;
+    return visible && told < STAGE_NOTICES_PER_DAY
+      ? { candidateUserId: row.candidateUserId, pitchId: row.pitchId }
+      : null;
   });
   if (tell) {
     await notifyCandidateOfApplication(tell.candidateUserId, {

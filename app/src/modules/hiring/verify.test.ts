@@ -25,7 +25,7 @@ import { assertVerifiedHiring } from './access';
 import {
   confirmWorkEmailCode,
   getHiringAccount,
-  isCompanyShownAsVerified,
+  canReceiveOnKaam,
   leaveCompany,
   listTeam,
   markCompanyReviewed,
@@ -282,21 +282,27 @@ describe('confirming a work email code', () => {
 
   it('lets one work address verify one account at a time', async () => {
     await addVerifiedHiringUser('first', WORK, { companyName: 'Harbourline (fictional)' });
-    captureNotices();
-    await expect(ask()).rejects.toMatchObject({ code: 'conflict' });
+    const sent = captureNotices();
+    // The answer gives nothing away; the address's owner is told, and no code exists.
+    expect(await ask()).toEqual({ status: 'sent', email: WORK });
+    expect(sent.map((notice) => codeIn(notice))).toEqual(['']);
+    await expect(confirmWorkEmailCode(meera, '12345678', { now: NOW })).rejects.toMatchObject({
+      code: 'validation',
+    });
+    expect((await loadUser(meera.id)).isWorkEmailVerified).toBe(false);
   });
 });
 
 describe('company review flag, team and leaving', () => {
-  it('shows a company as verified to candidates only after the admin flag is set', async () => {
+  it('lets a company a hiring user added receive nothing until it is reviewed', async () => {
     const { companyId } = await addVerifiedHiringUser('meera2', WORK, {
       companyName: 'Harbourline (fictional)',
     });
-    expect(await isCompanyShownAsVerified(companyId)).toBe(false);
+    expect(await canReceiveOnKaam(companyId)).toBe(false);
     await markCompanyReviewed(companyId, true, { now: NOW });
-    expect(await isCompanyShownAsVerified(companyId)).toBe(true);
+    expect(await canReceiveOnKaam(companyId)).toBe(true);
     await markCompanyReviewed(companyId, false);
-    expect(await isCompanyShownAsVerified(companyId)).toBe(false);
+    expect(await canReceiveOnKaam(companyId)).toBe(false);
   });
 
   it('lists verified people of the same company by name and title only', async () => {

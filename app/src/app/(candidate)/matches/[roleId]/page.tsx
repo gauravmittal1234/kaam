@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { hostOfLink } from '@/lib/web-link';
 import { getCompany, type Fact } from '@/modules/companies';
-import { getApplyPreview, getPostedRoleInfo } from '@/modules/hiring';
+import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
 import { ApplyThroughKaamCard } from '@/modules/hiring/components';
 import { getMatchForRole, type MatchReason } from '@/modules/matching';
 import {
@@ -54,6 +55,8 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   const pitchId = (await getPitchIdsForRoles(user.id, [role.id])).get(role.id) ?? null;
   // A role posted on Kaam that takes applications here has no outside posting to open.
   const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
+  // Whose name this really is: the domain that was checked, and whether Kaam has looked.
+  const standing = role.provider === 'kaam' ? await getCompanyStanding(role.companyId) : null;
   const appliesHere = posted?.applyMethod === 'kaam';
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
   // The caller's own connections whose company is this one. Nobody else's are ever read.
@@ -92,6 +95,17 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   {role.companyName} · {where}
                   {role.employmentType ? ` · ${role.employmentType}` : ''}
                 </p>
+                {standing && !standing.isReviewed ? (
+                  <p className={styles.notice} data-testid="not-reviewed">
+                    <Icon name="alert" size="sm" />
+                    <span>
+                      Not reviewed by Kaam. A hiring user added this company and chose its name. We
+                      only checked that they have an email address at{' '}
+                      <strong>{standing.domain ?? 'their domain'}</strong>. Make sure that is the
+                      company you think it is before you share anything.
+                    </span>
+                  </p>
+                ) : null}
                 {!role.isOpen ? (
                   <p className={styles.notice}>
                     <Icon name="alert" size="sm" />
@@ -130,6 +144,11 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                     Share in a group
                   </ButtonLink>
                 </div>
+                {!appliesHere && hostOfLink(role.applyUrl) ? (
+                  <p className={styles.small} data-testid="apply-host">
+                    The link opens {hostOfLink(role.applyUrl)}
+                  </p>
+                ) : null}
                 {role.otherPostings.length > 0 ? (
                   <div>
                     <p className={styles.small}>
@@ -156,6 +175,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 isDrafted={preview !== null}
                 applied={(preview?.applicationId ?? null) !== null}
                 canPitch={isPitchDraftingOn()}
+                isCompanyReviewed={standing?.isReviewed ?? false}
               />
             ) : null}
 
@@ -284,7 +304,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                         {role.provider === 'manual'
                           ? 'A sample role. It is not read from a job board.'
                           : role.provider === 'kaam'
-                            ? 'Posted on Kaam by someone whose work email at this company was checked.'
+                            ? `Posted on Kaam by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
                             : 'The last time we saw it on the company’s job board.'}
                       </span>
                     </dd>

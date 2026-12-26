@@ -11,7 +11,13 @@ import { APPLICATION_STAGES } from '../constants';
 import { formatDay, formatDayTime, plural, publishedPay, SOURCE_TEXT, STAGE_TONE } from '../format';
 import type { ApplyPreview } from '../intake';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
-import { STAGE_LABEL, WORK_MODE_LABEL } from '../types';
+import {
+  MESSAGES_SHOWN,
+  NOTES_SHOWN,
+  ROLE_APPLICATIONS_SHOWN,
+  STAGE_LABEL,
+  WORK_MODE_LABEL,
+} from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
 import {
   ApplyButton,
@@ -94,38 +100,83 @@ function RoleRow({ role }: { role: CompanyRoleSummary }) {
 
 function Thread({ messages, mine }: { messages: ThreadMessage[]; mine: 'hiring' | 'candidate' }) {
   return (
-    <ol className={styles.thread} data-testid="application-thread">
-      {messages.map((message) => (
-        <li
-          key={message.id}
-          className={message.side === mine ? `${styles.bubble} ${styles.mine}` : styles.bubble}
-        >
-          <span className={styles.bubbleMeta}>
-            {message.side === mine ? 'You' : message.senderName}
-            {message.side === mine && mine === 'hiring' ? ` (${message.senderName})` : ''} ·{' '}
-            {formatDayTime(message.sentAt)}
-          </span>
-          <div className={styles.letter}>
-            {/* Text a person typed: rendered as text, never as markup. */}
-            <div className={styles.letterBody} data-testid="thread-message">
-              {message.body}
+    <>
+      <OnlyNewest count={messages.length} limit={MESSAGES_SHOWN} what="messages" />
+      <ol className={styles.thread} data-testid="application-thread">
+        {messages.map((message) => (
+          <li
+            key={message.id}
+            className={message.side === mine ? `${styles.bubble} ${styles.mine}` : styles.bubble}
+          >
+            <span className={styles.bubbleMeta}>
+              {message.side === mine ? 'You' : message.senderName}
+              {message.side === mine && mine === 'hiring' ? ` (${message.senderName})` : ''} ·{' '}
+              {formatDayTime(message.sentAt)}
+            </span>
+            <div className={styles.letter}>
+              {/* Text a person typed: rendered as text, never as markup. */}
+              <div className={styles.letterBody} data-testid="thread-message">
+                {message.body}
+              </div>
             </div>
-          </div>
-        </li>
-      ))}
-    </ol>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+/** Said wherever a list is cut: the newest are shown, and there may be older ones. */
+function OnlyNewest({ count, limit, what }: { count: number; limit: number; what: string }) {
+  if (count < limit) return null;
+  return (
+    <p className={styles.small}>
+      Only the newest {limit.toLocaleString('en-IN')} {what} are shown.
+    </p>
+  );
+}
+
+/** What stands between this person and full use of their company's place on Kaam. */
+function AccountNotices({ account }: { account: HiringAccount }) {
+  const { company, recheck } = account;
+  if (!company || (company.isReviewed && !recheck?.isDueSoon)) return null;
+  return (
+    <Card>
+      <div className={styles.section}>
+        {company.isReviewed ? null : (
+          <p className={`${styles.notice} ${styles.warn}`} data-testid="waiting-for-review">
+            <Icon name="alert" size="sm" />
+            <span>
+              {company.name} is waiting for review by Kaam. You can post roles now, and candidates
+              see them marked “Not reviewed by Kaam” with your domain
+              {company.domain ? ` (${company.domain})` : ''}. Until the review is done, nobody can
+              apply through Kaam and no pitches appear here.
+            </span>
+          </p>
+        )}
+        {recheck?.isDueSoon ? (
+          <p className={`${styles.notice} ${styles.warn}`} data-testid="recheck-due">
+            <Icon name="alert" size="sm" />
+            <span>
+              Check your work email again by {formatDay(recheck.by)}. After that you stop acting for{' '}
+              {company.name} until you do. <Link href="/hiring/verify">Check it now</Link>
+            </span>
+          </p>
+        ) : null}
+      </div>
+    </Card>
   );
 }
 
 // --- hiring home -----------------------------------------------------------------
 
-export function HiringHomeView({ companyName, home }: { companyName: string; home: HiringHome }) {
+export function HiringHomeView({ account, home }: { account: HiringAccount; home: HiringHome }) {
   return (
     <div className={styles.stack}>
       <Card>
         <CardHeader
           level={1}
-          title={companyName}
+          title={account.company?.name ?? 'Hiring'}
           subtitle="Your roles and the people who applied to them."
           actions={
             <ButtonLink href="/hiring/roles/new" variant="primary" size="sm">
@@ -134,6 +185,7 @@ export function HiringHomeView({ companyName, home }: { companyName: string; hom
           }
         />
       </Card>
+      <AccountNotices account={account} />
 
       <Card data-testid="needs-attention">
         <CardHeader
@@ -208,8 +260,19 @@ export function HiringHomeView({ companyName, home }: { companyName: string; hom
 
 // --- work email --------------------------------------------------------------------
 
+const HELD_TEXT = {
+  waiting: (name: string, domain: string) =>
+    `Your address at ${domain} is confirmed. A company called ${name} is already on Kaam, so a person at Kaam has to look at whether yours is the same one. Until then you cannot act for it. Come back to this page to see the result.`,
+  attached: (name: string, domain: string) =>
+    `Kaam has confirmed that ${domain} belongs to ${name}. Check your work email there once more to start.`,
+  created: (name: string, domain: string) =>
+    `Kaam has added ${name} for ${domain}. Check your work email there once more to start.`,
+  refused: (name: string, domain: string) =>
+    `Kaam did not accept ${domain} as a company called ${name}. If you work somewhere else, use your address there.`,
+} as const;
+
 export function VerifyView({ account }: { account: HiringAccount }) {
-  const company = account.company;
+  const { company, held, recheck } = account;
   return (
     <div className={styles.stack}>
       <Card>
@@ -218,6 +281,18 @@ export function VerifyView({ account }: { account: HiringAccount }) {
           title="Your work email"
           subtitle="Checking it shows you work at the company. It is the only thing “verified” means here."
         />
+        {held ? (
+          <div className={styles.section}>
+            <p
+              className={`${styles.notice} ${held.status === 'waiting' || held.status === 'refused' ? styles.warn : styles.good}`}
+              role="status"
+              data-testid="company-held"
+            >
+              <Icon name="info" size="sm" />
+              <span>{HELD_TEXT[held.status](held.name, held.domain)}</span>
+            </p>
+          </div>
+        ) : null}
         {company ? (
           <div className={styles.section} data-testid="verified-summary">
             <p className={`${styles.notice} ${styles.good}`}>
@@ -243,8 +318,14 @@ export function VerifyView({ account }: { account: HiringAccount }) {
               <dd>
                 {company.isReviewed
                   ? 'Reviewed by Kaam'
-                  : 'Not reviewed. Candidates are not shown this company as checked by Kaam.'}
+                  : 'Not reviewed yet. Kaam looks at every company added here. Until then candidates see “Not reviewed by Kaam” on your roles, and cannot apply through Kaam.'}
               </dd>
+              {recheck ? (
+                <>
+                  <dt>Check again by</dt>
+                  <dd>{formatDay(recheck.by)}</dd>
+                </>
+              ) : null}
             </dl>
             <div className={styles.row}>
               <ButtonLink href="/hiring" variant="primary" size="sm">
@@ -260,6 +341,20 @@ export function VerifyView({ account }: { account: HiringAccount }) {
           />
         )}
       </Card>
+      {company && recheck?.isDueSoon ? (
+        <Card data-testid="recheck">
+          <CardHeader
+            title="Check it again"
+            subtitle={`We ask every so often, so people who have left a company do not keep its candidates. Do it by ${formatDay(recheck.by)}.`}
+          />
+          <VerifyForm
+            displayName={account.displayName ?? ''}
+            jobTitle={account.jobTitle ?? ''}
+            pendingEmail={account.pending?.email ?? null}
+            email={account.workEmail ?? undefined}
+          />
+        </Card>
+      ) : null}
       {company ? null : (
         <Card>
           <CardHeader title="How the check works" />
@@ -449,6 +544,11 @@ export function RoleDetailView({
             ))}
           </ul>
         )}
+        <OnlyNewest
+          count={applications.length}
+          limit={ROLE_APPLICATIONS_SHOWN}
+          what="applications"
+        />
       </Card>
 
       <Card>
@@ -557,6 +657,7 @@ export function ApplicationView({ application }: { application: ApplicationDetai
               subtitle="For your company’s verified hiring team only."
             />
             <div className={styles.section}>
+              <OnlyNewest count={application.notes.length} limit={NOTES_SHOWN} what="notes" />
               {application.notes.length > 0 ? (
                 <ul className={styles.notes}>
                   {application.notes.map((note) => (
@@ -670,6 +771,8 @@ export function ApplyPreviewView({ preview }: { preview: ApplyPreview }) {
           <h1>Apply through Kaam</h1>
           <p className={styles.small}>
             {preview.roleTitle} · {preview.companyName}
+            {preview.companyDomain ? ` (${preview.companyDomain})` : ''}
+            {preview.isCompanyReviewed ? '' : ' · Not reviewed by Kaam'}
           </p>
           {preview.applicationId !== null ? (
             <>
@@ -688,9 +791,10 @@ export function ApplyPreviewView({ preview }: { preview: ApplyPreview }) {
               <p className={styles.notice}>
                 <Icon name="info" size="sm" />
                 <span>
-                  This goes to the people at {preview.companyName} whose work email is checked. They
-                  see your name and exactly what is below, and nothing else: not your pay, your
-                  other applications, your matches or your contact details. No email is sent.
+                  This goes to the people at {preview.companyName} whose work email
+                  {preview.companyDomain ? ` at ${preview.companyDomain}` : ''} is checked. They see
+                  your name and exactly what is below, and nothing else: not your pay, your other
+                  applications, your matches or your contact details. No email is sent.
                 </span>
               </p>
               {preview.blockers.length > 0 ? (
@@ -874,18 +978,25 @@ export function ApplyThroughKaamCard({
   isDrafted,
   applied,
   canPitch,
+  isCompanyReviewed,
 }: {
   pitchId: number | null;
   /** The pitch has its email, case study and resume. */
   isDrafted: boolean;
   applied: boolean;
   canPitch: boolean;
+  /** Until Kaam has reviewed the company, nothing can be applied for here. */
+  isCompanyReviewed: boolean;
 }) {
   return (
     <Card data-testid="apply-kaam-card">
       <CardHeader
         title="Apply through Kaam"
-        subtitle="This company takes applications here. You approve exactly what they see before anything goes."
+        subtitle={
+          isCompanyReviewed || applied
+            ? 'This company takes applications here. You approve exactly what they see before anything goes.'
+            : undefined
+        }
       />
       <div className={styles.section}>
         {applied && pitchId ? (
@@ -895,6 +1006,10 @@ export function ApplyThroughKaamCard({
               Open in the tracker
             </ButtonLink>
           </div>
+        ) : !isCompanyReviewed ? (
+          <p className={styles.small}>
+            Not open yet: Kaam has not reviewed this company. When it has, you can apply here.
+          </p>
         ) : pitchId && isDrafted ? (
           <div className={styles.row}>
             <ButtonLink href={`/apply/${pitchId}`} variant="primary" size="sm">

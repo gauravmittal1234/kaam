@@ -18,7 +18,7 @@ export function MatchRow({
   action?: ReactNode;
 }) {
   const meta = [
-    item.companyName,
+    item.unreviewedDomain ? `${item.companyName} (${item.unreviewedDomain})` : item.companyName,
     whereText(item.cities, item.remote),
     item.fundingStage,
     postedAgo(item.postedAt, now),
@@ -33,6 +33,7 @@ export function MatchRow({
         <ReasonList reasons={item.topReasons} compact />
       </div>
       <div className={styles.rowSide}>
+        {item.unreviewedDomain ? <Badge tone="amber">Company not reviewed</Badge> : null}
         {item.isOutsidePreferences ? (
           <Badge tone="amber">Outside your preferences</Badge>
         ) : (

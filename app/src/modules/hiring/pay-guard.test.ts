@@ -74,7 +74,7 @@ describe('hiring-side code cannot reach a candidate’s pay', () => {
   it('takes from the profile and pitch modules only what a candidate sent', () => {
     const allowed: Record<string, string[]> = {
       '@/modules/profile': ['readVoiceIntro'],
-      '@/modules/pitch': ['getPitchDocuments', 'listRecentlySentPitches', 'PitchDocuments'],
+      '@/modules/pitch': ['getPitchDocuments', 'PitchDocuments'],
     };
     const taken: string[] = [];
     for (const file of files) {

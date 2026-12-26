@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, users } from '@/lib/db/schema';
-import { hiringProfiles, workEmailCodes } from './schema';
+import { heldCompanies, hiringProfiles, workEmailCodes, type HeldCompanyStatus } from './schema';
 
 /**
  * Database access for hiring accounts and the work-email check. Applications and the
@@ -25,13 +25,19 @@ export interface CompanyIdentity {
   /** The domain a work email must sit under: the email domain, else the website's. */
   domain: string | null;
   reviewedAt: Date | null;
+  /** Curated and job-board companies count as reviewed; one a hiring user added does once Kaam says so. */
+  isReviewed: boolean;
 }
+
+/** The one rule for "reviewed", for use in any query on `companies`. */
+export const COMPANY_IS_REVIEWED = sql<boolean>`(${companies.createdByUserId} IS NULL OR ${companies.reviewedAt} IS NOT NULL)`;
 
 const companyIdentity = {
   id: companies.id,
   name: companies.name,
   domain: sql<string | null>`coalesce(${companies.emailDomain}, ${companies.websiteDomain})`,
   reviewedAt: companies.reviewedAt,
+  isReviewed: COMPANY_IS_REVIEWED,
 };
 
 export async function loadCompanyIdentity(
@@ -48,7 +54,8 @@ export async function loadCompanyIdentity(
 
 /**
  * The company whose stored domain is one of `domains` (a mail domain and its parents,
- * most specific first). A company's email domain is preferred over its website's.
+ * most specific first). Its email domain and its website's both count, the email domain
+ * first; `domain` in the answer is the one that matched.
  */
 export async function findCompanyByDomains(
   domains: string[],
@@ -58,38 +65,57 @@ export async function findCompanyByDomains(
   const rows = await tx
     .select({
       ...companyIdentity,
-      hasEmailDomain: sql<boolean>`${companies.emailDomain} IS NOT NULL`,
+      emailDomain: companies.emailDomain,
+      websiteDomain: companies.websiteDomain,
     })
     .from(companies)
     .where(
       and(
         isNull(companies.deletedAt),
-        or(
-          inArray(companies.emailDomain, domains),
-          and(isNull(companies.emailDomain), inArray(companies.websiteDomain, domains)),
-        ),
+        or(inArray(companies.emailDomain, domains), inArray(companies.websiteDomain, domains)),
       ),
     )
     .orderBy(asc(companies.id))
     .limit(50);
-  const rank = (row: (typeof rows)[number]) =>
-    domains.indexOf(row.domain ?? '') * 2 + (row.hasEmailDomain ? 0 : 1);
-  const [best] = [...rows].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
-  return best
-    ? { id: best.id, name: best.name, domain: best.domain, reviewedAt: best.reviewedAt }
-    : null;
+  const [best] = rows
+    .flatMap(({ emailDomain, websiteDomain, ...row }) =>
+      [emailDomain, websiteDomain].flatMap((domain, index) =>
+        domain && domains.includes(domain)
+          ? [{ ...row, domain, rank: domains.indexOf(domain) * 2 + index }]
+          : [],
+      ),
+    )
+    .sort((a, b) => a.rank - b.rank || a.id - b.id);
+  if (!best) return null;
+  const { rank: _rank, ...company } = best;
+  return company;
+}
+
+/** Every company's name, to see whether a new one is already taken. */
+export async function loadCompanyNames(tx: DbOrTx): Promise<{ id: number; name: string }[]> {
+  return tx
+    .select({ id: companies.id, name: companies.name })
+    .from(companies)
+    .where(isNull(companies.deletedAt))
+    .orderBy(asc(companies.id));
 }
 
 export async function insertCompany(
   tx: DbOrTx,
-  values: { name: string; emailDomain: string; createdByUserId: number },
+  values: {
+    name: string;
+    emailDomain: string;
+    createdByUserId: number;
+    reviewedAt?: Date | null;
+  },
 ): Promise<CompanyIdentity> {
+  const reviewedAt = values.reviewedAt ?? null;
   const [row] = await tx
     .insert(companies)
-    .values({ ...values, reviewedAt: null })
+    .values({ ...values, reviewedAt })
     .returning({ id: companies.id, name: companies.name });
   if (!row) throw new Error('Company row was not created.');
-  return { ...row, domain: values.emailDomain, reviewedAt: null };
+  return { ...row, domain: values.emailDomain, reviewedAt, isReviewed: reviewedAt !== null };
 }
 
 export async function setCompanyReviewedAt(id: number, reviewedAt: Date | null): Promise<boolean> {
@@ -99,6 +125,124 @@ export async function setCompanyReviewedAt(id: number, reviewedAt: Date | null):
     .where(and(eq(companies.id, id), isNull(companies.deletedAt)))
     .returning({ id: companies.id });
   return rows.length > 0;
+}
+
+/** Give a company its email domain. False when it already has one: that is never replaced. */
+export async function setCompanyEmailDomain(
+  tx: DbOrTx,
+  id: number,
+  emailDomain: string,
+  now: Date,
+): Promise<boolean> {
+  const rows = await tx
+    .update(companies)
+    .set({ emailDomain, updatedAt: now })
+    .where(and(eq(companies.id, id), isNull(companies.emailDomain), isNull(companies.deletedAt)))
+    .returning({ id: companies.id });
+  return rows.length > 0;
+}
+
+/** Companies hiring users added that nobody has reviewed, oldest first. */
+export async function loadUnreviewedCompanies() {
+  return getDb()
+    .select({
+      id: companies.id,
+      name: companies.name,
+      emailDomain: companies.emailDomain,
+      createdAt: companies.createdAt,
+      verifiedPeople: sql<number>`(SELECT count(*)::int FROM users u
+        WHERE u.company_id = "companies"."id" AND u.is_work_email_verified
+          AND u.deleted_at IS NULL)`,
+      openRoles: sql<number>`(SELECT count(*)::int FROM roles r
+        WHERE r.company_id = "companies"."id" AND r.closed_at IS NULL)`,
+    })
+    .from(companies)
+    .where(and(isNull(companies.deletedAt), sql`NOT ${COMPANY_IS_REVIEWED}`))
+    .orderBy(asc(companies.id))
+    .limit(500);
+}
+
+/** Every stored company domain, for the report on ones the rule would refuse. */
+export async function loadStoredDomains() {
+  return getDb()
+    .select({
+      id: companies.id,
+      name: companies.name,
+      emailDomain: companies.emailDomain,
+      websiteDomain: companies.websiteDomain,
+    })
+    .from(companies)
+    .where(isNull(companies.deletedAt))
+    .orderBy(asc(companies.id));
+}
+
+// --- companies held for their name ---------------------------------------------
+
+export async function insertHeldCompany(
+  tx: DbOrTx,
+  values: { userId: number; name: string; emailDomain: string; matchedCompanyId: number },
+  now: Date,
+): Promise<void> {
+  await tx
+    .insert(heldCompanies)
+    .values({ ...values, createdAt: now, updatedAt: now })
+    .onConflictDoNothing();
+}
+
+export async function loadHeldCompanies() {
+  return getDb()
+    .select({
+      id: heldCompanies.id,
+      name: heldCompanies.name,
+      emailDomain: heldCompanies.emailDomain,
+      matchedCompanyId: companies.id,
+      matchedCompanyName: companies.name,
+      matchedCompanyDomain: companyIdentity.domain,
+      createdAt: heldCompanies.createdAt,
+    })
+    .from(heldCompanies)
+    .innerJoin(companies, eq(companies.id, heldCompanies.matchedCompanyId))
+    .where(eq(heldCompanies.status, 'waiting'))
+    .orderBy(asc(heldCompanies.id))
+    .limit(500);
+}
+
+/** The newest company this person asked for that was held, whatever became of it. */
+export async function loadOwnHeldCompany(userId: number) {
+  const [row] = await getDb()
+    .select({
+      name: heldCompanies.name,
+      domain: heldCompanies.emailDomain,
+      status: heldCompanies.status,
+    })
+    .from(heldCompanies)
+    .where(eq(heldCompanies.userId, userId))
+    .orderBy(desc(heldCompanies.id))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function lockWaitingHeldCompany(tx: DbOrTx, id: number) {
+  const [row] = await tx
+    .select()
+    .from(heldCompanies)
+    .where(and(eq(heldCompanies.id, id), eq(heldCompanies.status, 'waiting')))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+/** Settle every waiting request for this domain: who asked first makes no difference. */
+export async function settleHeldCompanies(
+  tx: DbOrTx,
+  emailDomain: string,
+  status: Exclude<HeldCompanyStatus, 'waiting'>,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(heldCompanies)
+    .set({ status, resolvedAt: now, updatedAt: now })
+    .where(and(eq(heldCompanies.emailDomain, emailDomain), eq(heldCompanies.status, 'waiting')));
 }
 
 // --- people ------------------------------------------------------------------
@@ -140,7 +284,12 @@ export async function setUserDisplayName(tx: DbOrTx, userId: number, name: strin
 export async function upsertHiringProfile(
   tx: DbOrTx,
   userId: number,
-  values: { jobTitle?: string; workEmail?: string | null; workEmailVerifiedAt?: Date | null },
+  values: {
+    jobTitle?: string;
+    workEmail?: string | null;
+    workEmailVerifiedAt?: Date | null;
+    workEmailRecheckedAt?: Date | null;
+  },
 ): Promise<void> {
   const now = new Date();
   await tx
@@ -155,6 +304,7 @@ export async function loadHiringProfile(userId: number, tx: DbOrTx = getDb()) {
       jobTitle: hiringProfiles.jobTitle,
       workEmail: hiringProfiles.workEmail,
       workEmailVerifiedAt: hiringProfiles.workEmailVerifiedAt,
+      workEmailRecheckedAt: hiringProfiles.workEmailRecheckedAt,
     })
     .from(hiringProfiles)
     .where(eq(hiringProfiles.userId, userId))
@@ -173,6 +323,27 @@ export async function isWorkEmailTaken(
     .where(eq(hiringProfiles.workEmail, email))
     .limit(1);
   return row !== undefined && row.userId !== exceptUserId;
+}
+
+/** Verified hiring users whose work email was last checked before `before`. */
+export async function loadLapsedUsers(
+  before: Date,
+): Promise<{ userId: number; companyId: number }[]> {
+  const rows = await getDb()
+    .select({ userId: users.id, companyId: users.companyId })
+    .from(users)
+    .innerJoin(hiringProfiles, eq(hiringProfiles.userId, users.id))
+    .where(
+      and(
+        eq(users.kind, 'hiring'),
+        eq(users.isWorkEmailVerified, true),
+        isNull(users.deletedAt),
+        sql`coalesce(${hiringProfiles.workEmailRecheckedAt}, ${hiringProfiles.workEmailVerifiedAt}) < ${before}`,
+      ),
+    )
+    .orderBy(asc(users.id))
+    .limit(500);
+  return rows.flatMap((row) => (row.companyId ? [{ ...row, companyId: row.companyId }] : []));
 }
 
 /** Verified hiring users of one company: name and title, nothing else. */
@@ -261,7 +432,7 @@ export async function insertCode(
   values: Pick<
     WorkEmailCodeRow,
     'userId' | 'email' | 'companyId' | 'newCompanyName' | 'codeHash' | 'ipHash' | 'expiresAt'
-  > & { now: Date },
+  > & { now: Date; consumedAt?: Date },
 ): Promise<void> {
   const { now, ...row } = values;
   await tx.insert(workEmailCodes).values({ ...row, createdAt: now, updatedAt: now });

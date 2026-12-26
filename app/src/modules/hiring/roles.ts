@@ -1,17 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
+import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueueUnique } from '@/lib/jobs/queue';
+import { isPlainHttpsLink } from '@/lib/web-link';
 import {
   getPostedRoleRef,
+  lockCompanyRoles,
   ROLES_CHANGED_JOB,
   savePostedRole,
   setPostedRoleOpen,
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
-import type { HiringActor } from './access';
-import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
+import { VERIFY_FIRST, type HiringActor } from './access';
+import { inTransaction, loadCompanyIdentity, lockKey, lockUser } from './queries';
 import {
   countApplicationsByStage,
   countPostsSince,
@@ -94,8 +97,10 @@ export const roleInputSchema = z
     }
     if (role.applyMethod === 'link') {
       if (!role.applyLink) issue('Add the link candidates should apply through.');
-      else if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(role.applyLink)) {
-        issue('The apply link must start with https://.');
+      else if (!isPlainHttpsLink(role.applyLink)) {
+        issue(
+          'The apply link must be a full address that starts with https://, with no name or password before the site.',
+        );
       }
     }
     const distinct = new Set(role.skills.map((skill) => skill.toLowerCase()));
@@ -186,6 +191,19 @@ async function companyDomainOf(actor: HiringActor): Promise<string> {
   return company.domain;
 }
 
+/**
+ * The guard ran when the request began. Ask again inside the change, holding the person's
+ * row and the company's roles, so nobody changes a role after they have left and a close
+ * cannot slip in between.
+ */
+async function lockForChange(tx: DbOrTx, actor: HiringActor): Promise<void> {
+  const person = await lockUser(tx, actor.userId);
+  if (!person?.isWorkEmailVerified || person.companyId !== actor.companyId) {
+    throw errors.forbidden(VERIFY_FIRST);
+  }
+  await lockCompanyRoles(tx, actor.companyId);
+}
+
 /** Post a new role for the caller's company. */
 export async function postRole(
   actor: HiringActor,
@@ -198,6 +216,7 @@ export async function postRole(
   const roleId = await inTransaction(async (tx) => {
     // One at a time per person, so posts made together cannot slip past the limit.
     await lockKey(tx, `hiring-posts:${actor.userId}`);
+    await lockForChange(tx, actor);
     const used = await countPostsSince(tx, actor.userId, new Date(now.getTime() - DAY_MS));
     if (used >= ROLE_POSTS_PER_DAY) {
       throw errors.rateLimited(
@@ -239,15 +258,18 @@ export async function updatePostedRole(
   options: { now?: Date } = {},
 ): Promise<void> {
   const now = options.now ?? new Date();
-  const ref = await getPostedRoleRef(actor.companyId, roleId);
-  if (!ref) throw errors.notFound(NOT_FOUND);
-  if (!ref.isOpen) throw errors.conflict('This role is closed. Reopen it to edit it.');
+  if (!(await getPostedRoleRef(actor.companyId, roleId))) throw errors.notFound(NOT_FOUND);
   const role = parseRole(input);
   const domain = await companyDomainOf(actor);
-  const posting = toPosting(role, ref.externalId, domain, now);
-  // The day it was first posted stands.
-  await savePostedRole(actor.companyId, { ...posting, postedAt: ref.postedAt }, { now });
+  // What candidates read and what was typed are saved together or not at all.
   await inTransaction(async (tx) => {
+    await lockForChange(tx, actor);
+    const ref = await getPostedRoleRef(actor.companyId, roleId, tx);
+    if (!ref) throw errors.notFound(NOT_FOUND);
+    if (!ref.isOpen) throw errors.conflict('This role is closed. Reopen it to edit it.');
+    // The day it was first posted stands.
+    const posting = { ...toPosting(role, ref.externalId, domain, now), postedAt: ref.postedAt };
+    await savePostedRole(actor.companyId, posting, { now, tx });
     await savePosted(
       tx,
       { roleId, companyId: actor.companyId, userId: actor.userId },
@@ -270,13 +292,19 @@ export async function setRoleOpen(
   isOpen: boolean,
   options: { now?: Date } = {},
 ): Promise<void> {
-  const done = await setPostedRoleOpen(actor.companyId, roleId, isOpen, options);
-  if (!done) throw errors.notFound(NOT_FOUND);
-  await recordAudit({
-    actorUserId: actor.userId,
-    action: isOpen ? 'role.reopened' : 'role.closed',
-    subjectType: 'role',
-    subjectId: roleId,
+  await inTransaction(async (tx) => {
+    await lockForChange(tx, actor);
+    const done = await setPostedRoleOpen(actor.companyId, roleId, isOpen, { ...options, tx });
+    if (!done) throw errors.notFound(NOT_FOUND);
+    await recordAudit(
+      {
+        actorUserId: actor.userId,
+        action: isOpen ? 'role.reopened' : 'role.closed',
+        subjectType: 'role',
+        subjectId: roleId,
+      },
+      tx,
+    );
   });
   await enqueueUnique(ROLES_CHANGED_JOB);
 }

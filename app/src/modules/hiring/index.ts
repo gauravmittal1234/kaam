@@ -17,10 +17,10 @@ export {
   VERIFY_PATH,
 } from './session';
 export {
+  canReceiveOnKaam,
   confirmWorkEmailCode,
   getHiringAccount,
-  hasVerifiedHiringUsers,
-  isCompanyShownAsVerified,
+  lapseWorkEmails,
   leaveCompany,
   listTeam,
   markCompanyReviewed,
@@ -29,6 +29,14 @@ export {
   type HiringAccount,
   type TeamMember,
 } from './verify';
+export {
+  getCompanyStanding,
+  HELD_DECISIONS,
+  listCompaniesToReview,
+  listDoubtfulDomains,
+  resolveHeldCompany,
+  type HeldDecision,
+} from './review';
 export {
   getCompanyRole,
   getPostedRoleInfo,

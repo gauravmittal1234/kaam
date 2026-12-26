@@ -21,10 +21,12 @@ import {
   emailSchema,
 } from '@/lib/auth/service';
 import { getConfig } from '@/lib/config';
+import { isSameCompanyName } from '@/lib/company-name';
+import type { DbOrTx } from '@/lib/db';
 import type { User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
 import { enqueueUnique } from '@/lib/jobs/queue';
-import { ROLES_CHANGED_JOB } from '@/modules/roles';
+import { lockCompanyRoles, ROLES_CHANGED_JOB } from '@/modules/roles';
 import { getPorts } from '@/ports/registry';
 import type { HiringActor } from './access';
 import {
@@ -42,10 +44,14 @@ import {
   inTransaction,
   insertCode,
   insertCompany,
+  insertHeldCompany,
   isWorkEmailTaken,
   loadCompanyIdentity,
+  loadCompanyNames,
   loadHiringProfile,
+  loadLapsedUsers,
   loadLiveCode,
+  loadOwnHeldCompany,
   loadTeam,
   lockKey,
   lockLiveCode,
@@ -58,6 +64,8 @@ import {
   upsertHiringProfile,
 } from './queries';
 import { closeCompanyPostedRoles } from './role-queries';
+import type { HeldCompanyStatus } from './schema';
+import { WORK_EMAIL_RECHECK_DAYS, WORK_EMAIL_RECHECK_NOTICE_DAYS } from './types';
 
 /**
  * Proving a work email, and what follows from it: the company a hiring user acts for.
@@ -69,8 +77,12 @@ import { closeCompanyPostedRoles } from './role-queries';
  * counting done one caller at a time. A code can only be confirmed by the signed-in user
  * who asked for it.
  *
- * "Verified" means this check passed and nothing more.
+ * "Verified" means this check passed, for a set number of days, and nothing more. In
+ * particular it does not mean the company is who it says: one added here stays "not
+ * reviewed" until a person at Kaam has looked (see `review.ts`).
  */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const INVALID_CODE = 'That code is not right or has expired. Request a new one.';
 const TOO_MANY = 'Too many codes requested. Wait 15 minutes and try again.';
@@ -98,6 +110,10 @@ export interface HiringAccount {
   workEmail: string | null;
   verifiedAt: Date | null;
   company: { id: number; name: string; domain: string | null; isReviewed: boolean } | null;
+  /** When the work email has to be checked again, and whether to start asking. */
+  recheck: { by: Date; isDueSoon: boolean } | null;
+  /** A company they asked to add whose name was already on Kaam, and what became of it. */
+  held: { name: string; domain: string; status: HeldCompanyStatus } | null;
   /** A code that was sent and can still be used. */
   pending: { email: string; expiresAt: Date } | null;
 }
@@ -107,10 +123,15 @@ export async function getHiringAccount(
   user: Pick<User, 'id' | 'displayName' | 'companyId' | 'isWorkEmailVerified'>,
   options: { now?: Date } = {},
 ): Promise<HiringAccount> {
+  const now = options.now ?? new Date();
   const profile = await loadHiringProfile(user.id);
   const company =
     user.isWorkEmailVerified && user.companyId ? await loadCompanyIdentity(user.companyId) : null;
-  const pending = company ? null : await loadLiveCode(user.id, options.now ?? new Date());
+  const pending = await loadLiveCode(user.id, now);
+  const checkedAt = company
+    ? (profile?.workEmailRecheckedAt ?? profile?.workEmailVerifiedAt ?? null)
+    : null;
+  const by = checkedAt && new Date(checkedAt.getTime() + WORK_EMAIL_RECHECK_DAYS * DAY_MS);
   return {
     displayName: user.displayName,
     jobTitle: profile?.jobTitle || null,
@@ -121,9 +142,14 @@ export async function getHiringAccount(
           id: company.id,
           name: company.name,
           domain: company.domain,
-          isReviewed: company.reviewedAt !== null,
+          isReviewed: company.isReviewed,
         }
       : null,
+    recheck: by && {
+      by,
+      isDueSoon: by.getTime() - now.getTime() < WORK_EMAIL_RECHECK_NOTICE_DAYS * DAY_MS,
+    },
+    held: company ? null : await loadOwnHeldCompany(user.id),
     pending,
   };
 }
@@ -161,13 +187,16 @@ export async function requestWorkEmailCode(
 ): Promise<CodeRequest> {
   const now = options.now ?? new Date();
   if (user.kind !== 'hiring') throw errors.forbidden();
-  if (user.isWorkEmailVerified) throw errors.conflict(ALREADY);
   const profile = hiringProfileSchema.safeParse(input);
   if (!profile.success)
     throw errors.validation(profile.error.issues[0]?.message ?? 'Check the form.');
   const parsedEmail = emailSchema.safeParse(input.email);
   if (!parsedEmail.success) throw errors.validation('Enter a valid email address.');
   const email = parsedEmail.data;
+  // Someone already verified may only prove the same address again.
+  if (user.isWorkEmailVerified && (await loadHiringProfile(user.id))?.workEmail !== email) {
+    throw errors.conflict(ALREADY);
+  }
   const domain = domainOfEmail(email);
   const base = domain ? registrableDomain(domain) : null;
   if (!domain || !base || isPersonalOrDisposable(domain)) throw errors.validation(NOT_WORK);
@@ -191,13 +220,15 @@ export async function requestWorkEmailCode(
     await lockKey(tx, `work-email:user:${user.id}`);
     await lockKey(tx, `work-email:address:${email}`);
     if (ipHash) await lockKey(tx, `work-email:ip:${ipHash}`);
-    if (await isWorkEmailTaken(tx, email, user.id)) return 'taken';
     if ((await countCodesSince(tx, { userId: user.id }, since)) >= MAX_CODES_PER_EMAIL)
       return 'user';
     if ((await countCodesSince(tx, { email }, since)) >= MAX_CODES_PER_EMAIL) return 'address';
     if (ipHash && (await countCodesSince(tx, { ipHash }, since)) >= MAX_CODES_PER_IP) return 'ip';
     // One live code per person.
     await consumeLiveCodes(tx, user.id, now);
+    // An address someone else proved gets no code. The caller is told the same as always
+    // and the try counts, so this cannot be used to look addresses up.
+    const isTaken = await isWorkEmailTaken(tx, email, user.id);
     await insertCode(tx, {
       userId: user.id,
       email,
@@ -207,11 +238,11 @@ export async function requestWorkEmailCode(
       ipHash,
       expiresAt: new Date(now.getTime() + CODE_TTL_MS),
       now,
+      ...(isTaken ? { consumedAt: now } : {}),
     });
-    return null;
+    return isTaken ? 'taken' : null;
   });
-  if (refused === 'taken') throw errors.conflict(TAKEN);
-  if (refused) {
+  if (refused && refused !== 'taken') {
     await recordAudit({
       actorUserId: user.id,
       action: 'hiring.work_email_rate_limited',
@@ -224,7 +255,10 @@ export async function requestWorkEmailCode(
     channel: 'email',
     to: email,
     subject: `Your ${config.appName} work email code`,
-    body: `Someone asked to confirm this address as their work email on ${config.appName}, to act for ${company?.name ?? newCompanyName} as a hiring user. The code is ${formatCode(code)}. It expires in 10 minutes. If this was not you, ignore this message: nothing happens without the code.`,
+    body:
+      refused === 'taken'
+        ? `Someone asked to confirm this address as their work email on ${config.appName}, but it is already the work email of another hiring account there. If that account is yours, sign in to it, or leave the company from its Team page first. If this was not you, ignore this message: nothing has changed.`
+        : `Someone asked to confirm this address as their work email on ${config.appName}, to act for ${company?.isReviewed ? company.name : `the company at ${base}`} as a hiring user. The code is ${formatCode(code)}. It expires in 10 minutes. If this was not you, ignore this message: nothing happens without the code.`,
   });
   return { status: 'sent', email };
 }
@@ -236,12 +270,22 @@ export interface WorkEmailConfirmed {
   created: boolean;
 }
 
-/** Check the code the signed-in user was sent. On success they act for the company. */
+/** The address was proven, but the company's name is already on Kaam: a person decides. */
+export interface WorkEmailHeld {
+  held: true;
+  companyName: string;
+}
+
+/**
+ * Check the code the signed-in user was sent. On success they act for the company, or, if
+ * they named a new company whose name is already on Kaam, nobody acts for anything until
+ * Kaam has looked.
+ */
 export async function confirmWorkEmailCode(
   user: Pick<User, 'id' | 'kind'>,
   code: string,
   options: { now?: Date | undefined } = {},
-): Promise<WorkEmailConfirmed> {
+): Promise<WorkEmailConfirmed | WorkEmailHeld> {
   const now = options.now ?? new Date();
   if (user.kind !== 'hiring') throw errors.forbidden();
   const parsed = codeSchema.safeParse(code);
@@ -249,11 +293,10 @@ export async function confirmWorkEmailCode(
   const { authSecret } = getConfig();
 
   const outcome = await inTransaction(
-    async (tx): Promise<WorkEmailConfirmed | 'invalid' | 'wrong'> => {
+    async (tx): Promise<WorkEmailConfirmed | WorkEmailHeld | 'invalid' | 'wrong'> => {
       await lockKey(tx, `work-email:user:${user.id}`);
       const person = await lockUser(tx, user.id);
       if (!person || person.kind !== 'hiring') return 'invalid';
-      if (person.isWorkEmailVerified) throw errors.conflict(ALREADY);
       const row = await lockLiveCode(tx, user.id);
       const failures = await sumFailuresSince(
         tx,
@@ -280,6 +323,24 @@ export async function confirmWorkEmailCode(
       }
       await updateCode(tx, row.id, { consumedAt: now }, now);
 
+      if (person.isWorkEmailVerified) {
+        // The same address, proven again: only the date moves.
+        const profile = await loadHiringProfile(user.id, tx);
+        const company = person.companyId ? await loadCompanyIdentity(person.companyId, tx) : null;
+        if (!company || profile?.workEmail !== row.email) throw errors.conflict(ALREADY);
+        await upsertHiringProfile(tx, user.id, { workEmailRecheckedAt: now });
+        await recordAudit(
+          {
+            actorUserId: user.id,
+            action: 'hiring.work_email_rechecked',
+            subjectType: 'company',
+            subjectId: company.id,
+          },
+          tx,
+        );
+        return { companyId: company.id, companyName: company.name, created: false };
+      }
+
       const domain = domainOfEmail(row.email);
       const base = domain ? registrableDomain(domain) : null;
       if (!domain || !base || isPersonalOrDisposable(domain)) throw errors.validation(NOT_WORK);
@@ -293,9 +354,32 @@ export async function confirmWorkEmailCode(
       let company = await findCompanyByDomains(domainAndParents(domain), tx);
       let created = false;
       if (!company) {
-        if (!row.newCompanyName) throw errors.conflict('That company is no longer available.');
+        const name = row.newCompanyName;
+        if (!name) throw errors.conflict('That company is no longer available.');
+        // One new name at a time, so two people cannot both add it.
+        await lockKey(tx, 'company:new-name');
+        const same = (await loadCompanyNames(tx)).find((item) =>
+          isSameCompanyName(item.name, name),
+        );
+        if (same) {
+          await insertHeldCompany(
+            tx,
+            { userId: user.id, name, emailDomain: base, matchedCompanyId: same.id },
+            now,
+          );
+          await recordAudit(
+            {
+              actorUserId: user.id,
+              action: 'hiring.company_held',
+              subjectType: 'company',
+              subjectId: same.id,
+            },
+            tx,
+          );
+          return { held: true, companyName: name };
+        }
         company = await insertCompany(tx, {
-          name: row.newCompanyName,
+          name,
           emailDomain: base,
           createdByUserId: user.id,
         });
@@ -306,7 +390,11 @@ export async function confirmWorkEmailCode(
       }
 
       await setUserCompany(tx, user.id, company.id, now);
-      await upsertHiringProfile(tx, user.id, { workEmail: row.email, workEmailVerifiedAt: now });
+      await upsertHiringProfile(tx, user.id, {
+        workEmail: row.email,
+        workEmailVerifiedAt: now,
+        workEmailRecheckedAt: null,
+      });
       await recordAudit(
         {
           actorUserId: user.id,
@@ -325,9 +413,28 @@ export async function confirmWorkEmailCode(
 }
 
 /**
- * Stop acting for the company. The check ends at once. If nobody verified is left, the
- * roles the company posted on Kaam are closed, so no candidate applies to an empty room.
+ * End one person's check. If nobody verified is left, the roles the company posted on Kaam
+ * are closed, so no candidate applies to an empty room. Returns how many were closed.
  */
+async function endCheck(
+  tx: DbOrTx,
+  who: { userId: number; companyId: number },
+  now: Date,
+): Promise<number> {
+  // One at a time per company, so the last two people leaving together cannot each count
+  // the other. The same lock posting, editing and reopening a role take.
+  await lockCompanyRoles(tx, who.companyId);
+  await setUserCompany(tx, who.userId, null, now);
+  await upsertHiringProfile(tx, who.userId, {
+    workEmail: null,
+    workEmailVerifiedAt: null,
+    workEmailRecheckedAt: null,
+  });
+  if ((await countVerifiedUsers(who.companyId, tx)) > 0) return 0;
+  return closeCompanyPostedRoles(tx, who.companyId, now);
+}
+
+/** Stop acting for the company. The check ends at once. */
 export async function leaveCompany(
   actor: HiringActor,
   options: { now?: Date } = {},
@@ -337,12 +444,7 @@ export async function leaveCompany(
     await lockKey(tx, `work-email:user:${actor.userId}`);
     const person = await lockUser(tx, actor.userId);
     if (!person || person.companyId !== actor.companyId) return 0;
-    let closedRoles = 0;
-    await setUserCompany(tx, actor.userId, null, now);
-    await upsertHiringProfile(tx, actor.userId, { workEmail: null, workEmailVerifiedAt: null });
-    if ((await countVerifiedUsers(actor.companyId, tx)) === 0) {
-      closedRoles = await closeCompanyPostedRoles(tx, actor.companyId, now);
-    }
+    const closedRoles = await endCheck(tx, actor, now);
     await recordAudit(
       {
         actorUserId: actor.userId,
@@ -355,6 +457,41 @@ export async function leaveCompany(
     return closedRoles;
   });
   if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB);
+}
+
+/**
+ * The recurring look: a work email not checked for `WORK_EMAIL_RECHECK_DAYS` no longer
+ * proves anything, so the person stops acting for the company until they check it again.
+ * Safe to run at any time. Returns how many lapsed.
+ */
+export async function lapseWorkEmails(options: { now?: Date } = {}): Promise<number> {
+  const now = options.now ?? new Date();
+  const before = new Date(now.getTime() - WORK_EMAIL_RECHECK_DAYS * DAY_MS);
+  let lapsed = 0;
+  let closed = 0;
+  for (const who of await loadLapsedUsers(before)) {
+    await inTransaction(async (tx) => {
+      await lockKey(tx, `work-email:user:${who.userId}`);
+      const person = await lockUser(tx, who.userId);
+      const profile = await loadHiringProfile(who.userId, tx);
+      const checkedAt = profile?.workEmailRecheckedAt ?? profile?.workEmailVerifiedAt;
+      // Read again under the lock: they may have checked it, or left, since.
+      if (person?.companyId !== who.companyId || !checkedAt || checkedAt >= before) return;
+      closed += await endCheck(tx, who, now);
+      lapsed += 1;
+      await recordAudit(
+        {
+          actorUserId: who.userId,
+          action: 'hiring.work_email_lapsed',
+          subjectType: 'company',
+          subjectId: who.companyId,
+        },
+        tx,
+      );
+    });
+  }
+  if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB);
+  return lapsed;
 }
 
 export interface TeamMember {
@@ -373,14 +510,19 @@ export async function listTeam(actor: HiringActor): Promise<TeamMember[]> {
   }));
 }
 
-/** Does this company have anyone who may act for it right now? */
-export async function hasVerifiedHiringUsers(companyId: number): Promise<boolean> {
-  return (await countVerifiedUsers(companyId)) > 0;
+/**
+ * May this company be given applications and sent pitches right now? Only a reviewed one
+ * with someone whose work email is checked.
+ */
+export async function canReceiveOnKaam(companyId: number): Promise<boolean> {
+  const company = await loadCompanyIdentity(companyId);
+  return company?.isReviewed === true && (await countVerifiedUsers(companyId)) > 0;
 }
 
 /**
- * The admin flag. There is no admin screen in this build: a developer calls this after
- * checking the company is what it says it is.
+ * Mark a company reviewed, or take that back. There is no admin screen in this build:
+ * `npm run review:companies` calls this once a person has checked the company is what it
+ * says it is.
  */
 export async function markCompanyReviewed(
   companyId: number,
@@ -397,15 +539,4 @@ export async function markCompanyReviewed(
     subjectType: 'company',
     subjectId: companyId,
   });
-}
-
-/**
- * May candidates be shown this company as verified? Only when an admin has reviewed it
- * and at least one hiring user's work email is checked for it. A company a hiring user
- * added is "not reviewed" until the flag is set, however many people verify for it.
- */
-export async function isCompanyShownAsVerified(companyId: number): Promise<boolean> {
-  const company = await loadCompanyIdentity(companyId);
-  if (!company?.reviewedAt) return false;
-  return hasVerifiedHiringUsers(companyId);
 }

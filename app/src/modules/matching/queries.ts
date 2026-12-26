@@ -206,6 +206,7 @@ export async function loadMatchList(
     role_id: number;
     title: string;
     company_name: string;
+    unreviewed_domain: string | null;
     funding_stage: string | null;
     industry: string | null;
     posted_at: Date | null;
@@ -217,7 +218,9 @@ export async function loadMatchList(
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
   }>(sql`
-    SELECT r.id AS role_id, r.title, c.name AS company_name, c.funding_stage, c.industry,
+    SELECT r.id AS role_id, r.title, c.name AS company_name,
+           CASE WHEN c.created_by_user_id IS NOT NULL AND c.reviewed_at IS NULL
+             THEN c.email_domain END AS unreviewed_domain, c.funding_stage, c.industry,
            r.posted_at, m.score, m.is_outside_preferences, m.state, m.reasons,
            (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
@@ -232,6 +235,7 @@ export async function loadMatchList(
     roleId: row.role_id,
     title: row.title,
     companyName: row.company_name,
+    unreviewedDomain: row.unreviewed_domain,
     cities: row.cities ?? [],
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
     fundingStage: row.funding_stage,

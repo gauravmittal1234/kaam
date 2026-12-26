@@ -1,4 +1,5 @@
 import { recordAudit } from '@/lib/audit';
+import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import {
   hasMessageFrom,
@@ -124,7 +125,8 @@ export async function getOwnThread(
     roleTitle: row.roleTitle,
     companyName: row.companyName,
     messages,
-    canReply: messages.some((message) => message.side === 'hiring'),
+    // Asked of the whole thread, not only the part that is shown.
+    canReply: await hasMessageFrom(getDb(), applicationId, 'hiring'),
   };
 }
 

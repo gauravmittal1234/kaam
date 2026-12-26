@@ -10,5 +10,5 @@ export default async function HiringHomePage() {
   if (!actor) return <VerifyFirst title="Hiring" />;
   // A hiring member only ever sees their own company.
   const [account, home] = await Promise.all([getHiringAccount(user), getHiringHome(actor)]);
-  return <HiringHomeView companyName={account.company?.name ?? 'Hiring'} home={home} />;
+  return <HiringHomeView account={account} home={home} />;
 }

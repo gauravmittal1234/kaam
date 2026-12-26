@@ -10,7 +10,7 @@ import {
   startPitch,
 } from '@/modules/pitch';
 import { MailDeliveryUnknownError } from '@/ports/mail';
-import { saveVoiceIntro } from '@/modules/profile';
+import { deleteVoiceIntro, saveVoiceIntro } from '@/modules/profile';
 import type { Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
@@ -20,6 +20,7 @@ import {
   loadUser,
   type VerifiedHiring,
 } from '@/test/hiring';
+import { untilSomeoneWaits, whileHolding } from '@/test/locks';
 import { sendPitch, setUpOutreachWorld, type OutreachWorld } from '@/test/outreach';
 import { addCandidate, claimsFrom, latestRunId, POSTING, S, verdictsFrom } from '@/test/pitch';
 import { assertVerifiedHiring } from './access';
@@ -48,7 +49,8 @@ import {
   runIntakeSweep,
 } from './intake';
 import { postRole } from './roles';
-import { leaveCompany } from './verify';
+import { STAGE_NOTICES_PER_DAY } from './types';
+import { leaveCompany, markCompanyReviewed } from './verify';
 
 const NOW = new Date('2026-12-26T06:00:00Z');
 /** The hiring people had their work email checked before the pitch went. */
@@ -186,7 +188,10 @@ describe('a sent pitch becomes an application', () => {
 
   it('is not taken in while the email has not been handed to the mailbox, or when the mailbox refused it', async () => {
     await approvePitch(world.asha, world.pitchId, { now: NOW });
-    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, {
+      now: NOW,
+      kaamNoticeShown: true,
+    });
     const later = new Date(NOW.getTime() + 60_000);
     // Send pressed, nothing gone yet.
     expect(await runIntakeSweep({ now: later })).toBe(0);
@@ -200,7 +205,7 @@ describe('a sent pitch becomes an application', () => {
     expect(await runIntakeSweep({ now: later })).toBe(0);
     expect(await applicationRows()).toEqual([]);
     // Once it has really gone, the look picks it up.
-    await requestSend(world.asha, world.pitchId, { now: NOW });
+    await requestSend(world.asha, world.pitchId, { now: NOW, kaamNoticeShown: true });
     await runSend(messageId, { now: NOW });
     expect(world.mail.sent).toHaveLength(1);
     expect(await runIntakeSweep({ now: later })).toBe(1);
@@ -215,7 +220,148 @@ describe('a sent pitch becomes an application', () => {
   });
 });
 
+describe('only what was approved, and only after the candidate was told', () => {
+  const LATER = new Date(NOW.getTime() + 60_000);
+  const record = (durationSeconds: number) =>
+    saveVoiceIntro(world.asha, {
+      bytes: fakeAudio('webm'),
+      contentType: 'audio/webm',
+      durationSeconds,
+    });
+
+  it('a voice intro recorded after the approval is not given to the hiring team', async () => {
+    await record(20);
+    await setVoiceIntroIncluded(world.asha, world.pitchId, true);
+    await sendPitch(world, NOW);
+    await record(31);
+    expect(await runIntakeSweep({ now: LATER })).toBe(1);
+    const [row] = await applicationRows();
+    expect(row?.voice_intro_id).toBeNull();
+    expect(await getApplication(priya.actor, row?.id as number)).toMatchObject({
+      hasVoiceIntro: false,
+    });
+  });
+
+  it('the approved voice intro goes along while it is still the saved one', async () => {
+    const { id } = await record(20);
+    await setVoiceIntroIncluded(world.asha, world.pitchId, true);
+    await sendPitch(world, NOW);
+    expect(await runIntakeSweep({ now: LATER })).toBe(1);
+    const [row] = await applicationRows();
+    expect(row?.voice_intro_id).toBe(id);
+    // Deleting the recording takes the player away; it does not leave a broken one.
+    await deleteVoiceIntro(world.asha);
+    const applicationId = row?.id as number;
+    expect((await getApplication(priya.actor, applicationId))?.hasVoiceIntro).toBe(false);
+    expect(await readApplicationVoice(priya.actor, applicationId)).toBeNull();
+  });
+
+  it('gives the name the pitch was approved with, not one changed since', async () => {
+    await sendPitch(world, NOW);
+    await getPool().query(
+      `UPDATE candidate_profiles SET full_name = 'Someone Else' WHERE user_id = $1`,
+      [world.asha],
+    );
+    expect(await runIntakeSweep({ now: LATER })).toBe(1);
+    expect((await applicationRows())[0]?.candidate_name).toBe('Asha Sample');
+  });
+
+  it('is not copied when the notice was not on the screen Send was pressed on', async () => {
+    await sendPitch(world, NOW, { kaamNoticeShown: false });
+    expect(await runIntakeSweep({ now: LATER })).toBe(0);
+    expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
+    expect(await applicationRows()).toEqual([]);
+  });
+
+  it('is not copied when it is not recorded what was approved', async () => {
+    await sendPitch(world, NOW);
+    await getPool().query('UPDATE pitches SET approved_candidate_name = NULL');
+    expect(await runIntakeSweep({ now: LATER })).toBe(0);
+  });
+
+  it('is not held back by any number of sent pitches that cannot be taken in', async () => {
+    await sendPitch(world, NOW);
+    // Older ones, to a company with nobody on Kaam.
+    const pool = getPool();
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO companies (name) VALUES ('Quiet (fictional)') RETURNING id`,
+    );
+    const quietId = rows[0]!.id;
+    await pool.query(
+      `INSERT INTO roles (company_id, provider, external_id, title, india_fit, description_text,
+         apply_url, content_hash, first_seen_at, last_seen_at)
+       SELECT $1, 'manual', 'quiet-' || n, 'Quiet ' || n, r.india_fit, r.description_text,
+         r.apply_url, r.content_hash, r.first_seen_at, r.last_seen_at
+       FROM roles r, generate_series(1, 510) n WHERE r.id = $2`,
+      [quietId, world.roleId],
+    );
+    await pool.query(
+      `INSERT INTO pitches (user_id, role_id, company_id, status, approved_at, approved_hash,
+         approved_candidate_name, is_kaam_notice_shown, sent_at)
+       SELECT $1, id, company_id, 'approved', $3, repeat('a', 64), 'Asha Sample', true, $4
+       FROM roles WHERE company_id = $2`,
+      [world.asha, quietId, NOW, new Date(NOW.getTime() - 3_600_000)],
+    );
+    expect(await runIntakeSweep({ now: LATER })).toBe(1);
+    expect(await applicationRows()).toEqual([expect.objectContaining({ pitch_id: world.pitchId })]);
+  });
+});
+
+describe('a company nobody at Kaam has reviewed', () => {
+  // The same company, as if a hiring user had added it.
+  const unreview = () =>
+    getPool().query('UPDATE companies SET created_by_user_id = $1 WHERE id = $2', [
+      priya.user.id,
+      world.companyId,
+    ]);
+
+  it('is given no sent pitch until it is reviewed', async () => {
+    await unreview();
+    await sendPitch(world, NOW);
+    const later = new Date(NOW.getTime() + 60_000);
+    expect(await runIntakeSweep({ now: later })).toBe(0);
+    expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
+    await markCompanyReviewed(world.companyId, true);
+    expect(await runIntakeSweep({ now: later })).toBe(1);
+  });
+
+  it('takes no applications through Kaam until it is reviewed', async () => {
+    const { pitchId } = await kaamRoleWithPitch();
+    await unreview();
+    const preview = await getApplyPreview(world.asha, pitchId);
+    expect(preview).toMatchObject({
+      canApply: false,
+      companyDomain: 'tidewater.example',
+      isCompanyReviewed: false,
+      blockers: [expect.stringMatching(/not reviewed/i)],
+    });
+    await expect(
+      applyThroughKaam(world.asha, pitchId, preview?.fingerprint as string),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    await markCompanyReviewed(world.companyId, true);
+    expect(await getApplyPreview(world.asha, pitchId)).toMatchObject({
+      canApply: true,
+      isCompanyReviewed: true,
+    });
+  });
+});
+
 describe('apply through Kaam', () => {
+  it('checks again at the moment it goes in: a role closed meanwhile takes nothing', async () => {
+    const { roleId, pitchId } = await kaamRoleWithPitch();
+    const fingerprint = (await getApplyPreview(world.asha, pitchId))?.fingerprint as string;
+    const applying = await whileHolding(`roles:company:${world.companyId}`, async (client) => {
+      const attempt = applyThroughKaam(world.asha, pitchId, fingerprint).catch(
+        (error: unknown) => error,
+      );
+      await untilSomeoneWaits();
+      await client.query('UPDATE roles SET closed_at = now() WHERE id = $1', [roleId]);
+      return { attempt };
+    });
+    expect(await applying.attempt).toMatchObject({ code: 'conflict' });
+    expect(await applicationRows()).toEqual([]);
+  });
+
   it('shows exactly what would be sent, and applies only with that content’s fingerprint', async () => {
     const { roleId, pitchId } = await kaamRoleWithPitch();
     const preview = await getApplyPreview(world.asha, pitchId);
@@ -439,6 +585,39 @@ describe('the pipeline', () => {
       'The hiring team is not moving forward with your application.',
     );
     expect(JSON.stringify([own, notices])).not.toContain('budget');
+  });
+
+  it('puts every move on the tracker but emails about only a few of them a day', async () => {
+    const id = await sentApplication();
+    for (let n = 0; n < 4; n += 1) {
+      await moveStage(priya.actor, id, 'shortlisted', { now: NOW });
+      await moveStage(priya.actor, id, 'interview', { now: NOW });
+    }
+    expect(notices).toHaveLength(STAGE_NOTICES_PER_DAY);
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline).toHaveLength(9);
+    await moveStage(priya.actor, id, 'offer', { now: new Date(NOW.getTime() + 25 * 3_600_000) });
+    expect(notices).toHaveLength(STAGE_NOTICES_PER_DAY + 1);
+  });
+
+  it('shows the newest notes and messages when there are more than fit', async () => {
+    const id = await sentApplication();
+    await getPool().query(
+      `INSERT INTO application_notes (application_id, author_user_id, body)
+       SELECT $1, $2, 'note ' || n FROM generate_series(1, 502) n`,
+      [id, priya.user.id],
+    );
+    await getPool().query(
+      `INSERT INTO application_messages (application_id, sender_user_id, sender_side, body)
+       SELECT $1, $2, 'hiring', 'message ' || n FROM generate_series(1, 1002) n`,
+      [id, priya.user.id],
+    );
+    const detail = await getApplication(priya.actor, id);
+    expect([detail?.notes.at(0)?.body, detail?.notes.at(-1)?.body]).toEqual(['note 3', 'note 502']);
+    expect([detail?.messages.at(0)?.body, detail?.messages.at(-1)?.body]).toEqual([
+      'message 3',
+      'message 1002',
+    ]);
   });
 
   it('checks notes: not empty, not too long', async () => {

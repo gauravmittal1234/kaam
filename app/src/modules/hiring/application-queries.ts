@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companies, roles, users } from '@/lib/db/schema';
+import { companies, pitches, roles, users } from '@/lib/db/schema';
+import { COMPANY_IS_REVIEWED } from './queries';
 import {
   applicationEvents,
   applicationMessages,
@@ -10,6 +11,7 @@ import {
   type ApplicationStage,
   type MessageSide,
 } from './schema';
+import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 
 /**
  * Database access for applications, the pipeline, notes and message threads.
@@ -71,14 +73,38 @@ export async function insertApplication(
   return { id: existing.id, created: false };
 }
 
-/** Which of these pitches already have an application. */
-export async function pitchesWithApplication(pitchIds: number[]): Promise<Set<number>> {
-  if (pitchIds.length === 0) return new Set();
-  const rows = await getDb()
-    .select({ pitchId: applications.pitchId })
-    .from(applications)
-    .where(inArray(applications.pitchId, pitchIds));
-  return new Set(rows.map((row) => row.pitchId));
+/**
+ * Pitches sent after `since` that may become applications and are not yet, oldest first:
+ * the candidate was told, what they approved is known, the company is reviewed, and it
+ * had someone verified when the pitch went. All of it is asked here, so pitches that can
+ * never be taken in do not crowd out those that can.
+ */
+export async function loadPitchesToTakeIn(
+  since: Date,
+): Promise<{ pitchId: number; userId: number }[]> {
+  return getDb()
+    .select({ pitchId: pitches.id, userId: pitches.userId })
+    .from(pitches)
+    .innerJoin(companies, eq(companies.id, pitches.companyId))
+    .where(
+      and(
+        gt(pitches.sentAt, since),
+        isNull(pitches.deletedAt),
+        eq(pitches.isKaamNoticeShown, true),
+        isNotNull(pitches.approvedCandidateName),
+        isNull(companies.deletedAt),
+        COMPANY_IS_REVIEWED,
+        sql`EXISTS (SELECT 1 FROM users u JOIN hiring_profiles h ON h.user_id = u.id
+          WHERE u.company_id = ${pitches.companyId} AND u.kind = 'hiring'
+            AND u.is_work_email_verified AND u.deleted_at IS NULL
+            AND h.work_email_verified_at <= ${pitches.sentAt})`,
+        sql`NOT EXISTS (SELECT 1 FROM applications a
+          WHERE a.pitch_id = ${pitches.id}
+            OR (a.candidate_user_id = ${pitches.userId} AND a.role_id = ${pitches.roleId}))`,
+      ),
+    )
+    .orderBy(asc(pitches.sentAt), asc(pitches.id))
+    .limit(500);
 }
 
 // --- hiring side: narrow reads -----------------------------------------------
@@ -99,7 +125,9 @@ const hiringColumns = {
   caseStudyTitle: applications.caseStudyTitle,
   caseStudyBody: applications.caseStudyBody,
   resumeBody: applications.resumeBody,
-  hasVoiceIntro: sql<boolean>`${applications.voiceIntroId} IS NOT NULL`,
+  // Only while the recording is still there: the candidate can delete it.
+  hasVoiceIntro: sql<boolean>`EXISTS (SELECT 1 FROM voice_intros v
+    WHERE v.id = "applications"."voice_intro_id" AND v.deleted_at IS NULL)`,
 };
 
 export async function loadCompanyApplication(companyId: number, applicationId: number) {
@@ -131,7 +159,7 @@ export async function loadRoleApplications(companyId: number, roleId: number) {
     .from(applications)
     .where(and(eq(applications.companyId, companyId), eq(applications.roleId, roleId)))
     .orderBy(desc(applications.createdAt), desc(applications.id))
-    .limit(500);
+    .limit(ROLE_APPLICATIONS_SHOWN);
 }
 
 export async function companyOwnsRole(companyId: number, roleId: number): Promise<boolean> {
@@ -184,6 +212,25 @@ export async function insertStageEvent(
     .values({ applicationId, kind: 'stage_changed', stage, occurredAt: now });
 }
 
+/** Stage moves of one application the candidate was told about since a moment. */
+export async function countStageEventsSince(
+  tx: DbOrTx,
+  applicationId: number,
+  since: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(applicationEvents)
+    .where(
+      and(
+        eq(applicationEvents.applicationId, applicationId),
+        eq(applicationEvents.kind, 'stage_changed'),
+        gt(applicationEvents.occurredAt, since),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
 export async function insertNote(
   tx: DbOrTx,
   values: { applicationId: number; authorUserId: number; body: string },
@@ -205,9 +252,9 @@ export async function countNotesSince(tx: DbOrTx, userId: number, since: Date): 
   return row?.n ?? 0;
 }
 
-/** Notes of one application. Call only after the company check: this takes no company id. */
+/** The newest notes of one application, oldest first. Call only after the company check: this takes no company id. */
 export async function loadNotes(applicationId: number) {
-  return getDb()
+  const newest = await getDb()
     .select({
       id: applicationNotes.id,
       authorUserId: applicationNotes.authorUserId,
@@ -220,15 +267,16 @@ export async function loadNotes(applicationId: number) {
     .where(
       and(eq(applicationNotes.applicationId, applicationId), isNull(applicationNotes.deletedAt)),
     )
-    .orderBy(asc(applicationNotes.id))
-    .limit(500);
+    .orderBy(desc(applicationNotes.id))
+    .limit(NOTES_SHOWN);
+  return newest.reverse();
 }
 
 // --- message threads (both sides) --------------------------------------------
 
-/** One thread, oldest first. Call only after the caller's right to the application is checked. */
+/** The newest messages of one thread, oldest first. Call only after the caller's right to the application is checked. */
 export async function loadMessages(applicationId: number) {
-  return getDb()
+  const newest = await getDb()
     .select({
       id: applicationMessages.id,
       side: applicationMessages.senderSide,
@@ -242,8 +290,9 @@ export async function loadMessages(applicationId: number) {
     .from(applicationMessages)
     .innerJoin(users, eq(users.id, applicationMessages.senderUserId))
     .where(eq(applicationMessages.applicationId, applicationId))
-    .orderBy(asc(applicationMessages.id))
-    .limit(1000);
+    .orderBy(desc(applicationMessages.id))
+    .limit(MESSAGES_SHOWN);
+  return newest.reverse();
 }
 
 export async function insertMessage(

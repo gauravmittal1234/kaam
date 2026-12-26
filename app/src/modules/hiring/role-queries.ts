@@ -121,6 +121,27 @@ export async function loadPosted(companyId: number, roleId: number) {
   return { ...rest, skills: skills.map((skill) => skill.name) };
 }
 
+/** Is this role, posted on Kaam by this company, open right now? */
+export async function isPostedRoleOpen(
+  tx: DbOrTx,
+  companyId: number,
+  roleId: number,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: roles.id })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.id, roleId),
+        eq(roles.companyId, companyId),
+        eq(roles.provider, 'kaam'),
+        isNull(roles.closedAt),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 /** How a posted role is applied to, for the candidate's role screen. Not company-scoped: it is public to candidates. */
 export async function loadApplyMethod(
   roleId: number,

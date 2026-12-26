@@ -1,21 +1,24 @@
 import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
-import { getPitchDocuments, listRecentlySentPitches, type PitchDocuments } from '@/modules/pitch';
+import type { DbOrTx } from '@/lib/db';
+import { getPitchDocuments, type PitchDocuments } from '@/modules/pitch';
+import { lockCompanyRoles } from '@/modules/roles';
+import { insertApplication, loadOwnApplications, loadPitchesToTakeIn } from './application-queries';
 import {
-  insertApplication,
-  loadOwnApplications,
-  pitchesWithApplication,
-} from './application-queries';
-import { countVerifiedUsers, hadVerifiedUserAt, inTransaction } from './queries';
-import { loadApplyMethod } from './role-queries';
+  countVerifiedUsers,
+  hadVerifiedUserAt,
+  inTransaction,
+  loadCompanyIdentity,
+} from './queries';
+import { isPostedRoleOpen, loadApplyMethod } from './role-queries';
 import type { ApplicationSource } from './schema';
 
 /**
  * How an application reaches a company on Kaam. Both ways run for the candidate, on the
  * candidate's own pitch, and copy only what the candidate chose to send: their name, the
  * email text, the case study, the tailored resume and (if they included it) the voice
- * intro. Nothing about their preferences, pay, other pitches, matches or groups is read.
+ * intro. A company nobody at Kaam has reviewed is given nothing. Nothing about their preferences, pay, other pitches, matches or groups is read.
  */
 
 const NOT_FOUND = 'That pitch was not found.';
@@ -41,8 +44,10 @@ function valuesFrom(docs: PitchDocuments, userId: number, source: ApplicationSou
 }
 
 /**
- * After the first email of a pitch has gone: if the company had, when it went, someone
- * whose work email is checked, the pitch also appears for them on Kaam. People who join
+ * After the first email of a pitch has gone: if the candidate had been told it would, the
+ * company is reviewed, and it had, when the pitch went, someone whose work email is
+ * checked, the pitch also appears for them on Kaam, with the name and voice intro that
+ * were approved. When any of that is not known, nothing is copied. People who join
  * later do not get pitches sent before them. Safe to run again. Returns the
  * application's id, or null when there is nothing to create.
  */
@@ -52,7 +57,8 @@ export async function createApplicationForSentPitch(
   options: { now?: Date } = {},
 ): Promise<number | null> {
   const docs = await getPitchDocuments(userId, pitchId);
-  if (!docs?.sentAt) return null;
+  if (!docs?.sentAt || !docs.isKaamCopyAgreed) return null;
+  if (!(await loadCompanyIdentity(docs.companyId))?.isReviewed) return null;
   if (!(await hadVerifiedUserAt(docs.companyId, docs.sentAt))) return null;
   const { id, created } = await inTransaction((tx) =>
     insertApplication(tx, valuesFrom(docs, userId, 'pitch_email'), options.now ?? new Date()),
@@ -80,11 +86,8 @@ export const INTAKE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
  */
 export async function runIntakeSweep(options: { now?: Date } = {}): Promise<number> {
   const now = options.now ?? new Date();
-  const sent = await listRecentlySentPitches(new Date(now.getTime() - INTAKE_WINDOW_MS));
-  const done = await pitchesWithApplication(sent.map((pitch) => pitch.pitchId));
   let made = 0;
-  for (const pitch of sent) {
-    if (done.has(pitch.pitchId)) continue;
+  for (const pitch of await loadPitchesToTakeIn(new Date(now.getTime() - INTAKE_WINDOW_MS))) {
     try {
       const id = await createApplicationForSentPitch(pitch.userId, pitch.pitchId, { now });
       if (id !== null) made += 1;
@@ -100,6 +103,9 @@ export interface ApplyPreview {
   roleId: number;
   roleTitle: string;
   companyName: string;
+  /** The domain its hiring users' work email is checked against. */
+  companyDomain: string | null;
+  isCompanyReviewed: boolean;
   candidateName: string;
   subject: string;
   body: string;
@@ -116,25 +122,35 @@ export interface ApplyPreview {
   applicationId: number | null;
 }
 
+const NOT_HERE = 'This role does not take applications through Kaam.';
+const CLOSED = 'This role is closed.';
+const NOT_REVIEWED =
+  'Kaam has not reviewed this company yet, so it cannot take applications through Kaam.';
+const NOBODY = 'Nobody at this company can receive applications on Kaam right now.';
+
 async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPreview | null> {
   const docs = await getPitchDocuments(userId, pitchId);
   if (!docs) return null;
   const [existing] = await loadOwnApplications(userId, { pitchId });
-  const posted = await loadApplyMethod(docs.roleId);
+  const [posted, company] = await Promise.all([
+    loadApplyMethod(docs.roleId),
+    loadCompanyIdentity(docs.companyId),
+  ]);
   const blockers = [...docs.blockers];
   if (posted?.applyMethod !== 'kaam' || posted.companyId !== docs.companyId) {
-    blockers.unshift('This role does not take applications through Kaam.');
+    blockers.unshift(NOT_HERE);
   } else {
-    if (!docs.isRoleOpen) blockers.unshift('This role is closed.');
-    if ((await countVerifiedUsers(docs.companyId)) === 0) {
-      blockers.unshift('Nobody at this company can receive applications on Kaam right now.');
-    }
+    if (!docs.isRoleOpen) blockers.unshift(CLOSED);
+    if (!company?.isReviewed) blockers.unshift(NOT_REVIEWED);
+    else if ((await countVerifiedUsers(docs.companyId)) === 0) blockers.unshift(NOBODY);
   }
   return {
     pitchId,
     roleId: docs.roleId,
     roleTitle: docs.roleTitle,
     companyName: docs.companyName,
+    companyDomain: company?.domain ?? null,
+    isCompanyReviewed: company?.isReviewed ?? false,
     candidateName: docs.candidateName,
     subject: docs.subject,
     body: docs.body,
@@ -155,6 +171,16 @@ export async function getApplyPreview(
   pitchId: number,
 ): Promise<ApplyPreview | null> {
   return gatherPreview(userId, pitchId);
+}
+
+/** The company's side of it, asked again under the lock that closing a role and leaving take. */
+async function assertStillTaking(tx: DbOrTx, docs: PitchDocuments): Promise<void> {
+  await lockCompanyRoles(tx, docs.companyId);
+  if (!(await isPostedRoleOpen(tx, docs.companyId, docs.roleId))) throw errors.conflict(CLOSED);
+  if (!(await loadCompanyIdentity(docs.companyId, tx))?.isReviewed) {
+    throw errors.conflict(NOT_REVIEWED);
+  }
+  if ((await countVerifiedUsers(docs.companyId, tx)) === 0) throw errors.conflict(NOBODY);
 }
 
 /**
@@ -178,9 +204,10 @@ export async function applyThroughKaam(
   if (docs.fingerprint !== fingerprint || preview.fingerprint !== fingerprint) {
     throw errors.conflict(CHANGED);
   }
-  const { id, created } = await inTransaction((tx) =>
-    insertApplication(tx, valuesFrom(docs, userId, 'kaam_apply'), options.now ?? new Date()),
-  );
+  const { id, created } = await inTransaction(async (tx) => {
+    await assertStillTaking(tx, docs);
+    return insertApplication(tx, valuesFrom(docs, userId, 'kaam_apply'), options.now ?? new Date());
+  });
   if (created) {
     await recordAudit({
       actorUserId: userId,

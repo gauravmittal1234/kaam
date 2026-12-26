@@ -7,6 +7,7 @@ import { resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { addVerifiedHiringUser, type VerifiedHiring } from '@/test/hiring';
 import { addCandidate } from '@/test/pitch';
+import { untilSomeoneWaits, whileHolding } from '@/test/locks';
 import { useTestPorts } from '@/test/ports';
 import {
   getCompanyRole,
@@ -97,6 +98,10 @@ describe('posting a role', () => {
       [{ title: ' ' }, /title/i],
       [{ description: 'short' }, /describe/i],
       [{ applyMethod: 'link', applyLink: 'http://harbourline.example/jobs' }, /https/i],
+      [
+        { applyMethod: 'link', applyLink: 'https://harbourline.example@evil.example/x' },
+        /name or password/i,
+      ],
       [{ applyMethod: 'link', applyLink: null }, /link/i],
       [{ experienceMinYears: 9, experienceMaxYears: 3 }, /experience/i],
       [{ payMinInr: 5_000_000, payMaxInr: 4_000_000 }, /pay/i],
@@ -151,6 +156,61 @@ describe('editing, closing and reopening', () => {
       workMode: 'hybrid',
     });
     expect((await getPool().query('SELECT id FROM roles')).rowCount).toBe(1);
+  });
+
+  it('does not undo a close that happens while the edit is being saved', async () => {
+    const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
+    const { edit } = await whileHolding(`roles:company:${meera.companyId}`, async (client) => {
+      const edit = updatePostedRole(meera.actor, roleId, { ...ROLE, title: 'Edited title' }).catch(
+        (error: unknown) => error,
+      );
+      await untilSomeoneWaits();
+      await client.query('UPDATE roles SET closed_at = now() WHERE id = $1', [roleId]);
+      return { edit };
+    });
+    expect(await edit).toMatchObject({ code: 'conflict' });
+    expect(await getRole(roleId)).toMatchObject({ isOpen: false, title: ROLE.title });
+  });
+
+  it('refuses someone whose check has ended since their page loaded', async () => {
+    const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
+    const asha = await addVerifiedHiringUser('asha', 'asha@harbourline.example');
+    await leaveCompany(meera.actor);
+    for (const attempt of [
+      () => postRole(meera.actor, ROLE),
+      () => updatePostedRole(meera.actor, roleId, ROLE),
+      () => setRoleOpen(meera.actor, roleId, false),
+    ]) {
+      await expect(attempt()).rejects.toMatchObject({ code: 'forbidden' });
+    }
+    await setRoleOpen(asha.actor, roleId, false);
+  });
+
+  it('keeps the public text and what was typed together when a save fails', async () => {
+    const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
+    // The second of the two writes fails.
+    await getPool().query(
+      `ALTER TABLE posted_roles ADD CONSTRAINT test_refuse CHECK (location <> 'Nowhere')`,
+    );
+    try {
+      await expect(
+        updatePostedRole(meera.actor, roleId, {
+          ...ROLE,
+          title: 'Edited title',
+          location: 'Nowhere',
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await getPool().query('ALTER TABLE posted_roles DROP CONSTRAINT test_refuse');
+    }
+    expect((await getRole(roleId))?.title).toBe(ROLE.title);
+  });
+
+  it('matches candidates to each of two roles with the same words in different cities', async () => {
+    const one = await postRole(meera.actor, { ...ROLE, location: 'Pune' }, { now: NOW });
+    const two = await postRole(meera.actor, { ...ROLE, location: 'Kochi' }, { now: NOW });
+    const ids = (await listMatchableRoles(0, 50)).map((role) => role.id);
+    expect(ids).toEqual(expect.arrayContaining([one.roleId, two.roleId]));
   });
 
   it('closes and reopens, and a closed role leaves matching', async () => {
@@ -216,6 +276,23 @@ describe('another company’s role', () => {
 });
 
 describe('when the last verified person leaves', () => {
+  it('closes the roles even when the last two leave at the same moment', async () => {
+    const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
+    const asha = await addVerifiedHiringUser('asha', 'asha@harbourline.example');
+    const { leaving } = await whileHolding(`roles:company:${meera.companyId}`, async (client) => {
+      // Asha is on the way out, not finished; Meera leaves now.
+      await client.query(
+        'UPDATE users SET company_id = NULL, is_work_email_verified = false WHERE id = $1',
+        [asha.user.id],
+      );
+      const leaving = leaveCompany(meera.actor);
+      await untilSomeoneWaits();
+      return { leaving };
+    });
+    await leaving;
+    expect((await getRole(roleId))?.isOpen).toBe(false);
+  });
+
   it('closes the roles the company posted on Kaam', async () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     await leaveCompany(meera.actor);

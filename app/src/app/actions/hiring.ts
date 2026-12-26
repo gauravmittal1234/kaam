@@ -78,12 +78,12 @@ export async function requestWorkEmailCodeAction(
 
 export async function confirmWorkEmailCodeAction(
   code: unknown,
-): Promise<ActionResult<{ companyName: string; created: boolean }>> {
+): Promise<ActionResult<{ companyName: string; held: boolean }>> {
   return asHiringUser('hiring.code_confirm_failed', async (user) => {
     const text = parse(z.string().max(40), code, 'Enter the 8-digit code.');
-    const { companyName, created } = await confirmWorkEmailCode(user, text);
+    const result = await confirmWorkEmailCode(user, text);
     refresh(['/hiring/verify']);
-    return { companyName, created };
+    return { companyName: result.companyName, held: 'held' in result };
   });
 }
 

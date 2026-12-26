@@ -78,6 +78,8 @@ export interface MatchListItem {
   roleId: number;
   title: string;
   companyName: string;
+  /** Set for a company a hiring user added that Kaam has not reviewed: its checked domain. */
+  unreviewedDomain: string | null;
   /** Indian cities across the role's postings, in fixed spellings. */
   cities: string[];
   /** 'india': remote within India. 'unclear': remote, countries not stated. */

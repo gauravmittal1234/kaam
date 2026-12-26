@@ -31,6 +31,7 @@ const TABLES = [
   'applications',
   'posted_role_skills',
   'posted_roles',
+  'held_companies',
   'work_email_codes',
   'hiring_profiles',
   'mail_send_attempts',

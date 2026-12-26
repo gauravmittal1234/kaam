@@ -59,7 +59,21 @@ export const ROLE_POSTS_PER_DAY = 20;
 export const THREAD_MESSAGES_PER_DAY = 60;
 /** Notes one hiring user may write in 24 hours. */
 export const NOTES_PER_DAY = 200;
+/** Emails a candidate gets in 24 hours about stage moves of one application. The tracker shows every move. */
+export const STAGE_NOTICES_PER_DAY = 3;
+/** The newest this many are shown. The screens say so when a list is that long. */
+export const NOTES_SHOWN = 500;
+export const MESSAGES_SHOWN = 1000;
+export const ROLE_APPLICATIONS_SHOWN = 500;
 export const MESSAGE_LIMIT = 4000;
 export const NOTE_LIMIT = 4000;
 export const DESCRIPTION_LIMIT = 20_000;
 export const MAX_SKILLS = 20;
+
+/**
+ * A work email proves a job on the day it is checked. After this many days it has to be
+ * checked again, so someone who left the company does not keep its candidates.
+ */
+export const WORK_EMAIL_RECHECK_DAYS = 90;
+/** How long before that the hiring screens start asking. */
+export const WORK_EMAIL_RECHECK_NOTICE_DAYS = 14;

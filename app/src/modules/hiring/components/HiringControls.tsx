@@ -76,10 +76,13 @@ export function VerifyForm({
   displayName,
   jobTitle,
   pendingEmail,
+  email,
 }: {
   displayName: string;
   jobTitle: string;
   pendingEmail: string | null;
+  /** Filled in when an address already on file is being checked again. */
+  email?: string;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -113,7 +116,9 @@ export function VerifyForm({
     start(async () => {
       const result = await confirmWorkEmailCodeAction(code);
       if (!result.ok) return setError(result.error);
-      router.push('/hiring');
+      // Held for Kaam to look at: this same page says so once it is read again.
+      if (result.held) setSentTo(null);
+      else router.push('/hiring');
       router.refresh();
     });
   };
@@ -126,7 +131,7 @@ export function VerifyForm({
         data-testid="code-form"
       >
         <p className={`${styles.notice} ${styles.good}`}>
-          We sent an 8-digit code to {sentTo}. It works for 10 minutes.
+          We sent an email to {sentTo}. The 8-digit code in it works for 10 minutes.
         </p>
         <Field
           label="Code from the email"
@@ -172,6 +177,7 @@ export function VerifyForm({
         label="Work email"
         name="email"
         type="email"
+        defaultValue={email}
         autoComplete="email"
         maxLength={320}
         required
@@ -183,7 +189,7 @@ export function VerifyForm({
           name="companyName"
           maxLength={200}
           required
-          hint={`Nobody has added a company for ${needsCompany} yet. Give its name and we will add it, marked as not reviewed.`}
+          hint={`Nobody has added a company for ${needsCompany} yet. Give its name and we will add it. Kaam reviews every company added here; until then it is marked as not reviewed.`}
         />
       ) : null}
       <Problem error={error} />
