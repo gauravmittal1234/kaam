@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { recordLinkedInOpenedAction } from '@/app/actions/network';
 import { Button, TextAreaField } from '@/components/ui';
 import { safeLinkedInUrl } from '../linkedin';
 import { connectionMessage } from '../message';
@@ -49,7 +48,13 @@ export function ConnectionNote({
     }
     if (url) {
       window.open(url, '_blank', 'noopener,noreferrer');
-      void recordLinkedInOpenedAction(target.id).then(() => onOpened?.());
+      // `keepalive`: the candidate is leaving for LinkedIn, and this must still arrive.
+      void fetch(`/api/network/connections/${target.id}/opened`, {
+        method: 'POST',
+        keepalive: true,
+      })
+        .then((response) => (response.ok ? onOpened?.() : undefined))
+        .catch(() => undefined);
     }
     setNote(
       [

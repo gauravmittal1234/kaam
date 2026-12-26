@@ -7,7 +7,6 @@ import {
   deleteAllConnections,
   deleteConnection,
   listConnections,
-  recordLinkedInOpened,
   setConnectionCompany,
   setConnectionRoleGroup,
   sortRoleGroupsWithAi,
@@ -74,14 +73,6 @@ export async function deleteAllConnectionsAction(): Promise<ActionResult<{ delet
     const result = await deleteAllConnections(user.id);
     refresh();
     return result;
-  });
-}
-
-/** The candidate pressed "Copy message and open LinkedIn". Rolish sent nothing. */
-export async function recordLinkedInOpenedAction(id: unknown): Promise<ActionResult> {
-  return asCandidate('network.opened_failed', async (user) => {
-    await recordLinkedInOpened(user.id, idOf(id));
-    return {};
   });
 }
 

@@ -110,10 +110,12 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     expect(opened).toEqual(['https://www.linkedin.com/in/farah-qureshi-fictional']);
 
     // Only the fact that LinkedIn was opened is remembered.
-    await page.goto('/network');
-    await expect(
-      page.getByTestId('connection-row').filter({ hasText: 'Farah Qureshi' }),
-    ).toContainText('You opened LinkedIn on');
+    await expect(async () => {
+      await page.goto('/network');
+      await expect(
+        page.getByTestId('connection-row').filter({ hasText: 'Farah Qureshi' }),
+      ).toContainText('You opened LinkedIn on', { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
   });
 
   test('a newer export has no companies: the screen says so and the candidate sets them by hand', async ({

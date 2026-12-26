@@ -273,10 +273,15 @@
   color: var(--ink);
 }
 @media (max-width: 767px) {
+  /* All four stay on the screen: a label that does not fit takes a second line. */
   .tabs {
     gap: 0;
+    align-items: stretch;
   }
   .tabs a {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: flex-end;
     padding: 10px 7px;
     font-size: 13px;
   }

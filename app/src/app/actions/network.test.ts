@@ -62,7 +62,6 @@ const calls = (): [string, () => Promise<{ ok: boolean; error?: string }>][] => 
   ['list', () => actions.listConnectionsAction({})],
   ['set a company', () => actions.setConnectionCompanyAction([ashaRow], 'Fernhill Labs')],
   ['set a role group', () => actions.setConnectionRoleGroupAction(ashaRow, 'design')],
-  ['record LinkedIn opened', () => actions.recordLinkedInOpenedAction(ashaRow)],
   ['delete one', () => actions.deleteConnectionAction(ashaRow)],
   ['delete all', () => actions.deleteAllConnectionsAction()],
   ['sort with AI', () => actions.sortRoleGroupsWithAiAction()],
@@ -106,7 +105,10 @@ describe('network actions', () => {
     signedIn = ben;
     const listed = await actions.listConnectionsAction({});
     expect(listed).toMatchObject({ ok: true, list: { items: [], total: 0 } });
-    for (const [name, call] of calls().slice(1, 5)) {
+    const onOneRow = ['set a company', 'set a role group', 'delete one'];
+    const rowCalls = calls().filter(([name]) => onOneRow.includes(name));
+    expect(rowCalls).toHaveLength(onOneRow.length);
+    for (const [name, call] of rowCalls) {
       expect(await call(), name).toEqual({ ok: false, error: 'That connection was not found.' });
     }
     expect(await actions.deleteAllConnectionsAction()).toEqual({ ok: true, deleted: 0 });

@@ -265,8 +265,10 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     await expect(page.getByTestId('timeline')).toContainText('You opened WhatsApp', {
       timeout: 1000,
     });
+    await expect(page.getByTestId('timeline')).toContainText('You opened LinkedIn', {
+      timeout: 1000,
+    });
   });
-  await expect(page.getByTestId('timeline')).toContainText('You opened LinkedIn');
   expect(requests.join('\n')).not.toMatch(/0000000000|00000 00000/);
 
   // The candidate sets a later stage by hand.
