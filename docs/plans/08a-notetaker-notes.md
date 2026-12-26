@@ -1,4 +1,6 @@
-# Phase 8a notes: notetaker extension (to be merged)
+# Phase 8a notes: notetaker extension (merged)
+
+Merged on 26 Dec 2026 into `docs/DECISIONS.md` (decisions 119 to 132), `docs/PENDING.md` and `docs/BUILD_LOG.md` (section "Phase 8a"); those files are now the ones to read and change.
 
 Written 26 Dec 2026 by the phase that built `extension/`. These three sections are in the formats of `docs/DECISIONS.md`, `docs/PENDING.md` and `docs/BUILD_LOG.md` and are meant to be merged into them, with numbers added then. Plan: `docs/plans/08a-notetaker-extension.md`.
 

@@ -35,7 +35,7 @@ Secrets (for example `GEMINI_API_KEY`) go in the root `.env` only. Never commit 
 
 ### Production
 
-A production process (`next start`, or the worker with `NODE_ENV=production`) checks its configuration as it starts and stops with a plain list of what is wrong. It needs:
+A production process (`next start`, or the worker with `NODE_ENV=production`) checks its configuration as it starts and stops with a plain list of what is wrong. The worker will not start at all without `NODE_ENV`: nothing sets it for the worker, and unset it would run as development. It needs:
 
 - `AUTH_SECRET` (at least 32 characters).
 - `NOTIFY_ADAPTER=webhook` with `NOTIFY_WEBHOOK_URL` and `NOTIFY_WEBHOOK_SECRET`: sign-in codes are posted to that address for delivery. The development mailbox is refused, because it keeps codes readable in the database.
@@ -47,9 +47,11 @@ Test stand-ins (`fake` adapters, `FAKE_LLM_FIXTURES`, `DEV_TOOLS=1`) are refused
 
 ```sh
 cd app
-npm run dev      # http://localhost:3100
+npm run dev      # http://localhost:3100, reachable from this machine only
 npm run worker   # background jobs, in a second terminal; resumes are read here
 ```
+
+`npm run dev` listens on 127.0.0.1 because the development mailbox at `/dev/mailbox` shows sign-in codes without a sign-in. `npm run worker` sets `NODE_ENV=development` when it is not set.
 
 Reading resumes with AI is off by default (`LLM_ADAPTER=fake`): an uploaded resume ends in "did not work" and you type the profile in. To read resumes with Gemini, put `LLM_ADAPTER=gemini` in `app/.env.local`; `GEMINI_API_KEY` is taken from the root `.env`. This sends the resume to Google. `LIVE_LLM=1 npx vitest run src/adapters/llm/gemini.live.test.ts` runs the opt-in live check.
 

@@ -342,3 +342,88 @@ A company's own people on Kaam: checking a work email, posting roles, seeing the
 - `@/modules/roles` gained `savePostedRole(companyId, posting, { now?, tx? }) → { roleId, created, changed }`, `setPostedRoleOpen(companyId, roleId, isOpen)`, `getPostedRoleRef(companyId, roleId)`, `KAAM_PROVIDER`. `@/modules/pitch` gained `getPitchDocuments(userId, pitchId) → PitchDocuments | null` and `listRecentlySentPitches(since, limit?)`.
 - An interview notetaker can hang its records off `applications.id` (hiring side) or `pitch_id` (candidate side). Candidate groups must never be joined to anything in `modules/hiring`; `pay-guard.test.ts` will fail if hiring code imports a groups module.
 - When the send path is fixed (review finding 2), `runIntakeSweep` needs no change: it reads only `pitches.sent_at`.
+
+## Review fixes for phases 2 to 4 (26 Dec 2026)
+
+Plan: `docs/plans/05a-outreach-review-fixes.md`. Findings and what was done about each: `docs/reviews/04-outreach.md`. Decisions 98 to 118. Of 37 findings: all 4 high and all 15 medium fixed (item 17 with one part left), 13 low fixed, 1 low not a defect, 4 low deferred with the reason. No real email was sent and no outside account was used.
+
+### Built
+
+- **Sending** (1, 2, 5, 21, 36): open pitches are checked for replies in turn (`pitch_outreach.last_checked_at`); a send is three saved steps (`queued`, `sending`, `sent`) with the key bound to a fingerprint of the mail; the pitch is locked against edits while a send is under way; a message with no live job is re-queued after 10 minutes and a 24-hour-old queued message is failed; a follow-up looks for replies before it goes. `MailDeliveryUnknownError` is the mail port's way to say "I cannot tell whether it went".
+- **Claims check** (3, 7, 8, 19): "no claim" answers are screened by rules (`pitch/screen.ts`) and by a separate AI call (`pitch.screen`); candidate claims are backed only by the profile; quote minimums; resume highlights are held to their own job; only the exact greeting line is exempt.
+- **Who may be written to** (9, 10, 11, 22, 23): do-not-contact fails closed and treats `+tag` as the same mailbox; replies to unsendable addresses are refused; the AI cannot file a reply as automatic or a bounce; the weekly rule at approval counts sent mail; automatic follow-up drafts stop after three tries; a reply draft follows the latest replier.
+- **Follow-up prompt** (6): the AI gets only the paragraphs of the earlier email.
+- **Gmail adapter, still not verified** (4, 12, 13, 25, 28): `mail_send_attempts` table and `DbSendAttempts`; a lost answer is never sent again; keyed Message-ID, Sent-only lookup, stored Message-ID read back; 401 refresh, rate-limit 403 and 429 retried; charset on text attachments; a deleted thread reads as no replies.
+- **Feeds and pages** (14, 15, 31, 32): outside HTML cleaned in bounded single passes; unreadable postings keep their roles open; control characters removed from short fields; feed bodies counted while read; unexpected encodings refused.
+- **Matching** (16, 17, 29): a note is written only onto the match it was written for; one recompute at a time per candidate; unchanged matches are not rewritten (`role_matches.is_current`); scoring patterns built once; "from ₹18L" is not the top of a range.
+- **Research** (18): earlier pages kept when a site cannot be reached; retried after 6 hours.
+- **Small ones** (27, 34, 35, 37): a sentence in place of an unreadable reply; no dead audio player; view count from the database; `npm run dev` on 127.0.0.1; the worker needs `NODE_ENV`.
+- **Hiring intake**: checked, no change. It reads only `pitches.sent_at`, which is set in the same transaction that records the send; a test shows a pitch is not taken in while queued, in doubt or refused, and is taken in once sent.
+- Migrations: `20261226_2000` (last checked), `_2010` (durable sends), `_2020` (draft tries), `_2030` (send attempts), `_2040` (current matches).
+
+### Verified, and how
+
+- In `app/` at the last code commit (`9978c5b`): `npm run lint` clean; `npm run typecheck` clean; `npm test` 84 files passed and 4 skipped, 1245 tests passed and 11 skipped (the same 11 opt-in live tests as before; 1137 passed before this work); `npm run test:e2e` 48 passed against the dev server and 4 against the production build.
+- Each defect that could be run was first shown by a failing test. The quadratic cleaner was timed on the old code (200 KB of `<li ` took 10.8 s). The endless feed body crashed the old reader's test process rather than failing an assertion.
+- Not shown failing first: the company page reader's megabyte cases (the old code would have run for minutes) and the 320-view count (the old limit of 300 is in the code).
+
+### Earlier tests that changed, and why
+
+- `send.test.ts` and `followups.test.ts`: the key now ends in a 16-character fingerprint, and the "send not recorded" case rewinds to `sending` (the old in-between state is refused by a database check).
+- `claims.test.ts`, `pipeline.test.ts`, `sent.test.ts`, `test/fixtures/resume.test.ts`: the added `pitch.screen` call appears in call lists and fixture keys; a figure sentence answered "no claim" is now expected to be caught.
+- `pitch/service.test.ts`: the weekly-rule tests were rewritten for "counts sent mail, not approvals" (decision 109).
+- `gmail.test.ts`: the send tests were rewritten for the new call sequence (attempt record, Sent-only search, read-back); "401 and 403 both mean not connected" became separate tests for 401 refresh, rate-limit 403 and permission 403; "404 on a thread is an error" became "no replies". An unreadable answer to a send is now "cannot say whether it went", not a plain error.
+- `research.test.ts`: "soft-deletes every page when a later read fails" became "keeps the earlier pages"; "reuses a failed read until it is old" became "for a few hours only" (decision 111).
+- No test was removed without a replacement that asserts at least as much, and none was skipped.
+
+### Left out or not verified
+
+- The Gmail adapter has still never talked to Google. Everything about it is tested against faked answers.
+- Review items 20, 26, 30 and 33 (reasons in the review file and `docs/PENDING.md`).
+- Item 17: a recompute still scores every open role for each candidate.
+- The old cleaner's timings were measured at 50 to 200 KB, not at a megabyte (it would have run for minutes).
+
+### Notes for later phases
+
+- A new mail adapter must throw `MailDeliveryUnknownError` when it cannot tell whether a mail went, and must make a repeat call with the same key safe. `send-durable.test.ts` is the behaviour to keep.
+- A new AI task that the claims check calls needs an answer in `e2e/fixtures/llm.json` and in `useTestPorts()`; `FakeLlm.answer(task, responder)` gives a standing answer.
+- `htmlToText` reads at most `MAX_HTML_CHARS`; `dropNonText` is exported for anything else that must skip scripts and comments.
+- Lists of matches must go through `LIVE` in `matching/queries.ts` (it filters on `is_current`); `role_matches.computed_at` is "when this match last changed", not "when it was last looked at".
+- `applyPostings` takes `stillOnBoard` (ids seen but unreadable); `FeedResult.skippedIds` carries them from an adapter.
+
+## Phase 8a: Interview notetaker, browser extension (26 Dec 2026)
+
+Plan: `docs/plans/08a-notetaker-extension.md`. Client half only; nothing under `app/` was touched.
+
+### Built
+
+- **`extension/`**: a Manifest V3 extension for Chrome and Edge 116+, TypeScript strict, esbuild, own `package.json` with pinned versions, ESLint and Prettier matching `app/`, Vitest, Playwright.
+- **Contract** (`src/contract.ts`, `API_CONTRACT.md`): eight endpoints under `/api/notetaker/v1`, Zod schemas, limits, error codes, and the server's duties (consent record kept, audio deleted after transcription, no training use).
+- **State machine** (`src/machine.ts`): idle, consent, recording, paused, stopping, uploaded.
+- **Consent gate** (`src/consent.ts`): Start needs "I have told the other participants" or "My voice only", the employer override when the employer forbids notetakers, and the microphone. Enforced in the popup, in the controller and in the contract schema.
+- **Recorder** (`src/recorder.ts`): one MediaRecorder per track, rotated every 30 s with the new run starting before the old one stops; tab audio is played back to the candidate; pause, stop, four-hour limit.
+- **Uploader** (`src/uploader.ts`, `src/chunk-store.ts`): chunks go to IndexedDB first, upload oldest first with idempotency keys, retry with backoff, and are deleted locally on confirmation.
+- **Controller** (`src/controller.ts`): pairing, start, pause, resume, stop, delete, and recovery after a worker restart, a dead recorder or a browser restart. State in `chrome.storage.session`; token in `chrome.storage.local`.
+- **UI**: popup (connect, consent, recording, sending, done), a microphone permission page, toolbar badge, and an on-page recording sign with Pause and Stop on the call tab only. Brand tokens, plain words, keyboard usable.
+- **Mock server** (`test/mock-server.ts`): a full in-memory implementation of the contract, used only by tests and by `npm run mock` for manual testing.
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test` (226 unit tests) and `npm run build` pass in `extension/`.
+- `npm run test:e2e`: three Playwright tests load the real build into headless Chromium. They cover the popup, pairing, the consent gate, keyboard use, and one complete "My voice only" run with Chromium's fake microphone against the mock server (permission page, offscreen recording, IndexedDB, upload, finish, nothing left behind, badge and sign).
+- Uploader and API client tests run over real HTTP to the mock server on 127.0.0.1; Chrome APIs and IndexedDB are faked in unit tests.
+
+### Left out or not verified
+
+- **Tab audio was never captured, in any test, and the extension has never been on a real call.** Chrome refuses tab capture without a real click on the toolbar icon ("Extension has not been invoked for the current page"). Meet, Zoom web and Teams web are untested; `extension/MANUAL_TEST.md` is the script.
+- Not verified: that the others stay audible during capture; that the stream id can be requested from the service worker after the consent step (fallback noted in the manual test); Edge.
+- The real server does not exist yet. Not published to any store.
+- Not built: echo removal beyond the browser's own, a movable recording sign, bundled fonts, more than one interview at a time, desktop apps, phones.
+
+### Notes for later phases
+
+- The server phase implements `extension/API_CONTRACT.md` and can copy `extension/src/contract.ts` unchanged. It also needs two pages: `/notetaker/connect` (shows a pairing code, lists paired browsers with "remove") and `/notetaker` (finished notes).
+- Endpoints: `POST /pair`, `POST /token/revoke`, `GET /interviews`, `GET /employer-check`, `POST /sessions`, `PUT /sessions/:id/chunks/:track/:seq`, `POST /sessions/:id/finish`, `DELETE /sessions/:id`.
+- Each chunk is a standalone WebM/Opus file; `tab` is the others, `mic` is the candidate; `X-Chunk-Start-Ms` lines the tracks up.
+- `test/mock-server.ts` shows the expected behaviour for every status code and is a good source for the server's own tests.
+- Build for a given server with `KAAM_ORIGIN=<origin> npm run build`; the default is `http://localhost:3100`.
