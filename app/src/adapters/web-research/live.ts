@@ -1,5 +1,5 @@
 import { lookup } from 'node:dns/promises';
-import { decodeEntities, htmlToText } from '@/adapters/job-feed/html-to-text';
+import { decodeEntities, dropNonText, htmlToText } from '@/adapters/job-feed/html-to-text';
 import {
   WebResearchError,
   type WebPage,
@@ -69,17 +69,23 @@ const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 // Turning a page into text, links and addresses
 // ---------------------------------------------------------------------------
 
-const NOT_CONTENT = /<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi;
-const ANCHOR_HREF = /<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+/** The address of one anchor tag, given the whole tag. */
+const HREF = /^<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
 const EMAIL =
   /[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}/gi;
 /** "logo@2x.png" is a file name, not an address. */
 const FILE_ENDINGS = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|css|js)$/;
 
 function titleOf(html: string): string | null {
-  const match = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
-  if (!match) return null;
-  const title = htmlToText(match[1] ?? '', { maxChars: 2000 })
+  // Looked for once each, from where the one before was found: never from every "<title".
+  const open = /<title\b[^>]*>/i.exec(html.slice(0, html.lastIndexOf('>') + 1));
+  if (!open) return null;
+  const from = open.index + open[0].length;
+  const close = /<\/title\s*>/gi;
+  close.lastIndex = from;
+  const end = close.exec(html);
+  if (!end) return null;
+  const title = htmlToText(html.slice(from, end.index), { maxChars: 2000 })
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, RESEARCH_MAX_TITLE_CHARS)
@@ -89,7 +95,13 @@ function titleOf(html: string): string | null {
 
 function hrefsOf(html: string): string[] {
   const hrefs: string[] = [];
-  for (const match of html.replace(NOT_CONTENT, ' ').matchAll(ANCHOR_HREF)) {
+  const content = dropNonText(html);
+  // Only whole tags are read: up to the last ">" every tag that opens also closes, so
+  // each is read once however the page is built.
+  const tags = content.slice(0, content.lastIndexOf('>') + 1).matchAll(/<a\b[^>]*>/gi);
+  for (const tag of tags) {
+    const match = HREF.exec(tag[0]);
+    if (!match) continue;
     const raw = match[1] ?? match[2] ?? match[3] ?? '';
     const href = decodeEntities(raw).trim();
     if (href !== '') hrefs.push(href);
