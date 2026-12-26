@@ -1,0 +1,242 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { codeIn, expectNoSidewaysScroll, signInAsNew } from './helpers';
+
+const APP_DIR = path.resolve(__dirname, '..');
+
+/** Everything here is a stand-in: the payment service, the mailbox, and the clock on a session. */
+function script(...args: string[]): void {
+  execFileSync('npx', ['tsx', ...args], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+/** A first name of letters only, new for each run. */
+const freshName = () =>
+  `Ira${Array.from({ length: 6 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('')}`;
+
+async function newestMail(browser: Browser, baseURL: string, to: string): Promise<string> {
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  try {
+    await page.goto('/dev/mailbox');
+    const body = page
+      .locator(`[data-testid="dev-mail"][data-to="${to}"] [data-testid="dev-mail-body"]`)
+      .first();
+    await expect(body).toBeVisible();
+    return await body.innerText();
+  } finally {
+    await context.close();
+  }
+}
+
+async function becomeInsider(page: Page, browser: Browser, baseURL: string, name: string) {
+  await page.goto('/insiders/offer');
+  await page.getByLabel('First name').fill(name);
+  await page.getByLabel('Your role').fill('Engineering Manager');
+  await page.getByLabel('The team and how it works').check();
+  await page.getByLabel('English').check();
+  for (const statement of [
+    'My employer’s rules allow',
+    'I do not work for a government',
+    'I will not share confidential',
+    'I will not sell, promise',
+  ]) {
+    await page.getByLabel(statement).check();
+  }
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByText('Hidden: work email not confirmed')).toBeVisible();
+
+  const workEmail = `${name.toLowerCase()}@tidewater.example`;
+  await page.getByLabel('Work email').fill(workEmail);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByLabel('Code', { exact: true })).toBeVisible();
+  const mail = await newestMail(browser, baseURL, workEmail);
+  // The employer's mail system can read this message.
+  expect(mail).not.toMatch(/insider|session|paid/i);
+  await page.getByLabel('Code', { exact: true }).fill(codeIn(mail));
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.getByText('Hidden: no hours')).toBeVisible();
+
+  // Free all day, every day, so the test does not depend on the day it runs.
+  for (let day = 1; day <= 7; day += 1) {
+    await page.getByRole('button', { name: 'Add weekly hours' }).click();
+    const row = page.getByRole('group', { name: `Hours ${day}`, exact: true });
+    await row.getByLabel('Day').selectOption(String(day));
+    await row.getByLabel('From').selectOption('0');
+    await row.getByLabel('To').selectOption('1440');
+  }
+  await page.getByRole('button', { name: 'Save hours' }).click();
+  await expect(page.getByText('Hours saved')).toBeVisible();
+  await expect(page.getByText('Shown to candidates', { exact: true })).toBeVisible();
+}
+
+test.describe('Insider sessions', () => {
+  test('one person offers sessions, another books, moves, joins and gives feedback, and the payout is credited', async ({
+    page,
+    browser,
+    baseURL,
+    viewport,
+  }) => {
+    test.setTimeout(240_000);
+    script('scripts/e2e-insiders.ts', 'people');
+    const name = freshName();
+    await signInAsNew(page, browser, baseURL!, 'insider');
+    await becomeInsider(page, browser, baseURL!, name);
+    await expect(page.getByTestId('payments-not-live').first()).toBeVisible();
+    await expect(page.getByTestId('payout-balance')).toHaveText('₹0');
+    await expectNoSidewaysScroll(page);
+
+    // The candidate, in a browser of their own.
+    const context = await browser.newContext({ baseURL, viewport });
+    const candidate = await context.newPage();
+    const candidateEmail = await signInAsNew(candidate, browser, baseURL!, 'books');
+    script('scripts/e2e-seed-matches.ts', candidateEmail);
+
+    await candidate.goto('/network');
+    await candidate
+      .getByRole('navigation', { name: 'Network' })
+      .getByRole('link', { name: 'Insiders', exact: true })
+      .click();
+    await expect(candidate.getByRole('heading', { level: 1, name: 'Insiders' })).toBeVisible();
+    await expect(candidate.getByText('Referrals are never sold')).toBeVisible();
+    await expect(candidate.getByTestId('payments-not-live')).toBeVisible();
+    await candidate.getByLabel('Company').selectOption({ label: 'Tidewater Pay (fictional)' });
+    await candidate.getByLabel('Only companies I have a match or pitch with').check();
+    await candidate.getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(candidate).toHaveURL(/mine=1/);
+    const row = candidate.getByTestId('insider-row').filter({ hasText: name });
+    await expect(row).toContainText('You have a match or pitch here');
+    await expectNoSidewaysScroll(candidate);
+
+    await row.getByRole('link', { name: `See times for ${name}` }).click();
+    await expect(candidate.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(candidate.getByText('It is not a referral, an interview or a job.')).toBeVisible();
+    await expect(candidate.getByText('full refund').first()).toBeVisible();
+    await candidate.getByLabel('Day').selectOption({ index: 2 });
+    await candidate.getByRole('radio', { name: '11:00 am', exact: true }).check();
+    await candidate
+      .getByLabel('What do you want to talk about?')
+      .fill('How does the team plan its work?');
+    await expectNoSidewaysScroll(candidate);
+    await candidate.getByRole('button', { name: 'Continue to payment' }).click();
+
+    await expect(candidate).toHaveURL(/\/insiders\/sessions\/\d+$/);
+    const sessionPath = new URL(candidate.url()).pathname;
+    const sessionId = sessionPath.split('/').at(-1)!;
+    const pay = candidate.getByRole('button', { name: 'Pay ₹600 (test) and book' });
+    await expect(pay).toBeDisabled();
+    await expect(candidate.getByTestId('payments-not-live')).toBeVisible();
+    await candidate.getByLabel('I am buying a conversation').check();
+    await pay.click();
+    await expect(candidate.getByText('Booked', { exact: true })).toBeVisible();
+    await expect(candidate.getByText('has not added a meeting link yet')).toBeVisible();
+
+    // Moving it keeps the session and the payment.
+    const before = await candidate.getByTestId('session-when').innerText();
+    await candidate.getByRole('button', { name: 'Move to another time' }).click();
+    await candidate.getByRole('radio', { name: '4:00 pm', exact: true }).check();
+    await candidate.getByRole('button', { name: 'Move the session' }).click();
+    await expect(candidate.getByTestId('session-when')).not.toHaveText(before);
+    await expect(candidate.getByTestId('session-when')).toContainText('4:00 pm');
+    await expectNoSidewaysScroll(candidate);
+
+    // The insider sees the note, and a bad link is refused.
+    await page.goto('/insiders/sessions');
+    await page.getByRole('list', { name: 'Coming up' }).getByRole('link').first().click();
+    await expect(page).toHaveURL(new RegExp(`${sessionPath}$`));
+    await expect(page.getByText('How does the team plan its work?')).toBeVisible();
+    await page.getByLabel('Meeting link').fill('http://meet.example/abc');
+    await page.getByRole('button', { name: 'Save link' }).click();
+    await expect(page.getByText(/https/).first()).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+    await page.getByLabel('Meeting link').fill('https://meet.example/abc');
+    await page.getByRole('button', { name: 'Save link' }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+
+    // Too early for the candidate to see it, then near the time.
+    await candidate.reload();
+    await expect(candidate.getByText('The meeting link is ready.')).toBeVisible();
+    await expect(candidate.getByRole('link', { name: 'Join the meeting' })).toHaveCount(0);
+    script('scripts/e2e-insiders.ts', 'start', sessionId, '30');
+    await candidate.reload();
+    await expect(candidate.getByRole('link', { name: 'Join the meeting' })).toHaveAttribute(
+      'href',
+      'https://meet.example/abc',
+    );
+
+    // A stranger gets the same answer as for a session that does not exist.
+    const third = await browser.newContext({ baseURL, viewport });
+    const stranger = await third.newPage();
+    await signInAsNew(stranger, browser, baseURL!, 'stranger');
+    await stranger.goto(sessionPath);
+    await expect(stranger.getByText('This is not here')).toBeVisible();
+    await third.close();
+
+    // It took place. Feedback settles it.
+    script('scripts/e2e-insiders.ts', 'start', sessionId, '-60');
+    await candidate.reload();
+    await candidate.getByRole('radio', { name: 'Very good' }).check();
+    await candidate.getByLabel('No, it did not come up in return for money').check();
+    await expectNoSidewaysScroll(candidate);
+    await candidate.getByRole('button', { name: 'Send feedback' }).click();
+    await expect(candidate.getByText('Your feedback was sent to Rolish.')).toBeVisible();
+    await expect(candidate.getByText('Done', { exact: true })).toBeVisible();
+
+    await page.goto('/insiders/offer');
+    await expect(page.getByTestId('payout-balance')).toHaveText('₹420');
+
+    // Reporting a problem afterwards is still possible.
+    await candidate.getByRole('button', { name: 'Report a problem' }).click();
+    await candidate.getByLabel('What is wrong?').selectOption('other');
+    await candidate.getByRole('button', { name: 'Send report' }).click();
+    await expect(candidate.getByText('Your report was sent.')).toBeVisible();
+    await context.close();
+  });
+
+  test('a booked session can be cancelled, with the refund said before and after', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    script('scripts/e2e-insiders.ts', 'people');
+    await signInAsNew(page, browser, baseURL!, 'cancels');
+    await page.goto('/insiders');
+    await page.getByRole('link', { name: /See times for Leela/ }).click();
+    await page.getByRole('radio', { name: /^45 minutes/ }).check();
+    await page.getByLabel('Day').selectOption({ index: 2 });
+    await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
+    await page.getByRole('button', { name: 'Continue to payment' }).click();
+    await page.getByLabel('I am buying a conversation').check();
+    await page.getByRole('button', { name: 'Pay ₹1,500 (test) and book' }).click();
+    await page.getByRole('button', { name: 'Cancel session' }).click();
+    await expect(page.getByText('You get ₹1,500 of ₹1,500 back.')).toBeVisible();
+    await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+    await expect(page.getByTestId('session-outcome')).toHaveText(
+      'You cancelled this session. ₹1,500 goes back to you.',
+    );
+    await expectNoSidewaysScroll(page);
+    await page.goto('/insiders/sessions');
+    await expect(page.getByText('Nothing coming up')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Over' })).toContainText('Leela');
+    await expectNoSidewaysScroll(page);
+  });
+
+  test('a hiring account has no way in', async ({ page, browser, baseURL }) => {
+    await signInAsNew(page, browser, baseURL!, 'hirer', 'hiring');
+    await page.goto('/insiders');
+    await expect(page).not.toHaveURL(/\/insiders/);
+  });
+});
