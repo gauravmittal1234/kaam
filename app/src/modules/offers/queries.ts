@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, pitches, roles, users } from '@/lib/db/schema';
 import { indiaDate } from '@/lib/india-time';
+import { COMPANY_MAY_ACT } from '@/modules/hiring';
 import { offers } from './schema';
 import type { Offer, OwnOffer, TeamOffer } from './types';
 
@@ -155,12 +156,18 @@ const ORDER = [sql`${offers.status} IN ('open', 'accepted') DESC`, desc(offers.i
 
 export async function loadOwn(userId: number, now: Date, where?: SQL): Promise<OwnOffer[]> {
   const rows = await getDb()
-    .select()
+    .select({ offer: offers, mayAct: COMPANY_MAY_ACT })
     .from(offers)
+    .leftJoin(companies, eq(companies.id, offers.companyId))
     .where(and(eq(offers.candidateUserId, userId), isNull(offers.deletedAt), where))
     .orderBy(...ORDER)
     .limit(LISTED);
-  return rows.map((row) => ({ ...toOffer(row, now), pitchId: row.pitchId }));
+  return rows.map(({ offer, mayAct }) => ({
+    ...toOffer(offer, now),
+    pitchId: offer.pitchId,
+    isOnHold: !mayAct,
+    isTeamTold: offer.teamToldAt !== null,
+  }));
 }
 export const loadOwnOne = async (userId: number, offerId: number, now: Date) =>
   (await loadOwn(userId, now, eq(offers.id, offerId)))[0] ?? null;

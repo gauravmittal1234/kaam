@@ -48,6 +48,10 @@ export interface Offer extends OfferTerms {
 }
 export interface OwnOffer extends Offer {
   pitchId: number | null;
+  /** Rolish has not finished reviewing the company: the offer cannot be accepted for now. */
+  isOnHold: boolean;
+  /** The hiring team was sent a notice of the answer. False on an answered offer: it reached nobody. */
+  isTeamTold: boolean;
 }
 export interface TeamOffer extends Offer {
   madeBy: string | null;
@@ -56,7 +60,7 @@ export interface TeamOffer extends Offer {
 export interface BreakdownLine {
   key: 'fixed' | 'variable' | 'joining' | 'esop' | 'rate';
   label: string;
-  certainty: 'guaranteed' | 'not_guaranteed' | 'once' | 'not_cash' | 'while_working';
+  certainty: 'fixed' | 'not_guaranteed' | 'once' | 'not_cash' | 'while_working';
   /** The figure or the company's words, as shown. */
   text: string;
   yearly: number | null;
@@ -68,7 +72,10 @@ export interface Breakdown {
   total: { label: string; amount: number } | null;
 }
 
-/** What an offer adds up to, before tax, and which parts can be counted on. */
+/**
+ * What an offer adds up to on paper, before tax, and which parts are fixed. Fixed pay can
+ * have provident fund or gratuity inside it, so no part here is called cash or guaranteed.
+ */
 export function breakdownOf(terms: OfferTerms): Breakdown {
   if (terms.engagement !== 'full_time') return rateBreakdown(terms);
   const lines: BreakdownLine[] = [];
@@ -77,7 +84,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
     lines.push({
       key: 'fixed',
       label: 'Fixed pay',
-      certainty: 'guaranteed',
+      certainty: 'fixed',
       text: `${formatRupees(fixed)} a year`,
       yearly: fixed,
       monthly: Math.round(fixed / 12),
@@ -124,7 +131,9 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       fixed === null
         ? null
         : {
-            label: variable ? 'First-year cash if variable pays in full' : 'First-year cash',
+            label: variable
+              ? 'First-year pay on paper, if variable pays in full'
+              : 'First-year pay on paper',
             amount: fixed + (variable ?? 0) + (joining ?? 0),
           },
   };

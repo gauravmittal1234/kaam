@@ -55,7 +55,7 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
                 {offer.status === 'open' ? (
                   <AnswerOffer
                     offerId={offer.id}
-                    canAccept={!offer.isPastDue}
+                    canAccept={!offer.isPastDue && !offer.isOnHold}
                     summary={offerLine(offer)}
                   />
                 ) : null}

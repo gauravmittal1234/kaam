@@ -176,6 +176,11 @@ export async function answerOffer(
     if (offer.status === answer) return null;
     if (offer.status !== 'open') throw errors.conflict(CLOSED_FOR_CANDIDATE[offer.status]);
     if (answer === 'accepted') {
+      if (!application.isCompanyReviewed) {
+        throw errors.conflict(
+          'This offer is on hold while Rolish checks the company’s details. You can still decline it.',
+        );
+      }
       if (application.stage === 'not_moving_forward') {
         throw errors.conflict('The hiring team has closed this application. Ask them about it.');
       }
@@ -188,7 +193,7 @@ export async function answerOffer(
     return offer;
   });
   if (!answered) return;
-  await notifyHiringTeam(
+  const isTold = await notifyHiringTeam(
     { companyId: answered.companyId as number, userId: answered.madeByUserId as number },
     {
       subject: `a candidate ${answer} your offer`,
@@ -199,6 +204,8 @@ export async function answerOffer(
       path: `/hiring/applications/${applicationId}`,
     },
   );
+  // The answer stands either way. The offer page says so when it reached nobody.
+  if (isTold) await inTransaction((tx) => updateOffer(tx, offerId, { teamToldAt: now }, now));
 }
 const CLOSED_FOR_CANDIDATE: Record<Exclude<OfferStatus, 'open'>, string> = {
   accepted: 'You have already accepted this offer. Write to the hiring team if that has changed.',

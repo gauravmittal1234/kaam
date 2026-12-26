@@ -29,6 +29,7 @@ export const offers = pgTable('offers', {
   answerBy: date('answer_by', { mode: 'string' }),
   note: varchar('note', { length: 2000 }).notNull().default(''),
   answeredAt: ts('answered_at'),
+  teamToldAt: ts('team_told_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
   deletedAt: ts('deleted_at'),

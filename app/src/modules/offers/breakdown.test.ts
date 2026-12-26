@@ -24,12 +24,12 @@ const CONTRACT: OfferTerms = {
 };
 
 describe('what an offer adds up to', () => {
-  it('separates what is guaranteed from what is not', () => {
+  it('separates what is fixed from what is not', () => {
     const { lines } = breakdownOf(FULL_TIME);
     expect(
       lines.map(({ key, certainty, yearly, monthly }) => [key, certainty, yearly, monthly]),
     ).toEqual([
-      ['fixed', 'guaranteed', 4_800_000, 400_000],
+      ['fixed', 'fixed', 4_800_000, 400_000],
       ['variable', 'not_guaranteed', 600_000, null],
       ['joining', 'once', 200_000, null],
       ['esop', 'not_cash', null, null],
@@ -38,11 +38,11 @@ describe('what an offer adds up to', () => {
 
   it('adds up the first year only as what it is if variable pays in full', () => {
     expect(breakdownOf(FULL_TIME).total).toEqual({
-      label: 'First-year cash if variable pays in full',
+      label: 'First-year pay on paper, if variable pays in full',
       amount: 5_600_000,
     });
     expect(breakdownOf({ ...FULL_TIME, variableYearly: null }).total).toEqual({
-      label: 'First-year cash',
+      label: 'First-year pay on paper',
       amount: 5_000_000,
     });
   });

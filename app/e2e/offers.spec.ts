@@ -171,6 +171,16 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await mine.getByLabel('When could you do it?').fill('After 5 pm, please');
   await mine.getByRole('button', { name: 'Ask the hiring team' }).click();
   await expect(mine).toContainText('Waiting for new times');
+  // The time they gave up can be taken out of their calendar.
+  await expect(mine.getByTestId('given-up-time')).toContainText('no longer stands');
+  const cancellation = await page.request.get(
+    (await mine
+      .getByRole('link', { name: 'Get the calendar cancellation' })
+      .getAttribute('href')) as string,
+  );
+  expect(await cancellation.text()).toContain('METHOD:CANCEL');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'interview-given-up');
   await hiring.reload();
   await expect(team).toContainText('After 5 pm, please');
   await team.getByRole('button', { name: 'Offer other times' }).click();
@@ -231,7 +241,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
     .getByRole('link', { name: /₹48,00,000/ })
     .click();
   await expect(page).toHaveURL(/\/offers\/\d+$/);
-  await expect(page.getByTestId('offer-fixed')).toContainText('Guaranteed');
+  await expect(page.getByTestId('offer-fixed')).toContainText('Fixed');
   await expect(page.getByTestId('offer-fixed')).toContainText('₹4,00,000 a month');
   await expect(page.getByTestId('offer-variable')).toContainText('Not guaranteed');
   await expect(page.getByTestId('offer-sheet')).toContainText('not a signed contract');

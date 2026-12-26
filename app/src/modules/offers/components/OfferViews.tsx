@@ -16,7 +16,7 @@ import { OfferForm, WithdrawOffer } from './OfferForms';
 import own from './offers.module.css';
 
 const CERTAINTY: Record<BreakdownLine['certainty'], { text: string; tone: BadgeTone }> = {
-  guaranteed: { text: 'Guaranteed', tone: 'green' },
+  fixed: { text: 'Fixed', tone: 'green' },
   not_guaranteed: { text: 'Not guaranteed', tone: 'amber' },
   once: { text: 'Paid once', tone: 'neutral' },
   not_cash: { text: 'Not cash', tone: 'neutral' },
@@ -73,7 +73,7 @@ function Facts({ offer, noteLabel }: { offer: Offer; noteLabel: string }) {
   );
 }
 
-/** The whole offer, split into what can be counted on and what cannot. */
+/** The whole offer, split into what is fixed and what is not. */
 export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'candidate' }) {
   const { lines, total } = breakdownOf(offer);
   return (
@@ -122,18 +122,24 @@ export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'ca
 
 /** What the candidate should know about where the offer stands, when it is not simply open. */
 export function OfferStateNotice({ offer, newerId }: { offer: OwnOffer; newerId: number | null }) {
+  const unheard =
+    offer.isTeamTold || offer.source === 'outside'
+      ? ''
+      : ' The hiring team may not know: our notice did not reach anyone there. Write to them yourself as well.';
   const text =
     offer.status === 'accepted'
-      ? 'You accepted this offer. Nothing is signed yet: wait for the company’s letter or contract, and read it before you resign from anything.'
+      ? `You accepted this offer.${unheard} Nothing is signed yet: wait for the company’s letter or contract, and read it before you resign from anything.`
       : offer.status === 'declined'
-        ? 'You declined this offer.'
+        ? `You declined this offer.${unheard}`
         : offer.status === 'withdrawn'
           ? 'The hiring team withdrew this offer.'
           : offer.status === 'replaced'
             ? 'The hiring team replaced these terms with a newer offer.'
-            : offer.isPastDue && offer.source === 'rolish'
-              ? 'The answer-by date has passed. Ask the hiring team to renew the offer if you still want it.'
-              : null;
+            : offer.isOnHold && offer.status === 'open'
+              ? 'This offer is on hold while Rolish checks the company’s details. You can’t accept it for now. You can still decline it.'
+              : offer.isPastDue && offer.source === 'rolish'
+                ? 'The answer-by date has passed. Ask the hiring team to renew the offer if you still want it.'
+                : null;
   if (!text) return null;
   return (
     <p className={styles.notice} role="status" data-testid="offer-state">
@@ -153,7 +159,10 @@ export function OfferStateNotice({ offer, newerId }: { offer: OwnOffer; newerId:
 /** Offers as the candidate lists them. Each opens on its own page. */
 export function OwnOfferList({ offers, withTitle }: { offers: OwnOffer[]; withTitle: boolean }) {
   return offers.map((offer) => {
-    const state = stateOf(offer, 'candidate');
+    const state =
+      offer.isOnHold && offer.status === 'open'
+        ? ({ text: 'On hold', tone: 'neutral' } as const)
+        : stateOf(offer, 'candidate');
     return (
       <section
         key={offer.id}

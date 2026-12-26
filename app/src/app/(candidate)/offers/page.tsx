@@ -33,7 +33,7 @@ export default async function OffersPage() {
           <OwnOfferList offers={offers} withTitle />
         ) : (
           <EmptyState title="No offers yet">
-            Add one you received elsewhere to see what in it is guaranteed.
+            Add one you received elsewhere to see what in it is fixed and what is not.
           </EmptyState>
         )}
         <div className={styles.section}>

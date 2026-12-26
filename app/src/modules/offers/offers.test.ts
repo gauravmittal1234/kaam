@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
+import { getLogger } from '@/lib/logger';
 import { getApplication, getOwnThread, moveStage } from '@/modules/hiring';
 import { getTrackerPitch } from '@/modules/outreach';
 import { resetPorts } from '@/ports/registry';
-import { setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import { setUpApplicationWorld, withdrawReview, type ApplicationWorld } from '@/test/applications';
 import { expectNoCandidatePay } from '@/test/hiring';
 import { addCandidate } from '@/test/pitch';
 import {
@@ -214,6 +215,48 @@ describe('answering', () => {
     await expect(answerOffer(world.asha, id, 'accepted', now)).rejects.toMatchObject({
       code: 'conflict',
     });
+  });
+});
+
+describe('while the company is not reviewed', () => {
+  it('an offer cannot be accepted, says so, and can be declined', async () => {
+    const id = await make();
+    expect((await getOwnOffer(world.asha, id, now))?.isOnHold).toBe(false);
+    await withdrawReview(world.priya);
+    expect((await getOwnOffer(world.asha, id, now))?.isOnHold).toBe(true);
+    await expect(answerOffer(world.asha, id, 'accepted', now)).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/on hold/),
+    });
+    await answerOffer(world.asha, id, 'declined', now);
+    expect((await getOwnOffer(world.asha, id, now))?.status).toBe('declined');
+  });
+});
+
+describe('an answer nobody at the company can be told about', () => {
+  it('is kept, logged, and the candidate is told', async () => {
+    const id = await make();
+    await getPool().query('UPDATE users SET is_work_email_verified = false WHERE company_id = $1', [
+      world.priya.companyId,
+    ]);
+    world.notices.length = 0;
+    const logger = getLogger();
+    const warn = vi.spyOn(logger, 'warn');
+    await answerOffer(world.asha, id, 'accepted', now);
+    const logged = warn.mock.calls.map(([event]) => event);
+    warn.mockRestore();
+    expect(world.notices).toEqual([]);
+    expect(logged).toContain('hiring.team_not_reachable');
+    expect(await getOwnOffer(world.asha, id, now)).toMatchObject({
+      status: 'accepted',
+      isTeamTold: false,
+    });
+  });
+
+  it('is not said of one that was passed on', async () => {
+    const id = await make();
+    await answerOffer(world.asha, id, 'accepted', now);
+    expect((await getOwnOffer(world.asha, id, now))?.isTeamTold).toBe(true);
   });
 });
 
