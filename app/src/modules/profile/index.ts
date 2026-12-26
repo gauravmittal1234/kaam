@@ -5,7 +5,7 @@
  * serving the candidate themself: see ./private-pay.ts before using it.
  */
 export { getPreferences, savePreferences } from './preferences';
-export { getOwnPay } from './private-pay';
+export { compareWithOwnMinimum, getOwnPay } from './private-pay';
 export {
   draftSources,
   draftToInput,

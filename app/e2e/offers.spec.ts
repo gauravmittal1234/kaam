@@ -238,6 +238,30 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expectNoSidewaysScroll(page);
   await shot(page, 'offer-page');
 
+  // Help with the answer: compared, drafted, edited, and sent only on a confirmed press.
+  await expect(page.getByTestId('own-goal')).toContainText('Above your minimum');
+  expect(await page.content()).not.toMatch(/42,00,000|4200000|₹42 lakh/);
+  const counter = page.getByTestId('counter-card');
+  await counter.getByLabel('Fixed pay you want, a year (₹)').fill('52,00,000');
+  await counter
+    .getByLabel('Your reasons, in your words')
+    .fill('I have led payments teams for 6 years.');
+  await counter.getByLabel(/What is the strike price/).check();
+  await counter.getByRole('button', { name: 'Draft my message' }).click();
+  const message = counter.getByLabel('Your message');
+  await expect(message).toHaveValue(/₹52 lakh a year[\s\S]*strike price[\s\S]*Asha Sample$/);
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'offer-counter');
+  await message.fill(`${await message.inputValue()}\nP.S. <i>Thanks</i>`);
+  await hiring.reload();
+  await expect(hiring.getByTestId('thread-message')).toHaveCount(0);
+  await counter.getByRole('button', { name: 'Send to the hiring team' }).click();
+  await counter.getByRole('button', { name: 'Yes, send it' }).click();
+  await expect(counter.getByTestId('counter-sent')).toContainText('₹52 lakh a year');
+  await hiring.reload();
+  await expect(hiring.getByTestId('thread-message')).toContainText('P.S. <i>Thanks</i>');
+  expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
+
   await page.getByRole('button', { name: 'Accept offer' }).click();
   await expect(page.getByRole('group', { name: 'Yes, accept' })).toContainText('₹48,00,000');
   await page.getByRole('button', { name: 'Yes, accept' }).click();

@@ -99,7 +99,7 @@ export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'ca
                 <small>About {formatRupees(line.monthly)} a month</small>
               ) : null}
             </span>
-            <span className={own.meaning}>{line.meaning}</span>
+            {side === 'candidate' ? <span className={own.meaning}>{line.meaning}</span> : null}
           </li>
         ))}
       </ul>

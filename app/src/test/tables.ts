@@ -4,6 +4,7 @@
  */
 export const APPLICATION_TABLES = [
   'candidate_pay_notes',
+  'offer_counters',
   'offers',
   'interview_slots',
   'interviews',

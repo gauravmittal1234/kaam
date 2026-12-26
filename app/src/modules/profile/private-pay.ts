@@ -12,7 +12,7 @@ import type { OwnPay } from './types';
  *    can select them;
  *  - the table object below is not exported, here or from the shared schema;
  *  - this is the only file that names the table (pinned by preferences.test.ts);
- *  - the only way in or out is the two functions below, both keyed by the owner's id.
+ *  - the only way in or out is the functions below, all keyed by the owner's id.
  *
  * Call `getOwnPay` only to serve the candidate themself (their preferences screen,
  * filtering their own matches, advice shown to them). Never pass its result to
@@ -50,4 +50,18 @@ export async function setOwnPay(userId: number, pay: OwnPay, tx: DbOrTx = getDb(
       target: candidatePrivatePay.userId,
       set: { ...pay, updatedAt: now },
     });
+}
+
+/**
+ * Where a year's fixed pay stands against the candidate's own minimum. The figure itself
+ * does not leave this file. Null when they set no minimum. For the candidate only.
+ */
+export async function compareWithOwnMinimum(
+  userId: number,
+  yearlyInr: number,
+): Promise<'below' | 'meets' | 'above' | null> {
+  const { minimumPayInr } = await getOwnPay(userId);
+  if (minimumPayInr === null) return null;
+  if (yearlyInr === minimumPayInr) return 'meets';
+  return yearlyInr < minimumPayInr ? 'below' : 'above';
 }
