@@ -21,8 +21,15 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Roles: decide whether reading these public job-board feeds every 6 hours and showing the postings inside Kaam is acceptable under each provider's terms (lawyer, with the items below). The reader identifies itself as `KaamJobFeedSync/0.1` with no contact address; add a contact address once the domain exists.
 - [ ] Matching: the AI note on top matches uses Gemini when `LLM_ADAPTER=gemini`. It sends the posting, the profile headline, skills and wanted roles (no name, no pay). Covered by the same Gemini terms check as resumes, above.
 
+- [ ] Pitches: an email-finder service and its key (Hunter, Apollo or similar). Today the finder is a stand-in that finds nothing, so a named hiring manager has no address unless the job post prints one or the candidate types it. The adapter for a real service is not written; tell me which service.
+- [ ] Pitches: switch on real company-website reading (`WEB_RESEARCH_ADAPTER=live`) after a look. It has only been run against test servers on this machine, never a real site. It reads at most 4 pages per company every 14 days and names itself `KaamCompanyResearch/0.1` with no contact address; add one once there is a company email.
+- [ ] Pitches: the do-not-contact list has no screen. Entries are added with `addDoNotContact(...)` by a developer. Decide who may add entries and how someone asks to be on it (a public form or an address).
+- [ ] Pitches use Gemini when `LLM_ADAPTER=gemini`: the profile without the name, the job post and the company's pages are sent. Same terms check as resumes, above. One draft is about 5 to 7 calls and took about two minutes in the trial.
+- [ ] Pitches: the worker must also run for pitches (drafting and re-checks happen there).
+
 ## Company and legal
 - [ ] Registered company; the legal name must match across Google, the payment gateway and Meta.
+- [ ] Lawyer, for pitches in particular: is it acceptable to (1) store a hiring manager's name and work email that a candidate typed or a finder service returned, (2) keep a company-wide record that an address was written to this week, and (3) copy a few pages of a company's public website as evidence for claims? What must the do-not-contact and removal process look like?
 - [ ] Lawyer: (a) whether Google's AI-tools rule covers Kaam's inbox reading and Connect-your-AI; (b) finding and using hiring managers' work emails under Indian data law; (c) recording interviewers' voices; (d) insider sessions sold as Kaam's own service and payment regulation.
 - [ ] Chartered accountant: tax treatment of insider payouts.
 - [ ] Privacy Policy must say that resumes are read by Google's Gemini and how long resume files and voice recordings are kept; there is no deletion schedule yet.
@@ -30,4 +37,5 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Quotes for the yearly Gmail security assessment.
 
 ## Product decisions to confirm
+From the pitch work, these three most need your eye: decision 50 (a pitch can be approved with your own unchecked sentences), decision 52 (a pitch may go to the careers inbox alone when nobody is named), decision 54 (one pitch per recipient per week).
 See `docs/DECISIONS.md`, second table. Each was taken on your behalf so the build could continue.

@@ -96,7 +96,10 @@ export function profileSourceText(profile: ConfirmedProfile): string {
         .filter(Boolean)
         .join(', '),
     );
-    for (const highlight of entry.highlights) lines.push(`- ${oneLine(highlight.text)}`);
+    // Each highlight names its job, so a single line can back "At X, I did Y".
+    for (const highlight of entry.highlights) {
+      lines.push(`- As ${entry.title} at ${entry.company}: ${oneLine(highlight.text)}`);
+    }
   }
   for (const entry of profile.education) {
     lines.push(

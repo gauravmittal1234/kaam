@@ -184,3 +184,53 @@ Plan: `docs/plans/02-roles-and-matches.md`.
 - Playwright starts the web server and worker before it empties the test database, so a job left queued by a unit test can run once at start-up. Tests that queue scheduler jobs clean up after themselves.
 - Sample roles for a browser test: `npx tsx scripts/e2e-seed-matches.ts <email>` (test database only).
 
+
+## Phase 3: Pitch (26 Dec 2026)
+
+Everything up to an approved, ready-to-send pitch. Nothing is sent and no mail flow exists; that is Phase 4. Plan: `docs/plans/03-pitch.md`. Decisions 44 to 60.
+
+### Built
+
+- **Company research** (`modules/research`): reads the company's own site (home plus up to three same-site pages) through `WebResearchPort`, with a real adapter and a fake. https only, robots.txt obeyed, private addresses and off-site redirects refused, size and time limits. Kept per company with the day each page was read.
+- **Drafting** (`modules/pitch`, job `pitch.generate`): one AI call writes the email, the case study and the resume plan; a second lists claims with quotes; a third judges each claim against its quote alone. A program checks that every quote is literally in its source. Unbacked sentences are removed and the rest re-checked (twice at most); if anything unbacked is left the pitch fails with a retry and nothing is kept.
+- **Tailored resume**: printed from the confirmed profile; the AI only orders and re-words. `guardResumeText` refuses any new employer, title, date, skill or number, for the AI and for the candidate's edits.
+- **Edits**: every save is a new version; restore any version; changed sentences show "not checked" until "Re-check my edits" (job `pitch.recheck`), which marks them backed or not backed and never deletes the candidate's words.
+- **Recipients**: the founder's matrix by company size, one To and one CC, follow-ups 4 days apart, sources and confidence shown on every recipient, do-not-contact by address and domain, one pitch per address per week across all candidates.
+- **Approval**: a fingerprint of subject, body, attachments, voice intro, size and recipients. Any change cancels it; `getApprovedPitch` re-checks the fingerprint before handing anything on.
+- **Screens**: the pitch review screen (email as it will read, case study, resume, claims beside their evidence, who it goes to, approve), the Pitches list by status, "Start pitch" on Matches rows and on the role screen, a Pitches link in the navigation. Progress and re-checks update without a reload; failures say why and offer a retry.
+- Tables: `pitches`, `pitch_runs`, `pitch_documents`, `pitch_claims`, `pitch_recipients`, `do_not_contact`, plus the research tables (migrations `20261226_09*`).
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` all pass; the figures are in the hand-over note for this phase.
+- Browser tests at 1440 and 375 wide with the fake AI: start from a Matches row, draft arrives by itself, 10 claims each with its quote and source, edit a sentence in and see "not checked", re-check and see it backed, an unbacked sentence flagged, restore a version, the resume refusing a changed number, pick the company size, name a hiring manager with no address ("needs an address"), add the address, approve, edit after approval and see the approval cancelled. A second person gets a real 404 on the page and on the status address; signed out gets a redirect and a 401. No sideways scroll on any of these screens at either width; screenshots of both widths were read by eye.
+- "Another user's record" is tested for every action, the status route, the services and the page.
+- **Real Gemini, four drafts** of one made-up candidate and one made-up company (`LIVE_LLM=1 npx vitest run src/modules/pitch/pitch.live.test.ts`; the website was the fake reader). What they showed, and what changed:
+  1. Reached "needs review" but with every factual sentence removed: the model named sources as `source_profile` rather than `profile`, so no quote was matched. Fixed: the source is now found by where the quoted words really are.
+  2. Failed with "the AI's draft could not be used": a checking answer came back cut short. Fixed: a larger answer allowance and one more try for an unreadable checking answer.
+  3. Needs review, 11 claims backed, but the checker had removed "At Lantern Labs I cut…" because no single profile line named both the employer and the result. Fixed: each profile line now names its job (decision 60), and the writer is told how its sentences will be checked.
+  4. Needs review, 19 claims backed, none flagged, 7 calls, 146 seconds. The email named the candidate's result, the company's merchant count from its site, and the role's duties from the post.
+- The fixes in 1 to 3 were each written test-first against the fake.
+
+### Left out or not verified
+
+- Nothing is sent. No Gmail connection, no follow-up scheduling, no reply reading.
+- The real website reader has never read a real site (`LIVE_WEB=1` test exists and was not run; only made-up sites on this machine). Not allowed by the build rules for this phase.
+- No email-finder service: the stand-in finds nothing.
+- No screen for the do-not-contact list.
+- A real draft takes about two minutes and 5 to 7 calls. Four runs is a small sample: expect some drafts to fail the check and need a retry.
+- Attachments are text. Turning the case study and resume into PDF files is left for the sending phase, and the fingerprint will need to cover the files then.
+- The voice intro tick-box only appears once a recording exists; recording is on the profile.
+- Test-first throughout except: the claim checker's first version (test and code together), and the pitch queries, pipeline, documents, view and service functions, which were written before their database tests. Those tests were written straight after and six of them failed first, which corrected behaviour.
+- Tests from earlier phases changed on purpose: the two "there is no pitch here" lines in `e2e/matches.spec.ts` now expect the Start pitch button; the fixture guard allows three more AI fixtures; the fake email finder's result has `isVerified`.
+
+### Notes for later phases
+
+- `@/modules/pitch`: `startPitch(userId, roleId, { now? }) → { pitchId, created }`, `getPitch(userId, pitchId) → PitchView | null`, `getPitchStatus`, `listPitches(userId)`, `getPitchIdsForRoles(userId, roleIds) → Map`, `saveDocument`, `restoreDocumentVersion`, `requestRecheck`, `retryPitch`, `setSizeTier`, `addRecipient`, `removeRecipient`, `setVoiceIntroIncluded`, `approvePitch(userId, pitchId, { now? }) → { approvedAt, hash }`.
+- **Sending must start from** `getApprovedPitch(userId, pitchId) → { pitchId, approvedAt, hash, content: ApprovalContent } | null`. It returns null unless the stored content still matches the approved fingerprint, and cancels the approval if it does not. Send exactly `content` (subject, body, attachments, to, cc, followUps); store `hash` with what was sent.
+- `approvalHash(content)` in `modules/pitch/approval.ts`; add any new sendable field (for example PDF bytes) to `ApprovalContent` so it is covered.
+- `isDoNotContact(email)`, `addDoNotContact(...)`; constants `FOLLOW_UP_GAP_DAYS`, `RECIPIENT_WEEKLY_CAP_DAYS`, `SMALL_COMPANY_MAX_PEOPLE`, `LARGE_COMPANY_MIN_PEOPLE`, `PITCH_GENERATIONS_PER_DAY`, `PITCH_RECHECKS_PER_DAY`.
+- The weekly cap counts approved pitches today. Once sending exists it should count sent threads instead.
+- `@/modules/research`: `researchCompany(companyId, { now?, signal? })`.
+- Pages that must answer a real 404 go in `src/app/(candidate-records)/`, which has no loading placeholder; `CandidateFrame` is the shared frame.
+- Fake AI for browser tests: a fixture `{ "$responder": "pitch.claims" | "pitch.verify", ... }` is answered from the request (`adapters/fakes/pitch-responders.ts`).

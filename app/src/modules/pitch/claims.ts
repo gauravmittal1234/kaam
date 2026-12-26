@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { containsQuote } from './text';
 import type { CheckedClaim, CheckResult, EvidenceSource, UnitRef } from './types';
@@ -59,6 +60,16 @@ const VERIFY_PROMPT = [
   'or you are unsure, answer false. Return one verdict for every pair number.',
 ].join(' ');
 
+/** One more try when an answer came back cut short or in the wrong shape. Nothing else is repeated. */
+async function askTwice<T>(ask: () => Promise<T>): Promise<T> {
+  try {
+    return await ask();
+  } catch (error) {
+    if (error instanceof LlmError && error.kind === 'invalid_output') return ask();
+    throw error;
+  }
+}
+
 const cut = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** Extract the claims in `units`, check each quote in code, and verify with a second pass. */
@@ -69,21 +80,23 @@ export async function checkUnits(
   if (units.length === 0) return { claims: [], uncovered: [] };
   const llm = getPorts().llm;
 
-  const extracted = await llm.generateStructured({
-    task: 'pitch.claims',
-    quality: 'fast',
-    system: EXTRACT_SYSTEM,
-    prompt: EXTRACT_PROMPT,
-    data: [
-      {
-        label: 'sentences',
-        text: units.map((unit, index) => `[${index}] (${unit.doc}) ${unit.text}`).join('\n'),
-      },
-      ...sources.map((source) => ({ label: `source ${source.id}`, text: source.text })),
-    ],
-    schema: extractionSchema,
-    maxOutputTokens: 8000,
-  });
+  const extracted = await askTwice(() =>
+    llm.generateStructured({
+      task: 'pitch.claims',
+      quality: 'fast',
+      system: EXTRACT_SYSTEM,
+      prompt: EXTRACT_PROMPT,
+      data: [
+        {
+          label: 'sentences',
+          text: units.map((unit, index) => `[${index}] (${unit.doc}) ${unit.text}`).join('\n'),
+        },
+        ...sources.map((source) => ({ label: `source ${source.id}`, text: source.text })),
+      ],
+      schema: extractionSchema,
+      maxOutputTokens: 16_000,
+    }),
+  );
 
   const byId = new Map(sources.map((source) => [source.id, source]));
   const covered = new Set<number>();
@@ -98,9 +111,16 @@ export async function checkUnits(
     for (const raw of entry.claims.slice(0, MAX_CLAIMS_PER_SENTENCE)) {
       const text = cut(raw.claim, MAX_CLAIM_CHARS);
       if (text === '') continue;
-      const source = byId.get(raw.sourceId.trim());
       const quote = cut(raw.quote, MAX_QUOTE_CHARS);
-      const found = source !== undefined && containsQuote(source.text, quote);
+      // The quote decides: the named source if it holds the quote, else whichever source
+      // does. A model that copies real words but names the wrong section is still held to
+      // the words, and the claim is shown against the source they are really in.
+      const named = byId.get(raw.sourceId.trim().replace(/^source[\s_]+/i, ''));
+      const source =
+        named && containsQuote(named.text, quote)
+          ? named
+          : sources.find((candidate) => containsQuote(candidate.text, quote));
+      const found = source !== undefined;
       // A quote that is not in the source is not evidence: it is not kept or shown as such.
       const held = found ? source : undefined;
       claims.push({
@@ -120,25 +140,27 @@ export async function checkUnits(
   const uncovered = units.filter((_unit, index) => !covered.has(index));
 
   if (toVerify.length > 0) {
-    const verified = await llm.generateStructured({
-      task: 'pitch.verify',
-      quality: 'fast',
-      system: VERIFY_SYSTEM,
-      prompt: VERIFY_PROMPT,
-      data: [
-        {
-          label: 'pairs',
-          text: toVerify
-            .map((position, index) => {
-              const item = claims[position] as CheckedClaim;
-              return `[${index}] Claim: ${item.claim}\n    Evidence: ${item.quote ?? ''}`;
-            })
-            .join('\n'),
-        },
-      ],
-      schema: verificationSchema,
-      maxOutputTokens: 4000,
-    });
+    const verified = await askTwice(() =>
+      llm.generateStructured({
+        task: 'pitch.verify',
+        quality: 'fast',
+        system: VERIFY_SYSTEM,
+        prompt: VERIFY_PROMPT,
+        data: [
+          {
+            label: 'pairs',
+            text: toVerify
+              .map((position, index) => {
+                const item = claims[position] as CheckedClaim;
+                return `[${index}] Claim: ${item.claim}\n    Evidence: ${item.quote ?? ''}`;
+              })
+              .join('\n'),
+          },
+        ],
+        schema: verificationSchema,
+        maxOutputTokens: 12_000,
+      }),
+    );
     const verdicts = new Map<number, boolean>();
     for (const verdict of verified.verdicts) {
       if (!verdicts.has(verdict.index)) verdicts.set(verdict.index, verdict.supported);

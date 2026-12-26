@@ -37,6 +37,8 @@ const SYSTEM = [
   'customer, product or quote. If the data does not say it, do not write it.',
   'Do not mention pay. Do not write a greeting or a sign-off: they are added afterwards.',
   'Write plainly, in the first person, as the candidate. No flattery and no buzzwords.',
+  'Every statement of fact will be checked against a single quoted line of a source, so keep each factual',
+  'sentence to what one line of a source says, close to its wording, and put separate facts in separate sentences.',
 ].join(' ');
 
 const PROMPT = [

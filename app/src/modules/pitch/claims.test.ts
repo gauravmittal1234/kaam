@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
+import { LlmError } from '@/ports/llm';
 import { resetPorts } from '@/ports/registry';
 import { useTestPorts } from '@/test/ports';
 import { checkUnits } from './claims';
@@ -166,5 +167,52 @@ describe('checkUnits', () => {
   it('makes no AI call when there is nothing to check', async () => {
     expect(await checkUnits([], SOURCES)).toEqual({ claims: [], uncovered: [] });
     expect(llm.requests).toEqual([]);
+  });
+
+  it('finds the source by its label as the model saw it, and by where the quote really is', async () => {
+    llm.script(
+      {
+        sentences: [
+          { index: 0, claims: [] },
+          // The section was labelled "source profile"; a model may answer with the whole label.
+          claim(1, 'Cut drop-off', 'source profile', '31% to 22%'),
+          // The quote is real but the model named the wrong source: the page that holds it is used.
+          claim(2, 'Serves 12,000 merchants', 'profile', 'serves 12,000 small merchants'),
+        ],
+      },
+      {
+        verdicts: [
+          { index: 0, supported: true },
+          { index: 1, supported: true },
+        ],
+      },
+    );
+    const result = await checkUnits(UNITS, SOURCES);
+    expect(result.claims.map((item) => [item.status, item.sourceKind, item.sourceUrl])).toEqual([
+      ['supported', 'profile', null],
+      ['supported', 'web_page', 'https://tidewater.example/about'],
+    ]);
+  });
+
+  it('asks once more when an answer cannot be read, and gives up after that', async () => {
+    const unreadable = () => new LlmError('invalid_output', 'The AI did not finish its answer.');
+    const answer = {
+      sentences: [{ index: 0, claims: [] }, claim(1, 'c', 'profile', '31% to 22%')],
+    };
+    llm.scriptError(unreadable());
+    llm.script(answer);
+    llm.scriptError(unreadable());
+    llm.script({ verdicts: [{ index: 0, supported: true }] });
+    const result = await checkUnits(UNITS, SOURCES);
+    expect(result.claims.map((item) => item.status)).toEqual(['supported']);
+    expect(llm.requests).toHaveLength(4);
+
+    llm.scriptError(unreadable());
+    llm.scriptError(unreadable());
+    await expect(checkUnits(UNITS, SOURCES)).rejects.toMatchObject({ kind: 'invalid_output' });
+    // Other failures are not repeated here.
+    llm.scriptError(new LlmError('rate_limited', 'busy', 429));
+    await expect(checkUnits(UNITS, SOURCES)).rejects.toMatchObject({ kind: 'rate_limited' });
+    expect(llm.requests).toHaveLength(7);
   });
 });

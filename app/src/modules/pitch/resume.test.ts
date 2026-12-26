@@ -204,7 +204,10 @@ describe('profileSourceText', () => {
     expect(text).toContain(
       'Senior Product Manager at Lantern Labs (fictional), Jan 2022 to now, Bengaluru',
     );
-    expect(text).toContain('- Cut checkout drop-off from 31% to 22% in two quarters.');
+    // Each highlight carries the job it belongs to, so one line can back "At X I did Y".
+    expect(text).toContain(
+      '- As Senior Product Manager at Lantern Labs (fictional): Cut checkout drop-off from 31% to 22% in two quarters.',
+    );
     expect(text).toContain('Skills: SQL, Pricing, User research');
     expect(text).toContain(
       'B.Tech, Computer Science, Example Institute of Technology, 2014 to 2018',
