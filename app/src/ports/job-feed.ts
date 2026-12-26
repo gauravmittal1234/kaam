@@ -42,6 +42,11 @@ export interface FeedResult {
   roles: FeedRole[];
   /** Postings in the response that could not be read and were left out. */
   skipped: number;
+  /**
+   * The ids of skipped postings, where an id could still be read. Such a posting is on
+   * the board, so it must not be taken for one that has gone.
+   */
+  skippedIds?: string[];
 }
 
 export type JobFeedErrorKind =

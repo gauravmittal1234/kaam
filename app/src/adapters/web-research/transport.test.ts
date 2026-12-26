@@ -4,6 +4,7 @@ import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LiveWebResearch } from './live';
 import { createHttpsTransport, httpsTransport, type TransportOptions } from './transport';
@@ -93,6 +94,15 @@ describe.skipIf(!hasOpenssl)('https transport against a local server', () => {
         });
         return;
       }
+      if (request.url === '/gzipped' || request.url === '/identity') {
+        const gz = request.url === '/gzipped';
+        response.writeHead(200, {
+          'Content-Type': 'text/html',
+          'Content-Encoding': gz ? 'gzip' : 'identity',
+        });
+        response.end(gz ? gzipSync('<p>compressed all the same</p>') : '<p>plain</p>');
+        return;
+      }
       if (request.url === '/silent') return; // never answers
       response.writeHead(404);
       response.end();
@@ -137,6 +147,17 @@ describe.skipIf(!hasOpenssl)('https transport against a local server', () => {
     const response = await transport(`https://${HOST}:${port}/moved`, options());
     expect(response).toMatchObject({ status: 302, body: '' });
     expect(response.headers.location).toBe('/page');
+  });
+
+  it('refuses a body in an encoding it did not ask for, rather than store it as text', async () => {
+    const transport = createHttpsTransport({ ca });
+    await expect(transport(`https://${HOST}:${port}/gzipped`, options())).rejects.toMatchObject({
+      kind: 'not_text',
+    });
+    expect(await transport(`https://${HOST}:${port}/identity`, options())).toMatchObject({
+      status: 200,
+      body: '<p>plain</p>',
+    });
   });
 
   it('refuses a body that declares itself too large', async () => {

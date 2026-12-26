@@ -89,4 +89,64 @@ describe('fetchFeedJson', () => {
       }),
     ).rejects.toBeInstanceOf(JobFeedError);
   });
+
+  it('stops reading a body once it is past the limit, whatever length it declared', async () => {
+    let pulled = 0;
+    let cancelled = false;
+    const block = new Uint8Array(64 * 1024).fill(0x20);
+    const endless = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            pulled += 1;
+            controller.enqueue(block);
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    await expect(
+      fetchFeedJson('https://feeds.example.test/a', {
+        fetch: async () => endless(),
+        sleep: noWait,
+        maxBytes: 1_000_000,
+        timeoutMs: 5000,
+      }),
+    ).rejects.toMatchObject({
+      kind: 'invalid_response',
+      message: 'The job board response is too large.',
+    });
+    // About a megabyte was taken, not whatever the other side cared to send.
+    expect(pulled).toBeLessThan(40);
+    expect(cancelled).toBe(true);
+  });
+
+  it('counts bytes, not characters, and reads text that is split across chunks', async () => {
+    const text = JSON.stringify({ name: 'नमस्ते ₹' });
+    const bytes = new TextEncoder().encode(text);
+    const inPieces = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            // Cut in the middle of a character.
+            controller.enqueue(bytes.slice(0, 11));
+            controller.enqueue(bytes.slice(11));
+            controller.close();
+          },
+        }),
+        { status: 200 },
+      );
+    expect(
+      await fetchFeedJson('https://feeds.example.test/a', { fetch: async () => inPieces() }),
+    ).toEqual({ name: 'नमस्ते ₹' });
+    expect(bytes.length).toBeGreaterThan(text.length);
+    await expect(
+      fetchFeedJson('https://feeds.example.test/a', {
+        fetch: async () => inPieces(),
+        maxBytes: text.length,
+      }),
+    ).rejects.toMatchObject({ message: 'The job board response is too large.' });
+  });
 });

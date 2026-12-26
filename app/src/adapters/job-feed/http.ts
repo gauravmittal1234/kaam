@@ -28,6 +28,30 @@ class Retryable extends Error {
   }
 }
 
+/**
+ * The body as text, counted in bytes as it arrives. Reading stops, and the connection is
+ * dropped, as soon as it is past the limit: a body is never held whole before it is
+ * measured, whatever length it declared and however it was compressed on the way.
+ */
+async function readBounded(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    if (received > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new JobFeedError('invalid_response', 'The job board response is too large.');
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 async function attempt(url: string, options: FetchFeedOptions): Promise<unknown> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_FEED_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_FEED_MAX_BYTES;
@@ -65,7 +89,7 @@ async function attempt(url: string, options: FetchFeedOptions): Promise<unknown>
     if (declared > maxBytes) {
       throw new JobFeedError('invalid_response', 'The job board response is too large.');
     }
-    body = await response.text();
+    body = await readBounded(response, maxBytes);
   } catch (error) {
     if (error instanceof JobFeedError || error instanceof Retryable) throw error;
     if (options.signal?.aborted)
@@ -77,9 +101,6 @@ async function attempt(url: string, options: FetchFeedOptions): Promise<unknown>
       );
     }
     throw new Retryable(new JobFeedError('unavailable', 'The job board could not be reached.'));
-  }
-  if (body.length > maxBytes) {
-    throw new JobFeedError('invalid_response', 'The job board response is too large.');
   }
   try {
     return JSON.parse(body) as unknown;

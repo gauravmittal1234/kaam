@@ -41,25 +41,39 @@ export const httpsUrl = z
     }
   }, 'Not an https link.');
 
+/**
+ * One line of plain text: control characters out (Postgres refuses a NUL, and one such
+ * title would fail the whole board), runs of white space to one space.
+ */
+export const oneLine = (value: string): string =>
+  value
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 export const shortText = (max: number) =>
   z
     .string()
     .nullish()
     .transform((value) => {
-      const cleaned = (value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+      const cleaned = oneLine(value ?? '')
+        .slice(0, max)
+        .trim();
       return cleaned === '' ? null : cleaned;
     });
 
 export const title = z
   .string()
-  .transform((value) => value.replace(/\s+/g, ' ').trim().slice(0, LIMITS.title))
+  .transform((value) => oneLine(value).slice(0, LIMITS.title).trim())
   .refine((value) => value.length > 0, 'No title.');
 
 export function cleanLocations(values: (string | null | undefined)[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const value of values) {
-    const cleaned = (value ?? '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.location);
+    const cleaned = oneLine(value ?? '')
+      .slice(0, LIMITS.location)
+      .trim();
     const key = cleaned.toLowerCase();
     if (!cleaned || seen.has(key)) continue;
     seen.add(key);
@@ -126,9 +140,23 @@ export function pay(input: {
   return { min, max, currency, interval: input.interval };
 }
 
+/** The id of a posting that could not be read, if it has one that could be. */
+function idOf(item: unknown): string | null {
+  if (typeof item !== 'object' || item === null) return null;
+  const id = (item as { id?: unknown }).id;
+  const text = typeof id === 'number' && Number.isSafeInteger(id) ? String(id) : id;
+  if (typeof text !== 'string') return null;
+  return text.length > 0 &&
+    text.length <= LIMITS.externalId &&
+    !/[\u0000-\u001f\u007f-\u009f]/.test(text)
+    ? text
+    : null;
+}
+
 /**
  * Read each posting with its schema. One that does not fit is left out and counted,
- * so a single odd posting never loses the rest of the board.
+ * so a single odd posting never loses the rest of the board. Its id is passed on when
+ * it can be read: the posting is still on the board, and must not be taken for gone.
  */
 export function collect<T>(
   items: unknown[],
@@ -137,11 +165,14 @@ export function collect<T>(
 ): FeedResult {
   const roles: FeedRole[] = [];
   const seen = new Set<string>();
+  const skippedIds: string[] = [];
   let skipped = 0;
   for (const item of items) {
     const parsed = schema.safeParse(item);
     if (!parsed.success) {
       skipped += 1;
+      const id = idOf(item);
+      if (id !== null) skippedIds.push(id);
       continue;
     }
     const role = normalise(parsed.data);
@@ -151,7 +182,7 @@ export function collect<T>(
     seen.add(role.externalId);
     roles.push(role);
   }
-  return { roles, skipped };
+  return { roles, skipped, skippedIds };
 }
 
 export function invalid(provider: string): JobFeedError {

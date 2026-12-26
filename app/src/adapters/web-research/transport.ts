@@ -97,6 +97,13 @@ export function createHttpsTransport(settings: HttpsTransportSettings = {}): Tra
           finish(null, { status, headers, body: '' });
           return;
         }
+        // The request asks for no compression. A body that is compressed anyway would be
+        // stored as if it were text, so it is refused.
+        const encoding = (headers['content-encoding'] ?? '').trim().toLowerCase();
+        if (encoding !== '' && encoding !== 'identity') {
+          finish(new WebResearchError('not_text', 'The page is not text.'));
+          return;
+        }
         const declared = Number(headers['content-length'] ?? '0');
         if (Number.isFinite(declared) && declared > maxBytes) {
           finish(new WebResearchError('too_large', 'The page is too large to read.'));

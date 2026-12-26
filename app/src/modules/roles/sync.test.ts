@@ -184,6 +184,60 @@ describe('syncCompanyRoles', () => {
     expect(await rows()).toHaveLength(2);
   });
 
+  it('does not count a posting as missing when it is on the board but could not be read', async () => {
+    feed.set(BOARD, [
+      fakeFeedRole({ externalId: 'a' }),
+      fakeFeedRole({ externalId: 'b', title: 'Designer' }),
+      fakeFeedRole({ externalId: 'c', title: 'Writer' }),
+    ]);
+    await syncCompanyRoles(companyId, { now: T1 });
+    // b is there but will not fit the table; c is there but the adapter could not read it.
+    feed.set(
+      BOARD,
+      [
+        fakeFeedRole({ externalId: 'a' }),
+        fakeFeedRole({ externalId: 'b', title: 'x'.repeat(301) }),
+      ],
+      { skipped: 1, skippedIds: ['c'] },
+    );
+    for (const now of [T2, T3, T4]) {
+      expect(await syncCompanyRoles(companyId, { now })).toMatchObject({ skipped: 2, closed: 0 });
+    }
+    expect((await rows()).map((row) => [row.missed_sync_count, row.closed_at])).toEqual([
+      [0, null],
+      [0, null],
+      [0, null],
+    ]);
+  });
+
+  it('closes nothing when a read kept no posting and skipped some: the feed changed shape', async () => {
+    feed.set(BOARD, [
+      fakeFeedRole({ externalId: 'a' }),
+      fakeFeedRole({ externalId: 'b', title: 'Designer' }),
+    ]);
+    await syncCompanyRoles(companyId, { now: T1 });
+    // Every posting unreadable, and not even an id to go by.
+    feed.set(BOARD, [], { skipped: 2 });
+    for (const now of [T2, T3, T4]) {
+      expect(await syncCompanyRoles(companyId, { now })).toMatchObject({
+        status: 'succeeded',
+        fetched: 0,
+        skipped: 2,
+        closed: 0,
+        changed: false,
+      });
+    }
+    expect((await rows()).map((row) => [row.missed_sync_count, row.closed_at])).toEqual([
+      [0, null],
+      [0, null],
+    ]);
+
+    // A board that is truly empty still closes its roles after two reads.
+    feed.set(BOARD, []);
+    await syncCompanyRoles(companyId, { now: T4 });
+    expect(await syncCompanyRoles(companyId, { now: T4 })).toMatchObject({ closed: 2 });
+  });
+
   it('a role seen again after one miss starts over; one seen after closing reopens', async () => {
     const both = [
       fakeFeedRole({ externalId: 'a' }),
@@ -320,6 +374,20 @@ describe('syncCompanyRoles', () => {
     expect(result).toMatchObject({ status: 'succeeded', fetched: 1, skipped: 6, created: 1 });
     expect((await rows()).map((row) => row.external_id)).toEqual(['good']);
     expect((await listSyncRuns(companyId))[0]).toMatchObject({ fetchedCount: 1, skippedCount: 6 });
+  });
+
+  it('leaves out a posting with a control character in a short field, and keeps the board', async () => {
+    feed.set(BOARD, [
+      fakeFeedRole({ externalId: 'good' }),
+      fakeFeedRole({ externalId: 'nul-title', title: 'Engineer\u0000' }),
+      fakeFeedRole({ externalId: 'nul-place', locations: ['Pune\u0000'] }),
+      fakeFeedRole({ externalId: 'nul-team', department: 'Data\u0000' }),
+      fakeFeedRole({ externalId: 'nul-link', applyUrl: 'https://jobs.example.test/\u0000' }),
+      fakeFeedRole({ externalId: 'nul-id\u0000' }),
+    ]);
+    const result = await syncCompanyRoles(companyId, { now: T1 });
+    expect(result).toMatchObject({ status: 'succeeded', fetched: 1, skipped: 5, created: 1 });
+    expect((await rows()).map((row) => row.external_id)).toEqual(['good']);
   });
 
   it('keeps companies apart: the same posting id on two boards is two roles', async () => {

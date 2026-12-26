@@ -177,6 +177,8 @@ export async function applyPostings(
     now: Date;
     /** False for a partial list (sample data): roles not in it are left alone. */
     closeMissing: boolean;
+    /** Ids of postings that are on the board but could not be read: not missing. */
+    stillOnBoard?: string[];
   },
 ): Promise<ApplyCounts> {
   const { companyId, provider, postings, now } = input;
@@ -233,7 +235,12 @@ export async function applyPostings(
   }
 
   if (input.closeMissing) {
-    const onBoard = [...seenIds, ...createdIds];
+    const unread = new Set(input.stillOnBoard ?? []);
+    const onBoard = [
+      ...seenIds,
+      ...createdIds,
+      ...existing.filter((row) => unread.has(row.externalId)).map((row) => row.id),
+    ];
     const missing = await tx
       .update(roles)
       .set({

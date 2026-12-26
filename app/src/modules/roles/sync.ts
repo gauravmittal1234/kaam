@@ -42,18 +42,22 @@ export function prepareRole(role: FeedRole): PreparedRole {
   return { ...role, indiaFit, placed: locations, contentHash: contentHash(role) };
 }
 
+/** No control characters: Postgres refuses a NUL, and none belongs in a line of text. */
+const plain = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .regex(/^[^\u0000-\u001f\u007f-\u009f]*$/);
+
 /** What the roles table can hold. The adapters already aim for this; this is the last check. */
 const storableSchema = z.object({
-  externalId: z.string().min(1).max(200),
-  title: z.string().min(1).max(300),
-  department: z.string().max(200).nullable(),
-  employmentType: z.string().max(40).nullable(),
-  applyUrl: z
-    .string()
-    .max(1000)
-    .regex(/^https:\/\/\S+$/),
+  externalId: plain(200).min(1),
+  title: plain(300).min(1),
+  department: plain(200).nullable(),
+  employmentType: plain(40).nullable(),
+  applyUrl: plain(1000).regex(/^https:\/\/\S+$/),
   locations: z
-    .array(z.string().min(1).max(200))
+    .array(plain(200).min(1))
     .max(50)
     .refine((names) => new Set(names.map((name) => name.toLowerCase())).size === names.length),
   pay: z
@@ -69,16 +73,26 @@ const storableSchema = z.object({
 
 /**
  * Postings that can be stored, each id once. One odd posting is left out and counted;
- * it never costs the rest of the board.
+ * it never costs the rest of the board. The ids of those left out are returned: they are
+ * on the board, so the roles they stand for have not gone.
  */
-export function storable(roles: FeedRole[]): { roles: FeedRole[]; skipped: number } {
+export function storable(roles: FeedRole[]): {
+  roles: FeedRole[];
+  skipped: number;
+  skippedIds: string[];
+} {
   const seen = new Set<string>();
+  const skippedIds: string[] = [];
   const kept = roles.filter((role) => {
-    if (seen.has(role.externalId) || !storableSchema.safeParse(role).success) return false;
+    if (seen.has(role.externalId)) return false;
+    if (!storableSchema.safeParse(role).success) {
+      if (typeof role.externalId === 'string') skippedIds.push(role.externalId);
+      return false;
+    }
     seen.add(role.externalId);
     return true;
   });
-  return { roles: kept, skipped: roles.length - kept.length };
+  return { roles: kept, skipped: roles.length - kept.length, skippedIds };
 }
 
 /**
@@ -138,7 +152,10 @@ export async function syncCompanyRoles(
         provider,
         postings,
         now,
-        closeMissing: true,
+        // A read that kept nothing and could not read some is a feed that changed
+        // shape, not a board that emptied: nothing is counted as missing.
+        closeMissing: !(postings.length === 0 && skipped > 0),
+        stillOnBoard: [...(fetched.skippedIds ?? []), ...kept.skippedIds],
       });
       await finishSyncRun(
         runId,

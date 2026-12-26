@@ -28,14 +28,19 @@ export function fakeFeedRole(overrides: Partial<FeedRole> = {}): FeedRole {
 /** Returns only the roles a test put in. A board can be made to fail. */
 export class FakeJobFeed implements JobFeedPort {
   readonly calls: JobFeedSource[] = [];
-  private readonly boards = new Map<string, FeedRole[] | Error>();
+  private readonly boards = new Map<string, FeedResult | Error>();
 
   private key(source: JobFeedSource): string {
     return `${source.provider}:${source.boardToken}`;
   }
 
-  set(source: JobFeedSource, roles: FeedRole[]): void {
-    this.boards.set(this.key(source), roles);
+  /** `unread` stands for postings the adapter found on the board and could not read. */
+  set(
+    source: JobFeedSource,
+    roles: FeedRole[],
+    unread: { skipped: number; skippedIds?: string[] } = { skipped: 0 },
+  ): void {
+    this.boards.set(this.key(source), { roles, ...unread });
   }
 
   fail(
@@ -47,8 +52,8 @@ export class FakeJobFeed implements JobFeedPort {
 
   async listRoles(source: JobFeedSource): Promise<FeedResult> {
     this.calls.push(source);
-    const board = this.boards.get(this.key(source)) ?? [];
+    const board = this.boards.get(this.key(source)) ?? { roles: [], skipped: 0 };
     if (board instanceof Error) throw board;
-    return { roles: board, skipped: 0 };
+    return board;
   }
 }

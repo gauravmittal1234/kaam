@@ -62,6 +62,8 @@ describe('Greenhouse board', () => {
     ]);
     // No title, and a link that is not https.
     expect(result.skipped).toBe(2);
+    // They are on the board all the same: their ids are passed on.
+    expect(result.skippedIds).toEqual(['4970739104', '4970739105']);
     expect(result.roles[2]).toMatchObject({
       locations: ['Pune'],
       isRemote: null,
@@ -115,6 +117,7 @@ describe('Lever board', () => {
     const result = await readLeverBoard('lanternlabs', served(fixture('lever')).options);
     expect(result.roles).toHaveLength(3);
     expect(result.skipped).toBe(1);
+    expect(result.skippedIds).toEqual(['cccc3333-b0c2-455c-97fe-36b7c1918716']);
     expect(result.roles[2]).toMatchObject({
       title: 'Office Manager',
       locations: [],
@@ -172,6 +175,8 @@ describe('Ashby board', () => {
       'Designer',
     ]);
     expect(result.skipped).toBe(1);
+    // The unlisted one is not "skipped": it is off the board.
+    expect(result.skippedIds).toEqual(['33333333-febb-40fa-9ccf-bfd67aabfd63']);
     expect(result.roles[2]).toMatchObject({ locations: [], isRemote: null, descriptionText: '' });
   });
 });
