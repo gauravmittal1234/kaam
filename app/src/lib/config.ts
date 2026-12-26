@@ -59,6 +59,14 @@ const schema = z.object({
   // The Grievance Officer shown in Groups (IT Rules). Until both are set the screen says "to be named".
   GRIEVANCE_OFFICER_NAME: z.string().trim().min(1).max(120).optional(),
   GRIEVANCE_OFFICER_EMAIL: z.email().max(320).optional(),
+  // Connect-your-AI. "0" is the kill switch: /mcp and its sign-in answer "switched off".
+  MCP_ENABLED: z.enum(['0', '1']).default('1'),
+  // Tool calls one person's assistants may make, together, in a minute and in 24 hours.
+  MCP_CALLS_PER_MINUTE: z.coerce.number().int().min(1).max(10_000).default(60),
+  MCP_CALLS_PER_DAY: z.coerce.number().int().min(1).max(1_000_000).default(1000),
+  // "1" lets assistants read the text of replies that came from a real Gmail mailbox.
+  // Off until a lawyer has read Google's rules on passing Gmail text to other AI tools.
+  MCP_SHARE_GMAIL_TEXT: z.enum(['0', '1']).default('0'),
   // "1" turns on development-only pages such as /dev/mailbox. Refused in production.
   DEV_TOOLS: z.enum(['0', '1']).default('0'),
   STORAGE_DIR: z.string().trim().min(1).default('./storage'),
@@ -84,6 +92,8 @@ export interface Config {
   appUrl: string;
   /** Who complaints about groups go to. Null until the founder names one: screens then say "to be named". */
   grievanceOfficer: { name: string; email: string } | null;
+  /** Connect-your-AI: the kill switch, the limits, and whether Gmail text may be read. */
+  mcp: { isEnabled: boolean; callsPerMinute: number; callsPerDay: number; shareGmailText: boolean };
   databaseUrl: string;
   authSecret: string;
   geminiApiKey: string | undefined;
@@ -258,6 +268,12 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       values.GRIEVANCE_OFFICER_NAME && values.GRIEVANCE_OFFICER_EMAIL
         ? { name: values.GRIEVANCE_OFFICER_NAME, email: values.GRIEVANCE_OFFICER_EMAIL }
         : null,
+    mcp: {
+      isEnabled: values.MCP_ENABLED === '1',
+      callsPerMinute: values.MCP_CALLS_PER_MINUTE,
+      callsPerDay: values.MCP_CALLS_PER_DAY,
+      shareGmailText: values.MCP_SHARE_GMAIL_TEXT === '1',
+    },
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
     geminiApiKey: values.GEMINI_API_KEY,
