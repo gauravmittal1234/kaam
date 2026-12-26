@@ -22,6 +22,7 @@ import {
   takeUsage,
   type ClaimedChunk,
 } from './queries';
+import { hasSound, soundIn, wasHeard } from './sound';
 import { cleanSegments } from './transcript';
 
 /**
@@ -105,18 +106,25 @@ async function writeUp(
     await returnUsage(usageId);
     return giveUp(chunk);
   }
-  let segments;
+  const sound = soundIn(bytes);
+  let segments: ReturnType<typeof cleanSegments> = [];
   try {
-    const heard = await llm.transcribeAudio({
-      task: 'notetaker.transcribe',
-      audio: bytes,
-      mimeType: 'audio/webm',
-      languageHint: 'en-IN',
-    });
-    segments = cleanSegments(
-      { startMs: chunk.startMs ?? 0, durationMs: chunk.durationMs ?? 0 },
-      heard,
-    );
+    if (hasSound(sound)) {
+      const heard = await llm.transcribeAudio({
+        task: 'notetaker.transcribe',
+        audio: bytes,
+        mimeType: 'audio/webm',
+        languageHint: 'en-IN',
+      });
+      const real = heard.segments.filter((segment) => wasHeard(sound, segment));
+      segments = cleanSegments(
+        { startMs: chunk.startMs ?? 0, durationMs: chunk.durationMs ?? 0 },
+        { ...heard, segments: real },
+      );
+    } else {
+      // Not asked, so not paid for. The piece counts as written up, with nothing said in it.
+      await returnUsage(usageId);
+    }
   } catch (error) {
     const kind = error instanceof LlmError ? error.kind : null;
     if (kind === 'invalid_output' || kind === 'timeout' || kind === 'rejected_input') {

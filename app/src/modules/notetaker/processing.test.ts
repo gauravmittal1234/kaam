@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
@@ -105,6 +107,45 @@ describe('transcription', () => {
     expect(notes?.transcript.filter((entry) => entry.type === 'gap')).toEqual([
       { type: 'gap', whose: 'Others', reason: 'unreadable', atMs: 30_000, endMs: 60_000 },
     ]);
+  });
+
+  it('never asks the AI about a silent piece, which it would invent words for', async () => {
+    const id = await recordAndFinish(asha, { tab: [[]], mic: [['0|2|Hello there.']] });
+    const silence = readFileSync(path.join(__dirname, '../../test/fixtures/audio/silence.webm'));
+    const tab = (await chunkRows(id)).find((chunk) => chunk.track === 'tab');
+    storage.files.set(tab?.storage_key as string, new Uint8Array(silence));
+    await runTranscription(id);
+    expect(heard()).toBe(1);
+    const notes = await getNotes(asha, id);
+    expect(notes?.status).toBe('ready');
+    // Silence is not a gap: nothing is missing.
+    expect(notes?.transcript).toHaveLength(1);
+    expect(storage.files.size).toBe(0);
+    const { rows } = await getPool().query(
+      `SELECT count(*)::int AS n FROM notetaker_usage WHERE kind = 'audio'`,
+    );
+    expect(rows[0].n).toBe(1);
+  });
+
+  it('drops words the AI puts where the recording is silent', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|Hello.']] }, micOnly());
+    const speech = readFileSync(
+      path.join(__dirname, '../../test/fixtures/audio/one-line-from-one-second.webm'),
+    );
+    const [row] = await chunkRows(id);
+    storage.files.set(row?.storage_key as string, new Uint8Array(speech));
+    vi.spyOn(llm, 'transcribeAudio').mockResolvedValue({
+      text: '',
+      segments: [
+        { startSeconds: 1, endSeconds: 4, text: 'Thanks for joining.' },
+        { startSeconds: 20, endSeconds: 24, text: 'Words nobody said.' },
+      ],
+    });
+    await runTranscription(id);
+    const words = (await getNotes(asha, id))?.transcript.map(
+      (entry) => entry.type === 'turn' && entry.text,
+    );
+    expect(words).toEqual(['Thanks for joining.']);
   });
 
   it.each(['rejected_input', 'timeout'] as const)(
