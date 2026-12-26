@@ -438,3 +438,25 @@ describe('loadConfig: adapters outside production', () => {
     expect(config.adapters.notify).toBe('webhook');
   });
 });
+
+describe('loadConfig: connecting an AI assistant', () => {
+  it('is on with sensible limits, and shares no Gmail text until someone decides to', () => {
+    const { mcp } = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
+    expect(mcp).toEqual({
+      isEnabled: true,
+      callsPerMinute: 60,
+      callsPerDay: 1000,
+      shareGmailText: false,
+    });
+  });
+
+  it('can be switched off, and refuses a limit that is not a number', () => {
+    const env = { NODE_ENV: 'development' };
+    expect(loadConfig({ env: { ...env, MCP_ENABLED: '0' }, envFiles: [] }).mcp.isEnabled).toBe(
+      false,
+    );
+    expect(() =>
+      loadConfig({ env: { ...env, MCP_CALLS_PER_MINUTE: 'many' }, envFiles: [] }),
+    ).toThrow(ConfigError);
+  });
+});

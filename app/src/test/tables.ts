@@ -3,6 +3,12 @@
  * `resetDatabase` and by the browser tests' global setup. Add new tables here, once.
  */
 export const APPLICATION_TABLES = [
+  'assistant_drafts',
+  'assistant_calls',
+  'oauth_tokens',
+  'oauth_codes',
+  'oauth_grants',
+  'oauth_clients',
   'insider_reports',
   'insider_feedback',
   'insider_sessions',

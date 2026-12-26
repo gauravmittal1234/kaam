@@ -22,6 +22,7 @@ import {
   signOut,
   verifySignInCode,
 } from '@/lib/auth/service';
+import { connectReturnTo } from '@/lib/auth/return-to';
 import type { AccountKind } from '@/lib/db/schema';
 import { isAppError, toPublicError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
@@ -103,7 +104,7 @@ export async function signInAction(
     await setSessionCookie(signedIn.sessionToken);
     await setDeviceToken(signedIn.deviceToken);
     await clearSignInToken();
-    destination = homePathFor(signedIn.user.kind);
+    destination = connectReturnTo(formData.get('returnTo')) ?? homePathFor(signedIn.user.kind);
   } catch (error) {
     return { step: 'code', email, accountKind, error: publicMessage(error) };
   }

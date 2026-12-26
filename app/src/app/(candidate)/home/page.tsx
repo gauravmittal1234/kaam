@@ -185,6 +185,17 @@ export default async function CandidateHomePage() {
           <Funnel funnel={funnel} />
         )}
       </Card>
+      <Card>
+        <CardHeader
+          title="Use Rolish from your own AI assistant"
+          subtitle="Ask Claude, ChatGPT or Codex about your matches and pitches in plain words. It can read and draft. It can never send."
+          actions={
+            <ButtonLink href="/connect-ai" variant="quiet" size="sm">
+              Connect your AI
+            </ButtonLink>
+          }
+        />
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { codeIn, fictionalEmail } from '../e2e/helpers';
+import { ScriptedAssistant } from '../e2e/mcp-client';
 import {
   PRODUCTION_SERVER_ENV,
   REFUSED_PORT,
@@ -131,6 +132,30 @@ test('no insider session can be booked in production, and the screens say so', a
   await expect(page.getByTestId('payments-not-live')).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(problems).toEqual([]);
+});
+
+test('an AI assistant connects to the production build and reads', async ({ page, baseURL }) => {
+  const problems = await watchForProblems(page);
+  const assistant = await ScriptedAssistant.start(baseURL as string, 'Production Assistant');
+  try {
+    await page.goto(await assistant.askToConnect());
+    const email = fictionalEmail('prod.assistant');
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await page.getByLabel('Code').fill(await readCodeFromRelay(email));
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('consent')).toContainText('Production Assistant');
+    await page.getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByText('The assistant is connected.')).toBeVisible();
+    await assistant.finish();
+    expect((await assistant.use('list_pitches')).data).toMatchObject({ pitches: [] });
+    await page.goto('/connect-ai');
+    await expect(page.getByTestId('connected-apps')).toContainText('Production Assistant');
+    await page.waitForLoadState('networkidle');
+    expect(problems).toEqual([]);
+  } finally {
+    await assistant.stop();
+  }
 });
 
 test('the development mailbox does not exist in production', async ({ page }) => {

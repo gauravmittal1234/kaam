@@ -56,7 +56,7 @@ export interface UploadLimit {
  * length (a chunked upload) is read piece by piece and dropped the moment it passes the
  * limit, so nobody can fill the server's memory by leaving the length out.
  */
-async function readBodyWithin(request: Request, limit: UploadLimit): Promise<Uint8Array> {
+export async function readBodyWithin(request: Request, limit: UploadLimit): Promise<Uint8Array> {
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > limit.maxBytes) {
     throw errors.validation(limit.tooBig);

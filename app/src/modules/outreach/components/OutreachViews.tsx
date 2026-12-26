@@ -286,7 +286,28 @@ function Letter({ message, testId }: { message: MessageView; testId?: string }) 
   );
 }
 
-function FollowUp({ message, mail }: { message: MessageView; mail: MailStatus }) {
+/** Shown while a draft still says exactly what a connected assistant saved. */
+function AssistantNote({ appName }: { appName: string }) {
+  return (
+    <p className={`${styles.notice} ${styles.info}`} data-testid="assistant-note">
+      <Icon name="info" size="sm" />
+      <span>
+        Drafted by your assistant ({appName}). Rolish has not checked what it says against your
+        profile, so read every line before you approve it.
+      </span>
+    </p>
+  );
+}
+
+function FollowUp({
+  message,
+  mail,
+  assistant,
+}: {
+  message: MessageView;
+  mail: MailStatus;
+  assistant?: string;
+}) {
   const { status } = message;
   const hasText = message.subject !== null && message.body !== null;
   return (
@@ -334,7 +355,9 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailStatus })
       {(status === 'needs_approval' || status === 'approved' || status === 'failed') && hasText ? (
         <>
           <Letter message={message} testId="follow-up-body" />
-          {message.isEdited ? (
+          {assistant ? (
+            <AssistantNote appName={assistant} />
+          ) : message.isEdited ? (
             <p className={styles.small} data-testid="edited-note">
               You changed this text. Your changes were not checked against your profile.
             </p>
@@ -377,6 +400,7 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailStatus })
               <ActionButton
                 action="approveDraft"
                 id={message.id}
+                seenBody={message.body}
                 variant="primary"
                 testId="approve-follow-up"
               >
@@ -384,6 +408,7 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailStatus })
               </ActionButton>
             ) : mail.state === 'ready' ? (
               <ActionButton
+                key="send"
                 action="sendDraft"
                 id={message.id}
                 variant="primary"
@@ -437,7 +462,16 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailStatus })
 
 const OPEN = ['planned', 'drafting', 'needs_approval', 'approved', 'failed', 'queued'];
 
-export function TrackerDetail({ view, mail }: { view: TrackerPitch; mail: MailStatus }) {
+export function TrackerDetail({
+  view,
+  mail,
+  assistantDrafts = {},
+}: {
+  view: TrackerPitch;
+  mail: MailStatus;
+  /** Message id to app name, for drafts a connected assistant wrote. */
+  assistantDrafts?: Record<number, string>;
+}) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
   return (
@@ -520,7 +554,12 @@ export function TrackerDetail({ view, mail }: { view: TrackerPitch; mail: MailSt
             ) : (
               <ul className={styles.list}>
                 {view.followUps.map((message) => (
-                  <FollowUp key={message.id} message={message} mail={mail} />
+                  <FollowUp
+                    key={message.id}
+                    message={message}
+                    mail={mail}
+                    assistant={assistantDrafts[message.id]}
+                  />
                 ))}
               </ul>
             )}
@@ -624,10 +663,13 @@ export function ConversationView({
   conversation,
   mail,
   canUseAi,
+  assistantDrafts = {},
 }: {
   conversation: Conversation;
   mail: MailStatus;
   canUseAi: boolean;
+  /** Message id to app name, for drafts a connected assistant wrote. */
+  assistantDrafts?: Record<number, string>;
 }) {
   const { draft, replyTo } = conversation;
   const hasUnread = conversation.entries.some(
@@ -756,6 +798,9 @@ export function ConversationView({
             ) : (
               <>
                 <Letter message={draft} testId="reply-draft-body" />
+                {assistantDrafts[draft.id] ? (
+                  <AssistantNote appName={assistantDrafts[draft.id] as string} />
+                ) : null}
                 {draft.status === 'failed' && draft.failure ? (
                   <p className={`${styles.notice} ${styles.bad}`} role="alert">
                     <Icon name="alert" size="sm" />
@@ -773,6 +818,7 @@ export function ConversationView({
                     <ActionButton
                       action="approveDraft"
                       id={draft.id}
+                      seenBody={draft.body}
                       variant="primary"
                       testId="approve-reply"
                     >
@@ -780,6 +826,7 @@ export function ConversationView({
                     </ActionButton>
                   ) : mail.state === 'ready' ? (
                     <ActionButton
+                      key="send"
                       action="sendDraft"
                       id={draft.id}
                       variant="primary"

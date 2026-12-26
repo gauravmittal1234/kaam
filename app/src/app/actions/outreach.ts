@@ -118,10 +118,17 @@ export async function saveReplyDraftAction(
   });
 }
 
-/** Approve the exact text of a follow-up or reply. Sends nothing. */
-export async function approveDraftAction(messageId: unknown): Promise<ActionResult> {
+/**
+ * Approve the exact text of a follow-up or reply: `seenBody`, the text the screen showed.
+ * Sends nothing.
+ */
+export async function approveDraftAction(
+  messageId: unknown,
+  seenBody?: unknown,
+): Promise<ActionResult> {
   return asCandidate('outreach.approve_draft_failed', async (user) => {
-    await approveDraft(user.id, idOf(messageId));
+    const seen = parse(z.string().max(20_000).optional(), seenBody, 'Reload the page.');
+    await approveDraft(user.id, idOf(messageId), { seenBody: seen });
     refresh();
     return {};
   });

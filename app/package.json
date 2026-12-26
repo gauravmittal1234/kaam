@@ -25,6 +25,7 @@
     "worker": "NODE_ENV=${NODE_ENV:-development} tsx src/worker/main.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
     "disposable-email-domains-js": "2.11.0",
     "drizzle-orm": "^0.45.4",
     "email-providers": "2.29.0",
@@ -36,6 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",

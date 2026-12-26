@@ -123,6 +123,8 @@ describe('who can reach the module', () => {
       'app/(candidate)/',
       'app/(candidate-records)/',
       'app/actions/insiders.ts',
+      // A candidate's own connected assistant: candidate accounts only, read only.
+      'modules/assistant/',
       'worker/handlers.ts',
       'worker/main.ts',
     ];
