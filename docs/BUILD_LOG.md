@@ -894,3 +894,41 @@ Plan: `docs/plans/09-notetaker-review-fixes.md`. Outcomes: under each finding in
 - `@/ports/llm`: optional `timeoutMs` on a request.
 - `NotesView`: `hasAudio`, `summaryLimitUntil`, `consent.micOnlyBasis`. A transcript turn has `mark: 'uncertain' | 'echo' | null`.
 - The contract: `pairResponseSchema.accountId`, `consentRecordSchema.micOnlyBasis`. An extension built before this cannot start a recording against this server; none is published.
+
+## Fixes for review 08 (27 Dec 2026)
+
+Plan: `docs/plans/09a-review-08-fixes.md`. Decisions 320 to 329; 229 to 231, 234, 267 and 274 are rewritten. The state of each finding, with its commit, is in `docs/reviews/08-assistant-staff-waitlist.md`. Finding 5 is on `lane/fix7`.
+
+### Built
+
+- Approving a follow-up or reply covers recipients, CC, subject and text, by a fingerprint from the page. A save that would replace newer words is refused under the row lock.
+- Nothing an assistant gets depends on the private pay. Contact details are taken out of text before it is cut. While Gmail sharing is off, everything that comes from a reply is held back.
+- App registration, app documents, joining and leaving have limits that hold for many requests at once and for unknown network addresses.
+- The confirm page shows the details. A receipt goes out at most once, and a takedown has one record. Staff see a number instead of unconfirmed entries, and opening the waitlist or the insider reports is logged.
+- Migrations `20261227_0800` (match score without pay), `_0801` (queues a recompute for everyone), `_0802` (`is_leaving`) and `_0803` (renames the columns of `0800`).
+- **Tests no longer read `.env` or `app/.env.local`.** `ENV_FILES=off` in the environment turns the files off; the unit test setup and the Playwright configurations set it, and the setup also drops settings from the shell. `src/test/env-isolation.test.ts` proves it, for a program that a test starts too. Files named `.live.test.ts` still read them with `LIVE_LLM=1`.
+
+### Verified, and how
+
+- Each finding was reproduced with a failing test before its fix, the races with real parallel calls against Postgres.
+- Everything ran against stand-ins. No Google, AI, mail or other outside service was contacted.
+- On the final code: lint and typecheck clean; 2,173 unit and database tests passed, 12 skipped (opt-in live tests).
+- Browser tests: 95 passed and 1 skipped, 9 Gmail and 6 production-build tests passed. This run was before the last code commit, which renames two columns of `role_matches` and one staff-log action; it was not repeated.
+- The first whole unit run had 3 failures, all in tests that guard names. Two were caused by names chosen here, which were changed, not the tests. The third was already fixed on `main` (`b2e73ff`), and that commit is included.
+- **Nobody has looked at the changed screens** (the confirm page, the waitlist and insider pages of the desk, the reply card). The browser tests check the confirm and waitlist pages for sideways scrolling at 1440 and 375.
+
+### Left out, and what remains
+
+- The first pitch is approved without a fingerprint. No assistant can change it; a second tab of the same person could.
+- The notetaker's thank-you note checks for an open draft and then saves, in two steps: a double press could write it twice.
+- With `TRUSTED_PROXY_HOPS=0` nobody's address is known, so one script can fill joining and app registration for as long as it runs. Leaving, and existing connections, still work.
+- Short local phone numbers, and contact details spelled out in words, still reach an assistant.
+- The app-registration clean-up runs only when an app registers.
+
+### For later phases
+
+- `approveDraft(userId, messageId, { seen, now? })`, where `seen` is `MessageView.fingerprint`; `saveDraft(userId, messageId, input, { replacing? })` and `saveReplyDraft(userId, pitchId, { body }, { replacing? })`.
+- `listMatchesWithoutPay` and `getMatchWithoutPay` in `@/modules/matching` for anything that leaves Rolish; `withoutContacts(text)` in `modules/assistant/outside-text.ts`.
+- `NoticeInDoubt` in `@/ports/notify`: thrown when nobody can say whether a notice went out. `sendReportReceipt(reportId, staff)` returns `{ isSent }`.
+- `recordOpened(staff, { action, type?, id? })` without an `id` for a page that shows a whole list.
+- `childEnv(env)` in `@/test/child-env` for a test that starts a program.

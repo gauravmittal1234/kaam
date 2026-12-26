@@ -11,7 +11,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] An email-sending service and a verified sending domain for sign-in codes. The app can already hand codes to any HTTPS address (`NOTIFY_ADAPTER=webhook`, see decision 26), but something must sit at that address and send the email; once you pick a service, a direct adapter for it is a small job. A production server will not start without this.
 - [ ] `AUTH_SECRET` for production: a random value of 32 or more characters, kept in the host's secret store. The app refuses to start in production without it.
 - [x] A GitHub remote exists. The first CI run failed two browser tests; causes and fixes are in `docs/BUILD_LOG.md`, phase 6c. CI has not run on the fixes yet.
-- [ ] Tell the app how many of the host's own proxies sit in front of it: `TRUSTED_PROXY_HOPS` (usually 1 behind a single load balancer; ask the host). Production will not start until it is set. If it is set too low or to 0, the sign-in limits per network address do not apply; if too high, a caller can fake their address.
+- [ ] Tell the app how many of the host's own proxies sit in front of it: `TRUSTED_PROXY_HOPS` (usually 1 behind a single load balancer; ask the host). Production will not start until it is set. If it is set too low or to 0, the sign-in limits per network address do not apply, and one script can stop new people from joining the waitlist, and new assistant apps from registering, for as long as it runs; if too high, a caller can fake their address.
 - [ ] `NOTIFY_WEBHOOK_SECRET` for production, kept in the host's secret store alongside `AUTH_SECRET`.
 - [ ] Gemini for real resumes: confirm the Google account behind `GEMINI_API_KEY` is on a paid plan whose terms say prompts are not used to train models, and that it may process personal data of people in India. Until you say so, real candidates' resumes should not be sent (the default adapter is the fake; set `LLM_ADAPTER=gemini` to turn reading on).
 - [ ] File storage for production (resumes and voice recordings). Today they are written to a folder on the server's disk.
@@ -104,7 +104,7 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Connect-your-AI: Claude on the web and ChatGPT need Rolish on a public https address. Check their steps on the screen again when it is there.
 - [ ] Connect-your-AI: advice on whether replies read from Gmail may be passed to a person's own AI assistant under Google's Workspace API rules (Limited Use). Until then the text is held back (decision 230). Turning on `MCP_SHARE_GMAIL_TEXT` also belongs in the Gmail review application.
 - [ ] Connect-your-AI: the Privacy Policy must say that a person can connect an assistant, what it reads, that this goes to the company that runs it, and how long the call log is kept. There is no deletion schedule yet.
-- [ ] From Connect-your-AI, please confirm: 224 (assistants can never send), 227 (the limits), 229 (what is said about pay), 230 (Gmail replies held back), 234 and 235 (approving covers only the text seen; Send waits a moment).
+- [ ] From Connect-your-AI, please confirm: 224 (assistants can never send), 227 (the limits), 229 (what is said about pay), 230 (Gmail replies held back), 234 and 235 (approving covers only what was seen; Send waits a moment).
 
 
 ## Staff desk and website waitlist (phase 9)
@@ -124,3 +124,4 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Offers: ask a lawyer to read the line that says an offer on Rolish is not a signed contract, and the accept step.
 - [ ] From the fixes to pay, interviews and offers, please confirm: 341 (Hired also cancels interviews that are still planned), 343 (postings up to 365 days old count), 344 (the AI picks sentences and no longer writes them).
 - [ ] Companies on hold: decide whether to email a candidate whose booked interview or open offer goes on hold. Today they see it on Rolish only, and a calendar entry they downloaded earlier still has the link. Also decide whether messages between the two should stop while the company is on hold; today the candidate can still write.
+- [ ] From the fixes for review 08, please confirm: 229 (roles below the minimum pay are now listed to assistants, unmarked), 326 (a receipt that may not have arrived is not sent again) and 328 (staff see only the number of unconfirmed waitlist entries).
