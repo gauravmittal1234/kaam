@@ -1,21 +1,16 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { childEnv } from '@/test/child-env';
 import { PRODUCTION_ENV } from '@/test/config';
 
 const APP_DIR = path.resolve(import.meta.dirname, '..', '..');
 
 /** Start the real worker process with the given environment and wait for it to end. */
 function startWorker(env: Record<string, string>) {
-  // Only what is listed: nothing leaks in from the test run's own environment.
-  const childEnv: Record<string, string | undefined> = {
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    ...env,
-  };
   return spawnSync('npx', ['tsx', 'src/worker/main.ts'], {
     cwd: APP_DIR,
-    env: childEnv as NodeJS.ProcessEnv,
+    env: childEnv(env) as NodeJS.ProcessEnv,
     encoding: 'utf8',
     timeout: 30_000,
   });
