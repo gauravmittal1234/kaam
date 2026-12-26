@@ -125,7 +125,9 @@ export function VerifyForm({
 
   if (sentTo) {
     return (
+      // Its own key: without one React reuses the code's input as the next form's job title.
       <form
+        key="code"
         className={`${styles.form} ${styles.narrow}`}
         onSubmit={confirm}
         data-testid="code-form"
@@ -155,6 +157,7 @@ export function VerifyForm({
   }
   return (
     <form
+      key="request"
       className={`${styles.form} ${styles.narrow}`}
       onSubmit={request}
       data-testid="verify-form"

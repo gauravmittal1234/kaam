@@ -39,6 +39,20 @@ function seedMatches(email: string): void {
   });
 }
 
+/** What someone at Kaam runs to review companies, against the test database. */
+function reviewCompanies(...args: string[]): string {
+  return execFileSync('npx', ['tsx', 'scripts/review-companies.ts', ...args], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LOG_LEVEL: 'error',
+    },
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+}
+
 /** Reload until what is being waited for has arrived from the background worker. */
 async function eventually(page: Page, check: () => Promise<void>): Promise<void> {
   await expect(async () => {
@@ -66,6 +80,7 @@ async function verifyWorkEmail(
   browser: Browser,
   baseURL: string,
   input: { name: string; title: string; email: string; companyName?: string },
+  endsOn = /\/hiring$/,
 ): Promise<void> {
   await page.goto('/hiring/verify');
   const form = page.getByTestId('verify-form');
@@ -84,7 +99,7 @@ async function verifyWorkEmail(
     .getByLabel('Code from the email')
     .fill(await readSignInCode(browser, baseURL, input.email));
   await codeForm.getByRole('button', { name: 'Check my work email' }).click();
-  await expect(page).toHaveURL(/\/hiring$/);
+  await expect(page).toHaveURL(endsOn);
 }
 
 test('a hiring user checks their work email, posts a role, and a candidate finds it in their matches and applies through Kaam', async ({
@@ -357,16 +372,17 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
 
   // A hiring user of another company cannot open the application, its role or its voice file.
   const outsider = await newPerson(browser, base, 'outsider', 'hiring');
-  const domain = `harbourline${unique()}.example`;
+  // A name of its own: one already on Kaam would be held, not added.
+  const added = unique();
+  const domain = `harbourline${added}.example`;
+  const addedName = `Harbourline ${added} (fictional)`;
   await verifyWorkEmail(outsider.page, browser, base, {
     name: 'Zed Example',
     title: 'Recruiter',
     email: `zed@${domain}`,
-    companyName: 'Harbourline (fictional)',
+    companyName: addedName,
   });
-  await expect(
-    outsider.page.getByRole('heading', { level: 1, name: 'Harbourline (fictional)' }),
-  ).toBeVisible();
+  await expect(outsider.page.getByRole('heading', { level: 1, name: addedName })).toBeVisible();
   await expect(outsider.page.getByTestId('attention-item')).toHaveCount(0);
   expect((await outsider.page.goto(`/hiring/applications/${applicationId}`))?.status()).toBe(404);
   expect(await outsider.page.content()).not.toContain('Asha Sample');
@@ -384,6 +400,98 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(outsider.page.getByTestId('verified-summary')).toContainText('Not reviewed');
   await outsider.close();
   await hiring.close();
+});
+
+test('a company its own hiring user added takes no applications until Kaam reviews it, and nobody else can take its name', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(300_000);
+  const base = baseURL as string;
+  const run = unique();
+  const name = `Lanternfish ${run} (fictional)`;
+  const domain = `lanternfish${run}.example`;
+  seedMatches(await signInAsNew(page, browser, base, 'careful'));
+
+  const owner = await newPerson(browser, base, 'founder', 'hiring');
+  await verifyWorkEmail(owner.page, browser, base, {
+    name: 'Omar Example',
+    title: 'Founder',
+    email: `omar@${domain}`,
+    companyName: name,
+  });
+  // They are told plainly that it is waiting, and can still post.
+  await expect(owner.page.getByTestId('waiting-for-review')).toBeVisible();
+  await expectNoSidewaysScroll(owner.page);
+  const title = `Senior Product Manager, Lamps ${run}`;
+  await owner.page.goto('/hiring/roles/new');
+  const form = owner.page.getByTestId('role-form');
+  await form.getByLabel('Role title').fill(title);
+  await form.getByLabel('Where the work happens').selectOption('onsite');
+  await form.getByLabel('Location').fill('Bengaluru');
+  await form.getByLabel('Description').fill(DESCRIPTION);
+  await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
+  await form.getByLabel('Experience from (years)').fill('5');
+  await form.getByLabel('Experience to (years)').fill('9');
+  await form.getByRole('button', { name: 'Post role' }).click();
+  await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+$/);
+  const roleId = new URL(owner.page.url()).pathname.split('/').pop() as string;
+
+  // The candidate sees the domain that was checked and that Kaam has not reviewed it.
+  await page.goto('/matches');
+  const listed = page.getByTestId('match-row').filter({ hasText: title });
+  await eventually(page, async () => {
+    await expect(listed).toBeVisible({ timeout: 1000 });
+  });
+  await expect(listed).toContainText('Company not reviewed');
+  await expectNoSidewaysScroll(page);
+  await page.goto(`/matches/${roleId}`);
+  await expect(page.getByTestId('not-reviewed')).toBeVisible();
+  await expect(page.getByTestId('not-reviewed')).toContainText(domain);
+  await expect(page.getByTestId('apply-kaam-card')).toContainText(/not reviewed/i);
+  await expectNoSidewaysScroll(page);
+
+  // Someone at another domain who types the same name does not get a company.
+  const copy = await newPerson(browser, base, 'copycat', 'hiring');
+  await verifyWorkEmail(
+    copy.page,
+    browser,
+    base,
+    {
+      name: 'Cole Example',
+      title: 'Recruiter',
+      email: `cole@another${run}.example`,
+      companyName: name.toUpperCase(),
+    },
+    /\/hiring\/verify/,
+  );
+  await expect(copy.page.getByTestId('company-held')).toBeVisible();
+  // The form is offered again with what they typed, and never with the code.
+  await expect(copy.page.getByLabel('Your job title')).toHaveValue('Recruiter');
+  await expectNoSidewaysScroll(copy.page);
+  await copy.page.goto('/hiring/roles/new');
+  await expect(copy.page.getByTestId('role-form')).toHaveCount(0);
+  await copy.close();
+
+  // A person at Kaam reviews it with the command, and the company is like any other.
+  const waiting = reviewCompanies();
+  const id = new RegExp(`^\\s+(\\d+)\\s+Lanternfish ${run} \\(fictional\\)\\s+domain`, 'm').exec(
+    waiting,
+  )?.[1] as string;
+  expect(waiting).toContain(`another${run}.example`);
+  expect(reviewCompanies('approve', id)).toContain('now counts as reviewed');
+  await owner.page.goto('/hiring');
+  await expect(owner.page.getByTestId('waiting-for-review')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('not-reviewed')).toHaveCount(0);
+  await expect(page.getByTestId('apply-kaam-card')).toContainText('Start a pitch for this role');
+
+  // Leaves the sample matches as the other tests expect them.
+  await owner.page.goto(`/hiring/roles/${roleId}`);
+  await owner.page.getByRole('button', { name: 'Close role' }).click();
+  await expect(owner.page.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+  await owner.close();
 });
 
 test('a hiring user whose work email is not checked is blocked everywhere', async ({
