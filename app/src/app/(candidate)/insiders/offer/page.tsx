@@ -79,15 +79,17 @@ export default async function OfferPage() {
               title="Work email"
               subtitle={
                 own.checkEndsAt
-                  ? `Confirmed at ${own.companyName} until ${formatDate(indiaDateOf(own.checkEndsAt))}. This shows you can read mail there, nothing more.`
+                  ? `Confirmed at ${own.companyName} until ${formatDate(indiaDateOf(own.checkEndsAt))}. This shows you can read mail there, nothing more. Check again before then to stay visible, or with your new work email if you change jobs. What is booked stays.`
                   : 'Shows that you can read mail at your company. Your company has to be on Rolish already.'
               }
             />
-            {own.checkEndsAt ? null : (
-              <div className={styles.section}>
-                <WorkEmailForm isCodePending={own.isCodePending} />
-              </div>
-            )}
+            <div className={styles.section}>
+              <WorkEmailForm
+                key={own.checkEndsAt?.toISOString() ?? 'none'}
+                isCodePending={own.isCodePending}
+                isChecked={own.checkEndsAt !== null}
+              />
+            </div>
           </Card>
           <Card>
             <CardHeader title="When you are free" />

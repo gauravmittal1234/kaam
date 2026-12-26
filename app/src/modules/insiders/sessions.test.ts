@@ -227,6 +227,8 @@ describe('when someone does not come', () => {
   });
 
   it('pays the insider when the candidate did not come', async () => {
+    // Without a link nobody could join, and a person decides (see fairness.test.ts).
+    await setMeetingLink(w.ira, id, LINK, { now: NOW });
     await sayAbsent(w.ira, id, { now: END });
     await runInsiderUpkeep({ now: hours(24, END) });
     expect((await sessionRow(id)).status).toBe('candidate_no_show');
@@ -265,6 +267,7 @@ describe('after the session', () => {
     expect((await sessionRow(id)).status).toBe('completed');
     expect((await money()).payout).toBe(42_000);
     const second = await book(w, w.ben, { startsAt: new Date('2026-12-30T12:30:00Z') });
+    await setMeetingLink(w.ira, second, LINK, { now: NOW });
     await runInsiderUpkeep({ now: new Date('2026-12-31T12:50:00Z') });
     expect((await sessionRow(second)).status).toBe('completed');
     expect(await getPayoutBalance(w.ira)).toMatchObject({
@@ -291,6 +294,7 @@ describe('after the session', () => {
   });
 
   it('holds the money while any report is open, and settles once it is closed', async () => {
+    await setMeetingLink(w.ira, id, LINK, { now: NOW });
     const { reportId } = await reportProblem(
       w.asha,
       { sessionId: id, category: 'conduct', details: 'They shouted.' },
@@ -327,6 +331,7 @@ describe('staff decisions', () => {
   const by = { by: 'Sana', now: hours(48, END) };
 
   it('can correct what was refunded and paid, to a total, and never below what was given back', async () => {
+    await setMeetingLink(w.ira, id, LINK, { now: NOW });
     await runInsiderUpkeep({ now: hours(24, END) });
     await adjustSession(id, { refundPaise: 60_000, payoutPaise: 21_000 }, by);
     await adjustSession(id, { refundPaise: 60_000, payoutPaise: 21_000 }, by);

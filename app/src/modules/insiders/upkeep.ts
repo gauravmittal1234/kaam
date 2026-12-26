@@ -3,12 +3,14 @@ import { getLogger } from '@/lib/logger';
 import { forgetCandidateWorkEmails, listHiringWorkEmails } from '@/modules/hiring';
 import { getPorts } from '@/ports/registry';
 import { isBookingOn, recordCharge } from './booking';
-import { SETTLE_AFTER_HOURS } from './constants';
+import { checkedSince } from './access';
+import { CHECK_NOTICE_DAYS, SETTLE_AFTER_HOURS } from './constants';
 import { referenceOf, sendRefunds, settle } from './money';
-import { tell } from './notices';
+import { tell, tellCheckEnds } from './notices';
 import type { SettlementCause } from './policy';
-import { hashWorkEmail } from './profile';
+import { checkEndOf, hashWorkEmail } from './profile';
 import {
+  claimCheckNotices,
   claimReminders,
   endChecks,
   expireSession,
@@ -18,9 +20,10 @@ import {
   loadSession,
   lockSession,
   updateSession,
+  type ReminderRow,
   type SessionRow,
 } from './queries';
-import { formatWhen } from './schedule';
+import { formatDate, formatWhen, indiaDateOf } from './schedule';
 
 /**
  * The recurring background run: end holds, find lost payments, remind, settle, send
@@ -45,16 +48,17 @@ async function each(ids: number[], event: string, work: (id: number) => Promise<
   return done;
 }
 
-async function endHold(id: number, now: Date): Promise<void> {
+async function endHold(id: number, now: Date): Promise<boolean> {
   const session = await loadSession(id);
-  if (!session) return;
+  if (!session) return false;
   if (session.paymentStartedAt) {
-    // With payments off there is nobody to ask, so the hold waits until they are back.
-    if (!isBookingOn()) return;
+    // With payments off there is nobody to ask. The hold waits until they are back, or until
+    // a person lets it go: it is on their list (`listWaitingSessions`).
+    if (!isBookingOn()) return false;
     const charge = await getPorts().payments.findCharge(referenceOf(id));
     if (charge?.status === 'succeeded') {
       await recordCharge(id, charge, now);
-      return;
+      return true;
     }
   }
   await inSqlTransaction(async (tx) => {
@@ -65,6 +69,30 @@ async function endHold(id: number, now: Date): Promise<void> {
       await updateSession(tx, id, { charge_checked_at: now });
     }
   });
+  return true;
+}
+
+/** What a reminder adds to the time, for each of the two. */
+function reminderFor(session: ReminderRow): { candidate: string; insider: string } {
+  if (session.isMoveRequested) {
+    return {
+      candidate:
+        'The other person asked for another time and you have not picked one yet. Pick one on the session page before the start, or cancel for a full refund.',
+      insider:
+        'You asked for another time and the other person has not picked one yet. Until they do, the session stays as it is.',
+    };
+  }
+  return session.hasLink
+    ? {
+        candidate: 'The meeting link is on the session page from an hour before the start.',
+        insider: '',
+      }
+    : {
+        candidate:
+          'There is no meeting link yet. We have reminded the other person. It appears on the session page once they add it.',
+        insider:
+          'You have not added a meeting link yet: the other person cannot join without one, and nothing is paid out until a person at Rolish has looked.',
+      };
 }
 
 async function remind(kind: 'day' | 'hour', now: Date): Promise<number> {
@@ -72,26 +100,27 @@ async function remind(kind: 'day' | 'hour', now: Date): Promise<number> {
   for (const session of due) {
     const when = formatWhen(session.startsAt);
     const subject = `Your session is ${kind === 'day' ? 'coming up' : 'within the hour'}: ${when}`;
+    const more = reminderFor(session);
+    const starts = `Your session starts on ${when}.`;
     await tell(session.candidateUserId, {
       sessionId: session.id,
       subject,
-      text: `Your session starts on ${when}. The meeting link is on the session page from an hour before the start.`,
+      text: `${starts} ${more.candidate}`,
     });
     await tell(session.insiderUserId, {
       sessionId: session.id,
       subject,
-      text: `Your session starts on ${when}.${session.hasLink ? '' : ' You have not added a meeting link yet: the other person cannot join without one.'}`,
+      text: `${starts} ${more.insider}`.trim(),
     });
   }
   return due.length;
 }
 
-/** What a session that nobody disputes comes to. Null: a person has to decide. */
+/** What a session comes to by itself. Null: a person has to decide (`waitsFor`). */
 function undisputedCause(session: SessionRow): SettlementCause | null {
-  const { candidateSaysAbsentAt, insiderSaysAbsentAt } = session;
-  if (candidateSaysAbsentAt && insiderSaysAbsentAt) return null;
-  if (candidateSaysAbsentAt) return 'insider_no_show';
-  if (insiderSaysAbsentAt) return 'candidate_no_show';
+  if (session.waitsFor) return null;
+  if (session.candidateSaysAbsentAt) return 'insider_no_show';
+  if (session.insiderSaysAbsentAt) return 'candidate_no_show';
   return 'completed';
 }
 
@@ -110,6 +139,17 @@ async function settleIfDue(id: number, now: Date): Promise<boolean> {
     await settle(tx, session, cause, now);
     return true;
   });
+}
+
+/** A check that runs out takes an insider off the list, so they hear of it in time. */
+async function noticeEndingChecks(now: Date): Promise<number> {
+  const after = checkedSince(now);
+  const before = new Date(after.getTime() + CHECK_NOTICE_DAYS * 24 * HOUR);
+  const due = await claimCheckNotices({ after, before }, now);
+  for (const { userId, checkedAt } of due) {
+    await tellCheckEnds(userId, formatDate(indiaDateOf(checkEndOf(checkedAt))));
+  }
+  return due.length;
 }
 
 /** An address that now acts for the company as a hiring user cannot also be an insider's. */
@@ -140,6 +180,7 @@ export async function runInsiderUpkeep({ now = new Date() }: { now?: Date } = {}
     refundsSent: await sendRefunds(now),
   };
   await endConflictingChecks();
+  await noticeEndingChecks(now);
   await forgetCandidateWorkEmails(new Date(now.getTime() - 24 * HOUR));
   if (Object.values(result).some((count) => count > 0)) {
     getLogger().info('insiders.upkeep', result);

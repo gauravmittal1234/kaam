@@ -8,6 +8,7 @@ import type { Charge } from '@/ports/payments';
 import { getPorts } from '@/ports/registry';
 import {
   assertCandidate,
+  checkedSince,
   findVisibleInsider,
   INSIDER_NOT_FOUND,
   SESSION_NOT_FOUND,
@@ -26,10 +27,12 @@ import { tell } from './notices';
 import {
   countHoldsSince,
   expireSession,
-  expireUnpaidHolds,
+  expireOwnHolds,
+  expireRunOutHolds,
   insertHold,
   loadBusy,
   loadHours,
+  lockActiveProfile,
   lockSession,
   updateSession,
   type SessionRow,
@@ -48,6 +51,8 @@ interface At {
 
 export const SLOT_GONE = 'That time has just been taken or is no longer open. Pick another one.';
 export const OWN_OVERLAP = 'You already have a session at that time. Pick another one.';
+const INSIDER_GONE =
+  'This insider is no longer taking sessions, so this one was not booked. If a payment went through, all of it goes back to you.';
 const HOLD_OVER = 'The time to pay ran out, so the slot was let go. Pick a time again.';
 
 /** Can anyone book? Not where no payment service is set up, which includes production today. */
@@ -147,7 +152,12 @@ export async function holdSlot(
       if ((await countHoldsSince(tx, userId, dayAgo)) >= HOLDS_PER_DAY) {
         throw errors.rateLimited('You have started many bookings today. Try again tomorrow.');
       }
-      await expireUnpaidHolds(tx, { insiderUserId: insider.userId, candidateUserId: userId }, now);
+      await expireOwnHolds(tx, userId);
+      await expireRunOutHolds(tx, [insider.userId, userId], now);
+      // They may have stopped, paused or been suspended since the look above.
+      if (!(await lockActiveProfile(tx, insider.id, checkedSince(now)))) {
+        throw errors.notFound(INSIDER_NOT_FOUND);
+      }
       const slot = {
         insiderProfileId: insider.id,
         insiderUserId: insider.userId,
@@ -194,7 +204,7 @@ export async function releaseHold(userId: number, sessionId: number, _at: At = {
 
 /**
  * Write down what became of a payment. A hold that still stands is confirmed; for one that
- * ended, the whole payment goes back. Safe to call again with the same payment.
+ * ended, or whose insider stopped or was suspended, the whole payment goes back. Safe to call again with the same payment.
  */
 export async function recordCharge(
   sessionId: number,
@@ -206,7 +216,8 @@ export async function recordCharge(
     if (!row) throw errors.notFound(SESSION_NOT_FOUND);
     if (row.chargeId) return { outcome: 'already' as const, session: row };
     await postCharge(tx, row, now);
-    if (row.status === 'held') {
+    const isActive = await lockActiveProfile(tx, row.insiderProfileId);
+    if (row.status === 'held' && isActive) {
       await updateSession(tx, sessionId, {
         status: 'confirmed',
         charge_id: charge.chargeId,
@@ -214,6 +225,7 @@ export async function recordCharge(
       });
       return { outcome: 'confirmed' as const, session: row };
     }
+    await expireSession(tx, sessionId);
     await updateSession(tx, sessionId, { charge_id: charge.chargeId });
     await returnLateCharge(tx, row, now);
     return { outcome: 'returned' as const, session: row };
@@ -252,6 +264,7 @@ export async function payForSession(
     }
     const isOver = row.holdExpiresAt <= now && !row.paymentStartedAt;
     if (row.status !== 'held' || isOver) throw errors.conflict(HOLD_OVER);
+    if (!(await lockActiveProfile(tx, row.insiderProfileId))) throw errors.conflict(INSIDER_GONE);
     await updateSession(tx, sessionId, { payment_started_at: now, candidate_agreed_at: now });
     return row;
   });

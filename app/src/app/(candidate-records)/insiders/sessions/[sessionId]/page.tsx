@@ -73,6 +73,24 @@ function joining(session: SessionDetail): string {
   }
 }
 
+/** Over, but nobody has said what happened: what is missing, and what can be done. */
+function waitingFor(session: SessionDetail): string | null {
+  if (!session.waitsFor) return null;
+  if (session.side === 'insider') {
+    const why =
+      session.waitsFor === 'move_unanswered'
+        ? 'You asked to move this session and no new time was picked.'
+        : 'No meeting link was added to this session.';
+    return `${why} Nothing is settled until ${session.otherName} says what happened or a person at Rolish has looked.`;
+  }
+  const isMove = session.waitsFor === 'move_unanswered';
+  const why = isMove
+    ? `${session.otherName} asked to move this session and no new time was picked.`
+    : `${session.otherName} did not add a meeting link to this session.`;
+  const orCancel = isMove && session.canCancel ? ' You can still cancel for a full refund.' : '';
+  return `${why}${orCancel} If it took place, give your feedback. If ${session.otherName} did not come, say so. Otherwise a person at Rolish decides. Nothing is settled until then.`;
+}
+
 export default async function SessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const user = await requirePageUser('candidate');
   const sessionId = idFrom((await params).sessionId);
@@ -82,6 +100,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const isCandidate = session.side === 'candidate';
   const isOpen = session.status === 'confirmed';
   const ended = outcome(session);
+  const waiting = waitingFor(session);
   return (
     <div className={styles.stack}>
       <Card>
@@ -120,6 +139,12 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
               </span>
             </p>
           ) : null}
+          {waiting && !session.isUnderReview ? (
+            <p className={styles.notice} data-testid="session-waiting">
+              <Icon name="info" size="sm" />
+              <span>{waiting}</span>
+            </p>
+          ) : null}
           <TestMoney />
         </div>
 
@@ -127,7 +152,11 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
           <div className={styles.section}>
             <h3>Pay to book this time</h3>
             {session.isPaymentChecking ? (
-              <p>We are checking your payment. Your time is kept until we know.</p>
+              <p>
+                {session.isPaymentCheckPaused
+                  ? 'We did not hear back about your payment, and checking payments is paused for now. A person at Rolish has been given this. If the payment went through, you get this session or all of the money back.'
+                  : 'We are checking your payment. Your time is kept until we know.'}
+              </p>
             ) : (
               <>
                 <p>
@@ -198,13 +227,20 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
             {session.otherSaidAbsent && isOpen ? (
               <>
                 <p>{session.otherName} says you did not come.</p>
-                {session.isUnderReview ? null : <DisputeButton sessionId={id} />}
+                {session.canObject ? <DisputeButton sessionId={id} /> : null}
+                {session.youObjected ? (
+                  <p>You said that you were there. A person at Rolish decides.</p>
+                ) : null}
               </>
             ) : null}
             {session.youSaidAbsent && isOpen ? (
               <p>
-                You said that {session.otherName} did not come. If they do not object, this is
-                settled 24 hours after you said it.
+                You said that {session.otherName} did not come.{' '}
+                {session.otherObjected
+                  ? 'They say they were there. A person at Rolish decides.'
+                  : session.isUnderReview || waiting
+                    ? 'A person at Rolish looks at it before anything is settled.'
+                    : 'If they do not object, this is settled 24 hours after you said it.'}
               </p>
             ) : null}
             {session.canSayAbsent ? (
@@ -216,12 +252,12 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         {session.canCancel || session.canMove ? (
           <div className={styles.section}>
             <h3>Change or cancel</h3>
-            {session.isMoveRequested ? (
+            {session.isMoveRequested && !waiting ? (
               <p className={styles.notice}>
                 <Icon name="info" size="sm" />
                 <span>
                   {isCandidate
-                    ? `${session.otherName} cannot make this time. Pick another one, or cancel for a full refund.`
+                    ? `${session.otherName} cannot make this time. ${session.canMove ? 'Pick another one, or cancel' : 'You can still cancel'} for a full refund.`
                     : `You asked ${session.otherName} to pick another time. Until they do, the session stays as it is.`}
                 </span>
               </p>
@@ -238,6 +274,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
             {session.canCancel ? (
               <CancelButton
                 sessionId={id}
+                shownRefundPaise={session.refundIfCancelledPaise}
                 outcome={
                   isCandidate
                     ? `You get ${formatPaise(session.refundIfCancelledPaise ?? 0)} of ${formatPaise(session.pricePaise ?? 0)} back.`

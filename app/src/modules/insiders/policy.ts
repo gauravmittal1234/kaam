@@ -62,9 +62,10 @@ export const REFUND_POLICY: readonly string[] = [
   `You cancel ${FREE_CANCEL_HOURS} hours or more before the start: full refund.`,
   `You cancel later than that: ${LATE_REFUND_PERCENT}% refund. The insider kept the time free and gets half of their payout.`,
   'The insider cancels, asks to move and you would rather cancel, or does not come: full refund.',
+  'The insider asked to move and you picked no new time: you can cancel for a full refund, after the start too, until you say it took place.',
   'You do not come: no refund.',
   'You can move a session to another free time up to 24 hours before the start, twice at most.',
-  'If you and the insider disagree about what happened, a person at Rolish decides. Nothing is settled until then.',
+  'If you and the insider disagree about what happened, or nobody says what happened to a session with no meeting link or an unanswered request to move it, a person at Rolish decides. Nothing is settled until then.',
 ];
 
 /** The same rules from the insider's side. */
@@ -73,4 +74,5 @@ export const PAYOUT_POLICY: readonly string[] = [
   `The candidate cancels less than ${FREE_CANCEL_HOURS} hours before the start: you get half of it.`,
   `The candidate cancels earlier, or you cancel or do not come: no payout.`,
   'A payout is added to your balance 24 hours after the session, or once the candidate gives feedback.',
+  'You added no meeting link, or asked to move and no new time was picked: nothing is added until the candidate says it took place, or a person at Rolish has looked.',
 ];

@@ -1,4 +1,5 @@
 import { closeDb, getPool } from '@/lib/db';
+import { askToMove, sayAbsent } from '@/modules/insiders';
 import { seed } from './seed-data';
 
 /**
@@ -7,6 +8,8 @@ import { seed } from './seed-data';
  *   tsx scripts/e2e-insiders.ts people                         the sample data, insiders included
  *   tsx scripts/e2e-insiders.ts start <session id> <minutes>   move a booked session so that it
  *                                                              starts that many minutes from now
+ *   tsx scripts/e2e-insiders.ts asks-to-move <session id>      what its insider would press
+ *   tsx scripts/e2e-insiders.ts says-absent <session id>
  *
  * Refuses to run against any database whose name does not end in `_test`.
  */
@@ -21,7 +24,17 @@ async function main(): Promise<void> {
       await seed();
       return;
     }
-    if (command !== 'start') throw new Error('Pass people, or start.');
+    if (command === 'asks-to-move' || command === 'says-absent') {
+      const { rows: sessions } = await getPool().query<{ insider: number }>(
+        'SELECT insider_user_id AS insider FROM insider_sessions WHERE id = $1::int',
+        [id],
+      );
+      const insider = sessions[0]?.insider;
+      if (!insider) throw new Error('No such session.');
+      await (command === 'asks-to-move' ? askToMove : sayAbsent)(insider, Number(id));
+      return;
+    }
+    if (command !== 'start') throw new Error('Pass people, start, asks-to-move or says-absent.');
     const { rowCount } = await getPool().query(
       `UPDATE insider_sessions
        SET starts_at = now() + make_interval(mins => $2::int),

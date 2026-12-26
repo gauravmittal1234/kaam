@@ -6,6 +6,7 @@ import type {
   SessionMinutes,
   SessionStatus,
   Topic,
+  WaitReason,
 } from './constants';
 import type { AvailabilityChange, Busy, WeeklyHours } from './schedule';
 
@@ -102,14 +103,33 @@ const LISTED = `p.deleted_at IS NULL AND p.suspended_at IS NULL AND NOT p.is_pau
 export async function loadListedProfile(
   id: number,
   checkedSince: Date,
-  tx: Sql = sqlPool(),
 ): Promise<ProfileRow | null> {
   return first(
-    await tx.query<ProfileRow>(
+    await sqlPool().query<ProfileRow>(
       `SELECT ${PROFILE_COLUMNS} ${PROFILE_FROM} WHERE ${LISTED} AND p.id = $2`,
       [checkedSince, id],
     ),
   );
+}
+
+/**
+ * Is this insider still one? The row stays as it is until the transaction ends, so someone
+ * who stops or is suspended meanwhile waits, and then finds the booking made here to cancel.
+ * With `checkedSince`, they must also be open to new bookings.
+ */
+export async function lockActiveProfile(
+  tx: Sql,
+  id: number,
+  checkedSince: Date | null = null,
+): Promise<boolean> {
+  const { rows } = await tx.query(
+    `SELECT 1 FROM insider_profiles p
+     WHERE p.id = $1 AND p.deleted_at IS NULL AND p.suspended_at IS NULL
+       AND ($2::timestamptz IS NULL OR (NOT p.is_paused AND p.work_email_checked_at > $2))
+     FOR SHARE`,
+    [id, checkedSince],
+  );
+  return rows.length > 0;
 }
 
 export async function loadListedCompanies(
@@ -212,7 +232,7 @@ export async function setWorkCheck(
 ): Promise<boolean> {
   const { rowCount } = await tx.query(
     `UPDATE insider_profiles SET company_id = $2, work_email_hash = $3, work_email_checked_at = $4,
-       updated_at = now()
+       work_email_notice_sent_at = NULL, updated_at = now()
      WHERE user_id = $1 AND deleted_at IS NULL AND suspended_at IS NULL`,
     [userId, check.companyId, check.hash, check.at],
   );
@@ -252,6 +272,21 @@ export async function setSuspension(
     [id, suspension?.at ?? null, suspension?.by ?? null, suspension?.reason ?? null],
   );
   return rowCount === 1;
+}
+
+/** Take the profiles to tell that their check ends soon. Taken first, so none is told twice. */
+export async function claimCheckNotices(
+  checked: { after: Date; before: Date },
+  now: Date,
+): Promise<{ userId: number; checkedAt: Date }[]> {
+  const { rows } = await sqlPool().query<{ userId: number; checkedAt: Date }>(
+    `UPDATE insider_profiles SET work_email_notice_sent_at = $3, updated_at = now()
+     WHERE deleted_at IS NULL AND suspended_at IS NULL AND work_email_notice_sent_at IS NULL
+       AND work_email_checked_at > $1 AND work_email_checked_at <= $2
+     RETURNING user_id AS "userId", work_email_checked_at AS "checkedAt"`,
+    [checked.after, checked.before, now],
+  );
+  return rows;
 }
 
 export async function loadCheckedHashes(): Promise<{ companyId: number; hash: string }[]> {
@@ -377,10 +412,33 @@ export interface SessionRow {
   cancelledBy: 'candidate' | 'insider' | 'rolish' | null;
   candidateSaysAbsentAt: Date | null;
   insiderSaysAbsentAt: Date | null;
+  candidateObjectedAt: Date | null;
+  insiderObjectedAt: Date | null;
+  /** Why it does not settle by itself. Says nothing until the session is over. */
+  waitsFor: WaitReason | null;
   settledAt: Date | null;
   hasFeedback: boolean;
   hasOpenReport: boolean;
 }
+
+/**
+ * What keeps a session from settling by the clock. The candidate can answer for themselves:
+ * feedback says it took place, and "they did not come" says it did not. Their silence is not
+ * an answer when the insider asked to move or gave no way to join. The insider's word that
+ * the candidate stayed away is not enough then either.
+ */
+const HAS_FEEDBACK = 'EXISTS (SELECT 1 FROM insider_feedback f WHERE f.insider_session_id = s.id)';
+const WAITS_FOR = `CASE
+  WHEN s.candidate_says_absent_at IS NOT NULL AND s.insider_says_absent_at IS NOT NULL
+    THEN 'disputed'
+  WHEN (s.candidate_says_absent_at IS NOT NULL OR s.insider_says_absent_at IS NOT NULL)
+    AND (s.candidate_objected_at IS NOT NULL OR s.insider_objected_at IS NOT NULL
+         OR ${HAS_FEEDBACK}) THEN 'disputed'
+  WHEN s.candidate_says_absent_at IS NOT NULL OR ${HAS_FEEDBACK} THEN NULL
+  WHEN s.move_requested_at IS NOT NULL THEN 'move_unanswered'
+  WHEN s.meeting_link IS NULL THEN 'no_link' END`;
+const HAS_OPEN_REPORT = `EXISTS (SELECT 1 FROM insider_reports r
+  WHERE r.insider_session_id = s.id AND r.resolved_at IS NULL)`;
 
 const SESSION_SELECT = `SELECT s.id, s.insider_profile_id AS "insiderProfileId",
   s.insider_user_id AS "insiderUserId", s.candidate_user_id AS "candidateUserId",
@@ -392,10 +450,10 @@ const SESSION_SELECT = `SELECT s.id, s.insider_profile_id AS "insiderProfileId",
   s.meeting_link AS "meetingLink", s.move_count AS "moveCount",
   s.move_requested_at AS "moveRequestedAt", s.cancelled_by AS "cancelledBy",
   s.candidate_says_absent_at AS "candidateSaysAbsentAt",
-  s.insider_says_absent_at AS "insiderSaysAbsentAt", s.settled_at AS "settledAt",
-  EXISTS (SELECT 1 FROM insider_feedback f WHERE f.insider_session_id = s.id) AS "hasFeedback",
-  EXISTS (SELECT 1 FROM insider_reports r
-          WHERE r.insider_session_id = s.id AND r.resolved_at IS NULL) AS "hasOpenReport"
+  s.insider_says_absent_at AS "insiderSaysAbsentAt",
+  s.candidate_objected_at AS "candidateObjectedAt", s.insider_objected_at AS "insiderObjectedAt",
+  ${WAITS_FOR} AS "waitsFor", s.settled_at AS "settledAt",
+  ${HAS_FEEDBACK} AS "hasFeedback", ${HAS_OPEN_REPORT} AS "hasOpenReport"
   FROM insider_sessions s
   JOIN insider_profiles p ON p.id = s.insider_profile_id
   JOIN companies c ON c.id = s.company_id
@@ -479,18 +537,25 @@ export async function countHoldsSince(tx: Sql, candidateUserId: number, since: D
   return row?.n ?? 0;
 }
 
-/** End holds nobody tried to pay for: those that ran out, and any other of this candidate. */
-export async function expireUnpaidHolds(
-  tx: Sql,
-  people: { insiderUserId: number; candidateUserId: number },
-  now: Date,
-): Promise<void> {
+/**
+ * End the holds of these people that ran out and that nobody tried to pay for. The database
+ * counts a hold as taking its time until it is ended, so this comes before taking any slot.
+ */
+export async function expireRunOutHolds(tx: Sql, userIds: number[], now: Date): Promise<void> {
   await tx.query(
     `UPDATE insider_sessions SET status = 'expired', updated_at = now()
-     WHERE status = 'held' AND payment_started_at IS NULL
-       AND (candidate_user_id = $2
-            OR (hold_expires_at <= $3 AND (insider_user_id IN ($1, $2) OR candidate_user_id = $1)))`,
-    [people.insiderUserId, people.candidateUserId, now],
+     WHERE status = 'held' AND payment_started_at IS NULL AND hold_expires_at <= $2
+       AND (insider_user_id = ANY($1::int[]) OR candidate_user_id = ANY($1::int[]))`,
+    [userIds, now],
+  );
+}
+
+/** End every hold this candidate has not tried to pay for. */
+export async function expireOwnHolds(tx: Sql, candidateUserId: number): Promise<void> {
+  await tx.query(
+    `UPDATE insider_sessions SET status = 'expired', updated_at = now()
+     WHERE status = 'held' AND payment_started_at IS NULL AND candidate_user_id = $1`,
+    [candidateUserId],
   );
 }
 
@@ -529,6 +594,8 @@ export async function updateSession(
     cancelled_by: string;
     candidate_says_absent_at: Date;
     insider_says_absent_at: Date;
+    candidate_objected_at: Date;
+    insider_objected_at: Date;
     settled_at: Date;
     day_reminder_sent_at: null;
     hour_reminder_sent_at: null;
@@ -568,46 +635,89 @@ export async function loadHoldsToEnd(now: Date, limit: number): Promise<number[]
   return ids(rows);
 }
 
+export interface ReminderRow {
+  id: number;
+  insiderUserId: number;
+  candidateUserId: number;
+  startsAt: Date;
+  hasLink: boolean;
+  isMoveRequested: boolean;
+}
+
 /** Take the reminders that are due. Taken before they are sent, so none is sent twice. */
-export async function claimReminders(
-  kind: 'day' | 'hour',
-  now: Date,
-): Promise<
-  { id: number; insiderUserId: number; candidateUserId: number; startsAt: Date; hasLink: boolean }[]
-> {
+export async function claimReminders(kind: 'day' | 'hour', now: Date): Promise<ReminderRow[]> {
   const [column, from, until] =
     kind === 'day'
       ? ['day_reminder_sent_at', '1 hour', '24 hours']
       : ['hour_reminder_sent_at', '0 hours', '1 hour'];
-  const { rows } = await sqlPool().query<{
-    id: number;
-    insiderUserId: number;
-    candidateUserId: number;
-    startsAt: Date;
-    hasLink: boolean;
-  }>(
+  const { rows } = await sqlPool().query<ReminderRow>(
     `UPDATE insider_sessions SET ${column} = $1, updated_at = now()
      WHERE status = 'confirmed' AND ${column} IS NULL
        AND starts_at > $1::timestamptz + $2::interval AND starts_at <= $1::timestamptz + $3::interval
      RETURNING id, insider_user_id AS "insiderUserId", candidate_user_id AS "candidateUserId",
-       starts_at AS "startsAt", meeting_link IS NOT NULL AS "hasLink"`,
+       starts_at AS "startsAt", meeting_link IS NOT NULL AS "hasLink",
+       move_requested_at IS NOT NULL AS "isMoveRequested"`,
     [now, from, until],
   );
   return rows;
 }
 
-/** Sessions that ended, or were last disputed, before `before`, with no report open. */
+/** Sessions that ended, or were last disputed, before `before`, and wait for nobody. */
 export async function loadIdsToSettle(before: Date, limit: number): Promise<number[]> {
   const { rows } = await sqlPool().query<{ id: number }>(
     `SELECT s.id FROM insider_sessions s
      WHERE s.status = 'confirmed'
        AND greatest(s.ends_at, s.candidate_says_absent_at, s.insider_says_absent_at) <= $1
-       AND NOT EXISTS (SELECT 1 FROM insider_reports r
-                       WHERE r.insider_session_id = s.id AND r.resolved_at IS NULL)
+       AND NOT ${HAS_OPEN_REPORT} AND (${WAITS_FOR}) IS NULL
      ORDER BY s.ends_at, s.id LIMIT $2`,
     [before, limit],
   );
   return ids(rows);
+}
+
+export interface WaitingRow {
+  sessionId: number;
+  reason: WaitReason | 'payment_unchecked';
+  insiderId: number;
+  startsAt: Date;
+  pricePaise: number;
+  payoutPaise: number;
+  candidateSaysAbsent: boolean;
+  insiderSaysAbsent: boolean;
+  candidateObjected: boolean;
+  insiderObjected: boolean;
+  hasFeedback: boolean;
+}
+
+/**
+ * What only a person can end: disputed sessions at once, sessions nobody spoke about once
+ * they ended before `silentSince`, and, with payments off, holds whose payment cannot be
+ * looked up.
+ */
+export async function loadWaiting(
+  filter: { now: Date; silentSince: Date; arePaymentsOff: boolean },
+  limit: number,
+): Promise<WaitingRow[]> {
+  const { rows } = await sqlPool().query<WaitingRow>(
+    `SELECT * FROM (
+       SELECT s.id AS "sessionId",
+         CASE s.status WHEN 'held' THEN 'payment_unchecked' ELSE ${WAITS_FOR} END AS reason,
+         s.insider_profile_id AS "insiderId", s.starts_at AS "startsAt",
+         s.price_paise AS "pricePaise", s.payout_paise AS "payoutPaise",
+         s.candidate_says_absent_at IS NOT NULL AS "candidateSaysAbsent",
+         s.insider_says_absent_at IS NOT NULL AS "insiderSaysAbsent",
+         s.candidate_objected_at IS NOT NULL AS "candidateObjected",
+         s.insider_objected_at IS NOT NULL AS "insiderObjected",
+         ${HAS_FEEDBACK} AS "hasFeedback", s.ends_at <= $2 AS "isLongOver"
+       FROM insider_sessions s
+       WHERE s.status = 'confirmed'
+          OR ($3 AND s.status = 'held' AND s.payment_started_at IS NOT NULL
+              AND s.hold_expires_at <= $1)) AS waiting
+     WHERE reason IN ('disputed', 'payment_unchecked') OR (reason IS NOT NULL AND "isLongOver")
+     ORDER BY "startsAt", "sessionId" LIMIT $4`,
+    [filter.now, filter.silentSince, filter.arePaymentsOff, limit],
+  );
+  return rows;
 }
 
 // --- feedback and reports ----------------------------------------------------------
@@ -680,6 +790,8 @@ export interface ReportRow {
   payoutPaise: number | null;
   candidateSaysAbsent: boolean;
   insiderSaysAbsent: boolean;
+  candidateObjected: boolean;
+  insiderObjected: boolean;
   resolvedAt: Date | null;
   resolution: string | null;
   resolvedBy: string | null;
@@ -694,6 +806,8 @@ export async function loadReports(includeResolved: boolean, limit: number): Prom
        s.price_paise AS "pricePaise", s.payout_paise AS "payoutPaise",
        s.candidate_says_absent_at IS NOT NULL AS "candidateSaysAbsent",
        s.insider_says_absent_at IS NOT NULL AS "insiderSaysAbsent",
+       s.candidate_objected_at IS NOT NULL AS "candidateObjected",
+       s.insider_objected_at IS NOT NULL AS "insiderObjected",
        r.resolved_at AS "resolvedAt", r.resolution, r.resolved_by AS "resolvedBy"
      FROM insider_reports r
      LEFT JOIN insider_sessions s ON s.id = r.insider_session_id
@@ -708,10 +822,10 @@ export async function loadReports(includeResolved: boolean, limit: number): Prom
 export async function lockReport(
   tx: Sql,
   id: number,
-): Promise<{ sessionId: number | null; isResolved: boolean } | null> {
+): Promise<{ sessionId: number | null; category: ReportCategory; isResolved: boolean } | null> {
   return first(
-    await tx.query<{ sessionId: number | null; isResolved: boolean }>(
-      `SELECT insider_session_id AS "sessionId", resolved_at IS NOT NULL AS "isResolved"
+    await tx.query<{ sessionId: number | null; category: ReportCategory; isResolved: boolean }>(
+      `SELECT category, insider_session_id AS "sessionId", resolved_at IS NOT NULL AS "isResolved"
        FROM insider_reports WHERE id = $1 FOR UPDATE`,
       [id],
     ),

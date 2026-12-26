@@ -34,7 +34,7 @@ import {
   findCompanyByDomains,
   inTransaction,
   insertCode,
-  loadLiveCode,
+  loadPendingCode,
   loadWorkEmailsOf,
   lockKey,
   lockLiveCode,
@@ -93,8 +93,8 @@ export async function findCompanyForEmail(
 /**
  * Make a code for a work address and store its hash. The caller writes and sends the
  * message. `isTaken` says the address already proved something for someone else: then the
- * code is dead on arrival, and the caller must tell only the mailbox, never the person
- * asking, so this cannot be used to look addresses up.
+ * code is dead on arrival, and the caller must never tell the person asking, so this cannot
+ * be used to look addresses up.
  */
 export async function issueWorkEmailCode(
   request: {
@@ -200,8 +200,8 @@ export function withWorkEmailLock<T>(userId: number, work: (tx: DbOrTx) => Promi
   });
 }
 
-/** The code a person was sent and can still use, if any. */
-export const pendingWorkEmailCode = loadLiveCode;
+/** The code a person was sent and can type in, whether or not it can work. */
+export const pendingWorkEmailCode = loadPendingCode;
 
 /**
  * Blank the addresses candidates typed for a work-email check, once the limits no longer

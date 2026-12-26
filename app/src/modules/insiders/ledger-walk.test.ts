@@ -6,7 +6,14 @@ import { resetDatabase } from '@/test/db';
 import { giveFeedback } from './after';
 import { holdSlot, payForSession } from './booking';
 import { getInsider } from './browse';
-import { askToMove, cancelSession, moveSession, sayAbsent } from './sessions';
+import {
+  askToMove,
+  cancelSession,
+  moveSession,
+  objectToAbsence,
+  sayAbsent,
+  setMeetingLink,
+} from './sessions';
 import { adjustSession } from './staff';
 import { hours, makeInsiderWorld, minutes, NOW, type InsiderWorld } from './testing';
 import { runInsiderUpkeep } from './upkeep';
@@ -75,7 +82,9 @@ it.each([1, 20, 300])('stays balanced through 60 random steps (seed %i)', async 
       () => cancelSession(pick([who, w.ira]) as number, id, { now }),
       () => moveSession(who, id, slot, { now }),
       () => askToMove(w.ira, id, { now }),
+      () => setMeetingLink(w.ira, id, 'https://meet.example/a', { now }),
       () => sayAbsent(pick([who, w.ira]) as number, id, { now }),
+      () => objectToAbsence(pick([who, w.ira]) as number, id, { now }),
       () =>
         giveFeedback(
           who,
