@@ -4,6 +4,8 @@ import { getApplication, requireVerifiedHiringPage } from '@/modules/hiring';
 import { ApplicationView } from '@/modules/hiring/components';
 import { listForApplication } from '@/modules/interviews';
 import { TeamInterviewsCard } from '@/modules/interviews/components';
+import { listOffersForApplication } from '@/modules/offers';
+import { TeamOffersCard } from '@/modules/offers/components';
 
 export const metadata: Metadata = { title: 'Application' };
 export const dynamic = 'force-dynamic';
@@ -20,7 +22,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const application = applicationId ? await getApplication(actor, applicationId) : null;
   if (!application) notFound();
   const now = new Date();
-  const interviews = await listForApplication(actor, application.applicationId, { now });
+  const [interviews, offers] = await Promise.all([
+    listForApplication(actor, application.applicationId, { now }),
+    listOffersForApplication(actor, application.applicationId, { now }),
+  ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   return (
     <ApplicationView application={application}>
@@ -29,6 +34,11 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         interviews={interviews}
         isClosed={isClosed}
         now={now}
+      />
+      <TeamOffersCard
+        applicationId={application.applicationId}
+        offers={offers}
+        isClosed={isClosed}
       />
     </ApplicationView>
   );

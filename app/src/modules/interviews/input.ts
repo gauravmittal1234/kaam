@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import { fromIndiaClock } from '@/lib/india-time';
+import { readInput, typedText } from '@/lib/typed-text';
 import { isPlainHttpsLink } from '@/lib/web-link';
 import {
   ATTENDEES_LIMIT,
@@ -17,17 +18,6 @@ import {
 
 /** What people type about an interview, checked. Times are typed as the clock in India. */
 
-const typed = (limit: number, what: string) =>
-  z
-    .string({ message: `Check ${what}.` })
-    .transform((value) =>
-      value
-        .replace(/\r\n?/g, '\n')
-        .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
-        .trim(),
-    )
-    .pipe(z.string().max(limit, `Keep ${what} under ${limit} characters.`));
-
 const moment = z.string({ message: 'Enter a date and time.' }).transform((value, context) => {
   const at = fromIndiaClock(value);
   if (at) return at;
@@ -36,9 +26,9 @@ const moment = z.string({ message: 'Enter a date and time.' }).transform((value,
 });
 
 const details = {
-  place: typed(PLACE_LIMIT, 'the link or place'),
-  attendees: typed(ATTENDEES_LIMIT, 'who will be there'),
-  note: typed(NOTE_LIMIT, 'the note'),
+  place: typedText(PLACE_LIMIT, 'the link or place'),
+  attendees: typedText(ATTENDEES_LIMIT, 'who will be there'),
+  note: typedText(NOTE_LIMIT, 'the note'),
 };
 const shape = {
   durationMinutes: z
@@ -65,21 +55,13 @@ const detailsSchema = z.strictObject(details, NOT_READ);
 const outsideSchema = z.strictObject(
   {
     pitchId: z.number().int().positive().max(2_147_483_647).optional(),
-    companyName: typed(200, 'the company'),
-    roleTitle: typed(300, 'the role'),
+    companyName: typedText(200, 'the company'),
+    roleTitle: typedText(300, 'the role'),
     startsAt: moment,
     ...shape,
   },
   NOT_READ,
 );
-
-function read<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) {
-    throw errors.validation(parsed.error.issues[0]?.message ?? NOT_READ.message);
-  }
-  return parsed.data;
-}
 
 export function checkPlace(format: InterviewFormat, place: string): void {
   if (format === 'video' && place && !isPlainHttpsLink(place)) {
@@ -89,7 +71,7 @@ export function checkPlace(format: InterviewFormat, place: string): void {
 }
 
 export function readProposal(input: unknown, now: Date) {
-  const proposal = read(proposalSchema, input);
+  const proposal = readInput(proposalSchema, input);
   checkPlace(proposal.format, proposal.place);
   const times = proposal.slots.map((at) => at.getTime());
   if (new Set(times).size < times.length) throw errors.validation('You offered one time twice.');
@@ -102,10 +84,10 @@ export function readProposal(input: unknown, now: Date) {
   return proposal;
 }
 
-export const readDetails = (input: unknown) => read(detailsSchema, input);
+export const readDetails = (input: unknown) => readInput(detailsSchema, input);
 
 export function readOutside(input: unknown, now: Date) {
-  const outside = read(outsideSchema, input);
+  const outside = readInput(outsideSchema, input);
   if (outside.pitchId === undefined && (!outside.companyName || !outside.roleTitle)) {
     throw errors.validation('Enter the company and the role.');
   }
@@ -119,4 +101,4 @@ export function readOutside(input: unknown, now: Date) {
 }
 
 export const readChangeNote = (input: unknown) =>
-  read(typed(CHANGE_NOTE_LIMIT, 'your note'), input ?? '');
+  readInput(typedText(CHANGE_NOTE_LIMIT, 'your note'), input ?? '');

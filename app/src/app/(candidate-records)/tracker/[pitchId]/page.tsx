@@ -8,6 +8,8 @@ import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
+import { listOwnOffers } from '@/modules/offers';
+import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { TrackerDetail } from '@/modules/outreach/components';
 
@@ -26,14 +28,22 @@ export default async function TrackerPitchPage({
   const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
   if (!view || !pitchId) notFound();
   // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
-  const [application, interviews, assistantDrafts] = await Promise.all([
+  const [application, interviews, offers, assistantDrafts] = await Promise.all([
     getOwnApplicationForPitch(user.id, pitchId),
     listOwnInterviews(user.id, { pitchId }),
+    listOwnOffers(user.id, { pitchId }),
     listAssistantDrafts(user.id, view.followUps),
   ]);
   return (
     <>
       <TrackerDetail view={view} mail={await mailState(user.id)} assistantDrafts={assistantDrafts}>
+        <Card data-testid="tracker-offers">
+          <CardHeader title="Offers" subtitle="What they offered, on Rolish or elsewhere." />
+          <OwnOfferList offers={offers} withTitle={false} />
+          <div className={panelStyles.section}>
+            <AddOutsideOffer pitchId={pitchId} />
+          </div>
+        </Card>
         <Card data-testid="tracker-interviews">
           <CardHeader
             title="Interviews"

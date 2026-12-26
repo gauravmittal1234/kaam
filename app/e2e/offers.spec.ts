@@ -206,5 +206,51 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
   await shot(hiring, 'hiring-application');
 
+  // --- offers ---
+  const offerCard = hiring.getByTestId('offers-card');
+  await offerCard.getByRole('button', { name: 'Make an offer' }).click();
+  await offerCard.getByLabel('Fixed pay for a year (₹)').fill('48,00,000');
+  await offerCard.getByLabel('Variable for a year (₹)').fill('6,00,000');
+  await offerCard.getByLabel('Joining bonus (₹)').fill('2,00,000');
+  await offerCard.getByLabel('ESOP, if any').fill('500 options, four-year vesting');
+  await offerCard.getByLabel('Answer by').fill(inDays(10, '00:00').slice(0, 10));
+  await expect(offerCard).toContainText('₹48 lakh');
+  await expectNoSidewaysScroll(hiring);
+  await shot(hiring, 'offer-form');
+  await offerCard.getByRole('button', { name: 'Send this offer' }).click();
+  await expect(offerCard).toContainText('Waiting for the candidate');
+  await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');
+  await expect(offerCard.getByTestId('offer-total')).toHaveText('₹56,00,000');
+  expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
+  await expectNoSidewaysScroll(hiring);
+  await shot(hiring, 'offer-made');
+
+  await page.goto(`/tracker/${pitchId}`);
+  await page
+    .getByTestId('tracker-offers')
+    .getByRole('link', { name: /₹48,00,000/ })
+    .click();
+  await expect(page).toHaveURL(/\/offers\/\d+$/);
+  await expect(page.getByTestId('offer-fixed')).toContainText('Guaranteed');
+  await expect(page.getByTestId('offer-fixed')).toContainText('₹4,00,000 a month');
+  await expect(page.getByTestId('offer-variable')).toContainText('Not guaranteed');
+  await expect(page.getByTestId('offer-sheet')).toContainText('not a signed contract');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'offer-page');
+
+  await page.getByRole('button', { name: 'Accept offer' }).click();
+  await expect(page.getByRole('group', { name: 'Yes, accept' })).toContainText('₹48,00,000');
+  await page.getByRole('button', { name: 'Yes, accept' }).click();
+  await expect(page.getByTestId('offer-state')).toContainText('You accepted this offer');
+  await hiring.reload();
+  await expect(offerCard).toContainText('Accepted');
+
+  // Another candidate and another company get nothing.
+  const offerUrl = page.url();
+  const stranger = await (await browser.newContext({ baseURL: base })).newPage();
+  await signInAsNew(stranger, browser, base, 'stranger');
+  expect((await stranger.goto(offerUrl))?.status()).toBe(404);
+  await stranger.context().close();
+
   await hiring.context().close();
 });

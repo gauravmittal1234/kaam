@@ -1,0 +1,175 @@
+import { monthsText, RATE_PERIOD_TEXT, type Engagement, type RatePeriod } from '@/lib/engagement';
+import { formatRupees } from '@/lib/rupees';
+
+/** Shapes, limits and sums for offers. Whole rupees. Safe to import from client components. */
+
+export type OfferSource = 'rolish' | 'outside';
+export type OfferStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'replaced';
+
+export const MAX_AMOUNT = 1_000_000_000;
+export const ESOP_LIMIT = 1000;
+export const NOTE_LIMIT = 2000;
+export const MAX_OFFERS_PER_APPLICATION = 30;
+export const OUTSIDE_PER_CANDIDATE = 100;
+
+/** Said wherever an offer is made, shown or answered. */
+export const NOT_A_CONTRACT =
+  'An offer on Rolish is not a signed contract. It records what the company says it will offer. The terms that count are in the letter or contract you both sign.';
+
+/** What is on offer. Full-time terms are by the year; contract and project terms are a rate. */
+export interface OfferTerms {
+  engagement: Engagement;
+  fixedYearly: number | null;
+  variableYearly: number | null;
+  joiningBonus: number | null;
+  /** In the company's own words. Never given a value here. */
+  esopText: string;
+  rate: number | null;
+  ratePeriod: RatePeriod | null;
+  lengthMonths: number | null;
+}
+
+/** What both sides see. Text fields are typed by people: show as text only. */
+export interface Offer extends OfferTerms {
+  id: number;
+  source: OfferSource;
+  status: OfferStatus;
+  applicationId: number | null;
+  companyName: string;
+  roleTitle: string;
+  /** Days, YYYY-MM-DD. */
+  startDate: string | null;
+  answerBy: string | null;
+  note: string;
+  createdAt: Date;
+  answeredAt: Date | null;
+  /** The answer-by day has ended in India and nobody answered. */
+  isPastDue: boolean;
+}
+export interface OwnOffer extends Offer {
+  pitchId: number | null;
+}
+export interface TeamOffer extends Offer {
+  madeBy: string | null;
+}
+
+export interface BreakdownLine {
+  key: 'fixed' | 'variable' | 'joining' | 'esop' | 'rate';
+  label: string;
+  certainty: 'guaranteed' | 'not_guaranteed' | 'once' | 'not_cash' | 'while_working';
+  /** The figure or the company's words, as shown. */
+  text: string;
+  yearly: number | null;
+  monthly: number | null;
+  meaning: string;
+}
+export interface Breakdown {
+  lines: BreakdownLine[];
+  total: { label: string; amount: number } | null;
+}
+
+/** What an offer adds up to, before tax, and which parts can be counted on. */
+export function breakdownOf(terms: OfferTerms): Breakdown {
+  if (terms.engagement !== 'full_time') return rateBreakdown(terms);
+  const lines: BreakdownLine[] = [];
+  const { fixedYearly: fixed, variableYearly: variable, joiningBonus: joining, esopText } = terms;
+  if (fixed !== null) {
+    lines.push({
+      key: 'fixed',
+      label: 'Fixed pay',
+      certainty: 'guaranteed',
+      text: `${formatRupees(fixed)} a year`,
+      yearly: fixed,
+      monthly: Math.round(fixed / 12),
+      meaning:
+        'Paid while you work there, before tax. Ask what is inside it: provident fund or gratuity counted here makes the monthly amount you receive smaller.',
+    });
+  }
+  if (variable) {
+    lines.push({
+      key: 'variable',
+      label: 'Variable pay',
+      certainty: 'not_guaranteed',
+      text: `${formatRupees(variable)} a year`,
+      yearly: variable,
+      monthly: null,
+      meaning: 'Depends on targets. It can pay less than this, or nothing.',
+    });
+  }
+  if (joining) {
+    lines.push({
+      key: 'joining',
+      label: 'Joining bonus',
+      certainty: 'once',
+      text: formatRupees(joining),
+      yearly: joining,
+      monthly: null,
+      meaning: 'Paid once. Ask whether you have to pay it back if you leave early.',
+    });
+  }
+  if (esopText) {
+    lines.push({
+      key: 'esop',
+      label: 'ESOP',
+      certainty: 'not_cash',
+      text: esopText,
+      yearly: null,
+      monthly: null,
+      meaning: 'Not cash, and not counted in any total here. Rolish does not put a value on it.',
+    });
+  }
+  return {
+    lines,
+    total:
+      fixed === null
+        ? null
+        : {
+            label: variable ? 'First-year cash if variable pays in full' : 'First-year cash',
+            amount: fixed + (variable ?? 0) + (joining ?? 0),
+          },
+  };
+}
+
+function rateBreakdown({ rate, ratePeriod, lengthMonths, esopText }: OfferTerms): Breakdown {
+  if (rate === null || ratePeriod === null) return { lines: [], total: null };
+  const lines: BreakdownLine[] = [
+    {
+      key: 'rate',
+      label: ratePeriod === 'project' ? 'Project fee' : 'Rate',
+      certainty: 'while_working',
+      text: `${formatRupees(rate)} ${RATE_PERIOD_TEXT[ratePeriod]}`,
+      yearly: null,
+      monthly: ratePeriod === 'month' ? rate : null,
+      meaning:
+        ratePeriod === 'project'
+          ? 'Ask when it is paid, and what counts as finished.'
+          : ratePeriod === 'day'
+            ? 'Paid for days worked. Ask how many days a month they expect.'
+            : 'Paid while the contract runs. Ask what notice ends it early.',
+    },
+  ];
+  if (esopText) {
+    lines.push({
+      key: 'esop',
+      label: 'ESOP',
+      certainty: 'not_cash',
+      text: esopText,
+      yearly: null,
+      monthly: null,
+      meaning: 'Not cash, and not counted in any total here. Rolish does not put a value on it.',
+    });
+  }
+  const total =
+    ratePeriod === 'project'
+      ? { label: 'For the whole project', amount: rate }
+      : ratePeriod === 'month' && lengthMonths
+        ? {
+            label:
+              lengthMonths === 1
+                ? 'If you work the month'
+                : `If you work all ${monthsText(lengthMonths)}`,
+            amount: rate * lengthMonths,
+          }
+        : null;
+  return { lines, total };
+}

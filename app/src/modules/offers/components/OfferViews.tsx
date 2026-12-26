@@ -1,0 +1,244 @@
+import Link from 'next/link';
+import { panelStyles as styles } from '@/components/forms';
+import { Badge, Card, CardHeader, type BadgeTone } from '@/components/ui';
+import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
+import { writeDay } from '@/lib/india-time';
+import { formatRupees } from '@/lib/rupees';
+import {
+  breakdownOf,
+  NOT_A_CONTRACT,
+  type BreakdownLine,
+  type Offer,
+  type OwnOffer,
+  type TeamOffer,
+} from '../types';
+import { OfferForm, WithdrawOffer } from './OfferForms';
+import own from './offers.module.css';
+
+const CERTAINTY: Record<BreakdownLine['certainty'], { text: string; tone: BadgeTone }> = {
+  guaranteed: { text: 'Guaranteed', tone: 'green' },
+  not_guaranteed: { text: 'Not guaranteed', tone: 'amber' },
+  once: { text: 'Paid once', tone: 'neutral' },
+  not_cash: { text: 'Not cash', tone: 'neutral' },
+  while_working: { text: 'For work done', tone: 'neutral' },
+};
+
+function stateOf(offer: Offer, side: 'hiring' | 'candidate'): { text: string; tone: BadgeTone } {
+  if (offer.source === 'outside') return { text: 'Added by you', tone: 'neutral' };
+  if (offer.isPastDue) return { text: 'Answer-by date passed', tone: 'neutral' };
+  switch (offer.status) {
+    case 'open':
+      return side === 'candidate'
+        ? { text: 'Waiting for your answer', tone: 'amber' }
+        : { text: 'Waiting for the candidate', tone: 'indigo' };
+    case 'accepted':
+      return { text: 'Accepted', tone: 'green' };
+    case 'declined':
+      return { text: 'Declined', tone: 'neutral' };
+    case 'withdrawn':
+      return { text: 'Withdrawn', tone: 'neutral' };
+    case 'replaced':
+      return { text: 'Replaced by newer terms', tone: 'neutral' };
+  }
+}
+
+/** The main figure in a line: "₹48,00,000 fixed a year", "₹2,50,000 a month for 3 months". */
+export function offerLine(offer: Offer): string {
+  if (offer.engagement === 'full_time') {
+    return `${formatRupees(offer.fixedYearly ?? 0)} fixed a year`;
+  }
+  const rate = breakdownOf(offer).lines[0]?.text ?? '';
+  return offer.lengthMonths ? `${rate}, ${monthsText(offer.lengthMonths)}` : rate;
+}
+
+function Facts({ offer, noteLabel }: { offer: Offer; noteLabel: string }) {
+  return (
+    <dl className={styles.facts}>
+      <dt>Kind of work</dt>
+      <dd>
+        {ENGAGEMENT_LABEL[offer.engagement]}
+        {offer.lengthMonths ? `, ${monthsText(offer.lengthMonths)}` : ''}
+      </dd>
+      <dt>Start date</dt>
+      <dd>{offer.startDate ? writeDay(offer.startDate) : 'Not given'}</dd>
+      <dt>Answer by</dt>
+      <dd>{offer.answerBy ? `End of ${writeDay(offer.answerBy)}, India time` : 'Not given'}</dd>
+      {offer.note ? (
+        <>
+          <dt>{noteLabel}</dt>
+          <dd>{offer.note}</dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}
+
+/** The whole offer, split into what can be counted on and what cannot. */
+export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'candidate' }) {
+  const { lines, total } = breakdownOf(offer);
+  return (
+    <div data-testid="offer-sheet">
+      {total ? (
+        <div className={own.hero}>
+          <p className={styles.small}>{total.label}, before tax</p>
+          <p className={own.amount} data-testid="offer-total">
+            {formatRupees(total.amount)}
+          </p>
+        </div>
+      ) : null}
+      <ul className={own.lines}>
+        {lines.map((line) => (
+          <li key={line.key} data-testid={`offer-${line.key}`}>
+            <span className={own.name}>
+              {line.label}
+              <Badge tone={CERTAINTY[line.certainty].tone}>{CERTAINTY[line.certainty].text}</Badge>
+            </span>
+            <span className={own.figure}>
+              {line.text}
+              {line.monthly !== null && line.yearly !== null ? (
+                <small>About {formatRupees(line.monthly)} a month</small>
+              ) : null}
+            </span>
+            <span className={own.meaning}>{line.meaning}</span>
+          </li>
+        ))}
+      </ul>
+      <div className={styles.section}>
+        <Facts
+          offer={offer}
+          noteLabel={
+            offer.source === 'outside'
+              ? 'Your notes'
+              : side === 'hiring'
+                ? 'Your note'
+                : 'From the hiring team'
+          }
+        />
+        {offer.source === 'rolish' ? <p className={styles.small}>{NOT_A_CONTRACT}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+/** What the candidate should know about where the offer stands, when it is not simply open. */
+export function OfferStateNotice({ offer, newerId }: { offer: OwnOffer; newerId: number | null }) {
+  const text =
+    offer.status === 'accepted'
+      ? 'You accepted this offer. Nothing is signed yet: wait for the company’s letter or contract, and read it before you resign from anything.'
+      : offer.status === 'declined'
+        ? 'You declined this offer.'
+        : offer.status === 'withdrawn'
+          ? 'The hiring team withdrew this offer.'
+          : offer.status === 'replaced'
+            ? 'The hiring team replaced these terms with a newer offer.'
+            : offer.isPastDue && offer.source === 'rolish'
+              ? 'The answer-by date has passed. Ask the hiring team to renew the offer if you still want it.'
+              : null;
+  if (!text) return null;
+  return (
+    <p className={styles.notice} role="status" data-testid="offer-state">
+      <span>
+        {text}
+        {offer.status === 'replaced' && newerId ? (
+          <>
+            {' '}
+            <Link href={`/offers/${newerId}`}>Read the newer offer</Link>
+          </>
+        ) : null}
+      </span>
+    </p>
+  );
+}
+
+/** Offers as the candidate lists them. Each opens on its own page. */
+export function OwnOfferList({ offers, withTitle }: { offers: OwnOffer[]; withTitle: boolean }) {
+  return offers.map((offer) => {
+    const state = stateOf(offer, 'candidate');
+    return (
+      <section
+        key={offer.id}
+        className={styles.section}
+        data-testid="own-offer"
+        data-status={offer.status}
+      >
+        <div className={styles.between}>
+          <p className={styles.title}>
+            <Link href={`/offers/${offer.id}`}>
+              {withTitle ? offer.roleTitle : offerLine(offer)}
+            </Link>{' '}
+            {withTitle ? <span className={styles.small}>{offer.companyName}</span> : null}
+          </p>
+          <Badge tone={state.tone}>{state.text}</Badge>
+        </div>
+        <p className={styles.small}>
+          {withTitle ? `${offerLine(offer)} · ` : ''}
+          {ENGAGEMENT_LABEL[offer.engagement]}
+          {offer.answerBy && offer.status === 'open'
+            ? ` · Answer by ${writeDay(offer.answerBy)}`
+            : ''}
+        </p>
+      </section>
+    );
+  });
+}
+
+/** Offers of one application, on its page. */
+export function TeamOffersCard({
+  applicationId,
+  offers,
+  isClosed,
+  startWith,
+}: {
+  applicationId: number;
+  offers: TeamOffer[];
+  isClosed: boolean;
+  startWith?: Engagement;
+}) {
+  const live = offers.find((offer) => offer.status === 'open' || offer.status === 'accepted');
+  const earlier = offers.filter((offer) => offer !== live);
+  return (
+    <Card data-testid="offers-card">
+      <CardHeader
+        title="Offer"
+        subtitle="What you will offer, in figures. The candidate can ask, accept or decline."
+      />
+      {live ? (
+        <>
+          <div className={styles.section}>
+            <div className={styles.between}>
+              <Badge tone={stateOf(live, 'hiring').tone}>{stateOf(live, 'hiring').text}</Badge>
+              {live.madeBy ? <span className={styles.small}>Made by {live.madeBy}</span> : null}
+            </div>
+            {live.status === 'accepted' ? (
+              <p className={styles.typed}>Nothing is signed yet. Send your letter or contract.</p>
+            ) : null}
+          </div>
+          <OfferSheet offer={live} side="hiring" />
+        </>
+      ) : null}
+      {live?.status === 'accepted' || isClosed ? null : (
+        <div className={styles.section}>
+          <div className={styles.row}>
+            <OfferForm
+              applicationId={applicationId}
+              current={live}
+              startWith={startWith}
+              key={live?.id ?? 0}
+            />
+            {live ? <WithdrawOffer offerId={live.id} /> : null}
+          </div>
+        </div>
+      )}
+      {earlier.length > 0 ? (
+        <div className={styles.section}>
+          <h3>Earlier offers</h3>
+          {earlier.map((offer) => (
+            <p key={offer.id} className={styles.small}>
+              {offerLine(offer)} · {stateOf(offer, 'hiring').text}
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
