@@ -185,7 +185,19 @@ export function SendCard({
       </>
     );
   }
-  if (first?.isInDoubt) return <SettleCard message={first} />;
+  if (first?.isInDoubt) {
+    return (
+      <>
+        {/* Rolish looks in the mailbox before it takes either answer, so it must be connected. */}
+        {mail.state === 'needs_reconnect' ? (
+          <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
+        ) : null}
+        <div id="send" className={styles.anchor}>
+          <SettleCard message={first} />
+        </div>
+      </>
+    );
+  }
   if (first?.status === 'queued') {
     return (
       <p className={`${styles.notice} ${styles.info}`} role="status" data-testid="sending">

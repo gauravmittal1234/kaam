@@ -1,0 +1,87 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import type { MailStatus, MessageView, TrackerPitch } from '../types';
+import { SendCard, TrackerDetail } from './OutreachViews';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+
+const READY: MailStatus = { state: 'ready', address: 'asha@gmail.example' };
+const ENDED: MailStatus = { state: 'needs_reconnect', address: 'asha@gmail.example' };
+const at = new Date('2026-12-26T06:00:00Z');
+
+const message = (over: Partial<MessageView>): MessageView => ({
+  id: 1,
+  kind: 'first',
+  step: 0,
+  status: 'queued',
+  dueAt: null,
+  recipientType: 'hiring_manager',
+  toName: 'Priya Example',
+  toEmail: 'priya@tidewater.example',
+  ccEmail: null,
+  subject: 'Hello',
+  body: 'Text',
+  evidence: [],
+  isEdited: false,
+  draftFailure: null,
+  approvedAt: at,
+  sentAt: null,
+  hasBounced: false,
+  failure: null,
+  isInDoubt: false,
+  isSettled: false,
+  cancelReason: null,
+  attachments: [],
+  ...over,
+});
+
+describe('a send in doubt on the pitch page', () => {
+  const card = (mail: MailStatus) =>
+    renderToStaticMarkup(
+      <SendCard
+        pitchId={12}
+        mail={mail}
+        isDevMailbox={false}
+        first={message({ isInDoubt: true })}
+        sentAt={null}
+        hasVoiceIntro={false}
+      />,
+    );
+
+  it('offers to reconnect when Google has ended the connection: both answers need it', () => {
+    const out = card(ENDED);
+    expect(out).toContain('data-testid="settle"');
+    expect(out).toContain('data-testid="connect-gmail"');
+    expect(out).toContain('id="send"');
+  });
+
+  it('shows no connect panel while the connection works', () => {
+    expect(card(READY)).not.toContain('data-testid="connect-gmail"');
+  });
+});
+
+describe('follow-ups on the tracker', () => {
+  const view = (areRepliesUnseen: boolean): TrackerPitch => ({
+    pitchId: 12,
+    roleTitle: 'Engineer',
+    companyName: 'Tidewater',
+    stage: 'sent',
+    sentAt: at,
+    timeline: [],
+    first: message({ status: 'sent', sentAt: at }),
+    followUps: [message({ id: 2, kind: 'follow_up', step: 1, status: 'approved' })],
+    areRepliesUnseen,
+    replyCount: 0,
+    page: null,
+    channelText: null,
+  });
+  const html = (unseen: boolean) =>
+    renderToStaticMarkup(<TrackerDetail view={view(unseen)} mail={READY} />);
+
+  it('say why they wait, and offer no Send, while replies cannot be seen', () => {
+    expect(html(true)).toContain('data-testid="replies-unseen"');
+    expect(html(true)).not.toContain('data-testid="send-follow-up"');
+    expect(html(false)).not.toContain('data-testid="replies-unseen"');
+    expect(html(false)).toContain('data-testid="send-follow-up"');
+  });
+});
