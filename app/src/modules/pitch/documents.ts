@@ -31,6 +31,8 @@ const NOT_FOUND = 'That pitch was not found.';
 /** An approved pitch that changes is no longer approved. Call inside the change's transaction. */
 export async function voidApproval(tx: DbOrTx, pitch: PitchRow, now: Date): Promise<void> {
   if (pitch.status !== 'approved') return;
+  // What has gone out was approved, and stays so: there is nothing left to approve again.
+  if (pitch.sentAt) return;
   await updatePitch(tx, pitch.id, {
     status: 'needs_review',
     approvedAt: null,
@@ -57,6 +59,9 @@ export async function lockEditablePitch(
 ): Promise<PitchRow> {
   const pitch = await lockOwnPitch(tx, userId, pitchId);
   if (!pitch) throw errors.notFound(NOT_FOUND);
+  if (pitch.sentAt) {
+    throw errors.conflict('This pitch has been sent, so it can no longer be changed.');
+  }
   if (pitch.status !== 'needs_review' && pitch.status !== 'approved') {
     throw errors.conflict('This pitch is not ready to be changed yet.');
   }

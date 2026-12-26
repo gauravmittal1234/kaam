@@ -1,0 +1,234 @@
+import { z } from 'zod';
+import type { RecipientType } from '@/modules/pitch/schema';
+import {
+  OUTREACH_STAGES,
+  type CategorySource,
+  type EventKind,
+  type MessageKind,
+  type MessageStatus,
+  type ReplyCategory,
+} from './constants';
+
+/** Shapes, limits and words for outreach. Safe to import from client components. */
+
+/**
+ * The most messages one candidate may send through Kaam in 24 hours: first emails,
+ * follow-ups and replies together. Gmail itself allows 500 a day; a job search needs far
+ * fewer, and a low number keeps a candidate's mailbox from looking like a bulk sender.
+ */
+export const OUTREACH_SENDS_PER_DAY = 20;
+/** AI drafts (replies, and follow-ups drafted on request) one candidate may ask for in 24 hours. */
+export const OUTREACH_AI_DRAFTS_PER_DAY = 30;
+/** Views of a pitch page closer together than this count once. */
+export const PAGE_VIEW_GAP_SECONDS = 60;
+/** A reply longer than this is cut when stored. */
+export const MAX_REPLY_CHARS = 20_000;
+/** How much of a reply is given to the AI. */
+export const MAX_REPLY_CHARS_FOR_AI = 6000;
+export const MESSAGE_BODY_LIMIT = 4000;
+/** After a draft fails, the system tries again after this long. */
+export const DRAFT_RETRY_HOURS = 24;
+/** A sent pitch is checked for replies for this long. */
+export const REPLY_WATCH_DAYS = 90;
+/** How many times a send is tried before it is given up on. */
+export const SEND_ATTEMPTS = 3;
+
+export const TRACKER_STAGES = ['drafted', 'approved', ...OUTREACH_STAGES] as const;
+export type TrackerStage = (typeof TRACKER_STAGES)[number];
+
+/** Stages the candidate sets by hand. Everything before them is worked out from what happened. */
+export const MANUAL_STAGES = ['interview', 'offer', 'closed', 'not_a_fit', 'withdrawn'] as const;
+export type ManualStage = (typeof MANUAL_STAGES)[number];
+
+/** The main line of the funnel, in order. The last two stages of the list sit beside it. */
+export const FUNNEL_LINE: TrackerStage[] = [
+  'drafted',
+  'approved',
+  'sent',
+  'replied',
+  'interview',
+  'offer',
+  'closed',
+];
+
+export const STAGE_LABEL: Record<TrackerStage, string> = {
+  drafted: 'Drafted',
+  approved: 'Approved',
+  sent: 'Sent',
+  replied: 'Replied',
+  interview: 'Interview',
+  offer: 'Offer',
+  closed: 'Closed',
+  not_a_fit: 'Not a fit',
+  withdrawn: 'Withdrawn',
+};
+
+export const REPLY_CATEGORY_LABEL: Record<ReplyCategory, string> = {
+  interested: 'Interested',
+  wants_call: 'Wants a call',
+  not_now: 'Not now',
+  rejected: 'Rejected',
+  auto_reply: 'Auto-reply or out of office',
+  bounce: 'Bounce: the address did not work',
+  other: 'Other',
+};
+
+/** An auto-reply or a bounce is not a reply from a person. */
+export const isRealReply = (category: ReplyCategory) =>
+  category !== 'auto_reply' && category !== 'bounce';
+
+/** A follow-up or reply draft that is still waiting on the candidate or the system. */
+export const PENDING_STATUSES: MessageStatus[] = [
+  'planned',
+  'drafting',
+  'needs_approval',
+  'approved',
+  'failed',
+];
+
+/** One claim in an AI draft and the quote that backs it. */
+export const evidenceSchema = z
+  .array(
+    z.object({
+      sentence: z.string(),
+      claim: z.string(),
+      quote: z.string(),
+      sourceLabel: z.string(),
+      sourceUrl: z.string().nullable(),
+    }),
+  )
+  .catch([]);
+export type EvidenceItem = z.infer<typeof evidenceSchema>[number];
+
+export type MailState = 'ready' | 'not_connected' | 'off';
+
+export interface MessageView {
+  id: number;
+  kind: MessageKind;
+  step: number | null;
+  status: MessageStatus;
+  dueAt: Date | null;
+  recipientType: RecipientType | null;
+  toName: string | null;
+  toEmail: string;
+  ccEmail: string | null;
+  subject: string | null;
+  body: string | null;
+  evidence: EvidenceItem[];
+  isEdited: boolean;
+  draftFailure: string | null;
+  approvedAt: Date | null;
+  sentAt: Date | null;
+  hasBounced: boolean;
+  failure: string | null;
+  attachments: string[];
+}
+
+export interface ReplyView {
+  id: number;
+  fromAddress: string;
+  fromName: string | null;
+  receivedAt: Date;
+  /** Untrusted text from outside. Render as text only. */
+  body: string;
+  category: ReplyCategory;
+  categorySource: CategorySource;
+  isUnread: boolean;
+}
+
+export interface TimelineEvent {
+  id: number;
+  kind: EventKind;
+  detail: string | null;
+  occurredAt: Date;
+}
+
+export interface TrackerItem {
+  pitchId: number;
+  roleTitle: string;
+  companyId: number;
+  companyName: string;
+  stage: TrackerStage;
+  /** The latest thing that happened, for the list. */
+  lastAt: Date;
+  sentAt: Date | null;
+  replyCount: number;
+  viewCount: number;
+  /** Follow-ups not yet sent, skipped or cancelled. */
+  openFollowUps: number;
+  draftsToApprove: number;
+}
+
+export type Funnel = Record<TrackerStage, number>;
+
+export interface TrackerList {
+  items: TrackerItem[];
+  /** Counts over all of the candidate's pitches, whatever the filters. */
+  funnel: Funnel;
+  total: number;
+  companies: { id: number; name: string }[];
+  filters: { stage: TrackerStage | null; companyId: number | null };
+}
+
+export interface PageState {
+  url: string;
+  isEnabled: boolean;
+  viewCount: number;
+  lastViewedAt: Date | null;
+}
+
+export interface TrackerPitch {
+  pitchId: number;
+  roleTitle: string;
+  companyName: string;
+  stage: TrackerStage;
+  sentAt: Date | null;
+  timeline: TimelineEvent[];
+  first: MessageView | null;
+  followUps: MessageView[];
+  replyCount: number;
+  page: PageState | null;
+  /** The short text for LinkedIn or WhatsApp. Null until the pitch is sent. */
+  channelText: string | null;
+}
+
+export interface ConversationSummary {
+  pitchId: number;
+  roleTitle: string;
+  companyName: string;
+  stage: TrackerStage;
+  lastAt: Date;
+  /** The newest reply from a person, cut short. Untrusted text: render as text only. */
+  lastReplyPreview: string | null;
+  unreadCount: number;
+  replyCount: number;
+}
+
+export type ConversationEntry =
+  { type: 'sent'; at: Date; message: MessageView } | { type: 'reply'; at: Date; reply: ReplyView };
+
+export interface Conversation {
+  pitchId: number;
+  roleTitle: string;
+  companyName: string;
+  stage: TrackerStage;
+  entries: ConversationEntry[];
+  /** The reply the candidate is writing, if any. */
+  draft: MessageView | null;
+  /** Who a new reply would go to: the latest person who wrote back. Null: nobody has. */
+  replyTo: { replyId: number; address: string; name: string | null } | null;
+}
+
+export interface Attention {
+  unreadReplies: number;
+  draftsToApprove: number;
+}
+
+export interface PublicPitchPage {
+  candidateName: string;
+  roleTitle: string;
+  companyName: string;
+  caseStudyTitle: string | null;
+  caseStudyBody: string;
+  hasVoiceIntro: boolean;
+}

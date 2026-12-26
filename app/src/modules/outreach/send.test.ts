@@ -1,0 +1,347 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import { resetConfig } from '@/lib/config';
+import {
+  addDoNotContact,
+  approvePitch,
+  FOLLOW_UP_GAP_DAYS,
+  getApprovedPitch,
+  getPitch,
+  saveDocument,
+  setVoiceIntroIncluded,
+} from '@/modules/pitch';
+import { saveVoiceIntro } from '@/modules/profile';
+import { MailNotConnectedError } from '@/ports/mail';
+import { resetPorts } from '@/ports/registry';
+import { fakeAudio } from '@/test/audio';
+import {
+  addRecipients,
+  CAREERS,
+  eventKinds,
+  FARAH,
+  messageRow,
+  messagesOf,
+  PRIYA,
+  RAVI,
+  sendPitch,
+  setUpOutreachWorld,
+  type OutreachWorld,
+} from '@/test/outreach';
+import { addCandidate, draftedPitch, S } from '@/test/pitch';
+import { mailState, OUTREACH_SENDS_PER_DAY, requestSend, runSend } from './index';
+
+let world: OutreachWorld;
+const NOW = new Date('2026-12-26T06:00:00Z');
+const DAY = 24 * 60 * 60 * 1000;
+afterEach(() => {
+  resetPorts();
+  resetConfig();
+  delete process.env.MAIL_ADAPTER;
+});
+afterAll(() => closeDb());
+
+describe('sending an approved pitch', () => {
+  beforeEach(async () => {
+    world = await setUpOutreachWorld();
+  });
+
+  it('sends exactly what was approved, to the approved people, as plain text with the two attachments', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const approved = (await getApprovedPitch(world.asha, world.pitchId))!;
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(0);
+    await runSend(messageId, { now: NOW });
+
+    expect(world.mail.sent).toHaveLength(1);
+    const sent = world.mail.sent[0]!;
+    expect(sent.accountId).toBe(world.asha);
+    expect(sent.to).toEqual([PRIYA]);
+    expect(sent.cc).toEqual([RAVI]);
+    expect(sent.subject).toBe(approved.content.subject);
+    expect(sent.fromName).toBe('Asha Sample');
+    // The approved text, whole and unchanged, then one line of ours: the link to the page.
+    expect(sent.bodyText.startsWith(approved.content.body)).toBe(true);
+    const extra = sent.bodyText.slice(approved.content.body.length);
+    expect(extra).toMatch(
+      /^\n\nThe case study is also online: http:\/\/localhost:3100\/p\/[A-Za-z0-9_-]{43}$/,
+    );
+    const files = sent.attachments!.map((file) => [
+      file.filename,
+      file.contentType,
+      new TextDecoder().decode(file.content),
+    ]);
+    expect(files).toEqual([
+      ['case-study.md', 'text/markdown', expect.stringContaining(S.merchants)],
+      ['resume.txt', 'text/plain', `${approved.content.attachments[1]!.body}\n`],
+    ]);
+    expect(files[0]![2]).toContain(`# ${S.title}`);
+
+    const row = await messageRow(messageId);
+    expect(row).toMatchObject({
+      status: 'sent',
+      step: 0,
+      kind: 'first',
+      approved_hash: approved.hash,
+    });
+    expect(row.body).toBe(sent.bodyText);
+    expect(row.sent_at).toEqual(NOW);
+    expect((await getPitch(world.asha, world.pitchId))?.sentAt).toEqual(NOW);
+    expect(await eventKinds(world.pitchId)).toEqual([
+      'sent',
+      'follow_up_planned',
+      'follow_up_planned',
+    ]);
+  });
+
+  it('puts no image, no HTML and no tracking address in what it sends: the only link is the pitch page', async () => {
+    await sendPitch(world, NOW);
+    const sent = world.mail.sent[0]!;
+    expect(Object.keys(sent)).not.toContain('bodyHtml');
+    const everything = [
+      sent.bodyText,
+      ...sent.attachments!.map((file) => new TextDecoder().decode(file.content)),
+    ].join('\n');
+    expect(everything).not.toMatch(/<img|<html|<a\s|src=|\.gif|\.png|pixel|open\?/i);
+    const links = sent.bodyText.match(/https?:\/\/\S+/g) ?? [];
+    expect(links).toHaveLength(1);
+    expect(links[0]).toMatch(/\/p\/[A-Za-z0-9_-]{43}$/);
+    // Nothing personal is in the address: no id, name or email.
+    expect(links[0]!.split('/p/')[0]).toBe('http://localhost:3100');
+  });
+
+  it('plans the remaining recipients as follow-ups, each a gap further on, and sends none of them', async () => {
+    await sendPitch(world, NOW);
+    const [, second, third] = await messagesOf(world.pitchId);
+    expect(second).toMatchObject({
+      kind: 'follow_up',
+      step: 1,
+      status: 'planned',
+      to_email: FARAH,
+    });
+    expect(second!.due_at).toEqual(new Date(NOW.getTime() + FOLLOW_UP_GAP_DAYS * DAY));
+    expect(third).toMatchObject({
+      kind: 'follow_up',
+      step: 2,
+      status: 'planned',
+      to_email: CAREERS,
+    });
+    expect(third!.due_at).toEqual(new Date(NOW.getTime() + 2 * FOLLOW_UP_GAP_DAYS * DAY));
+    expect(second!.body).toBeNull();
+    expect(world.mail.sent).toHaveLength(1);
+  });
+
+  it('never sends twice: pressing Send again, or the job running again, changes nothing', async () => {
+    const messageId = await sendPitch(world, NOW);
+    await runSend(messageId, { now: NOW });
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(
+      /already been sent/,
+    );
+    expect(world.mail.sent).toHaveLength(1);
+    expect(await messagesOf(world.pitchId)).toHaveLength(3);
+  });
+
+  it('gives the mailbox the same key every time, so a send that was not recorded is not repeated', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await runSend(messageId, { now: NOW });
+    // As if the worker died after the mailbox accepted the message and before we wrote it down.
+    await getPool().query(
+      `UPDATE outreach_messages SET status = 'queued', sent_at = NULL, provider_message_id = NULL,
+              provider_thread_id = NULL WHERE id = $1`,
+      [messageId],
+    );
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(1);
+    expect(world.mail.sent[0]!.idempotencyKey).toBe(`pitch-${world.pitchId}-step-0`);
+    expect((await messageRow(messageId)).status).toBe('sent');
+  });
+
+  it('pressing Send twice before the job runs still makes one message', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const first = await requestSend(world.asha, world.pitchId, { now: NOW });
+    const again = await requestSend(world.asha, world.pitchId, { now: NOW });
+    expect(again.messageId).toBe(first.messageId);
+    expect(await messagesOf(world.pitchId)).toHaveLength(1);
+  });
+
+  it('refuses a pitch that is not approved', async () => {
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/Approve/),
+    });
+    expect(await messagesOf(world.pitchId)).toHaveLength(0);
+  });
+
+  it('refuses at send time when the approval was cancelled after Send was pressed', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    const body = (await getPitch(world.asha, world.pitchId))!.documents!.email.body;
+    await saveDocument(world.asha, world.pitchId, 'email', {
+      title: S.subject,
+      body: body.replace('20 minutes', '25 minutes'),
+    });
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(0);
+    const row = await messageRow(messageId);
+    expect(row.status).toBe('failed');
+    expect(row.failure).toMatch(/approv/i);
+    expect((await getPitch(world.asha, world.pitchId))?.sentAt).toBeNull();
+    expect(await eventKinds(world.pitchId)).toEqual(['send_failed']);
+  });
+
+  it('refuses at send time when the content no longer has the approved fingerprint, even if re-approved', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    const body = (await getPitch(world.asha, world.pitchId))!.documents!.email.body;
+    await saveDocument(world.asha, world.pitchId, 'email', {
+      title: S.subject,
+      body: body.replace('20 minutes', '25 minutes'),
+    });
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(0);
+    expect((await messageRow(messageId)).status).toBe('failed');
+    // Pressing Send again sends the newly approved text.
+    const again = await requestSend(world.asha, world.pitchId, { now: NOW });
+    expect(again.messageId).toBe(messageId);
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(1);
+    expect(world.mail.sent[0]!.bodyText).toContain('25 minutes');
+  });
+
+  it('checks the do-not-contact list again at send time', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await addDoNotContact({ kind: 'address', value: RAVI, reason: 'asked not to be contacted' });
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(0);
+    const row = await messageRow(messageId);
+    expect(row.status).toBe('failed');
+    // The pitch's own hand-over refuses first: a listed recipient cancels the approval.
+    expect(row.failure).toMatch(/do-not-contact|Approve this pitch/);
+  });
+
+  it('checks the one-a-week-per-recipient rule again at send time, across candidates, without saying who else wrote', async () => {
+    // Someone else's pitch reached Priya two days ago.
+    const other = await addCandidate('other');
+    const otherPitch = await draftedPitch(world, other);
+    await addRecipients(world, otherPitch, other);
+    const { rows } = await getPool().query<{ id: number }>(
+      `INSERT INTO outreach_messages (pitch_id, user_id, kind, step, status, to_email, subject, body,
+         approved_at, approved_hash, sent_at, provider_message_id, provider_thread_id)
+       VALUES ($1, $2, 'first', 0, 'sent', $3, 's', 'b', $4, repeat('a', 64), $4, 'm', 't') RETURNING id`,
+      [otherPitch, other, PRIYA, new Date(NOW.getTime() - 2 * DAY)],
+    );
+    expect(rows).toHaveLength(1);
+
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(
+      /already had a pitch through Kaam this week/,
+    );
+    // And at the job, if it was queued before the other message went.
+    await getPool().query('UPDATE outreach_messages SET sent_at = $2 WHERE id = $1', [
+      rows[0]!.id,
+      new Date(NOW.getTime() - 8 * DAY),
+    ]);
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await getPool().query('UPDATE outreach_messages SET sent_at = $2 WHERE id = $1', [
+      rows[0]!.id,
+      new Date(NOW.getTime() - 2 * DAY),
+    ]);
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(0);
+    const row = await messageRow(messageId);
+    expect(row.failure).toMatch(/this week/);
+    expect(row.failure).not.toMatch(/other@|Asha/);
+  });
+
+  it('holds each candidate to a daily number of sends', async () => {
+    await getPool().query(
+      `INSERT INTO outreach_messages (pitch_id, user_id, kind, status, to_email, subject, body,
+         approved_at, approved_hash, sent_at, provider_message_id, provider_thread_id)
+       SELECT $1, $2, 'reply', 'sent', 'someone@example.org', 's', 'b', $3, repeat('a', 64), $3, 'm' || n, 't'
+       FROM generate_series(1, $4) AS n`,
+      [world.pitchId, world.asha, new Date(NOW.getTime() - 60_000), OUTREACH_SENDS_PER_DAY],
+    );
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toMatchObject({
+      code: 'rate_limited',
+    });
+    expect(OUTREACH_SENDS_PER_DAY).toBeLessThanOrEqual(50);
+  });
+
+  it('does nothing for another person’s pitch', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const other = await addCandidate('other');
+    await expect(requestSend(other, world.pitchId, { now: NOW })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    expect(await messagesOf(world.pitchId)).toHaveLength(0);
+    expect(world.mail.sent).toHaveLength(0);
+  });
+
+  it('tries again when the mailbox fails, and gives up with a plain message on the last try', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    world.mail.failNextSend(new Error('socket hang up'));
+    await expect(runSend(messageId, { now: NOW })).rejects.toThrow('socket hang up');
+    expect((await messageRow(messageId)).status).toBe('queued');
+    world.mail.failNextSend(new Error('socket hang up'));
+    await runSend(messageId, { now: NOW, finalAttempt: true });
+    const row = await messageRow(messageId);
+    expect(row.status).toBe('failed');
+    expect(row.failure).toMatch(/did not accept/);
+    expect(row.failure).not.toMatch(/socket/);
+    // The candidate can press Send again.
+    await requestSend(world.asha, world.pitchId, { now: NOW });
+    await runSend(messageId, { now: NOW });
+    expect((await messageRow(messageId)).status).toBe('sent');
+  });
+
+  it('says the mailbox is not connected rather than retrying', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    world.mail.failNextSend(new MailNotConnectedError());
+    await runSend(messageId, { now: NOW });
+    expect((await messageRow(messageId)).failure).toMatch(/not connected/);
+  });
+
+  it('includes the voice intro on the page only when it was approved with the pitch', async () => {
+    await saveVoiceIntro(world.asha, {
+      bytes: fakeAudio('webm'),
+      contentType: 'audio/webm',
+      durationSeconds: 30,
+    });
+    await setVoiceIntroIncluded(world.asha, world.pitchId, true);
+    await sendPitch(world, NOW);
+    const { rows } = await getPool().query<{ voice_intro_id: number | null }>(
+      'SELECT voice_intro_id FROM pitch_outreach WHERE pitch_id = $1',
+      [world.pitchId],
+    );
+    expect(rows[0]!.voice_intro_id).not.toBeNull();
+  });
+});
+
+describe('whether sending is available', () => {
+  it('is ready with the development mailbox, off when mail is off, and not connected for Gmail', () => {
+    process.env.MAIL_ADAPTER = 'dev';
+    resetConfig();
+    expect(mailState()).toBe('ready');
+    process.env.MAIL_ADAPTER = 'off';
+    resetConfig();
+    expect(mailState()).toBe('off');
+    process.env.MAIL_ADAPTER = 'gmail';
+    resetConfig();
+    expect(mailState()).toBe('not_connected');
+  });
+
+  it('refuses Send when mail is off', async () => {
+    world = await setUpOutreachWorld();
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    process.env.MAIL_ADAPTER = 'off';
+    resetConfig();
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(
+      /switched off/,
+    );
+  });
+});

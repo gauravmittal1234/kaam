@@ -65,7 +65,7 @@ export const FAILURE_MESSAGES = {
   recheck: 'The re-check did not finish. Your text is unchanged. Try again.',
 } as const;
 
-function publicMessage(error: unknown, fallback: string): string {
+export function publicMessage(error: unknown, fallback: string): string {
   if (error instanceof PitchFailure) return error.publicMessage;
   if (error instanceof LlmError) {
     if (error.kind === 'not_supported') return FAILURE_MESSAGES.aiOff;
@@ -105,9 +105,9 @@ function fallbackTitle(kind: DocKind, roleTitle: string): string {
   return kind === 'email' ? `About the ${title} role` : `An idea for the ${title} role`;
 }
 
-function unitsOf(docs: Docs, context: PitchContext, skip: Set<string>): UnitRef[] {
+function unitsOf(docs: Partial<Docs>, context: PitchContext, skip: Set<string>): UnitRef[] {
   return DOC_KINDS.flatMap((doc) =>
-    trackedUnits(doc, docs[doc], context.profile)
+    trackedUnits(doc, docs[doc] ?? { title: null, body: '' }, context.profile)
       .filter((text) => !skip.has(text))
       .map((text) => ({ doc, text })),
   );
@@ -116,13 +116,14 @@ function unitsOf(docs: Docs, context: PitchContext, skip: Set<string>): UnitRef[
 /**
  * Check the draft; remove every sentence with a claim that is not supported, or that the
  * check did not report on; check what is left again. Returns the clean text and its claims,
- * or throws when something unsupported survives the last round.
+ * or throws when something unsupported survives the last round. Works on whichever of the
+ * documents it is given, so a single email (a follow-up, a reply) is held to the same rule.
  */
-async function checkAndFix(
-  docs: Docs,
+export async function checkAndFix<T extends Partial<Docs>>(
+  docs: T,
   context: PitchContext,
-): Promise<{ docs: Docs; claims: CheckedClaim[] }> {
-  let current = docs;
+): Promise<{ docs: T; claims: CheckedClaim[] }> {
+  let current: Partial<Docs> = docs;
   const ourTitles = new Set<string>();
   for (let round = 0; ; round += 1) {
     const result = await checkUnits(unitsOf(current, context, ourTitles), context.sources);
@@ -132,19 +133,20 @@ async function checkAndFix(
         .map(({ doc, sentence }) => ({ doc, text: sentence })),
       ...result.uncovered,
     ];
-    if (bad.length === 0) return { docs: current, claims: result.claims };
+    if (bad.length === 0) return { docs: current as T, claims: result.claims };
     if (round >= MAX_FIX_ROUNDS) throw new PitchFailure(FAILURE_MESSAGES.unsupported);
 
     const next = { ...current };
     for (const kind of DOC_KINDS) {
       const remove = bad.filter((unit) => unit.doc === kind).map((unit) => unit.text);
-      if (remove.length === 0) continue;
-      let { title } = current[kind];
+      const document = current[kind];
+      if (remove.length === 0 || !document) continue;
+      let { title } = document;
       if (title !== null && remove.includes(title)) {
         title = fallbackTitle(kind, context.role.title);
         ourTitles.add(title);
       }
-      next[kind] = { title, body: removeSentences(kind, current[kind].body, remove) };
+      next[kind] = { title, body: removeSentences(kind, document.body, remove) };
     }
     current = next;
   }

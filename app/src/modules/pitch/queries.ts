@@ -126,11 +126,13 @@ export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
       id: pitches.id,
       roleId: pitches.roleId,
       roleTitle: roles.title,
+      companyId: pitches.companyId,
       companyName: companies.name,
       status: pitches.status,
       stage: pitches.stage,
       updatedAt: pitches.updatedAt,
       approvedAt: pitches.approvedAt,
+      sentAt: pitches.sentAt,
     })
     .from(pitches)
     .innerJoin(roles, eq(roles.id, pitches.roleId))

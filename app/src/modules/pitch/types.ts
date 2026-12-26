@@ -149,11 +149,14 @@ export interface PitchSummary {
   id: number;
   roleId: number;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   status: PitchStatus;
   stage: PitchStage;
   updatedAt: Date;
   approvedAt: Date | null;
+  /** When the first email went out. A sent pitch can no longer be changed. */
+  sentAt: Date | null;
 }
 
 export interface PitchView {
@@ -163,6 +166,8 @@ export interface PitchView {
   failure: string | null;
   checkStatus: CheckStatus;
   createdAt: Date;
+  /** When the first email went out. A sent pitch can no longer be changed. */
+  sentAt: Date | null;
   role: { id: number; title: string; isOpen: boolean };
   company: { id: number; name: string; sizeBand: string | null; websiteDomain: string | null };
   sizeTier: SizeTier | null;

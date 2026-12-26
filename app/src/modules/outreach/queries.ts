@@ -1,0 +1,608 @@
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { getDb, type DbOrTx } from '@/lib/db';
+import { auditLogs, users } from '@/lib/db/schema';
+import {
+  outreachEvents,
+  outreachMessages,
+  outreachReplies,
+  pitchOutreach,
+  type CancelReason,
+  type EventKind,
+  type MessageStatus,
+  type OutreachStage,
+} from './schema';
+import { PENDING_STATUSES } from './types';
+
+/**
+ * All database access for outreach. Reads and locks that serve a person take that
+ * person's user id and return nothing for anyone else's record. Reads by id alone are for
+ * background jobs, which act on something its owner already asked for.
+ */
+
+export type OutreachRow = typeof pitchOutreach.$inferSelect;
+export type MessageRow = typeof outreachMessages.$inferSelect;
+export type ReplyRow = typeof outreachReplies.$inferSelect;
+export type EventRow = typeof outreachEvents.$inferSelect;
+
+export function inTransaction<T>(work: (tx: DbOrTx) => Promise<T>): Promise<T> {
+  return getDb().transaction(work);
+}
+
+/** Serialise work on one thing (a person's sends, a recipient address) until the transaction ends. */
+export async function lockKey(tx: DbOrTx, key: string): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+}
+
+export async function loadUserEmail(userId: number): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ email: users.email })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .limit(1);
+  return row?.email ?? null;
+}
+
+// --- one row per sent pitch ------------------------------------------------------
+
+export async function loadOutreach(
+  pitchId: number,
+  tx: DbOrTx = getDb(),
+): Promise<OutreachRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitchOutreach)
+    .where(eq(pitchOutreach.pitchId, pitchId))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function loadOwnOutreach(
+  userId: number,
+  pitchId: number,
+  tx: DbOrTx = getDb(),
+): Promise<OutreachRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitchOutreach)
+    .where(and(eq(pitchOutreach.pitchId, pitchId), eq(pitchOutreach.userId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function lockOwnOutreach(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+): Promise<OutreachRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitchOutreach)
+    .where(and(eq(pitchOutreach.pitchId, pitchId), eq(pitchOutreach.userId, userId)))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+export async function listOwnOutreach(userId: number): Promise<OutreachRow[]> {
+  return getDb()
+    .select()
+    .from(pitchOutreach)
+    .where(eq(pitchOutreach.userId, userId))
+    .orderBy(desc(pitchOutreach.id))
+    .limit(500);
+}
+
+export async function upsertOutreach(
+  tx: DbOrTx,
+  values: Pick<
+    OutreachRow,
+    | 'pitchId'
+    | 'userId'
+    | 'pageToken'
+    | 'pageCandidateName'
+    | 'pageRoleTitle'
+    | 'pageCompanyName'
+    | 'pageCaseStudyTitle'
+    | 'pageCaseStudyBody'
+    | 'voiceIntroId'
+  >,
+): Promise<OutreachRow> {
+  const { pitchId, userId, pageToken, ...snapshot } = values;
+  // Until the first email has gone the snapshot follows what is approved now; the token,
+  // once made, never changes.
+  const [row] = await tx
+    .insert(pitchOutreach)
+    .values({ pitchId, userId, pageToken, ...snapshot })
+    .onConflictDoUpdate({
+      target: pitchOutreach.pitchId,
+      set: { ...snapshot, updatedAt: new Date() },
+      setWhere: isNull(pitchOutreach.pagePublishedAt),
+    })
+    .returning();
+  return row ?? ((await loadOutreach(pitchId, tx)) as OutreachRow);
+}
+
+export async function updateOutreach(
+  tx: DbOrTx,
+  pitchId: number,
+  patch: Partial<
+    Pick<OutreachRow, 'stage' | 'stageChangedAt' | 'isPageEnabled' | 'pagePublishedAt'>
+  >,
+): Promise<void> {
+  await tx
+    .update(pitchOutreach)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(pitchOutreach.pitchId, pitchId));
+}
+
+/** The page behind a token, only while it is published and switched on. */
+export async function findLivePage(token: string): Promise<OutreachRow | null> {
+  const [row] = await getDb()
+    .select()
+    .from(pitchOutreach)
+    .where(
+      and(
+        eq(pitchOutreach.pageToken, token),
+        eq(pitchOutreach.isPageEnabled, true),
+        isNotNull(pitchOutreach.pagePublishedAt),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** For the background look for replies: sent pitches that are still open. */
+export async function listPitchesToWatch(since: Date, limit: number): Promise<number[]> {
+  const rows = await getDb()
+    .select({ pitchId: pitchOutreach.pitchId })
+    .from(pitchOutreach)
+    .where(
+      and(
+        gt(pitchOutreach.pagePublishedAt, since),
+        inArray(pitchOutreach.stage, ['sent', 'replied', 'interview', 'offer'] as OutreachStage[]),
+      ),
+    )
+    .orderBy(asc(pitchOutreach.id))
+    .limit(limit);
+  return rows.map((row) => row.pitchId);
+}
+
+// --- messages ----------------------------------------------------------------------
+
+export type NewMessage = Pick<MessageRow, 'pitchId' | 'userId' | 'kind' | 'status' | 'toEmail'> &
+  Partial<
+    Pick<
+      MessageRow,
+      | 'step'
+      | 'dueAt'
+      | 'recipientType'
+      | 'toName'
+      | 'ccEmail'
+      | 'subject'
+      | 'body'
+      | 'isEdited'
+      | 'approvedAt'
+      | 'approvedHash'
+      | 'replyToReplyId'
+    >
+  >;
+
+/** Insert a message. Null when a message for this pitch and step already exists. */
+export async function insertMessage(tx: DbOrTx, values: NewMessage): Promise<MessageRow | null> {
+  const [row] = await tx.insert(outreachMessages).values(values).onConflictDoNothing().returning();
+  return row ?? null;
+}
+
+export async function loadMessage(id: number, tx: DbOrTx = getDb()): Promise<MessageRow | null> {
+  const [row] = await tx
+    .select()
+    .from(outreachMessages)
+    .where(eq(outreachMessages.id, id))
+    .limit(1);
+  return row ?? null;
+}
+
+/** For background jobs only. */
+export async function lockMessage(tx: DbOrTx, id: number): Promise<MessageRow | null> {
+  const [row] = await tx
+    .select()
+    .from(outreachMessages)
+    .where(eq(outreachMessages.id, id))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+export async function lockOwnMessage(
+  tx: DbOrTx,
+  userId: number,
+  id: number,
+): Promise<MessageRow | null> {
+  const [row] = await tx
+    .select()
+    .from(outreachMessages)
+    .where(and(eq(outreachMessages.id, id), eq(outreachMessages.userId, userId)))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+export async function loadStepMessage(
+  pitchId: number,
+  step: number,
+  tx: DbOrTx = getDb(),
+): Promise<MessageRow | null> {
+  const [row] = await tx
+    .select()
+    .from(outreachMessages)
+    .where(and(eq(outreachMessages.pitchId, pitchId), eq(outreachMessages.step, step)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function listMessages(pitchId: number, tx: DbOrTx = getDb()): Promise<MessageRow[]> {
+  return tx
+    .select()
+    .from(outreachMessages)
+    .where(eq(outreachMessages.pitchId, pitchId))
+    .orderBy(asc(outreachMessages.id))
+    .limit(500);
+}
+
+export async function listOwnMessages(userId: number): Promise<MessageRow[]> {
+  return getDb()
+    .select()
+    .from(outreachMessages)
+    .where(eq(outreachMessages.userId, userId))
+    .orderBy(asc(outreachMessages.id))
+    .limit(5000);
+}
+
+export async function updateMessage(
+  tx: DbOrTx,
+  id: number,
+  patch: Partial<Omit<MessageRow, 'id' | 'pitchId' | 'userId' | 'kind' | 'step' | 'createdAt'>>,
+): Promise<void> {
+  await tx
+    .update(outreachMessages)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(outreachMessages.id, id));
+}
+
+/** Move a message from one of `from` to `to`. False when it was in none of them. */
+export async function moveMessage(
+  tx: DbOrTx,
+  id: number,
+  from: MessageStatus[],
+  to: MessageStatus,
+): Promise<boolean> {
+  const rows = await tx
+    .update(outreachMessages)
+    .set({ status: to, updatedAt: new Date() })
+    .where(and(eq(outreachMessages.id, id), inArray(outreachMessages.status, from)))
+    .returning({ id: outreachMessages.id });
+  return rows.length === 1;
+}
+
+export async function countSentSince(tx: DbOrTx, userId: number, since: Date): Promise<number> {
+  const [row] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(outreachMessages)
+    .where(and(eq(outreachMessages.userId, userId), gt(outreachMessages.sentAt, since)));
+  return row?.count ?? 0;
+}
+
+/** When this address last had a message through Kaam from any candidate, other than for this pitch. */
+export async function lastSentTo(
+  tx: DbOrTx,
+  email: string,
+  since: Date,
+  exceptPitchId: number,
+): Promise<Date | null> {
+  const [row] = await tx
+    .select({ sentAt: outreachMessages.sentAt })
+    .from(outreachMessages)
+    .where(
+      and(
+        or(eq(outreachMessages.toEmail, email), eq(outreachMessages.ccEmail, email)),
+        gt(outreachMessages.sentAt, since),
+        ne(outreachMessages.pitchId, exceptPitchId),
+        ne(outreachMessages.kind, 'reply'),
+      ),
+    )
+    .orderBy(desc(outreachMessages.sentAt))
+    .limit(1);
+  return row?.sentAt ?? null;
+}
+
+/** Whether mail from this candidate to this address has bounced before. */
+export async function hasBouncedFor(tx: DbOrTx, userId: number, email: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: outreachMessages.id })
+    .from(outreachMessages)
+    .where(
+      and(
+        eq(outreachMessages.userId, userId),
+        eq(outreachMessages.toEmail, email),
+        isNotNull(outreachMessages.bouncedAt),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+export async function listDueFollowUps(now: Date, limit: number): Promise<number[]> {
+  const rows = await getDb()
+    .select({ id: outreachMessages.id })
+    .from(outreachMessages)
+    .where(
+      and(
+        eq(outreachMessages.kind, 'follow_up'),
+        eq(outreachMessages.status, 'planned'),
+        lte(outreachMessages.dueAt, now),
+      ),
+    )
+    .orderBy(asc(outreachMessages.dueAt))
+    .limit(limit);
+  return rows.map((row) => row.id);
+}
+
+/** Cancel every follow-up of a pitch that has not gone out. Returns how many. */
+export async function cancelPendingFollowUps(
+  tx: DbOrTx,
+  pitchId: number,
+  reason: CancelReason,
+): Promise<number> {
+  const rows = await tx
+    .update(outreachMessages)
+    .set({
+      status: 'cancelled',
+      cancelReason: reason,
+      approvedAt: null,
+      approvedHash: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(outreachMessages.pitchId, pitchId),
+        eq(outreachMessages.kind, 'follow_up'),
+        inArray(outreachMessages.status, PENDING_STATUSES),
+      ),
+    )
+    .returning({ id: outreachMessages.id });
+  return rows.length;
+}
+
+/** Put back the follow-ups that a reply cancelled, as plans with nothing drafted. */
+export async function restoreReplyCancelled(
+  tx: DbOrTx,
+  pitchId: number,
+  now: Date,
+): Promise<number> {
+  const rows = await tx
+    .update(outreachMessages)
+    .set({
+      status: 'planned',
+      cancelReason: null,
+      body: null,
+      subject: null,
+      evidence: [],
+      isEdited: false,
+      draftFailure: null,
+      dueAt: sql`GREATEST(${outreachMessages.dueAt}, ${now})`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(outreachMessages.pitchId, pitchId),
+        eq(outreachMessages.kind, 'follow_up'),
+        eq(outreachMessages.status, 'cancelled'),
+        eq(outreachMessages.cancelReason, 'reply'),
+      ),
+    )
+    .returning({ id: outreachMessages.id });
+  return rows.length;
+}
+
+// --- replies -----------------------------------------------------------------------
+
+export async function listReplies(pitchId: number, tx: DbOrTx = getDb()): Promise<ReplyRow[]> {
+  return tx
+    .select()
+    .from(outreachReplies)
+    .where(eq(outreachReplies.pitchId, pitchId))
+    .orderBy(asc(outreachReplies.receivedAt), asc(outreachReplies.id))
+    .limit(500);
+}
+
+export async function listOwnReplies(userId: number): Promise<ReplyRow[]> {
+  return getDb()
+    .select()
+    .from(outreachReplies)
+    .where(eq(outreachReplies.userId, userId))
+    .orderBy(asc(outreachReplies.receivedAt), asc(outreachReplies.id))
+    .limit(5000);
+}
+
+export async function insertReply(
+  tx: DbOrTx,
+  values: Pick<
+    ReplyRow,
+    | 'pitchId'
+    | 'userId'
+    | 'messageId'
+    | 'providerMessageId'
+    | 'fromAddress'
+    | 'fromName'
+    | 'receivedAt'
+    | 'body'
+    | 'category'
+    | 'categorySource'
+  >,
+): Promise<ReplyRow | null> {
+  const [row] = await tx.insert(outreachReplies).values(values).onConflictDoNothing().returning();
+  return row ?? null;
+}
+
+/** The thread one of this person's replies arrived on, and the message it answered. */
+export async function loadReplyThread(
+  userId: number,
+  replyId: number,
+): Promise<{ threadId: string | null; rfcMessageId: string | null } | null> {
+  const [row] = await getDb()
+    .select({
+      threadId: outreachMessages.providerThreadId,
+      rfcMessageId: outreachMessages.rfcMessageId,
+    })
+    .from(outreachReplies)
+    .innerJoin(outreachMessages, eq(outreachMessages.id, outreachReplies.messageId))
+    .where(and(eq(outreachReplies.id, replyId), eq(outreachReplies.userId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function lockOwnReply(
+  tx: DbOrTx,
+  userId: number,
+  id: number,
+): Promise<ReplyRow | null> {
+  const [row] = await tx
+    .select()
+    .from(outreachReplies)
+    .where(and(eq(outreachReplies.id, id), eq(outreachReplies.userId, userId)))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+export async function updateReply(
+  tx: DbOrTx,
+  id: number,
+  patch: Partial<Pick<ReplyRow, 'category' | 'categorySource'>>,
+): Promise<void> {
+  await tx
+    .update(outreachReplies)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(outreachReplies.id, id));
+}
+
+export async function markRepliesSeen(userId: number, pitchId: number, now: Date): Promise<void> {
+  await getDb()
+    .update(outreachReplies)
+    .set({ seenAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(outreachReplies.userId, userId),
+        eq(outreachReplies.pitchId, pitchId),
+        isNull(outreachReplies.seenAt),
+      ),
+    );
+}
+
+// --- events ------------------------------------------------------------------------
+
+export async function insertEvent(
+  tx: DbOrTx,
+  event: {
+    pitchId: number;
+    userId: number;
+    kind: EventKind;
+    detail?: string | null;
+    messageId?: number | null;
+    occurredAt?: Date;
+  },
+): Promise<void> {
+  await tx.insert(outreachEvents).values({
+    pitchId: event.pitchId,
+    userId: event.userId,
+    kind: event.kind,
+    detail: event.detail ? event.detail.slice(0, 300) : null,
+    messageId: event.messageId ?? null,
+    ...(event.occurredAt ? { occurredAt: event.occurredAt } : {}),
+  });
+}
+
+export async function listEvents(pitchId: number): Promise<EventRow[]> {
+  return getDb()
+    .select()
+    .from(outreachEvents)
+    .where(eq(outreachEvents.pitchId, pitchId))
+    .orderBy(desc(outreachEvents.occurredAt), desc(outreachEvents.id))
+    .limit(300);
+}
+
+export async function lastEventAt(
+  tx: DbOrTx,
+  pitchId: number,
+  kind: EventKind,
+): Promise<Date | null> {
+  const [row] = await tx
+    .select({ at: outreachEvents.occurredAt })
+    .from(outreachEvents)
+    .where(and(eq(outreachEvents.pitchId, pitchId), eq(outreachEvents.kind, kind)))
+    .orderBy(desc(outreachEvents.occurredAt))
+    .limit(1);
+  return row?.at ?? null;
+}
+
+/** Per pitch: how many times its page was viewed and when last, and the newest event of any kind. */
+export async function eventSummaries(
+  userId: number,
+): Promise<Map<number, { views: number; lastViewedAt: Date | null; lastAt: Date }>> {
+  const rows = await getDb()
+    .select({
+      pitchId: outreachEvents.pitchId,
+      views: sql<number>`count(*) FILTER (WHERE ${outreachEvents.kind} = 'link_viewed')::int`,
+      lastViewedAt: sql<Date | null>`max(${outreachEvents.occurredAt}) FILTER (WHERE ${outreachEvents.kind} = 'link_viewed')`,
+      lastAt: sql<Date>`max(${outreachEvents.occurredAt})`,
+    })
+    .from(outreachEvents)
+    .where(eq(outreachEvents.userId, userId))
+    .groupBy(outreachEvents.pitchId);
+  return new Map(
+    rows.map((row) => [
+      row.pitchId,
+      {
+        views: row.views,
+        lastViewedAt: row.lastViewedAt ? new Date(row.lastViewedAt) : null,
+        lastAt: new Date(row.lastAt),
+      },
+    ]),
+  );
+}
+
+// --- limits ------------------------------------------------------------------------
+
+/** How many times this person did `action` since `since`, from the audit log. */
+export async function countAuditSince(
+  tx: DbOrTx,
+  userId: number,
+  action: string,
+  since: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.actorUserId, userId),
+        eq(auditLogs.action, action),
+        gte(auditLogs.createdAt, since),
+      ),
+    );
+  return row?.count ?? 0;
+}

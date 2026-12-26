@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
+import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
 import { getMatchForRole } from '@/modules/matching';
@@ -58,7 +59,13 @@ import { approvalState, buildPitchView, type Loaded } from './view';
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { restoreDocumentVersion, saveDocument } from './documents';
 export { addDoNotContact, isDoNotContact } from './people';
-export { runPitchGeneration, runPitchRecheck } from './pipeline';
+export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
+export {
+  PitchFailure,
+  publicMessage as draftFailureMessage,
+  runPitchGeneration,
+  runPitchRecheck,
+} from './pipeline';
 export {
   FOLLOW_UP_GAP_DAYS,
   LARGE_COMPANY_MIN_PEOPLE,
@@ -453,6 +460,33 @@ export async function approvePitch(
     );
     return { approvedAt: now, hash };
   });
+}
+
+/**
+ * Record that the first email of one of the caller's approved pitches has gone out. From
+ * then on the pitch cannot be edited and its approval stands. Safe to call again: the
+ * first time is kept. Pass `tx` to do it inside the sender's transaction.
+ */
+export async function markPitchSent(
+  userId: number,
+  pitchId: number,
+  at: Date,
+  tx?: DbOrTx,
+): Promise<void> {
+  const work = async (inner: DbOrTx) => {
+    const pitch = await lockOwnPitch(inner, userId, pitchId);
+    if (!pitch) throw errors.notFound(NOT_FOUND);
+    if (pitch.sentAt) return;
+    if (pitch.status !== 'approved') {
+      throw errors.conflict('Only an approved pitch can be sent.');
+    }
+    await updatePitch(inner, pitchId, { sentAt: at });
+    await recordAudit(
+      { actorUserId: userId, action: 'pitch.sent', subjectType: 'pitch', subjectId: pitchId },
+      inner,
+    );
+  };
+  return tx ? work(tx) : inTransaction(work);
 }
 
 export interface ApprovedPitch {

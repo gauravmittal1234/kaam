@@ -239,6 +239,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     failure: pitch.failure,
     checkStatus: pitch.checkStatus,
     createdAt: pitch.createdAt,
+    sentAt: pitch.sentAt,
     role: { id: context.role.id, title: context.role.title, isOpen: context.role.isOpen },
     company: {
       id: pitch.companyId,
