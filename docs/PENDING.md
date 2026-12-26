@@ -42,7 +42,8 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Matching: a recompute still scores every open role for each candidate (it no longer rewrites them). Fine at thousands of roles; to be revisited when a recompute takes more than a few seconds (review 04, item 17).
 - [ ] Roles: a saved or dismissed role can come back as new when its posting closes and a duplicate posting takes its place (review 04, item 33). Rare; not fixed.
 
-- [ ] **Run `extension/MANUAL_TEST.md` on real calls** (about 45 minutes, needs a second person): Google Meet, Zoom web client and Teams web, in Chrome and ideally Edge. Tab audio has never been captured in any test; until this is done the notetaker's main function is unproven.
+- [ ] **Run `extension/MANUAL_TEST.md` on real calls** (about 45 minutes, needs a second person): Google Meet, Zoom web client and Teams web, in Chrome and ideally Edge. The whole path now works in a test browser with computer voices and real Gemini, but no real call has been recorded yet, and the click on the toolbar button is replaced by a test switch there. It runs against the real app.
+- [ ] **To try interview notes, turn the AI on**: `LLM_ADAPTER=gemini` in `app/.env.local`, and keep `npm run worker` running. This sends the interview's audio to Google. Without it every piece becomes a gap.
 - [ ] **Chrome Web Store listing** (nothing was published). Needed: a Chrome Web Store developer account (one-time US$5 fee, verified email, and for a company listing a verified publisher); the production Rolish address to build with (`ROLISH_ORIGIN`); a public privacy policy page; the store's privacy form (single purpose, a justification for each of `tabCapture`, `offscreen`, `storage`, `activeTab`, `scripting` and the host permission, and the data-use declarations for audio and account data); screenshots and a 128-pixel icon (a placeholder icon is in `extension/static/icons/`); then Google's review, which is slower for audio-capturing extensions. Edge Add-ons is a separate, similar listing.
 - [x] The final product name appears in the extension: Rolish.
 
@@ -65,7 +66,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Hiring: anyone with an address at a company's domain can post roles and read every application to that company. Decide whether the first verified person should approve later ones.
 - [ ] Privacy Policy must say that an application (name, pitch email, case study, tailored resume, voice intro) is copied to the company's verified hiring users and how long it is kept; there is no deletion or withdrawal yet.
 - [ ] A lawyer's view on the notetaker before real users: the notice wording, the logged confirmation, all-party-consent places (California, Germany and others in the research note), and Rolish's position under the DPDP Act as holder of the interviewer's voice and words.
-- [ ] The list of employers that forbid candidate notetakers: who maintains it and what counts as a source. The research note has one named employer with a written ban; the server phase needs the first entries.
+- [ ] The list of employers that forbid candidate notetakers: who maintains it and what counts as a source. The research note has one named employer with a written ban; built with that one entry, Thoughtworks (decision 253; `app/src/modules/notetaker/employer-policy-list.ts`). The note's other example was left out because its own page could not be read.
 - [ ] Terms with the transcription provider that forbid training on the audio and allow deletion right after transcription.
 
 - [ ] Groups: name the Grievance Officer and give a contact address (set `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`). Until then the Groups screens say "to be named".
@@ -93,3 +94,5 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Insider sessions: a way to pay insiders out. Balances only grow today. Decide whether the work email must be checked again before a payout.
 - [ ] Insider sessions: someone must read the reports. Run `npm run review:insiders` in `app/`; there is no alert. An open report holds the payout of its session.
 - [ ] Insider sessions: the worker must run, or holds do not expire on time, reminders are not sent, sessions do not settle and refunds are not handed over.
+- [ ] From interview notes, please confirm: 242 (audio gone after 24 hours at most, 72 as a hard stop), 250 (when the thank-you note can become a reply draft), 251 (the limits, 40 hours of audio in 30 days above all, because they set the AI cost), 253 (one employer on the list).
+- [ ] Interview notes: Rolish has no "delete my account" yet. `deleteAllForUser(userId)` in `@/modules/notetaker` is ready for it.

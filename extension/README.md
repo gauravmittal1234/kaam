@@ -2,7 +2,7 @@
 
 A Chrome and Edge extension (Manifest V3) that records an interview running in a browser tab, on the candidate's own computer, and sends the audio to Rolish to be written up. Rolish never joins the call and never posts in the chat.
 
-This folder is the client half of Phase 8. The server half (upload, transcription, summary, screens) is not built yet; it will be written against [`API_CONTRACT.md`](API_CONTRACT.md).
+The server half (upload, transcription, notes, screens) is in `app/src/modules/notetaker`, written against [`API_CONTRACT.md`](API_CONTRACT.md). The two copies of `contract.ts` must stay identical; a test in the app checks that.
 
 ## Commands
 
@@ -13,8 +13,10 @@ npm run lint         # ESLint and Prettier
 npm run typecheck
 npm test             # unit tests (Vitest); Chrome APIs are faked, the server is a local mock
 npm run test:e2e     # builds dist-e2e/ and loads it into headless Chromium (Playwright)
-npm run mock         # the mock server by hand, for MANUAL_TEST.md
+npm run mock         # the mock server by hand
 ```
+
+In `app/`, `npm run test:e2e:extension` runs this extension against the real app and worker.
 
 The Rolish address is fixed when you build: `ROLISH_ORIGIN=https://your-rolish-address npm run build`. It must be `https` (plain `http` is accepted only for `localhost` and `127.0.0.1`). The same value becomes the only host permission and the only address the extension's pages may connect to.
 
@@ -48,25 +50,26 @@ Needs Chrome or Edge 116 or later.
 
 ## What is verified, and how
 
-| Claim                                                                                                                                        | Verified by                                                                     |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| State machine: every legal move, every illegal one refused                                                                                   | Unit tests                                                                      |
-| Start is impossible without the tick or "my voice only"; employer override; microphone                                                       | Unit tests (gate, controller, contract) and the browser test                    |
-| "My voice only" never requests tab audio                                                                                                     | Unit tests (controller and recorder)                                            |
-| Uploads: order, retry with backoff, idempotent re-send, delete on confirm, resume from disk                                                  | Unit tests against the mock server over real HTTP, IndexedDB faked              |
-| A restarted worker, a dead recorder and a restarted browser are all recovered                                                                | Unit tests with faked Chrome APIs                                               |
-| Exact permission list, one host, CSP                                                                                                         | Unit test on the real manifest template                                         |
-| The built extension loads; popup, pairing, consent gate, keyboard use                                                                        | Real headless Chromium (Playwright)                                             |
-| A whole "my voice only" run: microphone permission page, offscreen recording, IndexedDB, upload, finish, nothing left behind, sign and badge | Real headless Chromium with Chromium's fake microphone, against the mock server |
-| API contract document matches the schemas                                                                                                    | Unit test                                                                       |
+| Claim                                                                                                                                                            | Verified by                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| State machine: every legal move, every illegal one refused                                                                                                       | Unit tests                                                                                                                                    |
+| Start is impossible without the tick or "my voice only"; employer override; microphone                                                                           | Unit tests (gate, controller, contract) and the browser test                                                                                  |
+| "My voice only" never requests tab audio                                                                                                                         | Unit tests (controller and recorder)                                                                                                          |
+| Uploads: order, retry with backoff, idempotent re-send, delete on confirm, resume from disk                                                                      | Unit tests against the mock server over real HTTP, IndexedDB faked                                                                            |
+| A restarted worker, a dead recorder and a restarted browser are all recovered                                                                                    | Unit tests with faked Chrome APIs                                                                                                             |
+| Exact permission list, one host, CSP                                                                                                                             | Unit test on the real manifest template                                                                                                       |
+| The built extension loads; popup, pairing, consent gate, keyboard use                                                                                            | Real headless Chromium (Playwright)                                                                                                           |
+| A whole "my voice only" run: microphone permission page, offscreen recording, IndexedDB, upload, finish, nothing left behind, sign and badge                     | Real headless Chromium with Chromium's fake microphone, against the mock server                                                               |
+| The same extension against the real app and worker: pairing with a real code, both sides of a "call" and "my voice only", notes in the app, removing the browser | Real headless Chromium, `npm run test:e2e:extension` in `app/`. Tab capture is allowed by a Chromium test switch instead of the toolbar click |
+| Speech on both sides ends up as the right words on the right side                                                                                                | One run of that test on 27 Dec 2026 with computer voices and real Gemini (`LIVE_LLM=1`)                                                       |
+| API contract document matches the schemas                                                                                                                        | Unit test                                                                                                                                     |
 
 ## What is NOT verified
 
-- **Tab audio has never been captured in a test, and the extension has never been run on a real call.** Chrome allows tab capture only after a real click on the toolbar icon, which automation cannot make (tried: "Extension has not been invoked for the current page"). Meet, Zoom web and Teams web are therefore untested. Follow [`MANUAL_TEST.md`](MANUAL_TEST.md).
+- **The extension has never been run on a real call.** Chrome allows tab capture only after a real click on the toolbar icon, which automation cannot make; the test switch skips that rule. Meet, Zoom web and Teams web are therefore untested. Follow [`MANUAL_TEST.md`](MANUAL_TEST.md).
 - That the others stay audible while the tab is captured (the code routes the tab's sound back to the speakers; unheard by anyone yet).
-- Whether asking for the stream id from the service worker (rather than the popup) is accepted by Chrome after the consent step. If not, the fix is small and is described at the end of `MANUAL_TEST.md`.
+- Whether Chrome's click rule still holds by the time Start is pressed, after the consent step. Asking for the tab from the service worker itself works.
 - Edge. It is Chromium and should behave the same; nobody has loaded it there.
-- The real server. Everything ran against `test/mock-server.ts`.
 - Not published to the Chrome Web Store.
 
 ## Known limits
