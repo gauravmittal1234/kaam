@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import {
+  blockMemberAction,
   deleteCommentAction,
   deletePostAction,
   removeCommentAction,
@@ -63,6 +64,32 @@ function Confirm({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Hide, or show again, everything this person writes. It works after they have left the group. */
+function BlockButton({
+  groupId,
+  author,
+  pending,
+  act,
+}: {
+  groupId: number;
+  author: { authorMemberId: number | null; authorName: string; isHidden: boolean };
+  pending: boolean;
+  act: (work: () => Promise<{ ok: boolean; error?: string }>) => void;
+}) {
+  if (author.authorMemberId === null) return null;
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      busy={pending}
+      onClick={() => act(() => blockMemberAction(groupId, author.authorMemberId, !author.isHidden))}
+    >
+      {author.isHidden ? 'Unblock' : 'Block'}
+      <span className="visually-hidden"> {author.authorName}</span>
+    </Button>
   );
 }
 
@@ -166,6 +193,9 @@ export function PostCard({
             Report
           </Button>
         ) : null}
+        {!post.isYours ? (
+          <BlockButton groupId={post.groupId} author={post} pending={pending} act={act} />
+        ) : null}
         {canModerate && !post.isYours ? (
           <Button size="sm" variant="ghost" onClick={() => setPanel('remove')}>
             Remove
@@ -232,6 +262,9 @@ export function CommentItem({
             <span className="visually-hidden"> this comment</span>
           </Button>
         )}
+        {!comment.isYours ? (
+          <BlockButton groupId={comment.groupId} author={comment} pending={pending} act={act} />
+        ) : null}
         {canModerate && !comment.isYours ? (
           <Button size="sm" variant="ghost" onClick={() => setPanel('remove')}>
             Remove

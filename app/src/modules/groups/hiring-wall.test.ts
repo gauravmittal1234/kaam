@@ -39,6 +39,8 @@ const relative = (file: string) => path.relative(SRC, file).split(path.sep).join
 const NOT_FOR_USERS = [
   'acknowledgeReport',
   'listReportQueue',
+  'platformDismissReport',
+  'platformRemoveMember',
   'platformTakedown',
   'purgeRemovedContent',
   'repairOwnerlessGroups',

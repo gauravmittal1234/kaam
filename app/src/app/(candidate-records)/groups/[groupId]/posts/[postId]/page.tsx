@@ -17,17 +17,22 @@ export const dynamic = 'force-dynamic';
 
 export default async function PostPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ groupId: string; postId: string }>;
+  searchParams: Promise<{ before?: string | string[] }>;
 }) {
   const user = await requirePageUser('candidate');
   const raw = await params;
   const groupId = idFrom(raw.groupId);
   const postId = idFrom(raw.postId);
+  // Only a comment's number may arrive in the address.
+  const before = (await searchParams).before;
+  const beforeCommentId = typeof before === 'string' ? idFrom(before) : null;
   let detail: PostDetail | null = null;
   if (groupId && postId) {
     try {
-      detail = await getPost(user.id, postId);
+      detail = await getPost(user.id, postId, { beforeCommentId });
     } catch (error) {
       if (!isAppError(error) || error.code !== 'not_found') throw error;
     }
@@ -36,6 +41,8 @@ export default async function PostPage({
   if (!detail || detail.group.groupId !== groupId) notFound();
   await markGroupRead(user.id, detail.group.groupId);
   const moderates = canModerate(detail.group.role);
+  const href = `/groups/${detail.group.groupId}/posts/${detail.post.postId}`;
+  const total = detail.post.commentCount;
   return (
     <div className={styles.stack}>
       <Card>
@@ -55,12 +62,29 @@ export default async function PostPage({
       </Card>
       <Card>
         <CardHeader
-          title={
-            detail.comments.length === 0
-              ? 'Comments'
-              : `${detail.comments.length} ${detail.comments.length === 1 ? 'comment' : 'comments'}`
+          title={total === 0 ? 'Comments' : `${total} ${total === 1 ? 'comment' : 'comments'}`}
+          subtitle={
+            beforeCommentId
+              ? 'Earlier comments, oldest first.'
+              : detail.earlierBeforeId
+                ? `The newest ${detail.comments.length}, oldest first.`
+                : undefined
+          }
+          actions={
+            beforeCommentId ? (
+              <ButtonLink href={href} variant="quiet" size="sm">
+                Show the newest
+              </ButtonLink>
+            ) : null
           }
         />
+        {detail.earlierBeforeId ? (
+          <div className={styles.section}>
+            <ButtonLink href={`${href}?before=${detail.earlierBeforeId}`} variant="quiet" size="sm">
+              Show earlier comments
+            </ButtonLink>
+          </div>
+        ) : null}
         {detail.comments.length > 0 ? (
           <ul className={styles.list} aria-label="Comments">
             {detail.comments.map((comment) => (

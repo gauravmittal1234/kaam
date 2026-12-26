@@ -16,6 +16,7 @@ import {
   type ReportCategory,
 } from './constants';
 import * as pq from './post-queries';
+import { handOver } from './hand-over';
 import { endMembership, loadMembership } from './queries';
 import * as sq from './safety-queries';
 import { cleanLine, cleanText } from './text';
@@ -87,6 +88,7 @@ export async function reportContent(
   return inSqlTransaction(async (tx) => {
     let groupId: number;
     let memberUserId: number | null = null;
+    let reportedText: string | null = null;
     if (kind === 'member') {
       const member = await sq.loadMemberAnywhere(tx, id);
       if (!member) throw errors.notFound(NOT_FOUND);
@@ -95,11 +97,15 @@ export async function reportContent(
       groupId = member.groupId;
       memberUserId = member.userId;
     } else {
+      // Locked, so its author cannot change or delete it while the words are copied.
       const content =
-        kind === 'post' ? await pq.loadPostRef(tx, id) : await pq.loadCommentRef(tx, id);
+        kind === 'post'
+          ? await pq.loadPostRef(tx, id, true)
+          : await pq.loadCommentRef(tx, id, true);
       if (!content) throw errors.notFound(NOT_FOUND);
       await memberOrNotFound(tx, userId, content.groupId);
       groupId = content.groupId;
+      reportedText = content.body;
     }
     await lockKey(tx, `group-reports:${userId}`);
     if (
@@ -119,6 +125,7 @@ export async function reportContent(
         memberUserId,
         category,
         details,
+        reportedText,
         priority: priorityForHours(hours),
         ackDueAt: new Date(now.getTime() + REPORT_ACK_HOURS * HOUR_MS),
         dueAt: new Date(now.getTime() + hours * HOUR_MS),
@@ -264,7 +271,7 @@ export async function removeComment(
 
 // --- the platform ------------------------------------------------------------------
 
-/** Every open report across Kaam, most urgent first, with what is past its time. */
+/** What Kaam still has to do about reports, most urgent first, with what is past its time. */
 export async function listReportQueue(
   options: Clock & { limit?: number } = {},
 ): Promise<sq.QueueRow[]> {
@@ -324,6 +331,8 @@ export async function platformTakedown(
       if (!(await sq.groupExists(tx, targetId))) throw errors.notFound('That group was not found.');
       groupId = targetId;
       await sq.markGroupTakenDown(tx, groupId, now);
+      await sq.removeContentOfClosedGroups(tx, groupId, REMOVED_CONTENT_KEPT_DAYS);
+      await sq.closeReportsInGroup(tx, groupId, by);
     } else {
       const content = await sq.loadContentForTakedown(tx, targetKind, targetId);
       if (!content) throw errors.notFound('That content was not found.');
@@ -368,11 +377,90 @@ export async function platformTakedown(
   };
 }
 
+/** Kaam looked at a report and there is nothing to act on. The only way to close a false two-hour report. */
+export async function platformDismissReport(
+  reportId: number,
+  staff: string,
+  options: Clock = {},
+): Promise<void> {
+  const label = staffLabel(staff);
+  const now = options.now ?? new Date();
+  await inSqlTransaction(async (tx) => {
+    if (!(await sq.loadUnhandledReport(tx, reportId))) {
+      throw errors.notFound('That report was not found.');
+    }
+    await sq.resolveReportRow(tx, reportId, 'no_action', { userId: null, staff: label, now });
+  });
+  getLogger().info('groups.report_dismissed_by_platform', { reportId });
+}
+
+const memberRemovalSchema = z.strictObject({
+  reportId: ID,
+  reasonCode: z.enum(TAKEDOWN_REASONS),
+  reference: z.string().max(200).optional(),
+  actorLabel: z.string(),
+});
+
+/**
+ * Remove a reported member from the group for the platform, recorded like a takedown.
+ * They cannot come back. A group that loses its owner this way gets another, or closes.
+ */
+export async function platformRemoveMember(
+  input: z.input<typeof memberRemovalSchema>,
+  options: Clock = {},
+): Promise<{ takedownId: number }> {
+  const parsed = memberRemovalSchema.safeParse(input);
+  if (!parsed.success) throw errors.validation('That removal is not complete.');
+  const { reportId, reasonCode } = parsed.data;
+  const actorLabel = staffLabel(parsed.data.actorLabel);
+  const reference = parsed.data.reference ? cleanLine(parsed.data.reference, 200) : null;
+  const now = options.now ?? new Date();
+  const takedownId = await inSqlTransaction(async (tx) => {
+    const report = await sq.loadUnhandledReport(tx, reportId);
+    if (!report || report.memberUserId === null) {
+      throw errors.notFound('That report about a member was not found.');
+    }
+    const { groupId, memberUserId } = report;
+    await lockKey(tx, `group:${groupId}`);
+    const target = await loadMembership(tx, memberUserId, groupId, true);
+    if (target && !target.wasRemoved) {
+      await endMembership(tx, target.memberId, { removed: now, byUserId: null });
+      if (target.isActive && target.role === 'owner') await handOver(tx, groupId, now);
+    }
+    await sq.closeReportsOnMember(tx, groupId, memberUserId, {
+      userId: null,
+      staff: actorLabel,
+      now,
+    });
+    return sq.insertTakedown(
+      tx,
+      {
+        groupId,
+        targetKind: 'member',
+        postId: null,
+        commentId: null,
+        memberUserId,
+        reasonCode,
+        reference,
+        actorLabel,
+        reportId,
+        receivedAt: report.createdAt,
+      },
+      now,
+    );
+  });
+  getLogger().info('groups.takedown', { takedownId, targetKind: 'member', reasonCode });
+  return { takedownId };
+}
+
 /** Run by the worker each day: blank removed text whose 180 days are over. Safe to run again. */
 export async function purgeRemovedContent(
   options: Clock = {},
 ): Promise<{ posts: number; comments: number; reports: number }> {
   const now = options.now ?? new Date();
+  await inSqlTransaction((tx) =>
+    sq.removeContentOfClosedGroups(tx, null, REMOVED_CONTENT_KEPT_DAYS),
+  );
   const result = await sq.purge(
     now,
     new Date(now.getTime() - REMOVED_CONTENT_KEPT_DAYS * DAY_MS),

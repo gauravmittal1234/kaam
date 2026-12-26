@@ -115,6 +115,7 @@ export async function updateGroupRow(tx: Sql, groupId: number, input: GroupInput
   );
 }
 
+/** Close a group. Its content and reports are seen to by `handOver`, which is the only caller. */
 export async function closeGroup(tx: Sql, groupId: number, now: Date): Promise<void> {
   await tx.query('UPDATE groups SET deleted_at = $2, updated_at = now() WHERE id = $1', [
     groupId,
@@ -220,16 +221,20 @@ export async function loadMembership(
   );
 }
 
-/** A current member of this group by their membership id. Never one from another group. */
+/**
+ * A current member of this group by their membership id. Never one from another group.
+ * `evenIfGone` also finds someone who has left or was removed.
+ */
 export async function loadMemberById(
   tx: Sql,
   groupId: number,
   memberId: number,
+  evenIfGone = false,
 ): Promise<MembershipRow | null> {
   return first(
     await tx.query<MembershipRow>(
       `SELECT ${MEMBER_COLUMNS} FROM group_members m
-       WHERE m.group_id = $1 AND m.id = $2 AND ${ACTIVE_MEMBER} FOR UPDATE`,
+       WHERE m.group_id = $1 AND m.id = $2 ${evenIfGone ? '' : `AND ${ACTIVE_MEMBER}`} FOR UPDATE`,
       [groupId, memberId],
     ),
   );
@@ -276,17 +281,30 @@ export async function upsertMember(
   );
 }
 
+/** The links a person made stop working when they may no longer make any. */
+async function revokeInvitesMadeBy(tx: Sql, memberId: number): Promise<void> {
+  await tx.query(
+    `UPDATE group_invites i SET revoked_at = now(), updated_at = now()
+     FROM group_members m
+     WHERE m.id = $1 AND i.group_id = m.group_id AND i.created_by_user_id = m.user_id
+       AND i.revoked_at IS NULL`,
+    [memberId],
+  );
+}
+
 export async function setRole(tx: Sql, memberId: number, role: MemberRole): Promise<void> {
   await tx.query('UPDATE group_members SET role = $2, updated_at = now() WHERE id = $1', [
     memberId,
     role,
   ]);
+  if (role === 'member') await revokeInvitesMadeBy(tx, memberId);
 }
 
 export async function endMembership(
   tx: Sql,
   memberId: number,
-  how: { left: Date } | { removed: Date; byUserId: number },
+  /** `byUserId` is null when Kaam's staff removed them. */
+  how: { left: Date } | { removed: Date; byUserId: number | null },
 ): Promise<void> {
   if ('left' in how) {
     await tx.query(
@@ -300,6 +318,7 @@ export async function endMembership(
       [memberId, how.removed, how.byUserId],
     );
   }
+  await revokeInvitesMadeBy(tx, memberId);
 }
 
 /** Who takes over a group with no owner: the longest-standing moderator, else the longest-standing member. */
@@ -317,17 +336,40 @@ export async function loadSuccessor(tx: Sql, groupId: number): Promise<number | 
   return row?.id ?? null;
 }
 
-/** Live groups that have no owner among their current members. */
+const HAS_OWNER = `EXISTS (SELECT 1 FROM group_members m
+  JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+  WHERE m.group_id = g.id AND ${ACTIVE_MEMBER} AND m.role = 'owner')`;
+
+/** Live groups that have no owner among their current members. An owner whose account is closed is none. */
 export async function loadOwnerlessGroups(limit: number): Promise<number[]> {
   const { rows } = await sqlPool().query<{ id: number }>(
-    `SELECT g.id FROM groups g
-     WHERE g.deleted_at IS NULL
-       AND NOT EXISTS (SELECT 1 FROM group_members m
-                       WHERE m.group_id = g.id AND ${ACTIVE_MEMBER} AND m.role = 'owner')
+    `SELECT g.id FROM groups g WHERE g.deleted_at IS NULL AND NOT ${HAS_OWNER}
      ORDER BY g.id LIMIT $1`,
     [limit],
   );
   return rows.map((row) => row.id);
+}
+
+/** The same question about one group, asked again once its lock is held. */
+export async function isOwnerless(tx: Sql, groupId: number): Promise<boolean> {
+  return (
+    first(
+      await tx.query(
+        `SELECT g.id FROM groups g WHERE g.id = $1 AND g.deleted_at IS NULL AND NOT ${HAS_OWNER}`,
+        [groupId],
+      ),
+    ) !== null
+  );
+}
+
+/** An owner whose account is closed stops being one, so a group never has two. */
+export async function clearClosedOwners(tx: Sql, groupId: number): Promise<void> {
+  await tx.query(
+    `UPDATE group_members m SET role = 'member', updated_at = now()
+     FROM users u
+     WHERE m.group_id = $1 AND m.role = 'owner' AND u.id = m.user_id AND u.deleted_at IS NOT NULL`,
+    [groupId],
+  );
 }
 
 export interface MemberListRow {

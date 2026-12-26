@@ -28,6 +28,7 @@ export const INVITE_EXPIRY_DAYS = [1, 7, 30] as const;
 export const INVITE_TOKEN_BYTES = 32;
 
 export const FEED_PAGE_SIZE = 20;
+/** Comments shown at once under a post: the newest, with a link to the ones before. */
 export const COMMENTS_SHOWN_MAX = 200;
 export const OPEN_GROUPS_PAGE_SIZE = 20;
 

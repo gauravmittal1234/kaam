@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { inSqlTransaction, type Sql } from '@/lib/db/tx';
+import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getMatchForRole } from '@/modules/matching';
 import { getRole, KAAM_PROVIDER } from '@/modules/roles';
@@ -17,7 +17,7 @@ import {
 } from './constants';
 import * as pq from './post-queries';
 import { touchRead } from './queries';
-import { closeReportsOnContent } from './safety-queries';
+import { closeReportsOnContent, hasOpenReport } from './safety-queries';
 import { cleanText, findSensitivePatterns } from './text';
 
 /**
@@ -120,6 +120,8 @@ export async function createPost(
   if (warnings.length > 0) return { postId: null, warnings };
   return inSqlTransaction(async (tx) => {
     await requireMembership(tx, userId, groupId, { lock: true });
+    // One at a time per person, whichever group it is for, so the count below holds.
+    await lockKey(tx, `group-posts:${userId}`);
     if ((await pq.countPostsSince(tx, userId, new Date(now.getTime() - DAY_MS))) >= POSTS_PER_DAY) {
       throw errors.rateLimited(`You can post ${POSTS_PER_DAY} times a day. Try again tomorrow.`);
     }
@@ -165,6 +167,11 @@ export async function editPost(
     const body = bodyOf(parsed.data.body, POST_MAX_CHARS);
     const warnings = unconfirmedWarnings(body, parsed.data.confirmed);
     if (warnings.length > 0) return { saved: false, warnings };
+    if (await hasOpenReport(tx, postId)) {
+      throw errors.conflict(
+        'This post has been reported, so it cannot be changed until the report is decided. You can still delete it.',
+      );
+    }
     await pq.updatePostBody(tx, postId, body, options.now ?? new Date());
     return { saved: true, warnings: [] };
   });
@@ -193,7 +200,8 @@ export async function deletePost(
     if (post.authorUserId !== userId) throw errors.forbidden('You can delete only your own posts.');
     const now = options.now ?? new Date();
     await pq.removePost(tx, postId, authorRemoval(userId, now));
-    // Gone from view, so there is nothing left to decide; reported text is still kept.
+    // Gone from view, so the group has nothing left to decide. The reported text is still
+    // kept, and a report of a two-hour kind stays with Kaam.
     await closeReportsOnContent(tx, { postId }, { userId, staff: null, now });
   });
 }
@@ -213,6 +221,7 @@ export async function addComment(
     const body = bodyOf(parsed.data.body, COMMENT_MAX_CHARS);
     const warnings = unconfirmedWarnings(body, parsed.data.confirmed);
     if (warnings.length > 0) return { commentId: null, warnings };
+    await lockKey(tx, `group-comments:${userId}`);
     const recent = await pq.countCommentsSince(tx, userId, new Date(now.getTime() - DAY_MS));
     if (recent >= COMMENTS_PER_DAY) {
       throw errors.rateLimited(
@@ -289,19 +298,35 @@ export async function listRecentPosts(
 
 export interface PostDetail {
   post: PostView;
+  /** Oldest first. The newest ones, unless earlier ones were asked for. */
   comments: pq.CommentRow[];
+  /** Pass as `beforeCommentId` for the comments before these. Null when there are none. */
+  earlierBeforeId: number | null;
   group: { groupId: number; name: string; role: MemberRole };
 }
 
-export async function getPost(userId: number, postId: number): Promise<PostDetail> {
+export async function getPost(
+  userId: number,
+  postId: number,
+  filter: { beforeCommentId?: unknown } = {},
+): Promise<PostDetail> {
   await assertCandidate(userId);
   const { membership } = await inSqlTransaction((tx) => postForMember(tx, userId, postId));
   const row = await pq.loadPost(userId, postId);
   if (!row) throw errors.notFound(POST_NOT_FOUND);
   const [post] = await toViews([row]);
+  const found = await pq.loadComments(
+    userId,
+    postId,
+    cursorOf(filter.beforeCommentId),
+    COMMENTS_SHOWN_MAX + 1,
+  );
+  const shown = found.slice(0, COMMENTS_SHOWN_MAX);
   return {
     post: post as PostView,
-    comments: await pq.loadComments(userId, postId, COMMENTS_SHOWN_MAX),
+    comments: shown.toReversed(),
+    earlierBeforeId:
+      found.length > COMMENTS_SHOWN_MAX ? (shown[shown.length - 1]?.commentId ?? null) : null,
     group: { groupId: row.groupId, name: row.groupName, role: membership.role },
   };
 }

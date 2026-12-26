@@ -83,6 +83,7 @@ export interface ContentRef {
   authorUserId: number;
   /** For a comment, the post it is under. */
   postId: number | null;
+  body: string;
 }
 
 /** A visible post in a live group, by id. The caller checks membership of `groupId`. */
@@ -93,7 +94,7 @@ export async function loadPostRef(
 ): Promise<ContentRef | null> {
   return first(
     await tx.query<ContentRef>(
-      `SELECT p.id, p.group_id AS "groupId", p.author_user_id AS "authorUserId", NULL::int AS "postId"
+      `SELECT p.id, p.group_id AS "groupId", p.author_user_id AS "authorUserId", NULL::int AS "postId", p.body
        FROM group_posts p JOIN groups g ON g.id = p.group_id AND ${LIVE_GROUP}
        WHERE p.id = $1 AND ${VISIBLE_POST} ${lock ? 'FOR UPDATE OF p' : ''}`,
       [postId],
@@ -109,7 +110,7 @@ export async function loadCommentRef(
 ): Promise<ContentRef | null> {
   return first(
     await tx.query<ContentRef>(
-      `SELECT c.id, c.group_id AS "groupId", c.author_user_id AS "authorUserId", c.post_id AS "postId"
+      `SELECT c.id, c.group_id AS "groupId", c.author_user_id AS "authorUserId", c.post_id AS "postId", c.body
        FROM group_comments c
        JOIN group_posts p ON p.id = c.post_id AND ${VISIBLE_POST}
        JOIN groups g ON g.id = c.group_id AND ${LIVE_GROUP}
@@ -198,6 +199,7 @@ export interface PostRow {
   groupId: number;
   groupName: string;
   authorName: string;
+  /** The author's membership of this group, ended or not: what blocking them needs. */
   authorMemberId: number | null;
   isYours: boolean;
   isHidden: boolean;
@@ -216,7 +218,7 @@ const POST_COLUMNS = `
   p.id AS "postId", p.group_id AS "groupId", g.name AS "groupName",
   COALESCE(pr.display_name, 'Candidate') AS "authorName",
   (SELECT m.id FROM group_members m
-   WHERE m.group_id = p.group_id AND m.user_id = p.author_user_id AND ${ACTIVE_MEMBER}) AS "authorMemberId",
+   WHERE m.group_id = p.group_id AND m.user_id = p.author_user_id) AS "authorMemberId",
   (p.author_user_id = $1) AS "isYours",
   ${BLOCKED('p')} AS "isHidden",
   CASE WHEN ${BLOCKED('p')} THEN NULL ELSE p.body END AS body,
@@ -272,7 +274,9 @@ export async function loadPost(viewerUserId: number, postId: number): Promise<Po
 
 export interface CommentRow {
   commentId: number;
+  groupId: number;
   authorName: string;
+  /** The author's membership of this group, ended or not: what blocking them needs. */
   authorMemberId: number | null;
   isYours: boolean;
   isHidden: boolean;
@@ -280,24 +284,26 @@ export interface CommentRow {
   createdAt: Date;
 }
 
+/** One post's visible comments, newest first, older than `beforeId` when given. */
 export async function loadComments(
   viewerUserId: number,
   postId: number,
+  beforeId: number | null,
   limit: number,
 ): Promise<CommentRow[]> {
   const { rows } = await sqlPool().query<CommentRow>(
-    `SELECT c.id AS "commentId", COALESCE(pr.display_name, 'Candidate') AS "authorName",
+    `SELECT c.id AS "commentId", c.group_id AS "groupId", COALESCE(pr.display_name, 'Candidate') AS "authorName",
             (SELECT m.id FROM group_members m
-             WHERE m.group_id = c.group_id AND m.user_id = c.author_user_id AND ${ACTIVE_MEMBER}) AS "authorMemberId",
+             WHERE m.group_id = c.group_id AND m.user_id = c.author_user_id) AS "authorMemberId",
             (c.author_user_id = $1) AS "isYours",
             ${BLOCKED('c')} AS "isHidden",
             CASE WHEN ${BLOCKED('c')} THEN NULL ELSE c.body END AS body,
             c.created_at AS "createdAt"
      FROM group_comments c
      LEFT JOIN group_profiles pr ON pr.user_id = c.author_user_id
-     WHERE c.post_id = $2 AND ${VISIBLE_COMMENT}
-     ORDER BY c.id LIMIT $3`,
-    [viewerUserId, postId, limit],
+     WHERE c.post_id = $2 AND ${VISIBLE_COMMENT} AND ($3::int IS NULL OR c.id < $3)
+     ORDER BY c.id DESC LIMIT $4`,
+    [viewerUserId, postId, beforeId, limit],
   );
   return rows;
 }

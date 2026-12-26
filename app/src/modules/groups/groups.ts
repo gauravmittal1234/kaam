@@ -23,6 +23,7 @@ import {
   type JoinMode,
   type MemberRole,
 } from './constants';
+import { handOver } from './hand-over';
 import * as q from './queries';
 import { cleanLine, cleanText, defaultDisplayName } from './text';
 
@@ -271,17 +272,6 @@ export async function leaveGroup(
   });
 }
 
-/** Give a group with no owner to its longest-standing moderator or member; close it if nobody is left. */
-async function handOver(tx: Sql, groupId: number, now: Date): Promise<'promoted' | 'closed'> {
-  const successor = await q.loadSuccessor(tx, groupId);
-  if (successor === null) {
-    await q.closeGroup(tx, groupId, now);
-    return 'closed';
-  }
-  await q.setRole(tx, successor, 'owner');
-  return 'promoted';
-}
-
 /**
  * Groups that lost their owner some other way (an account closed, say) get one, or are
  * closed when they have no members. Run by the worker; safe to run again.
@@ -294,9 +284,12 @@ export async function repairOwnerlessGroups(
   for (const groupId of await q.loadOwnerlessGroups(200)) {
     const outcome = await inSqlTransaction(async (tx) => {
       await lockKey(tx, `group:${groupId}`);
+      // Another run, or the group's own people, may have settled it since the list was read.
+      if (!(await q.isOwnerless(tx, groupId))) return null;
+      await q.clearClosedOwners(tx, groupId);
       return handOver(tx, groupId, now);
     });
-    result[outcome] += 1;
+    if (outcome) result[outcome] += 1;
   }
   return result;
 }
@@ -383,6 +376,8 @@ export async function revokeInvite(
 ): Promise<void> {
   await assertCandidate(userId);
   await inSqlTransaction(async (tx) => {
+    // The lock a joining person holds: after this returns, the link admits nobody.
+    await lockKey(tx, `group:${groupId}`);
     assertRole(await requireMembership(tx, userId, groupId), 'moderator');
     const changed = await q.revokeInviteRow(tx, groupId, inviteId, options.now ?? new Date());
     if (changed === 0) throw errors.notFound('That invite link was not found.');
@@ -439,6 +434,11 @@ export async function joinWithInvite(
   return inSqlTransaction(async (tx) => {
     const groupId = await q.loadGroupIdByInvite(hash, now, tx);
     if (groupId === null) throw errors.notFound(INVITE_NOT_FOUND);
+    // Asked again under the group's lock: the link may have been turned off meanwhile.
+    await lockKey(tx, `group:${groupId}`);
+    if ((await q.loadGroupIdByInvite(hash, now, tx)) !== groupId) {
+      throw errors.notFound(INVITE_NOT_FOUND);
+    }
     await join(tx, userId, account.displayName, groupId, now);
     return { groupId };
   });
@@ -536,7 +536,8 @@ async function block(userId: number, groupId: number, memberId: number, isBlocke
   await assertCandidate(userId);
   const blockedUserId = await inSqlTransaction(async (tx) => {
     const caller = await requireMembership(tx, userId, groupId);
-    const target = await q.loadMemberById(tx, groupId, memberId);
+    // Someone who has left can still be blocked: what they wrote is still there.
+    const target = await q.loadMemberById(tx, groupId, memberId, true);
     if (!target) throw errors.notFound(MEMBER_NOT_FOUND);
     if (target.memberId === caller.memberId) throw errors.validation('You cannot block yourself.');
     return target.userId;

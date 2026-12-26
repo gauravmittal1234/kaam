@@ -62,6 +62,8 @@ export {
   acknowledgeReport,
   listGroupReports,
   listReportQueue,
+  platformDismissReport,
+  platformRemoveMember,
   platformTakedown,
   purgeRemovedContent,
   removeComment,

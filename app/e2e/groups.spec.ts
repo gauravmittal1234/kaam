@@ -227,11 +227,28 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await expect(ben.page.getByTestId('group-member').filter({ hasText: 'Asha S.' })).toHaveCount(
       1,
     );
+    await ben.page.goto(groupPath);
+    await ben.page
+      .getByTestId('composer-post')
+      .getByRole('textbox')
+      .fill('Written by Ben before leaving.');
+    await ben.page.getByTestId('composer-post').getByRole('button', { name: /^Post/ }).click();
+    await expect(ben.page.getByTestId('group-post')).toHaveCount(1);
+    await ben.page.goto(`${groupPath}/members`);
     // Leaving works.
     await ben.page.getByRole('button', { name: 'Leave group' }).click();
     await ben.page.getByRole('button', { name: 'Yes, leave' }).click();
     await expect(ben.page).toHaveURL(/\/groups$/);
     await expect(ben.page.getByText('You are not in any group yet')).toBeVisible();
     await ben.close();
+    // What someone who has left wrote can still be hidden, and shown again.
+    await page.goto(groupPath);
+    const written = page.getByTestId('group-post');
+    await written.getByRole('button', { name: /^Block/ }).click();
+    await expect(written).toContainText('You blocked this member');
+    await expect(written).not.toContainText('Written by Ben');
+    await expectNoSidewaysScroll(page);
+    await written.getByRole('button', { name: /^Unblock/ }).click();
+    await expect(written).toContainText('Written by Ben');
   });
 });

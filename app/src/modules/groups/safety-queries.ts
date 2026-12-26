@@ -37,6 +37,8 @@ export interface NewReport {
   memberUserId: number | null;
   category: string;
   details: string | null;
+  /** The words reported, as they were at that moment. Null for a member. */
+  reportedText: string | null;
   priority: number;
   ackDueAt: Date;
   dueAt: Date;
@@ -46,8 +48,8 @@ export async function insertReport(tx: Sql, report: NewReport, now: Date): Promi
   const row = first(
     await tx.query<{ id: number }>(
       `INSERT INTO group_reports (group_id, reporter_user_id, target_kind, post_id, comment_id,
-         member_user_id, category, details, priority, ack_due_at, due_at, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+         member_user_id, category, details, priority, ack_due_at, due_at, created_at, reported_text)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
       [
         report.groupId,
         report.reporterUserId,
@@ -61,6 +63,7 @@ export async function insertReport(tx: Sql, report: NewReport, now: Date): Promi
         report.ackDueAt,
         report.dueAt,
         now,
+        report.reportedText,
       ],
     ),
   );
@@ -94,7 +97,7 @@ export async function loadGroupReports(
             COALESCE(r.post_id, r.comment_id, tm.id) AS "targetId",
             COALESCE(r.post_id, c.post_id) AS "postId",
             r.category, r.details, r.priority, r.created_at AS "createdAt", r.due_at AS "dueAt",
-            left(COALESCE(p.body, c.body, ''), 300) AS excerpt,
+            left(COALESCE(r.reported_text, p.body, c.body, ''), 300) AS excerpt,
             COALESCE(pr.display_name, 'Candidate') AS "authorName",
             (COALESCE(p.author_user_id, c.author_user_id, r.member_user_id) = $2) AS "isAboutYou"
      FROM group_reports r
@@ -142,11 +145,53 @@ export async function loadOpenReport(tx: Sql, reportId: number): Promise<OpenRep
   );
 }
 
-export type Resolution = 'content_removed' | 'member_removed' | 'no_action';
+export type Resolution = 'content_removed' | 'member_removed' | 'group_closed' | 'no_action';
 export interface Resolver {
   userId: number | null;
   staff: string | null;
   now: Date;
+}
+
+/** True when someone has reported this post and the report is not decided yet. */
+export async function hasOpenReport(tx: Sql, postId: number): Promise<boolean> {
+  return (
+    first(
+      await tx.query(
+        'SELECT id FROM group_reports WHERE post_id = $1 AND resolved_at IS NULL LIMIT 1',
+        [postId],
+      ),
+    ) !== null
+  );
+}
+
+/**
+ * Close the reports `where` picks; its own values start at $5. Someone in the
+ * group closes them for the group only: a report of a two-hour kind stays in Kaam's
+ * queue. Kaam's staff close them for Kaam too, those the group had already closed
+ * included, without changing who closed them for the group.
+ */
+async function closeReports(
+  tx: Sql,
+  where: string,
+  values: number[],
+  resolution: Resolution,
+  by: Resolver,
+): Promise<number> {
+  const result = await tx.query(
+    `UPDATE group_reports
+     SET resolved_by_user_id = CASE WHEN resolved_at IS NULL THEN $3 ELSE resolved_by_user_id END,
+         resolved_by_staff = CASE WHEN resolved_at IS NULL THEN $4 ELSE resolved_by_staff END,
+         resolved_at = COALESCE(resolved_at, $1),
+         resolution = COALESCE(resolution, $2),
+         platform_handled_at = CASE WHEN $4::varchar IS NULL THEN NULL ELSE $1::timestamptz END,
+         platform_handled_by = $4,
+         platform_outcome = CASE WHEN $4::varchar IS NULL THEN NULL ELSE $2 END,
+         updated_at = now()
+     WHERE (${where}) AND platform_handled_at IS NULL
+       AND (resolved_at IS NULL OR $4::varchar IS NOT NULL)`,
+    [by.now, resolution, by.userId, by.staff, ...values],
+  );
+  return result.rowCount ?? 0;
 }
 
 export async function resolveReportRow(
@@ -154,32 +199,27 @@ export async function resolveReportRow(
   reportId: number,
   resolution: Resolution,
   by: Resolver,
-): Promise<void> {
-  await tx.query(
-    `UPDATE group_reports
-     SET resolved_at = $2, resolution = $3, resolved_by_user_id = $4, resolved_by_staff = $5, updated_at = now()
-     WHERE id = $1 AND resolved_at IS NULL`,
-    [reportId, by.now, resolution, by.userId, by.staff],
-  );
+): Promise<number> {
+  return closeReports(tx, 'id = $5', [reportId], resolution, by);
 }
 
-/** Content has left every view: the open reports about it (and, for a post, about its comments) are closed. */
+/** Content has left every view: the reports about it (and, for a post, about its comments) are closed. */
 export async function closeReportsOnContent(
   tx: Sql,
   target: { postId: number } | { commentId: number },
   by: Resolver,
 ): Promise<void> {
-  const where =
-    'postId' in target
-      ? `(post_id = $1 OR comment_id IN (SELECT id FROM group_comments WHERE post_id = $1))`
-      : `comment_id = $1`;
-  await tx.query(
-    `UPDATE group_reports
-     SET resolved_at = $2, resolution = 'content_removed', resolved_by_user_id = $3,
-         resolved_by_staff = $4, updated_at = now()
-     WHERE ${where} AND resolved_at IS NULL`,
-    ['postId' in target ? target.postId : target.commentId, by.now, by.userId, by.staff],
-  );
+  if ('postId' in target) {
+    await closeReports(
+      tx,
+      'post_id = $5 OR comment_id IN (SELECT id FROM group_comments WHERE post_id = $5)',
+      [target.postId],
+      'content_removed',
+      by,
+    );
+  } else {
+    await closeReports(tx, 'comment_id = $5', [target.commentId], 'content_removed', by);
+  }
 }
 
 export async function closeReportsOnMember(
@@ -188,13 +228,17 @@ export async function closeReportsOnMember(
   memberUserId: number,
   by: Resolver,
 ): Promise<void> {
-  await tx.query(
-    `UPDATE group_reports
-     SET resolved_at = $3, resolution = 'member_removed', resolved_by_user_id = $4,
-         resolved_by_staff = $5, updated_at = now()
-     WHERE group_id = $1 AND member_user_id = $2 AND resolved_at IS NULL`,
-    [groupId, memberUserId, by.now, by.userId, by.staff],
+  await closeReports(
+    tx,
+    'group_id = $5 AND member_user_id = $6',
+    [groupId, memberUserId],
+    'member_removed',
+    by,
   );
+}
+
+export async function closeReportsInGroup(tx: Sql, groupId: number, by: Resolver): Promise<void> {
+  await closeReports(tx, 'group_id = $5', [groupId], 'group_closed', by);
 }
 
 // --- the platform's side ---------------------------------------------------------
@@ -211,18 +255,26 @@ export interface QueueRow {
   acknowledgedAt: Date | null;
   isAckOverdue: boolean;
   isOverdue: boolean;
+  /** The post, comment or membership has already left the group. Kaam still has to decide. */
+  isContentGone: boolean;
 }
 
-/** Every open report, the two- and three-hour kinds first, oldest first within a priority. */
+/**
+ * What Kaam still has to do, the two- and three-hour kinds first, oldest first within a
+ * priority: every open report; every two-hour kind until Kaam itself has decided it,
+ * whoever took the content away; and every report nobody has acknowledged.
+ */
 export async function loadQueue(now: Date, limit: number): Promise<QueueRow[]> {
   const { rows } = await sqlPool().query<QueueRow>(
     `SELECT id AS "reportId", group_id AS "groupId", target_kind AS "targetKind", category, priority,
             created_at AS "createdAt", ack_due_at AS "ackDueAt", due_at AS "dueAt",
             acknowledged_at AS "acknowledgedAt",
             (acknowledged_at IS NULL AND ack_due_at < $1) AS "isAckOverdue",
-            (due_at < $1) AS "isOverdue"
+            (due_at < $1 AND platform_handled_at IS NULL AND (resolved_at IS NULL OR priority = 1)) AS "isOverdue",
+            (resolved_at IS NOT NULL AND resolution <> 'no_action') AS "isContentGone"
      FROM group_reports
-     WHERE resolved_at IS NULL
+     WHERE acknowledged_at IS NULL
+        OR (platform_handled_at IS NULL AND (resolved_at IS NULL OR priority = 1))
      ORDER BY priority, created_at, id
      LIMIT $2`,
     [now, limit],
@@ -272,9 +324,10 @@ export async function markGroupTakenDown(tx: Sql, groupId: number, now: Date): P
 
 export interface NewTakedown {
   groupId: number;
-  targetKind: 'post' | 'comment' | 'group';
+  targetKind: 'post' | 'comment' | 'group' | 'member';
   postId: number | null;
   commentId: number | null;
+  memberUserId?: number | null;
   reasonCode: string;
   reference: string | null;
   actorLabel: string;
@@ -286,8 +339,8 @@ export async function insertTakedown(tx: Sql, takedown: NewTakedown, now: Date):
   const row = first(
     await tx.query<{ id: number }>(
       `INSERT INTO group_takedowns (group_id, target_kind, post_id, comment_id, reason_code,
-         reference, actor_label, report_id, received_at, acted_at, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10) RETURNING id`,
+         reference, actor_label, report_id, received_at, acted_at, created_at, member_user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11) RETURNING id`,
       [
         takedown.groupId,
         takedown.targetKind,
@@ -299,10 +352,25 @@ export async function insertTakedown(tx: Sql, takedown: NewTakedown, now: Date):
         takedown.reportId,
         takedown.receivedAt,
         now,
+        takedown.memberUserId ?? null,
       ],
     ),
   );
   return (row as { id: number }).id;
+}
+
+/** A report Kaam has not decided yet, whether or not the group has closed it. */
+export async function loadUnhandledReport(
+  tx: Sql,
+  reportId: number,
+): Promise<{ groupId: number; memberUserId: number | null; createdAt: Date } | null> {
+  return first(
+    await tx.query<{ groupId: number; memberUserId: number | null; createdAt: Date }>(
+      `SELECT group_id AS "groupId", member_user_id AS "memberUserId", created_at AS "createdAt"
+       FROM group_reports WHERE id = $1 AND platform_handled_at IS NULL FOR UPDATE`,
+      [reportId],
+    ),
+  );
 }
 
 export async function reportBelongsTo(
@@ -321,13 +389,41 @@ export async function reportBelongsTo(
 }
 
 /**
- * Blank removed text whose keeping time is over, and the reporter's words on reports
- * about it (and on member reports closed that long ago). The rows stay: that something
- * was removed, when, by whom and why remains on record.
+ * Everything still showing in a group that was taken down or has closed is marked as
+ * removed from the moment the group went, so the keeping time runs on it too. One group,
+ * or (null) every such group: the daily run also catches a group that closed before Kaam
+ * did this, and a comment written in the same moment.
+ */
+export async function removeContentOfClosedGroups(
+  tx: Sql,
+  groupId: number | null,
+  keptDays: number,
+): Promise<void> {
+  for (const table of ['group_posts', 'group_comments']) {
+    await tx.query(
+      `UPDATE ${table} t
+       SET removed_at = COALESCE(g.taken_down_at, g.deleted_at), removed_by = 'platform',
+           removal_reason = CASE WHEN g.taken_down_at IS NULL THEN 'group_closed' ELSE 'group_taken_down' END,
+           purge_after = COALESCE(g.taken_down_at, g.deleted_at) + make_interval(days => $2),
+           updated_at = now()
+       FROM groups g
+       WHERE g.id = t.group_id AND t.removed_at IS NULL
+         AND (g.taken_down_at IS NOT NULL OR g.deleted_at IS NOT NULL)
+         AND ($1::int IS NULL OR g.id = $1)`,
+      [groupId, keptDays],
+    );
+  }
+}
+
+/**
+ * Blank removed text whose keeping time is over, and the words on reports (the
+ * reporter's, and those reported) decided that long ago. A two-hour kind keeps its words
+ * until Kaam has decided it. The rows stay: that something was removed, when, by whom
+ * and why remains on record.
  */
 export async function purge(
   now: Date,
-  memberReportsClosedBefore: Date,
+  reportsDecidedBefore: Date,
   batch: number,
 ): Promise<{ posts: number; comments: number; reports: number }> {
   const pool = sqlPool();
@@ -348,12 +444,10 @@ export async function purge(
     [now, batch],
   );
   const reports = await pool.query(
-    `UPDATE group_reports r SET details = NULL, updated_at = now()
-     WHERE r.details IS NOT NULL
-       AND (EXISTS (SELECT 1 FROM group_posts p WHERE p.id = r.post_id AND p.purged_at IS NOT NULL)
-         OR EXISTS (SELECT 1 FROM group_comments c WHERE c.id = r.comment_id AND c.purged_at IS NOT NULL)
-         OR (r.target_kind = 'member' AND r.resolved_at IS NOT NULL AND r.resolved_at <= $1))`,
-    [memberReportsClosedBefore],
+    `UPDATE group_reports SET details = NULL, reported_text = NULL, updated_at = now()
+     WHERE (details IS NOT NULL OR reported_text IS NOT NULL)
+       AND CASE WHEN priority = 1 THEN platform_handled_at ELSE resolved_at END <= $1`,
+    [reportsDecidedBefore],
   );
   return {
     posts: posts.rowCount ?? 0,
