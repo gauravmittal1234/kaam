@@ -13,6 +13,7 @@ export type { Responder };
 
 type Recorded = {
   kind: 'text' | 'structured' | 'pdf' | 'audio';
+  system?: string;
   prompt?: string;
   task?: string;
   quality?: 'fast' | 'quality';
@@ -90,6 +91,7 @@ export class FakeLlm implements LlmPort {
   private record(kind: Recorded['kind'], request: LlmTextRequest): void {
     this.requests.push({
       kind,
+      system: request.system,
       prompt: request.prompt,
       task: request.task,
       quality: request.quality,

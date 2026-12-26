@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { RecipientType } from '@/modules/pitch/schema';
 import {
   OUTREACH_STAGES,
+  type ManualStage,
   type CategorySource,
   type EventKind,
   type MessageKind,
@@ -35,10 +36,6 @@ export const SEND_ATTEMPTS = 3;
 
 export const TRACKER_STAGES = ['drafted', 'approved', ...OUTREACH_STAGES] as const;
 export type TrackerStage = (typeof TRACKER_STAGES)[number];
-
-/** Stages the candidate sets by hand. Everything before them is worked out from what happened. */
-export const MANUAL_STAGES = ['interview', 'offer', 'closed', 'not_a_fit', 'withdrawn'] as const;
-export type ManualStage = (typeof MANUAL_STAGES)[number];
 
 /** The main line of the funnel, in order. The last two stages of the list sit beside it. */
 export const FUNNEL_LINE: TrackerStage[] = [
@@ -232,3 +229,5 @@ export interface PublicPitchPage {
   caseStudyBody: string;
   hasVoiceIntro: boolean;
 }
+
+export type { ManualStage };

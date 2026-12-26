@@ -380,7 +380,8 @@ export async function cancelPendingFollowUps(
       and(
         eq(outreachMessages.pitchId, pitchId),
         eq(outreachMessages.kind, 'follow_up'),
-        inArray(outreachMessages.status, PENDING_STATUSES),
+        // A send that is queued but has not gone is stopped too.
+        inArray(outreachMessages.status, [...PENDING_STATUSES, 'queued']),
       ),
     )
     .returning({ id: outreachMessages.id });
@@ -602,6 +603,34 @@ export async function countAuditSince(
         eq(auditLogs.actorUserId, userId),
         eq(auditLogs.action, action),
         gte(auditLogs.createdAt, since),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
+export async function countUnreadReplies(userId: number): Promise<number> {
+  const [row] = await getDb()
+    .select({ count: sql<number>`count(*)::int` })
+    .from(outreachReplies)
+    .where(
+      and(
+        eq(outreachReplies.userId, userId),
+        isNull(outreachReplies.seenAt),
+        sql`${outreachReplies.category} NOT IN ('auto_reply', 'bounce')`,
+      ),
+    );
+  return row?.count ?? 0;
+}
+
+export async function countDraftsToApprove(userId: number): Promise<number> {
+  const [row] = await getDb()
+    .select({ count: sql<number>`count(*)::int` })
+    .from(outreachMessages)
+    .where(
+      and(
+        eq(outreachMessages.userId, userId),
+        eq(outreachMessages.kind, 'follow_up'),
+        eq(outreachMessages.status, 'needs_approval'),
       ),
     );
   return row?.count ?? 0;

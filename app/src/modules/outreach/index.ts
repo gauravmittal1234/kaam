@@ -13,8 +13,43 @@ export {
   requestSend,
   runSend,
 } from './send';
+export {
+  approveDraft,
+  cancelFollowUps,
+  discardDraft,
+  OUTREACH_DRAFT_JOB,
+  requestDraft,
+  runDraft,
+  saveDraft,
+  saveReplyDraft,
+  sendDraft,
+} from './drafts';
+export { checkReplies, setReplyCategory, setStage } from './replies';
+export {
+  getAttention,
+  getConversation,
+  getFunnel,
+  getTrackerPitch,
+  listConversations,
+  listTracker,
+  markConversationSeen,
+  type TrackerFilters,
+} from './tracker';
+export {
+  CHANNELS,
+  getPublicPage,
+  looksAutomated,
+  readPageVoice,
+  recordChannelOpened,
+  recordPageView,
+  setPageEnabled,
+  type Channel,
+} from './page';
+export { OUTREACH_CHECK_JOB, OUTREACH_TICK_JOB, runTick } from './tick';
 export * from './types';
 export {
+  EVENT_KINDS,
+  MANUAL_STAGES,
   OUTREACH_STAGES,
   REPLY_CATEGORIES,
   type EventKind,

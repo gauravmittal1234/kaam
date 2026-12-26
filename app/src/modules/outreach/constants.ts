@@ -65,3 +65,7 @@ export const EVENT_KINDS = [
   'page_turned_on',
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
+
+/** Stages the candidate sets by hand. Everything before them is worked out from what happened. */
+export const MANUAL_STAGES = ['interview', 'offer', 'closed', 'not_a_fit', 'withdrawn'] as const;
+export type ManualStage = (typeof MANUAL_STAGES)[number];
