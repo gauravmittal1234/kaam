@@ -322,7 +322,7 @@ describe('a page that shows personal details', () => {
     const { default: Page } = await import('./staff/insiders/page');
     const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
     shown(await Page(props));
-    expect(await opened('insider_reports.open')).toHaveLength(1);
+    expect(await opened('insider.open_reports')).toHaveLength(1);
   });
 
   it('is on nobody’s record when it was refused', async () => {

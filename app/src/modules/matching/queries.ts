@@ -78,8 +78,8 @@ export async function writeMatches(
           score: sql`excluded.score`,
           isOutsidePreferences: sql`excluded.is_outside_preferences`,
           reasons: sql`excluded.reasons`,
-          scoreWithoutPay: sql`excluded.score_without_pay`,
-          isOutsideWithoutPay: sql`excluded.is_outside_without_pay`,
+          scoreWithoutPay: sql`excluded.score_for_assistants`,
+          isOutsideWithoutPay: sql`excluded.is_outside_for_assistants`,
           computedAt: sql`excluded.computed_at`,
           updatedAt: sql`excluded.updated_at`,
           isCurrent: true,
@@ -95,8 +95,8 @@ export async function writeMatches(
           OR ${roleMatches.score} <> excluded.score
           OR ${roleMatches.isOutsidePreferences} <> excluded.is_outside_preferences
           OR ${roleMatches.reasons} <> excluded.reasons
-          OR ${roleMatches.scoreWithoutPay} IS DISTINCT FROM excluded.score_without_pay
-          OR ${roleMatches.isOutsideWithoutPay} IS DISTINCT FROM excluded.is_outside_without_pay
+          OR ${roleMatches.scoreWithoutPay} IS DISTINCT FROM excluded.score_for_assistants
+          OR ${roleMatches.isOutsideWithoutPay} IS DISTINCT FROM excluded.is_outside_for_assistants
           OR NOT ${roleMatches.isCurrent}`,
       });
   }
@@ -164,9 +164,9 @@ const COLUMNS: Record<Reader, { score: SQL; rank: SQL; isOutside: SQL }> = {
     isOutside: sql`m.is_outside_preferences`,
   },
   withoutPay: {
-    score: sql`m.score_without_pay`,
-    rank: sql`m.score_without_pay`,
-    isOutside: sql`m.is_outside_without_pay`,
+    score: sql`m.score_for_assistants`,
+    rank: sql`m.score_for_assistants`,
+    isOutside: sql`m.is_outside_for_assistants`,
   },
 };
 

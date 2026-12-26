@@ -20,7 +20,7 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
   const sessionId = parsePageId(wanted);
   if (sessionId !== null) redirect(`/staff/insiders/sessions/${sessionId}`);
   // Private words of both sides: who read them is on the record.
-  await recordOpened(staff, { action: 'insider_reports.open' });
+  await recordOpened(staff, { action: 'insider.open_reports' });
   const reports = await listInsiderReports();
   return (
     <>
