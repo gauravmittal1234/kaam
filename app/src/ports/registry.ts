@@ -8,6 +8,7 @@ import { FakePayments } from '@/adapters/fakes/fake-payments';
 import { FakeWebResearch, type FakeWebPage } from '@/adapters/fakes/fake-web-research';
 import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
+import { DbSendAttempts } from '@/adapters/mail/send-attempts';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
@@ -127,6 +128,8 @@ export function buildPorts(config: Config): Ports {
             accessTokenFor: async () => {
               throw new MailNotConnectedError('Gmail is not connected.');
             },
+            attempts: new DbSendAttempts(),
+            messageIdSecret: config.authSecret,
           });
         case 'fake':
           return new FakeMail();

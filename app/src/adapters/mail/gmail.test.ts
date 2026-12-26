@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MailNotConnectedError, type OutboundMail } from '@/ports/mail';
-import { GmailMail } from './gmail';
+import {
+  MailDeliveryUnknownError,
+  MailNotConnectedError,
+  type OutboundMail,
+  type SentMail,
+} from '@/ports/mail';
+import { GmailMail, keyedMessageId, type SendAttemptStore } from './gmail';
 import { deterministicMessageId } from './mime';
 
 const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
@@ -40,13 +45,43 @@ function recorder(respond: (call: Call) => Response | Promise<Response>) {
   return { calls, fetchFn };
 }
 
-function adapter(fetchFn: typeof fetch, accounts: number[] = []) {
+const SECRET = 'test-only-message-id-secret-0123456789';
+
+/** The durable record of sends in flight, held in memory for these tests. */
+class MemoryAttempts implements SendAttemptStore {
+  readonly rows = new Map<string, { done: SentMail | null }>();
+  readonly log: string[] = [];
+  async begin(accountId: number, key: string) {
+    const id = `${accountId}:${key}`;
+    const row = this.rows.get(id);
+    this.log.push(`begin ${id}`);
+    if (row) return { isFirst: false, done: row.done };
+    this.rows.set(id, { done: null });
+    return { isFirst: true, done: null };
+  }
+  async finish(accountId: number, key: string, sent: SentMail) {
+    this.log.push(`finish ${accountId}:${key}`);
+    this.rows.set(`${accountId}:${key}`, { done: sent });
+  }
+  async abandon(accountId: number, key: string) {
+    this.log.push(`abandon ${accountId}:${key}`);
+    this.rows.delete(`${accountId}:${key}`);
+  }
+}
+
+function adapter(
+  fetchFn: typeof fetch,
+  accounts: number[] = [],
+  attempts: SendAttemptStore = new MemoryAttempts(),
+) {
   return new GmailMail({
     accessTokenFor: async (accountId) => {
       accounts.push(accountId);
       return TOKEN;
     },
     fetch: fetchFn,
+    attempts,
+    messageIdSecret: SECRET,
   });
 }
 
@@ -63,28 +98,39 @@ function header(mime: string, name: string): string | undefined {
 }
 
 describe('GmailMail.send', () => {
-  const rfcId = deterministicMessageId(MAIL.idempotencyKey);
-  const searchUrl = `${BASE}/messages?q=rfc822msgid:${encodeURIComponent(rfcId.slice(1, -1))}&maxResults=1`;
+  const rfcId = keyedMessageId(SECRET, MAIL.accountId, MAIL.idempotencyKey);
+  const searchUrl = `${BASE}/messages?q=rfc822msgid:${encodeURIComponent(rfcId.slice(1, -1))}&labelIds=SENT&maxResults=1`;
+  const readUrl = (id: string) =>
+    `${BASE}/messages/${id}?format=metadata&metadataHeaders=Message-ID`;
+  const stored = (id: string, messageId = rfcId) =>
+    json({ id, threadId: 't', payload: { headers: [{ name: 'Message-Id', value: messageId }] } });
+  const isSearch = (call: Call) => call.url.includes('/messages?q=');
+  const isRead = (call: Call) => call.url.includes('format=metadata');
+  const lines = (calls: Call[]) => calls.map((c) => `${c.method} ${c.url}`);
 
+  /** A mailbox that has nothing under this id yet and accepts the send. */
   function sendRecorder() {
-    return recorder((call) =>
-      call.method === 'GET'
-        ? json({ resultSizeEstimate: 0 })
-        : json({ id: 'm-new', threadId: 't-new', labelIds: ['SENT'] }),
-    );
+    return recorder((call) => {
+      if (isSearch(call)) return json({ resultSizeEstimate: 0 });
+      if (isRead(call)) return stored('m-new');
+      return json({ id: 'm-new', threadId: 't-new', labelIds: ['SENT'] });
+    });
   }
 
-  it('looks for an earlier send, then posts the MIME message as base64url', async () => {
+  it('writes the attempt down, looks for an earlier send, posts the MIME message, and reads back what Gmail stored', async () => {
     const { calls, fetchFn } = sendRecorder();
     const accounts: number[] = [];
-    const sent = await adapter(fetchFn, accounts).send(MAIL);
+    const attempts = new MemoryAttempts();
+    const sent = await adapter(fetchFn, accounts, attempts).send(MAIL);
 
     expect(sent).toEqual({ messageId: 'm-new', threadId: 't-new', rfcMessageId: rfcId });
     expect(accounts).toEqual([7]);
-    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+    expect(lines(calls)).toEqual([
       `GET ${searchUrl}`,
       `POST ${BASE}/messages/send`,
+      `GET ${readUrl('m-new')}`,
     ]);
+    expect(attempts.log).toEqual(['begin 7:pitch-41-v2', 'finish 7:pitch-41-v2']);
     for (const call of calls) {
       expect(authorization(call)).toBe(`Bearer ${TOKEN}`);
       expect(call.url).not.toContain(TOKEN);
@@ -108,6 +154,58 @@ describe('GmailMail.send', () => {
     expect(text).toBe(MAIL.bodyText);
   });
 
+  it('records the attempt before the first request leaves', async () => {
+    const attempts = new MemoryAttempts();
+    const seen: string[][] = [];
+    const { fetchFn } = recorder((call) => {
+      seen.push([...attempts.log]);
+      return isSearch(call)
+        ? json({})
+        : isRead(call)
+          ? stored('m-new')
+          : json({ id: 'm-new', threadId: 't' });
+    });
+    await adapter(fetchFn, [], attempts).send(MAIL);
+    expect(seen[0]).toEqual(['begin 7:pitch-41-v2']);
+  });
+
+  it('makes a Message-ID nobody outside can work out: keyed, and different for each mailbox', () => {
+    expect(rfcId).toMatch(/^<kaam-[0-9a-f]{32}@mail\.kaam\.invalid>$/);
+    expect(rfcId).not.toBe(deterministicMessageId(MAIL.idempotencyKey));
+    expect(keyedMessageId(SECRET, 8, MAIL.idempotencyKey)).not.toBe(rfcId);
+    expect(keyedMessageId(`${SECRET}x`, 7, MAIL.idempotencyKey)).not.toBe(rfcId);
+    expect(keyedMessageId(SECRET, 7, MAIL.idempotencyKey)).toBe(rfcId);
+  });
+
+  it('returns the Message-ID Gmail stored, when it is not the one asked for', async () => {
+    const rewritten = '<CAF=rewritten-by-gmail@mail.gmail.com>';
+    const { fetchFn } = recorder((call) =>
+      isSearch(call)
+        ? json({})
+        : isRead(call)
+          ? stored('m-new', rewritten)
+          : json({ id: 'm-new', threadId: 't-new' }),
+    );
+    expect((await adapter(fetchFn).send(MAIL)).rfcMessageId).toBe(rewritten);
+  });
+
+  it('still reports the send when reading it back fails: the mailbox has it', async () => {
+    const attempts = new MemoryAttempts();
+    const { fetchFn } = recorder((call) =>
+      isSearch(call)
+        ? json({})
+        : isRead(call)
+          ? new Response('no', { status: 500 })
+          : json({ id: 'm-new', threadId: 't-new' }),
+    );
+    expect(await adapter(fetchFn, [], attempts).send(MAIL)).toEqual({
+      messageId: 'm-new',
+      threadId: 't-new',
+      rfcMessageId: rfcId,
+    });
+    expect(attempts.log.at(-1)).toBe('finish 7:pitch-41-v2');
+  });
+
   it('passes the thread id and reply headers when answering on a thread', async () => {
     const { calls, fetchFn } = sendRecorder();
     const inReplyTo = '<CAF=abc123@mail.tidewater.example>';
@@ -119,51 +217,192 @@ describe('GmailMail.send', () => {
     expect(header(mime, 'References')).toBe(inReplyTo);
   });
 
-  it('does not send again when the same key was already sent', async () => {
-    const { calls, fetchFn } = recorder(() =>
-      json({ messages: [{ id: 'm-first', threadId: 't-first' }], resultSizeEstimate: 1 }),
+  it('does not send again when the mailbox already holds a sent message with this id', async () => {
+    const { calls, fetchFn } = recorder((call) =>
+      isSearch(call)
+        ? json({ messages: [{ id: 'm-first', threadId: 't-first' }], resultSizeEstimate: 1 })
+        : stored('m-first'),
     );
     const sent = await adapter(fetchFn).send(MAIL);
     expect(sent).toEqual({ messageId: 'm-first', threadId: 't-first', rfcMessageId: rfcId });
-    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([`GET ${searchUrl}`]);
+    expect(lines(calls)).toEqual([`GET ${searchUrl}`, `GET ${readUrl('m-first')}`]);
+    // Only a message in Sent counts: the search itself asks for that label.
+    expect(calls[0]!.url).toContain('labelIds=SENT');
   });
 
-  it('gives the same answer for two sends of one key', async () => {
-    const store: { id: string; threadId: string }[] = [];
-    const { calls, fetchFn } = recorder((call) => {
-      if (call.method === 'GET') return json({ messages: store.slice(0, 1) });
-      store.push({ id: `m-${store.length + 1}`, threadId: `t-${store.length + 1}` });
-      return json(store.at(-1));
-    });
+  it('answers a second send of one key from its own record, without asking Gmail anything', async () => {
+    const { calls, fetchFn } = sendRecorder();
     const mail = adapter(fetchFn);
     const first = await mail.send(MAIL);
+    const before = calls.length;
     const second = await mail.send({ ...MAIL });
     expect(second).toEqual(first);
+    expect(calls).toHaveLength(before);
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
+
+  it('when the answer to a send is lost, says so, and on the next try checks and does not send again', async () => {
+    const attempts = new MemoryAttempts();
+    let accepted = false;
+    let indexed = false;
+    const { calls, fetchFn } = recorder((call) => {
+      if (isSearch(call)) {
+        return json(indexed ? { messages: [{ id: 'm-1', threadId: 't-1' }] } : {});
+      }
+      if (isRead(call)) return stored('m-1');
+      // Google takes the message; the answer never arrives.
+      accepted = true;
+      return Promise.reject(new Error('socket hang up'));
+    });
+    const mail = adapter(fetchFn, [], attempts);
+    await expect(mail.send(MAIL)).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+    expect(accepted).toBe(true);
+    expect(attempts.rows.get('7:pitch-41-v2')).toEqual({ done: null });
+
+    // The search does not show it yet. Nothing is sent a second time.
+    await expect(mail.send(MAIL)).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+    await expect(mail.send(MAIL)).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+
+    // Once Gmail shows it, the same call resolves with the first send.
+    indexed = true;
+    expect(await mail.send(MAIL)).toEqual({
+      messageId: 'm-1',
+      threadId: 't-1',
+      rfcMessageId: rfcId,
+    });
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+  });
+
+  it('does not send when an earlier attempt was started and never finished (the process died)', async () => {
+    const attempts = new MemoryAttempts();
+    await attempts.begin(7, MAIL.idempotencyKey);
+    const { calls, fetchFn } = sendRecorder();
+    await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toBeInstanceOf(
+      MailDeliveryUnknownError,
+    );
+    expect(lines(calls)).toEqual([`GET ${searchUrl}`]);
+  });
+
+  it.each([500, 502, 503, 504])('treats a %i on the send itself as "not known"', async (status) => {
+    const { fetchFn } = recorder((call) =>
+      isSearch(call) ? json({}) : new Response('x', { status }),
+    );
+    await expect(adapter(fetchFn).send(MAIL)).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+  });
+
+  it('lets a send that Gmail plainly refused be tried again', async () => {
+    const attempts = new MemoryAttempts();
+    let refuse = true;
+    const { calls, fetchFn } = recorder((call) => {
+      if (isSearch(call)) return json({});
+      if (isRead(call)) return stored('m-2');
+      if (refuse) return json({ error: { errors: [{ reason: 'invalidArgument' }] } }, 400);
+      return json({ id: 'm-2', threadId: 't-2' });
+    });
+    const mail = adapter(fetchFn, [], attempts);
+    await expect(mail.send(MAIL)).rejects.toThrow('Gmail answered 400.');
+    expect(attempts.rows.size).toBe(0);
+    refuse = false;
+    expect((await mail.send(MAIL)).messageId).toBe('m-2');
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2);
   });
 
   it('makes no request at all for a message it will not build', async () => {
     const { calls, fetchFn } = sendRecorder();
     const accounts: number[] = [];
+    const attempts = new MemoryAttempts();
     await expect(
-      adapter(fetchFn, accounts).send({ ...MAIL, subject: 'Hi\r\nBcc: eve@example.org' }),
+      adapter(fetchFn, accounts, attempts).send({ ...MAIL, subject: 'Hi\r\nBcc: eve@example.org' }),
     ).rejects.toThrow(Error);
     expect(calls).toEqual([]);
     expect(accounts).toEqual([]);
+    expect(attempts.log).toEqual([]);
   });
 
   it('lets a refusal from accessTokenFor through unchanged', async () => {
     const { calls, fetchFn } = sendRecorder();
     const refusal = new MailNotConnectedError();
-    const mail = new GmailMail({ accessTokenFor: () => Promise.reject(refusal), fetch: fetchFn });
+    const mail = new GmailMail({
+      accessTokenFor: () => Promise.reject(refusal),
+      fetch: fetchFn,
+      attempts: new MemoryAttempts(),
+      messageIdSecret: SECRET,
+    });
     await expect(mail.send(MAIL)).rejects.toBe(refusal);
     await expect(mail.listThreadReplies({ accountId: 7, threadId: 't1' })).rejects.toBe(refusal);
     expect(calls).toEqual([]);
   });
 
-  it.each([401, 403])('says the mailbox is not connected on %i', async (status) => {
+  it('on 401 asks for a fresh token once and tries again; a second 401 means not connected', async () => {
+    const asked: (boolean | undefined)[] = [];
+    let stale = true;
+    const { calls, fetchFn } = recorder((call) => {
+      if (authorization(call) === 'Bearer stale') return json({ error: {} }, 401);
+      if (isSearch(call)) return json({});
+      if (isRead(call)) return stored('m-new');
+      return json({ id: 'm-new', threadId: 't-new' });
+    });
+    const options = {
+      fetch: fetchFn,
+      messageIdSecret: SECRET,
+      accessTokenFor: async (_id: number, how?: { forceRefresh?: boolean }) => {
+        asked.push(how?.forceRefresh);
+        if (how?.forceRefresh) stale = false;
+        return stale ? 'stale' : 'fresh';
+      },
+    };
+    const sent = await new GmailMail({ ...options, attempts: new MemoryAttempts() }).send(MAIL);
+    expect(sent.messageId).toBe('m-new');
+    expect(asked).toEqual([undefined, true]);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+
+    // A token that stays refused after the refresh: the mailbox is not connected.
+    const dead = new GmailMail({
+      ...options,
+      attempts: new MemoryAttempts(),
+      accessTokenFor: async () => 'stale',
+    });
+    await expect(dead.send(MAIL)).rejects.toBeInstanceOf(MailNotConnectedError);
+  });
+
+  it.each([
+    [403, 'rateLimitExceeded'],
+    [403, 'userRateLimitExceeded'],
+    [403, 'dailyLimitExceeded'],
+    [403, 'quotaExceeded'],
+    [429, 'rateLimitExceeded'],
+    [429, undefined],
+  ])(
+    'treats %i %s as "try again later", not as a mailbox that is not connected',
+    async (status, reason) => {
+      const { fetchFn } = recorder(() =>
+        json(
+          { error: { errors: reason ? [{ reason, message: 'for priya@tidewater.example' }] : [] } },
+          status,
+        ),
+      );
+      const failure = (await adapter(fetchFn)
+        .send(MAIL)
+        .catch((error: unknown) => error)) as Error;
+      expect(failure).not.toBeInstanceOf(MailNotConnectedError);
+      expect(failure).not.toBeInstanceOf(MailDeliveryUnknownError);
+      expect(failure.message).toBe('Gmail is busy. Try again later.');
+      expect(String(failure)).not.toContain('tidewater');
+    },
+  );
+
+  it('says the mailbox is not connected on a 403 that is not about limits', async () => {
     const { calls, fetchFn } = recorder(() =>
-      json({ error: { message: `Invalid Credentials for priya@tidewater.example` } }, status),
+      json(
+        {
+          error: {
+            errors: [{ reason: 'insufficientPermissions' }],
+            message: 'priya@tidewater.example',
+          },
+        },
+        403,
+      ),
     );
     const failure = await adapter(fetchFn)
       .send(MAIL)
@@ -173,11 +412,13 @@ describe('GmailMail.send', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('says the mailbox is not connected when the send itself is refused', async () => {
-    const { fetchFn } = recorder((call) =>
-      call.method === 'GET' ? json({}) : json({ error: {} }, 403),
+  it('says the mailbox is not connected when the send itself is refused, and the attempt is cleared', async () => {
+    const attempts = new MemoryAttempts();
+    const { fetchFn } = recorder((call) => (isSearch(call) ? json({}) : json({ error: {} }, 403)));
+    await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toBeInstanceOf(
+      MailNotConnectedError,
     );
-    await expect(adapter(fetchFn).send(MAIL)).rejects.toBeInstanceOf(MailNotConnectedError);
+    expect(attempts.rows.size).toBe(0);
   });
 
   it('reports a 500 by status only, without the answer, token or mail', async () => {
@@ -198,21 +439,22 @@ describe('GmailMail.send', () => {
     );
   });
 
-  it('does not send when the search for an earlier send fails', async () => {
+  it('does not send when the search for an earlier send fails, and may start afresh next time', async () => {
+    const attempts = new MemoryAttempts();
     const { calls, fetchFn } = recorder(() => new Response('nope', { status: 503 }));
-    await expect(adapter(fetchFn).send(MAIL)).rejects.toThrow('Gmail answered 503.');
+    await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toThrow('Gmail answered 503.');
     expect(calls).toHaveLength(1);
+    // Nothing was handed over by this first attempt, so nothing is in doubt.
+    expect(attempts.rows.size).toBe(0);
   });
 
   it.each([
     ['not JSON', () => new Response('<html>oops</html>', { status: 200 })],
     ['JSON of the wrong shape', () => json({ id: 42 })],
     ['an empty id', () => json({ id: '', threadId: 't' })],
-  ])('refuses an answer that is %s', async (_name, sendAnswer) => {
-    const { fetchFn } = recorder((call) => (call.method === 'GET' ? json({}) : sendAnswer()));
-    await expect(adapter(fetchFn).send(MAIL)).rejects.toThrow(
-      'Gmail sent an answer that could not be read.',
-    );
+  ])('cannot say whether it went when the answer to the send is %s', async (_name, sendAnswer) => {
+    const { fetchFn } = recorder((call) => (isSearch(call) ? json({}) : sendAnswer()));
+    await expect(adapter(fetchFn).send(MAIL)).rejects.toBeInstanceOf(MailDeliveryUnknownError);
   });
 
   it('refuses a search answer of the wrong shape, and does not send', async () => {
@@ -233,6 +475,8 @@ describe('GmailMail.send', () => {
     const slow = new GmailMail({
       accessTokenFor: async () => TOKEN,
       timeoutMs: 20,
+      attempts: new MemoryAttempts(),
+      messageIdSecret: SECRET,
       fetch: ((_url: unknown, init?: RequestInit) =>
         new Promise((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
@@ -550,14 +794,30 @@ describe('GmailMail.listThreadReplies', () => {
     ).rejects.toBeInstanceOf(MailNotConnectedError);
   });
 
-  it('reports other failures by status only', async () => {
+  it('reads a thread that is gone as a thread with no replies', async () => {
     const { fetchFn } = recorder(
       () => new Response('thread t1 of priya@tidewater.example', { status: 404 }),
+    );
+    expect(await adapter(fetchFn).listThreadReplies({ accountId: 7, threadId: 't1' })).toEqual([]);
+  });
+
+  it('reports other failures by status only', async () => {
+    const { fetchFn } = recorder(
+      () => new Response('thread t1 of priya@tidewater.example', { status: 500 }),
     );
     const failure = (await adapter(fetchFn)
       .listThreadReplies({ accountId: 7, threadId: 't1' })
       .catch((error: unknown) => error)) as Error;
-    expect(failure.message).toBe('Gmail answered 404.');
+    expect(failure.message).toBe('Gmail answered 500.');
+  });
+
+  it('does not call a rate limit "not connected" when reading either', async () => {
+    const { fetchFn } = recorder(() =>
+      json({ error: { errors: [{ reason: 'userRateLimitExceeded' }] } }, 403),
+    );
+    await expect(
+      adapter(fetchFn).listThreadReplies({ accountId: 7, threadId: 't1' }),
+    ).rejects.toThrow('Gmail is busy. Try again later.');
   });
 
   it.each([

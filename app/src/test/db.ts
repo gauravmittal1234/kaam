@@ -21,6 +21,7 @@ const TABLES = [
   'posted_roles',
   'work_email_codes',
   'hiring_profiles',
+  'mail_send_attempts',
   'dev_mailbox_messages',
   'outreach_events',
   'outreach_replies',

@@ -148,6 +148,25 @@ describe('buildMimeMessage', () => {
     expect(decodeWords(raw)).toBe(subject);
   });
 
+  it('says a text attachment is UTF-8, so "₹" and other scripts are not garbled in a preview', () => {
+    const mime = buildMimeMessage({
+      ...BASE,
+      attachments: [
+        { filename: 'resume.txt', contentType: 'text/plain', content: Buffer.from('₹24 लाख') },
+        { filename: 'case-study.md', contentType: 'text/markdown', content: Buffer.from('# ₹') },
+        { filename: 'cv.pdf', contentType: 'application/pdf', content: new Uint8Array(4) },
+      ],
+    });
+    const [, resume, study, pdf] = parts(mime);
+    expect(header(resume?.head ?? '', 'Content-Type')).toBe(
+      'text/plain; charset=utf-8; name="resume.txt"',
+    );
+    expect(header(study?.head ?? '', 'Content-Type')).toBe(
+      'text/markdown; charset=utf-8; name="case-study.md"',
+    );
+    expect(header(pdf?.head ?? '', 'Content-Type')).toBe('application/pdf; name="cv.pdf"');
+  });
+
   it('carries an attachment with its filename and bytes', () => {
     const content = new Uint8Array(300).map((_v, i) => (i * 7) % 256);
     const mime = buildMimeMessage({

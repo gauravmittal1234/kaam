@@ -156,6 +156,24 @@ export const devMailboxMessages = pgTable('dev_mailbox_messages', {
   createdAt: createdAt(),
 });
 
+/**
+ * Sends the Gmail adapter has started. A row is committed before Gmail is called, so a
+ * later try can tell "never started" from "started, answer not known". Only that adapter
+ * reads or writes it.
+ */
+export const mailSendAttempts = pgTable('mail_send_attempts', {
+  id: id(),
+  userId: integer('user_id').notNull(),
+  idempotencyKey: varchar('idempotency_key', { length: 200 }).notNull(),
+  finishedAt: ts('finished_at'),
+  providerMessageId: varchar('provider_message_id', { length: 255 }),
+  providerThreadId: varchar('provider_thread_id', { length: 255 }),
+  rfcMessageId: varchar('rfc_message_id', { length: 300 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
 export type User = typeof users.$inferSelect;
 export type Company = typeof companies.$inferSelect;
 export type Session = typeof sessions.$inferSelect;

@@ -163,7 +163,8 @@ function attachmentPart(attachment: MailAttachment): string {
     disposition.push(` filename*=UTF-8''${extendedValue(filename)}`);
   }
   return [
-    `Content-Type: ${type};`,
+    // The attachments are written as UTF-8 text; a reader is told so, or it guesses.
+    `Content-Type: ${type};${type.startsWith('text/') ? ' charset=utf-8;' : ''}`,
     ` name=${fallback}`,
     ...disposition,
     'Content-Transfer-Encoding: base64',
