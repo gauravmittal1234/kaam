@@ -32,7 +32,7 @@ import styles from './outreach.module.css';
 
 type Result = { ok: true } | { ok: false; error: string };
 
-/** Run a server action, keep its error to show, and re-read the screen when it worked. */
+/** Run a server action, keep its error to show, and re-read the screen either way. */
 function useRun() {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -43,6 +43,8 @@ function useRun() {
       const result = await action();
       if (!result.ok) {
         setError(result.error);
+        // What is on screen may be what was refused: a draft that has changed since, say.
+        router.refresh();
         return;
       }
       after?.();
@@ -97,6 +99,21 @@ const ACTIONS = {
   cancelFollowUps: cancelFollowUpsAction,
 } as const;
 
+/**
+ * Send takes the place of Approve as soon as a text is approved. For its first moment on
+ * the screen it does nothing, so a second click meant for Approve cannot send an email.
+ */
+const SEND_WAIT_MS = 700;
+function useSettled(isNeeded: boolean): boolean {
+  const [isSettled, setSettled] = useState(!isNeeded);
+  useEffect(() => {
+    if (!isNeeded) return;
+    const timer = setTimeout(() => setSettled(true), SEND_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [isNeeded]);
+  return isSettled;
+}
+
 /** One button for one action on one record. The error, if any, shows under it. */
 export function ActionButton({
   action,
@@ -120,12 +137,14 @@ export function ActionButton({
   confirm?: string;
 }) {
   const { pending, error, run } = useRun();
+  const isSettled = useSettled(action === 'sendDraft');
   return (
     <>
       <Button
         variant={variant}
         size={size}
         busy={pending}
+        disabled={!isSettled}
         data-testid={testId}
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;

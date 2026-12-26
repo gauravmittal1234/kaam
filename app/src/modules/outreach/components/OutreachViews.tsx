@@ -370,6 +370,7 @@ function FollowUp({
               </ActionButton>
             ) : mail === 'ready' ? (
               <ActionButton
+                key="send"
                 action="sendDraft"
                 id={message.id}
                 variant="primary"
@@ -769,6 +770,7 @@ export function ConversationView({
                     </ActionButton>
                   ) : mail === 'ready' ? (
                     <ActionButton
+                      key="send"
                       action="sendDraft"
                       id={draft.id}
                       variant="primary"

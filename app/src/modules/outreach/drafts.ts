@@ -480,7 +480,7 @@ export async function approveDraft(
     }
     if (typeof options.seenBody === 'string' && options.seenBody !== message.body) {
       throw errors.conflict(
-        'This text changed after you opened the page. Reload the page, read it again, then approve it.',
+        'This text changed after you opened the page. Read the text shown now, then approve it.',
       );
     }
     if (await isDoNotContact(message.toEmail)) {
