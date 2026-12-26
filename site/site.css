@@ -233,6 +233,7 @@ section{padding:112px 0}
 .btn[aria-busy]{opacity:.7;pointer-events:none}
 .again{display:flex;flex-wrap:wrap;gap:8px}
 .done b{overflow-wrap:anywhere}
+.done h2{scroll-margin-top:180px}
 .done{display:grid;gap:14px;max-width:480px}
 .done .dot{width:56px;height:56px;border-radius:16px;background:var(--mar);display:grid;place-items:center}
 .done .dot::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--ink)}
@@ -275,6 +276,7 @@ footer .brand{color:#fff;margin-bottom:14px}
   section{padding:80px 0}
   .split+.split{margin-top:80px}
   .foot-g{grid-template-columns:1fr 1fr}
+  .foot-g>div>a:not(.brand){display:flex}
 }
 @media (max-width:640px){
   body{font-size:16px;line-height:26px}

@@ -364,7 +364,7 @@ f'''<section class="light" style="padding:72px 0 112px"><div class="wrap split" 
       <p class="problem" id="problem" role="alert" hidden></p>
       <button class="btn m" type="submit" id="joinB"><span>Join early access</span>{ic('right', 's')}</button>
     </form>
-    {sent_block('We sent a link to <b id="sentTo"></b>. Open it and press the button there. You are not on the list until you do, and we delete the request after 2 days.')}
+    {sent_block('Look for our email to <b id="sentTo"></b>, open the link in it and press the button there. You are not on the list until you do, and we delete the request after 2 days.')}
   </div>
   <div class="ui" id="steps"><div class="ui-h"><b style="flex:1">What happens next</b></div>
     <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Upload your resume</b><span>Rolish reads it and shows you what it understood</span></span></div>

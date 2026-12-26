@@ -133,6 +133,61 @@ test('no insider session can be booked in production, and the screens say so', a
   expect(problems).toEqual([]);
 });
 
+test('the staff desk works under the production policy, and is hidden from everyone else', async ({
+  page,
+}) => {
+  const email = fictionalEmail('prod.desk');
+  execFileSync('npx', ['tsx', 'scripts/staff.ts', 'add', email, 'Desk Sample'], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL: PRODUCTION_SERVER_ENV.DATABASE_URL,
+      NODE_ENV: 'development',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+  expect((await page.goto('/staff'))?.status()).toBe(404);
+  const problems = await watchForProblems(page);
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code').fill(await readCodeFromRelay(email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/staff$/);
+  for (const [address, title] of [
+    ['/staff/companies', 'Companies to review'],
+    ['/staff/groups', 'Group reports'],
+    ['/staff/insiders', 'Insider reports'],
+    ['/staff/waitlist', 'Waitlist'],
+    ['/staff/log', 'Log'],
+  ] as const) {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  }
+  const cookies = await page.context().cookies();
+  expect(cookies.find((cookie) => cookie.name === '__Host-rolish_staff')).toMatchObject({
+    httpOnly: true,
+    secure: true,
+  });
+  await page.waitForLoadState('networkidle');
+  expect(problems).toEqual([]);
+});
+
+test('the waitlist takes nobody in while no legal name and contact are set', async ({
+  request,
+}) => {
+  for (const origin of ['http://localhost:3105', 'https://rolish.in']) {
+    const response = await request.post('/api/waitlist', {
+      headers: { Origin: origin },
+      data: { name: 'Asha Sample', email: 'asha@example.test', agree: 'yes' },
+    });
+    expect(response.status()).toBe(403);
+    expect(response.headers()['access-control-allow-origin']).toBeUndefined();
+  }
+});
+
 test('the development mailbox does not exist in production', async ({ page }) => {
   const response = await page.goto('/dev/mailbox');
   expect(response?.status()).toBe(404);

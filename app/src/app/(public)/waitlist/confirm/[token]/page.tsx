@@ -16,12 +16,12 @@ const DEAD = {
 export default async function ConfirmPage({ params }: PageProps<'/waitlist/confirm/[token]'>) {
   const { token } = await params;
   const link = await readConfirmLink(token);
-  if (link === 'dead') return <Message title={DEAD.title}>{DEAD.body}</Message>;
   if (link === 'confirmed') return <Message title={DONE.title}>{DONE.body}</Message>;
   return (
     <LinkCard
       action={confirmPlaceAction}
       token={token}
+      isDead={link === 'dead'}
       ask={{
         title: 'Confirm your place',
         body: 'One more step: press the button to join the early-access list with the address this link was sent to.',
