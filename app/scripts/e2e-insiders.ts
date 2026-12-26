@@ -1,5 +1,5 @@
 import { closeDb, getPool } from '@/lib/db';
-import { askToMove, sayAbsent } from '@/modules/insiders';
+import { askToMove, sayAbsent, settleSessionByStaff } from '@/modules/insiders';
 import { seed } from './seed-data';
 
 /**
@@ -10,6 +10,7 @@ import { seed } from './seed-data';
  *                                                              starts that many minutes from now
  *   tsx scripts/e2e-insiders.ts asks-to-move <session id>      what its insider would press
  *   tsx scripts/e2e-insiders.ts says-absent <session id>
+ *   tsx scripts/e2e-insiders.ts took-place <session id>        what staff decide
  *
  * Refuses to run against any database whose name does not end in `_test`.
  */
@@ -34,7 +35,12 @@ async function main(): Promise<void> {
       await (command === 'asks-to-move' ? askToMove : sayAbsent)(insider, Number(id));
       return;
     }
-    if (command !== 'start') throw new Error('Pass people, start, asks-to-move or says-absent.');
+    if (command === 'took-place') {
+      await settleSessionByStaff(Number(id), 'completed', { by: 'Browser test' });
+      return;
+    }
+    if (command !== 'start')
+      throw new Error('Pass people, start, asks-to-move, says-absent or took-place.');
     const { rowCount } = await getPool().query(
       `UPDATE insider_sessions
        SET starts_at = now() + make_interval(mins => $2::int),

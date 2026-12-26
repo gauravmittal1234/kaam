@@ -317,6 +317,9 @@ test.describe('Insider sessions', () => {
     await expect(page.getByText('Nothing is settled until they are done.')).toBeVisible();
     await expect(page.getByRole('button', { name: /I was there/ })).toHaveCount(0);
     await expectNoSidewaysScroll(page);
+    script('scripts/e2e-insiders.ts', 'took-place', id);
+    await page.reload();
+    await expect(page.getByTestId('session-outcome')).toHaveText('This session took place.');
   });
 
   test('a hiring account has no way in', async ({ page, browser, baseURL }) => {
