@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { getMailbox } from '@/modules/mailbox';
-import { approvePitch, getPitch } from '@/modules/pitch';
+import { approvePitch, getPitch, saveDocument } from '@/modules/pitch';
 import { buildPorts, overridePorts } from '@/ports/registry';
 import type { FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
@@ -210,6 +210,101 @@ describe('disconnecting', () => {
     const { rows } = await getPool().query('SELECT body FROM outreach_replies');
     expect(rows).toEqual([{ body: 'Happy to talk on Tuesday' }]);
   });
+});
+
+describe('a database failure around the moment Gmail takes the message', () => {
+  const FINISH = `CHECK (finished_at IS NULL)`;
+  /** Run while the record of sends in flight refuses a write. */
+  async function whileRefused<T>(rule: string, work: () => Promise<T>): Promise<T> {
+    await getPool().query(
+      `ALTER TABLE mail_send_attempts ADD CONSTRAINT test_refuse ${rule} NOT VALID`,
+    );
+    try {
+      return await work();
+    } finally {
+      await getPool().query('ALTER TABLE mail_send_attempts DROP CONSTRAINT test_refuse');
+    }
+  }
+  /** What a candidate does after reading "Nothing was sent": change it, approve, send. */
+  async function editAndSendAgain(messageId: number) {
+    const { body } = (await getPitch(world.asha, world.pitchId))!.documents!.email;
+    await saveDocument(world.asha, world.pitchId, 'email', { title: 'A new subject', body });
+    await approvePitch(world.asha, world.pitchId, { now: LATER });
+    await requestSend(world.asha, world.pitchId, { now: LATER });
+    await runSend(messageId, { now: LATER, finalAttempt: true });
+  }
+
+  it('on the last try: the message counts as sent, and an edited one cannot follow it', async () => {
+    await connect();
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await whileRefused(FINISH, () => runSend(messageId, { now: NOW, finalAttempt: true }));
+
+    expect(await messageRow(messageId)).toMatchObject({
+      status: 'sent',
+      failure: null,
+      provider_thread_id: google.mail[0]!.threadId,
+    });
+    await expect(editAndSendAgain(messageId)).rejects.toMatchObject({ code: 'conflict' });
+    expect(google.mail).toHaveLength(1);
+  });
+
+  it('when an earlier send is found again, the same', async () => {
+    await connect();
+    const id = await inDoubt(true);
+    await whileRefused(FINISH, () => runSend(id, { now: LATER, finalAttempt: true }));
+    expect(await messageRow(id)).toMatchObject({ status: 'sent', failure: null });
+    expect(google.mail).toHaveLength(1);
+  });
+
+  it('while a send in doubt is looked at again: it stays in doubt', async () => {
+    await connect();
+    const id = await inDoubt(true);
+    await whileRefused('CHECK (false)', () => runSend(id, { now: LATER, finalAttempt: true }));
+    const row = await messageRow(id);
+    expect(row.status).toBe('sending');
+    expect(row.failure).not.toMatch(/nothing was sent/i);
+    await expect(editAndSendAgain(id)).rejects.toMatchObject({ code: 'conflict' });
+    await runSend(id, { now: LATER });
+    expect(await messageRow(id)).toMatchObject({ status: 'sent' });
+    expect(google.mail).toHaveLength(1);
+  });
+
+  it('while the message itself is written down: it is not called unsent, and is found again', async () => {
+    await connect();
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await getPool().query(
+      'ALTER TABLE outreach_messages ADD CONSTRAINT test_refuse CHECK (handed_at IS NULL) NOT VALID',
+    );
+    try {
+      await expect(runSend(messageId, { now: NOW, finalAttempt: true })).rejects.toThrow();
+    } finally {
+      await getPool().query('ALTER TABLE outreach_messages DROP CONSTRAINT test_refuse');
+    }
+    expect(await messageRow(messageId)).toMatchObject({ status: 'sending', failure: null });
+    await expect(editAndSendAgain(messageId)).rejects.toMatchObject({ code: 'conflict' });
+    await runSend(messageId, { now: LATER });
+    expect(await messageRow(messageId)).toMatchObject({ status: 'sent' });
+    expect(google.mail).toHaveLength(1);
+  });
+});
+
+it('says that Gmail refused, not that it is disconnected, when Gmail gives an unknown reason', async () => {
+  await connect();
+  await approvePitch(world.asha, world.pitchId, { now: NOW });
+  const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+  google.failNext(/messages\/send$/, 403, { error: { errors: [{ reason: 'domainPolicy' }] } });
+  await runSend(messageId, { now: NOW });
+  const row = await messageRow(messageId);
+  expect(row.status).toBe('failed');
+  expect(row.failure).toMatch(/Gmail refused.*Nothing was sent/);
+  expect(row.failure).not.toMatch(/not connected|Reconnect/);
+  expect(await mailState(world.asha)).toMatchObject({ state: 'ready' });
+  // It was refused for certain, so Send works again.
+  await requestSend(world.asha, world.pitchId, { now: LATER });
+  await runSend(messageId, { now: LATER });
+  expect(google.mail).toHaveLength(1);
 });
 
 describe('settling a send that could not be confirmed', () => {

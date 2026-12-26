@@ -7,9 +7,11 @@
  */
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
+import { getLogger } from '@/lib/logger';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
+  MailRefusedError,
   type MailPort,
   type OutboundMail,
   type SentMail,
@@ -289,6 +291,11 @@ function isBounce(payload: GmailPart | undefined, fromAddress: string): boolean 
  * So an ambiguous send resolves by checking, never by sending again. A send that Gmail
  * plainly refused (a 4xx) clears the row and may be tried afresh.
  *
+ * The record can fail too. Once Gmail has the message, failing to note that is logged and
+ * the send is still reported as gone: the next look finds it in Sent. When the row cannot
+ * be written or read at the start, nothing says whether an earlier attempt went, so the
+ * answer is `MailDeliveryUnknownError`.
+ *
  * Reading: only `threads.get` for the one thread id given. There is no list or search
  * call on the reading side, only text/plain is read, and nothing a message points to is
  * fetched.
@@ -329,7 +336,14 @@ export class GmailMail implements MailPort {
     });
 
     // Written down, and committed, before anything is asked of Google.
-    const attempt = await this.attempts.begin(mail.accountId, mail.idempotencyKey);
+    let attempt: Awaited<ReturnType<SendAttemptStore['begin']>>;
+    try {
+      attempt = await this.attempts.begin(mail.accountId, mail.idempotencyKey);
+    } catch (error) {
+      // Nothing goes now, but without the record an earlier attempt cannot be ruled out.
+      getLogger().error('mail.attempt_not_started', { err: error });
+      throw new MailDeliveryUnknownError();
+    }
     if (attempt.done) return attempt.done;
     let session: Session;
     let earlier: SentMail | null;
@@ -340,7 +354,7 @@ export class GmailMail implements MailPort {
       // An earlier attempt may have gone, and this call could not find out: still not known.
       if (!attempt.isFirst) throw new MailDeliveryUnknownError();
       // Nothing was handed over by this call, and it was the first: nothing is in doubt.
-      await this.attempts.abandon(mail.accountId, mail.idempotencyKey);
+      await this.abandon(mail);
       throw error;
     }
     if (earlier) return earlier;
@@ -364,9 +378,11 @@ export class GmailMail implements MailPort {
       // A plain refusal (4xx): Gmail did not take it, and says so.
       const isRefused =
         error instanceof MailNotConnectedError ||
-        (error instanceof GmailRefusal && error.status < 500);
+        error instanceof MailRefusedError ||
+        // 408: the server gave up waiting. That is not a refusal.
+        (error instanceof GmailRefusal && error.status < 500 && error.status !== 408);
       if (isRefused) {
-        await this.attempts.abandon(mail.accountId, mail.idempotencyKey);
+        await this.abandon(mail);
         throw error;
       }
       // No answer, a server error, or an answer that cannot be read: it may have gone.
@@ -376,6 +392,18 @@ export class GmailMail implements MailPort {
       );
     }
     return this.finish(session, mail.idempotencyKey, requestedId, sent);
+  }
+
+  /**
+   * Set the attempt aside. If that fails the reason Gmail gave still stands; the row that is
+   * left only makes a later send under this key check first and never post.
+   */
+  private async abandon(mail: OutboundMail): Promise<void> {
+    try {
+      await this.attempts.abandon(mail.accountId, mail.idempotencyKey);
+    } catch (error) {
+      getLogger().error('mail.attempt_not_cleared', { err: error });
+    }
   }
 
   /**
@@ -432,7 +460,13 @@ export class GmailMail implements MailPort {
       threadId: ref.threadId,
       rfcMessageId: await this.storedMessageId(session, ref.id, requestedId),
     };
-    await this.attempts.finish(session.accountId, key, sent);
+    try {
+      await this.attempts.finish(session.accountId, key, sent);
+    } catch (error) {
+      // The mailbox has the message, whatever our own record says. Any error from here would
+      // be read as "nothing was sent".
+      getLogger().error('mail.attempt_not_finished', { err: error });
+    }
     return sent;
   }
 
@@ -551,7 +585,8 @@ export class GmailMail implements MailPort {
         if (says(NOT_SWITCHED_ON)) {
           throw new GmailRefusal(status, 'The Gmail API is not switched on for this app.');
         }
-        if (says(NO_PERMISSION)) await this.onRefused?.(session.accountId, session.token);
+        if (!says(NO_PERMISSION)) throw new MailRefusedError();
+        await this.onRefused?.(session.accountId, session.token);
         throw new MailNotConnectedError();
       }
       void response.body?.cancel().catch(() => undefined);

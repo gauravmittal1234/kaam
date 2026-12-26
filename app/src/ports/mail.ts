@@ -67,6 +67,17 @@ export class MailNotConnectedError extends Error {
 }
 
 /**
+ * The mailbox is connected and refused this for a reason of its own that Rolish does not
+ * know, such as a rule of the person's company. It did not take the message.
+ */
+export class MailRefusedError extends Error {
+  constructor(message = 'The mailbox refused the request.') {
+    super(message);
+    this.name = 'MailRefusedError';
+  }
+}
+
+/**
  * The adapter cannot say whether the mailbox took the message: the request may have reached
  * it and the answer was lost. The caller must not treat this as "not sent" and must not send
  * under another key; calling `send` again with the same key is how it finds out.
