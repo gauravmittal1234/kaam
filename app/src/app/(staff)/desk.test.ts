@@ -8,6 +8,7 @@ import { getCompanyStanding, listCompaniesToReview } from '@/modules/hiring';
 import { getSessionForStaff, listInsiderReports, reportProblem } from '@/modules/insiders';
 import { addInsider, book, NOW } from '@/modules/insiders/testing';
 import { listStaffActions } from '@/modules/staff';
+import { currentNotice, joinWaitlist, listWaitlist } from '@/modules/waitlist';
 import { resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { addVerifiedHiringUser, captureNotices } from '@/test/hiring';
@@ -31,6 +32,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const actions = await import('./actions');
+const exportRoute = await import('./staff/waitlist/export/route');
 
 let staff: StaffMember;
 let world: World;
@@ -44,6 +46,11 @@ const form = (fields: Record<string, string | number>): FormData => {
 };
 type Action = (typeof actions)['approveCompanyAction'];
 const act = (action: Action, fields: Record<string, string | number>) => action({}, form(fields));
+const exportRequest = (origin = 'http://localhost:3100') =>
+  new Request('http://localhost:3100/staff/waitlist/export', {
+    method: 'POST',
+    headers: { Origin: origin, Host: 'localhost:3100' },
+  });
 const YES = { confirmed: 'yes' };
 
 async function signInAsStaff(): Promise<void> {
@@ -90,7 +97,9 @@ describe('everyone else', () => {
       insiderId: 100,
       reason: 'because',
       entryId: 100,
+      email: 'asha@example.test',
     });
+    await expect(exportRoute.POST(exportRequest())).rejects.toThrow('NOT_FOUND');
     for (const [name, action] of Object.entries(actions)) {
       await expect((action as Action)({}, fields), name).rejects.toThrow('NOT_FOUND');
     }
@@ -274,6 +283,46 @@ describe('insider sessions', () => {
     expect((await act(actions.suspendInsiderAction, { ...suspend, ...YES })).ok).toBeTruthy();
     expect(JSON.stringify(await lastAction())).not.toContain('Asked for money');
     expect((await act(actions.liftSuspensionAction, { insiderId })).ok).toBeTruthy();
+  });
+});
+
+describe('the waitlist', () => {
+  const join = (email: string) =>
+    joinWaitlist(
+      {
+        as: 'candidate',
+        name: 'Meera Sample',
+        email,
+        agree: 'yes',
+        notice: currentNotice().version,
+      },
+      { ip: null },
+    );
+
+  it('is exported on the record, from our own page only', async () => {
+    await join('meera@example.test');
+    await getPool().query('UPDATE waitlist_entries SET confirmed_at = now()');
+    const response = await exportRoute.POST(exportRequest());
+    expect(response.headers.get('Content-Disposition')).toMatch(
+      /^attachment; filename="[\w-]+\.csv"$/,
+    );
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect(await response.text()).toContain('"meera@example.test"');
+    expect(await lastAction()).toMatchObject({ action: 'waitlist.export', outcome: 'done' });
+    expect((await exportRoute.POST(exportRequest('https://evil.example'))).status).toBe(403);
+  });
+
+  it('entries are deleted by number and by address, and the record holds no address', async () => {
+    await join('meera@example.test');
+    await join('ben@example.test');
+    const { entries } = await listWaitlist();
+    const entryId = entries[0]!.id;
+    expect((await act(actions.deleteWaitlistEntryAction, { entryId })).error).toMatch(/confirm/i);
+    expect((await act(actions.deleteWaitlistEntryAction, { entryId, ...YES })).ok).toBeTruthy();
+    const email = 'meera@example.test';
+    expect((await act(actions.deleteWaitlistByEmailAction, { email, ...YES })).ok).toBeTruthy();
+    expect((await listWaitlist()).entries).toEqual([]);
+    expect(JSON.stringify(await listStaffActions())).not.toContain('example.test');
   });
 });
 

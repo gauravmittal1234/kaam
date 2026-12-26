@@ -2,6 +2,7 @@ import { groupReportsQueue } from '@/modules/groups';
 import { companiesQueue, heldCompaniesQueue } from '@/modules/hiring';
 import { insiderReportsQueue } from '@/modules/insiders';
 import type { StaffQueue, StaffQueueItem } from '@/modules/staff';
+import { waitlistQueue } from '@/modules/waitlist';
 
 /** The queues on the desk, each with its page: the same ones the alerts read. */
 const QUEUES: { queue: StaffQueue; href: string }[] = [
@@ -9,6 +10,7 @@ const QUEUES: { queue: StaffQueue; href: string }[] = [
   { queue: companiesQueue, href: '/staff/companies' },
   { queue: heldCompaniesQueue, href: '/staff/companies' },
   { queue: insiderReportsQueue, href: '/staff/insiders' },
+  { queue: waitlistQueue, href: '/staff/waitlist' },
 ];
 
 export interface QueueSummary {

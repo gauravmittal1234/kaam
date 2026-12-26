@@ -30,6 +30,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
           { ...link('/staff/groups'), label: 'Groups', icon: 'flag' },
           { ...link('/staff/companies'), label: 'Companies', icon: 'briefcase' },
           { ...link('/staff/insiders'), label: 'Insiders', icon: 'people' },
+          { href: '/staff/waitlist', label: 'Waitlist', icon: 'user' },
           { href: '/staff/log', label: 'Log', icon: 'text' },
         ]}
         user={{ displayName: staff.name, email: staff.email, roleLabel: 'Staff' }}

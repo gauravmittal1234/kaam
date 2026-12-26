@@ -27,6 +27,7 @@ import {
   suspendInsider,
 } from '@/modules/insiders';
 import { formatPaise } from '@/modules/insiders/constants';
+import { deleteWaitlistByEmail, deleteWaitlistEntry } from '@/modules/waitlist';
 import { runDecision, type StaffFormState } from './run';
 
 /**
@@ -323,6 +324,42 @@ export async function liftSuspensionAction(
     work: async ({ insiderId }, by) => {
       await liftSuspension(insiderId, { by });
       return `Insider ${insiderId} is no longer suspended.`;
+    },
+  });
+}
+
+// --- waitlist --------------------------------------------------------------------
+
+export async function deleteWaitlistEntryAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(z.object({ entryId: id }), formData, {
+    needsConfirmation: true,
+    entry: ({ entryId }) => ({
+      action: 'waitlist.delete',
+      subjectType: 'waitlist_entry',
+      subjectId: entryId,
+    }),
+    work: async ({ entryId }) => {
+      await deleteWaitlistEntry(entryId);
+      return `Entry ${entryId} is deleted.`;
+    },
+  });
+}
+
+/** For someone who wrote to us. The address goes neither in the page's address nor on the record. */
+export async function deleteWaitlistByEmailAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  const schema = z.object({ email: z.string().trim().min(3, 'Give the address.').max(320) });
+  return runDecision(schema, formData, {
+    needsConfirmation: true,
+    entry: () => ({ action: 'waitlist.delete', detail: { found: 'by address' } }),
+    work: async ({ email }) => {
+      await deleteWaitlistByEmail(email);
+      return 'The entry with that address is deleted.';
     },
   });
 }
