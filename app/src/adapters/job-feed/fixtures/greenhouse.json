@@ -1,0 +1,89 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/lanternlabs/jobs/4970739101",
+      "data_compliance": [{ "type": "gdpr", "requires_consent": false, "retention_period": null }],
+      "internal_job_id": 4520058101,
+      "location": { "name": "Bengaluru, India; Remote, India" },
+      "metadata": [
+        {
+          "id": 9193480101,
+          "name": "Designation",
+          "value": "Senior Manager",
+          "value_type": "short_text"
+        }
+      ],
+      "id": 4970739101,
+      "updated_at": "2026-12-16T11:10:34-05:00",
+      "requisition_id": "LL-17832",
+      "title": "Senior Product Manager, Checkout",
+      "pay_input_ranges": [
+        {
+          "min_cents": 350000000,
+          "max_cents": 480000000,
+          "currency_type": "INR",
+          "title": "Annual fixed pay",
+          "blurb": "&lt;p&gt;Fixed pay only.&lt;/p&gt;"
+        }
+      ],
+      "company_name": "Lantern Labs (fictional)",
+      "first_published": "2026-09-14T03:49:28-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div&gt;&lt;strong&gt;About Lantern Labs:&lt;/strong&gt;&lt;/div&gt; &lt;p&gt;We build checkout for small shops &amp;amp; kiosks.&lt;/p&gt;&lt;h3&gt;You will&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Own the checkout roadmap&lt;/li&gt;&lt;li&gt;Run pricing experiments with SQL&lt;/li&gt;&lt;/ul&gt;&lt;script&gt;window.steal()&lt;/script&gt;",
+      "departments": [{ "id": 4043270101, "name": "Product", "child_ids": [], "parent_id": null }],
+      "offices": [
+        {
+          "id": 4018978101,
+          "name": "Bengaluru",
+          "location": "Bengaluru, India",
+          "child_ids": [],
+          "parent_id": 4018977101
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/lanternlabs/jobs/4970739102",
+      "internal_job_id": 4520058102,
+      "location": { "name": "Remote, North America" },
+      "metadata": null,
+      "id": 4970739102,
+      "updated_at": "2026-12-01T09:00:00-05:00",
+      "requisition_id": null,
+      "title": "Support Engineer",
+      "pay_input_ranges": [
+        {
+          "min_cents": 5900000,
+          "max_cents": 8400000,
+          "currency_type": "USD",
+          "title": "United States Salary Range",
+          "blurb": null
+        }
+      ],
+      "company_name": "Lantern Labs (fictional)",
+      "first_published": "2026-11-20T03:49:28-04:00",
+      "language": "en",
+      "content": "&lt;p&gt;Help merchants.&lt;/p&gt;",
+      "departments": [],
+      "offices": []
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/lanternlabs/jobs/4970739103",
+      "location": { "name": "Pune" },
+      "id": 4970739103,
+      "title": "Data Analyst"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/lanternlabs/jobs/4970739104",
+      "location": { "name": "Pune" },
+      "id": 4970739104
+    },
+    {
+      "absolute_url": "javascript:alert(1)",
+      "location": { "name": "Pune" },
+      "id": 4970739105,
+      "title": "Bad link"
+    }
+  ],
+  "meta": { "total": 5 }
+}

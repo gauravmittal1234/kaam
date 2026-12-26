@@ -71,7 +71,10 @@ describe('FakePayments', () => {
 describe('FakeJobFeed and FakeEmailFinder', () => {
   it('return only what a test put in', async () => {
     const feed = new FakeJobFeed();
-    expect(await feed.listRoles({ provider: 'greenhouse', boardToken: 'acme' })).toEqual([]);
+    expect(await feed.listRoles({ provider: 'greenhouse', boardToken: 'acme' })).toEqual({
+      roles: [],
+      skipped: 0,
+    });
     const finder = new FakeEmailFinder();
     expect(
       await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' }),

@@ -227,6 +227,10 @@ describe('loadConfig: production', () => {
     expect(message).toContain(name);
   });
 
+  it('accepts the real job boards', () => {
+    expect(production({ JOB_FEED_ADAPTER: 'live' }).adapters.jobFeed).toBe('live');
+  });
+
   it('accepts the real AI adapter', () => {
     const config = production({ LLM_ADAPTER: 'gemini', GEMINI_API_KEY: 'k-123456789' });
     expect(config.adapters.llm).toBe('gemini');

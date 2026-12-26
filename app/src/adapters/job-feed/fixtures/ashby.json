@@ -1,0 +1,101 @@
+{
+  "jobs": [
+    {
+      "id": "58b2c634-febb-40fa-9ccf-bfd67aabfd63",
+      "title": "Software Development Engineer",
+      "department": "Engineering",
+      "team": "Platform",
+      "employmentType": "FullTime",
+      "location": "Bengaluru",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "secondaryLocations": [
+        {
+          "location": "Hyderabad",
+          "address": {
+            "addressLocality": "Hyderabad",
+            "addressRegion": "Telangana",
+            "addressCountry": "India"
+          }
+        }
+      ],
+      "publishedAt": "2026-12-14T16:15:23.019+00:00",
+      "isListed": true,
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Karnataka",
+          "addressCountry": "India",
+          "addressLocality": "Bengaluru"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/lanternlabs/58b2c634-febb-40fa-9ccf-bfd67aabfd63",
+      "applyUrl": "https://jobs.ashbyhq.com/lanternlabs/58b2c634-febb-40fa-9ccf-bfd67aabfd63/application",
+      "descriptionHtml": "<h2><strong>Who We Are</strong></h2><p style=\"min-height:1.5em\">Lantern Labs builds checkout.</p><ul><li><p>Write Go services</p></li><li><p>Own on-call</p></li></ul>",
+      "descriptionPlain": "WHO WE ARE  Lantern Labs builds checkout.",
+      "compensation": {
+        "compensationTierSummary": "₹30L – ₹45L • Offers Equity",
+        "scrapeableCompensationSalarySummary": "₹30L - ₹45L",
+        "compensationTiers": [],
+        "summaryComponents": [
+          {
+            "compensationType": "EquityCashValue",
+            "interval": "1 YEAR",
+            "currencyCode": "INR",
+            "minValue": null,
+            "maxValue": null
+          },
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "INR",
+            "minValue": 3000000,
+            "maxValue": 4500000
+          }
+        ]
+      }
+    },
+    {
+      "id": "11111111-febb-40fa-9ccf-bfd67aabfd63",
+      "title": "Senior Executive Assistant",
+      "department": "Operations",
+      "team": "Operations",
+      "employmentType": "Intern",
+      "location": "United States",
+      "secondaryLocations": [],
+      "publishedAt": "2026-12-10T16:15:23.019+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": { "postalAddress": { "addressCountry": "United States" } },
+      "jobUrl": "https://jobs.ashbyhq.com/lanternlabs/11111111-febb-40fa-9ccf-bfd67aabfd63",
+      "applyUrl": "https://jobs.ashbyhq.com/lanternlabs/11111111-febb-40fa-9ccf-bfd67aabfd63/application",
+      "descriptionHtml": "<p>Support the team.</p>",
+      "descriptionPlain": "Support the team.",
+      "compensation": {
+        "compensationTierSummary": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationTiers": [],
+        "summaryComponents": []
+      }
+    },
+    {
+      "id": "22222222-febb-40fa-9ccf-bfd67aabfd63",
+      "title": "Unlisted role",
+      "isListed": false,
+      "location": "Delhi",
+      "jobUrl": "https://jobs.ashbyhq.com/lanternlabs/22222222-febb-40fa-9ccf-bfd67aabfd63"
+    },
+    {
+      "id": "33333333-febb-40fa-9ccf-bfd67aabfd63",
+      "title": "",
+      "jobUrl": "https://jobs.ashbyhq.com/lanternlabs/3"
+    },
+    {
+      "id": "44444444-febb-40fa-9ccf-bfd67aabfd63",
+      "title": "Designer",
+      "jobUrl": "https://jobs.ashbyhq.com/lanternlabs/44444444-febb-40fa-9ccf-bfd67aabfd63"
+    }
+  ],
+  "apiVersion": "1"
+}

@@ -38,7 +38,8 @@ const schema = z.object({
   // "off" is a port that refuses every call; the feature using it must say so on screen.
   // Unset means the fake (or dev) adapter outside production, and "off" in production.
   LLM_ADAPTER: z.enum(['fake', 'gemini', 'off']).optional(),
-  JOB_FEED_ADAPTER: z.enum(['fake', 'off']).optional(),
+  // "live" reads the public Greenhouse, Lever and Ashby job boards. No key is needed.
+  JOB_FEED_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
   MAIL_ADAPTER: z.enum(['fake', 'off']).optional(),
   EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
   PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
@@ -78,7 +79,7 @@ export interface Config {
   fakeLlmFixtures: string | undefined;
   adapters: {
     llm: 'fake' | 'gemini' | 'off';
-    jobFeed: 'fake' | 'off';
+    jobFeed: 'fake' | 'live' | 'off';
     mail: 'fake' | 'off';
     emailFinder: 'fake' | 'off';
     payments: 'fake' | 'off';
@@ -150,7 +151,7 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
   const fakes = (
     [
       ['LLM_ADAPTER', 'gemini or off'],
-      ['JOB_FEED_ADAPTER', 'off'],
+      ['JOB_FEED_ADAPTER', 'live or off'],
       ['MAIL_ADAPTER', 'off'],
       ['EMAIL_FINDER_ADAPTER', 'off'],
       ['PAYMENTS_ADAPTER', 'off'],

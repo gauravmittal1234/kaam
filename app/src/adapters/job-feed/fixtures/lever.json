@@ -1,0 +1,66 @@
+[
+  {
+    "additional": "<div>Lantern Labs is an equal opportunity employer.</div>",
+    "additionalPlain": "Lantern Labs is an equal opportunity employer.",
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Business Development",
+      "location": "Mumbai",
+      "team": "Partnerships",
+      "allLocations": ["Mumbai", "Pune"]
+    },
+    "createdAt": 1795675777902,
+    "descriptionPlain": "Lantern Labs builds checkout for small shops.",
+    "description": "<div><div>Lantern Labs builds checkout for small shops.</div></div>",
+    "id": "d2c9fa0b-b0c2-455c-97fe-36b7c1918716",
+    "lists": [
+      {
+        "text": "What you will do:",
+        "content": "<li>Grow partner revenue</li><li>Report weekly</li>"
+      },
+      { "text": "What you bring:", "content": "<li>3+ years in sales operations</li>" }
+    ],
+    "text": "Analyst - Sales Operations",
+    "country": "IN",
+    "workplaceType": "hybrid",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "<div>Lantern Labs builds checkout for small shops.</div>",
+    "descriptionBodyPlain": "Lantern Labs builds checkout for small shops.",
+    "hostedUrl": "https://jobs.lever.co/lanternlabs/d2c9fa0b-b0c2-455c-97fe-36b7c1918716",
+    "applyUrl": "https://jobs.lever.co/lanternlabs/d2c9fa0b-b0c2-455c-97fe-36b7c1918716/apply"
+  },
+  {
+    "additional": "",
+    "additionalPlain": "",
+    "categories": {
+      "commitment": "Full-time contract",
+      "location": "San Francisco",
+      "allLocations": ["San Francisco"]
+    },
+    "createdAt": 1795000000000,
+    "descriptionPlain": "Remote-first role.",
+    "description": "<div>Remote-first role.</div>",
+    "id": "aaaa1111-b0c2-455c-97fe-36b7c1918716",
+    "lists": [],
+    "text": "Associate - Business Development",
+    "country": "US",
+    "workplaceType": "remote",
+    "salaryRange": {
+      "max": 100000,
+      "min": 80000,
+      "currency": "USD",
+      "interval": "per-year-salary"
+    },
+    "salaryDescriptionPlain": "Depends on location.",
+    "hostedUrl": "https://jobs.lever.co/lanternlabs/aaaa1111-b0c2-455c-97fe-36b7c1918716",
+    "applyUrl": "https://jobs.lever.co/lanternlabs/aaaa1111-b0c2-455c-97fe-36b7c1918716/apply"
+  },
+  {
+    "id": "bbbb2222-b0c2-455c-97fe-36b7c1918716",
+    "text": "Office Manager",
+    "categories": {},
+    "hostedUrl": "https://jobs.lever.co/lanternlabs/bbbb2222-b0c2-455c-97fe-36b7c1918716"
+  },
+  { "id": "cccc3333-b0c2-455c-97fe-36b7c1918716", "categories": { "location": "Mumbai" } }
+]

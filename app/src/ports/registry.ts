@@ -8,6 +8,7 @@ import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
 import { LocalStorage } from '@/adapters/storage/local-storage';
+import { LiveJobFeed } from '@/adapters/job-feed/live';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { getConfig, type Config } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
@@ -55,6 +56,8 @@ export function buildPorts(config: Config): Ports {
       switch (name) {
         case 'fake':
           return new FakeJobFeed();
+        case 'live':
+          return new LiveJobFeed();
         case 'off':
           return offPort<Ports['jobFeed']>('job feed');
         default:
