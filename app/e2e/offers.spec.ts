@@ -279,6 +279,17 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.reload();
   await expect(offerCard).toContainText('Accepted');
 
+  // Closing the application cancels the booked interview, and the candidate can clear their calendar.
+  await hiring.getByRole('button', { name: 'Not moving forward' }).click();
+  await expect(team).toContainText('Cancelled');
+  await page.goto(`/tracker/${pitchId}`);
+  await expect(mine).toContainText('The hiring team cancelled this');
+  await expect(mine.getByRole('link', { name: 'Get the calendar cancellation' })).toBeVisible();
+  await expect(mine.getByRole('link', { name: 'Add to calendar' })).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'interview-closed');
+  await page.goBack();
+
   // Another candidate and another company get nothing.
   const offerUrl = page.url();
   const stranger = await (await browser.newContext({ baseURL: base })).newPage();
