@@ -11,6 +11,7 @@ import {
   giveFeedback,
   holdSlot,
   moveSession,
+  objectToAbsence,
   payForSession,
   releaseHold,
   reportProblem,
@@ -153,12 +154,26 @@ export async function askToMoveAction(sessionId: unknown): Promise<ActionResult>
   return onSession('insiders.ask_move_failed', sessionId, (userId, id) => askToMove(userId, id));
 }
 
-export async function cancelSessionAction(sessionId: unknown): Promise<ActionResult> {
-  return onSession('insiders.cancel_failed', sessionId, (userId, id) => cancelSession(userId, id));
+const shownRefundSchema = z.number().int().min(0).nullable().catch(null);
+
+/** `shownRefundPaise` is the refund the person read. If it would now be less, nothing changes. */
+export async function cancelSessionAction(
+  sessionId: unknown,
+  shownRefundPaise: unknown,
+): Promise<ActionResult> {
+  return onSession('insiders.cancel_failed', sessionId, (userId, id) =>
+    cancelSession(userId, id, { shownRefundPaise: shownRefundSchema.parse(shownRefundPaise) }),
+  );
 }
 
 export async function sayAbsentAction(sessionId: unknown): Promise<ActionResult> {
   return onSession('insiders.absent_failed', sessionId, (userId, id) => sayAbsent(userId, id));
+}
+
+export async function objectToAbsenceAction(sessionId: unknown): Promise<ActionResult> {
+  return onSession('insiders.object_failed', sessionId, (userId, id) =>
+    objectToAbsence(userId, id),
+  );
 }
 
 export async function giveFeedbackAction(

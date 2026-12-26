@@ -95,6 +95,9 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Insider sessions: a payment gateway account and a live adapter. Until then booking is off in production and the screens say so.
 - [ ] Insider sessions: a way to pay insiders out. Balances only grow today. Decide whether the work email must be checked again before a payout.
 - [ ] Insider sessions: someone must read the reports. They are at `/staff/insiders`, and staff are emailed; `npm run review:insiders` still works. An open report holds the payout of its session.
+
+- [ ] Insider sessions: someone must read the reports. Run `npm run review:insiders` in `app/`; there is no alert. An open report holds the payout of its session.
+- [ ] Insider sessions, please confirm: 284 and 285. When an insider asked to move and got no answer, or gave no meeting link, the money waits for the candidate's word or a decision of yours. The same command lists these sessions under "Sessions waiting for a decision"; there is no alert.
 - [ ] Insider sessions: the worker must run, or holds do not expire on time, reminders are not sent, sessions do not settle and refunds are not handed over.
 - [ ] Connect-your-AI: try it once with your own Claude Code, following `docs/MCP_TEST.md`. No real assistant has been connected yet.
 - [ ] Connect-your-AI: Claude on the web and ChatGPT need Rolish on a public https address. Check their steps on the screen again when it is there.

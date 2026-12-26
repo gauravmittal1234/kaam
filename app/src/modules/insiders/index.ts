@@ -32,6 +32,7 @@ export {
   getSession,
   listSessions,
   moveSession,
+  objectToAbsence,
   sayAbsent,
   setMeetingLink,
   type SessionDetail,
@@ -44,11 +45,14 @@ export {
   insiderReportsQueue,
   liftSuspension,
   listInsiderReports,
+  listWaitingSessions,
+  releaseHoldByStaff,
   resolveInsiderReport,
   settleSessionByStaff,
   suspendInsider,
   type InsiderReport,
   type StaffSessionView,
+  type WaitingSession,
 } from './staff';
 
 /** Job kind. The handler is registered in ./jobs.ts. */

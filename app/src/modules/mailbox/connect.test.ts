@@ -5,6 +5,7 @@ import { resetDatabase } from '@/test/db';
 import { READ_SCOPE, SEND_SCOPE, type FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
 import { createTestUser } from '@/test/users';
+import { NOTE_TEXT } from './notes';
 import { finishConnect, getMailbox, safeReturnPath, startConnect } from './index';
 
 const ASHA = 'asha.fictional@gmail.example';
@@ -153,6 +154,53 @@ describe('connecting a mailbox', () => {
     const result = await finish(browserToken, google.approve(url, { address: ASHA, scopes }));
     expect(result.outcome).toBe(outcome);
     expect(await getMailbox(asha)).toBeNull();
+  });
+
+  describe('access that will not be used', () => {
+    it('is given back when the box for sending was not ticked', async () => {
+      expect((await connectMailbox(google, asha, ASHA, { scopes: [READ_SCOPE] })).outcome).toBe(
+        'missing_send',
+      );
+      expect(google.hasAccess(ASHA)).toBe(false);
+    });
+
+    it.each(['asha', 'ravi'])(
+      'is not given back when it is the live mailbox of %s: that would end it',
+      async (whose) => {
+        await connectMailbox(google, whose === 'asha' ? asha : ravi, ASHA);
+        expect((await connectMailbox(google, asha, ASHA, { scopes: [READ_SCOPE] })).outcome).toBe(
+          'missing_send',
+        );
+        expect(google.hasAccess(ASHA)).toBe(true);
+      },
+    );
+
+    it('says so when it could not be given back', async () => {
+      google.failNext(/revoke/, 503);
+      expect((await connectMailbox(google, asha, ASHA, { scopes: [READ_SCOPE] })).outcome).toBe(
+        'missing_send_kept',
+      );
+      // Without the address nobody can tell whose connection it would end.
+      google.failNext(/profile/, 503);
+      expect((await connectMailbox(google, asha, ASHA, { scopes: [READ_SCOPE] })).outcome).toBe(
+        'missing_send_kept',
+      );
+      await connectMailbox(google, asha, OTHER);
+      google.failNext(/revoke/, 503);
+      expect((await connectMailbox(google, asha, ASHA)).outcome).toBe('other_address_kept');
+    });
+
+    it('the screen never says that nothing is left at Google when something may be', () => {
+      for (const note of [
+        'missing_send_kept',
+        'missing_read',
+        'other_address_kept',
+        'setup',
+        'error',
+      ] as const) {
+        expect(NOTE_TEXT[note], note).toContain('myaccount.google.com/connections');
+      }
+    });
   });
 
   it('keeps a working connection when a second try at Google goes wrong', async () => {

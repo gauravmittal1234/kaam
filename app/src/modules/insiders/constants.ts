@@ -104,6 +104,12 @@ export const SESSION_STATUSES = [
 ] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
 export type SessionSide = 'candidate' | 'insider';
+/**
+ * Why a session that is over does not settle by itself: the two disagree, the insider asked
+ * to move it and no new time was picked, or nobody could join. A person decides, unless the
+ * candidate says what happened first.
+ */
+export type WaitReason = 'disputed' | 'move_unanswered' | 'no_link';
 
 export const REPORT_CATEGORIES = [
   'paid_referral',
@@ -158,5 +164,7 @@ export const ABSENCE_AFTER_MINUTES = 10;
 export const SETTLE_AFTER_HOURS = 24;
 /** Feedback can be given for this long after the end. */
 export const FEEDBACK_DAYS = 14;
+/** An insider hears this long before their work-email check ends. */
+export const CHECK_NOTICE_DAYS = 14;
 export const MAX_WEEKLY_WINDOWS = 21;
 export const MAX_CHANGES = 60;

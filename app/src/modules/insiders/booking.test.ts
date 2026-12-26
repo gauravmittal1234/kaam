@@ -261,6 +261,9 @@ describe('payments that go wrong', () => {
     expect(await taken()).toBe(0);
     expect(await accountBalance('gateway')).toBe(0);
     expect(await accountBalance('refunds_due')).toBe(0);
+    // Nothing took place, so nobody is owed anything for it.
+    expect(await accountBalance('insider_payable')).toBe(0);
+    expect(await accountBalance('insider_cost')).toBe(0);
   });
 });
 

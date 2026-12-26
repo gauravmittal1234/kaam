@@ -1,8 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { getMailbox } from '@/modules/mailbox';
-import { approvePitch, getPitch } from '@/modules/pitch';
+import { approvePitch, getPitch, saveDocument } from '@/modules/pitch';
 import { buildPorts, overridePorts } from '@/ports/registry';
 import type { FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
@@ -19,6 +20,7 @@ import { createTestUser } from '@/test/users';
 import {
   approveDraft,
   checkReplies,
+  discardDraft,
   disconnectOwnMailbox,
   getConversation,
   getTrackerPitch,
@@ -26,6 +28,7 @@ import {
   mailState,
   requestSend,
   runSend,
+  runTick,
   saveDraft,
   saveReplyDraft,
   sendDraft,
@@ -142,17 +145,19 @@ describe('disconnecting', () => {
     const first = await sendPitch(world, NOW);
     reply(await threadOf(first), 'SECRET-REPLY-TEXT');
     await checkReplies(world.pitchId);
-    await saveReplyDraft(world.asha, world.pitchId, { body: 'Tuesday works' });
+    const thrownAway = await saveReplyDraft(world.asha, world.pitchId, { body: 'SECRET-DRAFT' });
+    await discardDraft(world.asha, thrownAway.messageId);
+    await saveReplyDraft(world.asha, world.pitchId, { body: 'Tuesday works, Priya' });
     expect(await disconnectOwnMailbox(world.asha)).toBe('revoked');
 
     expect(await getMailbox(world.asha)).toBeNull();
     const { rows } = await getPool().query(
       `SELECT concat((SELECT json_agg(r) FROM outreach_replies r),
                      (SELECT json_agg(e) FROM outreach_events e WHERE kind = 'reply_received'),
-                     (SELECT json_agg(m) FROM outreach_messages m WHERE kind = 'reply' AND status <> 'cancelled'))
+                     (SELECT json_agg(m) FROM outreach_messages m WHERE kind = 'reply'))
               AS everything`,
     );
-    expect(rows[0].everything).not.toMatch(/SECRET-REPLY-TEXT|priya@|Priya/);
+    expect(rows[0].everything).not.toMatch(/SECRET|priya@|Priya/);
     const tracker = (await getTrackerPitch(world.asha, world.pitchId))!;
     expect(tracker).toMatchObject({ stage: 'replied', replyCount: 1 });
     expect(await eventKinds(world.pitchId)).toContain('reply_received');
@@ -162,6 +167,61 @@ describe('disconnecting', () => {
     const entry = conversation.entries.find((item) => item.type === 'reply');
     expect(entry).toMatchObject({ reply: { isDeleted: true, isUnread: false } });
     expect((await listConversations(world.asha))[0]!.lastReplyPreview).toMatch(/deleted/);
+  });
+
+  it('a reply draft that is thrown away keeps nothing, connected or not', async () => {
+    await connect();
+    const first = await sendPitch(world, NOW);
+    reply(await threadOf(first));
+    await checkReplies(world.pitchId);
+    const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Hi Priya' });
+    await discardDraft(world.asha, messageId);
+    const { rows } = await getPool().query('SELECT * FROM outreach_messages WHERE id = $1', [
+      messageId,
+    ]);
+    expect(rows[0]).toMatchObject({ status: 'cancelled', to_email: '', to_name: null });
+    expect(JSON.stringify(rows[0])).not.toMatch(/Priya|priya@/);
+    // Another can be started: the reply itself is still there.
+    await saveReplyDraft(world.asha, world.pitchId, { body: 'Tuesday works' });
+    expect((await getConversation(world.asha, world.pitchId))!.draft).toMatchObject({
+      toEmail: PRIYA,
+    });
+  });
+
+  it('an answer that was in doubt while disconnecting is erased once it turns out not to have gone', async () => {
+    await connect();
+    const first = await sendPitch(world, NOW);
+    reply(await threadOf(first));
+    await checkReplies(world.pitchId);
+    const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Hi Priya' });
+    await approveDraft(world.asha, messageId, { now: NOW });
+    await sendDraft(world.asha, messageId, { now: NOW });
+    google.failNext(/messages\/send$/, 503);
+    await runSend(messageId, { now: NOW, finalAttempt: true });
+    expect(await messageRow(messageId)).toMatchObject({ status: 'sending' });
+    await disconnectOwnMailbox(world.asha);
+    expect(await settleSend(world.asha, messageId, 'not_sent', { now: LATER })).toBe('released');
+    expect(JSON.stringify(await messageRow(messageId))).not.toMatch(/Priya|priya@/);
+  });
+
+  it('the migration clears drafts thrown away before this, and nothing else', async () => {
+    await connect();
+    const first = await sendPitch(world, NOW);
+    reply(await threadOf(first));
+    await checkReplies(world.pitchId);
+    const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Hi Priya' });
+    const run = async () => {
+      const file = await readFile('drizzle/20261227_0600_erase_discarded_reply_drafts.sql', 'utf8');
+      await getPool().query(file.slice(0, file.indexOf('INSERT INTO schema_migrations')));
+    };
+    await run();
+    expect(await messageRow(messageId)).toMatchObject({ body: 'Hi Priya', to_email: PRIYA });
+    await getPool().query(`UPDATE outreach_messages SET status = 'cancelled' WHERE id = $1`, [
+      messageId,
+    ]);
+    await run();
+    expect(JSON.stringify(await messageRow(messageId))).not.toMatch(/Priya|priya@/);
+    expect(await messageRow(first)).toMatchObject({ to_email: PRIYA });
   });
 
   it('does not bring the text back on reconnecting, and still takes new replies', async () => {
@@ -210,6 +270,101 @@ describe('disconnecting', () => {
     const { rows } = await getPool().query('SELECT body FROM outreach_replies');
     expect(rows).toEqual([{ body: 'Happy to talk on Tuesday' }]);
   });
+});
+
+describe('a database failure around the moment Gmail takes the message', () => {
+  const FINISH = `CHECK (finished_at IS NULL)`;
+  /** Run while the record of sends in flight refuses a write. */
+  async function whileRefused<T>(rule: string, work: () => Promise<T>): Promise<T> {
+    await getPool().query(
+      `ALTER TABLE mail_send_attempts ADD CONSTRAINT test_refuse ${rule} NOT VALID`,
+    );
+    try {
+      return await work();
+    } finally {
+      await getPool().query('ALTER TABLE mail_send_attempts DROP CONSTRAINT test_refuse');
+    }
+  }
+  /** What a candidate does after reading "Nothing was sent": change it, approve, send. */
+  async function editAndSendAgain(messageId: number) {
+    const { body } = (await getPitch(world.asha, world.pitchId))!.documents!.email;
+    await saveDocument(world.asha, world.pitchId, 'email', { title: 'A new subject', body });
+    await approvePitch(world.asha, world.pitchId, { now: LATER });
+    await requestSend(world.asha, world.pitchId, { now: LATER });
+    await runSend(messageId, { now: LATER, finalAttempt: true });
+  }
+
+  it('on the last try: the message counts as sent, and an edited one cannot follow it', async () => {
+    await connect();
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await whileRefused(FINISH, () => runSend(messageId, { now: NOW, finalAttempt: true }));
+
+    expect(await messageRow(messageId)).toMatchObject({
+      status: 'sent',
+      failure: null,
+      provider_thread_id: google.mail[0]!.threadId,
+    });
+    await expect(editAndSendAgain(messageId)).rejects.toMatchObject({ code: 'conflict' });
+    expect(google.mail).toHaveLength(1);
+  });
+
+  it('when an earlier send is found again, the same', async () => {
+    await connect();
+    const id = await inDoubt(true);
+    await whileRefused(FINISH, () => runSend(id, { now: LATER, finalAttempt: true }));
+    expect(await messageRow(id)).toMatchObject({ status: 'sent', failure: null });
+    expect(google.mail).toHaveLength(1);
+  });
+
+  it('while a send in doubt is looked at again: it stays in doubt', async () => {
+    await connect();
+    const id = await inDoubt(true);
+    await whileRefused('CHECK (false)', () => runSend(id, { now: LATER, finalAttempt: true }));
+    const row = await messageRow(id);
+    expect(row.status).toBe('sending');
+    expect(row.failure).not.toMatch(/nothing was sent/i);
+    await expect(editAndSendAgain(id)).rejects.toMatchObject({ code: 'conflict' });
+    await runSend(id, { now: LATER });
+    expect(await messageRow(id)).toMatchObject({ status: 'sent' });
+    expect(google.mail).toHaveLength(1);
+  });
+
+  it('while the message itself is written down: it is not called unsent, and is found again', async () => {
+    await connect();
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await getPool().query(
+      'ALTER TABLE outreach_messages ADD CONSTRAINT test_refuse CHECK (handed_at IS NULL) NOT VALID',
+    );
+    try {
+      await expect(runSend(messageId, { now: NOW, finalAttempt: true })).rejects.toThrow();
+    } finally {
+      await getPool().query('ALTER TABLE outreach_messages DROP CONSTRAINT test_refuse');
+    }
+    expect(await messageRow(messageId)).toMatchObject({ status: 'sending', failure: null });
+    await expect(editAndSendAgain(messageId)).rejects.toMatchObject({ code: 'conflict' });
+    await runSend(messageId, { now: LATER });
+    expect(await messageRow(messageId)).toMatchObject({ status: 'sent' });
+    expect(google.mail).toHaveLength(1);
+  });
+});
+
+it('says that Gmail refused, not that it is disconnected, when Gmail gives an unknown reason', async () => {
+  await connect();
+  await approvePitch(world.asha, world.pitchId, { now: NOW });
+  const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+  google.failNext(/messages\/send$/, 403, { error: { errors: [{ reason: 'domainPolicy' }] } });
+  await runSend(messageId, { now: NOW });
+  const row = await messageRow(messageId);
+  expect(row.status).toBe('failed');
+  expect(row.failure).toMatch(/Gmail refused.*Nothing was sent/);
+  expect(row.failure).not.toMatch(/not connected|Reconnect/);
+  expect(await mailState(world.asha)).toMatchObject({ state: 'ready' });
+  // It was refused for certain, so Send works again.
+  await requestSend(world.asha, world.pitchId, { now: LATER });
+  await runSend(messageId, { now: LATER });
+  expect(google.mail).toHaveLength(1);
 });
 
 describe('settling a send that could not be confirmed', () => {
@@ -299,6 +454,90 @@ describe('settling a send that could not be confirmed', () => {
       /already been sent/,
     );
     expect(google.count(SEND)).toBe(1);
+  });
+
+  describe('taken as sent on the candidate’s word, while Gmail does not show it', () => {
+    /** Its Sent folder catches up later: `appear` puts the message there, as a late search does. */
+    async function settledUnseen() {
+      await connect();
+      const id = await inDoubt(true);
+      const [hidden] = google.mail.splice(0, 1);
+      expect(await settle(id, 'sent')).toBe('recorded');
+      return { id, thread: hidden!.threadId, appear: () => google.mail.push(hidden!) };
+    }
+    const due = new Date(NOW.getTime() + 30 * 24 * 60 * MINUTE);
+    const draftJobs = async () =>
+      (await getPool().query(`SELECT id FROM jobs WHERE kind = 'outreach.draft'`)).rowCount;
+    async function approvedFollowUp() {
+      const next = (await messagesOf(world.pitchId)).find((row) => row.kind === 'follow_up')!;
+      await saveDraft(world.asha, next.id, { subject: 'Hello', body: 'A short note.' });
+      await approveDraft(world.asha, next.id, { now: LATER });
+      return next.id;
+    }
+
+    it('no follow-up is drafted or sent: a reply could be waiting unseen', async () => {
+      await settledUnseen();
+      await runTick({ now: due });
+      expect(await draftJobs()).toBe(0);
+      expect(await getTrackerPitch(world.asha, world.pitchId)).toMatchObject({
+        areRepliesUnseen: true,
+      });
+      const next = await approvedFollowUp();
+      await expect(sendDraft(world.asha, next, { now: LATER })).rejects.toThrow(
+        /cannot tell whether anyone replied/,
+      );
+      // Also when it was queued before, by an earlier version of the app.
+      await getPool().query(
+        `UPDATE outreach_messages SET status = 'queued', queued_at = $2,
+           mailbox_id = (SELECT id FROM mailboxes LIMIT 1) WHERE id = $1`,
+        [next, LATER],
+      );
+      await runSend(next, { now: LATER });
+      expect(await messageRow(next)).toMatchObject({
+        status: 'failed',
+        failure: expect.stringMatching(/cannot tell whether anyone replied/),
+      });
+      expect(google.mail).toHaveLength(0);
+    });
+
+    it('is looked for again; once Gmail shows it, its replies are read and follow-ups go on', async () => {
+      const { id, thread, appear } = await settledUnseen();
+      expect(await checkReplies(world.pitchId)).toBe(0);
+      expect(await threadOf(id)).toBeNull();
+      appear();
+      expect(await checkReplies(world.pitchId)).toBe(0);
+      expect(await threadOf(id)).toBe(thread);
+      expect(await getTrackerPitch(world.asha, world.pitchId)).toMatchObject({
+        areRepliesUnseen: false,
+        first: { isSettled: false },
+      });
+      await runTick({ now: due });
+      expect(await draftJobs()).toBeGreaterThan(0);
+      const next = await approvedFollowUp();
+      await sendDraft(world.asha, next, { now: LATER });
+      await runSend(next, { now: LATER });
+      expect(await messageRow(next)).toMatchObject({ status: 'sent' });
+      expect(google.count(SEND)).toBe(2);
+    });
+
+    it('a reply that was waiting unseen cancels the follow-ups', async () => {
+      const { thread, appear } = await settledUnseen();
+      appear();
+      reply(thread, 'Yes, let us talk');
+      expect(await checkReplies(world.pitchId)).toBe(1);
+      const kinds = (await messagesOf(world.pitchId)).filter((row) => row.kind === 'follow_up');
+      expect(new Set(kinds.map((row) => row.status))).toEqual(new Set(['cancelled']));
+    });
+
+    it('a failed look does not stop the other threads being read', async () => {
+      const { appear } = await settledUnseen();
+      appear();
+      google.failNext(/messages$/, 503);
+      expect(await checkReplies(world.pitchId)).toBe(0);
+      expect(await getTrackerPitch(world.asha, world.pitchId)).toMatchObject({
+        areRepliesUnseen: true,
+      });
+    });
   });
 
   it('two answers at once settle it once', async () => {

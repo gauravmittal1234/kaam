@@ -5,6 +5,7 @@ import {
   countDraftsToApprove,
   countUnreadReplies,
   eventSummaries,
+  isUnseen,
   listEvents,
   listMessages,
   listOwnMessages,
@@ -69,7 +70,7 @@ function messageView(row: MessageRow, now = new Date()): MessageView {
     hasBounced: row.bouncedAt !== null,
     failure: row.failure,
     isInDoubt: isInDoubt(row, now),
-    isSettled: row.settledAt !== null,
+    isSettled: row.settledAt !== null && row.providerThreadId === null,
     cancelReason: row.cancelReason,
     attachments: row.kind === 'first' ? ['case-study.md', 'resume.txt'] : [],
   };
@@ -209,6 +210,7 @@ export async function getTrackerPitch(
     followUps: messages
       .filter((row) => row.kind === 'follow_up')
       .map((row) => messageView(row, options.now)),
+    areRepliesUnseen: messages.some(isUnseen),
     replyCount: replies.filter((row) => isRealReply(row.category)).length,
     page:
       sent && url

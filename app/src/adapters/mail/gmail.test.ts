@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
+  MailRefusedError,
   type OutboundMail,
   type SentMail,
 } from '@/ports/mail';
@@ -412,13 +413,36 @@ describe('GmailMail.send', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('says the mailbox is not connected when the send itself is refused, and the attempt is cleared', async () => {
+  it.each([
+    ['insufficientPermissions', MailNotConnectedError],
+    ['domainPolicy', MailRefusedError],
+    [undefined, MailRefusedError],
+  ])(
+    'when the send itself is refused with 403 %s, says which, and the attempt is cleared',
+    async (reason, kind) => {
+      const attempts = new MemoryAttempts();
+      const { fetchFn } = recorder((call) =>
+        isSearch(call) ? json({}) : json({ error: reason ? { errors: [{ reason }] } : {} }, 403),
+      );
+      await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toBeInstanceOf(kind);
+      expect(attempts.rows.size).toBe(0);
+    },
+  );
+
+  it('keeps the reason Gmail gave when the attempt cannot be cleared', async () => {
     const attempts = new MemoryAttempts();
-    const { fetchFn } = recorder((call) => (isSearch(call) ? json({}) : json({ error: {} }, 403)));
+    attempts.abandon = () => Promise.reject(new Error('connection lost'));
+    const { fetchFn } = recorder((call) => (isSearch(call) ? json({}) : json({}, 400)));
+    await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toThrow('Gmail answered 400.');
+  });
+
+  it('treats a 408 on the send as "not known": the server gave up waiting, it did not refuse', async () => {
+    const attempts = new MemoryAttempts();
+    const { fetchFn } = recorder((call) => (isSearch(call) ? json({}) : json({}, 408)));
     await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toBeInstanceOf(
-      MailNotConnectedError,
+      MailDeliveryUnknownError,
     );
-    expect(attempts.rows.size).toBe(0);
+    expect(attempts.rows.size).toBe(1);
   });
 
   it('reports a 500 by status only, without the answer, token or mail', async () => {
@@ -787,11 +811,14 @@ describe('GmailMail.listThreadReplies', () => {
     expect(reply?.isBounce).toBe(flag);
   });
 
-  it.each([401, 403])('says the mailbox is not connected on %i', async (status) => {
+  it.each([
+    [401, MailNotConnectedError],
+    [403, MailRefusedError],
+  ])('says what a %i with no reason means', async (status, kind) => {
     const { fetchFn } = recorder(() => json({ error: { message: 'no' } }, status));
     await expect(
       adapter(fetchFn).listThreadReplies({ accountId: 7, threadId: 't1' }),
-    ).rejects.toBeInstanceOf(MailNotConnectedError);
+    ).rejects.toBeInstanceOf(kind);
   });
 
   it('reads a thread that is gone as a thread with no replies', async () => {

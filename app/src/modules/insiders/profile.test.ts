@@ -5,6 +5,7 @@ import { resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { addHiringUser, addVerifiedHiringUser, captureNotices, codeIn } from '@/test/hiring';
 import { createTestUser } from '@/test/users';
+import { getConfig } from '@/lib/config';
 import { listInsiders } from './browse';
 import {
   confirmInsiderWorkCode,
@@ -162,17 +163,84 @@ describe('the work-email check', () => {
     expect((await rejection(ask())).message).toMatch(/sign-in|sign in/i);
   });
 
-  it('proves one insider per address, tells the asker nothing, and refuses the company’s own hiring users', async () => {
+  it('proves one insider per address, and tells neither the asker nor the mailbox that one is taken', async () => {
+    await ask('free@tidewater.example');
+    const words = (notice: Notice | undefined) =>
+      `${notice?.subject}\n${notice?.body}`.replace(/\d{4} \d{4}/, 'CODE');
+    const free = words(notices[0]);
+    expect(await getOwnInsider(ira, { now: NOW })).toMatchObject({ isCodePending: true });
     await addInsider('first', WORK);
-    notices = captureNotices();
-    await ask();
-    expect(notices).toHaveLength(1);
-    expect(codeIn(notices[0])).toBe('');
     const hiring = await addVerifiedHiringUser('priya', 'priya@tidewater.example', { now: NOW });
     expect(hiring.companyId).toBeGreaterThan(0);
+    for (const taken of [WORK, 'priya@tidewater.example']) {
+      notices = captureNotices();
+      await ask(taken);
+      expect(notices).toHaveLength(1);
+      // Someone who can read staff mail learns nothing from it, and nor does the screen tell.
+      expect(codeIn(notices[0]), taken).not.toBe('');
+      expect(words(notices[0]), taken).toBe(free);
+      expect(await getOwnInsider(ira, { now: NOW }), taken).toMatchObject({ isCodePending: true });
+      // The code does not work, and is refused in the words any wrong code gets.
+      const refused = await rejection(
+        confirmInsiderWorkCode(ira, codeIn(notices[0]), { now: NOW }),
+      );
+      expect(refused.message).toBe('That code is not right or has expired. Request a new one.');
+    }
+    expect(await getOwnInsider(ira, { now: NOW })).toMatchObject({ state: 'needs_check' });
+    expect(await getOwnInsider(ira, { now: hours(1) })).toMatchObject({ isCodePending: false });
+  });
+
+  it('an address taken after its code was sent is refused in the same words', async () => {
+    await ask();
+    const code = codeIn(notices[0]);
+    await addInsider('first', WORK);
+    expect((await rejection(confirmInsiderWorkCode(ira, code, { now: NOW }))).message).toBe(
+      'That code is not right or has expired. Request a new one.',
+    );
+  });
+
+  it('is asked for again two weeks before it ends, once, without naming the employer', async () => {
+    const { userId } = await addInsider('dev', 'dev@tidewater.example');
+    const day = (n: number) => hours(24 * n);
     notices = captureNotices();
-    await ask('priya@tidewater.example');
-    expect(codeIn(notices[0])).toBe('');
+    await runInsiderUpkeep({ now: day(75) });
+    expect(notices).toEqual([]);
+    await Promise.all([runInsiderUpkeep({ now: day(76) }), runInsiderUpkeep({ now: day(76) })]);
+    await runInsiderUpkeep({ now: day(77) });
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.to).toMatch(/^dev.*@example\.test$/);
+    expect(notices[0]?.body).toContain('27 Mar');
+    expect(notices[0]?.body).toContain(`${getConfig().appUrl}/insiders/offer`);
+    expect(`${notices[0]?.subject} ${notices[0]?.body}`).not.toMatch(/tidewater/i);
+
+    // Renewed early, the 90 days start again, and so does the notice.
+    await requestInsiderWorkCode(userId, 'dev@tidewater.example', { ip: null, now: day(80) });
+    await confirmInsiderWorkCode(userId, codeIn(notices.at(-1)), { now: day(80) });
+    const asha = await createTestUser('asha');
+    expect(await seenBy(asha, day(169))).toEqual(['Ira']);
+    notices = captureNotices();
+    await runInsiderUpkeep({ now: day(100) });
+    expect(notices).toEqual([]);
+    await runInsiderUpkeep({ now: day(156) });
+    expect(notices).toHaveLength(1);
+  });
+
+  it('can be moved to a new employer without stopping, and bookings stay', async () => {
+    await resetDatabase();
+    const newCompany = await addCompany('Harbourline', 'harbourline');
+    const world = await makeInsiderWorld();
+    const sessionId = await book(world, world.asha);
+    notices = captureNotices();
+    await requestInsiderWorkCode(world.ira, 'ira@harbourline.example', { ip: null, now: NOW });
+    // Until the new address is confirmed, the old check stands.
+    expect(await getOwnInsider(world.ira, { now: NOW })).toMatchObject({ state: 'listed' });
+    await confirmInsiderWorkCode(world.ira, codeIn(notices[0]), { now: NOW });
+    expect(await getOwnInsider(world.ira, { now: NOW })).toMatchObject({
+      state: 'listed',
+      companyName: 'Harbourline (fictional)',
+    });
+    expect(await sessionRow(sessionId)).toMatchObject({ status: 'confirmed' });
+    expect((await sessionRow(sessionId)).company_id).not.toBe(newCompany);
   });
 
   it('ends when the same address later starts acting for the company as a hiring user', async () => {

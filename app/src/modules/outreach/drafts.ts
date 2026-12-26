@@ -17,6 +17,7 @@ import { notifyCandidate } from './notify';
 import {
   cancelPendingFollowUps,
   countAuditSince,
+  ERASED_ANSWER,
   insertEvent,
   insertMessage,
   inTransaction,
@@ -561,11 +562,8 @@ export async function discardDraft(userId: number, messageId: number): Promise<v
     if (!isPending(message)) throw errors.conflict('This message can no longer be removed.');
     const cleared = { approvedAt: null, approvedHash: null };
     if (message.kind === 'reply') {
-      await updateMessage(tx, messageId, {
-        status: 'cancelled',
-        cancelReason: 'candidate',
-        ...cleared,
-      });
+      // Nothing of it is needed again, and it holds the other person's name and address.
+      await updateMessage(tx, messageId, ERASED_ANSWER);
       return;
     }
     await updateMessage(tx, messageId, { status: 'skipped', ...cleared });

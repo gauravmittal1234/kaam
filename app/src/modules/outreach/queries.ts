@@ -428,6 +428,16 @@ export async function hasBouncedFor(tx: DbOrTx, userId: number, email: string): 
   return row !== undefined;
 }
 
+/**
+ * Whether replies to this message cannot be seen: it counts as sent, but its thread is not
+ * known. An answer goes on a thread that is watched already, so it does not count.
+ */
+export const isUnseen = (
+  message: Pick<MessageRow, 'status' | 'kind' | 'providerThreadId'>,
+): boolean =>
+  message.status === 'sent' && message.kind !== 'reply' && message.providerThreadId === null;
+
+/** The follow-ups to draft now. Not for a pitch whose replies cannot be seen: they could not be sent. */
 export async function listDueFollowUps(now: Date, limit: number): Promise<number[]> {
   const rows = await getDb()
     .select({ id: outreachMessages.id })
@@ -437,6 +447,12 @@ export async function listDueFollowUps(now: Date, limit: number): Promise<number
         eq(outreachMessages.kind, 'follow_up'),
         eq(outreachMessages.status, 'planned'),
         lte(outreachMessages.dueAt, now),
+        // The same rule as isUnseen.
+        sql`NOT EXISTS (
+          SELECT 1 FROM outreach_messages AS gone
+          WHERE gone.pitch_id = ${outreachMessages.pitchId}
+            AND gone.status = 'sent' AND gone.kind <> 'reply' AND gone.provider_thread_id IS NULL
+        )`,
       ),
     )
     .orderBy(asc(outreachMessages.dueAt))
@@ -602,6 +618,37 @@ export async function markRepliesSeen(userId: number, pitchId: number, now: Date
     );
 }
 
+/** An answer that did not go, with everything in it about the other person taken out. */
+export const ERASED_ANSWER = {
+  status: 'cancelled',
+  cancelReason: 'candidate',
+  approvedAt: null,
+  approvedHash: null,
+  subject: null,
+  body: null,
+  evidence: [],
+  toName: null,
+  toEmail: '',
+  failure: null,
+  draftFailure: null,
+} satisfies Partial<MessageRow>;
+
+/**
+ * An answer that was with the mailbox while it was disconnected, and did not go after all:
+ * what it answers has been erased, so it goes too.
+ */
+export async function eraseIfOrphaned(tx: DbOrTx, message: MessageRow): Promise<void> {
+  if (message.kind !== 'reply' || message.replyToReplyId === null) return;
+  const [erased] = await tx
+    .select({ id: outreachReplies.id })
+    .from(outreachReplies)
+    .where(
+      and(eq(outreachReplies.id, message.replyToReplyId), isNotNull(outreachReplies.bodyDeletedAt)),
+    )
+    .limit(1);
+  if (erased) await updateMessage(tx, message.id, ERASED_ANSWER);
+}
+
 /**
  * Erase what was read from one mailbox: the text and sender of each reply, the sender in
  * the timeline, and unsent answers to them. The rows stay, so the tracker still knows a
@@ -614,17 +661,7 @@ export async function eraseReadFrom(tx: DbOrTx, mailboxId: number, now: Date): P
     .where(eq(outreachMessages.mailboxId, mailboxId));
   await tx
     .update(outreachMessages)
-    .set({
-      status: 'cancelled',
-      cancelReason: 'candidate',
-      approvedAt: null,
-      approvedHash: null,
-      body: null,
-      evidence: [],
-      toName: null,
-      toEmail: '',
-      updatedAt: now,
-    })
+    .set({ ...ERASED_ANSWER, updatedAt: now })
     .where(
       and(
         eq(outreachMessages.kind, 'reply'),

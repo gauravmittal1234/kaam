@@ -25,6 +25,7 @@ import { getConfirmedProfile } from '@/modules/profile';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
+  MailRefusedError,
   type MailAttachment,
   type OutboundMail,
   type SentMail,
@@ -33,9 +34,11 @@ import { getPorts } from '@/ports/registry';
 import { mailHash, messageHash } from './hash';
 import {
   countSentSince,
+  eraseIfOrphaned,
   hasBouncedFor,
   insertEvent,
   insertMessage,
+  isUnseen,
   inTransaction,
   lastSentTo,
   listMessages,
@@ -91,6 +94,10 @@ export const SEND_MESSAGES = {
   changed:
     'What is approved now is not what you asked to send, so nothing was sent. Check it and press Send again.',
   refused: 'The mailbox did not accept the message. Nothing was sent. Try again.',
+  refusedByRule:
+    'Gmail refused to send this message and did not say why. Nothing was sent. Your Gmail is still connected. If it is a work or college account, its administrator may not allow this.',
+  repliesUnseen:
+    'Rolish has not found an earlier email of this pitch in your mailbox, so it cannot tell whether anyone replied. This follow-up was not sent. Rolish keeps looking. You can also write from your own mailbox.',
   expired:
     'This waited too long to be sent, so it was stopped. Nothing was sent. Press Send again.',
   unknown:
@@ -139,6 +146,9 @@ export async function assertSameMailbox(
     throw errors.conflict(
       'This pitch was sent from another mailbox, and Rolish cannot see replies there. Nothing was sent. Connect that mailbox again to carry on here, or write from it yourself.',
     );
+  }
+  if (message.kind === 'follow_up' && (await listMessages(message.pitchId, tx)).some(isUnseen)) {
+    throw errors.conflict(SEND_MESSAGES.repliesUnseen);
   }
 }
 
@@ -581,6 +591,7 @@ export async function runSend(
         await releasePitchSendLock(message.userId, message.pitchId, tx);
       }
       if (to === 'failed') {
+        await eraseIfOrphaned(tx, message);
         await insertEvent(tx, {
           pitchId: message.pitchId,
           userId: message.userId,
@@ -685,6 +696,10 @@ export async function runSend(
             ? SEND_MESSAGES.needsReconnect
             : SEND_MESSAGES.notConnected;
         return notSent('sending', 'failed', why, key);
+      }
+      // Trying again at once would be refused the same way.
+      if (error instanceof MailRefusedError) {
+        return notSent('sending', 'failed', SEND_MESSAGES.refusedByRule, key);
       }
       if (options.finalAttempt) {
         log.error('outreach.send_failed', { err: error });

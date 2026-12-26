@@ -223,6 +223,10 @@ describe('what a work email request says and to whom', () => {
     expect(notices).toHaveLength(1);
     expect(notices[0]?.body).toMatch(/already/);
     expect(codeIn(notices[0])).toBe('');
+    // The screen asks for the code after a reload too, as it does for a free address.
+    expect((await getHiringAccount(user, { now: NOW })).pending?.email).toBe(
+      'meera@harbourline.example',
+    );
     const { rowCount } = await getPool().query(
       'SELECT id FROM work_email_codes WHERE user_id = $1',
       [user.id],

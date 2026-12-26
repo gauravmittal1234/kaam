@@ -4,18 +4,22 @@ import type { StaffQueue } from '@/modules/staff';
 import { inSqlTransaction, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { SESSION_NOT_FOUND } from './access';
-import type { SessionStatus } from './constants';
+import { isBookingOn } from './booking';
+import { SETTLE_AFTER_HOURS, type SessionStatus } from './constants';
 import { parseInput } from './input';
 import { correct, settle, settledTotals } from './money';
 import type { Settlement, SettlementCause } from './policy';
 import {
+  expireSession,
   loadReports,
+  loadWaiting,
   lockReport,
   lockSession,
   resolveReportRow,
   setSuspension,
   type ReportRow,
   type SessionRow,
+  type WaitingRow,
 } from './queries';
 import { cancelAllOf } from './sessions';
 
@@ -42,6 +46,21 @@ export async function listInsiderReports(
   options: { includeResolved?: boolean; limit?: number } = {},
 ): Promise<InsiderReport[]> {
   return loadReports(options.includeResolved ?? false, options.limit ?? 200);
+}
+
+export type WaitingSession = WaitingRow;
+
+/**
+ * Sessions that no run of the worker will end. Disputed ones are here at once. Where the
+ * insider asked to move and got no answer, or gave no meeting link, the candidate first has
+ * a day to say what happened. A payment that cannot be looked up is here while payments are off.
+ */
+export async function listWaitingSessions(
+  options: { now?: Date; limit?: number } = {},
+): Promise<WaitingSession[]> {
+  const now = options.now ?? new Date();
+  const silentSince = new Date(now.getTime() - SETTLE_AFTER_HOURS * 60 * 60_000);
+  return loadWaiting({ now, silentSince, arePaymentsOff: !isBookingOn() }, options.limit ?? 200);
 }
 
 async function withSession<T>(
@@ -115,6 +134,21 @@ export async function settleSessionByStaff(
 }
 
 /**
+ * Let go of a time whose payment cannot be looked up because payments are off. Nothing is
+ * lost: once they are on again the worker still looks, and a payment it finds goes back.
+ */
+export async function releaseHoldByStaff(sessionId: number, { by }: By): Promise<void> {
+  const label = parseInput(labelSchema, by);
+  await withSession(sessionId, async (tx, session) => {
+    if (session.status !== 'held' || isBookingOn()) {
+      throw errors.conflict('Only a held time can be let go, and only while payments are off.');
+    }
+    await expireSession(tx, sessionId);
+  });
+  await audit('insider_session.released_by_staff', 'insider_session', sessionId, { by: label });
+}
+
+/**
  * Set what a settled session refunds and pays out in total. The same totals twice change
  * nothing. Money given back cannot be asked for again, so a refund can only grow.
  */
@@ -156,13 +190,12 @@ export async function resolveInsiderReport(
     if (!report) throw errors.notFound('That report was not found.');
     if (report.isResolved) throw errors.conflict('That report is already closed.');
     const session = report.sessionId ? await lockSession(tx, report.sessionId) : null;
-    if (
-      session?.status === 'confirmed' &&
-      session.candidateSaysAbsentAt &&
-      session.insiderSaysAbsentAt
-    ) {
+    // Closing one of these lets nothing settle the session: the person who closes it has to
+    // say what happened, or the one who objected would lose without a decision.
+    const isAboutAbsence = report.category === 'absence' && session && now >= session.startsAt;
+    if (session?.status === 'confirmed' && (isAboutAbsence || session.waitsFor === 'disputed')) {
       throw errors.conflict(
-        'Each says the other did not come. Settle the session first, then close the report.',
+        'They disagree about who came. Settle the session first, then close the report.',
       );
     }
     await resolveReportRow(tx, reportId, { resolution, by: label, now });

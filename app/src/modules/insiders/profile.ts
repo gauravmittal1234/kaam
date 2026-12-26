@@ -161,7 +161,7 @@ export async function requestInsiderWorkCode(
   }
   // Looked up again when the code is confirmed, so a race here only wastes a code.
   const isInsiders = await isWorkHashTaken(sqlPool(), hashWorkEmail(email), userId);
-  const { code, isTaken } = await issueWorkEmailCode(
+  const { code } = await issueWorkEmailCode(
     {
       userId,
       email,
@@ -173,13 +173,13 @@ export async function requestInsiderWorkCode(
   );
   const { appName } = getConfig();
   // The employer's mail system can read this, so it says nothing about what the code is for.
+  // For an address that is taken the code is dead, and the words are the same: whoever reads
+  // staff mail must not learn that a colleague is here.
   await getPorts().notify.send({
     channel: 'email',
     to: email,
-    subject: isTaken ? `About your ${appName} code` : `Your ${appName} code`,
-    body: isTaken
-      ? `Someone asked ${appName} for a code for this address, but it has already been confirmed by another account, so no code was made. If this was not you, ignore this message.`
-      : `Your code is ${formatCode(code)}. It works for 10 minutes and confirms this email address.\n\nIf you did not ask for it, ignore this message.\n\n${appName}`,
+    subject: `Your ${appName} code`,
+    body: `Your code is ${formatCode(code)}. It works for 10 minutes and confirms this email address. An address can be confirmed by one account only.\n\nIf you did not ask for it, ignore this message.\n\n${appName}`,
   });
   return { email, companyName: company.name };
 }
@@ -207,12 +207,17 @@ export async function confirmInsiderWorkCode(
     };
   });
   if (!passed) throw errors.validation(INVALID_CODE);
-  const saved = await inSqlTransaction(async (tx) => {
+  await inSqlTransaction(async (tx) => {
     await lockKey(tx, `insider-work:${passed.hash}`);
-    if (passed.isHiring || (await isWorkHashTaken(tx, passed.hash, userId))) return false;
-    return setWorkCheck(tx, userId, { companyId: passed.companyId, hash: passed.hash, at: now });
+    // Taken since the code was sent: refused in the words of a wrong code, which say nothing.
+    if (passed.isHiring || (await isWorkHashTaken(tx, passed.hash, userId))) {
+      throw errors.validation(INVALID_CODE);
+    }
+    const check = { companyId: passed.companyId, hash: passed.hash, at: now };
+    if (!(await setWorkCheck(tx, userId, check))) {
+      throw errors.conflict('Your insider profile is stopped or suspended, so nothing was saved.');
+    }
   });
-  if (!saved) throw errors.conflict('That address cannot be used here. Ask for a new code.');
   await recordAudit({
     actorUserId: userId,
     action: 'insider.work_email_checked',
@@ -272,6 +277,9 @@ export async function saveAvailability(
 
 // --- the insider's own view --------------------------------------------------------
 
+export const checkEndOf = (checkedAt: Date): Date =>
+  new Date(checkedAt.getTime() + WORK_EMAIL_RECHECK_DAYS * 24 * 60 * 60 * 1000);
+
 export interface OwnInsider {
   insiderId: number;
   firstName: string;
@@ -325,9 +333,7 @@ export async function getOwnInsider(
     sessionMinutes: own.sessionMinutes,
     hasCurrentTerms: own.termsVersion === INSIDER_TERMS_VERSION,
     companyName: own.companyName,
-    checkEndsAt: isChecked
-      ? new Date(checkedAt.getTime() + WORK_EMAIL_RECHECK_DAYS * 24 * 60 * 60 * 1000)
-      : null,
+    checkEndsAt: isChecked ? checkEndOf(checkedAt) : null,
     state,
     isCodePending: code !== null,
     weekly,

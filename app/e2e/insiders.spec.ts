@@ -71,6 +71,9 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await page.getByLabel('Code', { exact: true }).fill(codeIn(mail));
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByText('Hidden: no hours')).toBeVisible();
+  // It can be renewed, or moved to a new employer, at any time.
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.getByLabel('Work email')).toBeVisible();
 
   // Free all day, every day, so the test does not depend on the day it runs.
   for (let day = 1; day <= 7; day += 1) {
@@ -83,6 +86,20 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await page.getByRole('button', { name: 'Save hours' }).click();
   await expect(page.getByText('Hours saved')).toBeVisible();
   await expect(page.getByText('Shown to candidates', { exact: true })).toBeVisible();
+}
+
+/** A paid session with the sample insider Leela, on the session page. Gives back its id. */
+async function bookLeela(page: Page): Promise<string> {
+  await page.goto('/insiders');
+  await page.getByRole('link', { name: /See times for Leela/ }).click();
+  await page.getByRole('radio', { name: /^45 minutes/ }).check();
+  await page.getByLabel('Day').selectOption({ index: 2 });
+  await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
+  await page.getByLabel('I am buying a conversation').check();
+  await page.getByRole('button', { name: 'Pay ₹1,500 (test) and book' }).click();
+  await expect(page.getByText('Booked', { exact: true })).toBeVisible();
+  return new URL(page.url()).pathname.split('/').at(-1)!;
 }
 
 test.describe('Insider sessions', () => {
@@ -236,6 +253,73 @@ test.describe('Insider sessions', () => {
     await expect(page.getByText('Nothing coming up')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Over' })).toContainText('Leela');
     await expectNoSidewaysScroll(page);
+  });
+
+  test('when the insider asked to move and nothing was picked, the full refund stays open', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    script('scripts/e2e-insiders.ts', 'people');
+    await signInAsNew(page, browser, baseURL!, 'unmoved');
+    const id = await bookLeela(page);
+    script('scripts/e2e-insiders.ts', 'asks-to-move', id);
+    script('scripts/e2e-insiders.ts', 'start', id, '-90');
+    await page.reload();
+    await expect(page.getByTestId('session-waiting')).toContainText(
+      'You can still cancel for a full refund.',
+    );
+    await expect(page.getByRole('heading', { name: 'How did it go?' })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await page.getByRole('button', { name: 'Cancel session' }).click();
+    await expect(page.getByText('You get ₹1,500 of ₹1,500 back.')).toBeVisible();
+    await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+    await expect(page.getByTestId('session-outcome')).toHaveText(
+      'You cancelled this session. ₹1,500 goes back to you.',
+    );
+  });
+
+  test('a refund that got smaller since the page was opened is said, and nothing is cancelled', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    script('scripts/e2e-insiders.ts', 'people');
+    await signInAsNew(page, browser, baseURL!, 'late');
+    const id = await bookLeela(page);
+    await page.getByRole('button', { name: 'Cancel session' }).click();
+    await expect(page.getByText('You get ₹1,500 of ₹1,500 back.')).toBeVisible();
+    script('scripts/e2e-insiders.ts', 'start', id, '600');
+    await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+    await expect(page.getByText('Nothing was cancelled.')).toContainText('₹750 of ₹1,500');
+    await expect(page.getByText('Cancel this session? You get ₹750 of ₹1,500 back.')).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+    await expect(page.getByTestId('session-outcome')).toHaveText(
+      'You cancelled this session. ₹750 goes back to you.',
+    );
+  });
+
+  test('"I was there" is kept, and a person decides', async ({ page, browser, baseURL }) => {
+    test.setTimeout(120_000);
+    script('scripts/e2e-insiders.ts', 'people');
+    await signInAsNew(page, browser, baseURL!, 'present');
+    const id = await bookLeela(page);
+    script('scripts/e2e-insiders.ts', 'start', id, '-90');
+    script('scripts/e2e-insiders.ts', 'says-absent', id);
+    await page.reload();
+    await expect(page.getByText('Leela says you did not come.')).toBeVisible();
+    await page.getByRole('button', { name: 'That is not right, I was there' }).click();
+    await page.getByRole('button', { name: 'Yes, I was there' }).click();
+    await expect(page.getByText('You said that you were there.')).toBeVisible();
+    await expect(page.getByText('Nothing is settled until they are done.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /I was there/ })).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+    script('scripts/e2e-insiders.ts', 'took-place', id);
+    await page.reload();
+    await expect(page.getByTestId('session-outcome')).toHaveText('This session took place.');
   });
 
   test('a hiring account has no way in', async ({ page, browser, baseURL }) => {

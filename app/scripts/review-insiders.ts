@@ -4,6 +4,8 @@ import {
   adjustSession,
   liftSuspension,
   listInsiderReports,
+  listWaitingSessions,
+  releaseHoldByStaff,
   resolveInsiderReport,
   settleSessionByStaff,
   suspendInsider,
@@ -15,9 +17,10 @@ import { formatPaise } from '@/modules/insiders/constants';
  * sessions, and refunds, without the staff desk (/staff). Every change leaves an audit record
  * under the name in ROLISH_STAFF.
  *
- *   npm run review:insiders                                      open reports
+ *   npm run review:insiders                                      open reports, and sessions waiting for a decision
  *   npm run review:insiders -- all                               closed ones too
  *   npm run review:insiders -- settle <session id> <what happened>
+ *   npm run review:insiders -- release <session id>              let go of a time whose payment cannot be checked
  *   npm run review:insiders -- adjust <session id> <refund ₹> <payout ₹>   the new totals
  *   npm run review:insiders -- close <report id> no_action|action_taken
  *   npm run review:insiders -- suspend <insider id> <reason>
@@ -32,6 +35,7 @@ const RESOLUTIONS = ['no_action', 'action_taken'] as const;
 const USAGE = `Usage:
   npm run review:insiders [-- all]
   npm run review:insiders -- settle <session id> ${CAUSES.join('|')}
+  npm run review:insiders -- release <session id>
   npm run review:insiders -- adjust <session id> <refund in rupees> <payout in rupees>
   npm run review:insiders -- close <report id> ${RESOLUTIONS.join('|')}
   npm run review:insiders -- suspend <insider id> <reason>
@@ -44,18 +48,22 @@ const safe = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, ' ');
 const whole = (text: string | undefined): number | null =>
   text && /^\d{1,9}$/.test(text) ? Number(text) : null;
 
+const line = (row: object): string =>
+  Object.entries(row)
+    .filter(([, value]) => value !== null && value !== '')
+    .map(([name, value]) => {
+      const text = value instanceof Date ? value.toISOString() : String(value);
+      return `${name} ${safe(text)}`;
+    })
+    .join('  ');
+
 async function list(includeResolved: boolean): Promise<void> {
   const reports = await listInsiderReports({ includeResolved });
   say(`${includeResolved ? 'Reports' : 'Open reports'}: ${reports.length}`);
-  for (const report of reports) {
-    const fields = Object.entries(report)
-      .filter(([, value]) => value !== null && value !== '')
-      .map(([name, value]) => {
-        const text = value instanceof Date ? value.toISOString() : String(value);
-        return `${name} ${safe(text)}`;
-      });
-    say(`  ${fields.join('  ')}`);
-  }
+  for (const report of reports) say(`  ${line(report)}`);
+  const waiting = await listWaitingSessions();
+  say(`Sessions waiting for a decision: ${waiting.length}`);
+  for (const session of waiting) say(`  ${line(session)}`);
 }
 
 async function run(args: string[]): Promise<boolean> {
@@ -74,6 +82,11 @@ async function run(args: string[]): Promise<boolean> {
     say(
       `Session ${id}: ${cause}. Refund ${formatPaise(refundPaise)}, payout ${formatPaise(payoutPaise)}. Test entries: no money moved.`,
     );
+    return true;
+  }
+  if (command === 'release') {
+    await releaseHoldByStaff(id, { by });
+    say(`Session ${id} is let go. A payment found later goes back in full.`);
     return true;
   }
   if (command === 'adjust') {

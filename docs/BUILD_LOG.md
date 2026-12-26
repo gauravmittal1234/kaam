@@ -751,3 +751,42 @@ Plan: `docs/plans/08b-notetaker-server.md`. Decisions 240 to 256.
 ### For later phases
 
 From `@/modules/notetaker`: `deleteAllForUser(userId)` for account deletion, `listNotes(userId, { pitchId? })`, `getNotes(userId, sessionId)`, `deleteNotes(userId, sessionId)`, `draftThankYou(userId, sessionId, text)` returning `{ pitchId }`, `createPairingCode(userId)` returning `{ code, expiresAt }`, `listBrowsers(userId)`, `removeBrowser(userId, browserId)`, `isNotetakerOn()`. All check the owner. Nothing here may be shown to hiring accounts; `wall.test.ts` checks that.
+
+## Review 07 fixes (27 Dec 2026)
+
+Plan: `docs/plans/07-gmail-insiders-review-fixes.md`. Outcomes: under each finding in `docs/reviews/07-gmail-insiders.md`. Decisions 280 to 289.
+
+### Built
+
+- Email: nothing that fails after Gmail may have taken a message is reported as "Nothing was sent"; the pitch stays locked until that is settled. Follow-ups wait while replies cannot be seen. Answers that did not go are erased. Unused Google access is given back.
+- Insider money: disputed sessions, unanswered requests to move and sessions without a meeting link are held for the candidate's word or a person at Rolish. The promised full refund stays open after the start. A cancellation never gives back less than was shown.
+- Booking: a profile that stopped or was suspended is seen inside the transaction. Holds that ran out no longer block a move.
+- Work-email check: "Check again" at any time, one notice 14 days ahead, and the same words for every address.
+- `npm run review:insiders` lists sessions waiting for a decision; new command `release`.
+- Migrations `20261227_0600` (erases old discarded answers), `0610`, `0620` (three columns).
+
+### Verified, and how
+
+- A failing test first for each finding: `insiders/fairness.test.ts` (new), `insiders/profile.test.ts`, `outreach/mailbox.test.ts`, `adapters/mail/gmail.test.ts`, `mailbox/connect.test.ts`, `outreach/components/views.test.tsx` (new).
+- Faults put in by hand and seen to fail a test: paying the insider for a late charge, skipping the open-report or the dispute check under the lock, confirming for an insider who stopped, not ending run-out holds, and cancelling while a report is open.
+- Three new browser tests at 1440 and 375, and screenshots of the session and offer pages.
+- Only stand-ins: the development payment service, the stand-in for Google, no real email.
+
+### Earlier tests that changed, and why
+
+- `insiders/sessions.test.ts`: four tests that expect a payout by the clock now add a meeting link first. Without one the money is held.
+- `insiders/profile.test.ts`: a taken address used to get a message without a code. It now gets the same words with a code that does not work, and the test checks both.
+- `insiders/booking.test.ts`, `ledger-walk.test.ts`, `wall.test.ts`, `hiring/review.test.ts`: more is checked, nothing less.
+- `adapters/mail/gmail.test.ts`: a 403 without a known reason is now `MailRefusedError`.
+- `outreach/mailbox.test.ts`: the disconnect test no longer leaves cancelled answers out, and the test of an unseen sent message now checks that follow-ups wait.
+
+### Not done
+
+- Someone who can read a work mailbox and tries the code still learns that it does not work (decision 288).
+- Nobody is alerted when a session starts waiting for a person: the list has to be read.
+- The two people are not told when a payment that arrived late is returned by the worker. The candidate sees it under My sessions.
+
+### For later phases
+
+- `@/modules/insiders`: `objectToAbsence(userId, sessionId)`; `cancelSession(userId, sessionId, { shownRefundPaise })`; `SessionDetail` has `waitsFor`, `canObject`, `youObjected`, `otherObjected`, `isPaymentCheckPaused`. Staff only: `listWaitingSessions({ now?, limit? })`, `releaseHoldByStaff(sessionId, { by })`.
+- `@/ports/mail`: `MailRefusedError`. `TrackerPitch.areRepliesUnseen` in outreach.

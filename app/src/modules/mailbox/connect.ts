@@ -149,11 +149,22 @@ async function connectWith(
   const granted = tokens.scopes ?? [];
   const canSend = granted.includes(GMAIL_SCOPES.send);
   const canRead = granted.includes(GMAIL_SCOPES.read);
-  if (!canSend || !canRead) {
-    return canRead ? 'missing_send' : canSend ? 'missing_read' : 'missing_both';
+  // Without the reading permission Google does not say whose mailbox this is, so the access
+  // cannot be given back: it might be someone's live connection. The screen says where to.
+  if (!canRead) return canSend ? 'missing_read' : 'missing_both';
+  const token = tokens.refreshToken ?? tokens.accessToken;
+  if (!canSend) {
+    const isLeft = await oauth.mailboxAddress(tokens.accessToken).then(
+      (address) => giveBack(address, token),
+      () => true,
+    );
+    return isLeft ? 'missing_send_kept' : 'missing_send';
   }
-  if (!tokens.refreshToken) return 'error';
   const address = await oauth.mailboxAddress(tokens.accessToken);
+  if (!tokens.refreshToken) {
+    await giveBack(address, token);
+    return 'error';
+  }
   const sealed = sealTokens(userId, tokens, now);
 
   const outcome = await inTransaction(async (tx) => {
@@ -182,12 +193,28 @@ async function connectWith(
     );
     return 'connected';
   });
-  if (outcome === 'other_address') {
-    // This access is not going to be used, so it is given back. Not when the address is
-    // someone's live mailbox: Google would end that connection too.
-    await oauth.revoke(tokens.refreshToken).catch(() => undefined);
-  }
+  if (outcome === 'other_address' && (await giveBack(address, token))) return 'other_address_kept';
   return outcome;
+}
+
+/**
+ * Access that is not going to be used is given back to Google. Not when the address is
+ * someone's live mailbox: Google would end that connection too. True when Google could not
+ * be told, so access nobody uses is still listed there.
+ */
+async function giveBack(address: string, token: string): Promise<boolean> {
+  return inTransaction(async (tx) => {
+    // Held while Google is asked, so the address cannot be connected in between.
+    await lockKey(tx, `mailbox-address:${address}`);
+    if ((await ownerOfAddress(tx, address)) !== null) return false;
+    try {
+      await google().revoke(token);
+      return false;
+    } catch (error) {
+      getLogger().warn('mailbox.give_back_failed', { err: error });
+      return true;
+    }
+  });
 }
 
 /** The candidate's connected mailbox, or null. */

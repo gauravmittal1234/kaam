@@ -184,10 +184,27 @@ export function ProfileForm({
   );
 }
 
-export function WorkEmailForm({ isCodePending }: { isCodePending: boolean }) {
+export function WorkEmailForm({
+  isCodePending,
+  isChecked,
+}: {
+  isCodePending: boolean;
+  /** A check is in force: the form opens on request, to renew it or to change employer. */
+  isChecked: boolean;
+}) {
   const [isSent, setSent] = useState(isCodePending);
+  const [isOpen, setOpen] = useState(!isChecked || isCodePending);
   const ask = useRun();
   const confirm = useRun();
+  if (!isOpen) {
+    return (
+      <div>
+        <Button variant="quiet" onClick={() => setOpen(true)}>
+          Check again
+        </Button>
+      </div>
+    );
+  }
   if (isSent) {
     return (
       <form
@@ -195,7 +212,13 @@ export function WorkEmailForm({ isCodePending }: { isCodePending: boolean }) {
         onSubmit={(event) => {
           event.preventDefault();
           const code = new FormData(event.currentTarget).get('code');
-          confirm.run(() => confirmInsiderWorkCodeAction(code));
+          confirm.run(
+            () => confirmInsiderWorkCodeAction(code),
+            () => {
+              setSent(false);
+              setOpen(false);
+            },
+          );
         }}
       >
         <Field

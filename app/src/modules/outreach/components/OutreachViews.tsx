@@ -129,7 +129,7 @@ function SettleCard({ message }: { message: MessageView }) {
 }
 
 const SETTLED_TEXT =
-  'You told Rolish this one is in your Sent folder. Rolish cannot see replies to it, so watch your own inbox.';
+  'You told Rolish this one is in your Sent folder. Rolish has not found it there yet and cannot see replies to it, so watch your own inbox. Follow-ups wait until it is found.';
 
 // ---------------------------------------------------------------------------
 // The send card on the pitch screen
@@ -185,7 +185,19 @@ export function SendCard({
       </>
     );
   }
-  if (first?.isInDoubt) return <SettleCard message={first} />;
+  if (first?.isInDoubt) {
+    return (
+      <>
+        {/* Rolish looks in the mailbox before it takes either answer, so it must be connected. */}
+        {mail.state === 'needs_reconnect' ? (
+          <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
+        ) : null}
+        <div id="send" className={styles.anchor}>
+          <SettleCard message={first} />
+        </div>
+      </>
+    );
+  }
   if (first?.status === 'queued') {
     return (
       <p className={`${styles.notice} ${styles.info}`} role="status" data-testid="sending">
@@ -303,10 +315,12 @@ function FollowUp({
   message,
   mail,
   assistant,
+  areRepliesUnseen,
 }: {
   message: MessageView;
   mail: MailStatus;
   assistant?: string;
+  areRepliesUnseen: boolean;
 }) {
   const { status } = message;
   const hasText = message.subject !== null && message.body !== null;
@@ -323,8 +337,10 @@ function FollowUp({
       {status === 'planned' ? (
         <>
           <p className={styles.small}>
-            To {who(message)}. {message.dueAt ? `Due ${formatDay(message.dueAt)}. ` : ''}A draft is
-            written for you when it is due. It is never sent without your approval.
+            To {who(message)}. {message.dueAt ? `Due ${formatDay(message.dueAt)}. ` : ''}
+            {areRepliesUnseen
+              ? 'It waits until Rolish can see replies to this pitch.'
+              : 'A draft is written for you when it is due. It is never sent without your approval.'}
           </p>
           {message.draftFailure ? (
             <p className={styles.notice} data-testid="draft-failure">
@@ -390,8 +406,10 @@ function FollowUp({
             <p className={`${styles.notice} ${styles.good}`} role="status">
               <Icon name="check" size="sm" />
               <span>
-                Approved on {formatDayTime(message.approvedAt)}. Not sent yet: press Send when you
-                are ready.
+                Approved on {formatDayTime(message.approvedAt)}. Not sent yet
+                {areRepliesUnseen
+                  ? ': it waits until Rolish can see replies to this pitch.'
+                  : ': press Send when you are ready.'}
               </span>
             </p>
           ) : null}
@@ -406,7 +424,7 @@ function FollowUp({
               >
                 Approve this exact text
               </ActionButton>
-            ) : mail.state === 'ready' ? (
+            ) : mail.state === 'ready' && !areRepliesUnseen ? (
               <ActionButton
                 key="send"
                 action="sendDraft"
@@ -546,6 +564,19 @@ export function TrackerDetail({
                 <MailNotice mail={mail} returnTo={`/tracker/${view.pitchId}`} />
               ) : null}
             </div>
+            {openFollowUps > 0 && view.areRepliesUnseen ? (
+              <div className={styles.section}>
+                <p className={styles.notice} data-testid="replies-unseen">
+                  <Icon name="alert" size="sm" />
+                  <span>
+                    Rolish has not found an email of this pitch in your mailbox, so it cannot tell
+                    whether anyone replied. Follow-ups wait, so that nobody who already answered
+                    gets another email. Rolish looks again every few minutes. Check your own inbox:
+                    if someone replied, set the stage below.
+                  </span>
+                </p>
+              </div>
+            ) : null}
             {view.followUps.length === 0 ? (
               <EmptyState title="No follow-ups for this pitch" headingLevel={3}>
                 Everyone you chose was on the first email, so there is nobody left to follow up
@@ -559,6 +590,7 @@ export function TrackerDetail({
                     message={message}
                     mail={mail}
                     assistant={assistantDrafts[message.id]}
+                    areRepliesUnseen={view.areRepliesUnseen}
                   />
                 ))}
               </ul>

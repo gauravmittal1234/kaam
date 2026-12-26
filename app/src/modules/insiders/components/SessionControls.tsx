@@ -6,9 +6,9 @@ import {
   cancelSessionAction,
   giveFeedbackAction,
   moveSessionAction,
+  objectToAbsenceAction,
   payForSessionAction,
   releaseHoldAction,
-  reportProblemAction,
   sayAbsentAction,
   setMeetingLinkAction,
 } from '@/app/actions/insiders';
@@ -107,13 +107,22 @@ function Confirmed({
   );
 }
 
-export function CancelButton({ sessionId, outcome }: { sessionId: number; outcome: string }) {
+export function CancelButton({
+  sessionId,
+  outcome,
+  shownRefundPaise,
+}: {
+  sessionId: number;
+  outcome: string;
+  /** The refund named in `outcome`. Null for the insider, who gets none. */
+  shownRefundPaise: number | null;
+}) {
   return (
     <Confirmed
       label="Cancel session"
       question={`Cancel this session? ${outcome}`}
       confirm="Yes, cancel it"
-      action={() => cancelSessionAction(sessionId)}
+      action={() => cancelSessionAction(sessionId, shownRefundPaise)}
     />
   );
 }
@@ -146,7 +155,7 @@ export function DisputeButton({ sessionId }: { sessionId: number }) {
       label="That is not right, I was there"
       question="Tell Rolish that you came? A person will look at it, and nothing is settled until then."
       confirm="Yes, I was there"
-      action={() => reportProblemAction({ sessionId, category: 'absence', details: '' })}
+      action={() => objectToAbsenceAction(sessionId)}
     />
   );
 }

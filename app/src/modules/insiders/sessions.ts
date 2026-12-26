@@ -4,16 +4,18 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { hostOfLink, isPlainHttpsLink } from '@/lib/web-link';
 import { assertCandidate, firstNameOf, SESSION_NOT_FOUND } from './access';
-import { assertSlotFree, lockPeople, overlapError, slotTime } from './booking';
+import { assertSlotFree, isBookingOn, lockPeople, overlapError, slotTime } from './booking';
 import {
   ABSENCE_AFTER_MINUTES,
   FEEDBACK_DAYS,
+  formatPaise,
   LINK_CLOSES_MINUTES,
   LINK_MAX,
   LINK_OPENS_MINUTES,
   MAX_MOVES,
   type SessionSide,
   type SessionStatus,
+  type WaitReason,
 } from './constants';
 import { parseInput } from './input';
 import { settle, settledTotals } from './money';
@@ -21,6 +23,7 @@ import { tell } from './notices';
 import { isFreeToCancel, settlementFor, type SettlementCause } from './policy';
 import {
   expireHoldsOfInsider,
+  expireRunOutHolds,
   insertReport,
   loadBusy,
   loadHours,
@@ -91,6 +94,8 @@ export interface SessionDetail extends SessionView {
   holdExpiresAt: Date | null;
   /** A payment was started and its answer is not known yet. */
   isPaymentChecking: boolean;
+  /** Nobody can look it up for now: payments are switched off. */
+  isPaymentCheckPaused: boolean;
   /** missing: none given. waiting: given, too early. open: shown. closed: too late. */
   linkState: 'missing' | 'waiting' | 'open' | 'closed';
   meetingLink: string | null;
@@ -112,8 +117,15 @@ export interface SessionDetail extends SessionView {
   otherSaidAbsent: boolean;
   canGiveFeedback: boolean;
   hasFeedback: boolean;
+  /** The other person said you did not come, and you can say that you did. */
+  canObject: boolean;
+  youObjected: boolean;
+  /** You said the other person did not come, and they say they did. */
+  otherObjected: boolean;
   /** Someone at Rolish has to look before the money is settled. */
   isUnderReview: boolean;
+  /** Over, and not settled by itself, because of this. Null while it is not over. */
+  waitsFor: Exclude<WaitReason, 'disputed'> | null;
   cancelledBy: SessionRow['cancelledBy'];
   /** Settled amounts for this side: the refund for the candidate, the payout for the insider. */
   settledPaise: number | null;
@@ -157,6 +169,39 @@ const canStillMove = (session: SessionRow, now: Date) =>
   (session.moveRequestedAt !== null ||
     (isFreeToCancel(session.startsAt, now) && session.moveCount < MAX_MOVES));
 
+/**
+ * Before the start, always. After it, only a candidate whose insider asked to move and who
+ * never picked a time: they were promised a full refund, and silence does not take it away.
+ * Not once they said it took place, or while a person at Rolish is looking.
+ */
+const canStillCancel = (session: SessionRow, side: SessionSide, now: Date) =>
+  session.status === 'confirmed' &&
+  (now < session.startsAt ||
+    (side === 'candidate' &&
+      session.moveRequestedAt !== null &&
+      !session.hasFeedback &&
+      !session.hasOpenReport));
+
+const refundIfCancelled = (session: SessionRow, now: Date): number =>
+  settlementFor({
+    cause: 'candidate_cancelled',
+    pricePaise: session.pricePaise,
+    payoutPaise: session.payoutPaise,
+    startsAt: session.startsAt,
+    at: now,
+    moveRequested: session.moveRequestedAt !== null,
+  }).refundPaise;
+
+/** "They did not come" was said of this person, and they have not answered. */
+const canObject = (session: SessionRow, side: SessionSide) => {
+  const isCandidate = side === 'candidate';
+  const isAccused = isCandidate ? session.insiderSaysAbsentAt : session.candidateSaysAbsentAt;
+  const hasAnswered = isCandidate
+    ? session.candidateSaysAbsentAt || session.candidateObjectedAt || session.hasFeedback
+    : session.insiderSaysAbsentAt || session.insiderObjectedAt;
+  return session.status === 'confirmed' && isAccused !== null && !hasAnswered;
+};
+
 const canClaimAbsence = (session: SessionRow, now: Date) =>
   session.status === 'confirmed' &&
   now.getTime() >= session.startsAt.getTime() + ABSENCE_AFTER_MINUTES * MINUTE;
@@ -173,6 +218,7 @@ export async function getSession(
   const isCandidate = side === 'candidate';
   const isBefore = session.status === 'confirmed' && now < session.startsAt;
   const canMove = isCandidate && canStillMove(session, now);
+  const canCancel = canStillCancel(session, side, now);
   const ownClaim = isCandidate ? session.candidateSaysAbsentAt : session.insiderSaysAbsentAt;
   const otherClaim = isCandidate ? session.insiderSaysAbsentAt : session.candidateSaysAbsentAt;
   let moveSlots: string[] = [];
@@ -198,20 +244,12 @@ export async function getSession(
     note: session.note,
     holdExpiresAt: session.status === 'held' ? session.holdExpiresAt : null,
     isPaymentChecking: session.status === 'held' && session.paymentStartedAt !== null,
+    isPaymentCheckPaused:
+      session.status === 'held' && session.paymentStartedAt !== null && !isBookingOn(),
     isMoveRequested: session.status === 'confirmed' && session.moveRequestedAt !== null,
     movesLeft: Math.max(0, MAX_MOVES - session.moveCount),
-    canCancel: isBefore,
-    refundIfCancelledPaise:
-      isBefore && isCandidate
-        ? settlementFor({
-            cause: 'candidate_cancelled',
-            pricePaise: session.pricePaise,
-            payoutPaise: session.payoutPaise,
-            startsAt: session.startsAt,
-            at: now,
-            moveRequested: session.moveRequestedAt !== null,
-          }).refundPaise
-        : null,
+    canCancel,
+    refundIfCancelledPaise: canCancel && isCandidate ? refundIfCancelled(session, now) : null,
     canMove,
     moveSlots,
     canAskToMove: isBefore && !isCandidate && session.moveRequestedAt === null,
@@ -221,7 +259,15 @@ export async function getSession(
     otherSaidAbsent: otherClaim !== null,
     canGiveFeedback: isCandidate && !session.hasFeedback && isFeedbackOpen(session, now),
     hasFeedback: isCandidate && session.hasFeedback,
-    isUnderReview: session.status === 'confirmed' && session.hasOpenReport,
+    canObject: canObject(session, side),
+    youObjected: (isCandidate ? session.candidateObjectedAt : session.insiderObjectedAt) !== null,
+    otherObjected: (isCandidate ? session.insiderObjectedAt : session.candidateObjectedAt) !== null,
+    isUnderReview:
+      session.status === 'confirmed' && (session.hasOpenReport || session.waitsFor === 'disputed'),
+    waitsFor:
+      session.status === 'confirmed' && now >= session.endsAt && session.waitsFor !== 'disputed'
+        ? session.waitsFor
+        : null,
     cancelledBy: session.cancelledBy,
     settledPaise: isLateCharge
       ? session.pricePaise
@@ -321,6 +367,7 @@ export async function moveSession(
       if (startsAt.getTime() === session.startsAt.getTime()) {
         throw errors.conflict('That is the time you have now. Pick another one.');
       }
+      await expireRunOutHolds(tx, [session.insiderUserId, userId], now);
       await assertSlotFree(
         tx,
         {
@@ -374,10 +421,15 @@ export async function askToMove(
   }
 }
 
+/**
+ * Cancel. The amounts depend on the hour, so a candidate sends the refund they were shown
+ * (null when they were shown none): if it would now be less, nothing changes and they are
+ * told the new amount.
+ */
 export async function cancelSession(
   userId: number,
   sessionId: number,
-  { now = new Date() }: At = {},
+  { now = new Date(), shownRefundPaise }: At & { shownRefundPaise?: number | null } = {},
 ): Promise<{ refundPaise: number }> {
   const { session, side, settlement } = await changeSession(
     userId,
@@ -385,7 +437,14 @@ export async function cancelSession(
     'either',
     async (tx, row, own) => {
       if (row.status !== 'confirmed') throw errors.conflict(NOT_CONFIRMED);
-      if (now >= row.startsAt) throw errors.conflict(STARTED);
+      if (!canStillCancel(row, own, now)) throw errors.conflict(STARTED);
+      const refund = refundIfCancelled(row, now);
+      const isShown = shownRefundPaise === undefined || (shownRefundPaise ?? Infinity) <= refund;
+      if (own === 'candidate' && !isShown) {
+        throw errors.conflict(
+          `Nothing was cancelled. The refund has changed: cancelling now gives you ${formatPaise(refund)} of ${formatPaise(row.pricePaise)} back.`,
+        );
+      }
       const cause = own === 'candidate' ? 'candidate_cancelled' : 'insider_cancelled';
       return { session: row, side: own, settlement: await settle(tx, row, cause, now) };
     },
@@ -444,7 +503,8 @@ export async function cancelAllOf(
 
 /**
  * "They did not come." One side saying it settles the session a day later unless the other
- * objects. When each says it of the other, a person at Rolish decides.
+ * objects. When each says it of the other, or the insider had asked to move or gave no
+ * meeting link, a person at Rolish decides.
  */
 export async function sayAbsent(
   userId: number,
@@ -478,7 +538,8 @@ export async function sayAbsent(
         now,
       });
     }
-    return { otherUserId, startsAt: session.startsAt, isDisputed: other !== null };
+    const waitsFor = (await loadSession(sessionId, tx))?.waitsFor;
+    return { otherUserId, startsAt: session.startsAt, isDisputed: other !== null, waitsFor };
   });
   if (!told) return;
   await tell(told.otherUserId, {
@@ -486,6 +547,56 @@ export async function sayAbsent(
     subject: 'Did your session take place?',
     text: told.isDisputed
       ? `You and the other person each say the other did not come to the session on ${formatWhen(told.startsAt)}. A person at Rolish will look at it. Nothing is settled until then.`
-      : `The other person says you did not come to the session on ${formatWhen(told.startsAt)}. If that is not right, say so on the session page within 24 hours. After that it is settled as they said.`,
+      : told.waitsFor
+        ? `The other person says you did not come to the session on ${formatWhen(told.startsAt)}. Say what happened on the session page. Nothing is settled until a person at Rolish has looked.`
+        : `The other person says you did not come to the session on ${formatWhen(told.startsAt)}. If that is not right, say so on the session page within 24 hours. After that it is settled as they said.`,
+  });
+}
+
+/**
+ * "I was there." Kept on the session itself: from here on only a person at Rolish settles it,
+ * whatever becomes of any report. Saying it twice changes nothing.
+ */
+export async function objectToAbsence(
+  userId: number,
+  sessionId: number,
+  { now = new Date() }: At = {},
+): Promise<void> {
+  const told = await changeSession(userId, sessionId, 'either', async (tx, session, side) => {
+    if (session.status !== 'confirmed') throw errors.conflict(NOT_CONFIRMED);
+    const isCandidate = side === 'candidate';
+    if (isCandidate ? session.candidateObjectedAt : session.insiderObjectedAt) return null;
+    if (!canObject(session, side)) {
+      throw errors.conflict('Nobody said that you did not come, or you have answered already.');
+    }
+    await updateSession(
+      tx,
+      sessionId,
+      isCandidate ? { candidate_objected_at: now } : { insider_objected_at: now },
+    );
+    const otherUserId = isCandidate ? session.insiderUserId : session.candidateUserId;
+    if (!session.hasOpenReport) {
+      await insertReport(tx, {
+        reporterUserId: userId,
+        aboutUserId: otherUserId,
+        sessionId,
+        category: 'absence',
+        details: '',
+        now,
+      });
+    }
+    return { otherUserId, startsAt: session.startsAt };
+  });
+  if (!told) return;
+  await recordAudit({
+    actorUserId: userId,
+    action: 'insider_session.objected',
+    subjectType: 'insider_session',
+    subjectId: sessionId,
+  });
+  await tell(told.otherUserId, {
+    sessionId,
+    subject: 'Did your session take place?',
+    text: `You said the other person did not come to the session on ${formatWhen(told.startsAt)}. They say they were there. A person at Rolish will look at it. Nothing is settled until then.`,
   });
 }

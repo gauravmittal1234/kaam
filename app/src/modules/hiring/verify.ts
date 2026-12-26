@@ -29,7 +29,7 @@ import {
   loadCompanyNames,
   loadHiringProfile,
   loadLapsedUsers,
-  loadLiveCode,
+  loadPendingCode,
   loadOwnHeldCompany,
   loadTeam,
   lockKey,
@@ -102,7 +102,7 @@ export async function getHiringAccount(
   const profile = await loadHiringProfile(user.id);
   const company =
     user.isWorkEmailVerified && user.companyId ? await loadCompanyIdentity(user.companyId) : null;
-  const pending = await loadLiveCode(user.id, now);
+  const pending = await loadPendingCode(user.id, now);
   const checkedAt = company
     ? (profile?.workEmailRecheckedAt ?? profile?.workEmailVerifiedAt ?? null)
     : null;

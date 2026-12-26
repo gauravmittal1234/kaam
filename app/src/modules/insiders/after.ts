@@ -36,7 +36,8 @@ const feedbackSchema = z.object({
 /**
  * What the candidate thought. Only Rolish reads it; the insider is not told. It also says
  * the session took place, so the payout is settled now, unless money was asked for a
- * referral or something else is open: then a person looks first.
+ * referral, the insider said they did not come, or something else is open: then a person
+ * looks first.
  */
 export async function giveFeedback(
   userId: number,

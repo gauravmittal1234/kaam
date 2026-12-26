@@ -449,20 +449,26 @@ export async function lockLiveCode(tx: DbOrTx, userId: number): Promise<WorkEmai
   return row ?? null;
 }
 
-export async function loadLiveCode(userId: number, now: Date) {
+/**
+ * The code this person was sent and can still type in. That includes one made dead because
+ * its address is taken, which is used up at the moment it is made: the person who asked must
+ * see the same either way, or the screen would tell them who is on Rolish.
+ */
+export async function loadPendingCode(userId: number, now: Date) {
   const [row] = await getDb()
-    .select({ email: workEmailCodes.email, expiresAt: workEmailCodes.expiresAt })
+    .select({
+      email: workEmailCodes.email,
+      expiresAt: workEmailCodes.expiresAt,
+      consumedAt: workEmailCodes.consumedAt,
+      createdAt: workEmailCodes.createdAt,
+    })
     .from(workEmailCodes)
-    .where(
-      and(
-        eq(workEmailCodes.userId, userId),
-        isNull(workEmailCodes.consumedAt),
-        gt(workEmailCodes.expiresAt, now),
-      ),
-    )
+    .where(eq(workEmailCodes.userId, userId))
     .orderBy(desc(workEmailCodes.id))
     .limit(1);
-  return row ?? null;
+  if (!row || row.expiresAt <= now) return null;
+  const isWaiting = row.consumedAt === null || row.consumedAt.getTime() === row.createdAt.getTime();
+  return isWaiting ? { email: row.email, expiresAt: row.expiresAt } : null;
 }
 
 export async function sumFailuresSince(tx: DbOrTx, userId: number, since: Date): Promise<number> {

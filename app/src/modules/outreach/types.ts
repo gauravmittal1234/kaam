@@ -210,6 +210,8 @@ export interface PageState {
 }
 
 export interface TrackerPitch {
+  /** An email of this pitch counts as sent but is not found in the mailbox: no reply to it can be seen. */
+  areRepliesUnseen: boolean;
   pitchId: number;
   roleTitle: string;
   companyName: string;
