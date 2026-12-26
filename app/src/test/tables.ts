@@ -3,6 +3,12 @@
  * `resetDatabase` and by the browser tests' global setup. Add new tables here, once.
  */
 export const APPLICATION_TABLES = [
+  'waitlist_requests',
+  'waitlist_entries',
+  'staff_alerts',
+  'staff_actions',
+  'staff_sessions',
+  'staff_members',
   'insider_reports',
   'insider_feedback',
   'insider_sessions',

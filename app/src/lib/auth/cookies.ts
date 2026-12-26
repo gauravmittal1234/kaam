@@ -1,5 +1,7 @@
 import type { Config } from '@/lib/config';
 import { SESSION_TTL_MS } from './sessions';
+import { STAFF_COOKIE } from './staff-cookie';
+import { STAFF_SESSION_TTL_MS } from './staff';
 
 export interface SessionCookie {
   name: string;
@@ -61,5 +63,13 @@ export function gmailConnectCookie(config: Config): SessionCookie {
   return {
     name: prefixed(config, 'rolish_gmail'),
     options: { ...sessionCookie(config).options, maxAge: 10 * 60 },
+  };
+}
+
+/** The session of someone on Rolish's staff. Never the same cookie as an ordinary session. */
+export function staffCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, STAFF_COOKIE),
+    options: { ...sessionCookie(config).options, maxAge: Math.floor(STAFF_SESSION_TTL_MS / 1000) },
   };
 }

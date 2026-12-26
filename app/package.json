@@ -22,6 +22,7 @@
     "sync:roles": "tsx scripts/sync-roles.ts",
     "review:companies": "tsx scripts/review-companies.ts",
     "review:insiders": "tsx scripts/review-insiders.ts",
+    "staff": "tsx scripts/staff.ts",
     "worker": "NODE_ENV=${NODE_ENV:-development} tsx src/worker/main.ts"
   },
   "dependencies": {

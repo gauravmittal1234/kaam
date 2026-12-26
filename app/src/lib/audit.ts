@@ -15,11 +15,16 @@ export interface AuditEntry {
 const FORBIDDEN_DETAIL_KEY =
   /secret|token|password|cookie|^(code|otp|body|text|html|content|transcript)$/i;
 
+/** Refuse a detail that would keep a secret or somebody's words. */
+export function assertPlainDetail(detail: Record<string, unknown>): void {
+  const bad = Object.keys(detail).find((key) => FORBIDDEN_DETAIL_KEY.test(key));
+  if (bad) throw new Error(`Audit detail must not carry "${bad}": no secrets or message content.`);
+}
+
 /** Append one row to the audit log. Pass `tx` to write inside a transaction. */
 export async function recordAudit(entry: AuditEntry, tx: DbOrTx = getDb()): Promise<void> {
   const detail = entry.detail ?? {};
-  const bad = Object.keys(detail).find((key) => FORBIDDEN_DETAIL_KEY.test(key));
-  if (bad) throw new Error(`Audit detail must not carry "${bad}": no secrets or message content.`);
+  assertPlainDetail(detail);
   await tx.insert(auditLogs).values({
     actorUserId: entry.actorUserId ?? null,
     action: entry.action,

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { STAFF_COOKIE } from '@/lib/auth/staff-cookie';
 import { buildCsp, securityHeaders } from '@/lib/security-headers';
 
 /**
@@ -16,12 +17,19 @@ export function proxy(request: NextRequest): NextResponse {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  // Without a staff cookie the staff desk is answered by the ordinary not-found page, so its
+  // code never runs and the answer does not give it away. With one, the pages decide.
+  const response = isStaffPathWithoutCookie(request)
+    ? NextResponse.rewrite(new URL('/not-found', request.url), {
+        request: { headers: requestHeaders },
+      })
+    : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
   for (const [name, value] of securityHeaders({ isDev })) response.headers.set(name, value);
   // A public pitch page: never listed by a search engine, and its address (the only
   // secret it has) is never passed on to another site.
-  if (request.nextUrl.pathname.startsWith('/p/')) {
+  // The same holds for a waitlist link, whose address is what lets someone confirm or leave.
+  if (/^\/(p|waitlist)\//.test(request.nextUrl.pathname)) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');
@@ -33,8 +41,15 @@ export function proxy(request: NextRequest): NextResponse {
   return response;
 }
 
+function isStaffPathWithoutCookie(request: NextRequest): boolean {
+  if (!/^\/staff(\/|$)/i.test(request.nextUrl.pathname)) return false;
+  return !request.cookies.has(STAFF_COOKIE) && !request.cookies.has(`__Host-${STAFF_COOKIE}`);
+}
+
 export const config = {
   matcher: [
+    // Always, prefetches included: see isStaffPathWithoutCookie.
+    '/staff/:path*',
     {
       // Everything except static assets, which need no page policy.
       source: '/((?!_next/static|_next/image|favicon.ico).*)',

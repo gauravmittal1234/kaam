@@ -24,6 +24,7 @@ import {
   normalizeEmail,
 } from './codes';
 import { createSession, revokeSession } from './sessions';
+import { createStaffSession, findStaffByEmail, type StaffMember } from './staff';
 
 /**
  * Sign-in by emailed one-time code.
@@ -197,6 +198,7 @@ export interface VerifyCodeInput {
 }
 
 export interface SignedIn {
+  kind: 'account';
   user: User;
   sessionToken: string;
   expiresAt: Date;
@@ -204,14 +206,21 @@ export interface SignedIn {
   deviceToken: string;
 }
 
+/** The address belongs to Rolish's staff: a staff session, and no ordinary account. */
+export interface StaffSignedIn extends Omit<SignedIn, 'kind' | 'user'> {
+  kind: 'staff';
+  staff: StaffMember;
+}
+
 /**
  * Check a code. On success: mark it used, create the account if the email is new,
- * start a session. Every failure gives the same message.
+ * start a session. Every failure gives the same message. A staff address starts a staff
+ * session instead, whichever kind of account the form asked for.
  */
 export async function verifySignInCode(
   input: VerifyCodeInput,
   options: { now?: Date } = {},
-): Promise<SignedIn> {
+): Promise<SignedIn | StaffSignedIn> {
   const now = options.now ?? new Date();
   const parsedEmail = emailSchema.safeParse(input.email);
   const parsedCode = codeSchema.safeParse(input.code);
@@ -222,7 +231,7 @@ export async function verifySignInCode(
 
   const tokenHash = input.requestToken ? hashRequestToken(input.requestToken) : null;
 
-  const result = await getDb().transaction(async (tx): Promise<SignedIn | null> => {
+  const result = await getDb().transaction(async (tx): Promise<SignedIn | StaffMember | null> => {
     await lockFor(tx, `signin:email:${email}`);
     // Only the code this browser asked for. No token, no code to try.
     const [row] = tokenHash
@@ -282,6 +291,10 @@ export async function verifySignInCode(
       .set({ consumedAt: now, updatedAt: now })
       .where(eq(loginCodes.id, row.id));
 
+    // `addStaff` takes the same lock, so an address cannot become both.
+    const staff = await findStaffByEmail(tx, email);
+    if (staff) return staff;
+
     let [user] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
     if (user?.deletedAt) return null;
     if (!user) {
@@ -314,6 +327,7 @@ export async function verifySignInCode(
       tx,
     );
     return {
+      kind: 'account',
       user,
       sessionToken: session.token,
       expiresAt: session.expiresAt,
@@ -322,7 +336,20 @@ export async function verifySignInCode(
   });
 
   if (!result) throw errors.validation(INVALID_CODE);
-  return result;
+  if ('kind' in result) return result;
+  const session = await createStaffSession(result.id, { now });
+  await recordAudit({
+    action: 'staff.signed_in',
+    subjectType: 'staff_member',
+    subjectId: result.id,
+  });
+  return {
+    kind: 'staff',
+    staff: result,
+    sessionToken: session.token,
+    expiresAt: session.expiresAt,
+    deviceToken: deviceToken(authSecret, email),
+  };
 }
 
 /** End a session (sign out). */
