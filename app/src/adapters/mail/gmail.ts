@@ -1,8 +1,8 @@
 /*
  * ============================================================================
  * NOT VERIFIED: written against Google's published Gmail REST API and exercised
- * only against a fake fetch. It has never talked to Gmail: there is no Google
- * Cloud project.
+ * only against a stand-in (src/test/fake-google.ts). It has never talked to
+ * Gmail. docs/GMAIL_TEST.md describes the first real run.
  * ============================================================================
  */
 import { createHmac } from 'node:crypto';
@@ -17,7 +17,7 @@ import {
 } from '@/ports/mail';
 import { buildMimeMessage } from './mime';
 
-const BASE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me';
+const DEFAULT_BASE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_BODY_CHARS = 50_000;
 const MAX_NAME_CHARS = 200;
@@ -41,18 +41,31 @@ export interface SendAttemptStore {
   abandon(accountId: number, key: string): Promise<void>;
 }
 
+export interface TokenRequest {
+  /** Gmail has refused the last token: get a new one. */
+  forceRefresh?: boolean;
+  /** The token that was refused. */
+  refused?: string;
+  /** Only this mailbox will do. */
+  mailboxId?: number;
+}
+
 export interface GmailMailOptions {
   /**
    * A current access token for that candidate's mailbox. Rejects (with
    * `MailNotConnectedError`) when the mailbox is not connected; that passes through unchanged.
    * Called a second time with `forceRefresh` when Gmail refuses the first token.
    */
-  accessTokenFor: (accountId: number, how?: { forceRefresh?: boolean }) => Promise<string>;
+  accessTokenFor: (accountId: number, how?: TokenRequest) => Promise<string>;
+  /** Told when Gmail refuses a token for good, so the candidate can be asked to reconnect. */
+  onRefused?: (accountId: number, token: string) => Promise<void>;
   /** Where sends in flight are written down. */
   attempts: SendAttemptStore;
   /** A server-side secret. Message-IDs are derived from it, so nobody outside can work one out. */
   messageIdSecret: string;
   fetch?: typeof globalThis.fetch;
+  /** Gmail's address for "me". Tests point it at a stand-in. */
+  baseUrl?: string;
   /** Default 20 s, for each request. */
   timeoutMs?: number;
 }
@@ -66,7 +79,7 @@ export function keyedMessageId(secret: string, accountId: number, idempotencyKey
   const mac = createHmac('sha256', secret)
     .update(`gmail-message-id\n${accountId}\n${idempotencyKey}`, 'utf8')
     .digest('hex');
-  return `<rolish-${mac.slice(0, 32)}@mail.rolish.invalid>`;
+  return `<rolish-${mac.slice(0, 32)}@mail.rolish.in>`;
 }
 
 /** Gmail's own words for "too many requests". Nothing else of an error answer is read. */
@@ -76,9 +89,10 @@ const LIMIT_REASONS = new Set([
   'dailyLimitExceeded',
   'quotaExceeded',
 ]);
-const errorSchema = z.object({
-  error: z.object({ errors: z.array(z.object({ reason: z.string().optional() })).optional() }),
-});
+const NOT_SWITCHED_ON = new Set(['accessNotConfigured', 'SERVICE_DISABLED']);
+const NO_PERMISSION = new Set(['insufficientPermissions', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT']);
+const reasons = z.array(z.looseObject({ reason: z.string().optional() })).optional();
+const errorSchema = z.object({ error: z.object({ errors: reasons, details: reasons }) });
 
 /** Gmail answered, and the answer was a refusal. */
 class GmailRefusal extends Error {
@@ -100,6 +114,12 @@ class GmailUnreadable extends Error {
   constructor() {
     super(UNREADABLE);
   }
+}
+
+interface Session {
+  accountId: number;
+  mailboxId?: number;
+  token: string;
 }
 
 const idSchema = z.string().min(1);
@@ -281,6 +301,8 @@ export class GmailMail implements MailPort {
   private readonly secret: string;
   private readonly fetchFn: typeof globalThis.fetch | undefined;
   private readonly timeoutMs: number;
+  private readonly baseUrl: string;
+  private readonly onRefused: GmailMailOptions['onRefused'];
 
   constructor(options: GmailMailOptions) {
     this.accessTokenFor = options.accessTokenFor;
@@ -288,6 +310,8 @@ export class GmailMail implements MailPort {
     this.secret = options.messageIdSecret;
     this.fetchFn = options.fetch;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
+    this.onRefused = options.onRefused;
   }
 
   async send(mail: OutboundMail): Promise<SentMail> {
@@ -303,38 +327,23 @@ export class GmailMail implements MailPort {
       ...(mail.inReplyTo !== undefined ? { inReplyTo: mail.inReplyTo } : {}),
       ...(mail.attachments !== undefined ? { attachments: mail.attachments } : {}),
     });
-    const session = { accountId: mail.accountId, token: await this.token(mail.accountId) };
 
-    // Written down, and committed, before anything is asked of Gmail.
+    // Written down, and committed, before anything is asked of Google.
     const attempt = await this.attempts.begin(mail.accountId, mail.idempotencyKey);
     if (attempt.done) return attempt.done;
-    const done = async (ref: { id: string; threadId: string }): Promise<SentMail> => {
-      const sent = {
-        messageId: ref.id,
-        threadId: ref.threadId,
-        rfcMessageId: await this.storedMessageId(session, ref.id, requestedId),
-      };
-      await this.attempts.finish(mail.accountId, mail.idempotencyKey, sent);
-      return sent;
-    };
-
-    // Is it already in Sent? Only a message we sent counts: one that merely carries the
-    // id, in the inbox, is not ours.
-    let earlier;
+    let session: Session;
+    let earlier: SentMail | null;
     try {
-      earlier = await this.request(
-        session,
-        `/messages?q=rfc822msgid:${encodeURIComponent(requestedId.slice(1, -1))}&labelIds=SENT&maxResults=1`,
-        undefined,
-        searchSchema,
-      );
+      session = await this.open(mail);
+      earlier = await this.findSent(session, mail.idempotencyKey, requestedId);
     } catch (error) {
-      // Nothing was handed over by this call. If it was the first, nothing is in doubt.
-      if (attempt.isFirst) await this.attempts.abandon(mail.accountId, mail.idempotencyKey);
+      // An earlier attempt may have gone, and this call could not find out: still not known.
+      if (!attempt.isFirst) throw new MailDeliveryUnknownError();
+      // Nothing was handed over by this call, and it was the first: nothing is in doubt.
+      await this.attempts.abandon(mail.accountId, mail.idempotencyKey);
       throw error;
     }
-    const first = earlier.messages?.[0];
-    if (first) return done(first);
+    if (earlier) return earlier;
 
     // An earlier attempt was started and its end is not known. The search does not show
     // the message, but a search can lag. Sending now could send twice: do not.
@@ -366,15 +375,69 @@ export class GmailMail implements MailPort {
         error instanceof GmailUnreachable ? error.message : undefined,
       );
     }
-    return done(sent);
+    return this.finish(session, mail.idempotencyKey, requestedId, sent);
+  }
+
+  /**
+   * Noting an attempt is what keeps the promise of a null answer: `send` posts only for the
+   * first attempt under a key, and after this there has been one.
+   */
+  async lookUp(query: {
+    accountId: number;
+    mailboxId?: number | null;
+    idempotencyKey: string;
+  }): Promise<SentMail | null> {
+    const attempt = await this.attempts.begin(query.accountId, query.idempotencyKey);
+    if (attempt.done) return attempt.done;
+    const requestedId = keyedMessageId(this.secret, query.accountId, query.idempotencyKey);
+    return this.findSent(await this.open(query), query.idempotencyKey, requestedId);
+  }
+
+  private async open(query: { accountId: number; mailboxId?: number | null }): Promise<Session> {
+    const wanted = query.mailboxId ? { mailboxId: query.mailboxId } : {};
+    return {
+      accountId: query.accountId,
+      ...wanted,
+      token: await this.token(query.accountId, query.mailboxId ? wanted : undefined),
+    };
+  }
+
+  /**
+   * The message with this id in Sent, noted as gone if it is there. Only a message we sent
+   * counts: one that merely carries the id, in the inbox, is not ours.
+   */
+  private async findSent(
+    session: Session,
+    key: string,
+    requestedId: string,
+  ): Promise<SentMail | null> {
+    const found = await this.request(
+      session,
+      `/messages?q=rfc822msgid:${encodeURIComponent(requestedId.slice(1, -1))}&labelIds=SENT&maxResults=1`,
+      undefined,
+      searchSchema,
+    );
+    const first = found.messages?.[0];
+    return first ? this.finish(session, key, requestedId, first) : null;
+  }
+
+  private async finish(
+    session: Session,
+    key: string,
+    requestedId: string,
+    ref: { id: string; threadId: string },
+  ): Promise<SentMail> {
+    const sent = {
+      messageId: ref.id,
+      threadId: ref.threadId,
+      rfcMessageId: await this.storedMessageId(session, ref.id, requestedId),
+    };
+    await this.attempts.finish(session.accountId, key, sent);
+    return sent;
   }
 
   /** The Message-ID Gmail stored for a message. Falls back to the one asked for. */
-  private async storedMessageId(
-    session: { accountId: number; token: string },
-    id: string,
-    requested: string,
-  ): Promise<string> {
+  private async storedMessageId(session: Session, id: string, requested: string): Promise<string> {
     if (!THREAD_ID.test(id)) return requested;
     try {
       const stored = await this.request(
@@ -395,11 +458,12 @@ export class GmailMail implements MailPort {
 
   async listThreadReplies(query: {
     accountId: number;
+    mailboxId?: number | null;
     threadId: string;
     since?: Date;
   }): Promise<ThreadReply[]> {
     if (!THREAD_ID.test(query.threadId)) throw new Error('That is not a thread id.');
-    const session = { accountId: query.accountId, token: await this.token(query.accountId) };
+    const session = await this.open(query);
     let thread;
     try {
       thread = await this.request(
@@ -435,7 +499,7 @@ export class GmailMail implements MailPort {
     return replies;
   }
 
-  private async token(accountId: number, how?: { forceRefresh?: boolean }): Promise<string> {
+  private async token(accountId: number, how?: TokenRequest): Promise<string> {
     const token = await this.accessTokenFor(accountId, how);
     if (typeof token !== 'string' || token === '') throw new MailNotConnectedError();
     return token;
@@ -446,7 +510,7 @@ export class GmailMail implements MailPort {
    * only. A 401 is answered by asking for a fresh token once and trying again.
    */
   private async request<T>(
-    session: { accountId: number; token: string },
+    session: Session,
     path: string,
     body: Record<string, unknown> | undefined,
     schema: z.ZodType<T>,
@@ -456,20 +520,39 @@ export class GmailMail implements MailPort {
       void response.body?.cancel().catch(() => undefined);
       // An access token lasts about an hour. A refused one is refreshed once; the request
       // it was refused for did nothing, so repeating it is safe.
-      session.token = await this.token(session.accountId, { forceRefresh: true });
+      const { mailboxId, token: refused } = session;
+      try {
+        session.token = await this.token(session.accountId, {
+          forceRefresh: true,
+          refused,
+          ...(mailboxId ? { mailboxId } : {}),
+        });
+      } catch (error) {
+        if (error instanceof MailNotConnectedError) throw error;
+        // Certain that nothing was done: Gmail had refused the request itself.
+        throw new GmailRefusal(401, 'Google could not renew the connection. Try again later.');
+      }
       response = await this.fetchOnce(session.token, path, body);
     }
     if (!response.ok) {
       const { status } = response;
       if (status === 401) {
         void response.body?.cancel().catch(() => undefined);
+        await this.onRefused?.(session.accountId, session.token);
         throw new MailNotConnectedError();
       }
       if (status === 403 || status === 429) {
-        // Gmail uses 403 both for "no permission" and for "too many requests".
-        const isLimit = status === 429 || (await this.isLimitError(response));
-        if (!isLimit) throw new MailNotConnectedError();
-        throw new GmailRefusal(status, 'Gmail is busy. Try again later.');
+        // Gmail uses 403 for "no permission", "too many requests" and "switched off".
+        const given = await this.reasonsOf(response);
+        const says = (known: Set<string>) => given.some((reason) => known.has(reason));
+        if (status === 429 || says(LIMIT_REASONS)) {
+          throw new GmailRefusal(status, 'Gmail is busy. Try again later.');
+        }
+        if (says(NOT_SWITCHED_ON)) {
+          throw new GmailRefusal(status, 'The Gmail API is not switched on for this app.');
+        }
+        if (says(NO_PERMISSION)) await this.onRefused?.(session.accountId, session.token);
+        throw new MailNotConnectedError();
       }
       void response.body?.cancel().catch(() => undefined);
       throw new GmailRefusal(status);
@@ -486,15 +569,14 @@ export class GmailMail implements MailPort {
   }
 
   /** Reads only the reason codes of an error answer, and only to compare them to a list. */
-  private async isLimitError(response: Response): Promise<boolean> {
+  private async reasonsOf(response: Response): Promise<string[]> {
     try {
-      const parsed = errorSchema.safeParse(await response.json());
-      return (
-        parsed.success &&
-        (parsed.data.error.errors ?? []).some((item) => LIMIT_REASONS.has(item.reason ?? ''))
+      const { error } = errorSchema.parse(await response.json());
+      return [...(error.errors ?? []), ...(error.details ?? [])].flatMap(({ reason }) =>
+        reason ? [reason] : [],
       );
     } catch {
-      return false;
+      return [];
     }
   }
 
@@ -504,7 +586,7 @@ export class GmailMail implements MailPort {
     body: Record<string, unknown> | undefined,
   ): Promise<Response> {
     try {
-      return await (this.fetchFn ?? globalThis.fetch)(`${BASE_URL}${path}`, {
+      return await (this.fetchFn ?? globalThis.fetch)(`${this.baseUrl}${path}`, {
         method: body === undefined ? 'GET' : 'POST',
         headers: {
           Authorization: `Bearer ${token}`,

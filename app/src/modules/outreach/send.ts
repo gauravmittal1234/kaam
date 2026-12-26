@@ -20,6 +20,7 @@ import {
   releasePitchSendLock,
   type ApprovalContent,
 } from '@/modules/pitch';
+import { getMailbox } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
 import {
   MailDeliveryUnknownError,
@@ -37,6 +38,7 @@ import {
   insertMessage,
   inTransaction,
   lastSentTo,
+  listMessages,
   loadMessage,
   loadOutreach,
   loadReplyThread,
@@ -54,7 +56,7 @@ import {
   OUTREACH_SENDS_PER_DAY,
   SEND_ATTEMPTS,
   SEND_QUEUE_MAX_HOURS,
-  type MailState,
+  type MailStatus,
 } from './types';
 
 /**
@@ -79,6 +81,11 @@ const NOT_FOUND = 'That pitch was not found.';
 export const SEND_MESSAGES = {
   off: 'Sending is switched off right now.',
   notConnected: 'Your mailbox is not connected, so nothing can be sent.',
+  needsReconnect:
+    'Google has ended the connection to your Gmail, so nothing can be sent. Reconnect it and press Send again.',
+  otherMailbox:
+    'Your mailbox changed after you pressed Send, so nothing was sent. Check the address it goes from and press Send again.',
+  settledNotSent: 'You checked your Sent folder and it was not there. Press Send to send it again.',
   notApproved:
     'Approve this pitch before sending. If you changed something after approving, approve it again.',
   changed:
@@ -91,18 +98,48 @@ export const SEND_MESSAGES = {
 } as const;
 
 /** Whether mail can be sent here: with a working mailbox, with one that is not connected, or not at all. */
-export function mailState(): MailState {
+export async function mailState(userId: number): Promise<MailStatus> {
   const adapter = getConfig().adapters.mail;
-  if (adapter === 'off') return 'off';
-  // Gmail has no connect screen yet, so no candidate has a connected mailbox.
-  if (adapter === 'gmail') return 'not_connected';
-  return 'ready';
+  if (adapter === 'off') return { state: 'off', address: null };
+  if (adapter !== 'gmail') return { state: 'ready', address: null };
+  const mailbox = await getMailbox(userId);
+  if (!mailbox) return { state: 'not_connected', address: null };
+  return {
+    state: mailbox.status === 'connected' ? 'ready' : 'needs_reconnect',
+    address: mailbox.address,
+  };
 }
 
-export function assertMailReady(): void {
-  const state = mailState();
-  if (state === 'off') throw errors.conflict(SEND_MESSAGES.off);
-  if (state === 'not_connected') throw errors.conflict(SEND_MESSAGES.notConnected);
+/** Refuses with a sentence when nothing can be sent. Returns the mailbox mail would go from, if it is a connected one. */
+export async function assertMailReady(userId: number): Promise<number | null> {
+  const adapter = getConfig().adapters.mail;
+  if (adapter === 'off') throw errors.conflict(SEND_MESSAGES.off);
+  if (adapter !== 'gmail') return null;
+  const mailbox = await getMailbox(userId);
+  if (!mailbox) throw errors.conflict(SEND_MESSAGES.notConnected);
+  if (mailbox.status !== 'connected') throw errors.conflict(SEND_MESSAGES.needsReconnect);
+  return mailbox.id;
+}
+
+/**
+ * A follow-up goes out only while replies to the pitch can be checked, and an answer only
+ * on its own thread. Both need the mailbox the conversation was started from.
+ */
+export async function assertSameMailbox(
+  tx: DbOrTx,
+  message: Pick<MessageRow, 'userId' | 'pitchId' | 'kind' | 'replyToReplyId'>,
+  mailboxId: number | null,
+): Promise<void> {
+  if (message.kind === 'first') return;
+  const used =
+    message.kind === 'reply' && message.replyToReplyId !== null
+      ? [await loadReplyThread(message.userId, message.replyToReplyId)]
+      : (await listMessages(message.pitchId, tx)).filter((item) => item.status === 'sent');
+  if (used.some((item) => item && item.mailboxId !== mailboxId)) {
+    throw errors.conflict(
+      'This pitch was sent from another mailbox, and Rolish cannot see replies there. Nothing was sent. Connect that mailbox again to carry on here, or write from it yourself.',
+    );
+  }
 }
 
 /** The address of a pitch's public page. The token is the only thing in it. */
@@ -229,7 +266,7 @@ export async function requestSend(
   const pitch = await getPitch(userId, pitchId);
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt) throw errors.conflict('This pitch has already been sent.');
-  assertMailReady();
+  const mailboxId = await assertMailReady(userId);
   const profile = await getConfirmedProfile(userId);
 
   const result = await inTransaction(async (tx) => {
@@ -265,6 +302,7 @@ export async function requestSend(
     const values = {
       status: 'queued' as const,
       queuedAt: now,
+      mailboxId,
       toName: content.to.fullName,
       toEmail: content.to.email,
       ccEmail: content.cc?.email ?? null,
@@ -278,7 +316,11 @@ export async function requestSend(
       enqueueIn(tx, OUTREACH_SEND_JOB, { messageId }, { maxAttempts: SEND_ATTEMPTS });
     if (existing) {
       if (existing.status === 'sent') throw errors.conflict('This pitch has already been sent.');
-      if (existing.status === 'queued' && existing.approvedHash === approved.hash) {
+      if (
+        existing.status === 'queued' &&
+        existing.approvedHash === approved.hash &&
+        existing.mailboxId === mailboxId
+      ) {
         return { messageId: existing.id, queue: false };
       }
       await updateMessage(tx, existing.id, { ...values, failure: null });
@@ -328,9 +370,11 @@ async function replyThread(message: MessageRow): Promise<{ threadId: string; inR
 }
 
 const keyBase = (message: MessageRow) =>
-  message.step !== null
+  (message.step !== null
     ? `pitch-${message.pitchId}-step-${message.step}`
-    : `pitch-${message.pitchId}-reply-${message.id}`;
+    : `pitch-${message.pitchId}-reply-${message.id}`) +
+  // After the candidate settled a send as "not there" the same text goes under a new key.
+  (message.sendRound > 0 ? `-r${message.sendRound}` : '');
 
 type MailContent = Omit<OutboundMail, 'idempotencyKey'>;
 
@@ -341,6 +385,7 @@ function mailFor(
 ): MailContent {
   return {
     accountId: message.userId,
+    mailboxId: message.mailboxId,
     fromName: outreach.pageCandidateName,
     to: [message.toEmail],
     cc: message.ccEmail ? [message.ccEmail] : [],
@@ -363,6 +408,10 @@ async function commitToSend(
   outreach: OutreachRow,
   now: Date,
 ): Promise<OutboundMail> {
+  if ((await assertMailReady(message.userId)) !== message.mailboxId) {
+    throw new Refusal(SEND_MESSAGES.otherMailbox);
+  }
+  await assertSameMailbox(tx, message, message.mailboxId);
   let content: MailContent;
   if (message.kind === 'first') {
     // The pitch's own approval is read again now, inside this transaction: the pitch row
@@ -437,12 +486,16 @@ const recipientText = (message: MessageRow) =>
     message.ccEmail ? `, CC ${message.ccEmail}` : ''
   }`;
 
-/** Step 3: everything that follows from a message the mailbox has. Safe to run twice. */
-async function recordSent(messageId: number): Promise<void> {
+/**
+ * Step 3: everything that follows from a message the mailbox has, or that the candidate says
+ * it has. Safe to run twice.
+ */
+export async function recordSent(messageId: number): Promise<void> {
   await inTransaction(async (tx) => {
     const message = await lockMessage(tx, messageId);
-    if (!message || message.status !== 'sending' || !message.handedAt) return;
-    const at = message.handedAt;
+    if (!message || message.status !== 'sending') return;
+    const at = message.handedAt ?? (message.settledAt ? message.sendStartedAt : null);
+    if (!at) return;
     await updateMessage(tx, messageId, { status: 'sent', sentAt: at, failure: null });
     const event = { pitchId: message.pitchId, userId: message.userId, occurredAt: at };
     if (message.kind !== 'first') {
@@ -507,10 +560,16 @@ export async function runSend(
    * Nothing went: say so. `from` is the status this is true for. A message the mailbox
    * has taken is never touched here (and the database refuses it too).
    */
-  const notSent = async (from: 'queued' | 'sending', to: 'failed' | 'queued', reason?: string) => {
+  const notSent = async (
+    from: 'queued' | 'sending',
+    to: 'failed' | 'queued',
+    reason?: string,
+    key?: string | null,
+  ) => {
     await inTransaction(async (tx) => {
       const message = await lockMessage(tx, messageId);
-      if (!message || message.status !== from || message.handedAt) return;
+      if (!message || message.status !== from || message.handedAt || message.settledAt) return;
+      if (key !== undefined && message.sendKey !== key) return;
       await updateMessage(tx, messageId, {
         status: to,
         failure: to === 'failed' ? (reason ?? SEND_MESSAGES.refused).slice(0, 300) : null,
@@ -556,19 +615,23 @@ export async function runSend(
   }
 
   // Step 1: commit to the send, or pick up one already committed to.
-  let step: { mail: OutboundMail | null; isHanded: boolean } | null;
+  let step: { mail: OutboundMail | null; isHanded: boolean; key: string | null } | null;
   try {
     step = await inTransaction(async (tx) => {
       const message = await lockMessage(tx, messageId);
       if (!message) return null;
       const outreach = await loadOutreach(message.pitchId, tx);
       if (message.status === 'sending') {
-        if (message.handedAt) return { mail: null, isHanded: true };
-        return { mail: outreach ? await rebuildMail(message, outreach) : null, isHanded: false };
+        const key = message.sendKey;
+        // Already with the mailbox, or settled by the candidate: only step 3 is missing.
+        if (message.handedAt || message.settledAt) return { mail: null, isHanded: true, key };
+        const mail = outreach ? await rebuildMail(message, outreach) : null;
+        return { mail, isHanded: false, key };
       }
       if (message.status !== 'queued') return null;
       if (!outreach) throw new Refusal(SEND_MESSAGES.notApproved);
-      return { mail: await commitToSend(tx, message, outreach, now), isHanded: false };
+      const mail = await commitToSend(tx, message, outreach, now);
+      return { mail, isHanded: false, key: mail.idempotencyKey };
     });
   } catch (error) {
     // Nothing has been handed over: the transaction that would have committed to it failed.
@@ -586,10 +649,18 @@ export async function runSend(
 
   // Step 2: hand it over, and write that down before anything else.
   if (!step.isHanded) {
+    // While the mailbox was being asked the candidate may have settled this send and started
+    // another. What this job learned is about its own key only.
+    const { key } = step;
+    const isOurs = (message: MessageRow | null): message is MessageRow =>
+      message?.status === 'sending' &&
+      !message.handedAt &&
+      !message.settledAt &&
+      message.sendKey === key;
     const unknown = async (error: unknown) => {
       await inTransaction(async (tx) => {
         const message = await lockMessage(tx, messageId);
-        if (message?.status === 'sending' && !message.handedAt) {
+        if (isOurs(message)) {
           await updateMessage(tx, messageId, { failure: SEND_MESSAGES.unknown });
         }
       });
@@ -608,18 +679,23 @@ export async function runSend(
       if (error instanceof MailDeliveryUnknownError) return unknown(error);
       // Any other error is the mailbox saying it does not have the message.
       if (error instanceof MailNotConnectedError) {
-        return notSent('sending', 'failed', SEND_MESSAGES.notConnected);
+        const state = await mailState(seen.userId);
+        const why =
+          state.state === 'needs_reconnect'
+            ? SEND_MESSAGES.needsReconnect
+            : SEND_MESSAGES.notConnected;
+        return notSent('sending', 'failed', why, key);
       }
       if (options.finalAttempt) {
         log.error('outreach.send_failed', { err: error });
-        return notSent('sending', 'failed', SEND_MESSAGES.refused);
+        return notSent('sending', 'failed', SEND_MESSAGES.refused, key);
       }
-      await notSent('sending', 'queued');
+      await notSent('sending', 'queued', undefined, key);
       throw error;
     }
     await inTransaction(async (tx) => {
       const message = await lockMessage(tx, messageId);
-      if (!message || message.status !== 'sending' || message.handedAt) return;
+      if (!isOurs(message)) return;
       await updateMessage(tx, messageId, {
         handedAt: now,
         providerMessageId: sent.messageId,

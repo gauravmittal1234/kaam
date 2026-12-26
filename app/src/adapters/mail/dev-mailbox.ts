@@ -76,6 +76,25 @@ export class DevMailboxMail implements MailPort {
     return { messageId: row.messageId, threadId: row.threadId, rfcMessageId: row.rfcMessageId };
   }
 
+  /** "Sending" here is one insert, so a send is never in doubt and a null answer is final. */
+  async lookUp(query: { accountId: number; idempotencyKey: string }): Promise<SentMail | null> {
+    const [row] = await getDb()
+      .select({
+        messageId: devMailboxMessages.messageId,
+        threadId: devMailboxMessages.threadId,
+        rfcMessageId: devMailboxMessages.rfcMessageId,
+      })
+      .from(devMailboxMessages)
+      .where(
+        and(
+          eq(devMailboxMessages.accountUserId, query.accountId),
+          eq(devMailboxMessages.idempotencyKey, query.idempotencyKey),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
   async listThreadReplies(query: {
     accountId: number;
     threadId: string;

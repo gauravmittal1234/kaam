@@ -32,7 +32,13 @@ import {
   updateMessage,
   type MessageRow,
 } from './queries';
-import { assertMailReady, assertMaySend, linkLine, OUTREACH_SEND_JOB } from './send';
+import {
+  assertMailReady,
+  assertMaySend,
+  assertSameMailbox,
+  linkLine,
+  OUTREACH_SEND_JOB,
+} from './send';
 import {
   DRAFT_MAX_TRIES,
   DRAFT_RETRY_HOURS,
@@ -219,6 +225,11 @@ async function replyTarget(tx: DbOrTx, userId: number, pitchId: number) {
     .at(-1);
   if (!latest) {
     throw errors.conflict('Nobody has replied on this pitch yet, so there is nothing to answer.');
+  }
+  if (latest.bodyDeletedAt) {
+    throw errors.conflict(
+      'This reply was deleted from Rolish when you disconnected your Gmail. Answer it from your own mailbox.',
+    );
   }
   // The address comes from a message someone else wrote. It is used only if it has the
   // one form every check here reads the same way.
@@ -520,9 +531,15 @@ export async function sendDraft(
       message.approvedHash !== null &&
       message.approvedHash === messageHash(message);
     if (!approved) throw errors.conflict(NEEDS_APPROVAL);
-    assertMailReady();
+    const mailboxId = await assertMailReady(userId);
+    await assertSameMailbox(tx, message, mailboxId);
     await assertMaySend(tx, message, now);
-    await updateMessage(tx, messageId, { status: 'queued', queuedAt: now, failure: null });
+    await updateMessage(tx, messageId, {
+      status: 'queued',
+      queuedAt: now,
+      failure: null,
+      mailboxId,
+    });
     // The job is queued with the status: one cannot exist without the other.
     await enqueueIn(tx, OUTREACH_SEND_JOB, { messageId }, { maxAttempts: SEND_ATTEMPTS });
   });

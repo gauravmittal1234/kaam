@@ -206,6 +206,7 @@ export type NewMessage = Pick<MessageRow, 'pitchId' | 'userId' | 'kind' | 'statu
       | 'approvedAt'
       | 'approvedHash'
       | 'queuedAt'
+      | 'mailboxId'
       | 'draftTries'
       | 'toEmail'
       | 'toName'
@@ -545,11 +546,16 @@ export async function insertReply(
 export async function loadReplyThread(
   userId: number,
   replyId: number,
-): Promise<{ threadId: string | null; rfcMessageId: string | null } | null> {
+): Promise<{
+  threadId: string | null;
+  rfcMessageId: string | null;
+  mailboxId: number | null;
+} | null> {
   const [row] = await getDb()
     .select({
       threadId: outreachMessages.providerThreadId,
       rfcMessageId: outreachMessages.rfcMessageId,
+      mailboxId: outreachMessages.mailboxId,
     })
     .from(outreachReplies)
     .innerJoin(outreachMessages, eq(outreachMessages.id, outreachReplies.messageId))
@@ -592,6 +598,66 @@ export async function markRepliesSeen(userId: number, pitchId: number, now: Date
         eq(outreachReplies.userId, userId),
         eq(outreachReplies.pitchId, pitchId),
         isNull(outreachReplies.seenAt),
+      ),
+    );
+}
+
+/**
+ * Erase what was read from one mailbox: the text and sender of each reply, the sender in
+ * the timeline, and unsent answers to them. The rows stay, so the tracker still knows a
+ * reply came and the same message is not read in again.
+ */
+export async function eraseReadFrom(tx: DbOrTx, mailboxId: number, now: Date): Promise<void> {
+  const sentFrom = tx
+    .select({ id: outreachMessages.id })
+    .from(outreachMessages)
+    .where(eq(outreachMessages.mailboxId, mailboxId));
+  await tx
+    .update(outreachMessages)
+    .set({
+      status: 'cancelled',
+      cancelReason: 'candidate',
+      approvedAt: null,
+      approvedHash: null,
+      body: null,
+      evidence: [],
+      toName: null,
+      toEmail: '',
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(outreachMessages.kind, 'reply'),
+        inArray(outreachMessages.status, [...PENDING_STATUSES, 'queued']),
+        inArray(
+          outreachMessages.replyToReplyId,
+          tx
+            .select({ id: outreachReplies.id })
+            .from(outreachReplies)
+            .where(inArray(outreachReplies.messageId, sentFrom)),
+        ),
+      ),
+    );
+  await tx
+    .update(outreachReplies)
+    .set({
+      body: '',
+      fromAddress: '',
+      fromName: null,
+      bodyDeletedAt: now,
+      seenAt: sql`COALESCE(${outreachReplies.seenAt}, ${now})`,
+      updatedAt: now,
+    })
+    .where(
+      and(inArray(outreachReplies.messageId, sentFrom), isNull(outreachReplies.bodyDeletedAt)),
+    );
+  await tx
+    .update(outreachEvents)
+    .set({ detail: null })
+    .where(
+      and(
+        inArray(outreachEvents.kind, ['reply_received', 'auto_reply_received']),
+        inArray(outreachEvents.messageId, sentFrom),
       ),
     );
 }

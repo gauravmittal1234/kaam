@@ -73,6 +73,7 @@ function mailboxThat(during: (mail: OutboundMail) => Promise<void> | void): {
       await during(mail);
       return result;
     },
+    lookUp: (query) => world.mail.lookUp(query),
     listThreadReplies: (query) => world.mail.listThreadReplies(query),
   };
   overridePorts({ mail: port });
@@ -210,6 +211,7 @@ describe('a send that is interrupted', () => {
           }
           return result;
         },
+        lookUp: (query) => real.lookUp(query),
         listThreadReplies: (query) => real.listThreadReplies(query),
       },
     });

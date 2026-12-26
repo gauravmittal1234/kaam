@@ -18,8 +18,8 @@ import { GeminiLlm } from '@/adapters/llm/gemini';
 import { LiveWebResearch } from '@/adapters/web-research/live';
 import { getConfig, type Config } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
+import { accessTokenFor, markRefused } from '@/modules/mailbox';
 import type { Ports } from './index';
-import { MailNotConnectedError } from './mail';
 
 /** Canned answers for the fake AI: a JSON object keyed by task name. */
 function readFixtures(file: string | undefined): Record<string, unknown> {
@@ -122,12 +122,12 @@ export function buildPorts(config: Config): Ports {
         case 'dev':
           return new DevMailboxMail();
         case 'gmail':
-          // NOT VERIFIED, and not connectable yet: there is no Google sign-in screen, so no
-          // candidate has a token. Every call refuses with "not connected" until one exists.
+          // The candidate's own connection, shared by the web server and the worker.
           return new GmailMail({
-            accessTokenFor: async () => {
-              throw new MailNotConnectedError('Gmail is not connected.');
-            },
+            accessTokenFor,
+            onRefused: markRefused,
+            // loadConfig refuses MAIL_ADAPTER=gmail without a Google client.
+            ...(config.google ? { baseUrl: config.google.endpoints.gmail } : {}),
             attempts: new DbSendAttempts(),
             messageIdSecret: config.authSecret,
           });

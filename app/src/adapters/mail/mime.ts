@@ -53,7 +53,7 @@ function sha256Hex(text: string): string {
 
 /** The same key always gives the same Message-ID, so an earlier send can be found again. */
 export function deterministicMessageId(idempotencyKey: string): string {
-  return `<rolish-${sha256Hex(idempotencyKey).slice(0, 32)}@mail.rolish.invalid>`;
+  return `<rolish-${sha256Hex(idempotencyKey).slice(0, 32)}@mail.rolish.in>`;
 }
 
 function noLineBreak(value: string, what: string): void {
