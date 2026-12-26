@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Allow the microphone: Kaam notetaker</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="page">
+    <header class="top">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand">Kaam notetaker</span>
+    </header>
+    <main>
+      <h1>Allow the microphone</h1>
+      <p>
+        The notetaker needs your microphone to hear your side of the interview. Press the button,
+        then choose “Allow” when Chrome asks. Nothing is recorded on this page.
+      </p>
+      <button type="button" class="btn primary" id="allow">Allow the microphone</button>
+      <p id="status" class="hint" role="status"></p>
+    </main>
+    <script src="permission.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Kaam Interview Notetaker",
+  "short_name": "Kaam Notes",
+  "version": "__VERSION__",
+  "description": "Takes notes on your interview, on your own computer, only when you press start. Kaam never joins the call.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Kaam notetaker",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "background": { "service_worker": "service-worker.js" },
+  "permissions": ["tabCapture", "offscreen", "storage", "activeTab", "scripting"],
+  "host_permissions": ["__KAAM_ORIGIN__/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src __KAAM_ORIGIN__; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}
