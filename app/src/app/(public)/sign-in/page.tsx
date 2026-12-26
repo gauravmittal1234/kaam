@@ -4,6 +4,7 @@ import { Shell } from '@/components/shell/Shell';
 import { TopBar } from '@/components/shell/TopBar';
 import { Card, CardBody, CardHeader } from '@/components/ui';
 import { getCurrentUser, homePathFor } from '@/lib/auth';
+import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
 import { SignInForm } from './SignInForm';
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 export default async function SignInPage() {
   const user = await getCurrentUser();
   if (user) redirect(homePathFor(user.kind));
+  if (await getCurrentStaff()) redirect('/staff');
   const config = getConfig();
   return (
     <>

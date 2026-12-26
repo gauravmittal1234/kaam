@@ -11,12 +11,16 @@ import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
+import { STAFF_ALERTS_JOB } from '@/modules/staff';
+import { WAITLIST_UPKEEP_JOB } from '@/modules/waitlist';
 import { missingEnvironmentProblem } from './env';
 import './handlers';
 
 const GROUPS_DIGEST_EVERY_MS = 60 * 60 * 1000;
 const GROUPS_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const INSIDERS_EVERY_MS = 60 * 1000;
+const STAFF_ALERTS_EVERY_MS = 60 * 1000;
+const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
 async function main(): Promise<void> {
@@ -72,6 +76,25 @@ async function main(): Promise<void> {
     Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
   );
   insiders();
+  // Staff alerts: what is new in a queue, and time limits about to run out.
+  const alerts = () => {
+    enqueueUnique(STAFF_ALERTS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('staff.alerts_not_queued', { err: error }),
+    );
+  };
+  const alertsTimer = setInterval(
+    alerts,
+    Math.min(STAFF_ALERTS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
+  );
+  alerts();
+  // The waitlist: delete what the notice promises to delete.
+  const waitlist = () => {
+    enqueueUnique(WAITLIST_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('waitlist.upkeep_not_queued', { err: error }),
+    );
+  };
+  const waitlistTimer = setInterval(waitlist, WAITLIST_UPKEEP_EVERY_MS);
+  waitlist();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -87,6 +110,8 @@ async function main(): Promise<void> {
     clearInterval(digestTimer);
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);
+    clearInterval(alertsTimer);
+    clearInterval(waitlistTimer);
     await closeDb();
   }
 }

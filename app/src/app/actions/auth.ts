@@ -16,6 +16,7 @@ import {
   setSessionCookie,
   setSignInToken,
 } from '@/lib/auth';
+import { endStaffSession, setStaffCookie } from '@/lib/auth/staff-request';
 import {
   accountKindSchema,
   requestSignInCode,
@@ -101,10 +102,19 @@ export async function signInAction(
       requestToken: await readSignInToken(),
       currentSessionToken: await readSessionToken(),
     });
-    await setSessionCookie(signedIn.sessionToken);
+    // One browser is one person at a time: either session ends the other.
+    if (signedIn.kind === 'staff') {
+      await signOut(await readSessionToken(), (await getCurrentUser())?.id);
+      await clearSessionCookie();
+      await setStaffCookie(signedIn.sessionToken);
+      destination = '/staff';
+    } else {
+      await endStaffSession();
+      await setSessionCookie(signedIn.sessionToken);
+      destination = connectReturnTo(formData.get('returnTo')) ?? homePathFor(signedIn.user.kind);
+    }
     await setDeviceToken(signedIn.deviceToken);
     await clearSignInToken();
-    destination = connectReturnTo(formData.get('returnTo')) ?? homePathFor(signedIn.user.kind);
   } catch (error) {
     return { step: 'code', email, accountKind, error: publicMessage(error) };
   }

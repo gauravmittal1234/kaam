@@ -73,6 +73,9 @@ export {
   type GroupReportView,
   type TakedownInput,
 } from './safety';
+// For staff tools only. They check no user: see `staff.ts`.
+export { getReportForStaff, groupReportsQueue, sendReportReceipt } from './staff';
+export type { StaffReportRow } from './safety-queries';
 export {
   cleanText,
   defaultDisplayName,

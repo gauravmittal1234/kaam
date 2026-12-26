@@ -11,7 +11,7 @@
     "start": "next start --port 3100",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "npm run test:e2e:dev && npm run test:e2e:gmail && npm run test:e2e:prod",
     "test:e2e:dev": "playwright test",
@@ -22,6 +22,8 @@
     "sync:roles": "tsx scripts/sync-roles.ts",
     "review:companies": "tsx scripts/review-companies.ts",
     "review:insiders": "tsx scripts/review-insiders.ts",
+    "staff": "tsx scripts/staff.ts",
+    "site": "tsx scripts/site.ts",
     "worker": "NODE_ENV=${NODE_ENV:-development} tsx src/worker/main.ts"
   },
   "dependencies": {

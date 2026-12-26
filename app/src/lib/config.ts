@@ -100,6 +100,11 @@ const schema = z.object({
   // "1" lets assistants read the text of replies that came from a real Gmail mailbox.
   // Off until a lawyer has read Google's rules on passing Gmail text to other AI tools.
   MCP_SHARE_GMAIL_TEXT: z.enum(['0', '1']).default('0'),
+  // The public website's address: the only other site whose pages may post to the waitlist.
+  SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // Who runs Rolish, and where people write about their data. Shown in the waitlist notice.
+  COMPANY_LEGAL_NAME: z.string().trim().min(2).max(200).optional(),
+  PRIVACY_CONTACT_EMAIL: z.email().max(320).optional(),
   // "1" turns on development-only pages such as /dev/mailbox. Refused in production.
   DEV_TOOLS: z.enum(['0', '1']).default('0'),
   STORAGE_DIR: z.string().trim().min(1).default('./storage'),
@@ -135,6 +140,14 @@ export interface Config {
   grievanceOfficer: { name: string; email: string } | null;
   /** Connect-your-AI: the kill switch, the limits, and whether Gmail text may be read. */
   mcp: { isEnabled: boolean; callsPerMinute: number; callsPerDay: number; shareGmailText: boolean };
+  /** The early-access list. In production it takes nobody in until all three values are set. */
+  waitlist: {
+    isOpen: boolean;
+    /** For example "https://rolish.in". Null means no other site may post to it. */
+    siteOrigin: string | null;
+    legalName: string | null;
+    contactEmail: string | null;
+  };
   databaseUrl: string;
   authSecret: string;
   geminiApiKey: string | undefined;
@@ -281,6 +294,19 @@ function googleConfig(values: z.infer<typeof schema>, appUrl: string): GoogleCon
   };
 }
 
+function waitlistConfig(values: z.infer<typeof schema>): Config['waitlist'] {
+  const isProduction = values.NODE_ENV === 'production';
+  const site = values.SITE_URL ?? (isProduction ? undefined : 'http://localhost:3105');
+  return {
+    isOpen:
+      !isProduction ||
+      Boolean(values.SITE_URL && values.COMPANY_LEGAL_NAME && values.PRIVACY_CONTACT_EMAIL),
+    siteOrigin: site ? new URL(site).origin : null,
+    legalName: values.COMPANY_LEGAL_NAME ?? null,
+    contactEmail: values.PRIVACY_CONTACT_EMAIL ?? null,
+  };
+}
+
 /** Outside production a key is derived from AUTH_SECRET, so nothing extra is needed to try Gmail. */
 function tokenKeys(values: z.infer<typeof schema>): string[] {
   const keys = [values.TOKEN_ENCRYPTION_KEY, values.TOKEN_ENCRYPTION_KEY_PREVIOUS].filter(
@@ -372,6 +398,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       callsPerDay: values.MCP_CALLS_PER_DAY,
       shareGmailText: values.MCP_SHARE_GMAIL_TEXT === '1',
     },
+    waitlist: waitlistConfig(values),
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
     geminiApiKey: values.GEMINI_API_KEY,

@@ -12,7 +12,7 @@ import {
 
 /**
  * `npm run review:companies`: the place where a person at Rolish reviews companies that
- * hiring users added, until there is an admin screen. Every change leaves an audit record.
+ * hiring users added, without the staff desk (/staff). Every change leaves an audit record.
  *
  *   npm run review:companies                             what is waiting
  *   npm run review:companies -- approve <company id>     this company is who it says it is

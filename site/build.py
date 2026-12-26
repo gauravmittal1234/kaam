@@ -1,7 +1,51 @@
 #!/usr/bin/env python3
-"""Builds the static public site. Run: python3 site/build.py  (writes the .html files next to it)"""
-import os
+"""Builds the static public site. Run: python3 site/build.py  (writes the .html files next to it)
+
+With nothing set it makes the pages for a developer's machine: the committed ones. For any other
+place set these, and give the app the same values (SITE_URL is the address the site is served at):
+
+  ROLISH_APP_URL         where the app is, for the early-access form
+  COMPANY_LEGAL_NAME     printed in the notice beside the form
+  PRIVACY_CONTACT_EMAIL  printed in the notice and the footer; a mailbox somebody reads
+  ROLISH_SITE_OUT        a folder to write the whole site to, instead of here
+
+The app refuses a form whose notice is not word for word the one it would print itself.
+"""
+import hashlib, html as html_escape, json, os, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
+API = (os.environ.get('ROLISH_APP_URL') or 'http://localhost:3100').rstrip('/')
+LEGAL_NAME = os.environ.get('COMPANY_LEGAL_NAME', '').strip()
+CONTACT = os.environ.get('PRIVACY_CONTACT_EMAIL', '').strip()
+OUT = os.path.abspath(os.environ.get('ROLISH_SITE_OUT') or HERE)
+if OUT != HERE:
+    os.makedirs(OUT, exist_ok=True)
+    for name in ('site.css', 'site.js'): shutil.copy(os.path.join(HERE, name), OUT)
+    shutil.copytree(os.path.join(HERE, 'img'), os.path.join(OUT, 'img'), dirs_exist_ok=True)
+
+esc = html_escape.escape
+
+# The DRAFT notice. One source for this site and the app: see src/modules/waitlist/notice.ts,
+# which makes the version in the same way.
+with open(os.path.join(HERE, '..', 'app', 'src', 'modules', 'waitlist', 'notice.json'), encoding='utf-8') as f:
+    NOTICE = json.load(f)
+def fill(words):
+    return (words.replace('{legalName}', LEGAL_NAME or '[company’s legal name: not set]')
+                 .replace('{contact}', CONTACT or '[contact address: not set]'))
+ITEMS = [(heading, fill(words)) for heading, words in NOTICE['items']]
+AGREE = fill(NOTICE['agree'])
+NOTICE_VERSION = NOTICE['version'] + '.' + hashlib.sha256(
+    '\n'.join([part for item in ITEMS for part in item] + [AGREE]).encode('utf-8')).hexdigest()[:12]
+
+def notice_block():
+    rows = ''.join(f'<dt>{esc(heading)}</dt><dd>{esc(words)}</dd>' for heading, words in ITEMS)
+    draft = '<p class="fine">Draft wording. A lawyer has not reviewed it yet.</p>' if NOTICE['version'].startswith('draft') else ''
+    return f'<section class="notice" aria-labelledby="noticeH"><h2 id="noticeH">{esc(NOTICE["title"])}</h2><dl>{rows}</dl>{draft}</section>'
+
+# A field people do not see. A program that fills in every field gives itself away.
+TRAP = '<div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>'
+
+def sent_block(text):
+    return f'''<div class="done" id="sent" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1" style="font-size:36px;line-height:42px">Check your email.</h2><p class="lede">{text}</p><p class="fine">Nothing after a few minutes? Look in spam, then ask for it again. One address gets at most three emails a day from this form.</p><p class="problem" id="againProblem" role="alert" hidden></p><div class="again"><button class="btn g" type="button" id="again">Send it again</button><button class="btn g" type="button" id="other">Use another address</button></div></div>'''
 
 I = {
  'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -26,6 +70,8 @@ NAV = [('index.html', 'For candidates'), ('hiring.html', 'For hiring teams'), ('
 def page(file, title, desc, body, cta='start.html', cta_label='Get early access'):
     cur = ' aria-current="page"'
     links = ''.join('<a href="%s"%s>%s</a>' % (h, cur if h == file else '', l) for h, l in NAV)
+    # No address until a mailbox really exists: see PRIVACY_CONTACT_EMAIL above.
+    contact = f'<a href="mailto:{esc(CONTACT)}">{esc(CONTACT)}</a>' if CONTACT else ''
     html = f'''<!DOCTYPE html>
 <html lang="en-IN">
 <head>
@@ -61,7 +107,7 @@ def page(file, title, desc, body, cta='start.html', cta_label='Get early access'
       <div><a class="brand" href="index.html"><i></i>Rolish</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
       <div><h4>Candidates</h4><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
       <div><h4>Hiring teams</h4><a href="hiring.html">Post a role</a><a href="pricing.html">Pricing</a><a href="start.html?as=hiring">Talk to us</a></div>
-      <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="mailto:hello@rolish.example">hello@rolish.example</a></div>
+      <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a>{contact}</div>
     </div>
     <div class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are illustrative.</span></div>
   </div>
@@ -70,7 +116,7 @@ def page(file, title, desc, body, cta='start.html', cta_label='Get early access'
 </body>
 </html>
 '''
-    open(os.path.join(HERE, file), 'w').write(html)
+    with open(os.path.join(OUT, file), 'w', encoding='utf-8') as out: out.write(html)
 
 def close(h, sub, href='start.html', label='Get early access', quiet=False):
     return f'''<section class="close{' quiet' if quiet else ''}"><div class="wrap"><div class="row"><div><h2>{h}</h2><p class="lede" style="color:var(--ink);margin-top:16px">{sub}</p></div><a class="btn" href="{href}">{label}{ic('right', 's')}</a></div></div></section>'''
@@ -303,18 +349,22 @@ f'''<section class="light" style="padding:72px 0 112px"><div class="wrap split" 
   <div>
     <h1 id="joinH" style="font-size:clamp(40px,4.6vw,64px)">Get early access.</h1>
     <p class="lede" id="joinL" style="margin-top:20px">We are opening Rolish in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.</p>
-    <form class="form" id="join" novalidate style="margin-top:36px">
+    <form class="form" id="join" action="{API}/api/waitlist" method="post" data-post style="margin-top:36px">
       <div class="field"><label id="asL">I am</label><div class="pick" role="radiogroup" aria-labelledby="asL" style="grid-template-columns:repeat(3,1fr)">
         <span><input type="radio" name="as" id="as-candidate" value="candidate" checked><label for="as-candidate">Job seeker</label></span>
         <span><input type="radio" name="as" id="as-hiring" value="hiring"><label for="as-hiring">Hiring</label></span>
         <span><input type="radio" name="as" id="as-insider" value="insider"><label for="as-insider">Insider</label></span></div></div>
-      <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required><div class="err" role="alert">Enter your name.</div></div>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required><div class="err" role="alert">Enter an email like name@company.com.</div></div>
-      <div class="field"><label for="role" id="roleL">Role you want next</label><input id="role" name="role" placeholder="Product Manager"></div>
-      <button class="btn m" type="submit" id="joinB">Join early access{ic('right', 's')}</button>
-      <p class="fine">We use your email only to tell you when your access opens.</p>
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="120" required aria-describedby="nameE"><div class="err" id="nameE">Enter your name.</div></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="320" required aria-describedby="emailE"><div class="err" id="emailE">Enter an email like name@company.com.</div></div>
+      <div class="field"><label for="role"><span id="roleL">Role you want next, or your company</span> (optional)</label><input id="role" name="role" maxlength="120"></div>
+      {TRAP}
+      <input type="hidden" name="notice" value="{NOTICE_VERSION}">
+      {notice_block()}
+      <div class="field"><label class="tick"><input type="checkbox" name="agree" value="yes" required aria-describedby="agreeE"><span>{esc(AGREE)}</span></label><div class="err" id="agreeE">Tick the box to join.</div></div>
+      <p class="problem" id="problem" role="alert" hidden></p>
+      <button class="btn m" type="submit" id="joinB"><span>Join early access</span>{ic('right', 's')}</button>
     </form>
-    <div class="done" id="done" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1" style="font-size:36px;line-height:42px">You are on the list, <span id="doneName"></span>.</h2><p class="lede"><span id="doneL">We will email you when your group opens.</span> Meanwhile, see exactly what Rolish does on each channel.</p><a class="tlink" href="trust.html">How we work{ic('right', 's')}</a></div>
+    {sent_block('Look for our email to <b id="sentTo"></b>, open the link in it and press the button there. You are not on the list until you do, and we delete the request after 2 days.')}
   </div>
   <div class="ui" id="steps"><div class="ui-h"><b style="flex:1">What happens next</b></div>
     <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Upload your resume</b><span>Rolish reads it and shows you what it understood</span></span></div>
@@ -322,4 +372,19 @@ f'''<section class="light" style="padding:72px 0 112px"><div class="wrap split" 
     <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">3</span><span class="bd"><b>Read your first three pitches</b><span>Edit, skip or send. Nothing goes out on its own</span></span></div></div>
 </div></section>
 ''')
-print('built', [f for f in sorted(os.listdir(HERE)) if f.endswith('.html')])
+# ------------------------------------------------------------------ leave
+page('leave.html', 'Leave the Rolish early-access list',
+     'Leave the early-access list and have your details deleted.',
+f'''<section class="light" style="padding:72px 0 112px"><div class="wrap">
+    <h1 style="font-size:clamp(40px,4.6vw,64px)">Leave the list.</h1>
+    <p class="lede" style="margin-top:20px;max-width:52ch">Every email from us has a link for this. If you cannot find one, give your address here and we will send you a new one. Pressing the button on the page it opens deletes your entry.</p>
+    <form class="form" id="leave" action="{API}/api/waitlist/leave" method="post" data-post style="margin-top:36px">
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="320" required aria-describedby="emailE"><div class="err" id="emailE">Enter an email like name@company.com.</div></div>
+      {TRAP}
+      <p class="problem" id="problem" role="alert" hidden></p>
+      <button class="btn i" type="submit"><span>Send me the link</span></button>
+    </form>
+    {sent_block('If <b id="sentTo"></b> is on the list, a link is on its way to it. Your entry is deleted when you open the link and press the button there.')}
+</div></section>
+''')
+print('built', [f for f in sorted(os.listdir(OUT)) if f.endswith('.html')])

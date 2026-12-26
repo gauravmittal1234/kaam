@@ -44,13 +44,14 @@ export interface World {
   token: string;
 }
 
-/** An invite-only group owned by Asha with Ben and Chitra in it; Dev outside; Hira on the hiring side. */
-export async function makeWorld(): Promise<World> {
-  const asha = await candidate('asha', 'Asha Sample');
-  const ben = await candidate('ben', 'Ben Example');
-  const chitra = await candidate('chitra', 'Chitra Specimen');
-  const dev = await candidate('dev', 'Dev Stranger');
-  const hira = await createTestUser('hira', 'hiring');
+/** An invite-only group owned by Asha with Ben and Chitra in it; Dev outside; Hira on the hiring side.
+ * The prefix keeps a second world in one database apart from the first. */
+export async function makeWorld(prefix = ''): Promise<World> {
+  const asha = await candidate(`${prefix}asha`, 'Asha Sample');
+  const ben = await candidate(`${prefix}ben`, 'Ben Example');
+  const chitra = await candidate(`${prefix}chitra`, 'Chitra Specimen');
+  const dev = await candidate(`${prefix}dev`, 'Dev Stranger');
+  const hira = await createTestUser(`${prefix}hira`, 'hiring');
   const { groupId } = await createGroup(
     asha,
     {

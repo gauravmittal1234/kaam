@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
+import type { StaffQueue } from '@/modules/staff';
 import { inSqlTransaction, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { SESSION_NOT_FOUND } from './access';
+import type { SessionStatus } from './constants';
 import { parseInput } from './input';
 import { correct, settle, settledTotals } from './money';
 import type { Settlement, SettlementCause } from './policy';
@@ -18,7 +20,8 @@ import {
 import { cancelAllOf } from './sessions';
 
 /**
- * For Rolish's own people, through `npm run review:insiders` today and a staff screen later.
+ * For Rolish's own people, through the staff desk (`src/app/(staff)`) and
+ * `npm run review:insiders`.
  * These take no user and check no session: whoever calls them must have checked that the
  * person is staff. `by` is a name for the record. Nothing a user can reach calls them.
  */
@@ -50,6 +53,45 @@ async function withSession<T>(
     if (!session) throw errors.notFound(SESSION_NOT_FOUND);
     return work(tx, session);
   });
+}
+
+/** Shared with the alerts. The law sets no time limit on these. */
+export const insiderReportsQueue: StaffQueue = {
+  key: 'insider_reports',
+  label: 'Insider reports',
+  quietMinutes: 30,
+  load: async () =>
+    (await listInsiderReports({ limit: 500 })).map(({ id }) => ({ id, clocks: [] })),
+};
+
+export interface StaffSessionView {
+  sessionId: number;
+  insiderId: number;
+  status: SessionStatus;
+  startsAt: Date;
+  minutes: number;
+  pricePaise: number;
+  payoutPaise: number;
+  candidateSaysAbsent: boolean;
+  insiderSaysAbsent: boolean;
+  /** What it has refunded and paid out in total, or null when it is not settled. */
+  settled: Settlement | null;
+}
+
+/** One session's state and money. No names, no note, no meeting link. */
+export async function getSessionForStaff(sessionId: number): Promise<StaffSessionView> {
+  return withSession(sessionId, async (tx, session) => ({
+    sessionId: session.id,
+    insiderId: session.insiderProfileId,
+    status: session.status,
+    startsAt: session.startsAt,
+    minutes: session.minutes,
+    pricePaise: session.pricePaise,
+    payoutPaise: session.payoutPaise,
+    candidateSaysAbsent: session.candidateSaysAbsentAt !== null,
+    insiderSaysAbsent: session.insiderSaysAbsentAt !== null,
+    settled: session.settledAt ? await settledTotals(tx, session) : null,
+  }));
 }
 
 /** Decide what happened to a session that is not settled yet. The refund policy does the rest. */

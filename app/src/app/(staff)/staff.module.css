@@ -1,0 +1,137 @@
+/* The staff desk: plain and dense. Rows, not cards. */
+.page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.rows {
+  list-style: none;
+  padding: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.rows > .row:first-child {
+  border-top: 0;
+}
+.main {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.title a {
+  color: var(--ind-press);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 8px;
+}
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.form > div {
+  flex: 1 1 200px;
+  max-width: 340px;
+}
+.warn {
+  /* Its own line, above the fields. */
+  flex: 1 1 100%;
+  font-size: 13px;
+  line-height: 18px;
+}
+.error {
+  flex: 1 1 100%;
+  color: var(--red);
+  font-weight: 500;
+  font-size: 13px;
+}
+.confirm > summary {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.confirm > summary::-webkit-details-marker {
+  display: none;
+}
+.confirm > summary:hover {
+  background: var(--tint);
+}
+.confirm[open] {
+  flex: 1 1 100%;
+  padding: 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.confirm[open] > summary {
+  margin-bottom: 12px;
+  background: var(--surface);
+}
+/* Words somebody else wrote. Always set apart from ours. */
+.quote {
+  padding: 10px 14px;
+  border-left: 3px solid var(--line2);
+  background: var(--tint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pager {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 820px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 16px;
+  }
+  .side {
+    justify-content: flex-start;
+  }
+  .confirm > summary {
+    height: 44px;
+  }
+}

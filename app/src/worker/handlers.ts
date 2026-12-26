@@ -9,5 +9,7 @@ import '@/modules/outreach/jobs';
 import '@/modules/pitch/jobs';
 import '@/modules/profile/jobs';
 import '@/modules/roles/jobs';
+import '@/modules/staff/jobs';
+import '@/modules/waitlist/jobs';
 
 export {};

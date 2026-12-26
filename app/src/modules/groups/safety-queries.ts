@@ -255,6 +255,8 @@ export interface QueueRow {
   acknowledgedAt: Date | null;
   isAckOverdue: boolean;
   isOverdue: boolean;
+  /** Rolish still has to decide; false when only the acknowledgement is missing. */
+  needsDecision: boolean;
   /** The post, comment or membership has already left the group. Rolish still has to decide. */
   isContentGone: boolean;
 }
@@ -271,6 +273,7 @@ export async function loadQueue(now: Date, limit: number): Promise<QueueRow[]> {
             acknowledged_at AS "acknowledgedAt",
             (acknowledged_at IS NULL AND ack_due_at < $1) AS "isAckOverdue",
             (due_at < $1 AND platform_handled_at IS NULL AND (resolved_at IS NULL OR priority = 1)) AS "isOverdue",
+            (platform_handled_at IS NULL AND (resolved_at IS NULL OR priority = 1)) AS "needsDecision",
             (resolved_at IS NOT NULL AND resolution <> 'no_action') AS "isContentGone"
      FROM group_reports
      WHERE acknowledged_at IS NULL
@@ -280,6 +283,70 @@ export async function loadQueue(now: Date, limit: number): Promise<QueueRow[]> {
     [now, limit],
   );
   return rows;
+}
+
+export interface StaffReportRow extends QueueRow {
+  groupName: string;
+  /** The post or comment, for a takedown. Null for a reported member. */
+  targetId: number | null;
+  /** The name the reported person uses in groups. */
+  subjectName: string;
+  /** Open or closed reports about the same person, this one left out. */
+  otherReports: number;
+  reportedText: string | null;
+  details: string | null;
+  /** What Rolish decided, or null. */
+  outcome: string | null;
+}
+
+/** One report for staff, whatever its state. Who made it is never selected. */
+export async function loadReportForStaff(
+  reportId: number,
+  now: Date,
+): Promise<StaffReportRow | null> {
+  return first(
+    await sqlPool().query<StaffReportRow>(
+      `SELECT r.id AS "reportId", r.group_id AS "groupId", r.target_kind AS "targetKind",
+              r.category, r.priority, r.created_at AS "createdAt", r.ack_due_at AS "ackDueAt",
+              r.due_at AS "dueAt", r.acknowledged_at AS "acknowledgedAt",
+              (r.acknowledged_at IS NULL AND r.ack_due_at < $2) AS "isAckOverdue",
+              (r.due_at < $2 AND n.needed) AS "isOverdue", n.needed AS "needsDecision",
+              (r.resolved_at IS NOT NULL AND r.resolution <> 'no_action') AS "isContentGone",
+              g.name AS "groupName", COALESCE(r.post_id, r.comment_id) AS "targetId",
+              COALESCE(pr.display_name, 'Candidate') AS "subjectName",
+              r.reported_text AS "reportedText", r.details, r.platform_outcome AS outcome,
+              (SELECT count(*)::int FROM group_reports o
+               LEFT JOIN group_posts op ON op.id = o.post_id
+               LEFT JOIN group_comments oc ON oc.id = o.comment_id
+               WHERE o.id <> r.id AND s.user_id IN
+                 (o.member_user_id, op.author_user_id, oc.author_user_id)) AS "otherReports"
+       FROM group_reports r
+       JOIN groups g ON g.id = r.group_id
+       LEFT JOIN group_posts p ON p.id = r.post_id
+       LEFT JOIN group_comments c ON c.id = r.comment_id
+       CROSS JOIN LATERAL (
+         SELECT COALESCE(p.author_user_id, c.author_user_id, r.member_user_id) AS user_id) s
+       CROSS JOIN LATERAL (
+         SELECT r.platform_handled_at IS NULL AND (r.resolved_at IS NULL OR r.priority = 1)
+           AS needed) n
+       LEFT JOIN group_profiles pr ON pr.user_id = s.user_id
+       WHERE r.id = $1`,
+      [reportId, now],
+    ),
+  );
+}
+
+/** Where to send "we have your report". Only for that message: it is never shown. */
+export async function loadReporterToTell(
+  reportId: number,
+): Promise<{ email: string; isAcknowledged: boolean } | null> {
+  return first(
+    await sqlPool().query<{ email: string; isAcknowledged: boolean }>(
+      `SELECT u.email, r.acknowledged_at IS NOT NULL AS "isAcknowledged"
+       FROM group_reports r JOIN users u ON u.id = r.reporter_user_id WHERE r.id = $1`,
+      [reportId],
+    ),
+  );
 }
 
 export async function acknowledge(reportId: number, staff: string, now: Date): Promise<number> {

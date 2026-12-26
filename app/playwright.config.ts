@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 /** `E2E_PORT` lets two checkouts run their browser tests at the same time. */
 const PORT = Number(process.env.E2E_PORT ?? 3110);
+/** The public website, served from its own origin as it will be when it is live. */
+const SITE_PORT = Number(process.env.E2E_SITE_PORT ?? PORT + 1);
+export const SITE_URL = `http://localhost:${SITE_PORT}`;
 /** Chromium plays a test tone as the microphone and does not ask for permission. */
 const FAKE_MICROPHONE = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
@@ -19,6 +22,7 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost
 export const SERVER_ENV = {
   DATABASE_URL: TEST_DATABASE_URL,
   APP_URL: `http://localhost:${PORT}`,
+  SITE_URL,
   NEXT_TELEMETRY_DISABLED: '1',
   // /dev/mailbox, where the tests read sign-in codes.
   DEV_TOOLS: '1',
@@ -79,6 +83,14 @@ export default defineConfig({
       url: `http://localhost:${PORT}/sign-in`,
       reuseExistingServer: false,
       timeout: 120_000,
+      env: SERVER_ENV,
+    },
+    {
+      name: 'site',
+      command: 'npx tsx scripts/site.ts',
+      url: `${SITE_URL}/start.html`,
+      reuseExistingServer: false,
+      timeout: 60_000,
       env: SERVER_ENV,
     },
     {

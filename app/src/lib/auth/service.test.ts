@@ -47,7 +47,13 @@ const verify = (
   code: string,
   overrides: Partial<Parameters<typeof verifySignInCode>[0]> = {},
   now = NOW,
-) => verifySignInCode({ email: EMAIL, code, requestToken: token, ...overrides }, { now });
+) =>
+  verifySignInCode({ email: EMAIL, code, requestToken: token, ...overrides }, { now }).then(
+    (result) => {
+      if (result.kind !== 'account') throw new Error('A staff session was started.');
+      return result;
+    },
+  );
 async function codeOf(promise: Promise<unknown>): Promise<string> {
   try {
     await promise;

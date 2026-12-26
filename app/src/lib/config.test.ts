@@ -24,6 +24,40 @@ describe('parseEnvFile', () => {
   });
 });
 
+describe('the waitlist', () => {
+  const load = (env: Record<string, string>) => loadConfig({ env, envFiles: [] }).waitlist;
+  const named = {
+    SITE_URL: 'https://site.example.test/start.html',
+    COMPANY_LEGAL_NAME: 'Example Labs (fictional)',
+    PRIVACY_CONTACT_EMAIL: 'privacy@example.test',
+  };
+
+  it('takes nobody in in production until the site, the legal name and a contact are set', () => {
+    expect(load(PRODUCTION_ENV)).toEqual({
+      isOpen: false,
+      siteOrigin: null,
+      legalName: null,
+      contactEmail: null,
+    });
+    for (const missing of Object.keys(named)) {
+      expect(load({ ...PRODUCTION_ENV, ...named, [missing]: '' }).isOpen, missing).toBe(false);
+    }
+    expect(load({ ...PRODUCTION_ENV, ...named })).toEqual({
+      isOpen: true,
+      siteOrigin: 'https://site.example.test',
+      legalName: 'Example Labs (fictional)',
+      contactEmail: 'privacy@example.test',
+    });
+  });
+
+  it('works on a developer’s machine with nothing set', () => {
+    expect(load({ NODE_ENV: 'development' })).toMatchObject({
+      isOpen: true,
+      siteOrigin: 'http://localhost:3105',
+    });
+  });
+});
+
 describe('loadConfig', () => {
   it('uses safe development defaults when nothing is set', () => {
     const config = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
