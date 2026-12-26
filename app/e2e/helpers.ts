@@ -47,9 +47,11 @@ export async function requestCode(
 /**
  * No part of the page may be wider than the screen. Compared with `clientWidth`, not
  * `window.innerWidth`: on a phone an over-wide page makes `innerWidth` grow with it, so
- * that comparison is always equal and never fails.
+ * that comparison is always equal and never fails. The page is measured once it has
+ * loaded: the text of a streamed page is found before it is shown.
  */
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
