@@ -833,6 +833,31 @@ export async function listLeftoverFiles(): Promise<{ id: number; key: string }[]
   return rows;
 }
 
+/** Which of these files some record still names. */
+export async function knownFiles(keys: string[]): Promise<Set<string>> {
+  const { rows } = await sqlPool().query<{ key: string }>(
+    'SELECT storage_key AS key FROM notetaker_chunks WHERE storage_key = ANY($1::text[])',
+    [keys],
+  );
+  return new Set(rows.map((row) => row.key));
+}
+
+/** Recordings with audio still in storage after the time by which it had to be gone. */
+export async function listOverdueAudio(cutoffs: {
+  finished: Date;
+  arrived: Date;
+}): Promise<{ id: number; arrivedAt: Date; finishedAt: Date | null }[]> {
+  const { rows } = await sqlPool().query<{ id: number; arrivedAt: Date; finishedAt: Date | null }>(
+    `SELECT s.id, min(c.created_at) AS "arrivedAt", s.finished_at AS "finishedAt"
+     FROM notetaker_sessions s JOIN notetaker_chunks c ON c.notetaker_session_id = s.id
+     WHERE c.storage_key IS NOT NULL
+     GROUP BY s.id HAVING s.finished_at < $1 OR min(c.created_at) < $2
+     ORDER BY s.id LIMIT 1000`,
+    [cutoffs.finished, cutoffs.arrived],
+  );
+  return rows;
+}
+
 export const listDeletedOwners = () =>
   ids(
     `SELECT DISTINCT u.id FROM users u

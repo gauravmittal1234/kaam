@@ -80,7 +80,7 @@ export function TrackerNotesCard({ items }: { items: NotesSummary[] }) {
 const GAP: Record<GapReason, string> = {
   missing: 'This part never reached Rolish.',
   unreadable: 'This part could not be written up.',
-  expired: 'This part was not written up in time, and its audio has been deleted.',
+  expired: 'This part was not written up in time.',
   limit: 'This part was not written up: you had used your interview notes for this period.',
   paused: 'Paused.',
 };
@@ -240,7 +240,7 @@ export function StateNotice({ notes }: { notes: NotesView }) {
     );
   } else if (notes.status === 'failed') {
     lines.push(
-      'There is no transcript. No audio arrived, or none of it could be written up. Any audio has been deleted.',
+      `There is no transcript. No audio arrived, or none of it could be written up.${notes.hasAudio ? '' : ' No audio is left.'}`,
     );
   }
   const finish = notes.finishReason ? FINISH[notes.finishReason] : null;
@@ -289,7 +289,9 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
         <dt>Audio</dt>
         <dd>
           {notes.status === 'ready' || notes.status === 'failed'
-            ? 'Deleted. Rolish keeps the words, not the sound'
+            ? notes.hasAudio
+              ? 'Not all deleted yet. Rolish goes on trying until it is'
+              : 'Deleted. Rolish keeps the words, not the sound'
             : 'Deleted piece by piece as it is written up'}
         </dd>
       </dl>

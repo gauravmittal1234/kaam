@@ -56,6 +56,8 @@ export interface ConsentView {
 export interface NotesView extends NotesSummary {
   finishReason: SessionRow['finishReason'];
   consent: ConsentView;
+  /** Some audio is still in storage, whatever the status says. */
+  hasAudio: boolean;
   /** Pieces written up, of those that arrived. */
   progress: { done: number; total: number };
   transcript: TranscriptEntry[];
@@ -124,6 +126,7 @@ export async function getNotes(userId: number, sessionId: number): Promise<Notes
       isNoticeCopied: row.isNoticeCopied,
       employerOverrideAt: row.employerPolicy === 'forbids' ? row.employerOverrideAt : null,
     },
+    hasAudio: chunks.some((chunk) => chunk.storageKey !== null),
     progress: {
       done: arrived.filter((chunk) => ['transcribed', 'failed'].includes(chunk.status)).length,
       total: arrived.length,

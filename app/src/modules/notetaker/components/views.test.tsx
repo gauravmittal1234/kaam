@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { NotesView } from '@/modules/notetaker';
-import { ConsentRecord, Transcript } from './NotetakerViews';
+import { ConsentRecord, StateNotice, Transcript } from './NotetakerViews';
 
 const at = new Date('2026-12-26T10:00:00.000Z');
 const notes = (over: Partial<NotesView> = {}): NotesView => ({
@@ -25,6 +25,7 @@ const notes = (over: Partial<NotesView> = {}): NotesView => ({
     isNoticeCopied: true,
     employerOverrideAt: null,
   },
+  hasAudio: false,
   progress: { done: 1, total: 1 },
   transcript: [],
   points: [],
@@ -74,5 +75,20 @@ describe('the transcript', () => {
     expect(page).toContain('Not certain. No clear speech was found here');
     expect(page).toContain('your microphone probably picked them up');
     expect(page.match(/id="t\d+"/g)).toEqual(['id="t1000"']);
+  });
+});
+
+describe('whether the audio is gone', () => {
+  it('is said only when it is', () => {
+    const gone = 'Deleted. Rolish keeps the words, not the sound';
+    expect(html(<ConsentRecord notes={notes()} />)).toContain(gone);
+    const left = html(<ConsentRecord notes={notes({ hasAudio: true })} />);
+    expect(left).not.toContain(gone);
+    expect(left).toContain('Not all deleted yet');
+    const failed = notes({ status: 'failed', summaryStatus: 'none' });
+    expect(html(<StateNotice notes={failed} />)).toContain('No audio is left');
+    expect(html(<StateNotice notes={{ ...failed, hasAudio: true }} />)).not.toContain(
+      'No audio is left',
+    );
   });
 });

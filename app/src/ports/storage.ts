@@ -15,6 +15,10 @@ export interface StoragePort {
   get(key: string): Promise<Uint8Array | null>;
   exists(key: string): Promise<boolean>;
   remove(key: string): Promise<void>;
+  /** Every stored file under a folder, e.g. "notetaker". For upkeep, not for screens. */
+  list(folder: string): Promise<StoredFile[]>;
+  /** Clear away what a `put` that never finished left under a folder before this time. */
+  removeUnfinished(folder: string, before: Date): Promise<void>;
 }
 
 export interface StoragePutOptions {
@@ -25,6 +29,11 @@ export interface StoragePutOptions {
 export interface StoredFileInfo {
   size: number;
   contentType: string | null;
+}
+
+export interface StoredFile {
+  key: string;
+  modifiedAt: Date;
 }
 
 /** `put` was asked to write over a key that already holds a file. */

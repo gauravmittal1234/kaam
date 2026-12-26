@@ -5,6 +5,7 @@ import {
   readFileSync,
   readdirSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,6 +41,36 @@ describe('LocalStorage', () => {
     await storage.remove('a/b.txt');
     expect(await storage.exists('a/b.txt')).toBe(false);
     await expect(storage.remove('a/b.txt')).resolves.toBeUndefined();
+  });
+
+  it('lists what is stored under a folder, with its age, and nothing else', async () => {
+    expect(await storage.list('audio')).toEqual([]);
+    await storage.put('audio/1/a.webm', bytes('a'), { contentType: 'audio/webm' });
+    await storage.put('audio/2/b.webm', bytes('b'));
+    await storage.put('other/c.webm', bytes('c'));
+    writeFileSync(path.join(root, 'audio/1/.tmp-abc'), 'half');
+    symlinkSync(path.join(root, 'other'), path.join(root, 'audio/link'));
+    const files = await storage.list('audio');
+    expect(files.map((file) => file.key).sort()).toEqual(['audio/1/a.webm', 'audio/2/b.webm']);
+    expect(Math.abs((files[0]?.modifiedAt.getTime() ?? 0) - Date.now())).toBeLessThan(60_000);
+    await expect(storage.list('../elsewhere')).rejects.toThrow('Invalid storage key');
+  });
+
+  it('removes half-written files once they are old, and no others', async () => {
+    await storage.put('audio/1/a.webm', bytes('a'), { contentType: 'audio/webm' });
+    const at = (name: string) => path.join(root, 'audio/1', name);
+    const old = new Date(Date.now() - 7_200_000);
+    for (const name of ['.tmp-old', '.tmp-old-meta', '.tmp-new']) writeFileSync(at(name), 'half');
+    for (const name of ['.tmp-old', '.tmp-old-meta', 'a.webm', '.a.webm.meta']) {
+      utimesSync(at(name), old, old);
+    }
+    await storage.removeUnfinished('audio', new Date(Date.now() - 3_600_000));
+    expect(readdirSync(path.join(root, 'audio/1')).sort()).toEqual([
+      '.a.webm.meta',
+      '.tmp-new',
+      'a.webm',
+    ]);
+    await expect(storage.removeUnfinished('nothing', new Date())).resolves.toBeUndefined();
   });
 
   const unsafeKeys = [
