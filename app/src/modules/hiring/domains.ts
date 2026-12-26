@@ -1,12 +1,20 @@
+import { isDisposableEmailDomain } from 'disposable-email-domains-js';
+import publishedFreeMail from 'email-providers/all.json';
+import { parse } from 'tldts';
+
 /**
  * Which addresses can prove someone works at a company.
  *
  * A work email proves a person at a company only when its domain is the company's own.
- * Personal mail providers and throwaway-address services are never accepted. Both lists
- * are maintained by hand here; add to them when a new one turns up.
+ * Three published lists decide that, all shipped as data in npm packages and read from
+ * disk, never fetched while running: the public-suffix list with its private section
+ * (`tldts`: endings such as .co.in, and hosts such as github.io that hand a name to
+ * anyone), personal mail providers (`email-providers`) and throwaway-address services
+ * (`disposable-email-domains-js`). Update the packages to update the lists. The two short
+ * lists below add what the published ones miss. Where there is doubt the address is refused.
  */
 
-/** Personal mail providers. An address here says nothing about an employer. */
+/** Personal mail providers, added by hand. An address here says nothing about an employer. */
 export const FREE_MAIL_DOMAINS: ReadonlySet<string> = new Set([
   'gmail.com',
   'googlemail.com',
@@ -62,9 +70,18 @@ export const FREE_MAIL_DOMAINS: ReadonlySet<string> = new Set([
   'naver.com',
   'duck.com',
   'skiff.com',
+  'tuta.com',
+  // Indian internet providers' customer mailboxes.
+  'bsnl.in',
+  'bsnl.co.in',
+  'dataone.in',
+  'vsnl.com',
+  'vsnl.net',
+  'airtelmail.in',
+  'mtnl.net.in',
 ]);
 
-/** Services that hand out throwaway addresses. */
+/** Services that hand out throwaway addresses, added by hand. */
 export const DISPOSABLE_MAIL_DOMAINS: ReadonlySet<string> = new Set([
   'mailinator.com',
   'guerrillamail.com',
@@ -109,64 +126,12 @@ export const DISPOSABLE_MAIL_DOMAINS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Endings under which anyone can register a name, so "name.ending" is the smallest unit
- * that belongs to one organisation. Single-label endings (.com, .in, .example) need no
- * entry. This is a short hand-kept list, not the full public-suffix list.
+ * Endings set aside for documentation and tests (RFC 2606). They are not on the
+ * public-suffix list and no mail can ever reach them; our fictional companies use them.
  */
-const TWO_PART_ENDINGS: ReadonlySet<string> = new Set([
-  'co.in',
-  'net.in',
-  'org.in',
-  'firm.in',
-  'gen.in',
-  'ind.in',
-  'ac.in',
-  'edu.in',
-  'res.in',
-  'gov.in',
-  'nic.in',
-  'co.uk',
-  'org.uk',
-  'ac.uk',
-  'gov.uk',
-  'ltd.uk',
-  'plc.uk',
-  'me.uk',
-  'com.au',
-  'net.au',
-  'org.au',
-  'edu.au',
-  'co.nz',
-  'org.nz',
-  'com.sg',
-  'edu.sg',
-  'com.my',
-  'com.hk',
-  'com.cn',
-  'com.tw',
-  'co.jp',
-  'ne.jp',
-  'or.jp',
-  'co.kr',
-  'co.id',
-  'co.th',
-  'com.ph',
-  'com.pk',
-  'com.bd',
-  'com.np',
-  'com.lk',
-  'co.za',
-  'co.ke',
-  'com.ng',
-  'com.eg',
-  'com.sa',
-  'com.tr',
-  'co.il',
-  'com.br',
-  'com.mx',
-  'com.ar',
-  'com.co',
-]);
+const RESERVED_ENDINGS: ReadonlySet<string> = new Set(['example', 'test']);
+
+const PUBLISHED_FREE_MAIL: ReadonlySet<string> = new Set(publishedFreeMail);
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -186,15 +151,17 @@ export function domainOfEmail(email: string): string | null {
 
 /**
  * The smallest part of a domain that belongs to one organisation:
- * "mail.eu.harbourline.co.in" → "harbourline.co.in". Null when there is none.
+ * "mail.eu.harbourline.co.in" → "harbourline.co.in". Null when there is none: the
+ * domain is itself a shared ending, or its ending is on no list.
  */
 export function registrableDomain(domain: string): string | null {
   const labels = labelsOf(domain);
   if (!labels) return null;
-  const lastTwo = labels.slice(-2).join('.');
-  const keep = TWO_PART_ENDINGS.has(lastTwo) ? 3 : 2;
-  if (labels.length < keep) return null;
-  return labels.slice(-keep).join('.');
+  if (RESERVED_ENDINGS.has(labels.at(-1) as string)) return labels.slice(-2).join('.');
+  const known = parse(labels.join('.'), { allowPrivateDomains: true });
+  // An ending on no list at all is refused rather than guessed at.
+  if (!known.isIcann && !known.isPrivate) return null;
+  return known.domain;
 }
 
 /** Each domain a mail domain sits under, itself first, down to its registrable domain. */
@@ -214,7 +181,13 @@ export function domainAndParents(domain: string): string[] {
 export function isPersonalOrDisposable(domain: string): boolean {
   const names = domainAndParents(domain);
   if (names.length === 0) return true;
-  return names.some((name) => FREE_MAIL_DOMAINS.has(name) || DISPOSABLE_MAIL_DOMAINS.has(name));
+  return names.some(
+    (name) =>
+      FREE_MAIL_DOMAINS.has(name) ||
+      DISPOSABLE_MAIL_DOMAINS.has(name) ||
+      PUBLISHED_FREE_MAIL.has(name) ||
+      isDisposableEmailDomain(name),
+  );
 }
 
 /**
