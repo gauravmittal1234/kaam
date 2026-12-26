@@ -1,0 +1,85 @@
+/* The mailbox card on Preferences, and the panel that leads to connecting. */
+
+.stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.section {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.panel h3 {
+  font: 700 16px/22px var(--disp);
+  color: var(--ink);
+}
+.text {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.address {
+  font: 600 16px/22px var(--body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.points {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.good {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.formError {
+  color: var(--red);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}

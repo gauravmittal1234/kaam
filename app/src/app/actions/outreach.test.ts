@@ -86,6 +86,7 @@ const everyAction = (ids: { followUpId: number; replyId: number }) =>
     ['saveReplyDraftAction', () => actions.saveReplyDraftAction(world.pitchId, { body: 'b' })],
     ['approveDraftAction', () => actions.approveDraftAction(ids.followUpId)],
     ['sendDraftAction', () => actions.sendDraftAction(ids.followUpId)],
+    ['settleSendAction', () => actions.settleSendAction(ids.followUpId, 'not_sent')],
     ['discardDraftAction', () => actions.discardDraftAction(ids.followUpId)],
     ['cancelFollowUpsAction', () => actions.cancelFollowUpsAction(world.pitchId)],
     ['setReplyCategoryAction', () => actions.setReplyCategoryAction(ids.replyId, 'interested')],

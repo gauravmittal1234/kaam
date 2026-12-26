@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 import { requirePageUser } from '@/lib/auth';
+import { getMailbox, MAILBOX_NOTES, safeReturnPath } from '@/modules/mailbox';
+import { MailboxCard, mailboxStyles } from '@/modules/mailbox/components';
+import { mailState } from '@/modules/outreach';
+import { formatDay } from '@/modules/outreach/format';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
 import { PreferencesForm } from '@/modules/profile/components';
 
@@ -10,18 +14,34 @@ export const dynamic = 'force-dynamic';
  * What the candidate wants, and their own pay figures. This is the candidate's own
  * screen: the only place the pay figures are sent to a browser.
  */
-export default async function PreferencesPage() {
+export default async function PreferencesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ gmail?: string | string[]; back?: string | string[] }>;
+}) {
   const user = await requirePageUser('candidate');
-  const [preferences, pay, profile] = await Promise.all([
+  const { gmail, back } = await searchParams;
+  const [preferences, pay, profile, mail, mailbox] = await Promise.all([
     getPreferences(user.id),
     getOwnPay(user.id),
     getConfirmedProfile(user.id),
+    mailState(user.id),
+    getMailbox(user.id),
   ]);
   return (
-    <PreferencesForm
-      initial={preferences}
-      pay={pay}
-      firstRun={!preferences.isSaved && profile !== null}
-    />
+    <div className={mailboxStyles.stack}>
+      <MailboxCard
+        state={mail.state}
+        address={mail.address}
+        connectedOn={mailbox ? formatDay(mailbox.connectedAt) : null}
+        note={MAILBOX_NOTES.find((note) => note === gmail) ?? null}
+        back={safeReturnPath(back)}
+      />
+      <PreferencesForm
+        initial={preferences}
+        pay={pay}
+        firstRun={!preferences.isSaved && profile !== null}
+      />
+    </div>
   );
 }

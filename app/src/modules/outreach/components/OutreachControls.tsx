@@ -17,6 +17,7 @@ import {
   setPageEnabledAction,
   setReplyCategoryAction,
   setStageAction,
+  settleSendAction,
 } from '@/app/actions/outreach';
 import {
   Button,
@@ -131,6 +132,34 @@ export function ActionButton({
       >
         {children}
       </Button>
+      <Problem error={error} />
+    </>
+  );
+}
+
+/** The two answers to "did this email go?". */
+export function SettleButtons({ messageId }: { messageId: number }) {
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <div className={styles.row}>
+        <Button
+          size="sm"
+          busy={pending}
+          data-testid="settle-sent"
+          onClick={() => run(() => settleSendAction(messageId, 'sent'))}
+        >
+          It is in my Sent folder
+        </Button>
+        <Button
+          size="sm"
+          busy={pending}
+          data-testid="settle-not-sent"
+          onClick={() => run(() => settleSendAction(messageId, 'not_sent'))}
+        >
+          It is not there
+        </Button>
+      </div>
       <Problem error={error} />
     </>
   );

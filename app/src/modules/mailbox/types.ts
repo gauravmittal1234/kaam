@@ -18,6 +18,10 @@ export const CONNECT_OUTCOMES = [
 ] as const;
 export type ConnectOutcome = (typeof CONNECT_OUTCOMES)[number];
 
+/** What the mailbox card may be asked to say about what just happened. */
+export const MAILBOX_NOTES = [...CONNECT_OUTCOMES, 'disconnected', 'not_told'] as const;
+export type MailboxNote = (typeof MAILBOX_NOTES)[number];
+
 export interface MailboxView {
   id: number;
   address: string;

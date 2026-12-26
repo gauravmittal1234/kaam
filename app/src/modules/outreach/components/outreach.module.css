@@ -71,6 +71,18 @@
   background: var(--ind-soft);
   color: var(--ind-press);
 }
+.settle {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.settle h3 {
+  font: 700 16px/22px var(--disp);
+  color: var(--ink);
+}
 .formError {
   color: var(--red);
   font-size: 13px;
