@@ -90,6 +90,9 @@
 }
 .drop {
   display: grid;
+  /* A file control does not shrink by itself. Without this the column takes the control's
+     width, the page becomes wider than a phone, and taps land beside what they aim at. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   justify-items: start;
   padding: 16px;

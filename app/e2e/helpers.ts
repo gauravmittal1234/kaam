@@ -44,10 +44,14 @@ export async function requestCode(
   await expect(page.getByLabel('Code')).toBeVisible();
 }
 
-/** No part of the page may be wider than the screen. */
+/**
+ * No part of the page may be wider than the screen. Compared with `clientWidth`, not
+ * `window.innerWidth`: on a phone an over-wide page makes `innerWidth` grow with it, so
+ * that comparison is always equal and never fails.
+ */
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
 }

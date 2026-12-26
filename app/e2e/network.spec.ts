@@ -129,6 +129,11 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
       'Company and job title not in your file',
     );
     await expectNoSidewaysScroll(page);
+    // Nor on the narrowest phones: the file control must shrink with the card.
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: size.height });
+    await expectNoSidewaysScroll(page);
+    await page.setViewportSize(size);
 
     // One at a time.
     const tara = page.getByTestId('connection-row').filter({ hasText: 'Tara Menon' });
