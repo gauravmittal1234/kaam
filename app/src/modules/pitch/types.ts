@@ -99,6 +99,7 @@ export interface DocumentView {
   kind: DocKind;
   title: string | null;
   titleState: UnitState;
+  titleClaimNumbers: number[];
   body: string;
   versionNo: number;
   author: DocAuthor;

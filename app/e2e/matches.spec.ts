@@ -77,8 +77,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();
-  // Pitches are a later phase: there is no way to start one here.
-  await expect(page.getByText(/pitch/i)).toHaveCount(0);
+  // Phase 3: each match offers a pitch. (Until Phase 3 this asserted there was no such thing.)
+  await expect(best.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toBeVisible();
   // The candidate's own minimum pay is never printed on this screen.
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
@@ -181,7 +181,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(apply).toHaveAttribute('href', 'https://jobs.tidewater.example/spm-checkout');
   await expect(apply).toHaveAttribute('target', '_blank');
   await expect(apply).toHaveAttribute('rel', /noopener/);
-  await expect(page.getByText(/pitch/i)).toHaveCount(0);
+  // Phase 3: a pitch can be started from the role. (Until Phase 3 this asserted it could not.)
+  await expect(page.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toBeVisible();
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 

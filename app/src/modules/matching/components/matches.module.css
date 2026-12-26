@@ -199,6 +199,12 @@
   gap: 10px;
   max-width: 230px;
 }
+.rowActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
 .buttons {
   display: flex;
   gap: 4px;
@@ -522,6 +528,12 @@
     justify-content: space-between;
     width: 100%;
     max-width: none;
+  }
+  .rowActions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
   }
   .filterTop select {
     flex: 1 1 140px;

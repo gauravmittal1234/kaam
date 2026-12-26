@@ -12,6 +12,8 @@ import {
   Score,
 } from '@/modules/matching/components';
 import { descriptionBlocks, formatDay, formatPay } from '@/modules/matching/format';
+import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
+import { StartPitchButton } from '@/modules/pitch/components';
 import { getRole } from '@/modules/roles';
 
 export const metadata: Metadata = { title: 'Role' };
@@ -45,6 +47,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
     );
   }
   const company = await getCompany(role.companyId);
+  const pitchId = (await getPitchIdsForRoles(user.id, [role.id])).get(role.id) ?? null;
   const places = [
     ...role.locations.map((place) => place.name),
     ...role.otherPostings.flatMap((posting) => posting.locations),
@@ -88,11 +91,20 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   </p>
                 ) : null}
                 <div className={styles.roleActions}>
+                  {pitchId !== null || (role.isOpen && isPitchDraftingOn()) ? (
+                    <StartPitchButton
+                      roleId={role.id}
+                      roleTitle={role.title}
+                      pitchId={pitchId}
+                      size="md"
+                      variant="primary"
+                    />
+                  ) : null}
                   <ButtonLink
                     href={role.applyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    variant="primary"
+                    variant="outline"
                     prefetch={false}
                   >
                     View original posting

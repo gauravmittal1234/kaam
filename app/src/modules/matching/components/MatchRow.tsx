@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui';
 import { postedAgo, whereText } from '../format';
 import type { MatchListItem } from '../types';
@@ -6,7 +7,16 @@ import { MatchButtons } from './MatchActions';
 import { ReasonList } from './Reasons';
 import styles from './matches.module.css';
 
-export function MatchRow({ item, now }: { item: MatchListItem; now: Date }) {
+export function MatchRow({
+  item,
+  now,
+  action,
+}: {
+  item: MatchListItem;
+  now: Date;
+  /** One more thing to do with this role, shown beside save and dismiss. */
+  action?: ReactNode;
+}) {
   const meta = [
     item.companyName,
     whereText(item.cities, item.remote),
@@ -28,7 +38,10 @@ export function MatchRow({ item, now }: { item: MatchListItem; now: Date }) {
         ) : (
           <Score score={item.score} />
         )}
-        <MatchButtons roleId={item.roleId} title={item.title} state={item.state} />
+        <div className={styles.rowActions}>
+          {action}
+          <MatchButtons roleId={item.roleId} title={item.title} state={item.state} />
+        </div>
       </div>
     </li>
   );

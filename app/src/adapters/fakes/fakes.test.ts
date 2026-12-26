@@ -119,3 +119,83 @@ describe('FakeLlm fixtures', () => {
     await expect(llm.generateText({ prompt: 'p' })).rejects.toThrow('provider down');
   });
 });
+
+describe('FakeLlm fixtures that answer from the request', () => {
+  const sentences = [
+    '[0] (email) I cut drop-off from 31% to 22%.',
+    '[1] (email) Could we speak next week?',
+    '[2] (email) I won a national award.',
+  ].join('\n');
+  const data = [
+    { label: 'sentences', text: sentences },
+    { label: 'source profile', text: 'Cut checkout drop-off from 31% to 22% in two quarters.' },
+  ];
+  const llm = new FakeLlm({
+    fixtures: {
+      'pitch.claims': {
+        $responder: 'pitch.claims',
+        evidence: {
+          'I cut drop-off from 31% to 22%.': 'drop-off from 31% to 22%',
+          'I won a national award.': 'won a national award',
+        },
+      },
+      'pitch.verify': { $responder: 'pitch.verify', reject: ['award'] },
+    },
+  });
+
+  it('answers the claims task sentence by sentence, whatever order they come in', async () => {
+    const answer = await llm.generateStructured({
+      task: 'pitch.claims',
+      prompt: 'p',
+      data,
+      schema: z.any(),
+    });
+    expect(answer).toEqual({
+      sentences: [
+        {
+          index: 0,
+          claims: [
+            {
+              claim: 'I cut drop-off from 31% to 22%.',
+              sourceId: 'profile',
+              quote: 'drop-off from 31% to 22%',
+            },
+          ],
+        },
+        { index: 1, claims: [] },
+        // The quote is in no source sent, so no source is named: the caller must notice.
+        {
+          index: 2,
+          claims: [
+            { claim: 'I won a national award.', sourceId: '', quote: 'won a national award' },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('answers the verify task for every pair it is shown', async () => {
+    const answer = await llm.generateStructured({
+      task: 'pitch.verify',
+      prompt: 'p',
+      data: [
+        {
+          label: 'pairs',
+          text: '[0] Claim: I cut drop-off\nQuote: x\n\n[1] Claim: an award\nQuote: y',
+        },
+      ],
+      schema: z.any(),
+    });
+    expect(answer).toEqual({
+      verdicts: [
+        { index: 0, supported: true },
+        { index: 1, supported: false },
+      ],
+    });
+  });
+
+  it('fails loudly for a responder it does not know', async () => {
+    const odd = new FakeLlm({ fixtures: { t: { $responder: 'nope' } } });
+    await expect(odd.generateText({ task: 't', prompt: 'p' })).rejects.toThrow(/responder/i);
+  });
+});

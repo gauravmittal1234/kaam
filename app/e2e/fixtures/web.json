@@ -1,0 +1,16 @@
+{
+  "https://tidewater.example/": {
+    "title": "Tidewater Pay (a made-up company)",
+    "text": "Tidewater Pay helps small businesses in India take payments online and in person. More than 12,000 merchants use Tidewater checkout. This company is made up for testing.",
+    "links": ["https://tidewater.example/about", "https://tidewater.example/careers"]
+  },
+  "https://tidewater.example/about": {
+    "title": "About Tidewater Pay",
+    "text": "Tidewater Pay was started in 2019 in Bengaluru. We build checkout and billing for small merchants."
+  },
+  "https://tidewater.example/careers": {
+    "title": "Careers at Tidewater Pay",
+    "text": "We are hiring in product and engineering. Write to us about any open role.",
+    "emails": ["careers@tidewater.example"]
+  }
+}

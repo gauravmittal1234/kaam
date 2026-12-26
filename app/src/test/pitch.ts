@@ -1,7 +1,8 @@
 import { FakeEmailFinder } from '@/adapters/fakes/fake-email-finder';
 import { fakeFeedRole } from '@/adapters/fakes/fake-job-feed';
-import type { FakeLlm, Responder } from '@/adapters/fakes/fake-llm';
+import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeWebResearch } from '@/adapters/fakes/fake-web-research';
+import { claimsFrom as claimsFromEvidence, verdictsFrom } from '@/adapters/fakes/pitch-responders';
 import { getPool } from '@/lib/db';
 import { upsertSampleCompany } from '@/modules/companies';
 import { recomputeMatchesForUser } from '@/modules/matching';
@@ -201,63 +202,13 @@ export async function setUpPitchWorld(
   return { llm, web, finder, asha, companyId, roleId, draft };
 }
 
-const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+export { verdictsFrom };
 
-/**
- * Answers the extraction call the way a careful model would: one entry per sentence, a
- * claim only where `evidence` has a quote for that sentence, and the source chosen by
- * finding the quote in the sources sent. `skip` leaves sentences out of the answer.
- */
-export function claimsFrom(
+/** The extraction answer for the standard draft, unless a test gives other evidence. */
+export const claimsFrom = (
   evidence: Record<string, string> = EVIDENCE,
   options: { skip?: string[] } = {},
-): Responder {
-  return (request) => {
-    const sections = request.data ?? [];
-    const sources = sections.filter((section) => section.label.startsWith('source '));
-    const lines = (sections.find((section) => section.label === 'sentences')?.text ?? '').split(
-      '\n',
-    );
-    const sentences = [];
-    for (const line of lines) {
-      const match = /^\[(\d+)\] \((\w+)\) (.*)$/.exec(line);
-      if (!match) continue;
-      const text = match[3] as string;
-      if (options.skip?.includes(text)) continue;
-      const quote = evidence[text];
-      const source = quote
-        ? sources.find((section) => fold(section.text).includes(fold(quote)))
-        : undefined;
-      sentences.push({
-        index: Number(match[1]),
-        claims: quote
-          ? [{ claim: text, sourceId: source?.label.slice('source '.length) ?? '', quote }]
-          : [],
-      });
-    }
-    return { sentences };
-  };
-}
-
-/** Answers the verification call: supported, unless the claim contains one of `reject`. */
-export function verdictsFrom(
-  reject: string[] | ((claim: string, index: number) => boolean) = [],
-): Responder {
-  return (request) => {
-    const text = request.data?.find((section) => section.label === 'pairs')?.text ?? '';
-    const verdicts = [];
-    for (const match of text.matchAll(/^\[(\d+)\] Claim: (.*)$/gm)) {
-      const claim = match[2] as string;
-      const index = Number(match[1]);
-      const rejected =
-        typeof reject === 'function'
-          ? reject(claim, index)
-          : reject.some((part) => claim.includes(part));
-      verdicts.push({ index, supported: !rejected });
-    }
-    return { verdicts };
-  };
-}
+) => claimsFromEvidence(evidence, options);
 
 /** Start a pitch for the standard role and run its drafting job with a clean script. */
 export async function draftedPitch(

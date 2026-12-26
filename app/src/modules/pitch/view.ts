@@ -88,6 +88,7 @@ function documentView(
     kind,
     title: version.title,
     titleState: titleUnit?.state ?? 'plain',
+    titleClaimNumbers: titleUnit?.claimNumbers ?? [],
     body: version.body,
     versionNo: version.versionNo,
     author: version.author,

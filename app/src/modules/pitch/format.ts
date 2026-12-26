@@ -1,0 +1,131 @@
+import { FOLLOW_UP_GAP_DAYS, RECIPIENT_LABELS } from './recipients';
+import type { PitchStage, PitchStatus } from './schema';
+import type { ClaimView, PlanView, RecipientView } from './types';
+
+/** Words for the pitch screens. Dates are shown in India time, whatever the server's zone. */
+
+const day = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Kolkata',
+});
+const dayTime = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+  timeZone: 'Asia/Kolkata',
+});
+
+export const formatDay = (date: Date) => day.format(date);
+export const formatDayTime = (date: Date) => dayTime.format(date);
+
+export const STATUS_LABEL: Record<PitchStatus, string> = {
+  drafting: 'Drafting',
+  needs_review: 'Needs your review',
+  approved: 'Approved',
+  failed: 'Did not finish',
+};
+
+export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'red' | 'indigo'> = {
+  drafting: 'indigo',
+  needs_review: 'amber',
+  approved: 'green',
+  failed: 'red',
+};
+
+/** The steps of drafting, in order, as the progress display names them. */
+export const DRAFTING_STEPS: { stage: PitchStage; label: string }[] = [
+  { stage: 'queued', label: 'Waiting to start' },
+  { stage: 'research', label: 'Reading the job post and the company’s own website' },
+  { stage: 'writing', label: 'Writing the email, case study and resume' },
+  { stage: 'checking', label: 'Checking every claim against its source' },
+];
+
+export const NAME_SOURCE_LABEL = {
+  job_post: 'named in the job post',
+  candidate: 'named by you',
+} as const;
+
+export function addressSourceText(recipient: RecipientView): string {
+  switch (recipient.emailSource) {
+    case 'job_post':
+      return 'printed in the job post';
+    case 'company_site':
+      return 'printed on the company’s own website';
+    case 'candidate':
+      return 'given by you';
+    case 'finder':
+      return recipient.isEmailVerified
+        ? 'found by an email finder, which confirmed the mailbox exists'
+        : 'found by an email finder, not verified';
+    default:
+      return 'none yet';
+  }
+}
+
+/** How sure we are of an address, in words. Null when there is nothing to be sure of. */
+export function confidenceText(recipient: RecipientView): string | null {
+  if (!recipient.email) return null;
+  if (recipient.emailSource === 'finder') {
+    return { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[
+      recipient.emailConfidence ?? 'low'
+    ];
+  }
+  if (recipient.emailSource === 'candidate') return 'Your own information';
+  return 'Published by the company';
+}
+
+export const recipientName = (recipient: RecipientView) =>
+  recipient.fullName ?? RECIPIENT_LABELS[recipient.type];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface PlanStep {
+  recipient: RecipientView;
+  slot: 'to' | 'cc' | 'follow_up';
+  afterDays: number;
+  /** The date this would go out if the first email went today. */
+  plannedFor: Date;
+}
+
+/** The first email and each follow-up, with the date it is planned for, counted from `from`. */
+export function planSteps(plan: PlanView, from: Date): PlanStep[] {
+  const steps: PlanStep[] = [];
+  if (plan.to) steps.push({ recipient: plan.to, slot: 'to', afterDays: 0, plannedFor: from });
+  if (plan.cc) steps.push({ recipient: plan.cc, slot: 'cc', afterDays: 0, plannedFor: from });
+  for (const item of plan.followUps) {
+    steps.push({
+      recipient: item.recipient,
+      slot: 'follow_up',
+      afterDays: item.afterDays,
+      plannedFor: new Date(from.getTime() + item.afterDays * DAY_MS),
+    });
+  }
+  return steps;
+}
+
+export const FOLLOW_UP_NOTE = `Follow-ups are planned about ${FOLLOW_UP_GAP_DAYS} days apart. Each one will need your approval before it goes.`;
+
+export const CLAIM_STATUS_LABEL: Record<ClaimView['status'], string> = {
+  supported: 'Backed by the source',
+  not_supported: 'The source does not back this',
+  no_evidence: 'No source found for this',
+};
+
+export function claimGroups(claims: ClaimView[]): { title: string; claims: ClaimView[] }[] {
+  const you = claims.filter(
+    (claim) => claim.status === 'supported' && claim.sourceKind === 'profile',
+  );
+  const them = claims.filter(
+    (claim) => claim.status === 'supported' && claim.sourceKind !== 'profile',
+  );
+  const flagged = claims.filter((claim) => claim.status !== 'supported');
+  return [
+    { title: 'Not backed by any source', claims: flagged },
+    { title: 'About you · from your confirmed profile', claims: you },
+    { title: 'About the company and the role', claims: them },
+  ].filter((group) => group.claims.length > 0);
+}

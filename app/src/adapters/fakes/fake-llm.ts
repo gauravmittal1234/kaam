@@ -7,6 +7,9 @@ import {
   type LlmTextRequest,
   type LlmTranscript,
 } from '@/ports/llm';
+import { isResponderSpec, responderFor, type Responder } from './pitch-responders';
+
+export type { Responder };
 
 type Recorded = {
   kind: 'text' | 'structured' | 'pdf' | 'audio';
@@ -16,15 +19,15 @@ type Recorded = {
   data?: { label: string; text: string }[];
 };
 
-/** An answer worked out from the request. */
-export type Responder = (request: LlmTextRequest) => unknown;
-
 class ScriptedError {
   constructor(readonly error: Error) {}
 }
 
 export interface FakeLlmOptions {
-  /** Canned answers by task name, used when nothing is scripted. Reusable. */
+  /**
+   * Canned answers by task name, used when nothing is scripted. Reusable. A fixture of the
+   * form `{ "$responder": "<name>", ... }` is answered by that responder instead.
+   */
   fixtures?: Record<string, unknown>;
 }
 
@@ -101,7 +104,11 @@ export class FakeLlm implements LlmPort {
       if (item instanceof ScriptedError) throw item.error;
       return typeof item === 'function' && request ? (item as Responder)(request) : item;
     }
-    if (task !== undefined && Object.hasOwn(this.fixtures, task)) return this.fixtures[task];
+    if (task !== undefined && Object.hasOwn(this.fixtures, task)) {
+      const fixture = this.fixtures[task];
+      // A fixture may name a responder: an answer worked out from the request.
+      return isResponderSpec(fixture) && request ? responderFor(fixture)(request) : fixture;
+    }
     throw new Error('FakeLlm: nothing scripted. No AI provider is configured for this call.');
   }
 }

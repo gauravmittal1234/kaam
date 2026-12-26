@@ -1,0 +1,18 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { requirePageUser } from '@/lib/auth';
+import { getPitch } from '@/modules/pitch';
+import { PitchReview } from '@/modules/pitch/components';
+
+export const metadata: Metadata = { title: 'Pitch' };
+export const dynamic = 'force-dynamic';
+
+export default async function PitchPage({ params }: { params: Promise<{ pitchId: string }> }) {
+  const user = await requirePageUser('candidate');
+  const { pitchId: rawId } = await params;
+  const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
+  const pitch = pitchId && pitchId <= 2_147_483_647 ? await getPitch(user.id, pitchId) : null;
+  if (!pitch) notFound();
+  return <PitchReview pitch={pitch} fromEmail={user.email} now={new Date()} />;
+}

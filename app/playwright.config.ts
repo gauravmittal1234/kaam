@@ -23,6 +23,10 @@ const SERVER_ENV = {
   DEV_TOOLS: '1',
   LLM_ADAPTER: 'fake',
   FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+  // The made-up company website the pitch research reads. Nothing real is fetched.
+  WEB_RESEARCH_ADAPTER: 'fake',
+  FAKE_WEB_FIXTURES: './e2e/fixtures/web.json',
+  EMAIL_FINDER_ADAPTER: 'fake',
   STORAGE_DIR: './storage/e2e',
   LOG_LEVEL: 'info',
 };

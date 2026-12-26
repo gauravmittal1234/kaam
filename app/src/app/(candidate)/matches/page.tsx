@@ -19,6 +19,8 @@ import {
   matchStyles as styles,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
+import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
+import { StartPitchButton } from '@/modules/pitch/components';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, INDUSTRIES } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 
@@ -101,6 +103,11 @@ export default async function MatchesPage({
   const now = new Date();
   const list = await listMatches(user.id, raw, { now });
   const shown = { ...filters, page: list.page };
+  const pitchIds = await getPitchIdsForRoles(
+    user.id,
+    list.items.map((item) => item.roleId),
+  );
+  const canDraft = isPitchDraftingOn();
   const isFiltered = filtersToQuery({ ...shown, view: DEFAULT_FILTERS.view, page: 1 }) !== '';
 
   return (
@@ -151,7 +158,20 @@ export default async function MatchesPage({
         {list.items.length > 0 ? (
           <ol className={styles.list} aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}>
             {list.items.map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} />
+              <MatchRow
+                key={item.roleId}
+                item={item}
+                now={now}
+                action={
+                  pitchIds.has(item.roleId) || (canDraft && item.state !== 'dismissed') ? (
+                    <StartPitchButton
+                      roleId={item.roleId}
+                      roleTitle={item.title}
+                      pitchId={pitchIds.get(item.roleId) ?? null}
+                    />
+                  ) : null
+                }
+              />
             ))}
           </ol>
         ) : (

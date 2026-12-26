@@ -85,5 +85,64 @@
   "matching.explain": {
     "note": "You have worked on the kind of problems this posting describes.",
     "adjustment": 0
+  },
+  "pitch.write": {
+    "email": {
+      "subject": "An idea for your checkout team",
+      "paragraphs": [
+        "I am a senior product manager working on payments and checkout. At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.",
+        "Your post says this role owns the checkout that small businesses use to take payments. I wrote a one-page case study with one idea for it, attached.",
+        "Could we speak for 20 minutes next week?"
+      ]
+    },
+    "caseStudy": {
+      "title": "A first 90 days for your checkout",
+      "sections": [
+        {
+          "heading": "What I noticed",
+          "paragraphs": ["More than 12,000 merchants use Tidewater checkout."]
+        },
+        {
+          "heading": "What I would do in the first 90 days",
+          "paragraphs": [
+            "I would start by measuring where merchants drop off. I would then run one pricing test on a new payment method.",
+            "I would share what I found with the team every two weeks."
+          ]
+        },
+        {
+          "heading": "What I have done before",
+          "paragraphs": [
+            "I ran the pricing test that moved annual plans from 18% to 27% of new sign-ups."
+          ]
+        }
+      ]
+    },
+    "resume": {
+      "headline": "Senior Product Manager",
+      "summary": "Product manager with 6 years in payments and checkout for small businesses.",
+      "experience": [],
+      "skills": ["Payments", "Pricing", "Experiment design", "SQL"]
+    }
+  },
+  "pitch.claims": {
+    "$responder": "pitch.claims",
+    "evidence": {
+      "I am a senior product manager working on payments and checkout.": "Senior Product Manager, payments and checkout",
+      "At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.": "Cut checkout drop-off from 31% to 22% in two quarters.",
+      "Your post says this role owns the checkout that small businesses use to take payments.": "Own the checkout that small businesses use to take payments.",
+      "More than 12,000 merchants use Tidewater checkout.": "More than 12,000 merchants use Tidewater checkout.",
+      "I ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+      "Product manager with 6 years in payments and checkout for small businesses.": "Product manager with 6 years in payments and checkout for small businesses.",
+      "I led a team of 6 across design and engineering.": "Led a team of 6 across design and engineering.",
+      "I also won a national product award.": "won a national product award",
+      "• Cut checkout drop-off from 31% to 22% in two quarters.": "Cut checkout drop-off from 31% to 22% in two quarters.",
+      "• Led a team of 6 across design and engineering.": "Led a team of 6 across design and engineering.",
+      "• Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+      "• Built the weekly merchant health report used by 40 account managers.": "Built the weekly merchant health report used by 40 account managers."
+    }
+  },
+  "pitch.verify": {
+    "$responder": "pitch.verify",
+    "reject": []
   }
 }
