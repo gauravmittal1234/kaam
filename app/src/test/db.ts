@@ -13,6 +13,14 @@ export async function assertTestDatabase(pool: Pool = getPool()): Promise<void> 
 }
 
 const TABLES = [
+  'notetaker_points',
+  'notetaker_segments',
+  'notetaker_chunks',
+  'notetaker_sessions',
+  'notetaker_usage',
+  'notetaker_tokens',
+  'notetaker_pairing_failures',
+  'notetaker_pairing_codes',
   'insider_reports',
   'insider_feedback',
   'insider_sessions',

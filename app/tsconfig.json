@@ -17,7 +17,7 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"], "zod": ["./node_modules/zod"] }
   },
   "include": [
     "next-env.d.ts",

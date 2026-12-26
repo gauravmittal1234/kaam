@@ -3,7 +3,14 @@ import { defineConfig } from 'vitest/config';
 import { TEST_WORKERS } from './src/test/worker-databases';
 
 export default defineConfig({
-  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  resolve: {
+    alias: {
+      '@': path.resolve(import.meta.dirname, 'src'),
+      // The notetaker tests run the extension's own client (../extension/src). It must find
+      // Zod even where only this app's packages are installed, as in CI.
+      zod: path.resolve(import.meta.dirname, 'node_modules/zod'),
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
