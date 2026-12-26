@@ -12,9 +12,14 @@ export default async function CandidateLayout({ children }: { children: ReactNod
       <TopBar
         appName={getConfig().appName}
         homeHref="/home"
+        links={[
+          { href: '/home', label: 'Home', icon: 'home' },
+          { href: '/profile', label: 'Profile', icon: 'user' },
+          { href: '/preferences', label: 'Preferences', icon: 'sliders' },
+        ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
       />
-      <Shell>{children}</Shell>
+      <Shell tabs>{children}</Shell>
     </>
   );
 }

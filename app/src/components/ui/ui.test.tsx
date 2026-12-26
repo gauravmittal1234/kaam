@@ -10,6 +10,9 @@ import {
   CardHeader,
   EmptyState,
   Field,
+  Icon,
+  SelectField,
+  TextAreaField,
   initialsFor,
 } from './index';
 
@@ -118,5 +121,40 @@ describe('Badge', () => {
       /class="[^"]*green[^"]*"[^>]*>Verified/,
     );
     expect(html(<Badge>Draft</Badge>)).toContain('Draft');
+  });
+});
+
+describe('TextAreaField and SelectField', () => {
+  it('label a textarea and wire its hint and error', () => {
+    const out = html(
+      <TextAreaField label="Summary" name="summary" hint="A few lines." error="Too long." />,
+    );
+    const id = /<textarea[^>]*\sid="([^"]+)"/.exec(out)?.[1];
+    expect(id).toBeTruthy();
+    expect(out).toContain(`<label for="${id}"`);
+    expect(out).toContain('aria-invalid="true"');
+    expect(out).toContain(`aria-describedby="${id}-error ${id}-hint"`);
+    expect(out).toContain('role="alert"');
+  });
+
+  it('label a select and can hide the label visually but keep it for screen readers', () => {
+    const out = html(
+      <SelectField label="Start month" name="month" hideLabel defaultValue="">
+        <option value="">Month</option>
+        <option value="1">January</option>
+      </SelectField>,
+    );
+    const id = /<select[^>]*\sid="([^"]+)"/.exec(out)?.[1];
+    expect(out).toContain(`<label for="${id}" class="visually-hidden">Start month</label>`);
+    expect(out).toContain('<option value="1">January</option>');
+  });
+});
+
+describe('Icon', () => {
+  it('is decorative: hidden from screen readers and not focusable', () => {
+    const out = html(<Icon name="lock" size="sm" />);
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).toContain('focusable="false"');
+    expect(out).toContain('<path d="M');
   });
 });

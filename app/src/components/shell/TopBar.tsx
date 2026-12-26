@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { signOutAction } from '@/app/actions/auth';
 import { Avatar, Button } from '@/components/ui';
+import { NavTabs, type NavLink } from './NavTabs';
 import styles from './Shell.module.css';
 
 export function Brand({ appName, href }: { appName: string; href: string }) {
@@ -15,20 +16,20 @@ export function Brand({ appName, href }: { appName: string; href: string }) {
 export interface TopBarProps {
   appName: string;
   homeHref: string;
+  /** Section links. Only sections that work end to end belong here. */
+  links?: NavLink[];
   /** The signed-in person; omit on public pages. */
   user?: { displayName: string | null; email: string; roleLabel: string };
 }
 
-/**
- * The bar across the top of every screen. It carries no section links yet: each
- * phase adds its own when the section exists.
- */
-export function TopBar({ appName, homeHref, user }: TopBarProps) {
+/** The bar across the top of every screen. Each phase adds its section links when they work. */
+export function TopBar({ appName, homeHref, links, user }: TopBarProps) {
   return (
     <header className={styles.nav}>
       <div className={styles.navIn}>
         <Brand appName={appName} href={homeHref} />
         <span className={styles.spacer} />
+        {links?.length ? <NavTabs links={links} /> : null}
         {user ? (
           <div className={styles.me}>
             <Avatar name={user.displayName ?? user.email} size="sm" />

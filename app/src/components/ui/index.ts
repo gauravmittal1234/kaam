@@ -10,5 +10,13 @@ export {
 } from './Button';
 export { Card, CardBody, CardHeader, CardSection, type CardHeaderProps } from './Card';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
-export { Field, type FieldProps } from './Field';
+export {
+  Field,
+  SelectField,
+  TextAreaField,
+  type FieldProps,
+  type SelectFieldProps,
+  type TextAreaFieldProps,
+} from './Field';
+export { Icon, type IconName } from './Icon';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';

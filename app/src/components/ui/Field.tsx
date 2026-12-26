@@ -1,34 +1,51 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import styles from './Field.module.css';
 
-export interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+interface Common {
   label: string;
-  name: string;
-  /** Help shown under the input. */
+  /** Help shown under the control. */
   hint?: ReactNode;
   /** A problem with what was entered. Announced to screen readers. */
   error?: string | null;
+  /** Keep the label for screen readers only, e.g. inside a labelled group. */
+  hideLabel?: boolean;
 }
 
-/** A labelled text input with an optional hint and error. */
-export function Field({ label, hint, error, id, className, ...rest }: FieldProps) {
+interface Wiring {
+  id: string;
+  'aria-invalid': true | undefined;
+  'aria-describedby': string | undefined;
+}
+
+function Shell({
+  label,
+  hint,
+  error,
+  hideLabel,
+  id,
+  className,
+  children,
+}: Common & { id?: string; className?: string; children: (wiring: Wiring) => ReactNode }) {
   const generated = useId();
-  const inputId = id ?? `f${generated}`;
-  const hintId = hint ? `${inputId}-hint` : undefined;
-  const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
+  const controlId = id ?? `f${generated}`;
+  const hintId = hint ? `${controlId}-hint` : undefined;
+  const errorId = error ? `${controlId}-error` : undefined;
   return (
     <div className={[styles.field, className].filter(Boolean).join(' ')}>
-      <label htmlFor={inputId} className={styles.label}>
+      <label htmlFor={controlId} className={hideLabel ? 'visually-hidden' : styles.label}>
         {label}
       </label>
-      <input
-        {...rest}
-        id={inputId}
-        className={styles.input}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-      />
+      {children({
+        id: controlId,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': [errorId, hintId].filter(Boolean).join(' ') || undefined,
+      })}
       {error ? (
         <p id={errorId} role="alert" className={styles.error}>
           {error}
@@ -40,5 +57,66 @@ export function Field({ label, hint, error, id, className, ...rest }: FieldProps
         </p>
       ) : null}
     </div>
+  );
+}
+
+export interface FieldProps extends InputHTMLAttributes<HTMLInputElement>, Common {
+  name: string;
+}
+
+/** A labelled text input with an optional hint and error. */
+export function Field({ label, hint, error, hideLabel, id, className, ...rest }: FieldProps) {
+  return (
+    <Shell {...{ label, hint, error, hideLabel, id, className }}>
+      {(wiring) => <input {...rest} {...wiring} className={styles.input} />}
+    </Shell>
+  );
+}
+
+export interface TextAreaFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement>, Common {
+  name: string;
+}
+
+/** A labelled multi-line input. It grows with its content. */
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  hideLabel,
+  id,
+  className,
+  ...rest
+}: TextAreaFieldProps) {
+  return (
+    <Shell {...{ label, hint, error, hideLabel, id, className }}>
+      {(wiring) => <textarea {...rest} {...wiring} className={styles.input} />}
+    </Shell>
+  );
+}
+
+export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement>, Common {
+  name: string;
+  children: ReactNode;
+}
+
+/** A labelled drop-down. */
+export function SelectField({
+  label,
+  hint,
+  error,
+  hideLabel,
+  id,
+  className,
+  children,
+  ...rest
+}: SelectFieldProps) {
+  return (
+    <Shell {...{ label, hint, error, hideLabel, id, className }}>
+      {(wiring) => (
+        <select {...rest} {...wiring} className={styles.input}>
+          {children}
+        </select>
+      )}
+    </Shell>
   );
 }
