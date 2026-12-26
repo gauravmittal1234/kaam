@@ -94,4 +94,5 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Insider sessions: a payment gateway account and a live adapter. Until then booking is off in production and the screens say so.
 - [ ] Insider sessions: a way to pay insiders out. Balances only grow today. Decide whether the work email must be checked again before a payout.
 - [ ] Insider sessions: someone must read the reports. Run `npm run review:insiders` in `app/`; there is no alert. An open report holds the payout of its session.
+- [ ] Insider sessions, please confirm: 284 and 285. When an insider asked to move and got no answer, or gave no meeting link, the money waits for the candidate's word or a decision of yours. The same command lists these sessions under "Sessions waiting for a decision"; there is no alert.
 - [ ] Insider sessions: the worker must run, or holds do not expire on time, reminders are not sent, sessions do not settle and refunds are not handed over.
