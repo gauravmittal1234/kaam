@@ -5,7 +5,7 @@ import { closeDb, getPool } from '@/lib/db';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { createLogger } from '@/lib/logger';
 import { LlmError } from '@/ports/llm';
-import { resetPorts } from '@/ports/registry';
+import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { FICTIONAL_AI_RESUME, FICTIONAL_RESUME_TEXT } from '@/test/fixtures/resume';
 import { makePdf } from '@/test/pdf';
@@ -208,6 +208,39 @@ describe('reading a resume with the AI', () => {
     await parseResumeFile(resumeFileId);
     await parseResumeFile(resumeFileId);
     expect(llm.requests).toHaveLength(1);
+  });
+
+  it('does not start reading once it has been told to stop', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    llm.script(FICTIONAL_AI_RESUME);
+    await expect(parseResumeFile(resumeFileId, { signal: AbortSignal.abort() })).rejects.toThrow(
+      /stopped/i,
+    );
+    expect(llm.requests).toHaveLength(0);
+    expect(await row(resumeFileId)).toMatchObject({ parse_status: 'queued' });
+  });
+
+  it('does not save a reading that finished after it was told to stop', async () => {
+    const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
+    const controller = new AbortController();
+    overridePorts({
+      llm: {
+        ...llm,
+        generateStructured: async () => {
+          controller.abort();
+          return FICTIONAL_AI_RESUME as never;
+        },
+      } as unknown as FakeLlm,
+    });
+    await expect(parseResumeFile(resumeFileId, { signal: controller.signal })).rejects.toThrow(
+      /stopped/i,
+    );
+    // Left for the retry, which is the attempt that now owns the job.
+    expect(await row(resumeFileId)).toMatchObject({ parse_status: 'parsing', parsed_draft: null });
+  });
+
+  it('gives the reading job a time limit longer than the slowest AI call', () => {
+    expect(registeredHandlers()[PARSE_RESUME_JOB]?.timeoutMs).toBeGreaterThanOrEqual(4 * 60_000);
   });
 
   it('runs as a background job through the worker', async () => {

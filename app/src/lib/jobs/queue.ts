@@ -7,14 +7,20 @@ import type { Job, JobStatus } from '@/lib/db/schema';
  * - `enqueue` adds work; `claim` hands one due job to one worker
  *   (`FOR UPDATE SKIP LOCKED`, so workers never wait on or share a row).
  * - `complete` finishes it; `fail` re-queues it with a growing delay, or marks it
- *   `dead` once its attempts are used up.
- * - A job left `running` by a crashed worker is taken over after STALE_LOCK_SECONDS.
+ *   `dead` once its attempts are used up. Both act only for the worker that holds the
+ *   job (`locked_by`), so a worker that lost a job cannot finish it under another's feet.
+ * - The worker calls `heartbeat` while a handler runs, which refreshes `locked_at`.
+ *   A job whose lock has not been refreshed for STALE_LOCK_SECONDS belongs to a worker
+ *   that died, and is taken over.
  *
  * Handlers must be safe to run more than once: a job can be retried after a crash.
  */
 
 export const DEFAULT_MAX_ATTEMPTS = 5;
-export const STALE_LOCK_SECONDS = 15 * 60;
+/** How often a worker refreshes the lock on the job it is running. */
+export const HEARTBEAT_SECONDS = 30;
+/** Ten missed heartbeats. */
+export const STALE_LOCK_SECONDS = 5 * 60;
 const MAX_ERROR_LENGTH = 2000;
 
 const COLUMNS = `id, kind, payload, status, attempt_count, max_attempts, run_at,
@@ -125,22 +131,32 @@ export async function claim(workerId: string, options: ClaimOptions = {}): Promi
   }
 }
 
-export async function complete(id: number, options: { now?: Date } = {}): Promise<void> {
+/** Finish a job. False means this worker no longer holds it and nothing was changed. */
+export async function complete(
+  id: number,
+  workerId: string,
+  options: { now?: Date } = {},
+): Promise<boolean> {
   const now = options.now ?? new Date();
-  await getPool().query(
+  const { rowCount } = await getPool().query(
     `UPDATE jobs SET status = 'done', locked_at = NULL, locked_by = NULL,
             finished_at = $2, updated_at = $2
-     WHERE id = $1 AND status = 'running'`,
-    [id, now],
+     WHERE id = $1 AND status = 'running' AND locked_by = $3`,
+    [id, now, workerId],
   );
+  return rowCount === 1;
 }
 
-/** Record a failed attempt. Returns the job's new status. */
+/**
+ * Record a failed attempt. Returns the job's new status, or 'lost' when this worker
+ * no longer holds the job, in which case nothing was changed.
+ */
 export async function fail(
   id: number,
+  workerId: string,
   error: unknown,
   options: { now?: Date } = {},
-): Promise<'queued' | 'dead'> {
+): Promise<'queued' | 'dead' | 'lost'> {
   const now = options.now ?? new Date();
   const message = (error instanceof Error ? error.message : String(error)).slice(
     0,
@@ -156,13 +172,26 @@ export async function fail(
        locked_by   = NULL,
        last_error  = $3,
        updated_at  = $2
-     WHERE id = $1 AND status = 'running'
+     WHERE id = $1 AND status = 'running' AND locked_by = $4
      RETURNING status`,
-    [id, now, message],
+    [id, now, message, workerId],
   );
-  const row = rows[0];
-  if (!row) throw new Error(`Job ${id} is not running, so it cannot be failed.`);
-  return row.status;
+  return rows[0]?.status ?? 'lost';
+}
+
+/** Say "still working". False means this worker no longer holds the job and must stop. */
+export async function heartbeat(
+  id: number,
+  workerId: string,
+  options: { now?: Date } = {},
+): Promise<boolean> {
+  const now = options.now ?? new Date();
+  const { rowCount } = await getPool().query(
+    `UPDATE jobs SET locked_at = $2, updated_at = $2
+     WHERE id = $1 AND status = 'running' AND locked_by = $3`,
+    [id, now, workerId],
+  );
+  return rowCount === 1;
 }
 
 export async function getJob(id: number): Promise<Job | null> {

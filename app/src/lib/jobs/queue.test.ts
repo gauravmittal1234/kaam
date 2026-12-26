@@ -8,6 +8,7 @@ import {
   enqueue,
   fail,
   getJob,
+  heartbeat,
   STALE_LOCK_SECONDS,
 } from './queue';
 
@@ -119,7 +120,7 @@ describe('complete', () => {
   it('marks the job done and releases the lock', async () => {
     const id = await enqueue('a', {}, { runAt: NOW });
     await claim('w1', { now: NOW });
-    await complete(id, { now: NOW });
+    await complete(id, 'w1', { now: NOW });
     expect(await getJob(id)).toMatchObject({ status: 'done', lockedBy: null, finishedAt: NOW });
     expect(await claim('w1', { now: NOW })).toBeNull();
   });
@@ -129,7 +130,7 @@ describe('fail', () => {
   it('re-queues with a growing delay and keeps the error', async () => {
     const id = await enqueue('a', {}, { runAt: NOW });
     await claim('w1', { now: NOW });
-    expect(await fail(id, new Error('upstream 503'), { now: NOW })).toBe('queued');
+    expect(await fail(id, 'w1', new Error('upstream 503'), { now: NOW })).toBe('queued');
     const job = await getJob(id);
     expect(job).toMatchObject({ status: 'queued', attemptCount: 1, lastError: 'upstream 503' });
     expect(job?.runAt).toEqual(new Date(NOW.getTime() + backoffSeconds(1) * 1000));
@@ -140,10 +141,10 @@ describe('fail', () => {
     const id = await enqueue('a', {}, { runAt: NOW, maxAttempts: 2 });
     let now = NOW;
     await claim('w1', { now });
-    expect(await fail(id, 'first', { now })).toBe('queued');
+    expect(await fail(id, 'w1', 'first', { now })).toBe('queued');
     now = new Date(now.getTime() + backoffSeconds(1) * 1000);
     await claim('w1', { now });
-    expect(await fail(id, 'second', { now })).toBe('dead');
+    expect(await fail(id, 'w1', 'second', { now })).toBe('dead');
     expect(await getJob(id)).toMatchObject({
       status: 'dead',
       attemptCount: 2,
@@ -155,8 +156,49 @@ describe('fail', () => {
   it('truncates a very long error message', async () => {
     const id = await enqueue('a', {}, { runAt: NOW });
     await claim('w1', { now: NOW });
-    await fail(id, 'x'.repeat(5000), { now: NOW });
+    await fail(id, 'w1', 'x'.repeat(5000), { now: NOW });
     expect((await getJob(id))?.lastError).toHaveLength(2000);
+  });
+});
+
+describe('ownership', () => {
+  const stale = new Date(NOW.getTime() + (STALE_LOCK_SECONDS + 1) * 1000);
+
+  it('does not let a worker complete a job another worker has taken over', async () => {
+    const id = await enqueue('a', {}, { runAt: NOW });
+    await claim('w1', { now: NOW });
+    await claim('w2', { now: stale });
+    expect(await complete(id, 'w1', { now: stale })).toBe(false);
+    expect(await getJob(id)).toMatchObject({ status: 'running', lockedBy: 'w2' });
+    expect(await complete(id, 'w2', { now: stale })).toBe(true);
+  });
+
+  it('does not let a worker fail a job another worker has taken over', async () => {
+    const id = await enqueue('a', {}, { runAt: NOW });
+    await claim('w1', { now: NOW });
+    await claim('w2', { now: stale });
+    expect(await fail(id, 'w1', 'late failure', { now: stale })).toBe('lost');
+    expect(await getJob(id)).toMatchObject({ status: 'running', lockedBy: 'w2', lastError: null });
+  });
+});
+
+describe('heartbeat', () => {
+  it('keeps a long job from being taken over', async () => {
+    const id = await enqueue('a', {}, { runAt: NOW });
+    await claim('w1', { now: NOW });
+    const beat = new Date(NOW.getTime() + (STALE_LOCK_SECONDS - 10) * 1000);
+    expect(await heartbeat(id, 'w1', { now: beat })).toBe(true);
+    const afterOldLock = new Date(NOW.getTime() + (STALE_LOCK_SECONDS + 10) * 1000);
+    expect(await claim('w2', { now: afterOldLock })).toBeNull();
+    expect(await getJob(id)).toMatchObject({ lockedBy: 'w1', attemptCount: 1 });
+  });
+
+  it('tells a worker that no longer holds the job', async () => {
+    const id = await enqueue('a', {}, { runAt: NOW });
+    await claim('w1', { now: NOW });
+    expect(await heartbeat(id, 'w2', { now: NOW })).toBe(false);
+    await complete(id, 'w1', { now: NOW });
+    expect(await heartbeat(id, 'w1', { now: NOW })).toBe(false);
   });
 });
 

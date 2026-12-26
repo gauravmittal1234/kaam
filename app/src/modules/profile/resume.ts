@@ -32,6 +32,18 @@ export const PARSE_RESUME_JOB = 'profile.parse_resume';
 const PDF_MAGIC = '%PDF-';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PARSE_MAX_OUTPUT_TOKENS = 16_000;
+/**
+ * One attempt of the reading job. The AI adapter gives up by itself well inside this
+ * (three tries of a minute each plus waits), so only a truly stuck attempt reaches it.
+ */
+export const PARSE_RESUME_TIMEOUT_MS = 5 * 60 * 1000;
+
+class ResumeReadStopped extends Error {
+  constructor() {
+    super('Reading the resume was stopped.');
+    this.name = 'ResumeReadStopped';
+  }
+}
 
 export type OnboardingState =
   | { stage: 'start'; hasProfile: boolean }
@@ -130,7 +142,16 @@ export async function submitResumePdf(
  * Safe to run again: it does nothing once the resume has an outcome. It records a
  * failure instead of throwing, so a retry cannot spend on the same resume twice.
  */
-export async function parseResumeFile(resumeFileId: number): Promise<void> {
+export async function parseResumeFile(
+  resumeFileId: number,
+  options: { signal?: AbortSignal } = {},
+): Promise<void> {
+  // Told to stop (time limit passed, or another worker now holds the job): this attempt
+  // must not write anything more. Throwing leaves the outcome to the attempt that owns it.
+  const stopIfAborted = () => {
+    if (options.signal?.aborted) throw new ResumeReadStopped();
+  };
+  stopIfAborted();
   const file = await getResumeFile(resumeFileId);
   if (!file || file.confirmedAt) return;
   if (file.parseStatus !== 'queued' && file.parseStatus !== 'parsing') return;
@@ -156,6 +177,7 @@ export async function parseResumeFile(resumeFileId: number): Promise<void> {
         schema: aiResumeSchema,
         maxOutputTokens: PARSE_MAX_OUTPUT_TOKENS,
       });
+      stopIfAborted();
       draft = toResumeDraft(read, resumeText);
     } else {
       const read = await llm.readPdf({
@@ -166,6 +188,7 @@ export async function parseResumeFile(resumeFileId: number): Promise<void> {
         pdf: bytes,
         maxOutputTokens: PARSE_MAX_OUTPUT_TOKENS,
       });
+      stopIfAborted();
       const resumeText = read.resumeText.slice(0, LIMITS.resumeTextMaxChars);
       draft = toResumeDraft(read, resumeText);
       if (draft) {
@@ -188,6 +211,7 @@ export async function parseResumeFile(resumeFileId: number): Promise<void> {
       ...(textStorageKey ? { textStorageKey } : {}),
     });
   } catch (error) {
+    if (error instanceof ResumeReadStopped) throw error;
     const kind = error instanceof LlmError ? error.kind : 'internal';
     if (kind === 'internal') getLogger().error('resume.parse_failed', { resumeFileId, err: error });
     // A file the AI service will not accept (damaged, locked) is unreadable, not an outage.
