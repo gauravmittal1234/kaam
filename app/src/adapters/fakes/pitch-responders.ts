@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { LlmTextRequest } from '@/ports/llm';
 
 /**
- * Stand-ins for the two checking calls of a pitch, for tests and for the fake AI used by
+ * Stand-ins for the checking calls of a pitch, for tests and for the fake AI used by
  * the browser tests. They answer from the request itself, sentence by sentence, because
  * which sentences are asked about changes as a candidate edits.
  */
@@ -68,6 +68,24 @@ export function verdictsFrom(
   };
 }
 
+/**
+ * Answers the screening call (is there a statement of fact in this sentence?) the way a
+ * careful reader would for the standard drafts: no, unless the sentence is one of `claims`.
+ */
+export function screenFrom(options: { claims?: string[] } = {}): Responder {
+  return (request) => {
+    const text = request.data?.find((section) => section.label === 'sentences')?.text ?? '';
+    const verdicts = [];
+    for (const match of text.matchAll(/^\[(\d+)\] (.*)$/gm)) {
+      verdicts.push({
+        index: Number(match[1]),
+        hasClaim: options.claims?.includes(match[2] as string) ?? false,
+      });
+    }
+    return { verdicts };
+  };
+}
+
 const specSchema = z.discriminatedUnion('$responder', [
   z.object({
     $responder: z.literal('pitch.claims'),
@@ -76,6 +94,10 @@ const specSchema = z.discriminatedUnion('$responder', [
   z.object({
     $responder: z.literal('pitch.verify'),
     reject: z.array(z.string()).default([]),
+  }),
+  z.object({
+    $responder: z.literal('pitch.screen'),
+    claims: z.array(z.string()).default([]),
   }),
 ]);
 
@@ -90,7 +112,7 @@ export function responderFor(fixture: unknown): Responder {
   if (!spec.success) {
     throw new Error('FakeLlm: unknown or malformed $responder in the fixtures.');
   }
-  return spec.data.$responder === 'pitch.claims'
-    ? claimsFrom(spec.data.evidence)
-    : verdictsFrom(spec.data.reject);
+  if (spec.data.$responder === 'pitch.claims') return claimsFrom(spec.data.evidence);
+  if (spec.data.$responder === 'pitch.screen') return screenFrom({ claims: spec.data.claims });
+  return verdictsFrom(spec.data.reject);
 }

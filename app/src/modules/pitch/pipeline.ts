@@ -105,6 +105,14 @@ function fallbackTitle(kind: DocKind, roleTitle: string): string {
   return kind === 'email' ? `About the ${title} role` : `An idea for the ${title} role`;
 }
 
+/** The employers and schools in a profile: a sentence that names one is about the record. */
+function recordNames(profile: PitchContext['profile']): string[] {
+  return [
+    ...profile.experience.map((entry) => entry.company),
+    ...profile.education.map((entry) => entry.institution),
+  ].filter((name): name is string => typeof name === 'string' && name.trim() !== '');
+}
+
 function unitsOf(docs: Partial<Docs>, context: PitchContext, skip: Set<string>): UnitRef[] {
   return DOC_KINDS.flatMap((doc) =>
     trackedUnits(doc, docs[doc] ?? { title: null, body: '' }, context.profile)
@@ -126,7 +134,9 @@ export async function checkAndFix<T extends Partial<Docs>>(
   let current: Partial<Docs> = docs;
   const ourTitles = new Set<string>();
   for (let round = 0; ; round += 1) {
-    const result = await checkUnits(unitsOf(current, context, ourTitles), context.sources);
+    const result = await checkUnits(unitsOf(current, context, ourTitles), context.sources, {
+      entities: recordNames(context.profile),
+    });
     const bad: UnitRef[] = [
       ...result.claims
         .filter((claim) => claim.status !== 'supported')
@@ -316,7 +326,9 @@ export async function runPitchRecheck(
         text,
       })),
     );
-    const result = await checkUnits(units, context.sources);
+    const result = await checkUnits(units, context.sources, {
+      entities: recordNames(context.profile),
+    });
 
     const now = options.now ?? new Date();
     await inTransaction(async (tx) => {

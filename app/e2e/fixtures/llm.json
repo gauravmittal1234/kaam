@@ -141,6 +141,10 @@
       "• Built the weekly merchant health report used by 40 account managers.": "Built the weekly merchant health report used by 40 account managers."
     }
   },
+  "pitch.screen": {
+    "$responder": "pitch.screen",
+    "claims": []
+  },
   "pitch.verify": {
     "$responder": "pitch.verify",
     "reject": []

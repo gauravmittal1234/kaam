@@ -40,6 +40,7 @@ export interface FakeLlmOptions {
 export class FakeLlm implements LlmPort {
   readonly requests: Recorded[] = [];
   private readonly queue: unknown[] = [];
+  private readonly standing = new Map<string, Responder>();
   private readonly fixtures: Record<string, unknown>;
 
   constructor(options: FakeLlmOptions = {}) {
@@ -57,6 +58,14 @@ export class FakeLlm implements LlmPort {
    */
   script(...responses: unknown[]): void {
     this.queue.push(...responses);
+  }
+
+  /**
+   * Answer every call for `task` with this responder, ahead of anything queued. For a side
+   * call whose place in the order of calls is not what a test is about.
+   */
+  answer(task: string, responder: Responder): void {
+    this.standing.set(task, responder);
   }
 
   async generateText(request: LlmTextRequest): Promise<string> {
@@ -101,6 +110,8 @@ export class FakeLlm implements LlmPort {
 
   private next(request?: LlmTextRequest): unknown {
     const task = request?.task;
+    const standing = task === undefined ? undefined : this.standing.get(task);
+    if (standing && request) return standing(request);
     if (this.queue.length > 0) {
       const item = this.queue.shift();
       if (item instanceof ScriptedError) throw item.error;

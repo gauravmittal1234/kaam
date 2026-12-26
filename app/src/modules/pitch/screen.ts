@@ -1,0 +1,68 @@
+/**
+ * Rules, in code, for a sentence that the extraction pass said holds no claim. The
+ * extraction pass reads the job post and the company's pages, so its "no claim" is the word
+ * of something that outside text could have talked to. A sentence that trips one of these
+ * rules states a fact whatever any AI says, and without evidence it is not kept.
+ *
+ * The rules lean towards removing: a plain greeting, question or plan passes; anything
+ * with a figure, a date, a named employer or a first-person statement of record does not.
+ */
+
+/**
+ * A number may stand in a sentence with no claim only as the length or the time of a
+ * meeting or a plan: "20 minutes", "the first 90 days", "4 pm", "4:30 pm", "the 14th".
+ */
+const PLAN_UNIT =
+  /^([-\s]?(minutes?|mins?|hours?|hrs?|days?|weeks?|am|pm|a\.m\.|p\.m\.)|st|nd|rd|th)(?![\w])/i;
+const NUMBER = /\d[\d.,:]*/g;
+
+const SPELLED =
+  'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|several|dozens?|many';
+
+const PATTERNS: RegExp[] = [
+  // Growth and size said in words.
+  /\b(doubled|tripled|trebled|quadrupled|halved|two-?fold|three-?fold|ten-?fold)\b/i,
+  /\b(hundreds?|thousands?|millions?|billions?|lakhs?|crores?|percent|per cent)\b/i,
+  // Money.
+  /[₹$€£]/,
+  // A count of people, years or things, spelled out.
+  new RegExp(
+    `\\b(${SPELLED})\\s+(years?|months?|quarters?|people|engineers?|designers?|analysts?|managers?|reports?|teams?|customers?|clients?|merchants?|users?|countries|cities|markets?|products?|patents?|awards?|companies|startups?)\\b`,
+    'i',
+  ),
+  new RegExp(`\\b(team|staff|group)\\s+of\\s+(${SPELLED})\\b`, 'i'),
+  // Dates.
+  /\b(january|february|march|april|june|july|august|september|october|november|december)\b/i,
+  // What someone is or was, and what they did.
+  /\b(I am|I'm|I was|I have been|I've been|I work|I worked|I serve|I served)\s+(as\s+)?(a|an|the)\b/i,
+  /\b(I|we)\s+(have\s+|had\s+|also\s+|previously\s+|recently\s+)*(led|managed|grew|launched|shipped|founded|co-founded|won|built|ran|reduced|increased|cut|saved|scaled|hired|raised|earned|graduated|studied|headed|delivered|designed|owned|drove)\b/i,
+  /\b(award|prize|patent|degree|certified|certification|promoted|ranked)\b/i,
+];
+
+const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** A name as it would be written in a sentence: without a bracketed note after it. */
+const bareName = (name: string) => fold(name.replace(/\([^)]*\)/g, ' '));
+
+/**
+ * Whether the sentence states something that needs evidence, by rule. `entities` are the
+ * names of the candidate's employers and schools: a sentence that names one is about the
+ * candidate's record.
+ */
+export function statesFactByRule(text: string, entities: string[] = []): boolean {
+  for (const match of text.matchAll(NUMBER)) {
+    const digits = match[0].replace(/[.,:]+$/, '');
+    const after = text.slice((match.index ?? 0) + digits.length);
+    if (!PLAN_UNIT.test(after)) return true;
+  }
+  if (PATTERNS.some((pattern) => pattern.test(text))) return true;
+  const folded = fold(text);
+  return entities.map(bareName).some((name) => name.length >= 3 && folded.includes(name));
+}
+
+/** Whether the sentence is said by the candidate about themselves. */
+export function isFirstPerson(text: string): boolean {
+  return /\b(I|I'm|I've|I'd|I'll|me|my|mine|myself|we|our|ours|us)\b/.test(
+    text.replace(/[\u2018\u2019]/g, "'"),
+  );
+}

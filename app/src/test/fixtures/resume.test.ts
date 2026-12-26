@@ -16,13 +16,15 @@ describe('browser-test fixtures', () => {
   it('the fake AI answer on disk is the shared fictional reading', () => {
     const onDisk = JSON.parse(e2e('llm.json')) as Record<string, unknown>;
     // Phase 2 added the canned AI note for matches, Phase 3 the three pitch answers and
-    // Phase 4 the follow-up draft, the reply category and the reply draft; nothing else
+    // Phase 4 the follow-up draft, the reply category and the reply draft; the review of
+    // phases 2 to 4 added the screen for sentences said to hold no claim. Nothing else
     // may slip in.
     expect(Object.keys(onDisk)).toEqual([
       'profile.parse_resume',
       'matching.explain',
       'pitch.write',
       'pitch.claims',
+      'pitch.screen',
       'pitch.verify',
       'outreach.follow_up',
       'outreach.classify_reply',
@@ -39,6 +41,9 @@ describe('browser-test fixtures', () => {
     expect(pitchDraftSchema.safeParse(onDisk['pitch.write']).success).toBe(true);
     expect(() => responderFor(onDisk['pitch.claims'])).not.toThrow();
     expect(() => responderFor(onDisk['pitch.verify'])).not.toThrow();
+    // The fake screen finds a claim nowhere: what it is asked about are the plans,
+    // questions and headings of the canned draft. Figures and names never reach it.
+    expect(onDisk['pitch.screen']).toEqual({ $responder: 'pitch.screen', claims: [] });
     // The fake verifier rejects nothing: what is flagged in the browser tests is flagged
     // by the literal-quote check in code.
     expect(onDisk['pitch.verify']).toEqual({ $responder: 'pitch.verify', reject: [] });

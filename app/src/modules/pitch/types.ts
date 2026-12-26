@@ -69,7 +69,10 @@ export interface CheckedClaim {
 
 export interface CheckResult {
   claims: CheckedClaim[];
-  /** Sentences the extraction pass did not report on. They count as not checked. */
+  /**
+   * Sentences the extraction pass did not report on, or reported as holding no claim when
+   * the screen says they state a fact. They count as not checked.
+   */
   uncovered: UnitRef[];
 }
 

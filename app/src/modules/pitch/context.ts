@@ -40,7 +40,8 @@ export async function loadContext(
 }
 
 const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
-const GREETING = /^(hi|hello|dear|namaste)\b[^.!?]{0,80}[,:]?$/i;
+/** Exactly the greeting the program writes: "Hello," or "Hi" and one first name. */
+const GREETING = /^(Hello|Hi [^\s,.:;!?]{1,40}),$/;
 
 /**
  * Lines that hold no claim and are never sent to the AI: the greeting and the sign-off

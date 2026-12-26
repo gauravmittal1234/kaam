@@ -152,13 +152,16 @@ describe('writeCheckedParagraphs', () => {
       ...request,
       context: [{ label: 'their_reply_untrusted', text: injected }],
     });
-    const [write, check] = world.llm.requests.slice(-2);
+    const asked = world.llm.requests.slice(-3);
+    expect(asked.map((item) => item.task)).toEqual([request.task, 'pitch.claims', 'pitch.screen']);
+    const [write, check, screen] = asked;
     expect(write?.prompt).not.toContain(injected);
     expect(write?.data?.find((part) => part.label === 'their_reply_untrusted')?.text).toBe(
       injected,
     );
     // The check sees the sentences and the sources only: the reply is not evidence.
     expect(JSON.stringify(check?.data)).not.toContain(injected);
+    expect(JSON.stringify(screen?.data)).not.toContain(injected);
   });
 
   it('does nothing for another person’s pitch, and lets an AI failure through', async () => {

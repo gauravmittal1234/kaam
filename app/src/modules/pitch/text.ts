@@ -67,8 +67,13 @@ export function removeSentences(kind: DocKind, body: string, remove: string[]): 
   );
 }
 
-/** A quote shorter than this proves nothing. */
-export const MIN_QUOTE_CHARS = 3;
+/**
+ * A quote must be long enough to mean something: at least this many characters and this
+ * many words. A shorter one counts only when it is a whole item of the source, such as one
+ * skill in a list or a whole line.
+ */
+export const MIN_QUOTE_CHARS = 10;
+export const MIN_QUOTE_WORDS = 3;
 
 function fold(text: string): string {
   return text
@@ -82,12 +87,17 @@ function fold(text: string): string {
 }
 
 /**
- * Whether `quote` is literally in `source`. Only spacing, letter case and the style of
+ * Whether `quote` is literally in `source`, and is enough of it to count. Only spacing, letter case and the style of
  * quote marks and dashes are forgiven. This is the check that stops an invented quote:
  * it is done here, in code, never by the AI.
  */
 export function containsQuote(source: string, quote: string): boolean {
   const needle = fold(quote);
-  if (needle.length < MIN_QUOTE_CHARS) return false;
-  return fold(source).includes(needle);
+  if (needle === '') return false;
+  const isLongEnough =
+    needle.length >= MIN_QUOTE_CHARS && needle.split(' ').length >= MIN_QUOTE_WORDS;
+  if (isLongEnough) return fold(source).includes(needle);
+  if (needle.length < 2) return false;
+  // A short quote: only as a whole item, between the marks that separate items.
+  return source.split(/[\n,;:|•·]/).some((item) => fold(item.replace(/^\s*-\s+/, '')) === needle);
 }

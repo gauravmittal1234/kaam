@@ -83,4 +83,17 @@ describe('containsQuote', () => {
     expect(containsQuote(source, '  ')).toBe(false);
     expect(containsQuote(source, 'of')).toBe(false);
   });
+
+  it('does not take a scrap as a quote, unless it is a whole item of a list', () => {
+    expect(containsQuote(source, '22%')).toBe(false);
+    expect(containsQuote(source, 'of 6')).toBe(false);
+    expect(containsQuote(source, 'drop-off')).toBe(false);
+    expect(containsQuote(source, '31% to 22%')).toBe(true);
+    const profile = 'Headline: Product lead\nSkills: SQL, Pricing, Payments';
+    expect(containsQuote(profile, 'SQL')).toBe(true);
+    expect(containsQuote(profile, 'Pricing')).toBe(true);
+    expect(containsQuote(profile, 'Product lead')).toBe(true);
+    expect(containsQuote(profile, 'Pric')).toBe(false);
+    expect(containsQuote(profile, 'S')).toBe(false);
+  });
 });
