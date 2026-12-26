@@ -1,0 +1,251 @@
+/* Groups: candidates sharing with each other. Plain text and links; calm, list-first
+   screens built from the app's tokens. */
+
+.stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.section {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.section h3 {
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.formError {
+  color: var(--red);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.notice > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.reminder {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink2);
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  overflow-wrap: anywhere;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.groupName {
+  font: 600 16px/22px var(--body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+a.groupName:hover {
+  text-decoration: underline;
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ind);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.post {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  min-width: 0;
+}
+.byline strong {
+  font: 600 14px/20px var(--body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.byline a {
+  color: inherit;
+}
+/* Words typed by other members: shown as text, line breaks kept, never as markup. */
+.text {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+.text a {
+  color: var(--ind);
+}
+.hidden {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--mute);
+  font-style: italic;
+}
+.shared {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--tint);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shared a:first-of-type {
+  font: 600 15px/20px var(--body);
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--tint);
+  min-width: 0;
+}
+.form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: 640px;
+}
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.choices legend {
+  font: 600 13px/18px var(--body);
+  color: var(--ink2);
+  padding: 0;
+  margin-bottom: 6px;
+}
+.choices label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink);
+}
+.choices input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--ind);
+}
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.link {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface, #fff);
+  font: 13px/18px var(--mono, ui-monospace, monospace);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}
+.danger {
+  color: var(--red);
+}
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.member > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}

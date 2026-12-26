@@ -126,6 +126,9 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                     </ButtonLink>
                   )}
                   <MatchButtons roleId={role.id} title={role.title} state={match.state} />
+                  <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="quiet">
+                    Share in a group
+                  </ButtonLink>
                 </div>
                 {role.otherPostings.length > 0 ? (
                   <div>

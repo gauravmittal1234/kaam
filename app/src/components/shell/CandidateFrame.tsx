@@ -34,6 +34,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             badgeLabel: 'new replies and messages',
           },
           { href: '/network', label: 'Network', icon: 'link' },
+          { href: '/groups', label: 'Groups', icon: 'people' },
           { href: '/profile', label: 'Profile', icon: 'user' },
           { href: '/preferences', label: 'Preferences', icon: 'sliders' },
         ]}

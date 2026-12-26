@@ -1,0 +1,158 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import { addCommentAction, createPostAction, editPostAction } from '@/app/actions/groups';
+import { Button, Icon, TextAreaField } from '@/components/ui';
+import { COMMENT_MAX_CHARS, POST_MAX_CHARS, type SensitiveKind } from '../constants';
+import styles from './groups.module.css';
+
+const KIND: Record<SensitiveKind, string> = {
+  phone: 'a phone number',
+  email: 'an email address',
+  aadhaar: 'an Aadhaar number',
+  pan: 'a PAN',
+};
+
+function listOf(kinds: SensitiveKind[]): string {
+  const words = kinds.map((kind) => KIND[kind]);
+  return words.length <= 1
+    ? (words[0] ?? '')
+    : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+}
+
+type Target =
+  | { kind: 'post'; groupId: number; sharedRoleId?: number }
+  | { kind: 'comment'; postId: number }
+  | { kind: 'edit'; postId: number; initial: string };
+
+/** What every member is reminded of before they post. */
+export function PostingReminder() {
+  return (
+    <p className={styles.reminder} data-testid="posting-reminder">
+      Do not post offer letters, salary slips, relieving letters or other people’s personal details.
+      Text and links only.
+    </p>
+  );
+}
+
+/**
+ * Write a post, a comment or an edit. If the text looks like it holds someone's phone
+ * number, email, Aadhaar or PAN, nothing is saved: the writer is told and can post
+ * anyway or change it. The check warns; it never blocks.
+ */
+export function Composer({
+  target,
+  onDone,
+  onCancel,
+}: {
+  target: Target;
+  onDone?: (postId: number | null) => void;
+  onCancel?: () => void;
+}) {
+  const router = useRouter();
+  const [text, setText] = useState(target.kind === 'edit' ? target.initial : '');
+  const [warnings, setWarnings] = useState<SensitiveKind[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const isComment = target.kind === 'comment';
+  const max = isComment ? COMMENT_MAX_CHARS : POST_MAX_CHARS;
+  const canBeEmpty = target.kind === 'post' && target.sharedRoleId !== undefined;
+
+  const send = (confirmed: boolean) =>
+    startTransition(async () => {
+      setError(null);
+      const input = confirmed ? { body: text, confirmed: true } : { body: text };
+      let result;
+      let postId: number | null = null;
+      if (target.kind === 'post') {
+        result = await createPostAction(target.groupId, {
+          ...input,
+          ...(target.sharedRoleId !== undefined ? { sharedRoleId: target.sharedRoleId } : {}),
+        });
+        if (result.ok) postId = result.postId;
+      } else if (target.kind === 'comment') {
+        result = await addCommentAction(target.postId, input);
+      } else {
+        result = await editPostAction(target.postId, input);
+      }
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      if (result.warnings.length > 0) {
+        setWarnings(result.warnings);
+        return;
+      }
+      setWarnings([]);
+      if (target.kind !== 'edit') setText('');
+      onDone?.(postId);
+      router.refresh();
+    });
+
+  const label =
+    target.kind === 'post'
+      ? canBeEmpty
+        ? 'Add a few words (optional)'
+        : 'Write a post'
+      : isComment
+        ? 'Write a comment'
+        : 'Change your post';
+  const submit = target.kind === 'post' ? 'Post' : isComment ? 'Comment' : 'Save';
+
+  return (
+    <div className={styles.post} data-testid={`composer-${target.kind}`}>
+      <TextAreaField
+        name={`${target.kind}-text`}
+        label={label}
+        rows={isComment ? 2 : 4}
+        maxLength={max}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          setWarnings([]);
+        }}
+      />
+      <PostingReminder />
+      {warnings.length > 0 ? (
+        <div className={styles.notice} role="alert" data-testid="sensitive-warning">
+          <Icon name="info" size="sm" />
+          <div>
+            <span>
+              This looks like it has {listOf(warnings)} in it. If it belongs to someone else, take
+              it out. Nothing has been posted yet.
+            </span>
+            <div className={styles.row}>
+              <Button size="sm" busy={pending} onClick={() => send(true)}>
+                Post anyway
+              </Button>
+              <Button size="sm" variant="quiet" onClick={() => setWarnings([])}>
+                Let me change it
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.row}>
+          <Button
+            variant="primary"
+            size={isComment ? 'sm' : 'md'}
+            busy={pending}
+            disabled={!canBeEmpty && !text.trim()}
+            onClick={() => send(false)}
+          >
+            {submit}
+          </Button>
+          {onCancel ? (
+            <Button variant="quiet" size={isComment ? 'sm' : 'md'} onClick={onCancel}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
+      )}
+      <p role="alert" className={styles.formError} hidden={!error}>
+        {error}
+      </p>
+    </div>
+  );
+}

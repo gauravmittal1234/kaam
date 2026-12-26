@@ -1,0 +1,172 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+
+const APP_DIR = path.resolve(__dirname, '..');
+const FIXTURES = path.resolve(APP_DIR, 'src/test/fixtures');
+const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
+
+/** The sample profile, the made-up sample roles and this person's matches. */
+function seedMatches(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+async function upload(page: Page, file: string): Promise<void> {
+  await page.getByTestId('connections-file').setInputFiles(path.join(FIXTURES, file));
+  await page.getByTestId('upload-connections').click();
+  await expect(page.getByTestId('upload-summary')).toContainText('Read');
+}
+
+test.describe('Network: connections from the candidate’s own LinkedIn export', () => {
+  test('an older export is grouped by company, shows who you know on a role, and hands off to LinkedIn', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    // Nothing may reach LinkedIn: the new tab is recorded, not opened.
+    await page.addInitScript(() => {
+      const opened: string[] = [];
+      (window as unknown as { __opened: string[] }).__opened = opened;
+      window.open = (url?: string | URL) => {
+        opened.push(String(url));
+        return null;
+      };
+    });
+    const email = await signInAsNew(page, browser, baseURL!, 'network');
+    seedMatches(email);
+
+    await page.goto('/network');
+    await expect(page.getByRole('heading', { level: 1, name: 'Network' })).toBeVisible();
+    // The plain steps for asking LinkedIn for the file, and what Kaam never does.
+    await expect(page.getByTestId('export-guide')).toContainText('Get a copy of your data');
+    await expect(page.getByText('Kaam never signs in to LinkedIn')).toBeVisible();
+    await expectNoSidewaysScroll(page);
+
+    await upload(page, 'connections-old-format.csv');
+    await expect(page.getByTestId('network-total')).toHaveText('6');
+    await expect(page.getByTestId('connection-row')).toHaveCount(6);
+    // Grouped by company: the company filter counts people per company.
+    const company = page.getByLabel('Company', { exact: true });
+    await expect(
+      company.locator('option', { hasText: 'Tidewater Pay (fictional) (2)' }),
+    ).toHaveCount(1);
+    await company.selectOption({ label: 'Tidewater Pay (fictional) (2)' });
+    await expect(page.getByTestId('connection-row')).toHaveCount(2);
+    await expect(page.getByTestId('connection-row').first()).toContainText(
+      'Tidewater Pay (fictional)',
+    );
+    // A cell that began with "=" is shown as plain text and runs nothing.
+    await company.selectOption({ label: 'All companies' });
+    await expect(page.getByText('=HYPERLINK(')).toBeVisible();
+    // The email address in the file was dropped, not stored or shown.
+    await expect(page.locator('body')).not.toContainText('dev.malhotra@example.org');
+    await expectNoSidewaysScroll(page);
+
+    // Search by name goes through an action, never the address bar.
+    await page.getByLabel('Search by name').fill('Farah');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByTestId('connection-row')).toHaveCount(1);
+    expect(page.url()).not.toContain('Farah');
+
+    // On a role at that company: "You know 2 people at this company".
+    await page.goto('/matches');
+    await page.getByRole('link', { name: SAMPLE_ROLE }).first().click();
+    const known = page.getByTestId('known-people');
+    await expect(known.getByRole('heading')).toHaveText('You know 2 people at this company');
+    await expect(known.getByTestId('known-person')).toHaveCount(2);
+    await expectNoSidewaysScroll(page);
+
+    // Write a note: Kaam drafts it, copies it and opens the profile. It sends nothing.
+    const farah = known.getByTestId('known-person').filter({ hasText: 'Farah Qureshi' });
+    await farah.getByRole('button', { name: /Write a note/ }).click();
+    const note = farah.getByTestId('connection-note');
+    await expect(note.getByRole('textbox')).toHaveValue(/Hi Farah/);
+    await note.getByRole('button', { name: 'Ask for a referral' }).click();
+    await expect(note.getByRole('textbox')).toHaveValue(new RegExp(SAMPLE_ROLE));
+    await note.getByTestId('copy-open-linkedin').click();
+    await expect(note.getByRole('status')).toContainText('send it yourself');
+    const opened = await page.evaluate(
+      () => (window as unknown as { __opened: string[] }).__opened,
+    );
+    expect(opened).toEqual(['https://www.linkedin.com/in/farah-qureshi-fictional']);
+
+    // Only the fact that LinkedIn was opened is remembered.
+    await page.goto('/network');
+    await expect(
+      page.getByTestId('connection-row').filter({ hasText: 'Farah Qureshi' }),
+    ).toContainText('You opened LinkedIn on');
+  });
+
+  test('a newer export has no companies: the screen says so and the candidate sets them by hand', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    await signInAsNew(page, browser, baseURL!, 'network-new');
+    await page.goto('/network');
+    await upload(page, 'connections-new-format.csv');
+    await expect(page.getByTestId('network-total')).toHaveText('3');
+    await expect(page.getByTestId('company-missing')).toContainText(
+      'does not say where these people work',
+    );
+    await expect(page.getByTestId('connection-row').first()).toContainText(
+      'Company and job title not in your file',
+    );
+    await expectNoSidewaysScroll(page);
+
+    // One at a time.
+    const tara = page.getByTestId('connection-row').filter({ hasText: 'Tara Menon' });
+    await tara.getByRole('button', { name: /^Edit/ }).click();
+    await tara.getByLabel('Where Tara works').fill('Fernhill Labs (fictional)');
+    await tara.getByRole('button', { name: 'Save company' }).click();
+    await expect(tara).toContainText('Fernhill Labs (fictional)');
+    await expect(tara).toContainText('Company set by you');
+
+    // Several at once.
+    await page.getByLabel('Select Farah Qureshi').check();
+    await page.getByLabel('Select Dev Malhotra').check();
+    const bulk = page.getByTestId('bulk-company');
+    await bulk.getByLabel('Company for the 2 selected').fill('Tidewater Pay (fictional)');
+    await bulk.getByRole('button', { name: 'Set company' }).click();
+    await expect(
+      page.getByTestId('connection-row').filter({ hasText: 'Tidewater Pay (fictional)' }),
+    ).toHaveCount(2);
+    await expect(page.getByTestId('company-missing')).toHaveCount(0);
+
+    // Deleting everything is real.
+    await page.getByRole('button', { name: 'Delete all connections' }).click();
+    await page.getByRole('button', { name: 'Yes, delete all' }).click();
+    await expect(page.getByTestId('export-guide')).toBeVisible();
+    await expect(page.getByTestId('connection-row')).toHaveCount(0);
+  });
+
+  test('a file that is not a connections export is refused in plain words', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await signInAsNew(page, browser, baseURL!, 'network-bad');
+    await page.goto('/network');
+    await page.getByTestId('connections-file').setInputFiles({
+      name: 'Connections.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('PK\u0003\u0004 this is a zip, not a csv'),
+    });
+    await page.getByTestId('upload-connections').click();
+    await expect(page.getByRole('alert').filter({ hasText: /zip|CSV/i })).toBeVisible();
+  });
+});

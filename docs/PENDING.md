@@ -64,6 +64,14 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] The list of employers that forbid candidate notetakers: who maintains it and what counts as a source. The research note has one named employer with a written ban; the server phase needs the first entries.
 - [ ] Terms with the transcription provider that forbid training on the audio and allow deletion right after transcription.
 
+- [ ] Groups: name the Grievance Officer and give a contact address (set `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`). Until then the Groups screens say "to be named".
+- [ ] Groups: someone must work the reports queue. The clocks are built (acknowledge in 24 hours; act in 2 hours on nudity, impersonation and child-safety reports, 3 hours on a court or government order, 36 hours on other unlawful content, 7 days otherwise) but there is no staff screen, no alert when a report arrives and nobody on call. `listReportQueue`, `acknowledgeReport` and `platformTakedown` exist as functions only.
+- [ ] Groups: lawyer to confirm the intermediary duties as built (decisions 150 to 152): what is kept for 180 days and what is blanked at once when an author deletes, the report categories and their clocks, the reminder wording about offer letters, salary slips and relieving letters, and whether a monthly compliance report or other duties apply at Kaam's size.
+- [ ] Groups: a person can hold a candidate account and a hiring account under two email addresses. Kaam treats them as two people and cannot tell (decision 144). Decide whether that is acceptable or needs a rule in the Terms.
+- [ ] Network: Privacy Policy must say that a candidate's uploaded connections (names, profile addresses, company, job title, connected date of people who are not Kaam users) are stored until the candidate deletes them, that emails in the file are dropped, and that job titles alone may be sent to Google's Gemini when the candidate presses "Sort the rest with AI". Lawyer to confirm holding third parties' details on the candidate's behalf under Indian data law.
+- [ ] Network: the on-screen steps for requesting the export from LinkedIn were written from memory and were not checked against LinkedIn's settings pages tonight. Check them, and check a real export file made after 20 December 2026 (the parser was tested only on made-up files in both shapes).
+- [ ] Network: the list of company aliases (for example a trading name and a registered name) is empty. Decide who keeps it.
+
 ## Product decisions to confirm
 From hiring: decision 83 (which addresses count as a work email), 84 (companies added by hiring users are "not reviewed"), 88 and 89 (a sent pitch also appears for the company's hiring team on Kaam, and the candidate is told first), 90 (apply through Kaam needs a drafted pitch), 93 (what the candidate is told about stages), 95 (the hiring team writes first).
 From outreach: decision 63 (a link line is added to the email), 65 (20 messages a day), 70 (what cancels follow-ups), 75 (what counts as a view).
@@ -74,3 +82,4 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Keeping unsent audio on the computer for up to 24 hours (see the decision above), or delete at stop no matter what.
 - [ ] Whether "My voice only" should also need the override tick when the employer forbids notetakers (built: yes).
 - [ ] Whether to restrict the notetaker to known call sites (built: any tab, with a note).
+- [ ] From Network and Groups: decision 134 (connection emails are not stored at all), 136 (how a re-upload merges), 144 (groups need a candidate account; the dual-account case), 150 (what an author's delete erases at once and what is kept 180 days), 151 (report categories and clocks), 153 (a removed member cannot rejoin), 155 (a shared role is a link; other members can open it only if it is in their own matches), 156 (what blocking does).
