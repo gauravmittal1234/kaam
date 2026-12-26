@@ -204,6 +204,9 @@ Every non-2xx reply has this body (`errorResponseSchema`):
 6. In a `mic_only` session there is no `tab` track; summaries must not claim to quote the interviewer. Say on the page that the microphone can have picked up the others.
 7. Audio at rest sits in private storage (never under a public path) and is reachable only by the transcription job.
 
+8. Believe the sound, not the headers: `X-Chunk-Duration-Ms` places a piece in the transcript, and what it costs is measured from the file itself. A piece holding more than 120 seconds of sound is refused when it is written up and shown as a gap.
+9. Words the AI gives for a moment without speech are shown as "Not certain" and used for nothing else.
+
 ## Pages the extension links to
 
 The extension opens these in a new tab and never reads them:
