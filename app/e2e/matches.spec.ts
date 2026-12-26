@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { closePostedRoles, expectNoSidewaysScroll, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -40,6 +40,9 @@ const RANKED = [
   'Senior Product Manager, Care Plans',
   'Director of Product',
 ];
+
+// This file counts open roles: one left open by a test that stopped halfway must not count.
+test.beforeEach(() => closePostedRoles());
 
 test('a candidate sees ranked matches with reasons, filters, saves, dismisses with undo, and opens a role', async ({
   page,

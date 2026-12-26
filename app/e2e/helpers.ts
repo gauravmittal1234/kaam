@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from '@playwright/test';
+import { Pool } from 'pg';
 
 /** A fresh, clearly fictional address for each test, so runs never collide. */
 export function fictionalEmail(label: string): string {
@@ -72,4 +73,19 @@ export async function signInAsNew(
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(kind === 'candidate' ? /\/home$/ : /\/hiring$/);
   return email;
+}
+
+/** Close every role a hiring account posted on Rolish, in the test database only. */
+export async function closePostedRoles(): Promise<void> {
+  const connectionString = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
+  const pool = new Pool({ connectionString });
+  try {
+    const { rows } = await pool.query<{ name: string }>('SELECT current_database() AS name');
+    if (!rows[0]?.name.endsWith('_test')) throw new Error('Not a test database.');
+    await pool.query(
+      `UPDATE roles SET closed_at = now() WHERE provider = 'kaam' AND closed_at IS NULL`,
+    );
+  } finally {
+    await pool.end();
+  }
 }
