@@ -9,6 +9,14 @@ export interface Notice {
   body: string;
 }
 
+/**
+ * The notice may or may not have gone out: whoever was asked to send it did not answer.
+ * Any other error from `send` means that it did not.
+ */
+export class NoticeInDoubt extends Error {
+  override name = 'NoticeInDoubt';
+}
+
 export interface NotifyPort {
   send(notice: Notice): Promise<void>;
 }

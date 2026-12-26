@@ -7,8 +7,9 @@ import { z } from 'zod';
  * Typed application configuration.
  *
  * Values come from, in rising order of precedence: the repository root `.env`,
- * `app/.env.local`, then the real process environment. Nothing here ever prints
- * a value: validation errors name the variable only.
+ * `app/.env.local`, then the real process environment. With ENV_FILES=off in the process
+ * environment, as tests set it, neither file is read. Nothing here ever prints a value:
+ * validation errors name the variable only.
  */
 
 export class ConfigError extends Error {
@@ -117,6 +118,9 @@ const schema = z.object({
     .pipe(z.number().int().min(0).max(10))
     .optional(),
 });
+
+/** Every setting this app reads. */
+export const CONFIG_NAMES = Object.keys(schema.shape);
 
 export type AppEnv = 'development' | 'test' | 'production';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -326,7 +330,7 @@ function tokenKeys(values: z.infer<typeof schema>): string[] {
 export function loadConfig(options: LoadConfigOptions = {}): Config {
   const cwd = options.cwd ?? process.cwd();
   const env = options.env ?? process.env;
-  const files = options.envFiles ?? defaultEnvFiles(cwd);
+  const files = options.envFiles ?? (env.ENV_FILES === 'off' ? [] : defaultEnvFiles(cwd));
 
   const merged: Record<string, string | undefined> = {};
   for (const file of files) {

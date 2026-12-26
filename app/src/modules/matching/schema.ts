@@ -24,6 +24,9 @@ export const roleMatches = pgTable('role_matches', {
   score: smallint('score').notNull(),
   rankScore: smallint('rank_score').notNull(),
   isOutsidePreferences: boolean('is_outside_preferences').notNull(),
+  /** Worked out without the private minimum pay. Null until the first recompute since they were added. */
+  scoreWithoutPay: smallint('score_for_assistants'),
+  isOutsideWithoutPay: boolean('is_outside_for_assistants'),
   state: varchar('state', { length: 12 }).$type<MatchState>().notNull().default('new'),
   stateChangedAt: ts('state_changed_at'),
   /** Always read through `matchReasonsSchema`. */

@@ -3,16 +3,16 @@ import { closeDb, getPool } from '@/lib/db';
 import { LlmError } from '@/ports/llm';
 import { resetPorts } from '@/ports/registry';
 import {
+  approveAsShown,
   eventKinds,
   messagesOf,
+  type OutreachWorld,
   PRIYA,
   sendPitch,
   setUpOutreachWorld,
-  type OutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, claimsFrom, verdictsFrom } from '@/test/pitch';
 import {
-  approveDraft,
   checkReplies,
   discardDraft,
   getAttention,
@@ -347,7 +347,7 @@ describe('messages', () => {
     });
     await expect(sendDraft(world.asha, messageId, { now: LATER })).rejects.toThrow(/Approve/);
     const after = new Date(LATER.getTime() + 60 * 60 * 1000);
-    await approveDraft(world.asha, messageId, { now: after });
+    await approveAsShown(world.asha, messageId, { now: after });
     await sendDraft(world.asha, messageId, { now: after });
     expect(world.mail.sent).toHaveLength(1);
     // While it waits to go, the conversation still shows it, as "sending".
@@ -425,7 +425,7 @@ describe('messages', () => {
     const { addDoNotContact } = await import('@/modules/pitch');
     const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Hello.' });
     await addDoNotContact({ kind: 'address', value: PRIYA, reason: 'asked' });
-    await expect(approveDraft(world.asha, messageId, { now: LATER })).rejects.toThrow(
+    await expect(approveAsShown(world.asha, messageId, { now: LATER })).rejects.toThrow(
       /do-not-contact/,
     );
   });
@@ -446,7 +446,7 @@ describe('messages', () => {
   it('points an open reply draft at the latest person who wrote back, and asks for approval again', async () => {
     await receive('Thanks, tell me more.', 'interested');
     const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Gladly.' });
-    await approveDraft(world.asha, messageId, { now: LATER });
+    await approveAsShown(world.asha, messageId, { now: LATER });
     // Someone else answers on the thread after that.
     world.mail.simulateReply(threadId, {
       from: 'ravi@tidewater.example',

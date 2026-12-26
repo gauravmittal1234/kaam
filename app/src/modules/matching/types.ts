@@ -121,6 +121,12 @@ export interface MatchDetail {
   computedAt: Date;
 }
 
+/** What a connected assistant may be given about one match. */
+export interface MatchWithoutPay {
+  score: number;
+  reasons: MatchReason[];
+}
+
 /** Why the Matches screen has, or does not have, a list to show. */
 export type MatchReadiness =
   | { status: 'no_profile' }

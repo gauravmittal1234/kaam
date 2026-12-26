@@ -4,13 +4,14 @@ import { FOLLOW_UP_GAP_DAYS } from '@/modules/pitch';
 import { LlmError } from '@/ports/llm';
 import { resetPorts } from '@/ports/registry';
 import {
+  approveAsShown,
   eventKinds,
   FARAH,
   messageRow,
   messagesOf,
+  type OutreachWorld,
   sendPitch,
   setUpOutreachWorld,
-  type OutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, claimsFrom, S, verdictsFrom } from '@/test/pitch';
 import {
@@ -196,7 +197,7 @@ describe('follow-ups', () => {
     await runSend(followUpId, { now: DUE });
     expect(world.mail.sent).toHaveLength(1);
 
-    await approveDraft(world.asha, followUpId, { now: DUE });
+    await approveAsShown(world.asha, followUpId, { now: DUE });
     expect((await messageRow(followUpId)).status).toBe('approved');
     expect(world.mail.sent).toHaveLength(1);
 
@@ -227,7 +228,7 @@ describe('follow-ups', () => {
 
   it('cancels the approval when the text is edited, and marks the edit as not re-checked', async () => {
     await drafted();
-    await approveDraft(world.asha, followUpId, { now: DUE });
+    await approveAsShown(world.asha, followUpId, { now: DUE });
     const before = await messageRow(followUpId);
     await saveDraft(world.asha, followUpId, {
       subject: before.subject!,
@@ -240,7 +241,7 @@ describe('follow-ups', () => {
 
   it('is not sent if the stored text stops matching what was approved', async () => {
     await drafted();
-    await approveDraft(world.asha, followUpId, { now: DUE });
+    await approveAsShown(world.asha, followUpId, { now: DUE });
     await sendDraft(world.asha, followUpId, { now: DUE });
     await getPool().query(`UPDATE outreach_messages SET body = body || ' tampered' WHERE id = $1`, [
       followUpId,
@@ -261,7 +262,7 @@ describe('follow-ups', () => {
     });
     await discardDraft(world.asha, followUpId);
     expect((await messageRow(followUpId)).status).toBe('skipped');
-    await expect(approveDraft(world.asha, followUpId, { now: DUE })).rejects.toMatchObject({
+    await expect(approveAsShown(world.asha, followUpId, { now: DUE })).rejects.toMatchObject({
       code: 'conflict',
     });
 
@@ -282,12 +283,40 @@ describe('follow-ups', () => {
     expect(world.llm.requests.filter((item) => item.task === 'outreach.follow_up')).toHaveLength(0);
   });
 
+  it('approves only the recipient, CC, subject and text that were on the screen', async () => {
+    await drafted();
+    const shown = (await getTrackerPitch(world.asha, world.pitchId))!.followUps[0]!;
+    const { fingerprint: seen } = shown;
+    const original = await messageRow(followUpId);
+    for (const [column, changed] of [
+      ['to_email', 'someone.else@tidewater.example'],
+      ['cc_email', 'watcher@tidewater.example'],
+      ['subject', 'Another subject'],
+      ['body', 'Another text.'],
+    ] as const) {
+      const set = (value: string | null) =>
+        getPool().query(`UPDATE outreach_messages SET ${column} = $1 WHERE id = $2`, [
+          value,
+          followUpId,
+        ]);
+      await set(changed);
+      await expect(
+        approveDraft(world.asha, followUpId, { now: DUE, seen }),
+        column,
+      ).rejects.toMatchObject({ code: 'conflict' });
+      await set(original[column]);
+    }
+    expect((await messageRow(followUpId)).status).toBe('needs_approval');
+    await approveDraft(world.asha, followUpId, { now: DUE, seen });
+    expect((await messageRow(followUpId)).status).toBe('approved');
+  });
+
   it('does nothing for another person’s follow-up', async () => {
     await drafted();
     const other = await addCandidate('other');
     for (const attempt of [
       () => saveDraft(other, followUpId, { subject: 'x', body: 'y' }),
-      () => approveDraft(other, followUpId, { now: DUE }),
+      () => approveAsShown(other, followUpId, { now: DUE }),
       () => sendDraft(other, followUpId, { now: DUE }),
       () => discardDraft(other, followUpId),
       () => requestDraft(other, followUpId),

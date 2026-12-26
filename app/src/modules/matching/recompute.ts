@@ -13,7 +13,8 @@ import { scoreRole, type ScoreInput } from './score';
  * profile, their preferences or the roles change; never while a page loads.
  *
  * The candidate's minimum pay is read here to compare with posted pay. It is used for
- * the comparison only: it is not stored with a match, logged, or sent to the AI.
+ * the comparison only: it is not stored with a match, logged, or sent to the AI. The score
+ * without that comparison is stored beside the full one, for connected assistants.
  */
 
 export interface RecomputeResult {

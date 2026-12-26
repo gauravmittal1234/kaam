@@ -403,17 +403,51 @@ async function ownPending(tx: DbOrTx, userId: number, messageId: number): Promis
   return message;
 }
 
-/** Save the candidate's own text for a follow-up or reply. Any approval is cancelled. */
+export interface SaveOptions {
+  /**
+   * For a save the candidate did not type: the fingerprint of the one draft they agreed to
+   * replace, or null for none. Checked with the draft locked, so words saved a moment ago
+   * are never written over. Left out when the candidate saves on the screen.
+   */
+  replacing?: string | null;
+}
+
+function assertMayReplace(
+  current: MessageRow,
+  next: Pick<MessageRow, 'toEmail' | 'subject' | 'body'>,
+  { replacing }: SaveOptions,
+): void {
+  if (replacing === undefined || !current.body) return;
+  const isSame =
+    current.toEmail === next.toEmail &&
+    current.subject === next.subject &&
+    current.body === next.body;
+  if (isSame || replacing === messageHash(current)) return;
+  throw errors.conflict(
+    replacing === null
+      ? 'There is already a draft here, to someone or with words that this would replace. Ask the person to look at it in Rolish, and call again with replace_existing set to true only if they agree.'
+      : 'The draft was changed just now, so nothing was replaced. Ask the person to look at it in Rolish first.',
+  );
+}
+
+/**
+ * Save the candidate's own text for a follow-up or reply. Any approval is cancelled.
+ * Returns the text as it was stored.
+ */
 export async function saveDraft(
   userId: number,
   messageId: number,
   input: { subject: string; body: string },
-): Promise<void> {
+  options: SaveOptions = {},
+): Promise<{ body: string }> {
   const draft = parseDraft(input);
-  await inTransaction(async (tx) => {
+  return inTransaction(async (tx) => {
     const message = await ownPending(tx, userId, messageId);
     if (!isPending(message)) throw errors.conflict('This message can no longer be changed.');
-    if (message.subject === draft.subject && message.body === draft.body) return;
+    assertMayReplace(message, { ...draft, toEmail: message.toEmail }, options);
+    if (message.subject === draft.subject && message.body === draft.body) {
+      return { body: draft.body };
+    }
     await updateMessage(tx, messageId, {
       status: 'needs_approval',
       subject: draft.subject,
@@ -428,6 +462,7 @@ export async function saveDraft(
       approvedAt: null,
       approvedHash: null,
     });
+    return { body: draft.body };
   });
 }
 
@@ -436,7 +471,8 @@ export async function saveReplyDraft(
   userId: number,
   pitchId: number,
   input: { body: string },
-): Promise<{ messageId: number }> {
+  options: SaveOptions = {},
+): Promise<{ messageId: number; body: string }> {
   return inTransaction(async (tx) => {
     const target = await replyTarget(tx, userId, pitchId);
     const draft = parseDraft({ subject: target.subject || 'Re:', body: input.body });
@@ -449,15 +485,24 @@ export async function saveReplyDraft(
       approvedHash: null,
     };
     if (open) {
-      await lockMessage(tx, open.id);
+      // Read again once it is locked: it may have been saved or sent a moment ago.
+      const current = await lockMessage(tx, open.id);
+      if (!current || !isPending(current)) {
+        throw errors.conflict('The draft was changed just now. Reload the page and try again.');
+      }
+      assertMayReplace(
+        current,
+        { toEmail: target.toEmail, subject: current.subject, body: draft.body },
+        options,
+      );
       await updateMessage(tx, open.id, {
         ...values,
-        ...retarget(open, target),
+        ...retarget(current, target),
         evidence: [],
         draftFailure: null,
         failure: null,
       });
-      return { messageId: open.id };
+      return { messageId: open.id, body: draft.body };
     }
     const inserted = await insertMessage(tx, {
       pitchId,
@@ -470,19 +515,19 @@ export async function saveReplyDraft(
       ...values,
     });
     if (!inserted) throw errors.conflict('The draft could not be saved. Try again.');
-    return { messageId: inserted.id };
+    return { messageId: inserted.id, body: draft.body };
   });
 }
 
 /**
- * Approve the exact text of one follow-up or reply. Nothing is sent by this. `seenBody` is
- * the text the screen showed: an assistant or another tab may have changed it since, and
- * then nothing is approved.
+ * Approve one follow-up or reply exactly as it was shown. Nothing is sent by this. `seen`
+ * is the fingerprint of what the screen showed: who it goes to, the CC, the subject and the
+ * text. If any of them has changed since, nothing is approved.
  */
 export async function approveDraft(
   userId: number,
   messageId: number,
-  options: { now?: Date; seenBody?: string | null } = {},
+  options: { now?: Date; seen: string },
 ): Promise<void> {
   const now = options.now ?? new Date();
   await inTransaction(async (tx) => {
@@ -490,9 +535,10 @@ export async function approveDraft(
     if (message.status !== 'needs_approval' || !message.subject || !message.body) {
       throw errors.conflict('There is nothing here waiting for approval.');
     }
-    if (typeof options.seenBody === 'string' && options.seenBody !== message.body) {
+    const hash = messageHash(message);
+    if (options.seen !== hash) {
       throw errors.conflict(
-        'This text changed after you opened the page. Read the text shown now, then approve it.',
+        'This message changed after you opened the page. Check who it goes to and the text shown now, then approve it.',
       );
     }
     if (await isDoNotContact(message.toEmail)) {
@@ -500,7 +546,6 @@ export async function approveDraft(
         `${message.toEmail} is on the do-not-contact list, so Rolish will not write to it.`,
       );
     }
-    const hash = messageHash(message);
     await updateMessage(tx, messageId, { status: 'approved', approvedAt: now, approvedHash: hash });
     if (message.kind === 'follow_up') {
       await insertEvent(tx, {

@@ -17,6 +17,7 @@ import {
   loadMatch,
   loadMatchedCompanyIds,
   loadMatchList,
+  loadMatchWithoutPay,
   loadSummary,
   updateMatchState,
 } from './queries';
@@ -31,6 +32,7 @@ import {
   type MatchList,
   type MatchReadiness,
   type MatchState,
+  type MatchWithoutPay,
 } from './types';
 
 /** What kind of work and which level a title names: the same reading the matches use. */
@@ -54,6 +56,7 @@ export type {
   MatchSort,
   MatchState,
   MatchView,
+  MatchWithoutPay,
 } from './types';
 
 /** Job kind. The handler is registered in ./jobs.ts. */
@@ -137,6 +140,26 @@ export async function listMatches(
 /** The candidate's own match for a role; null when that role was never scored for them. */
 export async function getMatchForRole(userId: number, roleId: number): Promise<MatchDetail | null> {
   return loadMatch(userId, roleId);
+}
+
+/**
+ * The same two, for a connected assistant. Nothing they return depends on the candidate's
+ * private pay: a role that is outside for pay alone is listed like any other, unmarked.
+ */
+export async function listMatchesWithoutPay(
+  userId: number,
+  rawFilters: unknown,
+  options: { now?: Date } = {},
+): Promise<MatchList> {
+  const filters = parseMatchFilters(rawFilters);
+  return loadMatchList(userId, filters, options.now ?? new Date(), 'withoutPay');
+}
+
+export async function getMatchWithoutPay(
+  userId: number,
+  roleId: number,
+): Promise<MatchWithoutPay | null> {
+  return loadMatchWithoutPay(userId, roleId);
 }
 
 /** Save, dismiss, or put back ('new') one of the candidate's own matches. */

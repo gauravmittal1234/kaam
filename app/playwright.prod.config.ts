@@ -18,7 +18,11 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost
 export const SINK_URL = `http://127.0.0.1:${SINK_PORT}`;
 export const SINK_SECRET = 'smoke-test-notice-secret-not-a-real-one';
 
+// Neither the servers nor what the tests start read this computer's .env files.
+process.env.ENV_FILES = 'off';
+
 export const PRODUCTION_SERVER_ENV = {
+  ENV_FILES: 'off',
   DATABASE_URL: TEST_DATABASE_URL,
   APP_URL: `http://localhost:${PORT}`,
   AUTH_SECRET: 'smoke-test-auth-secret-not-a-real-one-0123456789',

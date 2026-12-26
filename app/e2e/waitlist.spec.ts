@@ -71,6 +71,9 @@ test('join from the website, confirm by a press, and leave from the website', as
   const response = await page.goto(confirm);
   expect(response?.headers()['referrer-policy']).toBe('no-referrer');
   await expect(page.getByRole('heading', { name: 'Confirm your place' })).toBeVisible();
+  // Whoever owns the address sees what they are about to confirm.
+  await expect(page.locator('dl')).toContainText('Asha Sample');
+  await expect(page.locator('dl')).toContainText('Product Manager');
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'Confirm my place' }).click();
   await expect(page.getByRole('heading', { name: 'You are on the list' })).toBeVisible();

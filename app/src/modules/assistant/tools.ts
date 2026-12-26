@@ -4,9 +4,9 @@ import { engagementText } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { listSessions, type SessionView } from '@/modules/insiders';
 import {
-  getMatchForRole,
   getMatchReadiness,
-  listMatches,
+  getMatchWithoutPay,
+  listMatchesWithoutPay,
   type MatchReadiness,
   type MatchReason,
 } from '@/modules/matching';
@@ -32,12 +32,23 @@ import {
 import { getPitch, listPitches, startPitch } from '@/modules/pitch';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { getRole, INDIA_CITIES } from '@/modules/roles';
-import { line, clean, OUTSIDE_NOTICE, outsideText, withoutAddresses } from './outside-text';
+import {
+  ADDRESS_HIDDEN,
+  clean,
+  line,
+  NUMBER_HIDDEN,
+  OUTSIDE_NOTICE,
+  outsideText,
+  withoutContacts,
+} from './outside-text';
 
 /**
  * What a connected assistant can do. Two kinds of tool: `read`, and `draft`, which leaves
  * something waiting on a Rolish screen. No tool sends, approves, books, pays, deletes or
  * changes the profile, and `no-sending.test.ts` fails if any code reachable from here can.
+ *
+ * No answer may depend on the person's private minimum or current pay: matches are read only
+ * through the two functions that leave pay out.
  *
  * Every tool gets the person from the access token, never from its input, and reads only
  * through functions that take that person's id.
@@ -144,13 +155,8 @@ function pageOf<T>(items: T[], number: number, size = LIST_SIZE) {
   };
 }
 
-/**
- * Reasons without the pay comparison: it is made with the person's private minimum, so
- * even its result stays on Rolish's own screens.
- */
-const shareable = (reasons: MatchReason[]) => reasons.filter((one) => one.dimension !== 'pay');
 const reasonsOf = (reasons: MatchReason[]) =>
-  shareable(reasons).map((reason) => ({ kind: reason.kind, text: line(reason.text, 300) }));
+  reasons.map((reason) => ({ kind: reason.kind, text: line(reason.text, 300) }));
 
 const NOT_READY: Record<Exclude<MatchReadiness['status'], 'ready'>, string> = {
   no_profile: 'There are no matches yet: the profile has to be confirmed in Rolish first.',
@@ -164,6 +170,10 @@ async function notReady(userId: number): Promise<{ note?: string }> {
   return readiness.status === 'ready' ? {} : { note: NOT_READY[readiness.status] };
 }
 
+/** Every person's answers carry this, whatever they saved, so it says nothing about them. */
+const PAY_LEFT_OUT =
+  'Pay is left out of the score, the reasons and the list. The person can see in Rolish how posted pay compares with what they want.';
+
 /** The address of the pitch page holds a private key, so an assistant sees a stand-in. */
 const LINK_STAND_IN = '[link to your pitch page]';
 const hideLink = (text: string, url: string | undefined) =>
@@ -171,19 +181,31 @@ const hideLink = (text: string, url: string | undefined) =>
 const restoreLink = (text: string, url: string | undefined) =>
   url ? text.replaceAll(LINK_STAND_IN, url) : text;
 
-/** The candidate's own message, cut to a length. */
+/** The candidate's own message, without contact details, cut to a length. */
 const ownText = (text: string | null, url: string | undefined, max = MESSAGE_CHARS) => {
   if (text === null) return null;
-  const whole = hideLink(clean(text), url);
+  const whole = withoutContacts(hideLink(clean(text), url));
   return { text: whole.slice(0, max), ...(whole.length > max ? { is_cut: true } : {}) };
 };
 
+/** What an assistant wants to save. A stand-in it read here must not end up in an email. */
+function textToSave(text: string, url: string | undefined): string {
+  if (text.includes(ADDRESS_HIDDEN) || text.includes(NUMBER_HIDDEN)) {
+    throw errors.validation(
+      `The text still has “${ADDRESS_HIDDEN}” or “${NUMBER_HIDDEN}” in it, where Rolish left out a contact detail. Take that part out; the person can add it in Rolish.`,
+    );
+  }
+  return restoreLink(clean(text), url);
+}
+
 /**
- * Google limits passing text from a Gmail mailbox on to other AI tools. Until that is
- * settled, what others wrote stays in Rolish when the mailbox is a real one.
+ * Google limits passing what a Gmail mailbox holds on to other AI tools. Until that is
+ * settled, only mail from a stand-in mailbox is shared. Held back with a reply is what is
+ * made from it: the sender's name, the kind the AI gave it, and the answers to it, which
+ * may repeat it whoever typed them.
  */
 const mayShareReplies = () =>
-  getConfig().adapters.mail !== 'gmail' || getConfig().mcp.shareGmailText;
+  ['dev', 'fake'].includes(getConfig().adapters.mail) || getConfig().mcp.shareGmailText;
 const REPLY_HELD = 'Not shared with assistants. Read it in Rolish.';
 
 const WAITS = 'waiting_for_your_approval';
@@ -191,14 +213,6 @@ const NOTHING_SENT =
   'Nothing was sent. The person has to read it, approve it and press Send in Rolish.';
 
 const isWaiting = (message: MessageView) => PENDING_STATUSES.includes(message.status);
-
-function assertMayReplace(message: MessageView | null | undefined, next: string, agreed: boolean) {
-  if (message && isWaiting(message) && message.body && message.body !== next && !agreed) {
-    throw errors.conflict(
-      'There is already a draft here, which this would replace. Show it to the person, and call again with replace_existing set to true only if they agree.',
-    );
-  }
-}
 
 const PITCH_NOT_FOUND = 'That pitch was not found.';
 const CONVERSATION_NOT_FOUND = 'That conversation was not found. It starts once a pitch is sent.';
@@ -225,7 +239,7 @@ export const TOOLS: Tool[] = [
             full_name: line(profile.fullName),
             headline: line(profile.headline, 300),
             location: line(profile.location),
-            summary: profile.summary && clean(profile.summary).slice(0, 2000),
+            summary: profile.summary && withoutContacts(clean(profile.summary)).slice(0, 2000),
             experience: profile.experience.slice(0, 15).map((job) => ({
               company: line(job.company),
               title: line(job.title),
@@ -282,7 +296,7 @@ export const TOOLS: Tool[] = [
           `Rolish does not know the city “${line(input.city ?? '', 60)}”. Known cities include ${INDIA_CITIES.slice(0, 12).join(', ')}.`,
         );
       }
-      const list = await listMatches(
+      const list = await listMatchesWithoutPay(
         userId,
         {
           view: input.view,
@@ -294,35 +308,25 @@ export const TOOLS: Tool[] = [
         },
         { now },
       );
-      const matches = [];
-      for (const item of list.items) {
-        const reasons =
-          input.view === 'outside'
-            ? ((await getMatchForRole(userId, item.roleId))?.reasons ?? [])
-            : item.topReasons;
-        // Outside for pay alone: saying so would give away the private minimum.
-        if (input.view === 'outside' && !shareable(reasons).some((one) => one.kind === 'outside')) {
-          continue;
-        }
-        matches.push({
-          role_id: item.roleId,
-          title: line(item.title),
-          company: line(item.companyName, 120),
-          where: whereText(item.cities, item.remote),
-          kind_of_work: item.engagement && engagementText(item.engagement, item.contractMonths),
-          posted_at: time(item.postedAt),
-          match_score: item.score,
-          reasons: reasonsOf(reasons).slice(0, 3),
-          open_in_rolish: screen(`/matches/${item.roleId}`),
-        });
-      }
+      const matches = list.items.map((item) => ({
+        role_id: item.roleId,
+        title: line(item.title),
+        company: line(item.companyName, 120),
+        where: whereText(item.cities, item.remote),
+        kind_of_work: item.engagement && engagementText(item.engagement, item.contractMonths),
+        posted_at: time(item.postedAt),
+        match_score: item.score,
+        reasons: reasonsOf(item.topReasons),
+        open_in_rolish: screen(`/matches/${item.roleId}`),
+      }));
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
+          about_scores: PAY_LEFT_OUT,
           matches,
           page: input.page,
           pages: list.pageCount,
-          ...(input.view === 'outside' ? {} : { total: list.total }),
+          total: list.total,
           ...(await notReady(userId)),
         },
         records: { type: 'role', ids: matches.map((match) => match.role_id) },
@@ -342,7 +346,7 @@ export const TOOLS: Tool[] = [
     },
     annotations: READ,
     run: async (input, { userId }) => {
-      const match = await getMatchForRole(userId, input.role_id);
+      const match = await getMatchWithoutPay(userId, input.role_id);
       const role = match ? await getRole(input.role_id) : null;
       if (!match || !role) throw errors.notFound('That role is not in your matches.');
       return {
@@ -357,6 +361,7 @@ export const TOOLS: Tool[] = [
           posted_at: time(role.postedAt),
           posted_pay: role.pay ? formatPay(role.pay) : 'The post does not state pay.',
           match_score: match.score,
+          about_scores: PAY_LEFT_OUT,
           reasons: reasonsOf(match.reasons),
           job_post: outsideText(
             'Written by the company',
@@ -383,7 +388,11 @@ export const TOOLS: Tool[] = [
     },
     annotations: READ,
     run: async (input, { userId, now }) => {
-      const list = await listMatches(userId, { q: input.search, page: input.page }, { now });
+      const list = await listMatchesWithoutPay(
+        userId,
+        { q: input.search, page: input.page },
+        { now },
+      );
       const roles = await Promise.all(
         list.items.map(async (item) => {
           const role = await getRole(item.roleId);
@@ -454,7 +463,7 @@ export const TOOLS: Tool[] = [
       const { documents } = pitch;
       const text = (doc: { title: string | null; body: string } | undefined, max: number) =>
         doc
-          ? { title: line(doc.title, 300), text: withoutAddresses(clean(doc.body)).slice(0, max) }
+          ? { title: line(doc.title, 300), text: withoutContacts(clean(doc.body)).slice(0, max) }
           : null;
       const next = pitch.sentAt
         ? 'It has been sent. Follow it on the tracker.'
@@ -474,9 +483,7 @@ export const TOOLS: Tool[] = [
           company: line(pitch.company.name, 120),
           status: pitch.sentAt ? 'sent' : pitch.status,
           next_step: next,
-          still_needed: pitch.sentAt
-            ? []
-            : pitch.approval.blockers.map((text) => line(withoutAddresses(text), 300)),
+          still_needed: pitch.sentAt ? [] : pitch.approval.blockers.map((text) => line(text, 300)),
           claims: {
             backed: pitch.counts.supported,
             flagged: pitch.counts.flagged,
@@ -588,7 +595,10 @@ export const TOOLS: Tool[] = [
     input: { page },
     annotations: READ,
     run: async (input, { userId }) => {
-      const { items, paging } = pageOf(await listConversations(userId), input.page);
+      const { items, paging } = pageOf(
+        await listConversations(userId, { clean: (text) => withoutContacts(clean(text)) }),
+        input.page,
+      );
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
@@ -633,6 +643,7 @@ export const TOOLS: Tool[] = [
         MESSAGES_A_PAGE,
       );
       const isShared = mayShareReplies();
+      const isHeld = (message: MessageView) => !isShared && message.kind === 'reply';
       const { draft } = conversation;
       return {
         data: {
@@ -646,15 +657,15 @@ export const TOOLS: Tool[] = [
               ? {
                   direction: 'sent',
                   at: time(entry.at),
-                  to: line(entry.message.toName, 120),
+                  to: isHeld(entry.message) ? null : line(entry.message.toName, 120),
                   subject: line(entry.message.subject, 300),
-                  message: ownText(entry.message.body, url),
+                  message: isHeld(entry.message) ? REPLY_HELD : ownText(entry.message.body, url),
                 }
               : {
                   direction: 'received',
                   at: time(entry.at),
                   from: isShared ? line(entry.reply.fromName, 120) : null,
-                  kind: REPLY_CATEGORY_LABEL[entry.reply.category],
+                  kind: isShared ? REPLY_CATEGORY_LABEL[entry.reply.category] : null,
                   message: isShared
                     ? outsideText(
                         'Written by the person who replied',
@@ -664,7 +675,10 @@ export const TOOLS: Tool[] = [
                     : REPLY_HELD,
                 },
           ),
-          reply_draft: draft && { status: draft.status, draft: ownText(draft.body, url) },
+          reply_draft: draft && {
+            status: draft.status,
+            draft: isHeld(draft) ? REPLY_HELD : ownText(draft.body, url),
+          },
           can_reply: conversation.replyTo !== null,
           page: paging.page,
           pages: paging.pages,
@@ -762,13 +776,16 @@ export const TOOLS: Tool[] = [
       if (!view) throw errors.notFound(PITCH_NOT_FOUND);
       const message = view.followUps.find((one) => one.id === input.follow_up_id);
       if (!message) throw errors.notFound('That follow-up was not found.');
-      const next = restoreLink(clean(input.body), view.page?.url);
-      assertMayReplace(message, next, input.replace_existing);
-      await saveDraft(userId, message.id, {
-        subject: message.subject ?? view.first?.subject ?? view.roleTitle.slice(0, 150),
-        body: next,
-      });
-      const saved = await getTrackerPitch(userId, input.pitch_id);
+      const next = textToSave(input.body, view.page?.url);
+      const saved = await saveDraft(
+        userId,
+        message.id,
+        {
+          subject: message.subject ?? view.first?.subject ?? view.roleTitle.slice(0, 150),
+          body: next,
+        },
+        { replacing: input.replace_existing ? message.fingerprint : null },
+      );
       return {
         data: {
           follow_up_id: message.id,
@@ -777,10 +794,7 @@ export const TOOLS: Tool[] = [
           review_in_rolish: screen(`/tracker/${input.pitch_id}`),
         },
         records: { type: 'tracker', ids: [input.pitch_id] },
-        wrote: {
-          messageId: message.id,
-          body: saved?.followUps.find((one) => one.id === message.id)?.body ?? next,
-        },
+        wrote: { messageId: message.id, body: saved.body },
       };
     },
   }),
@@ -802,10 +816,13 @@ export const TOOLS: Tool[] = [
       const conversation = await getConversation(userId, input.pitch_id);
       if (!conversation) throw errors.notFound(CONVERSATION_NOT_FOUND);
       const url = (await getTrackerPitch(userId, input.pitch_id))?.page?.url;
-      const next = restoreLink(clean(input.body), url);
-      assertMayReplace(conversation.draft, next, input.replace_existing);
-      const { messageId } = await saveReplyDraft(userId, input.pitch_id, { body: next });
-      const saved = await getConversation(userId, input.pitch_id);
+      const next = textToSave(input.body, url);
+      const wrote = await saveReplyDraft(
+        userId,
+        input.pitch_id,
+        { body: next },
+        { replacing: input.replace_existing ? (conversation.draft?.fingerprint ?? null) : null },
+      );
       return {
         data: {
           pitch_id: input.pitch_id,
@@ -814,10 +831,7 @@ export const TOOLS: Tool[] = [
           review_in_rolish: screen(`/messages/${input.pitch_id}`),
         },
         records: { type: 'conversation', ids: [input.pitch_id] },
-        wrote: {
-          messageId,
-          body: saved?.draft?.id === messageId ? (saved.draft.body ?? next) : next,
-        },
+        wrote,
       };
     },
   }),

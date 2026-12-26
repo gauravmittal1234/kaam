@@ -84,7 +84,7 @@ const everyAction = (ids: { followUpId: number; replyId: number }) =>
     ['requestReplyDraftAction', () => actions.requestReplyDraftAction(world.pitchId)],
     ['saveDraftAction', () => actions.saveDraftAction(ids.followUpId, { subject: 's', body: 'b' })],
     ['saveReplyDraftAction', () => actions.saveReplyDraftAction(world.pitchId, { body: 'b' })],
-    ['approveDraftAction', () => actions.approveDraftAction(ids.followUpId)],
+    ['approveDraftAction', () => actions.approveDraftAction(ids.followUpId, 'f'.repeat(64))],
     ['sendDraftAction', () => actions.sendDraftAction(ids.followUpId)],
     ['settleSendAction', () => actions.settleSendAction(ids.followUpId, 'not_sent')],
     ['discardDraftAction', () => actions.discardDraftAction(ids.followUpId)],
@@ -114,7 +114,10 @@ describe('outreach actions', () => {
       await actions.saveDraftAction(followUpId, { subject: 'A note', body: 'Hello Farah.' }),
     ).toEqual({ ok: true });
     expect(await actions.sendDraftAction(followUpId)).toMatchObject({ ok: false });
-    expect(await actions.approveDraftAction(followUpId)).toEqual({ ok: true });
+    const shown = (await getTrackerPitch(world.asha, world.pitchId))!.followUps[0]!;
+    // Without saying what was on the screen, nothing is approved.
+    expect(await actions.approveDraftAction(followUpId)).toMatchObject({ ok: false });
+    expect(await actions.approveDraftAction(followUpId, shown.fingerprint)).toEqual({ ok: true });
     expect(await actions.sendDraftAction(followUpId)).toEqual({ ok: true });
     expect((await messagesOf(world.pitchId))[1]!.status).toBe('queued');
 
@@ -144,7 +147,7 @@ describe('outreach actions', () => {
       await actions.setReplyCategoryAction(replyId, 'hired'),
       await actions.setPageEnabledAction(world.pitchId, 'no'),
       await actions.sendPitchAction('1 OR 1=1'),
-      await actions.approveDraftAction(-1),
+      await actions.approveDraftAction(-1, 'f'.repeat(64)),
       await actions.sendDraftAction(1.5),
     ]) {
       expect(result.ok).toBe(false);

@@ -7,6 +7,7 @@ import {
   PAYMENTS_NOT_LIVE,
   REPORT_CATEGORY_LABEL,
 } from '@/modules/insiders/constants';
+import { recordOpened } from '@/modules/staff';
 import {
   closeInsiderReportAction,
   liftSuspensionAction,
@@ -27,10 +28,12 @@ const WAITS_BECAUSE: Record<WaitingSession['reason'], string> = {
 };
 
 export default async function StaffInsidersPage({ searchParams }: PageProps<'/staff/insiders'>) {
-  await requireStaff();
+  const staff = await requireStaff();
   const wanted = (await searchParams).session;
   const sessionId = parsePageId(wanted);
   if (sessionId !== null) redirect(`/staff/insiders/sessions/${sessionId}`);
+  // Private words of both sides: who read them is on the record.
+  await recordOpened(staff, { action: 'insider.open_reports' });
   const [reports, waiting] = await Promise.all([listInsiderReports(), listWaitingSessions()]);
   return (
     <>

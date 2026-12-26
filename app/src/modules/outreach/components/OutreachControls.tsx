@@ -118,7 +118,7 @@ function useSettled(isNeeded: boolean): boolean {
 export function ActionButton({
   action,
   id,
-  seenBody,
+  seen,
   children,
   variant = 'outline',
   size = 'sm',
@@ -127,8 +127,8 @@ export function ActionButton({
 }: {
   action: keyof typeof ACTIONS;
   id: number;
-  /** For approving: the text on the screen. A text that has changed since is not approved. */
-  seenBody?: string | null;
+  /** For approving: the fingerprint of the message on the screen. A changed one is not approved. */
+  seen?: string;
   children: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -149,9 +149,7 @@ export function ActionButton({
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;
           run(() =>
-            action === 'approveDraft'
-              ? approveDraftAction(id, seenBody ?? undefined)
-              : ACTIONS[action](id),
+            action === 'approveDraft' ? approveDraftAction(id, seen) : ACTIONS[action](id),
           );
         }}
       >

@@ -16,10 +16,18 @@ const FAKE_MICROPHONE = ['--use-fake-device-for-media-stream', '--use-fake-ui-fo
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
 
 /**
+ * The servers, and the scripts the tests start, read no .env file: this computer's real
+ * settings must not decide a test. Only a run with the real AI (LIVE_LLM=1) needs them.
+ */
+const ENV_FILES = process.env.LIVE_LLM === '1' ? '' : 'off';
+process.env.ENV_FILES = ENV_FILES;
+
+/**
  * The web server and the background worker share these. The AI is the fake adapter,
  * answering from a fixtures file, and uploads go to their own folder.
  */
 export const SERVER_ENV = {
+  ENV_FILES,
   DATABASE_URL: TEST_DATABASE_URL,
   APP_URL: `http://localhost:${PORT}`,
   SITE_URL,

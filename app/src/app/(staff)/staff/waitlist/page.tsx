@@ -1,6 +1,7 @@
 import { Badge, Button, Card, CardBody, CardHeader, Field } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
-import { listWaitlist, type WaitlistEntry } from '@/modules/waitlist';
+import { recordOpened } from '@/modules/staff';
+import { KIND_LABEL, listWaitlist } from '@/modules/waitlist';
 import { deleteWaitlistByEmailAction, deleteWaitlistEntryAction } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
 import { formatWhen } from '../../format';
@@ -8,15 +9,12 @@ import { Facts } from '../../parts';
 import styles from '../../staff.module.css';
 
 const LIMIT = 200;
-const KIND: Record<WaitlistEntry['kind'], string> = {
-  candidate: 'Job seeker',
-  hiring: 'Hiring',
-  insider: 'Insider',
-};
 const GONE = 'The entry is deleted for good. Nobody is told. They can join again.';
 
 export default async function StaffWaitlistPage() {
-  await requireStaff();
+  const staff = await requireStaff();
+  // Names and addresses: who read them is on the record.
+  await recordOpened(staff, { action: 'waitlist.open' });
   const { confirmed, unconfirmed, entries } = await listWaitlist({ limit: LIMIT });
   return (
     <>
@@ -24,7 +22,7 @@ export default async function StaffWaitlistPage() {
         <CardHeader
           level={1}
           title="Waitlist"
-          subtitle={`${confirmed} confirmed, ${unconfirmed} not confirmed yet. Write only to people who confirmed.`}
+          subtitle={`${confirmed} confirmed, ${unconfirmed} not confirmed yet. Only those who confirmed are listed: anyone could have typed the others.`}
           actions={
             <form action="/staff/waitlist/export" method="post">
               <Button type="submit" size="sm">
@@ -33,17 +31,15 @@ export default async function StaffWaitlistPage() {
             </form>
           }
         />
-        {entries.length === 0 ? <CardBody>Nobody yet.</CardBody> : null}
+        {entries.length === 0 ? <CardBody>Nobody has confirmed yet.</CardBody> : null}
         <ul className={styles.rows}>
           {entries.map((entry) => (
             <li key={entry.id} className={styles.row} data-testid="waitlist-entry">
               <div className={styles.main}>
                 <div className={styles.title}>
                   {entry.name}
-                  <Badge>{KIND[entry.kind]}</Badge>
-                  <Badge tone={entry.confirmedAt ? 'green' : 'neutral'}>
-                    {entry.confirmedAt ? 'Confirmed' : 'Not confirmed'}
-                  </Badge>
+                  <Badge>{KIND_LABEL[entry.kind]}</Badge>
+                  <Badge tone="green">Confirmed</Badge>
                 </div>
                 <Facts>
                   <span>{entry.email}</span>

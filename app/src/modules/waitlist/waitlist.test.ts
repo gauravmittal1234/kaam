@@ -217,6 +217,14 @@ describe('limits', () => {
     );
     expect(await refusal(join({}, 1))).toBe('rate_limited');
   });
+
+  it('keeps half of the room for people whose network is known, also when all ask at once', async () => {
+    const all = await Promise.allSettled(
+      Array.from({ length: 170 }, (_, n) => join({ email: `s${n}@example.test` })),
+    );
+    expect(all.filter((one) => one.status === 'fulfilled')).toHaveLength(150);
+    await join({}, 1, '203.0.113.9');
+  });
 });
 
 describe('the link in the email', () => {
@@ -224,7 +232,12 @@ describe('the link in the email', () => {
     await join();
     await deliver();
     const before = await rows();
-    expect(await readConfirmLink(linkIn(notices[0], 'confirm'), { now: at(1) })).toBe('ready');
+    expect(await readConfirmLink(linkIn(notices[0], 'confirm'), { now: at(1) })).toEqual({
+      state: 'ready',
+      name: 'Asha Sample',
+      kind: 'candidate',
+      wanted: 'Product Manager',
+    });
     expect(await readLeaveLink(linkIn(notices[0], 'leave'))).toBe(true);
     expect(await rows()).toEqual(before);
   });
@@ -234,14 +247,14 @@ describe('the link in the email', () => {
     const token = linkIn(mail, 'confirm');
     expect(await confirmEntry(token, { now: at(30) })).toBe(true);
     expect((await rows())[0]?.confirmed_at).toEqual(at(1));
-    expect(await readConfirmLink(token, { now: at(30) })).toBe('confirmed');
+    expect(await readConfirmLink(token, { now: at(30) })).toEqual({ state: 'confirmed' });
   });
 
   it('stops working after two days', async () => {
     await join();
     await deliver();
     const token = linkIn(notices[0], 'confirm');
-    expect(await readConfirmLink(token, { now: at(2 * DAYS) })).toBe('dead');
+    expect(await readConfirmLink(token, { now: at(2 * DAYS) })).toEqual({ state: 'dead' });
     expect(await confirmEntry(token, { now: at(2 * DAYS) })).toBe(false);
   });
 
@@ -288,7 +301,46 @@ describe('leaving', () => {
     expect(await leaveWaitlist(linkIn(notices[1], 'leave'))).toBe(true);
   });
 
-  it('counts towards the same limits', async () => {
+  const leave = (email: string, minutes: number, ip: string | null = null) =>
+    askToLeave({ email }, { ip, now: at(minutes) });
+
+  it('is possible while joining is full', async () => {
+    await joinAndConfirm();
+    await getPool().query(
+      `INSERT INTO waitlist_requests (email_hash, has_mail, created_at)
+       SELECT repeat('0', 64), true, $1 FROM generate_series(1, 400)`,
+      [at(9)],
+    );
+    expect(await refusal(join({ email: 'ben@example.test' }, 10))).toBe('rate_limited');
+    await leave('asha@example.test', 10);
+    await deliver(10);
+    expect(notices.at(-1)?.subject).toMatch(/^Leave/);
+  });
+
+  it('is possible after a stranger asked for hundreds of others, who then cost nothing', async () => {
+    await joinAndConfirm();
+    await Promise.all(Array.from({ length: 320 }, (_, n) => leave(`s${n}@example.test`, 9)));
+    const kept = async () =>
+      (await getPool().query('SELECT 1 FROM waitlist_requests WHERE is_leaving')).rowCount;
+    expect(await kept()).toBe(300);
+    expect(await leave('asha@example.test', 10)).toEqual(await leave('s999@example.test', 10));
+    expect(await kept()).toBe(301);
+    await deliver(10);
+    expect(notices.at(-1)).toMatchObject({ to: 'asha@example.test' });
+    expect(notices.at(-1)?.subject).toMatch(/^Leave/);
+    // Joining has its own room.
+    await join({ email: 'ben@example.test' }, 10);
+  });
+
+  it('has its own limit for one network, and says so in its own words', async () => {
+    for (let n = 0; n < 10; n += 1) await join({ email: `p${n}@example.test` }, 0, '203.0.113.9');
+    for (let n = 0; n < 10; n += 1) await leave(`p${n}@example.test`, 1, '203.0.113.9');
+    await expect(leave('p1@example.test', 2, '203.0.113.9')).rejects.toThrow(
+      /link in any email we sent you/,
+    );
+  });
+
+  it('counts towards the same emails a day for one address', async () => {
     await joinAndConfirm();
     for (const minute of [2, 4, 6, 8]) {
       await askToLeave({ email: 'asha@example.test' }, { ip: null, now: at(minute) });
@@ -347,17 +399,14 @@ describe('upkeep', () => {
 });
 
 describe('for staff', () => {
-  it('lists, and queues only the confirmed', async () => {
+  it('lists and queues only the confirmed; of the others there is a number', async () => {
     await joinAndConfirm();
-    await join({ email: 'ben@example.test' }, 1);
+    await join({ email: 'ben@example.test', name: 'Ben Unconfirmed' }, 1);
     const list = await listWaitlist();
     expect(list.confirmed).toBe(1);
     expect(list.unconfirmed).toBe(1);
-    expect(list.entries.map((entry) => entry.email)).toEqual([
-      'ben@example.test',
-      'asha@example.test',
-    ]);
-    expect(JSON.stringify(list)).not.toMatch(/hash|token/i);
+    expect(list.entries.map((entry) => entry.email)).toEqual(['asha@example.test']);
+    expect(JSON.stringify(list)).not.toMatch(/hash|token|ben/i);
     expect(await waitlistQueue.load(NOW)).toHaveLength(1);
   });
 
@@ -377,7 +426,7 @@ describe('for staff', () => {
 
   it('deletes by number or by address', async () => {
     await joinAndConfirm();
-    await join({ email: 'ben@example.test' });
+    await joinAndConfirm({ email: 'ben@example.test' });
     const [ben] = (await listWaitlist()).entries;
     await deleteWaitlistEntry(ben!.id);
     expect(await refusal(deleteWaitlistEntry(ben!.id))).toBe('not_found');

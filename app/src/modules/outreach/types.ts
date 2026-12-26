@@ -139,6 +139,8 @@ export interface MessageView {
   ccEmail: string | null;
   subject: string | null;
   body: string | null;
+  /** Of who it goes to, its subject and its text, as shown. Approving sends it back. */
+  fingerprint: string;
   evidence: EvidenceItem[];
   isEdited: boolean;
   draftFailure: string | null;

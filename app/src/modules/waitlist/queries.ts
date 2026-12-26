@@ -7,13 +7,14 @@ export type WaitlistKind = 'candidate' | 'hiring' | 'insider';
 export interface RequestCounts {
   mailsToAddress: number;
   lastMailAt: Date | null;
+  /** Of the same kind (joining or leaving). For an unknown network: all that are unknown. */
   fromNetwork: number;
   fromAll: number;
 }
 
 export async function countRequests(
   tx: Sql,
-  who: { emailHash: string; ipHash: string | null },
+  who: { emailHash: string; ipHash: string | null; isLeaving: boolean },
   since: { day: Date; hour: Date },
 ): Promise<RequestCounts> {
   const row = first(
@@ -21,10 +22,11 @@ export async function countRequests(
       `SELECT
          count(*) FILTER (WHERE email_hash = $1 AND has_mail)::int AS "mailsToAddress",
          max(created_at) FILTER (WHERE email_hash = $1 AND has_mail) AS "lastMailAt",
-         count(*) FILTER (WHERE ip_hash = $2 AND created_at > $4)::int AS "fromNetwork",
-         count(*) FILTER (WHERE created_at > $4)::int AS "fromAll"
+         count(*) FILTER (WHERE is_leaving = $5 AND created_at > $4
+           AND ip_hash IS NOT DISTINCT FROM $2)::int AS "fromNetwork",
+         count(*) FILTER (WHERE is_leaving = $5 AND created_at > $4)::int AS "fromAll"
        FROM waitlist_requests WHERE created_at > $3`,
-      [who.emailHash, who.ipHash, since.day, since.hour],
+      [who.emailHash, who.ipHash, since.day, since.hour, who.isLeaving],
     ),
   );
   return row as RequestCounts;
@@ -32,12 +34,18 @@ export async function countRequests(
 
 export async function insertRequest(
   tx: Sql,
-  request: { emailHash: string; ipHash: string | null; hasMail: boolean; now: Date },
+  request: {
+    emailHash: string;
+    ipHash: string | null;
+    isLeaving: boolean;
+    hasMail: boolean;
+    now: Date;
+  },
 ): Promise<void> {
   await tx.query(
-    `INSERT INTO waitlist_requests (email_hash, ip_hash, has_mail, created_at)
-     VALUES ($1, $2, $3, $4)`,
-    [request.emailHash, request.ipHash, request.hasMail, request.now],
+    `INSERT INTO waitlist_requests (email_hash, ip_hash, is_leaving, has_mail, created_at)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [request.emailHash, request.ipHash, request.isLeaving, request.hasMail, request.now],
   );
 }
 
@@ -118,12 +126,18 @@ export async function setTokens(
   );
 }
 
-export async function loadByConfirmHash(
-  hash: string,
-): Promise<{ confirmedAt: Date | null; expiresAt: Date } | null> {
+export interface EntryToConfirm {
+  name: string;
+  kind: WaitlistKind;
+  wanted: string | null;
+  confirmedAt: Date | null;
+  expiresAt: Date;
+}
+
+export async function loadByConfirmHash(hash: string): Promise<EntryToConfirm | null> {
   return first(
-    await sqlPool().query<{ confirmedAt: Date | null; expiresAt: Date }>(
-      `SELECT confirmed_at AS "confirmedAt", confirm_expires_at AS "expiresAt"
+    await sqlPool().query<EntryToConfirm>(
+      `SELECT name, kind, wanted, confirmed_at AS "confirmedAt", confirm_expires_at AS "expiresAt"
        FROM waitlist_entries WHERE confirm_token_hash = $1`,
       [hash],
     ),
@@ -189,20 +203,18 @@ export interface WaitlistEntry {
   wanted: string | null;
   noticeVersion: string;
   consentedAt: Date;
-  confirmedAt: Date | null;
+  confirmedAt: Date;
 }
 
 const ENTRY = `id, email, name, kind, wanted, notice_version AS "noticeVersion",
   consented_at AS "consentedAt", confirmed_at AS "confirmedAt"`;
 
-export async function loadEntries(options: {
-  onlyConfirmed: boolean;
-  limit: number;
-}): Promise<WaitlistEntry[]> {
+/** Only confirmed entries: a stranger may have typed the details of any other. */
+export async function loadConfirmed(limit: number): Promise<WaitlistEntry[]> {
   const { rows } = await sqlPool().query<WaitlistEntry>(
-    `SELECT ${ENTRY} FROM waitlist_entries WHERE NOT $1 OR confirmed_at IS NOT NULL
-     ORDER BY id DESC LIMIT $2`,
-    [options.onlyConfirmed, options.limit],
+    `SELECT ${ENTRY} FROM waitlist_entries WHERE confirmed_at IS NOT NULL
+     ORDER BY id DESC LIMIT $1`,
+    [limit],
   );
   return rows;
 }

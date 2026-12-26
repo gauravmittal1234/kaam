@@ -53,10 +53,13 @@ export async function runStaffAction<T>(
   return result;
 }
 
-/** Staff read something private. Once an hour per person and record is enough to know it. */
+/**
+ * Staff read something private: one record, or a whole list when there is no `id`. Once an
+ * hour per person and record is enough to know it.
+ */
 export async function recordOpened(
   staff: StaffMember,
-  opened: { action: string; type: string; id: number },
+  opened: { action: string; type?: string; id?: number },
 ): Promise<void> {
   await insertOpened(staff.id, opened);
 }

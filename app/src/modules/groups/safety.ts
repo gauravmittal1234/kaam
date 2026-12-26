@@ -277,7 +277,7 @@ export async function listReportQueue(
   return sq.loadQueue(options.now ?? new Date(), Math.min(options.limit ?? 100, 500));
 }
 
-function staffLabel(value: unknown): string {
+export function staffLabel(value: unknown): string {
   const label = cleanLine(value, 80);
   if (!label) throw errors.validation('Say who is acting for Rolish.');
   return label;
@@ -311,6 +311,9 @@ export type TakedownInput = z.input<typeof takedownSchema>;
  * Take down a post, a comment or a whole group for the platform. It is hidden in the
  * same transaction that records who acted, when the order or complaint arrived, when
  * it was acted on and why. The text is kept, out of view, for 180 days.
+ *
+ * The same decision made again, by a second press or a second person, changes nothing and
+ * answers with the first record.
  */
 export async function platformTakedown(
   input: TakedownInput,
@@ -324,18 +327,30 @@ export async function platformTakedown(
   const now = options.now ?? new Date();
   const receivedAt = parsed.data.receivedAt ?? now;
   const by: sq.Resolver = { userId: null, staff: actorLabel, now };
-  const takedownId = await inSqlTransaction(async (tx) => {
-    let groupId: number;
+  const done = await inSqlTransaction(async (tx) => {
+    // Both of these lock what is taken down, so the same decision waits here for the first.
+    const content =
+      targetKind === 'group' ? null : await sq.loadContentForTakedown(tx, targetKind, targetId);
     if (targetKind === 'group') {
       if (!(await sq.groupExists(tx, targetId))) throw errors.notFound('That group was not found.');
-      groupId = targetId;
+    } else if (!content) throw errors.notFound('That content was not found.');
+    const groupId = content?.groupId ?? targetId;
+    const reportId =
+      parsed.data.reportId !== undefined &&
+      (await sq.reportBelongsTo(tx, parsed.data.reportId, groupId))
+        ? parsed.data.reportId
+        : null;
+    const earlier = await sq.findTakedown(
+      tx,
+      { groupId, kind: targetKind, id: targetKind === 'group' ? null : targetId },
+      { reportId, reasonCode, reference },
+    );
+    if (earlier) return { ...earlier, isNew: false };
+    if (targetKind === 'group') {
       await sq.markGroupTakenDown(tx, groupId, now);
       await sq.removeContentOfClosedGroups(tx, groupId, REMOVED_CONTENT_KEPT_DAYS);
       await sq.closeReportsInGroup(tx, groupId, by);
     } else {
-      const content = await sq.loadContentForTakedown(tx, targetKind, targetId);
-      if (!content) throw errors.notFound('That content was not found.');
-      groupId = content.groupId;
       const removal = heldRemoval('platform', null, reasonCode, now);
       if (targetKind === 'post') {
         await pq.removePost(tx, targetId, removal);
@@ -345,13 +360,8 @@ export async function platformTakedown(
         await sq.closeReportsOnContent(tx, { commentId: targetId }, by);
       }
     }
-    const reportId =
-      parsed.data.reportId !== undefined &&
-      (await sq.reportBelongsTo(tx, parsed.data.reportId, groupId))
-        ? parsed.data.reportId
-        : null;
     if (reportId !== null) await sq.resolveReportRow(tx, reportId, 'content_removed', by);
-    return sq.insertTakedown(
+    const id = await sq.insertTakedown(
       tx,
       {
         groupId,
@@ -366,13 +376,16 @@ export async function platformTakedown(
       },
       now,
     );
+    return { id, reasonCode, receivedAt, actedAt: now, isNew: true };
   });
-  const hoursAllowed = TAKEDOWN_HOURS[reasonCode];
-  getLogger().info('groups.takedown', { takedownId, targetKind, reasonCode });
+  const hoursAllowed = TAKEDOWN_HOURS[done.reasonCode as keyof typeof TAKEDOWN_HOURS];
+  if (done.isNew) {
+    getLogger().info('groups.takedown', { takedownId: done.id, targetKind, reasonCode });
+  }
   return {
-    takedownId,
+    takedownId: done.id,
     hoursAllowed,
-    actedWithinLimit: now.getTime() - receivedAt.getTime() <= hoursAllowed * HOUR_MS,
+    actedWithinLimit: done.actedAt.getTime() - done.receivedAt.getTime() <= hoursAllowed * HOUR_MS,
   };
 }
 
@@ -385,7 +398,8 @@ export async function platformDismissReport(
   const label = staffLabel(staff);
   const now = options.now ?? new Date();
   await inSqlTransaction(async (tx) => {
-    if (!(await sq.loadUnhandledReport(tx, reportId))) {
+    const report = await sq.loadReportToDecide(tx, reportId);
+    if (!report || report.isHandled) {
       throw errors.notFound('That report was not found.');
     }
     await sq.resolveReportRow(tx, reportId, 'no_action', { userId: null, staff: label, now });
@@ -403,6 +417,7 @@ const memberRemovalSchema = z.strictObject({
 /**
  * Remove a reported member from the group for the platform, recorded like a takedown.
  * They cannot come back. A group that loses its owner this way gets another, or closes.
+ * Made again, also from another report about them, it answers with the first record.
  */
 export async function platformRemoveMember(
   input: z.input<typeof memberRemovalSchema>,
@@ -415,12 +430,23 @@ export async function platformRemoveMember(
   const reference = parsed.data.reference ? cleanLine(parsed.data.reference, 200) : null;
   const now = options.now ?? new Date();
   const takedownId = await inSqlTransaction(async (tx) => {
-    const report = await sq.loadUnhandledReport(tx, reportId);
+    // The group's lock first: two reports about one member are then decided one by one.
+    const found = await sq.loadReportToDecide(tx, reportId, { isLocked: false });
+    if (found) await lockKey(tx, `group:${found.groupId}`);
+    const report = await sq.loadReportToDecide(tx, reportId);
     if (!report || report.memberUserId === null) {
       throw errors.notFound('That report about a member was not found.');
     }
     const { groupId, memberUserId } = report;
-    await lockKey(tx, `group:${groupId}`);
+    if (report.isHandled) {
+      const earlier = await sq.findTakedown(
+        tx,
+        { groupId, kind: 'member', id: memberUserId },
+        { reportId, reasonCode, reference },
+      );
+      if (earlier) return earlier.id;
+      throw errors.notFound('That report about a member was not found.');
+    }
     const target = await loadMembership(tx, memberUserId, groupId, true);
     if (target && !target.wasRemoved) {
       await endMembership(tx, target.memberId, { removed: now, byUserId: null });

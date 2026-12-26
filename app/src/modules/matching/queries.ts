@@ -12,6 +12,7 @@ import {
   type MatchReason,
   type MatchState,
   type MatchView,
+  type MatchWithoutPay,
 } from './types';
 
 /**
@@ -24,6 +25,8 @@ export interface ComputedMatch {
   score: number;
   isOutsidePreferences: boolean;
   reasons: MatchReason[];
+  scoreWithoutPay: number;
+  isOutsideWithoutPay: boolean;
   /** Changes whenever the posting or the reasons change, which makes an AI note stale. */
   aiKey: string;
 }
@@ -62,6 +65,8 @@ export async function writeMatches(
           rankScore: match.score,
           isOutsidePreferences: match.isOutsidePreferences,
           reasons: match.reasons,
+          scoreWithoutPay: match.scoreWithoutPay,
+          isOutsideWithoutPay: match.isOutsideWithoutPay,
           aiKey: match.aiKey,
           computedAt: now,
           createdAt: now,
@@ -74,6 +79,8 @@ export async function writeMatches(
           score: sql`excluded.score`,
           isOutsidePreferences: sql`excluded.is_outside_preferences`,
           reasons: sql`excluded.reasons`,
+          scoreWithoutPay: sql`excluded.score_for_assistants`,
+          isOutsideWithoutPay: sql`excluded.is_outside_for_assistants`,
           computedAt: sql`excluded.computed_at`,
           updatedAt: sql`excluded.updated_at`,
           isCurrent: true,
@@ -89,6 +96,8 @@ export async function writeMatches(
           OR ${roleMatches.score} <> excluded.score
           OR ${roleMatches.isOutsidePreferences} <> excluded.is_outside_preferences
           OR ${roleMatches.reasons} <> excluded.reasons
+          OR ${roleMatches.scoreWithoutPay} IS DISTINCT FROM excluded.score_for_assistants
+          OR ${roleMatches.isOutsideWithoutPay} IS DISTINCT FROM excluded.is_outside_for_assistants
           OR NOT ${roleMatches.isCurrent}`,
       });
   }
@@ -143,11 +152,33 @@ const LIVE = (userId: number) => sql`
 /** Postings in the same group as `r`: itself and the open ones folded under it. */
 const GROUP = sql`(g.id = r.id OR g.duplicate_of_role_id = r.id) AND g.closed_at IS NULL`;
 
-const VIEW: Record<MatchView, SQL> = {
-  fits: sql`NOT m.is_outside_preferences AND m.state <> 'dismissed'`,
-  outside: sql`m.is_outside_preferences AND m.state <> 'dismissed'`,
-  saved: sql`m.state = 'saved'`,
-  dismissed: sql`m.state = 'dismissed'`,
+/**
+ * Who is reading. `own`: the candidate, on their own screens. `withoutPay`: a connected
+ * assistant, for whom no score, mark, order, count or page may depend on the private
+ * minimum. That rules out the AI's nudge too: which roles get one depends on the full score.
+ */
+export type Reader = 'own' | 'withoutPay';
+const COLUMNS: Record<Reader, { score: SQL; rank: SQL; isOutside: SQL }> = {
+  own: {
+    score: sql`m.score`,
+    rank: sql`m.rank_score`,
+    isOutside: sql`m.is_outside_preferences`,
+  },
+  withoutPay: {
+    score: sql`m.score_for_assistants`,
+    rank: sql`m.score_for_assistants`,
+    isOutside: sql`m.is_outside_for_assistants`,
+  },
+};
+
+const viewsFor = (reader: Reader): Record<MatchView, SQL> => {
+  const { isOutside } = COLUMNS[reader];
+  return {
+    fits: sql`NOT ${isOutside} AND m.state <> 'dismissed'`,
+    outside: sql`${isOutside} AND m.state <> 'dismissed'`,
+    saved: sql`m.state = 'saved' AND ${isOutside} IS NOT NULL`,
+    dismissed: sql`m.state = 'dismissed' AND ${isOutside} IS NOT NULL`,
+  };
 };
 
 /** `%`, `_` and `\` in what someone typed mean themselves, not "anything". */
@@ -157,8 +188,11 @@ export async function loadMatchList(
   userId: number,
   filters: MatchFilters,
   now: Date,
+  reader: Reader = 'own',
 ): Promise<MatchList> {
   const db = getDb();
+  const VIEW = viewsFor(reader);
+  const { score, rank, isOutside } = COLUMNS[reader];
   const counted = await db.execute<Record<MatchView, number>>(sql`
     SELECT
       (count(*) FILTER (WHERE ${VIEW.fits}))::int AS fits,
@@ -202,8 +236,8 @@ export async function loadMatchList(
 
   const order =
     filters.sort === 'newest'
-      ? sql`r.posted_at DESC NULLS LAST, m.rank_score DESC, r.id`
-      : sql`m.rank_score DESC, r.posted_at DESC NULLS LAST, r.id`;
+      ? sql`r.posted_at DESC NULLS LAST, ${rank} DESC, r.id`
+      : sql`${rank} DESC, r.posted_at DESC NULLS LAST, r.id`;
   const result = await db.execute<{
     role_id: number;
     title: string;
@@ -225,7 +259,7 @@ export async function loadMatchList(
     SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.name AS company_name,
            CASE WHEN c.created_by_user_id IS NOT NULL AND c.reviewed_at IS NULL
              THEN c.email_domain END AS unreviewed_domain, c.funding_stage, c.industry,
-           r.posted_at, m.score, m.is_outside_preferences, m.state, m.reasons,
+           r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
            (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
              WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
@@ -250,15 +284,16 @@ export async function loadMatchList(
     score: row.score,
     isOutsidePreferences: row.is_outside_preferences,
     state: row.state,
-    topReasons: topReasons(readReasons(row.reasons), row.is_outside_preferences),
+    topReasons: topReasons(readReasons(row.reasons, reader), row.is_outside_preferences),
   }));
   return { items, total, page, pageCount, counts };
 }
 
 /** Stored reasons are checked on the way out, like anything else read back as JSON. */
-function readReasons(value: unknown): MatchReason[] {
+function readReasons(value: unknown, reader: Reader = 'own'): MatchReason[] {
   const parsed = matchReasonsSchema.safeParse(value);
-  return parsed.success ? parsed.data : [];
+  const reasons = parsed.success ? parsed.data : [];
+  return reader === 'own' ? reasons : reasons.filter((reason) => reason.dimension !== 'pay');
 }
 
 /** For the list: why it is outside first when it is, then why it fits. */
@@ -282,6 +317,20 @@ export async function loadMatch(userId: number, roleId: number): Promise<MatchDe
     .where(and(eq(roleMatches.userId, userId), eq(roleMatches.roleId, roleId)))
     .limit(1);
   return row ? { ...row, reasons: readReasons(row.reasons) } : null;
+}
+
+/** One match as an assistant may see it: nothing in it comes from the private minimum. */
+export async function loadMatchWithoutPay(
+  userId: number,
+  roleId: number,
+): Promise<MatchWithoutPay | null> {
+  const [row] = await getDb()
+    .select({ score: roleMatches.scoreWithoutPay, reasons: roleMatches.reasons })
+    .from(roleMatches)
+    .where(and(eq(roleMatches.userId, userId), eq(roleMatches.roleId, roleId)))
+    .limit(1);
+  if (!row || row.score === null) return null;
+  return { score: row.score, reasons: readReasons(row.reasons, 'withoutPay') };
 }
 
 /** Returns the state it had before, or null when this candidate has no such match. */
@@ -319,7 +368,7 @@ export async function loadTopFitsWithoutNote(
     ai_key: string | null;
   }>(sql`
     SELECT m.role_id, m.score, m.reasons, m.ai_note, m.ai_key
-    ${LIVE(userId)} AND ${VIEW.fits}
+    ${LIVE(userId)} AND ${viewsFor('own').fits}
     ORDER BY m.score DESC, r.posted_at DESC NULLS LAST, r.id
     LIMIT ${limit}`);
   return result.rows

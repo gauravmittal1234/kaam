@@ -17,7 +17,7 @@ export const ACTIVITY_SHOWN = 30;
 /** What the consent screen says an app can read. Each line matches a tool in ./tools. */
 export const CAN_READ = [
   'Your profile and preferences, never your minimum or current pay',
-  'Your matches, the job posts and the pay they state',
+  'Your matches scored without your pay, the job posts and the pay they state',
   'Your pitches, tracker, follow-ups and conversations Rolish started',
   'The insider sessions you booked',
 ] as const;

@@ -133,7 +133,8 @@ export async function acknowledgeReportAction(
   return runDecision(report, formData, {
     entry: ({ reportId }) => onReport('group_report.acknowledge', reportId),
     work: async ({ reportId }, by) => {
-      await sendReportReceipt(reportId, by);
+      const { isSent } = await sendReportReceipt(reportId, by);
+      if (!isSent) return `Report ${reportId} was already acknowledged. Nothing more was sent.`;
       return `Report ${reportId}: the person who reported has been told that we have it.`;
     },
   });

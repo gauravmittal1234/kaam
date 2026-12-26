@@ -35,6 +35,9 @@ export interface ScoreResult {
   score: number;
   isOutsidePreferences: boolean;
   reasons: MatchReason[];
+  /** The same without the pay comparison: nothing in it depends on the private minimum. */
+  scoreWithoutPay: number;
+  isOutsideWithoutPay: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -469,6 +472,10 @@ export function scoreRole(input: ScoreInput): ScoreResult {
     }
   }
 
+  const total = () => (possible > 0 ? Math.round((100 * earned) / possible) : 0);
+  const isOutside = () => reasons.some((reason) => reason.kind === 'outside');
+  const withoutPay = { scoreWithoutPay: total(), isOutsideWithoutPay: isOutside() };
+
   // --- Pay: only what the posting states, only in rupees -------------------------
   const pay = role.pay;
   if (pay && input.minimumPayInr !== null) {
@@ -527,8 +534,9 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   }
 
   return {
-    score: possible > 0 ? Math.round((100 * earned) / possible) : 0,
-    isOutsidePreferences: reasons.some((reason) => reason.kind === 'outside'),
+    score: total(),
+    isOutsidePreferences: isOutside(),
     reasons,
+    ...withoutPay,
   };
 }

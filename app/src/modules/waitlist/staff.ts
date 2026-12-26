@@ -4,8 +4,8 @@ import type { StaffQueue } from '@/modules/staff';
 import {
   countEntries,
   deleteEntry,
+  loadConfirmed,
   loadConfirmedIds,
-  loadEntries,
   type WaitlistEntry,
 } from './queries';
 
@@ -24,12 +24,12 @@ export const waitlistQueue: StaffQueue = {
 export async function listWaitlist(options: { limit?: number } = {}): Promise<{
   confirmed: number;
   unconfirmed: number;
-  /** Newest first. */
+  /** Newest first, only those who confirmed. Of the others staff get the number alone. */
   entries: WaitlistEntry[];
 }> {
   const [counts, entries] = await Promise.all([
     countEntries(),
-    loadEntries({ onlyConfirmed: false, limit: options.limit ?? 200 }),
+    loadConfirmed(options.limit ?? 200),
   ]);
   return { ...counts, entries };
 }
@@ -43,7 +43,7 @@ function cell(value: string | null): string {
 
 /** Everyone who confirmed, as CSV. Nobody else has agreed to hear from us. */
 export async function exportWaitlist(): Promise<string> {
-  const entries = await loadEntries({ onlyConfirmed: true, limit: 100_000 });
+  const entries = await loadConfirmed(100_000);
   const rows = entries.map((entry) => [
     String(entry.id),
     entry.kind,
@@ -51,7 +51,7 @@ export async function exportWaitlist(): Promise<string> {
     entry.email,
     entry.wanted,
     entry.consentedAt.toISOString(),
-    entry.confirmedAt?.toISOString() ?? null,
+    entry.confirmedAt.toISOString(),
     entry.noticeVersion,
   ]);
   const head = ['id', 'kind', 'name', 'email', 'role_or_company', 'agreed_at', 'confirmed_at'];

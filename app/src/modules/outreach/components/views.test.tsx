@@ -32,6 +32,7 @@ const message = (over: Partial<MessageView>): MessageView => ({
   isSettled: false,
   cancelReason: null,
   attachments: [],
+  fingerprint: 'as-shown',
   ...over,
 });
 

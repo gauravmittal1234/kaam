@@ -8,17 +8,17 @@ import { buildPorts, overridePorts } from '@/ports/registry';
 import type { FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
 import {
+  approveAsShown,
   eventKinds,
   messageRow,
   messagesOf,
+  type OutreachWorld,
   PRIYA,
   sendPitch,
   setUpOutreachWorld,
-  type OutreachWorld,
 } from '@/test/outreach';
 import { createTestUser } from '@/test/users';
 import {
-  approveDraft,
   checkReplies,
   discardDraft,
   disconnectOwnMailbox,
@@ -129,7 +129,7 @@ describe('which mailbox a message goes from', () => {
     await sendPitch(world, NOW);
     const followUp = (await messagesOf(world.pitchId)).find((row) => row.kind === 'follow_up')!;
     await saveDraft(world.asha, followUp.id, { subject: 'Hello', body: 'A short note.' });
-    await approveDraft(world.asha, followUp.id, { now: NOW });
+    await approveAsShown(world.asha, followUp.id, { now: NOW });
     await disconnectOwnMailbox(world.asha);
     await connect(OTHER);
     await expect(sendDraft(world.asha, followUp.id, { now: NOW })).rejects.toThrow(
@@ -194,7 +194,7 @@ describe('disconnecting', () => {
     reply(await threadOf(first));
     await checkReplies(world.pitchId);
     const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Hi Priya' });
-    await approveDraft(world.asha, messageId, { now: NOW });
+    await approveAsShown(world.asha, messageId, { now: NOW });
     await sendDraft(world.asha, messageId, { now: NOW });
     google.failNext(/messages\/send$/, 503);
     await runSend(messageId, { now: NOW, finalAttempt: true });
@@ -471,7 +471,7 @@ describe('settling a send that could not be confirmed', () => {
     async function approvedFollowUp() {
       const next = (await messagesOf(world.pitchId)).find((row) => row.kind === 'follow_up')!;
       await saveDraft(world.asha, next.id, { subject: 'Hello', body: 'A short note.' });
-      await approveDraft(world.asha, next.id, { now: LATER });
+      await approveAsShown(world.asha, next.id, { now: LATER });
       return next.id;
     }
 

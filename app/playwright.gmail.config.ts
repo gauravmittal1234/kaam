@@ -16,7 +16,7 @@ const env = {
   ...SERVER_ENV,
   APP_URL,
   MAIL_ADAPTER: 'gmail',
-  // Set here so that the real client in .env is never used.
+  // Made up. The real client in .env is never read.
   GOOGLE_CLIENT_ID: FAKE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: FAKE_CLIENT_SECRET,
   GOOGLE_TEST_BASE_URL: FAKE_GOOGLE_URL,

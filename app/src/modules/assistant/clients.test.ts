@@ -116,6 +116,49 @@ describe('an app that registers itself', () => {
     await one('192.0.2.2');
     await one('192.0.2.1', new Date(NOW.getTime() + 61 * 60_000));
   });
+
+  const APP = { redirect_uris: ['https://a.example/cb'] };
+  const hoursOn = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
+  const outcomes = async (work: Promise<unknown>[]) => {
+    const done = await Promise.allSettled(work);
+    return done.filter((one) => one.status === 'fulfilled').length;
+  };
+
+  it('callers whose address is not known share a small limit of their own, also at once', async () => {
+    const many = Array.from({ length: 70 }, () => registerClient(APP, { ip: null, now: NOW }));
+    expect(await outcomes(many)).toBe(60);
+    // Nobody with a known address pays for it, and an hour later there is room again.
+    await registerClient(APP, { ip: '192.0.2.1', now: NOW });
+    await registerClient(APP, { ip: null, now: hoursOn(1.1) });
+  });
+
+  it('a day of registrations nobody used does not stop the next app', async () => {
+    await getPool().query(
+      `INSERT INTO oauth_clients (client_key, kind, name, redirect_uris, ip_hash, created_at)
+       SELECT 'rolish_app_x' || n, 'registered', 'x', '{https://a.example/cb}', lpad(n::text, 64, '0'), $1
+       FROM generate_series(1, 2500) n`,
+      [NOW],
+    );
+    await expect(registerClient(APP, { ip: '192.0.2.1', now: NOW })).rejects.toMatchObject({
+      status: 429,
+    });
+    await registerClient(APP, { ip: '192.0.2.1', now: hoursOn(2) });
+  });
+
+  it('an app nobody connected is forgotten after a week, one that somebody did is not', async () => {
+    const unused = await registerClient(APP, { ip: null, now: NOW });
+    const used = await registerClient(APP, { ip: null, now: NOW });
+    await getPool().query(
+      `INSERT INTO oauth_grants (user_id, oauth_client_id, can_draft, resource) VALUES ($1, $2, false, 'x')`,
+      [await createTestUser('asha'), used.id],
+    );
+    const find = (key: string) => findClient(key, { userId: 0, now: NOW });
+    await registerClient(APP, { ip: null, now: hoursOn(6 * 24) });
+    expect(await find(unused.key)).not.toBeNull();
+    await registerClient(APP, { ip: null, now: hoursOn(7 * 24 + 1) });
+    expect(await find(unused.key)).toBeNull();
+    expect(await find(used.key)).not.toBeNull();
+  });
 });
 
 describe('an app described by a document at its own address', () => {
@@ -250,5 +293,19 @@ describe('an app described by a document at its own address', () => {
     const read = reader(doc());
     await expect(find(read)).rejects.toMatchObject({ status: 429 });
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it('nor by asking for 200 of them at the same moment', async () => {
+    let reads = 0;
+    await Promise.allSettled(
+      Array.from({ length: 200 }, (_, i) => {
+        const key = `https://assistant.example/${i}.json`;
+        return find(async (url) => {
+          reads += 1;
+          return reader(doc({ client_id: key }))(url);
+        }, key);
+      }),
+    );
+    expect(reads).toBe(30);
   });
 });

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import type { Notice } from '@/ports/notify';
+import { NoticeInDoubt } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { captureNotices } from '@/test/hiring';
@@ -10,6 +11,7 @@ import {
   groupReportsQueue,
   listReportQueue,
   platformDismissReport,
+  platformRemoveMember,
   platformTakedown,
   reportContent,
   resolveReport,
@@ -111,6 +113,107 @@ describe('acknowledging', () => {
     });
     await rejection(sendReportReceipt(id, STAFF));
     expect((await listReportQueue())[0]?.acknowledgedAt).toBeNull();
+    notices = captureNotices();
+    expect(await sendReportReceipt(id, STAFF)).toEqual({ isSent: true });
+    expect(notices).toHaveLength(1);
+  });
+
+  it('by several at once sends one message', async () => {
+    const id = await report('spam');
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, (_, n) => sendReportReceipt(id, `staff:${n + 1}`)),
+    );
+    expect(notices).toHaveLength(1);
+    expect(answers.filter((answer) => answer.isSent)).toHaveLength(1);
+  });
+
+  it('is not tried again when nobody can say whether the message went out', async () => {
+    const id = await report('spam');
+    let tries = 0;
+    overridePorts({
+      notify: {
+        send: async () => {
+          tries += 1;
+          throw new NoticeInDoubt('no answer');
+        },
+      },
+    });
+    expect((await rejection(sendReportReceipt(id, STAFF))).message).toMatch(/may not have arrived/);
+    expect(await sendReportReceipt(id, STAFF)).toEqual({ isSent: false });
+    expect(tries).toBe(1);
+  });
+});
+
+describe('a decision made twice', () => {
+  const records = async () =>
+    (await getPool().query('SELECT id, target_kind FROM group_takedowns ORDER BY id')).rows;
+  const takeDown = (reportId: number, by = STAFF, at = hoursAfter(3)) =>
+    platformTakedown(
+      {
+        targetKind: 'post',
+        targetId: postId,
+        reasonCode: 'impersonation',
+        actorLabel: by,
+        reportId,
+        receivedAt: hoursAfter(2),
+      },
+      { now: at },
+    );
+
+  it('takes a post down once, with one record, and gives both the same answer', async () => {
+    const id = await report('impersonation');
+    const [first, second] = await Promise.all([takeDown(id), takeDown(id, 'staff:101')]);
+    expect(await records()).toHaveLength(1);
+    expect(second).toEqual(first);
+    // Later too: when it was acted on does not move.
+    expect(await takeDown(id, STAFF, hoursAfter(90))).toEqual(first);
+    expect(await records()).toHaveLength(1);
+  });
+
+  it('counts as made for every report about the same post', async () => {
+    const one = await report('impersonation');
+    const { reportId: other } = await reportContent(
+      w.chitra,
+      { kind: 'post', id: postId, category: 'spam' },
+      { now: hoursAfter(2) },
+    );
+    await Promise.all([takeDown(one), takeDown(other, 'staff:101')]);
+    expect(await records()).toHaveLength(1);
+  });
+
+  it('repeats one order once, and records a different order for the same post', async () => {
+    const order = (reference: string) =>
+      platformTakedown({
+        targetKind: 'post',
+        targetId: postId,
+        reasonCode: 'court_order',
+        reference,
+        actorLabel: STAFF,
+      });
+    await Promise.all([order('Order 1'), order('Order 1')]);
+    expect(await records()).toHaveLength(1);
+    await order('Order 2');
+    expect(await records()).toHaveLength(2);
+  });
+
+  it('removes a member once, whichever report it came from', async () => {
+    const memberId = await memberIdOf(w.groupId, w.ben);
+    const about = async (by: number) =>
+      (
+        await reportContent(
+          by,
+          { kind: 'member', id: memberId, category: 'harassment' },
+          { now: hoursAfter(2) },
+        )
+      ).reportId;
+    const ids = [await about(w.asha), await about(w.chitra)];
+    const results = await Promise.all(
+      [...ids, ...ids].map((reportId) =>
+        platformRemoveMember({ reportId, reasonCode: 'terms', actorLabel: STAFF }),
+      ),
+    );
+    expect(new Set(results.map((result) => result.takedownId)).size).toBe(1);
+    expect(await records()).toMatchObject([{ target_kind: 'member' }]);
   });
 });
 

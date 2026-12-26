@@ -7,7 +7,6 @@ import {
   type Transport,
   type TransportResponse,
 } from '@/adapters/web-research/transport';
-import { recordAudit } from '@/lib/audit';
 import { hashIp } from '@/lib/auth/codes';
 import { getConfig } from '@/lib/config';
 import { first, inSqlTransaction, lockKey, sqlPool, type Sql } from '@/lib/db/tx';
@@ -31,7 +30,12 @@ export interface Client {
 
 const HOUR_MS = 60 * 60 * 1000;
 const REGISTRATIONS_PER_ADDRESS_PER_HOUR = 20;
-const REGISTRATIONS_PER_DAY = 2000;
+/** Shared by everyone whose address is not known (TRUSTED_PROXY_HOPS=0). Counted apart. */
+const REGISTRATIONS_FROM_UNKNOWN_PER_HOUR = 60;
+/** For everyone with a known address together. */
+const REGISTRATIONS_PER_HOUR = 2000;
+/** A registration that nobody ever connected is deleted after this long. */
+const UNUSED_KEPT_MS = 7 * 24 * HOUR_MS;
 const DOCUMENT_READS_PER_PERSON_PER_HOUR = 30;
 const DOCUMENT_MAX_BYTES = 10 * 1024;
 const DOCUMENT_TIMEOUT_MS = 5000;
@@ -152,18 +156,25 @@ export async function registerClient(
   const ipHash = ip ? hashIp(getConfig().authSecret, ip) : null;
   return inSqlTransaction(async (tx) => {
     await lockKey(tx, 'oauth-register');
-    const counts = first(
-      await tx.query<{ day: number; mine: number }>(
-        `SELECT count(*)::int AS day,
-                (count(*) FILTER (WHERE ip_hash = $1 AND created_at > $3))::int AS mine
-           FROM oauth_clients WHERE kind = 'registered' AND created_at > $2`,
-        [ipHash, new Date(now.getTime() - 24 * HOUR_MS), new Date(now.getTime() - HOUR_MS)],
-      ),
+    await tx.query(
+      `DELETE FROM oauth_clients a WHERE kind = 'registered' AND created_at <= $1
+         AND NOT EXISTS (SELECT 1 FROM oauth_codes c WHERE c.oauth_client_id = a.id)
+         AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.oauth_client_id = a.id)`,
+      [new Date(now.getTime() - UNUSED_KEPT_MS)],
     );
-    if (
-      (counts?.mine ?? 0) >= REGISTRATIONS_PER_ADDRESS_PER_HOUR ||
-      (counts?.day ?? 0) >= REGISTRATIONS_PER_DAY
-    ) {
+    // "mine" for an unknown address is every unknown address.
+    const counts = first(
+      await tx.query<{ known: number; mine: number }>(
+        `SELECT (count(*) FILTER (WHERE ip_hash IS NOT NULL))::int AS known,
+                (count(*) FILTER (WHERE ip_hash IS NOT DISTINCT FROM $1))::int AS mine
+           FROM oauth_clients WHERE kind = 'registered' AND created_at > $2`,
+        [ipHash, new Date(now.getTime() - HOUR_MS)],
+      ),
+    ) as { known: number; mine: number };
+    const isFull = ipHash
+      ? counts.mine >= REGISTRATIONS_PER_ADDRESS_PER_HOUR || counts.known >= REGISTRATIONS_PER_HOUR
+      : counts.mine >= REGISTRATIONS_FROM_UNKNOWN_PER_HOUR;
+    if (isFull) {
       throw tooMany('Too many apps were registered. Try again in an hour.');
     }
     const row = first(
@@ -285,17 +296,24 @@ function freshSeconds(cacheControl: string | undefined): number {
 }
 
 async function countDocumentRead(userId: number): Promise<void> {
-  const row = first(
-    await sqlPool().query<{ used: number }>(
-      `SELECT count(*)::int AS used FROM audit_logs
-        WHERE actor_user_id = $1 AND action = 'assistant.app_looked_up' AND created_at > now() - interval '1 hour'`,
+  await inSqlTransaction(async (tx) => {
+    // One at a time per person, so that many at once cannot all find room under the limit.
+    await lockKey(tx, `oauth-documents:${userId}`);
+    const row = first(
+      await tx.query<{ used: number }>(
+        `SELECT count(*)::int AS used FROM audit_logs
+          WHERE actor_user_id = $1 AND action = 'assistant.app_looked_up' AND created_at > now() - interval '1 hour'`,
+        [userId],
+      ),
+    );
+    if ((row?.used ?? 0) >= DOCUMENT_READS_PER_PERSON_PER_HOUR) {
+      throw tooMany('Too many apps were looked up. Try again in an hour.');
+    }
+    await tx.query(
+      `INSERT INTO audit_logs (actor_user_id, action) VALUES ($1, 'assistant.app_looked_up')`,
       [userId],
-    ),
-  );
-  if ((row?.used ?? 0) >= DOCUMENT_READS_PER_PERSON_PER_HOUR) {
-    throw tooMany('Too many apps were looked up. Try again in an hour.');
-  }
-  await recordAudit({ actorUserId: userId, action: 'assistant.app_looked_up' });
+    );
+  });
 }
 
 /**
