@@ -19,20 +19,22 @@ export function ResumeIntake({ hasProfile }: { hasProfile: boolean }) {
   const [uploading, setUploading] = useState(false);
   const [pasting, startPaste] = useTransition();
 
-  function choose(candidate: File | null | undefined) {
+  /** Check a picked file; remember it if it is usable. Returns it, or null with a message shown. */
+  function choose(candidate: File | null | undefined): File | null {
     setFileError(null);
-    if (!candidate) return;
+    if (!candidate) return null;
     if (candidate.type !== 'application/pdf') {
       setFile(null);
       setFileError('Upload your resume as a PDF file.');
-      return;
+      return null;
     }
     if (candidate.size > LIMITS.resumePdfBytes) {
       setFile(null);
       setFileError('That file is over 5 MB. Upload a smaller PDF.');
-      return;
+      return null;
     }
     setFile(candidate);
+    return candidate;
   }
 
   function drop(event: DragEvent<HTMLLabelElement>) {
@@ -42,15 +44,18 @@ export function ResumeIntake({ hasProfile }: { hasProfile: boolean }) {
   }
 
   async function upload() {
-    if (!file) {
-      setFileError('Choose a PDF file to upload.');
+    // A file picked before the page finished loading is only on the input itself.
+    const picked = input.current?.files?.[0];
+    const chosen = file ?? (picked ? choose(picked) : null);
+    if (!chosen) {
+      if (!picked) setFileError('Choose a PDF file to upload.');
       return;
     }
     setUploading(true);
     setFileError(null);
     try {
       const body = new FormData();
-      body.set('file', file);
+      body.set('file', chosen);
       const response = await fetch('/api/profile/resume', { method: 'POST', body });
       if (!response.ok) {
         const answer = (await response.json().catch(() => null)) as { error?: string } | null;
