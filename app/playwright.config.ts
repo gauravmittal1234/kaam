@@ -6,7 +6,23 @@ import { defineConfig, devices } from '@playwright/test';
  * development server, which is why this does not use a production build.
  */
 const PORT = 3110;
+/** Chromium plays a test tone as the microphone and does not ask for permission. */
+const FAKE_MICROPHONE = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
+
+/**
+ * The web server and the background worker share these. The AI is the fake adapter,
+ * answering from a fixtures file, and uploads go to their own folder.
+ */
+const SERVER_ENV = {
+  DATABASE_URL: TEST_DATABASE_URL,
+  APP_URL: `http://localhost:${PORT}`,
+  NEXT_TELEMETRY_DISABLED: '1',
+  LLM_ADAPTER: 'fake',
+  FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+  STORAGE_DIR: './storage/e2e',
+  LOG_LEVEL: 'info',
+};
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,7 +39,11 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop-1440',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        launchOptions: { args: FAKE_MICROPHONE },
+      },
     },
     {
       name: 'phone-375',
@@ -32,18 +52,28 @@ export default defineConfig({
         viewport: { width: 375, height: 812 },
         hasTouch: true,
         isMobile: true,
+        launchOptions: { args: FAKE_MICROPHONE },
       },
     },
   ],
-  webServer: {
-    command: `npx next dev --port ${PORT}`,
-    url: `http://localhost:${PORT}/sign-in`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: {
-      DATABASE_URL: TEST_DATABASE_URL,
-      APP_URL: `http://localhost:${PORT}`,
-      NEXT_TELEMETRY_DISABLED: '1',
+  webServer: [
+    {
+      name: 'web',
+      command: `npx next dev --port ${PORT}`,
+      url: `http://localhost:${PORT}/sign-in`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: SERVER_ENV,
     },
-  },
+    {
+      // Reads resumes in the background, exactly as `npm run worker` does.
+      name: 'worker',
+      command: 'npx tsx src/worker/main.ts',
+      wait: { stdout: /worker\.started/ },
+      stdout: 'pipe',
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: SERVER_ENV,
+    },
+  ],
 });

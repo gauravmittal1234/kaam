@@ -46,3 +46,19 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 }
+
+/** Sign in as a brand-new fictional person and wait for their home screen. */
+export async function signInAsNew(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  label: string,
+  kind: 'candidate' | 'hiring' = 'candidate',
+): Promise<string> {
+  const email = fictionalEmail(label);
+  await requestCode(page, email, kind);
+  await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL, email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(kind === 'candidate' ? /\/home$/ : /\/hiring$/);
+  return email;
+}

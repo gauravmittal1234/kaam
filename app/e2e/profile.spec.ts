@@ -1,0 +1,223 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+
+const RESUME_TEXT = readFileSync(path.join(__dirname, 'fixtures/resume.txt'), 'utf8');
+
+/** Paste the fictional resume and wait, without reloading, until it has been read. */
+async function pasteResumeAndWait(page: Page): Promise<void> {
+  await page.goto('/onboarding');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
+  ).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await page.getByLabel('Resume text').fill(RESUME_TEXT);
+  await page.getByRole('button', { name: 'Read this text' }).click();
+  // The page moves on by itself when the background job finishes.
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your profile' })).toBeVisible({
+    timeout: 30_000,
+  });
+}
+
+test('a candidate pastes a resume, checks what was read, confirms, and sets preferences', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'asha');
+
+  // Home points a new candidate at onboarding.
+  await page.getByRole('link', { name: 'Set up your profile' }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  // Too little text is refused before anything is sent.
+  await page.getByLabel('Resume text').fill('Just a line.');
+  await page.getByRole('button', { name: 'Read this text' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'too short' })).toBeVisible();
+
+  await pasteResumeAndWait(page);
+  expect(new URL(page.url()).search).toBe('');
+
+  // Every section is there to check, each with the resume line it came from.
+  await expect(page.getByLabel('Full name')).toHaveValue('Asha Sample');
+  await expect(page.getByLabel('Company').first()).toHaveValue('Lantern Labs (fictional)');
+  await expect(page.getByLabel('School or college')).toHaveValue('Example Institute of Technology');
+  await expect(
+    page.getByText(
+      '“Lantern Labs (fictional) - Senior Product Manager, Jan 2022 to now, Bengaluru”',
+    ),
+  ).toBeVisible();
+  await expect(page.getByText('“Skills: SQL, Experiment design, Pricing”')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  // Nothing is in the profile until it is confirmed.
+  const other = await page.context().newPage();
+  await other.goto('/profile');
+  await expect(other.getByRole('heading', { name: "Your profile isn't set up yet" })).toBeVisible();
+  await other.close();
+
+  // Correct a line, drop a skill, add one, then confirm.
+  await page.getByLabel('Headline').fill('Senior Product Manager, payments');
+  await page.getByRole('button', { name: 'Remove skill Pricing' }).click();
+  await page.getByLabel('Add a skill').fill('Roadmapping');
+  await page.getByLabel('Add a skill').press('Enter');
+  await page.getByRole('button', { name: 'Confirm profile' }).click();
+
+  // First run continues to preferences.
+  await expect(page).toHaveURL(/\/preferences$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'What you want' })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  // The minimum pay is required, with a plain reason.
+  await page.getByLabel('Roles you want').fill('Product Manager');
+  await page.getByLabel('Roles you want').press('Enter');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'least fixed pay' })).toBeVisible();
+
+  await page.getByLabel('Where').fill('Bengaluru');
+  await page.getByRole('button', { name: 'Add location' }).click();
+  await page.getByRole('button', { name: 'Series A', exact: true }).click();
+  await page.getByLabel(/Minimum fixed pay/).fill('32');
+  await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+
+  // And then to the confirmed profile.
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
+  await expect(page.getByText('Senior Product Manager, payments')).toBeVisible();
+  await expect(page.getByText('Roadmapping')).toBeVisible();
+  await expect(page.getByText('Pricing', { exact: true })).toHaveCount(0);
+  const highlight = page
+    .getByRole('listitem')
+    .filter({ hasText: 'Cut checkout drop-off from 31% to 22% in two quarters.' });
+  await expect(highlight).toBeVisible();
+  // The resume line behind it is one click away.
+  await highlight.getByText('From your resume').click();
+  await expect(highlight.getByText('“Cut checkout drop-off')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  // The top bar now links to each working section, and home knows the profile is ready.
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { name: 'Your profile is ready' })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
+test('a candidate edits their preferences and profile, and the changes stay', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'ravi');
+
+  // Preferences can be set before there is a profile.
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Preferences' })
+    .click();
+  await expect(page).toHaveURL(/\/preferences$/);
+  await page.getByLabel('Roles you want').fill('Data Analyst');
+  await page.getByLabel('Roles you want').press('Enter');
+  await page.getByLabel('Open to remote roles').check();
+  await page.getByLabel(/Minimum fixed pay/).fill('18.5');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByText('Preferences saved.')).toBeVisible();
+
+  // Edit: another role, an industry, notice period, current pay.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Remove role Data Analyst' })).toBeVisible();
+  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('18.5');
+  await page.getByLabel('Roles you want').fill('Analytics Lead');
+  await page.getByLabel('Roles you want').press('Enter');
+  await page.getByRole('button', { name: 'Fintech', exact: true }).click();
+  await page.getByLabel('Notice period').selectOption({ label: '30 days' });
+  await page.getByLabel(/Current fixed pay/).fill('16');
+  await page.getByLabel(/Minimum fixed pay/).fill('20');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByText('Preferences saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Remove role Analytics Lead' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fintech', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByLabel('Notice period')).toHaveValue('30');
+  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('20');
+  await expect(page.getByLabel(/Current fixed pay/)).toHaveValue('16');
+  await expect(page.getByLabel('Open to remote roles')).toBeChecked();
+  // Pay never goes in the address.
+  expect(new URL(page.url()).search).toBe('');
+
+  // No resume: type the profile in, then edit it.
+  await page.goto('/onboarding');
+  await page.getByRole('link', { name: 'Fill it in myself' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fill in your profile' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Your name is needed.' })).toBeVisible();
+  await page.getByLabel('Full name').fill('Ravi Example');
+  await page.getByRole('button', { name: 'Add a job' }).click();
+  await page.getByLabel('Company').fill('Quillstone Analytics (fictional)');
+  await page.getByLabel('Job title').fill('Data Analyst');
+  await page.getByLabel('Job 1 start year').fill('2021');
+  await page.getByLabel('I work here now').check();
+  await page.getByRole('button', { name: 'Save profile' }).click();
+
+  // Preferences were already saved, so this goes straight to the profile.
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Ravi Example' })).toBeVisible();
+  await expect(page.getByText('Data Analyst · Quillstone Analytics (fictional)')).toBeVisible();
+  await expect(page.getByText('2021 to now')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Edit', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/profile\/edit$/);
+  await expect(page.getByLabel('Company')).toHaveValue('Quillstone Analytics (fictional)');
+  await page.getByRole('button', { name: 'Add a highlight' }).click();
+  await page
+    .getByLabel('Job 1, highlight 1')
+    .fill('Built the churn dashboard the support team opens daily.');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(
+    page.getByText('Built the churn dashboard the support team opens daily.'),
+  ).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
+test('a resume that cannot be read says so and offers typing the profile in', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsNew(page, browser, baseURL as string, 'blank');
+  await page.goto('/onboarding');
+  // A PDF with one empty page: the fake AI has no answer for PDFs, as a real failure would look.
+  const pdf = Buffer.from(
+    '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+  );
+  await page.getByLabel('Resume PDF').setInputFiles({
+    name: 'resume.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdf,
+  });
+  await page.getByRole('button', { name: 'Read my resume' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Reading your resume did not work' }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('link', { name: 'Fill it in myself' })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  // A file that is not a PDF is refused in the browser.
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
+  ).toBeVisible();
+  await page.getByLabel('Resume PDF').setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('hello'),
+  });
+  await expect(page.getByRole('alert').filter({ hasText: 'as a PDF file' })).toBeVisible();
+});

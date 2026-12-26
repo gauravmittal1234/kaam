@@ -1,0 +1,17 @@
+Asha Sample
+Senior Product Manager - Bengaluru
+
+Summary
+Product manager with 6 years in payments and checkout for small businesses.
+
+Experience
+Lantern Labs (fictional) - Senior Product Manager, Jan 2022 to now, Bengaluru
+- Cut checkout drop-off from 31% to 22% in two quarters.
+- Led a team of 6 across design and engineering.
+Paperboat Systems (fictional) - Product Analyst, Jul 2018 to Dec 2021, Pune
+- Built the weekly merchant health report used by 40 account managers.
+
+Education
+B.Tech, Computer Science, Example Institute of Technology, 2014 to 2018
+
+Skills: SQL, Experiment design, Pricing
