@@ -16,6 +16,7 @@ const LABEL: Record<string, string> = {
   'group_report.take_down': 'Took down reported content',
   'group_report.remove_member': 'Removed a reported member',
   'insider_session.settle': 'Settled an insider session',
+  'insider_session.release': 'Let go of a held insider session',
   'insider_session.adjust': 'Corrected the amounts of an insider session',
   'insider_report.close': 'Closed an insider report',
   'insider.suspend': 'Suspended an insider',

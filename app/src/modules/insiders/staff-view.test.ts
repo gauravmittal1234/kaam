@@ -6,11 +6,14 @@ import {
   adjustSession,
   getSessionForStaff,
   insiderReportsQueue,
+  objectToAbsence,
   reportProblem,
   resolveInsiderReport,
+  sayAbsent,
   settleSessionByStaff,
+  waitingSessionsQueue,
 } from './index';
-import { book, makeInsiderWorld, NOW, rejection, type InsiderWorld } from './testing';
+import { book, hours, makeInsiderWorld, NOW, rejection, type InsiderWorld } from './testing';
 
 let w: InsiderWorld;
 let sessionId: number;
@@ -58,5 +61,15 @@ describe('the staff queue', () => {
     expect(item?.clocks).toEqual([]);
     await resolveInsiderReport(item!.id, { by: 'staff:100', resolution: 'no_action' });
     expect(await insiderReportsQueue.load(NOW)).toEqual([]);
+  });
+
+  it('holds a session from the moment the two disagree until a person has decided', async () => {
+    const after = hours(100);
+    await sayAbsent(w.asha, sessionId, { now: after });
+    expect(await waitingSessionsQueue.load(after)).toEqual([]);
+    await objectToAbsence(w.ira, sessionId, { now: after });
+    expect(await waitingSessionsQueue.load(after)).toEqual([{ id: sessionId, clocks: [] }]);
+    await settleSessionByStaff(sessionId, 'completed', { by: 'staff:100', now: after });
+    expect(await waitingSessionsQueue.load(after)).toEqual([]);
   });
 });

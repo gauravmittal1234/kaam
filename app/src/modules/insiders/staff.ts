@@ -83,6 +83,18 @@ export const insiderReportsQueue: StaffQueue = {
     (await listInsiderReports({ limit: 500 })).map(({ id }) => ({ id, clocks: [] })),
 };
 
+/** Shared with the alerts. No law sets a time limit, but two people's money waits on each. */
+export const waitingSessionsQueue: StaffQueue = {
+  key: 'insider_sessions_waiting',
+  label: 'Insider sessions to decide',
+  quietMinutes: 30,
+  load: async (now) =>
+    (await listWaitingSessions({ now, limit: 500 })).map(({ sessionId }) => ({
+      id: sessionId,
+      clocks: [],
+    })),
+};
+
 export interface StaffSessionView {
   sessionId: number;
   insiderId: number;

@@ -22,6 +22,7 @@ import {
 import {
   adjustSession,
   liftSuspension,
+  releaseHoldByStaff,
   resolveInsiderReport,
   settleSessionByStaff,
   suspendInsider,
@@ -243,6 +244,24 @@ export async function settleSessionAction(
     work: async ({ sessionId, cause }, by) => {
       const { refundPaise, payoutPaise } = await settleSessionByStaff(sessionId, cause, { by });
       return `Session ${sessionId} is settled: refund ${formatPaise(refundPaise)}, payout ${formatPaise(payoutPaise)}. Test entries, no money moved.`;
+    },
+  });
+}
+
+export async function releaseHoldAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(z.object({ sessionId: id }), formData, {
+    needsConfirmation: true,
+    entry: ({ sessionId }) => ({
+      action: 'insider_session.release',
+      subjectType: 'insider_session',
+      subjectId: sessionId,
+    }),
+    work: async ({ sessionId }, by) => {
+      await releaseHoldByStaff(sessionId, { by });
+      return `Session ${sessionId} is let go. A payment found later goes back in full.`;
     },
   });
 }

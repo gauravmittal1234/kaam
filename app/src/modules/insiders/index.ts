@@ -51,6 +51,7 @@ export {
   settleSessionByStaff,
   suspendInsider,
   type InsiderReport,
+  waitingSessionsQueue,
   type StaffSessionView,
   type WaitingSession,
 } from './staff';
