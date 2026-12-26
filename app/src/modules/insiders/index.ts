@@ -1,0 +1,52 @@
+/**
+ * Insider sessions: a candidate books a paid conversation with someone who works at a
+ * company. Other modules and screens import from here (client components may also import
+ * `constants`, `policy` and `schedule`, which read nothing).
+ *
+ * FOR CANDIDATES ONLY. No hiring-side code may import this module, and every function that
+ * takes a user refuses a hiring account. See `access.ts` and `wall.test.ts`.
+ */
+export { getPayoutBalance, giveFeedback, reportProblem, type PayoutBalance } from './after';
+export { holdSlot, isBookingOn, payForSession, releaseHold } from './booking';
+export {
+  countInsidersAt,
+  getInsider,
+  listInsiders,
+  type InsiderCard,
+  type InsiderDetail,
+  type InsiderFilters,
+} from './browse';
+export {
+  confirmInsiderWorkCode,
+  getOwnInsider,
+  requestInsiderWorkCode,
+  saveAvailability,
+  saveInsiderProfile,
+  setPaused,
+  stopBeingInsider,
+  type OwnInsider,
+} from './profile';
+export {
+  askToMove,
+  cancelSession,
+  getSession,
+  listSessions,
+  moveSession,
+  sayAbsent,
+  setMeetingLink,
+  type SessionDetail,
+  type SessionView,
+} from './sessions';
+// For staff tools only. They check no user: see `staff.ts`.
+export {
+  adjustSession,
+  liftSuspension,
+  listInsiderReports,
+  resolveInsiderReport,
+  settleSessionByStaff,
+  suspendInsider,
+  type InsiderReport,
+} from './staff';
+
+/** Job kind. The handler is registered in ./jobs.ts. */
+export const INSIDER_UPKEEP_JOB = 'insiders.upkeep';

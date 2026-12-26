@@ -484,3 +484,29 @@ export async function updateCode(
     .set({ ...values, updatedAt: now })
     .where(eq(workEmailCodes.id, id));
 }
+
+/** Blank old addresses in codes asked for by candidates. See `forgetCandidateWorkEmails`. */
+export async function blankCandidateCodes(before: Date): Promise<void> {
+  await getDb().execute(sql`
+    UPDATE work_email_codes c SET email = 'removed-' || c.id || '@removed.invalid', updated_at = now()
+    FROM users u
+    WHERE u.id = c.user_id AND u.kind = 'candidate' AND c.created_at < ${before.toISOString()}
+      AND c.email NOT LIKE '%@removed.invalid'`);
+}
+
+export async function loadWorkEmailsOf(companyIds: number[]): Promise<string[]> {
+  const rows = await getDb()
+    .select({ email: hiringProfiles.workEmail })
+    .from(hiringProfiles)
+    .innerJoin(users, eq(users.id, hiringProfiles.userId))
+    .where(
+      and(
+        inArray(users.companyId, companyIds),
+        eq(users.isWorkEmailVerified, true),
+        isNull(users.deletedAt),
+      ),
+    )
+    .orderBy(asc(users.id))
+    .limit(5000);
+  return rows.flatMap((row) => (row.email ? [row.email] : []));
+}

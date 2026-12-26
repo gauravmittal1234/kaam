@@ -71,3 +71,45 @@ export async function loadTotals(): Promise<{ sumPaise: number; unbalanced: numb
   );
   return { sumPaise: Number(row?.total ?? 0), unbalanced: row?.unbalanced ?? 0 };
 }
+
+export async function loadRefundsToSend(limit: number) {
+  const { rows } = await sqlPool().query<{
+    transactionId: number;
+    reference: string;
+    amountPaise: number;
+  }>(
+    `SELECT t.id AS "transactionId", t.reference, -e.amount_paise AS "amountPaise"
+     FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.ledger_transaction_id
+     WHERE e.account = 'refunds_due' AND e.amount_paise < 0
+       AND NOT EXISTS (SELECT 1 FROM ledger_transactions p
+                       WHERE p.idempotency_key = 'refund:' || t.id || ':paid')
+     ORDER BY t.id LIMIT $1`,
+    [limit],
+  );
+  return rows;
+}
+
+export async function loadPayoutLines(userId: number, limit: number) {
+  const { rows } = await sqlPool().query<{
+    reference: string;
+    amountPaise: number;
+    occurredAt: Date;
+  }>(
+    `SELECT t.reference, -e.amount_paise AS "amountPaise", t.occurred_at AS "occurredAt"
+     FROM ledger_entries e JOIN ledger_transactions t ON t.id = e.ledger_transaction_id
+     WHERE e.account = 'insider_payable' AND e.user_id = $1
+     ORDER BY t.occurred_at DESC, e.id DESC LIMIT $2`,
+    [userId, limit],
+  );
+  return rows;
+}
+
+export async function countTransactions(tx: Sql, reference: string): Promise<number> {
+  const row = first(
+    await tx.query<{ n: number }>(
+      'SELECT count(*)::int AS n FROM ledger_transactions WHERE reference = $1',
+      [reference],
+    ),
+  );
+  return row?.n ?? 0;
+}

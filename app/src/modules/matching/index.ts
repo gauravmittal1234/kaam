@@ -12,7 +12,13 @@ import {
   INDUSTRIES,
 } from '@/modules/profile';
 import { getSyncSummary, INDIA_CITIES } from '@/modules/roles';
-import { loadMatch, loadMatchList, loadSummary, updateMatchState } from './queries';
+import {
+  loadMatch,
+  loadMatchedCompanyIds,
+  loadMatchList,
+  loadSummary,
+  updateMatchState,
+} from './queries';
 import {
   DEFAULT_FILTERS,
   MATCH_SORTS,
@@ -159,4 +165,9 @@ export async function getMatchReadiness(userId: number): Promise<MatchReadiness>
     consideredCount: summary.consideredCount,
     lastSyncAt: sync.lastSucceededAt,
   };
+}
+
+/** Companies with an open role this candidate is matched to and has not dismissed. */
+export async function listMatchedCompanyIds(userId: number): Promise<number[]> {
+  return loadMatchedCompanyIds(userId);
 }

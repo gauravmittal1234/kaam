@@ -1,7 +1,10 @@
 import type { Sql } from '@/lib/db/tx';
 import {
+  countTransactions,
   insertEntry,
   insertTransaction,
+  loadPayoutLines,
+  loadRefundsToSend,
   loadTotals,
   loadTransactionByKey,
   sumAccount,
@@ -107,4 +110,42 @@ export async function referenceBalance(
 /** The health check: both numbers are always zero. */
 export async function ledgerTotals(): Promise<{ sumPaise: number; unbalanced: number }> {
   return loadTotals();
+}
+
+/** Refunds that were decided and not yet handed to the payment service, oldest first. */
+export async function listRefundsToSend(
+  limit = 50,
+): Promise<{ transactionId: number; reference: string; amountPaise: number }[]> {
+  return loadRefundsToSend(limit);
+}
+
+/** Record that the payment service took a refund. `transactionId` is the one that decided it. */
+export async function postRefundSent(
+  tx: Sql,
+  refund: { transactionId: number; reference: string; amountPaise: number },
+  at: Date,
+): Promise<void> {
+  await postTransaction(tx, {
+    key: `refund:${refund.transactionId}:paid`,
+    kind: 'refund_sent',
+    reference: refund.reference,
+    occurredAt: at,
+    entries: [
+      { account: 'refunds_due', amountPaise: refund.amountPaise },
+      { account: 'gateway', amountPaise: -refund.amountPaise },
+    ],
+  });
+}
+
+/** What was added to (or taken off) one insider's balance, newest first. */
+export async function listPayoutLines(
+  userId: number,
+  limit = 50,
+): Promise<{ reference: string; amountPaise: number; occurredAt: Date }[]> {
+  return loadPayoutLines(userId, limit);
+}
+
+/** How many transactions one reference has. With its row locked, this numbers the next one. */
+export async function transactionCount(tx: Sql, reference: string): Promise<number> {
+  return countTransactions(tx, reference);
 }

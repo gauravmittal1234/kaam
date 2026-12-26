@@ -1,0 +1,153 @@
+import { z } from 'zod';
+import { recordAudit } from '@/lib/audit';
+import { inSqlTransaction, type Sql } from '@/lib/db/tx';
+import { errors } from '@/lib/errors';
+import { SESSION_NOT_FOUND } from './access';
+import { parseInput } from './input';
+import { correct, settle, settledTotals } from './money';
+import type { Settlement, SettlementCause } from './policy';
+import {
+  loadReports,
+  lockReport,
+  lockSession,
+  resolveReportRow,
+  setSuspension,
+  type ReportRow,
+  type SessionRow,
+} from './queries';
+import { cancelAllOf } from './sessions';
+
+/**
+ * For Rolish's own people, through `npm run review:insiders` today and a staff screen later.
+ * These take no user and check no session: whoever calls them must have checked that the
+ * person is staff. `by` is a name for the record. Nothing a user can reach calls them.
+ */
+
+interface By {
+  by: string;
+  now?: Date;
+}
+const labelSchema = z.string().trim().min(2, 'Say who is deciding.').max(80);
+
+const audit = (action: string, subjectType: string, subjectId: number, detail: object) =>
+  recordAudit({ action, subjectType, subjectId, detail: { ...detail } });
+
+export type InsiderReport = ReportRow;
+
+/** Open reports, oldest first. The details are the reporter's own words: show them escaped. */
+export async function listInsiderReports(
+  options: { includeResolved?: boolean; limit?: number } = {},
+): Promise<InsiderReport[]> {
+  return loadReports(options.includeResolved ?? false, options.limit ?? 200);
+}
+
+async function withSession<T>(
+  sessionId: number,
+  work: (tx: Sql, session: SessionRow) => Promise<T>,
+): Promise<T> {
+  return inSqlTransaction(async (tx) => {
+    const session = await lockSession(tx, sessionId);
+    if (!session) throw errors.notFound(SESSION_NOT_FOUND);
+    return work(tx, session);
+  });
+}
+
+/** Decide what happened to a session that is not settled yet. The refund policy does the rest. */
+export async function settleSessionByStaff(
+  sessionId: number,
+  cause: SettlementCause,
+  { by, now = new Date() }: By,
+): Promise<Settlement> {
+  const label = parseInput(labelSchema, by);
+  const settlement = await withSession(sessionId, async (tx, session) => {
+    if (session.status !== 'confirmed') {
+      throw errors.conflict('This session is already settled. Correct the amounts instead.');
+    }
+    return settle(tx, session, cause, now);
+  });
+  await audit('insider_session.settled_by_staff', 'insider_session', sessionId, {
+    by: label,
+    cause,
+  });
+  return settlement;
+}
+
+/**
+ * Set what a settled session refunds and pays out in total. The same totals twice change
+ * nothing. Money given back cannot be asked for again, so a refund can only grow.
+ */
+export async function adjustSession(
+  sessionId: number,
+  totals: { refundPaise: number; payoutPaise: number },
+  { by, now = new Date() }: By,
+): Promise<void> {
+  const label = parseInput(labelSchema, by);
+  await withSession(sessionId, async (tx, session) => {
+    if (!session.settledAt) {
+      throw errors.conflict('This session is not settled yet. Settle it first.');
+    }
+    const amount = (max: number, name: string) =>
+      z.number().int().min(0).max(max, `The ${name} cannot be more than was agreed.`);
+    const target = parseInput(
+      z.object({
+        refundPaise: amount(session.pricePaise, 'refund'),
+        payoutPaise: amount(session.payoutPaise, 'payout'),
+      }),
+      totals,
+    );
+    if (target.refundPaise < (await settledTotals(tx, session)).refundPaise) {
+      throw errors.validation('A refund that was given cannot be taken back.');
+    }
+    await correct(tx, session, target, now);
+  });
+  await audit('insider_session.adjusted', 'insider_session', sessionId, { by: label, ...totals });
+}
+
+/** Close a report. A session waiting on it settles on the next upkeep run. */
+export async function resolveInsiderReport(
+  reportId: number,
+  { by, resolution, now = new Date() }: By & { resolution: 'no_action' | 'action_taken' },
+): Promise<void> {
+  const label = parseInput(labelSchema, by);
+  await inSqlTransaction(async (tx) => {
+    const report = await lockReport(tx, reportId);
+    if (!report) throw errors.notFound('That report was not found.');
+    if (report.isResolved) throw errors.conflict('That report is already closed.');
+    const session = report.sessionId ? await lockSession(tx, report.sessionId) : null;
+    if (
+      session?.status === 'confirmed' &&
+      session.candidateSaysAbsentAt &&
+      session.insiderSaysAbsentAt
+    ) {
+      throw errors.conflict(
+        'Each says the other did not come. Settle the session first, then close the report.',
+      );
+    }
+    await resolveReportRow(tx, reportId, { resolution, by: label, now });
+  });
+  await audit('insider.report_resolved', 'insider_report', reportId, { by: label, resolution });
+}
+
+/** Hide an insider and cancel everything coming, with full refunds. */
+export async function suspendInsider(
+  insiderId: number,
+  { by, reason, now = new Date() }: By & { reason: string },
+): Promise<{ cancelled: number }> {
+  const label = parseInput(labelSchema, by);
+  const why = parseInput(z.string().trim().min(3, 'Give a reason.').max(200), reason);
+  const isFound = await inSqlTransaction((tx) =>
+    setSuspension(tx, insiderId, { at: now, by: label, reason: why }),
+  );
+  if (!isFound) throw errors.notFound('That insider was not found.');
+  const cancelled = await cancelAllOf(insiderId, 'rolish_cancelled', now);
+  await audit('insider.suspended', 'insider_profile', insiderId, { by: label, cancelled });
+  return { cancelled };
+}
+
+export async function liftSuspension(insiderId: number, { by }: By): Promise<void> {
+  const label = parseInput(labelSchema, by);
+  if (!(await inSqlTransaction((tx) => setSuspension(tx, insiderId, null)))) {
+    throw errors.notFound('That insider was not found.');
+  }
+  await audit('insider.suspension_lifted', 'insider_profile', insiderId, { by: label });
+}

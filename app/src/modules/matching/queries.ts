@@ -354,3 +354,12 @@ export async function writeAiNote(
       ),
     );
 }
+
+/** Companies with an open role this candidate is matched to and has not dismissed. */
+export async function loadMatchedCompanyIds(userId: number): Promise<number[]> {
+  const result = await getDb().execute<{ company_id: number }>(sql`
+    SELECT DISTINCT r.company_id FROM role_matches m JOIN roles r ON r.id = m.role_id
+    WHERE m.user_id = ${userId} AND m.is_current AND m.state <> 'dismissed' AND r.closed_at IS NULL
+    ORDER BY r.company_id LIMIT 1000`);
+  return result.rows.map((row) => row.company_id);
+}

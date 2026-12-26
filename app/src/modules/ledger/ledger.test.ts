@@ -21,7 +21,8 @@ const sale: LedgerTransactionInput = {
     { account: 'unearned', amountPaise: -60_000 },
   ],
 };
-const post = (input: LedgerTransactionInput) => inSqlTransaction((tx) => postTransaction(tx, input));
+const post = (input: LedgerTransactionInput) =>
+  inSqlTransaction((tx) => postTransaction(tx, input));
 
 beforeEach(async () => {
   await resetDatabase();

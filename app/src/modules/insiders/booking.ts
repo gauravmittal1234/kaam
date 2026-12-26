@@ -1,0 +1,293 @@
+import { z } from 'zod';
+import { recordAudit } from '@/lib/audit';
+import { getConfig } from '@/lib/config';
+import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
+import { errors } from '@/lib/errors';
+import { getLogger } from '@/lib/logger';
+import type { Charge } from '@/ports/payments';
+import { getPorts } from '@/ports/registry';
+import {
+  assertCandidate,
+  findVisibleInsider,
+  INSIDER_NOT_FOUND,
+  SESSION_NOT_FOUND,
+} from './access';
+import {
+  BOOKING_OFF,
+  HOLD_MINUTES,
+  HOLDS_PER_DAY,
+  kindFor,
+  NOTE_MAX,
+  SESSION_KINDS,
+} from './constants';
+import { parseInput } from './input';
+import { postCharge, referenceOf, returnLateCharge } from './money';
+import { tell } from './notices';
+import {
+  countHoldsSince,
+  expireSession,
+  expireUnpaidHolds,
+  insertHold,
+  loadBusy,
+  loadHours,
+  lockSession,
+  updateSession,
+  type SessionRow,
+} from './queries';
+import { formatWhen, indiaDateOf, slotStarts } from './schedule';
+
+/**
+ * Booking: keep the slot for ten minutes, take the payment, confirm. No two live sessions
+ * can overlap for one person: requests about the same people take turns here, and the
+ * database refuses an overlap whatever happens here (`insider_sessions_*_free`).
+ */
+
+interface At {
+  now?: Date;
+}
+
+export const SLOT_GONE = 'That time has just been taken or is no longer open. Pick another one.';
+export const OWN_OVERLAP = 'You already have a session at that time. Pick another one.';
+const HOLD_OVER = 'The time to pay ran out, so the slot was let go. Pick a time again.';
+
+/** Can anyone book? Not where no payment service is set up, which includes production today. */
+export const isBookingOn = (): boolean => getConfig().adapters.payments !== 'off';
+const assertBookingOn = () => {
+  if (!isBookingOn()) throw errors.conflict(BOOKING_OFF);
+};
+
+/** Which rule of the database an overlap broke, in words. Anything else is passed on. */
+export function overlapError(error: unknown): unknown {
+  const { code, constraint } = (error ?? {}) as { code?: string; constraint?: string };
+  if (code !== '23P01') return error;
+  return errors.conflict(
+    constraint === 'insider_sessions_candidate_free' ? OWN_OVERLAP : SLOT_GONE,
+  );
+}
+
+/** Always in the same order, so two requests about the same people never wait on each other. */
+export async function lockPeople(tx: Sql, userIds: number[]): Promise<void> {
+  for (const id of [...userIds].sort((a, b) => a - b)) await lockKey(tx, `insider-person:${id}`);
+}
+
+/** Refuse unless this start is one of the insider's open slots and both people are free. */
+export async function assertSlotFree(
+  tx: Sql,
+  slot: {
+    insiderProfileId: number;
+    insiderUserId: number;
+    candidateUserId: number;
+    minutes: number;
+    startsAt: Date;
+    exceptSessionId?: number;
+  },
+  now: Date,
+): Promise<void> {
+  const end = slot.startsAt.getTime() + slot.minutes * 60_000;
+  const busy = await loadBusy([slot.insiderUserId, slot.candidateUserId], now, {
+    tx,
+    ...(slot.exceptSessionId ? { exceptSessionId: slot.exceptSessionId } : {}),
+  });
+  const isOwn = busy.some(
+    (entry) =>
+      entry.userId === slot.candidateUserId &&
+      entry.startsAt.getTime() < end &&
+      slot.startsAt < entry.endsAt,
+  );
+  if (isOwn) throw errors.conflict(OWN_OVERLAP);
+  const hours = (await loadHours([slot.insiderProfileId], indiaDateOf(now), tx)).get(
+    slot.insiderProfileId,
+  );
+  const open = slotStarts({
+    weekly: hours?.weekly ?? [],
+    changes: hours?.changes ?? [],
+    minutes: slot.minutes,
+    now,
+    busy,
+  });
+  if (!open.some((start) => start.getTime() === slot.startsAt.getTime())) {
+    throw errors.conflict(SLOT_GONE);
+  }
+}
+
+export const slotTime = z.iso
+  .datetime({ offset: true, message: 'Pick a time.' })
+  .transform((text) => new Date(text));
+
+const holdSchema = z.object({
+  insiderId: z.number().int().positive(),
+  minutes: z
+    .number()
+    .refine((value) => SESSION_KINDS.some((kind) => kind.minutes === value), 'Pick a length.'),
+  startsAt: slotTime,
+  note: z.string().trim().max(NOTE_MAX, `Keep the note under ${NOTE_MAX} characters.`).default(''),
+});
+
+/** Keep a slot for this candidate while they pay. An earlier unpaid one of theirs is let go. */
+export async function holdSlot(
+  userId: number,
+  input: unknown,
+  { now = new Date() }: At = {},
+): Promise<{ sessionId: number; holdExpiresAt: Date }> {
+  const viewer = await assertCandidate(userId);
+  assertBookingOn();
+  const wanted = parseInput(holdSchema, input);
+  const insider = await findVisibleInsider(viewer, wanted.insiderId, now);
+  if (!insider?.companyId) throw errors.notFound(INSIDER_NOT_FOUND);
+  const kind = kindFor(wanted.minutes);
+  if (!kind || !insider.sessionMinutes.includes(kind.minutes)) {
+    throw errors.conflict('This insider does not offer that length. Pick another one.');
+  }
+  const companyId = insider.companyId;
+  const holdExpiresAt = new Date(now.getTime() + HOLD_MINUTES * 60_000);
+  try {
+    const sessionId = await inSqlTransaction(async (tx) => {
+      await lockPeople(tx, [insider.userId, userId]);
+      const dayAgo = new Date(now.getTime() - 24 * 60 * 60_000);
+      if ((await countHoldsSince(tx, userId, dayAgo)) >= HOLDS_PER_DAY) {
+        throw errors.rateLimited('You have started many bookings today. Try again tomorrow.');
+      }
+      await expireUnpaidHolds(tx, { insiderUserId: insider.userId, candidateUserId: userId }, now);
+      const slot = {
+        insiderProfileId: insider.id,
+        insiderUserId: insider.userId,
+        candidateUserId: userId,
+        minutes: kind.minutes,
+        startsAt: wanted.startsAt,
+      };
+      await assertSlotFree(tx, slot, now);
+      return insertHold(tx, {
+        ...slot,
+        companyId,
+        pricePaise: kind.pricePaise,
+        payoutPaise: kind.payoutPaise,
+        note: wanted.note,
+        holdExpiresAt,
+        now,
+      });
+    });
+    return { sessionId, holdExpiresAt };
+  } catch (error) {
+    throw overlapError(error);
+  }
+}
+
+/** The caller's own booking as the candidate, locked. To anyone else it does not exist. */
+async function lockOwnBooking(tx: Sql, userId: number, sessionId: number): Promise<SessionRow> {
+  const session = await lockSession(tx, sessionId);
+  if (session?.candidateUserId !== userId) throw errors.notFound(SESSION_NOT_FOUND);
+  return session;
+}
+
+/** Give up a slot before paying. */
+export async function releaseHold(userId: number, sessionId: number, _at: At = {}): Promise<void> {
+  await assertCandidate(userId);
+  await inSqlTransaction(async (tx) => {
+    const session = await lockOwnBooking(tx, userId, sessionId);
+    if (session.status !== 'held') throw errors.conflict('This booking is no longer waiting.');
+    if (session.paymentStartedAt) {
+      throw errors.conflict('We are checking a payment for this booking. Wait a few minutes.');
+    }
+    await expireSession(tx, sessionId);
+  });
+}
+
+/**
+ * Write down what became of a payment. A hold that still stands is confirmed; for one that
+ * ended, the whole payment goes back. Safe to call again with the same payment.
+ */
+export async function recordCharge(
+  sessionId: number,
+  charge: Charge,
+  now: Date,
+): Promise<'confirmed' | 'returned' | 'already'> {
+  const { outcome, session } = await inSqlTransaction(async (tx) => {
+    const row = await lockSession(tx, sessionId);
+    if (!row) throw errors.notFound(SESSION_NOT_FOUND);
+    if (row.chargeId) return { outcome: 'already' as const, session: row };
+    await postCharge(tx, row, now);
+    if (row.status === 'held') {
+      await updateSession(tx, sessionId, {
+        status: 'confirmed',
+        charge_id: charge.chargeId,
+        paid_at: now,
+      });
+      return { outcome: 'confirmed' as const, session: row };
+    }
+    await updateSession(tx, sessionId, { charge_id: charge.chargeId });
+    await returnLateCharge(tx, row, now);
+    return { outcome: 'returned' as const, session: row };
+  });
+  if (outcome === 'confirmed') {
+    const when = formatWhen(session.startsAt);
+    await tell(session.candidateUserId, {
+      sessionId,
+      subject: `Your session is booked: ${when}`,
+      text: `Your ${session.minutes}-minute session is booked for ${when}. The meeting link appears on the session page an hour before the start.\n\nPayments are not live: this is a test entry and nobody was charged.`,
+    });
+    await tell(session.insiderUserId, {
+      sessionId,
+      subject: `You have a new session: ${when}`,
+      text: `Someone booked a ${session.minutes}-minute session with you for ${when}. Add a meeting link on the session page before then.`,
+    });
+  }
+  return outcome;
+}
+
+/** Pay for a held slot. Pressing twice pays once. */
+export async function payForSession(
+  userId: number,
+  sessionId: number,
+  input: unknown,
+  { now = new Date() }: At = {},
+): Promise<void> {
+  await assertCandidate(userId);
+  const { agreed } = parseInput(z.object({ agreed: z.boolean() }), input);
+  const session = await inSqlTransaction(async (tx) => {
+    const row = await lockOwnBooking(tx, userId, sessionId);
+    if (row.status === 'confirmed') return row;
+    assertBookingOn();
+    if (!agreed) {
+      throw errors.validation('Tick the box to say you understand what you are buying.');
+    }
+    const isOver = row.holdExpiresAt <= now && !row.paymentStartedAt;
+    if (row.status !== 'held' || isOver) throw errors.conflict(HOLD_OVER);
+    await updateSession(tx, sessionId, { payment_started_at: now, candidate_agreed_at: now });
+    return row;
+  });
+  if (session.status === 'confirmed') return;
+
+  let charge: Charge;
+  try {
+    charge = await getPorts().payments.charge({
+      userId,
+      amountMinor: session.pricePaise,
+      currency: 'INR',
+      reference: referenceOf(sessionId),
+    });
+  } catch (error) {
+    getLogger().error('insiders.charge_unconfirmed', { sessionId, err: error });
+    throw errors.conflict(
+      'We did not hear back about the payment and are checking it. Your slot is kept until we know. Look at My sessions in a few minutes.',
+    );
+  }
+  if (charge.status !== 'succeeded') {
+    await inSqlTransaction(async (tx) => {
+      const row = await lockSession(tx, sessionId);
+      if (row?.status === 'held') await updateSession(tx, sessionId, { payment_started_at: null });
+    });
+    throw errors.conflict('The payment did not go through. Nothing was booked. Try again.');
+  }
+  const outcome = await recordCharge(sessionId, charge, now);
+  if (outcome === 'returned') {
+    throw errors.conflict(
+      'The slot was let go before the payment arrived. You get a full refund. Pick a time again.',
+    );
+  }
+  await recordAudit({
+    actorUserId: userId,
+    action: 'insider_session.booked',
+    subjectType: 'insider_session',
+    subjectId: sessionId,
+  });
+}

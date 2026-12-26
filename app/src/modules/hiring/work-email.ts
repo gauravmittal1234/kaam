@@ -28,12 +28,14 @@ import {
   registrableDomain,
 } from './domains';
 import {
+  blankCandidateCodes,
   consumeLiveCodes,
   countCodesSince,
   findCompanyByDomains,
   inTransaction,
   insertCode,
   loadLiveCode,
+  loadWorkEmailsOf,
   lockKey,
   lockLiveCode,
   sumFailuresSince,
@@ -200,3 +202,16 @@ export function withWorkEmailLock<T>(userId: number, work: (tx: DbOrTx) => Promi
 
 /** The code a person was sent and can still use, if any. */
 export const pendingWorkEmailCode = loadLiveCode;
+
+/**
+ * Blank the addresses candidates typed for a work-email check, once the limits no longer
+ * need them. A candidate's work address is not kept: it would tie them to their employer.
+ */
+export async function forgetCandidateWorkEmails(before: Date): Promise<void> {
+  await blankCandidateCodes(before);
+}
+
+/** Work addresses in use by verified hiring users of these companies. */
+export async function listHiringWorkEmails(companyIds: number[]): Promise<string[]> {
+  return companyIds.length === 0 ? [] : loadWorkEmailsOf(companyIds);
+}

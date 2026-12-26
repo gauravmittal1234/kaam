@@ -31,14 +31,18 @@ export {
 } from './verify';
 export {
   findCompanyForEmail,
+  forgetCandidateWorkEmails,
   INVALID_CODE,
   issueWorkEmailCode,
+  listHiringWorkEmails,
   parseWorkEmail,
   parseWorkEmailCode,
   pendingWorkEmailCode,
   redeemWorkEmailCode,
   withWorkEmailLock,
 } from './work-email';
+export { isWorkEmailTaken } from './queries';
+export { WORK_EMAIL_RECHECK_DAYS } from './types';
 export { domainBelongsTo, domainOfEmail } from './domains';
 export {
   getCompanyStanding,
