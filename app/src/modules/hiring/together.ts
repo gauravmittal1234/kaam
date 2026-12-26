@@ -22,7 +22,12 @@ export interface SharedApplication {
   roleTitle: string;
   candidateUserId: number;
   pitchId: number;
+  /** False while Rolish has not reviewed the company, or has taken its review back. */
+  isCompanyReviewed: boolean;
 }
+
+/** For a query that joins `companies`: the company exists and is reviewed. True where there is no company at all. */
+export const COMPANY_MAY_ACT = sql<boolean>`(${companies.deletedAt} IS NULL AND ${COMPANY_IS_REVIEWED})`;
 
 const NOT_FOUND = 'That application was not found.';
 
@@ -40,6 +45,7 @@ async function lockApplication(
       roleTitle: roles.title,
       candidateUserId: applications.candidateUserId,
       pitchId: applications.pitchId,
+      isCompanyReviewed: COMPANY_MAY_ACT,
     })
     .from(applications)
     .innerJoin(companies, eq(companies.id, applications.companyId))
@@ -88,7 +94,11 @@ export function withCompanyApplication<T>(
   });
 }
 
-/** Work on one of the candidate's own applications. */
+/**
+ * Work on one of the candidate's own applications. This works while the company is not
+ * reviewed, so that they can still decline and cancel: ask `isCompanyReviewed` before
+ * anything that would bind them to the company.
+ */
 export function withOwnApplication<T>(
   candidateUserId: number,
   applicationId: number,

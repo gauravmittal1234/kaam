@@ -20,6 +20,9 @@ export const STAGE_LABEL: Record<ApplicationStage, string> = {
   not_moving_forward: 'Not moving forward',
 };
 
+/** Nothing new is arranged in these: moving to one ends the interviews of the application. */
+export const CLOSED_STAGES: ApplicationStage[] = ['hired', 'not_moving_forward'];
+
 /** Stages the candidate is told about. Moving someone back to "New" is not one. */
 export const CANDIDATE_VISIBLE_STAGES: ApplicationStage[] = [
   'shortlisted',

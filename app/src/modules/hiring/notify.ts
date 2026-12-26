@@ -26,19 +26,28 @@ export async function notifyCandidateOfApplication(
 
 /**
  * Tell the hiring team that a candidate answered: the person who arranged it, or a
- * teammate if they have left. The same rule holds: no names and no content.
+ * teammate if they have left. The same rule holds: no names and no content. False when
+ * the notice reached nobody, so that whoever answered can be told.
  */
 export async function notifyHiringTeam(
   team: { companyId: number; userId: number },
   notice: Notice,
-): Promise<void> {
-  await send(() => loadTeamAddress(getDb(), team.companyId, team.userId), notice);
+): Promise<boolean> {
+  const outcome = await send(() => loadTeamAddress(getDb(), team.companyId, team.userId), notice);
+  if (outcome === 'no_address') {
+    // Every work-email check at the company has lapsed, or everyone has left.
+    getLogger().warn('hiring.team_not_reachable', { companyId: team.companyId });
+  }
+  return outcome === 'sent';
 }
 
-async function send(address: () => Promise<string | null>, notice: Notice): Promise<void> {
+async function send(
+  address: () => Promise<string | null>,
+  notice: Notice,
+): Promise<'sent' | 'no_address' | 'failed'> {
   try {
     const to = await address();
-    if (!to) return;
+    if (!to) return 'no_address';
     const config = getConfig();
     await getPorts().notify.send({
       channel: 'email',
@@ -46,7 +55,9 @@ async function send(address: () => Promise<string | null>, notice: Notice): Prom
       subject: `${config.appName}: ${notice.subject}`,
       body: `${notice.body}\n\n${config.appUrl}${notice.path}`,
     });
+    return 'sent';
   } catch (error) {
     getLogger().warn('hiring.notify_failed', { err: error });
+    return 'failed';
   }
 }

@@ -123,6 +123,37 @@ function CalendarLink({ interview }: { interview: Interview }) {
   );
 }
 
+/** For a time that no longer stands: which one it was, and the file that takes it out of a calendar. */
+function GivenUpTime({ interview }: { interview: Interview }) {
+  const isCancelled = interview.status === 'cancelled';
+  const wasBooked =
+    isCancelled && interview.startsAt && interview.endsAt && !interview.hasStarted
+      ? { startsAt: interview.startsAt, endsAt: interview.endsAt }
+      : interview.givenUp;
+  if (!wasBooked) return null;
+  return (
+    <>
+      <p className={styles.small} data-testid="given-up-time">
+        {isCancelled
+          ? 'If you put it in your calendar, remove it there.'
+          : `The earlier time, ${spanText(wasBooked.startsAt, wasBooked.endsAt)}, no longer stands. If you put it in your calendar, remove it there.`}
+      </p>
+      <div className={styles.row}>
+        <ButtonLink
+          href={`/api/interviews/${interview.id}/calendar`}
+          size="sm"
+          variant="outline"
+          prefetch={false}
+          download
+        >
+          <Icon name="download" size="sm" />
+          Get the calendar cancellation
+        </ButtonLink>
+      </div>
+    </>
+  );
+}
+
 // --- the candidate -----------------------------------------------------------------
 
 /** Interviews as the candidate sees them. `withTitle` names the role: off on that role's own page. */
@@ -134,7 +165,10 @@ export function OwnInterviewList({
   withTitle: boolean;
 }) {
   return interviews.map((interview) => {
-    const badge = statusOf(interview, 'candidate');
+    const isOnHold = interview.isOnHold && interview.status !== 'cancelled';
+    const badge = isOnHold
+      ? ({ text: 'On hold', tone: 'neutral' } as const)
+      : statusOf(interview, 'candidate');
     const isOpen = interview.status !== 'cancelled' && !interview.hasStarted;
     return (
       <section
@@ -164,7 +198,13 @@ export function OwnInterviewList({
           </div>
         </div>
         <When interview={interview} side="candidate" />
-        {interview.status === 'proposed' ? (
+        {isOnHold ? (
+          <p className={styles.notice} role="status" data-testid="interview-on-hold">
+            This interview is on hold while Rolish checks the company’s details. For now you can’t
+            accept a time or see how to join. You can still cancel.
+          </p>
+        ) : null}
+        {interview.status === 'proposed' && !isOnHold ? (
           <>
             <p className={styles.small}>Times are in India time.</p>
             <ChooseSlot
@@ -184,15 +224,15 @@ export function OwnInterviewList({
         ) : null}
         {interview.status === 'cancelled' ? (
           <p className={styles.small}>
-            {interview.cancelledBy === 'hiring' ? 'The hiring team' : 'You'} cancelled this. If you
-            put it in your calendar, remove it there.
+            {interview.cancelledBy === 'hiring' ? 'The hiring team' : 'You'} cancelled this.
           </p>
-        ) : (
+        ) : isOnHold ? null : (
           <Details
             interview={interview}
             noteLabel={interview.source === 'outside' ? 'Your notes' : 'Note'}
           />
         )}
+        <GivenUpTime interview={interview} />
         {interview.source === 'outside' ? (
           <div className={styles.row}>
             <CalendarLink interview={interview} />
@@ -214,8 +254,8 @@ export function OwnInterviewList({
           </div>
         ) : isOpen ? (
           <div className={styles.row}>
-            <CalendarLink interview={interview} />
-            {interview.status === 'change_asked' ? null : (
+            {isOnHold ? null : <CalendarLink interview={interview} />}
+            {interview.status === 'change_asked' || isOnHold ? null : (
               <AskForTimes interviewId={interview.id} isBooked={interview.status === 'booked'} />
             )}
             <CancelInterview interviewId={interview.id} side="candidate" />
@@ -287,6 +327,7 @@ export function TeamInterviewsCard({
             ) : (
               <Details interview={interview} noteLabel="Note" />
             )}
+            <GivenUpTime interview={interview} />
             {interview.status !== 'cancelled' && !interview.hasStarted ? (
               <div className={styles.row}>
                 <CalendarLink interview={interview} />
@@ -300,6 +341,12 @@ export function TeamInterviewsCard({
                 <EditDetails interviewId={interview.id} initial={initial} />
                 <CancelInterview interviewId={interview.id} side="hiring" />
               </div>
+            ) : null}
+            {interview.status !== 'cancelled' && !interview.hasStarted ? (
+              <p className={styles.small}>
+                Moving this application to Hired or Not moving forward cancels this interview and
+                tells the candidate.
+              </p>
             ) : null}
           </section>
         );

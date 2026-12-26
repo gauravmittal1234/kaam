@@ -1,3 +1,4 @@
+import { getPool } from '@/lib/db';
 import type { Notice } from '@/ports/notify';
 import { overridePorts } from '@/ports/registry';
 import { createApplicationForSentPitch, markCompanyReviewed } from '@/modules/hiring';
@@ -41,4 +42,13 @@ export async function setUpApplicationWorld(): Promise<ApplicationWorld> {
   const notices: Notice[] = [];
   overridePorts({ notify: { send: async (notice) => void notices.push(notice) } });
   return { ...world, notices, priya, ravi, zed, applicationId };
+}
+
+/** Rolish takes back its review of the company, as when staff find a problem with it. */
+export async function withdrawReview(company: VerifiedHiring): Promise<void> {
+  await getPool().query('UPDATE companies SET created_by_user_id = $2 WHERE id = $1', [
+    company.companyId,
+    company.user.id,
+  ]);
+  await markCompanyReviewed(company.companyId, false);
 }

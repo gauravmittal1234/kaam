@@ -27,6 +27,8 @@ export const interviews = pgTable('interviews', {
   startsAt: ts('starts_at'),
   endsAt: ts('ends_at'),
   bookedAt: ts('booked_at'),
+  givenUpStartsAt: ts('given_up_starts_at'),
+  givenUpEndsAt: ts('given_up_ends_at'),
   changeNote: varchar('change_note', { length: 500 }).notNull().default(''),
   cancelledBy: varchar('cancelled_by', { length: 10 }).$type<'hiring' | 'candidate'>(),
   remindedDayAt: ts('reminded_day_at'),

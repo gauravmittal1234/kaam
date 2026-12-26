@@ -101,6 +101,7 @@ export {
 } from './candidate';
 export { notifyCandidateOfApplication, notifyHiringTeam } from './notify';
 export {
+  COMPANY_MAY_ACT,
   moveStageForward,
   openReplies,
   withCompanyApplication,

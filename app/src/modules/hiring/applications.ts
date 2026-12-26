@@ -5,6 +5,7 @@ import { errors } from '@/lib/errors';
 import { readVoiceIntro } from '@/modules/profile';
 import type { HiringActor } from './access';
 import {
+  cancelInterviewsOf,
   companyOwnsRole,
   countMessagesSince,
   countNotesSince,
@@ -32,6 +33,7 @@ import {
 } from './schema';
 import {
   CANDIDATE_VISIBLE_STAGES,
+  CLOSED_STAGES,
   MESSAGE_LIMIT,
   NOTES_PER_DAY,
   NOTE_LIMIT,
@@ -183,6 +185,9 @@ async function locked(tx: DbOrTx, actor: HiringActor, applicationId: number) {
 /**
  * Move an application to another stage. When it is a stage the candidate should know
  * about, it goes on their tracker and they get a notice, both in our words.
+ *
+ * Closing the application ends its interviews with it, so nobody prepares for a call that
+ * will not happen. Opening it again does not bring them back.
  */
 export async function moveStage(
   actor: HiringActor,
@@ -214,18 +219,47 @@ export async function moveStage(
       },
       tx,
     );
-    return visible && told < STAGE_NOTICES_PER_DAY
-      ? { candidateUserId: row.candidateUserId, pitchId: row.pitchId }
+    const ended = CLOSED_STAGES.includes(to)
+      ? await cancelInterviewsOf(tx, applicationId, now)
+      : [];
+    for (const { id } of ended) {
+      await recordAudit(
+        {
+          actorUserId: actor.userId,
+          action: 'interview.cancelled',
+          subjectType: 'interview',
+          subjectId: id,
+          detail: { side: 'hiring', because: 'application_closed' },
+        },
+        tx,
+      );
+    }
+    // An interview that is off is always news, however many emails went today.
+    return ended.length > 0 || (visible && told < STAGE_NOTICES_PER_DAY)
+      ? {
+          candidateUserId: row.candidateUserId,
+          pitchId: row.pitchId,
+          interview: ended.some((each) => each.startsAt)
+            ? INTERVIEW_OFF
+            : ended.length
+              ? TIMES_OFF
+              : '',
+        }
       : null;
   });
   if (tell) {
     await notifyCandidateOfApplication(tell.candidateUserId, {
       subject: 'an update on one of your applications',
-      body: 'A hiring team has updated one of your applications. Open your tracker to see where it stands.',
+      body: `A hiring team has updated one of your applications. ${tell.interview}Open your tracker to see where it stands.`,
       path: `/tracker/${tell.pitchId}`,
     });
   }
 }
+
+const INTERVIEW_OFF =
+  'The interview planned with them will not go ahead, so you do not need to prepare for it or join. Thank you for the time you gave it. ';
+const TIMES_OFF =
+  'The interview times they offered no longer stand, so you do not need to choose one. ';
 
 /** Add a note. Notes are for verified hiring users of this company only; candidates never see them. */
 export async function addNote(

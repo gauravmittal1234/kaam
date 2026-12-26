@@ -454,6 +454,19 @@ describe('interviews arranged elsewhere', () => {
     expect(await listOwnInterviews(world.asha, now)).toEqual([]);
   });
 
+  it('raise the calendar sequence with every edit, so a calendar takes the new time', async () => {
+    const { interviewId } = await addOutsideInterview(world.asha, OUTSIDE, now);
+    const reader = { kind: 'candidate', userId: world.asha } as const;
+    const sequence = async () =>
+      Number(/SEQUENCE:(\d+)/.exec((await getCalendarFile(reader, interviewId)) ?? '')?.[1]);
+    const first = await sequence();
+    for (const day of ['06', '07']) {
+      const edit = { ...OUTSIDE, startsAt: `2027-01-${day}T16:00` };
+      await updateOutsideInterview(world.asha, interviewId, edit, now);
+    }
+    expect(await sequence()).toBe(first + 2);
+  });
+
   it('can belong to one of their pitches, and to nobody else’s', async () => {
     const { interviewId } = await addOutsideInterview(
       world.asha,

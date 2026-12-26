@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companies, pitches, roles, users } from '@/lib/db/schema';
+import { companies, interviews, pitches, roles, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from './queries';
 import {
   applicationEvents,
@@ -199,6 +199,29 @@ export async function updateStage(
     .update(applications)
     .set({ stage, stageChangedAt: now, updatedAt: now })
     .where(eq(applications.id, applicationId));
+}
+
+/**
+ * End the interviews of an application that is closing: the ones waiting for an answer and
+ * the booked ones that have not begun. The caller has locked the application.
+ */
+export async function cancelInterviewsOf(tx: DbOrTx, applicationId: number, now: Date) {
+  return tx
+    .update(interviews)
+    .set({
+      status: 'cancelled',
+      cancelledBy: 'hiring',
+      sequence: sql`${interviews.sequence} + 1`,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(interviews.applicationId, applicationId),
+        sql`(${interviews.status} IN ('proposed', 'change_asked')
+          OR (${interviews.status} = 'booked' AND ${interviews.startsAt} > ${now}))`,
+      ),
+    )
+    .returning({ id: interviews.id, startsAt: interviews.startsAt });
 }
 
 export async function insertStageEvent(

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { applications, pitches, companies, roles, users } from '@/lib/db/schema';
+import { applications, auditLogs, companies, pitches, roles, users } from '@/lib/db/schema';
+import { CLOSED_STAGES, COMPANY_MAY_ACT } from '@/modules/hiring';
 import { interviews, interviewSlots } from './schema';
 import type { OwnInterview, TeamInterview } from './types';
 
@@ -65,6 +66,29 @@ export async function countForApplication(tx: DbOrTx, applicationId: number) {
   return row ?? { total: 0, open: 0 };
 }
 
+/** How often the details of any interview of this application changed since a moment. */
+export async function countDetailChangesSince(
+  tx: DbOrTx,
+  applicationId: number,
+  since: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(auditLogs)
+    .innerJoin(
+      interviews,
+      and(eq(auditLogs.subjectType, 'interview'), eq(auditLogs.subjectId, interviews.id)),
+    )
+    .where(
+      and(
+        eq(interviews.applicationId, applicationId),
+        eq(auditLogs.action, 'interview.details_changed'),
+        gt(auditLogs.createdAt, since),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
 export async function countOutside(tx: DbOrTx, userId: number): Promise<number> {
   return tx.$count(
     interviews,
@@ -106,7 +130,8 @@ export async function updateOutside(
 ): Promise<boolean> {
   const rows = await tx
     .update(interviews)
-    .set({ ...patch, updatedAt: now })
+    // A calendar takes a changed file only when its sequence is higher.
+    .set({ ...patch, sequence: sql`least(${interviews.sequence} + 1, 32767)`, updatedAt: now })
     .where(
       and(
         eq(interviews.id, id),
@@ -206,6 +231,10 @@ async function withSlots<T extends InterviewRow>(rows: T[], now: Date) {
     changeNote: row.changeNote,
     cancelledBy: row.cancelledBy,
     hasStarted: row.startsAt !== null && row.startsAt <= now,
+    givenUp:
+      row.givenUpStartsAt && row.givenUpEndsAt
+        ? { startsAt: row.givenUpStartsAt, endsAt: row.givenUpEndsAt }
+        : null,
   }));
 }
 
@@ -222,8 +251,9 @@ export async function loadOwn(
   filter: { pitchId?: number } = {},
 ): Promise<OwnInterview[]> {
   const rows = await getDb()
-    .select()
+    .select({ interview: interviews, mayAct: COMPANY_MAY_ACT })
     .from(interviews)
+    .leftJoin(companies, eq(companies.id, interviews.companyId))
     .where(
       and(
         eq(interviews.candidateUserId, userId),
@@ -233,8 +263,16 @@ export async function loadOwn(
     )
     .orderBy(...ORDER)
     .limit(LISTED);
-  const shown = await withSlots(rows, now);
-  return shown.map((each, index) => ({ ...each, pitchId: rows[index]!.pitchId }));
+  const shown = await withSlots(
+    rows.map((row) => row.interview),
+    now,
+  );
+  return shown.map((each, index) => {
+    const { interview, mayAct } = rows[index]!;
+    const own = { ...each, pitchId: interview.pitchId, isOnHold: !mayAct };
+    // Any of these can hold a link, so none of them is given out while the company is on hold.
+    return mayAct ? own : { ...own, place: '', attendees: '', note: '' };
+  });
 }
 
 async function loadTeam(companyId: number, now: Date, where: SQL | undefined, order: SQL[]) {
@@ -261,13 +299,21 @@ async function loadTeam(companyId: number, now: Date, where: SQL | undefined, or
   }));
 }
 
+/** The interview has no company, or its company is reviewed. */
+const companyMayAct = () =>
+  sql`(${interviews.companyId} IS NULL OR EXISTS (SELECT 1 FROM ${companies}
+    WHERE ${companies.id} = ${interviews.companyId} AND ${COMPANY_MAY_ACT}))`;
+
 export const loadForApplication = (companyId: number, applicationId: number, now: Date) =>
   loadTeam(companyId, now, eq(interviews.applicationId, applicationId), ORDER);
 
 export const loadUpcomingForCompany = (companyId: number, now: Date) =>
-  loadTeam(companyId, now, and(eq(interviews.status, 'booked'), gt(interviews.endsAt, now)), [
-    asc(interviews.startsAt),
-  ]);
+  loadTeam(
+    companyId,
+    now,
+    and(eq(interviews.status, 'booked'), gt(interviews.endsAt, now), companyMayAct()),
+    [asc(interviews.startsAt)],
+  );
 
 /** One booked, or once booked and then cancelled, interview for its calendar file. */
 export async function loadForCalendar(
@@ -275,8 +321,13 @@ export async function loadForCalendar(
   side: { companyId: number } | { candidateUserId: number },
 ) {
   const [row] = await getDb()
-    .select({ interview: interviews, candidateName: applications.candidateName })
+    .select({
+      interview: interviews,
+      candidateName: applications.candidateName,
+      mayAct: COMPANY_MAY_ACT,
+    })
     .from(interviews)
+    .leftJoin(companies, eq(companies.id, interviews.companyId))
     .leftJoin(applications, eq(applications.id, interviews.applicationId))
     .where(
       and(
@@ -327,7 +378,8 @@ export async function loadBooked(userId: number, range: { from?: Date; to?: Date
 /**
  * Mark the interviews whose reminder is due as reminded, and return them. Two workers
  * running together cannot both get one. Booked inside the window: no reminder, because
- * the booking itself was the news.
+ * the booking itself was the news. None either for a closed application or while the
+ * company is on hold.
  */
 export async function claimReminders(kind: 'day' | 'hour', now: Date) {
   const window = (kind === 'day' ? 24 : 1) * 3_600_000;
@@ -340,6 +392,10 @@ export async function claimReminders(kind: 'day' | 'hour', now: Date) {
         eq(interviews.status, 'booked'),
         isNull(interviews.deletedAt),
         isNull(mark),
+        companyMayAct(),
+        sql`NOT EXISTS (SELECT 1 FROM ${applications}
+          WHERE ${applications.id} = ${interviews.applicationId}
+            AND ${inArray(applications.stage, CLOSED_STAGES)})`,
         // After a long stop the day reminder is not sent in the last hour as well.
         gt(interviews.startsAt, new Date(now.getTime() + (kind === 'day' ? 3_600_000 : 0))),
         lte(interviews.startsAt, new Date(now.getTime() + window)),

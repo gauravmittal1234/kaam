@@ -12,6 +12,7 @@ import { errors } from '@/lib/errors';
 import { writeMoment } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
 import {
+  CLOSED_STAGES,
   moveStageForward,
   notifyCandidateOfApplication,
   notifyHiringTeam,
@@ -26,6 +27,7 @@ import { writeCalendarFile } from './calendar';
 import { checkPlace, readChangeNote, readDetails, readOutside, readProposal } from './input';
 import {
   claimReminders,
+  countDetailChangesSince,
   countForApplication,
   countOutside,
   insertInterview,
@@ -46,6 +48,7 @@ import {
   type InterviewRow,
 } from './queries';
 import {
+  DETAIL_NOTICES_PER_DAY,
   FORMAT_LABEL,
   MAX_PER_APPLICATION,
   MAX_ROUNDS,
@@ -66,7 +69,19 @@ interface Clock {
 }
 const NOT_FOUND = 'That interview was not found.';
 
-const CLOSED: SharedApplication['stage'][] = ['hired', 'not_moving_forward'];
+const DAY_MS = 86_400_000;
+
+/** An application that is closed, or a company on hold, leaves only cancelling. */
+function assertGoingOn(application: SharedApplication): void {
+  if (CLOSED_STAGES.includes(application.stage)) {
+    throw errors.conflict('The hiring team has closed this application. You can still cancel.');
+  }
+  if (!application.isCompanyReviewed) {
+    throw errors.conflict(
+      'This interview is on hold while Rolish checks the company’s details. You can still cancel it.',
+    );
+  }
+}
 
 async function audit(
   tx: DbOrTx,
@@ -120,16 +135,22 @@ async function asCandidate<T>(
   userId: number,
   interviewId: number,
   now: Date,
-  work: (tx: DbOrTx, row: InterviewRow) => Promise<T>,
+  work: (tx: DbOrTx, row: InterviewRow, application: SharedApplication) => Promise<T>,
 ): Promise<T> {
   const applicationId = await loadApplicationIdOf(interviewId, { candidateUserId: userId });
   if (applicationId === null) throw errors.notFound(NOT_FOUND);
   return withOwnApplication(userId, applicationId, async (tx, application) =>
-    work(tx, await lockChangeable(tx, application, interviewId, now)),
+    work(tx, await lockChangeable(tx, application, interviewId, now), application),
   );
 }
 
 // --- the hiring team -------------------------------------------------------------
+
+function assertNotClosed(application: SharedApplication): void {
+  if (CLOSED_STAGES.includes(application.stage)) {
+    throw errors.conflict('This application is closed. Move it back to a stage first.');
+  }
+}
 
 /** Offer the candidate up to five times. The application moves on to Interview. */
 export async function proposeInterview(
@@ -140,9 +161,7 @@ export async function proposeInterview(
 ): Promise<{ interviewId: number }> {
   const { slots, ...proposal } = readProposal(input, now);
   const made = await withCompanyApplication(actor, applicationId, async (tx, application) => {
-    if (CLOSED.includes(application.stage)) {
-      throw errors.conflict('This application is closed. Move it back to a stage first.');
-    }
+    assertNotClosed(application);
     const count = await countForApplication(tx, applicationId);
     if (count.open > 0) {
       throw errors.conflict('Times are already on offer for this application. Change those first.');
@@ -187,6 +206,7 @@ export async function proposeNewTimes(
 ): Promise<void> {
   const { slots, ...proposal } = readProposal(input, now);
   const application = await asTeam(actor, interviewId, now, async (tx, row, found) => {
+    assertNotClosed(found);
     if (row.round >= MAX_ROUNDS) {
       throw errors.conflict('This one has moved too many times. Cancel it and propose another.');
     }
@@ -198,7 +218,7 @@ export async function proposeNewTimes(
       interviewId,
       {
         ...proposal,
-        ...NOT_BOOKED,
+        ...giveUpTime(row),
         status: 'proposed',
         changeNote: '',
         organiserUserId: actor.userId,
@@ -218,13 +238,16 @@ export async function proposeNewTimes(
     body: 'A hiring team has proposed new times for an interview. Any earlier time no longer stands. Open your tracker to choose one.',
   });
 }
-const NOT_BOOKED = {
+/** Nothing is booked any more. The time that was stays on record, for calendars that hold it. */
+const giveUpTime = (row: InterviewRow) => ({
+  givenUpStartsAt: row.startsAt ?? row.givenUpStartsAt,
+  givenUpEndsAt: row.endsAt ?? row.givenUpEndsAt,
   startsAt: null,
   endsAt: null,
   bookedAt: null,
   remindedDayAt: null,
   remindedHourAt: null,
-};
+});
 
 /** Change the link or place, who will be there, or the note. The time stays. */
 export async function updateDetails(
@@ -236,10 +259,19 @@ export async function updateDetails(
   const details = readDetails(input);
   const application = await asTeam(actor, interviewId, now, async (tx, row, found) => {
     checkPlace(row.format, details.place);
+    const isSame =
+      details.place === row.place &&
+      details.attendees === row.attendees &&
+      details.note === row.note;
+    if (isSame) return null;
+    const since = new Date(now.getTime() - DAY_MS);
+    const changes = await countDetailChangesSince(tx, found.id, since);
     await updateInterview(tx, interviewId, { ...details, sequence: row.sequence + 1 }, now);
     await audit(tx, actor.userId, 'details_changed', interviewId);
-    return found;
+    // Every change is on the tracker. Only the first few of a day are emailed about.
+    return changes < DETAIL_NOTICES_PER_DAY ? found : null;
   });
+  if (!application) return;
   await tellCandidate(application, {
     subject: 'the details of an interview changed',
     body: 'A hiring team has changed the details of an interview, such as the link or who will be there. The time is the same. Open your tracker to see them.',
@@ -313,7 +345,8 @@ export async function acceptSlot(
   const GONE = 'That time is no longer on offer. Choose one of the times shown now.';
   let booked: InterviewRow | null;
   try {
-    booked = await asCandidate(userId, interviewId, now, async (tx, row) => {
+    booked = await asCandidate(userId, interviewId, now, async (tx, row, application) => {
+      assertGoingOn(application);
       const startsAt = await loadSlot(tx, interviewId, row.round, slotId);
       if (!startsAt) throw errors.conflict(GONE);
       // A second press on the same button.
@@ -331,6 +364,8 @@ export async function acceptSlot(
           startsAt,
           endsAt: new Date(startsAt.getTime() + row.durationMinutes * 60_000),
           bookedAt: now,
+          givenUpStartsAt: null,
+          givenUpEndsAt: null,
           sequence: row.sequence + 1,
         },
         now,
@@ -363,14 +398,15 @@ export async function askForOtherTimes(
   { now = new Date() }: Clock = {},
 ): Promise<void> {
   const changeNote = readChangeNote(note);
-  const asked = await asCandidate(userId, interviewId, now, async (tx, row) => {
+  const asked = await asCandidate(userId, interviewId, now, async (tx, row, application) => {
+    assertGoingOn(application);
     if (row.status === 'booked' && (await countForApplication(tx, row.applicationId!)).open > 0) {
       throw errors.conflict('This team has other times on offer to you. Answer those first.');
     }
     await updateInterview(
       tx,
       interviewId,
-      { ...NOT_BOOKED, status: 'change_asked', changeNote, sequence: row.sequence + 1 },
+      { ...giveUpTime(row), status: 'change_asked', changeNote, sequence: row.sequence + 1 },
       now,
     );
     await audit(tx, userId, 'change_asked', interviewId, { wasBooked: row.startsAt !== null });
@@ -406,7 +442,7 @@ export async function cancelAsCandidate(
   });
 }
 
-const tellTeam = (row: InterviewRow, notice: { subject: string; body: string }): Promise<void> =>
+const tellTeam = (row: InterviewRow, notice: { subject: string; body: string }): Promise<boolean> =>
   notifyHiringTeam(
     { companyId: row.companyId as number, userId: row.organiserUserId as number },
     { ...notice, path: `/hiring/applications/${row.applicationId}` },
@@ -513,7 +549,11 @@ export async function listBookedInterviews(
   return loadBooked(userId, range);
 }
 
-/** The calendar file for one side of an interview. Null when there is none for them. */
+/**
+ * The calendar file for one side of an interview: the entry while a time is booked, and
+ * one that takes it out again once that time no longer stands. Null when there is neither,
+ * and for a booked interview of a company on hold.
+ */
 export async function getCalendarFile(
   reader: { kind: 'hiring'; actor: HiringActor } | { kind: 'candidate'; userId: number },
   interviewId: number,
@@ -525,26 +565,29 @@ export async function getCalendarFile(
       : { candidateUserId: reader.userId },
   );
   if (!found) return null;
-  const { interview: row, candidateName } = found;
-  if (!row.startsAt || !row.endsAt) return null;
+  const { interview: row, candidateName, mayAct } = found;
+  const isCancelled = row.status !== 'booked';
+  if (!isCancelled && !mayAct) return null;
+  const startsAt = row.startsAt ?? row.givenUpStartsAt;
+  const endsAt = row.endsAt ?? row.givenUpEndsAt;
+  if (!startsAt || !endsAt) return null;
   return writeCalendarFile({
     uid: `interview-${row.id}@rolish`,
     sequence: row.sequence,
-    startsAt: row.startsAt,
-    endsAt: row.endsAt,
+    startsAt,
+    endsAt,
     title:
       reader.kind === 'hiring'
         ? `Interview: ${candidateName}, ${row.roleTitle}`
         : `Interview: ${row.roleTitle} at ${row.companyName}`,
-    description: [
-      FORMAT_LABEL[row.format],
-      row.attendees && `Who will be there: ${row.attendees}`,
-      row.note,
-    ]
-      .filter(Boolean)
-      .join('\n'),
-    location: row.place,
-    isCancelled: row.status === 'cancelled',
+    // An entry that only goes away needs no link and no words.
+    description: isCancelled
+      ? ''
+      : [FORMAT_LABEL[row.format], row.attendees && `Who will be there: ${row.attendees}`, row.note]
+          .filter(Boolean)
+          .join('\n'),
+    location: isCancelled ? '' : row.place,
+    isCancelled,
     writtenAt: row.updatedAt,
   });
 }
