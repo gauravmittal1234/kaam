@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Card, CardHeader, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { NetworkTabs } from '@/modules/insiders/components';
 import { getNetworkOverview, isAiSortingOn, listConnections } from '@/modules/network';
 import {
   AiSortButton,
@@ -27,6 +28,7 @@ export default async function NetworkPage({
     return (
       <UploadResultProvider>
         <div className={styles.stack}>
+          <NetworkTabs current="/network" />
           <Card>
             <CardHeader
               level={1}
@@ -60,6 +62,7 @@ export default async function NetworkPage({
   return (
     <UploadResultProvider>
       <div className={styles.stack}>
+        <NetworkTabs current="/network" />
         <Card>
           <CardHeader
             level={1}
