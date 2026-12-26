@@ -13,7 +13,7 @@ You are building one phase of the product in this repo. Nobody is available to a
 - Load skills with the Skill tool before coding: `superpowers:test-driven-development`, and `database` when you add tables.
 - Write your plan to `docs/plans/NN-<name>.md` (files, interfaces, tests per task), proportionate in length.
 - Test-first. Small commits, Conventional Commits, each message ending with the line
-  `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`
+  `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
   Commit locally only. Never push, never add a remote.
 - Product-level choices you make go in `docs/DECISIONS.md` (second table, next number). Anything only the founder can provide goes in `docs/PENDING.md`. Do not stop to ask.
 - Append a section to `docs/BUILD_LOG.md`: what was built, what was verified and how, what was left out, and the exports later phases rely on.
