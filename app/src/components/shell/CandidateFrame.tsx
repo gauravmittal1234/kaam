@@ -33,6 +33,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             badge: waiting.unreadReplies + hiring.unreadMessages,
             badgeLabel: 'new replies and messages',
           },
+          { href: '/network', label: 'Network', icon: 'link' },
           { href: '/profile', label: 'Profile', icon: 'user' },
           { href: '/preferences', label: 'Preferences', icon: 'sliders' },
         ]}

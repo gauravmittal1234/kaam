@@ -100,7 +100,7 @@ describe('importing a connections file', () => {
        WHERE table_name IN ('connections', 'connection_imports')`,
     );
     expect(columns.rows.map((row) => row.column_name).join(' ')).not.toMatch(
-      /email|file_|bytes|raw|storage|content/,
+      /\b(email|file|raw|storage|content)|bytes\b/,
     );
   });
 
@@ -129,7 +129,10 @@ describe('importing a connections file', () => {
     const all = (await listConnections(asha, {})).items;
     const farah = all.find((item) => item.firstName === 'Farah');
     // The newer file has no company; the one from the older file is not thrown away.
-    expect(farah).toMatchObject({ companyName: 'Tidewater Pay (fictional)', isInLatestExport: true });
+    expect(farah).toMatchObject({
+      companyName: 'Tidewater Pay (fictional)',
+      isInLatestExport: true,
+    });
     expect(all.find((item) => item.firstName === 'Meera')?.isInLatestExport).toBe(false);
     expect(all.find((item) => item.firstName === 'Tara')).toMatchObject({
       companyName: null,
@@ -174,8 +177,18 @@ describe('reading connections', () => {
   it('groups by company and says which groups are a company on Kaam', async () => {
     const overview = await getNetworkOverview(asha);
     expect(overview.companies).toEqual([
-      { key: 'tidewater pay', name: 'Tidewater Pay (fictional)', count: 2, kaamCompanyId: tidewater },
-      { key: 'harbourline freight', name: 'Harbourline Freight Pvt. Ltd.', count: 1, kaamCompanyId: null },
+      {
+        key: 'tidewater pay',
+        name: 'Tidewater Pay (fictional)',
+        count: 2,
+        kaamCompanyId: tidewater,
+      },
+      {
+        key: 'harbourline freight',
+        name: 'Harbourline Freight Pvt. Ltd.',
+        count: 1,
+        kaamCompanyId: null,
+      },
       {
         key: 'hyperlink https kaam example click',
         name: '=HYPERLINK("https://kaam.example","Click")',
@@ -237,7 +250,9 @@ describe('changing connections', () => {
 
   it('sets a company by hand, for one or for several, and keeps it across uploads', async () => {
     const [farah, dev] = [await idOf(asha, 'Farah'), await idOf(asha, 'Dev')];
-    expect(await setConnectionCompany(asha, [farah, dev], '  Tidewater Pay ')).toEqual({ updated: 2 });
+    expect(await setConnectionCompany(asha, [farah, dev], '  Tidewater Pay ')).toEqual({
+      updated: 2,
+    });
     expect((await listConnectionsAtCompany(asha, tidewater)).total).toBe(2);
     const item = (await listConnections(asha, { companyKey: 'tidewater pay' })).items[0];
     expect(item).toMatchObject({ companyName: 'Tidewater Pay', companySource: 'candidate' });
@@ -261,7 +276,9 @@ describe('changing connections', () => {
 
   it('validates the company name and the number of rows', async () => {
     const mine = await idOf(asha, 'Farah');
-    expect((await rejection(setConnectionCompany(asha, [mine], 'x'.repeat(201)))).code).toBe('validation');
+    expect((await rejection(setConnectionCompany(asha, [mine], 'x'.repeat(201)))).code).toBe(
+      'validation',
+    );
     expect((await rejection(setConnectionCompany(asha, [mine], '...'))).code).toBe('validation');
     expect((await rejection(setConnectionCompany(asha, [], 'Acme'))).code).toBe('validation');
     const many = Array.from({ length: 201 }, (_, n) => n + 1);

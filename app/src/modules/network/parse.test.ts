@@ -128,13 +128,13 @@ describe('reading a LinkedIn connections file', () => {
 
   it('refuses files that are not a connections CSV, in plain words', () => {
     expect(message(() => parseConnectionsFile(bytes('')))).toMatch(/empty/i);
-    expect(message(() => parseConnectionsFile(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2])))).toMatch(
-      /zip/i,
-    );
+    expect(
+      message(() => parseConnectionsFile(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2]))),
+    ).toMatch(/zip/i);
     expect(message(() => parseConnectionsFile(bytes('%PDF-1.7 something')))).toMatch(/CSV/);
-    expect(message(() => parseConnectionsFile(new Uint8Array([0x41, 0x00, 0x42, 0xff, 0xfe])))).toMatch(
-      /CSV/,
-    );
+    expect(
+      message(() => parseConnectionsFile(new Uint8Array([0x41, 0x00, 0x42, 0xff, 0xfe]))),
+    ).toMatch(/CSV/);
     expect(message(() => parseConnectionsFile(bytes('just,some,table\n1,2,3\n')))).toMatch(
       /First Name/,
     );

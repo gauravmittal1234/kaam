@@ -166,9 +166,7 @@ export function parseConnectionsFile(bytes: Uint8Array): ParsedFile {
   const cell = (row: string[], column: Column, max: number) =>
     at[column] === undefined ? '' : clean(row[at[column]], max);
 
-  const body = table
-    .slice(headerAt + 1)
-    .filter((row) => row.some((value) => value.trim() !== ''));
+  const body = table.slice(headerAt + 1).filter((row) => row.some((value) => value.trim() !== ''));
   if (body.length > MAX_CONNECTION_ROWS) {
     throw errors.validation(
       `That file has too many rows. The most Kaam reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,

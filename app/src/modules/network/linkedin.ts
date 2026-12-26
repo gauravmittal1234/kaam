@@ -8,7 +8,8 @@ const SLUG = /^[a-z0-9\-_%.~]{1,150}$/;
 export function safeLinkedInUrl(value: string | null | undefined): string | null {
   if (typeof value !== 'string') return null;
   const text = value.trim();
-  if (!text || text.length > 400 || !/^[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]+$/.test(text)) return null;
+  if (!text || text.length > 400 || !/^[A-Za-z0-9\-._~:/?#[\]@!$&()*+,;=%]+$/.test(text))
+    return null;
   let url: URL;
   try {
     url = new URL(text);

@@ -232,7 +232,10 @@ export async function listConnectionsAtCompany(
   return { companyName: company.name, companyKey: key, total, people: items.map(view) };
 }
 
-const idsSchema = z.array(z.number().int().positive().max(2_147_483_647)).min(1).max(BULK_COMPANY_MAX);
+const idsSchema = z
+  .array(z.number().int().positive().max(2_147_483_647))
+  .min(1)
+  .max(BULK_COMPANY_MAX);
 
 /**
  * Set (or, with null, clear) the company of one or more of the caller's connections.
@@ -370,7 +373,9 @@ export async function sortRoleGroupsWithAi(
   } catch (error) {
     if (error instanceof LlmError) {
       getLogger().warn('network.sort_failed', { kind: error.kind });
-      throw errors.validation('The AI sort did not work this time. Your connections are unchanged.');
+      throw errors.validation(
+        'The AI sort did not work this time. Your connections are unchanged.',
+      );
     }
     throw error;
   }

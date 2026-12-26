@@ -4,6 +4,8 @@ import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { hasVerifiedHiringUsers } from '@/modules/hiring';
 import { AlsoOnKaamNotice } from '@/modules/hiring/components';
+import { listConnectionsAtCompany } from '@/modules/network';
+import { KnownPeopleCard, networkStyles } from '@/modules/network/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { SendCard } from '@/modules/outreach/components';
 import { getPitch } from '@/modules/pitch';
@@ -24,31 +26,42 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   // Said before Send: a sent pitch also appears for the company's verified hiring team on Kaam.
   const alsoOnKaam =
     outreach && !pitch.sentAt ? await hasVerifiedHiringUsers(pitch.company.id) : false;
+  // The caller's own connections at this company, for a note they send on LinkedIn themselves.
+  const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   return (
-    <PitchReview
-      pitch={pitch}
-      fromEmail={user.email}
-      now={new Date()}
-      sendSlot={
-        outreach ? (
-          <>
-            {alsoOnKaam ? (
-              <AlsoOnKaamNotice
-                companyName={pitch.company.name}
+    <div className={networkStyles.stack}>
+      <PitchReview
+        pitch={pitch}
+        fromEmail={user.email}
+        now={new Date()}
+        sendSlot={
+          outreach ? (
+            <>
+              {alsoOnKaam ? (
+                <AlsoOnKaamNotice
+                  companyName={pitch.company.name}
+                  hasVoiceIntro={pitch.voice.isIncluded}
+                />
+              ) : null}
+              <SendCard
+                pitchId={pitch.id}
+                mail={mailState()}
+                isDevMailbox={getConfig().adapters.mail === 'dev'}
+                first={outreach.first}
+                sentAt={pitch.sentAt}
                 hasVoiceIntro={pitch.voice.isIncluded}
               />
-            ) : null}
-            <SendCard
-              pitchId={pitch.id}
-              mail={mailState()}
-              isDevMailbox={getConfig().adapters.mail === 'dev'}
-              first={outreach.first}
-              sentAt={pitch.sentAt}
-              hasVoiceIntro={pitch.voice.isIncluded}
-            />
-          </>
-        ) : null
-      }
-    />
+            </>
+          ) : null
+        }
+      />
+      <KnownPeopleCard
+        companyId={pitch.company.id}
+        companyName={pitch.company.name}
+        total={known.total}
+        people={known.people}
+        role={{ title: pitch.role.title, companyName: pitch.company.name }}
+      />
+    </div>
   );
 }

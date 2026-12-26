@@ -14,6 +14,8 @@ import {
   Score,
 } from '@/modules/matching/components';
 import { descriptionBlocks, formatDay, formatPay } from '@/modules/matching/format';
+import { listConnectionsAtCompany } from '@/modules/network';
+import { KnownPeopleCard } from '@/modules/network/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { getRole } from '@/modules/roles';
@@ -54,6 +56,8 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
   const appliesHere = posted?.applyMethod === 'kaam';
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
+  // The caller's own connections whose company is this one. Nobody else's are ever read.
+  const known = await listConnectionsAtCompany(user.id, role.companyId);
   const places = [
     ...role.locations.map((place) => place.name),
     ...role.otherPostings.flatMap((posting) => posting.locations),
@@ -151,6 +155,14 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 canPitch={isPitchDraftingOn()}
               />
             ) : null}
+
+            <KnownPeopleCard
+              companyId={role.companyId}
+              companyName={role.companyName}
+              total={known.total}
+              people={known.people}
+              role={{ title: role.title, companyName: role.companyName }}
+            />
 
             <Card>
               <CardHeader
