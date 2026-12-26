@@ -31,7 +31,15 @@ import {
 import { getPitch, listPitches, startPitch } from '@/modules/pitch';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { getRole, INDIA_CITIES } from '@/modules/roles';
-import { line, clean, OUTSIDE_NOTICE, outsideText, withoutAddresses } from './outside-text';
+import {
+  ADDRESS_HIDDEN,
+  clean,
+  line,
+  NUMBER_HIDDEN,
+  OUTSIDE_NOTICE,
+  outsideText,
+  withoutContacts,
+} from './outside-text';
 
 /**
  * What a connected assistant can do. Two kinds of tool: `read`, and `draft`, which leaves
@@ -172,19 +180,31 @@ const hideLink = (text: string, url: string | undefined) =>
 const restoreLink = (text: string, url: string | undefined) =>
   url ? text.replaceAll(LINK_STAND_IN, url) : text;
 
-/** The candidate's own message, cut to a length. */
+/** The candidate's own message, without contact details, cut to a length. */
 const ownText = (text: string | null, url: string | undefined, max = MESSAGE_CHARS) => {
   if (text === null) return null;
-  const whole = hideLink(clean(text), url);
+  const whole = withoutContacts(hideLink(clean(text), url));
   return { text: whole.slice(0, max), ...(whole.length > max ? { is_cut: true } : {}) };
 };
 
+/** What an assistant wants to save. A stand-in it read here must not end up in an email. */
+function textToSave(text: string, url: string | undefined): string {
+  if (text.includes(ADDRESS_HIDDEN) || text.includes(NUMBER_HIDDEN)) {
+    throw errors.validation(
+      `The text still has “${ADDRESS_HIDDEN}” or “${NUMBER_HIDDEN}” in it, where Rolish left out a contact detail. Take that part out; the person can add it in Rolish.`,
+    );
+  }
+  return restoreLink(clean(text), url);
+}
+
 /**
- * Google limits passing text from a Gmail mailbox on to other AI tools. Until that is
- * settled, what others wrote stays in Rolish when the mailbox is a real one.
+ * Google limits passing what a Gmail mailbox holds on to other AI tools. Until that is
+ * settled, only mail from a stand-in mailbox is shared. Held back with a reply is what is
+ * made from it: the sender's name, the kind the AI gave it, and the answers to it, which
+ * may repeat it whoever typed them.
  */
 const mayShareReplies = () =>
-  getConfig().adapters.mail !== 'gmail' || getConfig().mcp.shareGmailText;
+  ['dev', 'fake'].includes(getConfig().adapters.mail) || getConfig().mcp.shareGmailText;
 const REPLY_HELD = 'Not shared with assistants. Read it in Rolish.';
 
 const WAITS = 'waiting_for_your_approval';
@@ -218,7 +238,7 @@ export const TOOLS: Tool[] = [
             full_name: line(profile.fullName),
             headline: line(profile.headline, 300),
             location: line(profile.location),
-            summary: profile.summary && clean(profile.summary).slice(0, 2000),
+            summary: profile.summary && withoutContacts(clean(profile.summary)).slice(0, 2000),
             experience: profile.experience.slice(0, 15).map((job) => ({
               company: line(job.company),
               title: line(job.title),
@@ -440,7 +460,7 @@ export const TOOLS: Tool[] = [
       const { documents } = pitch;
       const text = (doc: { title: string | null; body: string } | undefined, max: number) =>
         doc
-          ? { title: line(doc.title, 300), text: withoutAddresses(clean(doc.body)).slice(0, max) }
+          ? { title: line(doc.title, 300), text: withoutContacts(clean(doc.body)).slice(0, max) }
           : null;
       const next = pitch.sentAt
         ? 'It has been sent. Follow it on the tracker.'
@@ -460,9 +480,7 @@ export const TOOLS: Tool[] = [
           company: line(pitch.company.name, 120),
           status: pitch.sentAt ? 'sent' : pitch.status,
           next_step: next,
-          still_needed: pitch.sentAt
-            ? []
-            : pitch.approval.blockers.map((text) => line(withoutAddresses(text), 300)),
+          still_needed: pitch.sentAt ? [] : pitch.approval.blockers.map((text) => line(text, 300)),
           claims: {
             backed: pitch.counts.supported,
             flagged: pitch.counts.flagged,
@@ -574,7 +592,10 @@ export const TOOLS: Tool[] = [
     input: { page },
     annotations: READ,
     run: async (input, { userId }) => {
-      const { items, paging } = pageOf(await listConversations(userId), input.page);
+      const { items, paging } = pageOf(
+        await listConversations(userId, { clean: (text) => withoutContacts(clean(text)) }),
+        input.page,
+      );
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
@@ -619,6 +640,7 @@ export const TOOLS: Tool[] = [
         MESSAGES_A_PAGE,
       );
       const isShared = mayShareReplies();
+      const isHeld = (message: MessageView) => !isShared && message.kind === 'reply';
       const { draft } = conversation;
       return {
         data: {
@@ -632,15 +654,15 @@ export const TOOLS: Tool[] = [
               ? {
                   direction: 'sent',
                   at: time(entry.at),
-                  to: line(entry.message.toName, 120),
+                  to: isHeld(entry.message) ? null : line(entry.message.toName, 120),
                   subject: line(entry.message.subject, 300),
-                  message: ownText(entry.message.body, url),
+                  message: isHeld(entry.message) ? REPLY_HELD : ownText(entry.message.body, url),
                 }
               : {
                   direction: 'received',
                   at: time(entry.at),
                   from: isShared ? line(entry.reply.fromName, 120) : null,
-                  kind: REPLY_CATEGORY_LABEL[entry.reply.category],
+                  kind: isShared ? REPLY_CATEGORY_LABEL[entry.reply.category] : null,
                   message: isShared
                     ? outsideText(
                         'Written by the person who replied',
@@ -650,7 +672,10 @@ export const TOOLS: Tool[] = [
                     : REPLY_HELD,
                 },
           ),
-          reply_draft: draft && { status: draft.status, draft: ownText(draft.body, url) },
+          reply_draft: draft && {
+            status: draft.status,
+            draft: isHeld(draft) ? REPLY_HELD : ownText(draft.body, url),
+          },
           can_reply: conversation.replyTo !== null,
           page: paging.page,
           pages: paging.pages,
@@ -748,7 +773,7 @@ export const TOOLS: Tool[] = [
       if (!view) throw errors.notFound(PITCH_NOT_FOUND);
       const message = view.followUps.find((one) => one.id === input.follow_up_id);
       if (!message) throw errors.notFound('That follow-up was not found.');
-      const next = restoreLink(clean(input.body), view.page?.url);
+      const next = textToSave(input.body, view.page?.url);
       const saved = await saveDraft(
         userId,
         message.id,
@@ -788,7 +813,7 @@ export const TOOLS: Tool[] = [
       const conversation = await getConversation(userId, input.pitch_id);
       if (!conversation) throw errors.notFound(CONVERSATION_NOT_FOUND);
       const url = (await getTrackerPitch(userId, input.pitch_id))?.page?.url;
-      const next = restoreLink(clean(input.body), url);
+      const next = textToSave(input.body, url);
       const wrote = await saveReplyDraft(
         userId,
         input.pitch_id,

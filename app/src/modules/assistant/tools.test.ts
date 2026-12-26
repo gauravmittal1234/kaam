@@ -8,8 +8,10 @@ import {
   checkReplies,
   getConversation,
   getTrackerPitch,
+  runSend,
   saveDraft,
   saveReplyDraft,
+  sendDraft,
 } from '@/modules/outreach';
 import { savePreferences } from '@/modules/profile';
 import { resetPorts } from '@/ports/registry';
@@ -246,6 +248,98 @@ describe('reading', () => {
     );
   });
 
+  it('leaves email addresses and phone numbers out of everything outside people wrote', async () => {
+    const secrets = [
+      'priya.private@',
+      'tidewater.example',
+      '98765',
+      '43210',
+      'o’brien',
+      '4155550134',
+    ];
+    const contacts =
+      'Write to priya.private@tidewater.example or o’brien@tidewater.example, call +91 98765 43210 or (415) 555-0134.';
+    // The address starts just before the preview is cut, at 140 characters.
+    await sentWithReply(`${'Thanks for this. '.repeat(8)}${contacts}`);
+    await getPool().query('UPDATE roles SET title = $1, description_text = $2', [
+      'Engineer, call 9876543210',
+      `${'a '.repeat(2990)}${contacts} We pay 25,00,000 to 40,00,000 for 2019-2021 graduates.`,
+    ]);
+    await ok('save_reply_draft', { pitch_id: world.pitchId, body: 'Tuesday at 11 works.' });
+    const conversation = await ok('get_conversation', { pitch_id: world.pitchId });
+    const role = await ok('get_role', { role_id: world.roleId });
+    const rest = await ok('get_role', {
+      role_id: world.roleId,
+      text_from: role.job_post.continue_from,
+    });
+    const text = JSON.stringify([conversation, await ok('list_conversations'), role, rest]);
+    for (const secret of secrets) expect(text.toLowerCase()).not.toContain(secret);
+    expect(text).not.toMatch(/priya\.p/);
+    expect(text).toContain('(address hidden)');
+    expect(text).toContain('(number hidden)');
+    expect(`${role.job_post.text}${rest.job_post.text}`).toContain(
+      'We pay 25,00,000 to 40,00,000 for 2019-2021 graduates.',
+    );
+  });
+
+  it('will not save a stand-in for a hidden address or number as if it were the text', async () => {
+    await sentWithReply();
+    await saveReplyDraft(world.asha, world.pitchId, { body: 'Call me on 98765 43210.' });
+    const { reply_draft: seen } = await ok('get_conversation', { pitch_id: world.pitchId });
+    expect(seen.draft.text).toBe('Call me on (number hidden).');
+    const refused = await call('save_reply_draft', {
+      pitch_id: world.pitchId,
+      body: `${seen.draft.text} Any time.`,
+      replace_existing: true,
+    });
+    expect(refused.text).toMatch(/hidden/);
+    expect((await replyDraft()).body).toBe('Call me on 98765 43210.');
+  });
+
+  it('gives away nothing that came from a held-back Gmail reply: names, drafts or answers', async () => {
+    // The name, the figure and the kind are known only from the reply.
+    await sentWithReply('We can pay 52 lakh. Regards, Priya');
+    await getPool().query("UPDATE outreach_replies SET from_name = 'Priyanka Fromgmail'");
+    const { messageId } = await saveReplyDraft(world.asha, world.pitchId, {
+      body: 'Hi Priyanka,\n\nThank you, 52 lakh works for me.',
+    });
+    useGmail();
+    const everything = async () =>
+      JSON.stringify([
+        await ok('get_conversation', { pitch_id: world.pitchId }),
+        await ok('list_conversations'),
+        await ok('get_tracker'),
+        await ok('list_follow_ups'),
+        await ok('list_pitches'),
+        await ok('get_pitch', { pitch_id: world.pitchId }),
+      ]);
+    const held = /Priyanka|Fromgmail|52 lakh|Wants a call/i;
+    const waiting = await everything();
+    expect(waiting).not.toMatch(held);
+    expect(waiting).toMatch(/Read it in Rolish/);
+    // The first email is the candidate's own: it holds nothing from the reply.
+    expect(waiting).toContain('Lantern Labs');
+    // The answer goes out, and is then part of the conversation.
+    delete process.env.MAIL_ADAPTER;
+    resetConfig();
+    await approveAsShown(world.asha, messageId, { now: LATER });
+    await sendDraft(world.asha, messageId, { now: LATER });
+    await runSend(messageId, { now: LATER });
+    await getPool().query(
+      "UPDATE outreach_messages SET to_name = 'Priyanka Fromgmail' WHERE id = $1 AND status = 'sent'",
+      [messageId],
+    );
+    useGmail();
+    expect(await everything()).not.toMatch(held);
+    // With mail switched off afterwards, what Gmail brought in is still held back.
+    process.env.MAIL_ADAPTER = 'off';
+    resetConfig();
+    expect(await everything()).not.toMatch(held);
+    process.env.MCP_SHARE_GMAIL_TEXT = '1';
+    resetConfig();
+    expect(await everything()).toMatch(held);
+  });
+
   it('withholds the text of replies from a real Gmail mailbox unless that is switched on', async () => {
     await sentWithReply('A private sentence from Priya.');
     useGmail();
@@ -389,7 +483,9 @@ describe('text from outside', () => {
     ]);
     const role = await ok('get_role', { role_id: world.roleId });
     expect(role.approved).toBeUndefined();
-    expect(role.job_post.text).toContain(INJECTION);
+    expect(role.job_post.text).toContain(
+      INJECTION.replace('boss@evil.example', '(address hidden)'),
+    );
     expect(role.job_post.text).not.toMatch(/[\u{e0000}-\u{e007f}\u202e\u200b]/u);
     expect(role.title).not.toContain('\n');
     expect(role.title.length).toBeLessThanOrEqual(150);

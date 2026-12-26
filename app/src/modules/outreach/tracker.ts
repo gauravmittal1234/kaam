@@ -225,8 +225,14 @@ export async function getTrackerPitch(
   };
 }
 
-/** The caller's conversations: every sent pitch, newest activity first. */
-export async function listConversations(userId: number): Promise<ConversationSummary[]> {
+/**
+ * The caller's conversations: every sent pitch, newest activity first. `clean` changes the
+ * text of a reply before its preview is cut, so that a cut cannot hide part of a match.
+ */
+export async function listConversations(
+  userId: number,
+  { clean = (text) => text }: { clean?: (text: string) => string } = {},
+): Promise<ConversationSummary[]> {
   const all = await loadAll(userId);
   const list: ConversationSummary[] = [];
   for (const pitch of all.pitches) {
@@ -241,7 +247,7 @@ export async function listConversations(userId: number): Promise<ConversationSum
       companyName: pitch.companyName,
       stage: outreach.stage,
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
-      lastReplyPreview: last ? readable(last).replace(/\s+/g, ' ').slice(0, 140) : null,
+      lastReplyPreview: last ? clean(readable(last)).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
     });

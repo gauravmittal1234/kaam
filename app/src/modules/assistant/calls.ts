@@ -5,7 +5,7 @@ import { isAppError, toPublicError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import type { CallOutcome } from './constants';
 import type { Access } from './oauth';
-import { withoutAddresses } from './outside-text';
+import { withoutContacts } from './outside-text';
 import { TOOLS, type ToolAnswer } from './tools';
 
 /**
@@ -117,7 +117,7 @@ export async function runTool(
         getLogger().error('assistant.call_not_recorded', { err }),
       );
     }
-    return { text: withoutAddresses(toPublicError(error).message), isError: true };
+    return { text: withoutContacts(toPublicError(error).message), isError: true };
   }
 }
 
