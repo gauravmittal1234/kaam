@@ -93,6 +93,30 @@ const greeting = (name: string | null) => {
   return first ? `Hi ${first},` : 'Hello,';
 };
 
+const PROGRAM_GREETING = /^(Hello|Hi [^\n]{1,80}),$/;
+
+/**
+ * The earlier email as the AI may see it: its paragraphs only. The greeting with the
+ * recipient's name, the candidate's name at the end and the line with the page link were
+ * added by the program and are added again to whatever the AI writes; the AI is never
+ * shown a recipient's name, the candidate's name as a sign-off, or the link.
+ */
+export function earlierParagraphs(body: string, candidateName: string, pageToken: string): string {
+  const link = linkLine(pageToken);
+  return body
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(
+      (part, index) =>
+        part !== '' &&
+        part !== link &&
+        !part.includes(pageToken) &&
+        part !== candidateName.trim() &&
+        !(index === 0 && PROGRAM_GREETING.test(part)),
+    )
+    .join('\n\n');
+}
+
 const FOLLOW_UP_PROMPT = [
   'Write the middle of a short follow-up email from the candidate about the role in the sources.',
   'An earlier email about the same role went to someone else at the company a few days ago; it is given as data.',
@@ -241,7 +265,16 @@ export async function runDraft(
       written = await writeCheckedParagraphs(message.userId, message.pitchId, {
         task: 'outreach.follow_up',
         prompt: FOLLOW_UP_PROMPT,
-        context: [{ label: 'earlier_email', text: first.body ?? '' }],
+        context: [
+          {
+            label: 'earlier_email',
+            text: earlierParagraphs(
+              first.body ?? '',
+              outreach.pageCandidateName,
+              outreach.pageToken,
+            ),
+          },
+        ],
         minSentences: 2,
       });
     } else {

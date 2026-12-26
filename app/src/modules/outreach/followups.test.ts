@@ -103,6 +103,35 @@ describe('follow-ups', () => {
     expect(write.data?.some((part) => part.label === 'earlier_email')).toBe(true);
   });
 
+  it('gives the AI the earlier email’s paragraphs only: no recipient name, no candidate name, no page link', async () => {
+    // The earlier email as it went: greeting by name, the paragraphs, the name, the link.
+    await getPool().query(
+      `UPDATE outreach_messages SET body = regexp_replace(body, '^Hello,', 'Hi Priya,')
+        WHERE pitch_id = $1 AND step = 0`,
+      [world.pitchId],
+    );
+    const first = (await messagesOf(world.pitchId))[0]!;
+    expect(first.body).toMatch(/^Hi Priya,\n/);
+    expect(first.body).toMatch(/\nAsha Sample\n/);
+    const token = /\/p\/([A-Za-z0-9_-]{20,})/.exec(first.body!)![1]!;
+
+    scriptDraft();
+    await runDraft(followUpId, { now: DUE });
+    const write = world.llm.requests.find((item) => item.task === 'outreach.follow_up')!;
+    const earlier = write.data!.find((part) => part.label === 'earlier_email')!.text;
+    // The substance is there, so the follow-up need not repeat it.
+    expect(earlier).toContain(S.result);
+    expect(earlier).toContain(S.ask);
+    // The program adds these afterwards; the AI is never shown them.
+    expect(earlier).not.toMatch(/Priya/);
+    expect(earlier).not.toMatch(/^Hi |^Hello,/m);
+    expect(earlier).not.toMatch(/^Asha Sample$/m);
+    const everything = JSON.stringify([write.system, write.prompt, write.data]);
+    expect(everything).not.toContain(token);
+    expect(everything).not.toContain('/p/');
+    expect(everything).not.toMatch(/Priya|Ravi Example|Farah|@tidewater/);
+  });
+
   it('drops a sentence the check cannot back, and fails the draft rather than keep an invented claim', async () => {
     const invented = 'I won a national product award in 2024.';
     world.llm.script(
