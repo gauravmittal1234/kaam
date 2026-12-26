@@ -520,3 +520,47 @@ Not reproduced. With the badge switched on and the console captured, four upload
 ### Not done
 
 - No staff screen for company review or for the reports queue. Removal of a colleague (18). Paging back through more than 500 notes or 1,000 messages (20).
+
+## Phase 6b: Insider sessions
+
+Plan: `docs/plans/06b-insider-sessions.md`. Decisions 200 to 219. Built on the branch `lane/insider`.
+
+### Built
+
+- Opt-in (`/insiders/offer`): details, four statements, a work-email code, weekly hours and one-off changes in India time, pause, stop, payout balance.
+- Finding someone (`/insiders`): filters by company, topic, language and length; insiders at companies the candidate has a match or pitch with come first. One insider (`/insiders/[id]`): free times, what is being bought, the refund rules.
+- Booking: a 10-minute hold, the candidate's statement, a test payment, confirmation. Two database constraints stop double booking.
+- Sessions, both sides (`/insiders/sessions`): meeting link shown near the time, move, ask to move, cancel, "did not come" and its answer, private feedback, reports.
+- `modules/ledger`: double entry in whole paise, append-only and zero-sum by database triggers, one entry per key.
+- The worker expires holds, sends reminders, settles sessions, hands over refunds and looks for payments whose answer was lost.
+- `npm run review:insiders` for reports, refunds and suspensions. Three sample insiders in `npm run db:seed`.
+
+### Money is not real
+
+The payment service is a stand-in that writes to a table. In production it is off: nothing can be held or paid for, and the screens say so. No payout can leave Rolish.
+
+### Verified, and how
+
+- Against real Postgres: twelve people at once for one slot, the constraints by direct SQL, the wall against hiring accounts for every exported function, another person's session, and random walks over whole sessions with the ledger at zero after each step.
+- In a browser at 1440 and 375, development build: opt-in to payout with two people, cancel and refund, a stranger, a hiring account. Each screen was also looked at in both widths.
+- Production build: the booking screens say booking is off, with no policy errors.
+- The staff script was run by hand on the test database.
+- Stand-ins: payments, email (development mailbox), and the time of a booked session, which a test-only script moves.
+
+### Changed in earlier phases
+
+- The work-email code moved from `hiring/verify.ts` to `hiring/work-email.ts`, so insiders use the same rules. Its tests are unchanged.
+- `PaymentsPort` changed (decision 215). `FakePayments` is now `DevPayments`; its assertions moved from `fakes.test.ts` to `dev-payments.test.ts`.
+- `NavTabs` links can name a second address (`also`), so Network stays lit on `/insiders`. Date inputs get the same style as other inputs.
+
+### Left out
+
+- A real gateway, paying insiders out, PAN and tax handling, public ratings, calendar files, a staff screen, and an alert for new reports.
+- The list of refused employers was not checked against an official register.
+- No link yet from a role or company page to its insiders; `countInsidersAt` is there for it.
+
+### For later phases
+
+- From `@/modules/insiders`, for a staff screen (they check no user, so the caller must): `listInsiderReports({ includeResolved?, limit? })`, `resolveInsiderReport(reportId, { by, resolution })`, `settleSessionByStaff(sessionId, cause, { by })`, `adjustSession(sessionId, { refundPaise, payoutPaise }, { by })`, `suspendInsider(insiderId, { by, reason })`, `liftSuspension(insiderId, { by })`. `wall.test.ts` keeps them out of `src/app`; a staff screen must be added to it on purpose.
+- For candidate screens: `countInsidersAt(userId, companyId)`, `listInsiders(userId, filters)`, `listSessions(userId)`, `getPayoutBalance(userId)`, `isBookingOn()`.
+- From `@/modules/ledger`: `postTransaction(tx, { key, kind, reference, entries })`, `accountBalance(account, userId?)`, `ledgerTotals()`.

@@ -88,7 +88,7 @@ app/
   src/components/    ui/ primitives and the shell (top bar)
   src/styles/        tokens.css and base.css, ported from the demo
   drizzle/           SQL migrations, named YYYYMMDD_HHMM_description.sql
-  scripts/           migrate and seed
+  scripts/           migrate, seed, and the staff scripts (review:companies, review:insiders)
   e2e/               Playwright specs
 ```
 
