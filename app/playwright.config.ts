@@ -55,6 +55,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // A page's first visit is compiled on the spot, which can take GitHub's machines over 5 s.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   // On CI, stop by ourselves before the job's limit does, so the report is still written.
   globalTimeout: process.env.CI ? 20 * 60_000 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
