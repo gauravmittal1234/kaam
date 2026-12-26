@@ -6,7 +6,8 @@ import type { Pool } from 'pg';
 /**
  * Runs the SQL files in `drizzle/` in name order, each in its own transaction.
  * A file is applied once; `schema_migrations` is the record. Every file must insert
- * its own row there, and an applied file must never change afterwards.
+ * its own row there, and an applied file must never change, move or disappear afterwards.
+ * A new file must be dated after every applied one. Each of these fails the whole run.
  */
 
 const FILE_NAME = /^\d{8}_\d{4}_[a-z0-9_]+\.sql$/;
@@ -40,6 +41,26 @@ export async function runMigrations(pool: Pool, dir: string = MIGRATIONS_DIR): P
       'SELECT version, checksum FROM schema_migrations',
     );
     const known = new Map(rows.map((row) => [row.version, row.checksum]));
+
+    // Both checks run before anything is applied, so a refused run changes nothing.
+    const onDisk = new Set(files);
+    const missing = [...known.keys()].filter((version) => !onDisk.has(version)).sort();
+    if (missing.length > 0) {
+      throw new Error(
+        `Applied migration files are missing from ${dir}: ${missing.join(', ')}. ` +
+          'Restore them; an applied file is never deleted or renamed.',
+      );
+    }
+    const newestApplied = [...known.keys()].sort().at(-1);
+    const late = files.filter(
+      (name) => !known.has(name) && newestApplied !== undefined && name < newestApplied,
+    );
+    if (late.length > 0) {
+      throw new Error(
+        `Migration files out of order: ${late.join(', ')} are dated before ${newestApplied}, ` +
+          'which is already applied. Rename them with a later timestamp.',
+      );
+    }
 
     for (const name of files) {
       const sqlText = readFileSync(path.join(dir, name), 'utf8');
