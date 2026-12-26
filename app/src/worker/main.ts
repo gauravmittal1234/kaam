@@ -9,10 +9,16 @@ import { enqueueUnique } from '@/lib/jobs/queue';
 import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
+import { missingEnvironmentProblem } from './env';
 import './handlers';
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
 async function main(): Promise<void> {
+  const problem = missingEnvironmentProblem(process.env);
+  if (problem) {
+    process.stderr.write(`${problem}\n`);
+    process.exit(1);
+  }
   checkStartup();
   const workerId = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
   const logger = getLogger().child({ worker: workerId });

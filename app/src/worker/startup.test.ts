@@ -33,4 +33,14 @@ describe('worker start-up', () => {
     expect(result.stderr).not.toMatch(/\n\s+at /);
     expect(result.stderr).not.toContain(PRODUCTION_ENV.AUTH_SECRET);
   }, 40_000);
+
+  it('refuses to start when it is not told which environment it is in', () => {
+    // Everything production needs, but no NODE_ENV: it would have run as development.
+    const { NODE_ENV: _unset, ...rest } = PRODUCTION_ENV;
+    const result = startWorker(rest);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('NODE_ENV');
+    expect(result.stdout).not.toContain('worker.started');
+    expect(result.stderr).not.toMatch(/\n\s+at /);
+  }, 40_000);
 });

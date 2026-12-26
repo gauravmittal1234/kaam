@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
-import { readVoiceIntro } from '@/modules/profile';
+import { getVoiceIntro, readVoiceIntro } from '@/modules/profile';
 import {
   findLivePage,
   insertEvent,
@@ -45,7 +45,10 @@ export async function getPublicPage(token: string): Promise<PublicPitchPage | nu
     companyName: page.pageCompanyName,
     caseStudyTitle: page.pageCaseStudyTitle,
     caseStudyBody: page.pageCaseStudyBody,
-    hasVoiceIntro: page.voiceIntroId !== null,
+    // The recording approved with the pitch, and only while it is still the candidate's
+    // live one: after a new recording or a delete there is nothing to play.
+    hasVoiceIntro:
+      page.voiceIntroId !== null && (await getVoiceIntro(page.userId))?.id === page.voiceIntroId,
   };
 }
 

@@ -35,6 +35,7 @@ import {
   type TrackerList,
   type TrackerPitch,
   type TrackerStage,
+  UNREADABLE_REPLY,
 } from './types';
 
 /** What the tracker, the funnel and the messages screens read. Everything is the caller's own. */
@@ -70,12 +71,15 @@ function messageView(row: MessageRow): MessageView {
   };
 }
 
+/** What the candidate is shown as the text of a reply. */
+const readable = (body: string) => (body.trim() === '' ? UNREADABLE_REPLY : body);
+
 const replyView = (row: ReplyRow): ReplyView => ({
   id: row.id,
   fromAddress: row.fromAddress,
   fromName: row.fromName,
   receivedAt: row.receivedAt,
-  body: row.body,
+  body: readable(row.body),
   category: row.category,
   categorySource: row.categorySource,
   isUnread: row.seenAt === null && isRealReply(row.category),
@@ -175,10 +179,11 @@ export async function getTrackerPitch(
   // The first email's own row is read even before it has gone, so the Send card can say
   // "sending" or why it failed. Everything else exists only once the pitch is sent.
   const messages = await listMessages(pitchId);
-  const [replies, events] = sent
-    ? await Promise.all([listReplies(pitchId), listEvents(pitchId)])
-    : [[], []];
-  const views = events.filter((event) => event.kind === 'link_viewed');
+  const [replies, events, summaries] = sent
+    ? await Promise.all([listReplies(pitchId), listEvents(pitchId), eventSummaries(userId)])
+    : [[], [], null];
+  // Counted in the database: the timeline holds only the newest events.
+  const views = summaries?.get(pitchId);
   const url = sent ? pageUrl(sent.pageToken) : null;
   const first = messages.find((row) => row.kind === 'first');
   return {
@@ -201,8 +206,8 @@ export async function getTrackerPitch(
         ? {
             url,
             isEnabled: sent.isPageEnabled,
-            viewCount: views.length,
-            lastViewedAt: views[0]?.occurredAt ?? null,
+            viewCount: views?.views ?? 0,
+            lastViewedAt: views?.lastViewedAt ?? null,
           }
         : null,
     channelText: sent && url ? channelMessage(sent, url) : null,
@@ -225,7 +230,7 @@ export async function listConversations(userId: number): Promise<ConversationSum
       companyName: pitch.companyName,
       stage: outreach.stage,
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
-      lastReplyPreview: last ? last.body.replace(/\s+/g, ' ').slice(0, 140) : null,
+      lastReplyPreview: last ? readable(last.body).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
     });

@@ -6,7 +6,7 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "DEV_TOOLS=1 next dev --port 3100",
+    "dev": "DEV_TOOLS=1 next dev --hostname 127.0.0.1 --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
@@ -19,7 +19,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "sync:roles": "tsx scripts/sync-roles.ts",
-    "worker": "tsx src/worker/main.ts"
+    "worker": "NODE_ENV=${NODE_ENV:-development} tsx src/worker/main.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

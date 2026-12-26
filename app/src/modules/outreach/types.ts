@@ -239,3 +239,10 @@ export interface PublicPitchPage {
 }
 
 export type { ManualStage };
+
+/**
+ * Shown in place of a reply that arrived with no text Kaam could read (formatted text
+ * only, or only an attachment). Never stored as the reply: it is our sentence, not theirs.
+ */
+export const UNREADABLE_REPLY =
+  'This reply has no plain text that Kaam could read. Open it in your mailbox to see it.';

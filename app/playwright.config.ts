@@ -84,7 +84,8 @@ export default defineConfig({
       stdout: 'pipe',
       reuseExistingServer: false,
       timeout: 60_000,
-      env: SERVER_ENV,
+      // `npm run worker` does the same: the worker will not start without being told.
+      env: { ...SERVER_ENV, NODE_ENV: 'development' },
     },
   ],
 });

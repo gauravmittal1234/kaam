@@ -28,6 +28,7 @@ import {
   sendDraft,
   setReplyCategory,
   setStage,
+  UNREADABLE_REPLY,
 } from './index';
 
 let world: OutreachWorld;
@@ -94,6 +95,20 @@ describe('replies', () => {
       /Tuesday|Priya|priya@/,
     );
     expect(await getAttention(world.asha)).toEqual({ unreadReplies: 1, draftsToApprove: 0 });
+  });
+
+  it('says so when a reply has no text it could read, instead of showing a blank message', async () => {
+    // A mail with only formatted text or only an attachment arrives with an empty body.
+    await receive('   ', null);
+    const [reply] = await replies();
+    expect(reply).toMatchObject({ category: 'other', categorySource: 'none', isUnread: true });
+    expect(reply!.body).toBe(UNREADABLE_REPLY);
+    expect(reply!.body).toMatch(/open it in your mailbox/i);
+    // There was nothing to sort, so the AI was not asked.
+    expect(world.llm.requests.filter((r) => r.task === 'outreach.classify_reply')).toEqual([]);
+    // It is still a reply from a person.
+    expect(await statuses()).toEqual(['sent', 'cancelled', 'cancelled']);
+    expect((await listConversations(world.asha))[0]!.lastReplyPreview).toBe(UNREADABLE_REPLY);
   });
 
   it('stores the same reply once, however often the mailbox is checked', async () => {

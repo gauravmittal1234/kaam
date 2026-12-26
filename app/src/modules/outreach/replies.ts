@@ -70,6 +70,8 @@ async function classify(
   if (reply.isBounce || AUTOMATED_SENDER.test(reply.from))
     return { category: 'bounce', source: 'rule' };
   if (reply.isAutoSubmitted) return { category: 'auto_reply', source: 'rule' };
+  // Nothing to read is nothing to sort. It is still a reply from a person.
+  if (body.trim() === '') return { category: 'other', source: 'none' };
   try {
     const { category } = await getPorts().llm.generateStructured({
       task: 'outreach.classify_reply',

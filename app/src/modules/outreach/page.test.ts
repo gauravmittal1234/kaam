@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { approvePitch, setVoiceIntroIncluded } from '@/modules/pitch';
-import { saveVoiceIntro } from '@/modules/profile';
+import { deleteVoiceIntro, saveVoiceIntro } from '@/modules/profile';
 import { resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
 import {
@@ -16,6 +16,7 @@ import { addCandidate, S } from '@/test/pitch';
 import {
   getPublicPage,
   getTrackerPitch,
+  listTracker,
   PAGE_VIEW_GAP_SECONDS,
   readPageVoice,
   recordChannelOpened,
@@ -132,11 +133,58 @@ describe('the public pitch page', () => {
   });
 });
 
+describe('a voice intro that is replaced or deleted after sending', () => {
+  beforeEach(async () => {
+    world = await setUpOutreachWorld();
+  });
+
+  it('shows no player once the recording the pitch went out with is gone', async () => {
+    const record = () =>
+      saveVoiceIntro(world.asha, {
+        bytes: fakeAudio('webm'),
+        contentType: 'audio/webm',
+        durationSeconds: 30,
+      });
+    await record();
+    await setVoiceIntroIncluded(world.asha, world.pitchId, true);
+    await sendPitch(world, NOW);
+    token = await tokenOf();
+    expect((await getPublicPage(token))!.hasVoiceIntro).toBe(true);
+
+    // Recorded again: the new one was never approved with this pitch, and the old is gone.
+    await record();
+    expect((await getPublicPage(token))!.hasVoiceIntro).toBe(false);
+    expect(await readPageVoice(token)).toBeNull();
+
+    await deleteVoiceIntro(world.asha);
+    expect((await getPublicPage(token))!.hasVoiceIntro).toBe(false);
+  });
+});
+
 describe('link views', () => {
   beforeEach(async () => {
     world = await setUpOutreachWorld();
     await sendPitch(world, NOW);
     token = await tokenOf();
+  });
+
+  it('are all counted on the pitch’s own screen, however many there are', async () => {
+    await getPool().query(
+      `INSERT INTO outreach_events (pitch_id, user_id, kind, occurred_at)
+       SELECT $1, $2, 'link_viewed', $3::timestamptz + (n || ' hours')::interval
+       FROM generate_series(1, 320) AS n`,
+      [world.pitchId, world.asha, NOW.toISOString()],
+    );
+    const view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view.page).toMatchObject({
+      viewCount: 320,
+      lastViewedAt: new Date(NOW.getTime() + 320 * 60 * 60 * 1000),
+    });
+    // The list screen says the same.
+    const item = (await listTracker(world.asha, {})).items.find(
+      (row) => row.pitchId === world.pitchId,
+    );
+    expect(item?.viewCount).toBe(320);
   });
 
   it('are counted with a time and nothing about who looked', async () => {
