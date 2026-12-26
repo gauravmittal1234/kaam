@@ -10,7 +10,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node build.mjs --e2e && playwright test"
+    "test:e2e": "node build.mjs --e2e && playwright test",
+    "mock": "node scripts/mock.mjs"
   },
   "dependencies": {
     "zod": "4.6.7"

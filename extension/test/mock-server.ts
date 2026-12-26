@@ -48,6 +48,14 @@ export interface MockServerOptions {
   interviews?: Interview[];
   forbiddingInterviewIds?: string[];
   maxChunkBytes?: number;
+  /** A fixed port (the browser smoke test needs one). Default: any free port. */
+  port?: number;
+  /** Manual testing only: codes can be used more than once. */
+  reusableCodes?: boolean;
+  /** Called after every API reply, e.g. to print a log line. Never receives bodies or tokens. */
+  onReply?: (line: { method: string; path: string; status: number }) => void;
+  /** Called when a new chunk is stored. */
+  onChunk?: (sessionId: string, chunk: StoredChunk) => void;
 }
 
 export interface MockServer {
@@ -134,7 +142,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       if (!parsed.success) return fail(res, 400, 'invalid_request');
       const label = codes.get(parsed.data.code);
       if (!label) return fail(res, 400, 'pairing_code_invalid');
-      codes.delete(parsed.data.code); // single use
+      if (!options.reusableCodes) codes.delete(parsed.data.code); // single use
       const token = randomBytes(32).toString('base64url');
       tokens.add(token);
       return json(res, 200, {
@@ -231,15 +239,17 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
       const existing = session.chunks.get(key);
       if (existing && existing.sha256 !== sha) return fail(res, 409, 'chunk_conflict');
       if (!existing) {
-        session.chunks.set(key, {
+        const stored: StoredChunk = {
           track,
           seq,
           sha256: sha,
           bytes,
           startMs: headers.data['x-chunk-start-ms'],
           durationMs: headers.data['x-chunk-duration-ms'],
-        });
+        };
+        session.chunks.set(key, stored);
         session.arrivals.push(key);
+        options.onChunk?.(session.id, stored);
       }
       if (dropping > 0) {
         dropping -= 1;
@@ -277,11 +287,18 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   }
 
   const server: Server = createServer((req, res) => {
+    res.on('finish', () =>
+      options.onReply?.({
+        method: req.method ?? '',
+        path: (req.url ?? '').split('?')[0] ?? '',
+        status: res.statusCode,
+      }),
+    );
     handle(req, res).catch(() => {
       if (!res.headersSent) fail(res, 500, 'server_error');
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(options.port ?? 0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
 
   return {

@@ -1,0 +1,83 @@
+# Kaam interview notetaker (browser extension)
+
+A Chrome and Edge extension (Manifest V3) that records an interview running in a browser tab, on the candidate's own computer, and sends the audio to Kaam to be written up. Kaam never joins the call and never posts in the chat.
+
+This folder is the client half of Phase 8. The server half (upload, transcription, summary, screens) is not built yet; it will be written against [`API_CONTRACT.md`](API_CONTRACT.md).
+
+## Commands
+
+```
+npm install
+npm run build        # unpacked extension in dist/, pointed at http://localhost:3100
+npm run lint         # ESLint and Prettier
+npm run typecheck
+npm test             # unit tests (Vitest); Chrome APIs are faked, the server is a local mock
+npm run test:e2e     # builds dist-e2e/ and loads it into headless Chromium (Playwright)
+npm run mock         # the mock server by hand, for MANUAL_TEST.md
+```
+
+The Kaam address is fixed when you build: `KAAM_ORIGIN=https://your-kaam-address npm run build`. It must be `https` (plain `http` is accepted only for `localhost` and `127.0.0.1`). The same value becomes the only host permission and the only address the extension's pages may connect to.
+
+## Load it in Chrome or Edge
+
+1. `npm run build`
+2. Open `chrome://extensions` (or `edge://extensions`), turn on "Developer mode".
+3. "Load unpacked", choose the `dist` folder. Pin the icon.
+
+Needs Chrome or Edge 116 or later.
+
+## How it works
+
+| Part               | File                                                     | Job                                                                                                    |
+| ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Popup              | `src/popup.ts`                                           | Connect, consent step, start, pause, stop, delete                                                      |
+| Service worker     | `src/service-worker.ts`, `src/controller.ts`             | Decides everything; keeps its state in `chrome.storage.session` because Chrome shuts it down when idle |
+| Offscreen document | `src/offscreen.ts`, `src/recorder.ts`, `src/uploader.ts` | Records, keeps chunks in IndexedDB, uploads. Survives worker restarts                                  |
+| Recording sign     | `src/banner.ts`                                          | A pill on the call tab with Pause and Stop. Injected only when notes start, only on that tab           |
+| Contract           | `src/contract.ts`                                        | Zod schemas shared with the server                                                                     |
+
+- Two tracks, never mixed: `tab` (the others) and `mic` (the candidate). "My voice only" records only `mic` and never asks Chrome for the tab's audio.
+- Audio is cut into 30-second chunks. Each chunk is a complete WebM/Opus file, written to IndexedDB, uploaded with an idempotency key, and deleted locally the moment the server confirms it.
+- Start is blocked until the candidate ticks "I have told the other participants" or chooses "My voice only". The choice, time, mode and a hash of the notice text go to the server with the session.
+- If the linked employer forbids notetakers, an extra tick is needed. If that check cannot be made, a neutral warning is shown and nothing is blocked.
+- Capture starts only from the Start button. There is no schedule, no auto-start and no keyboard shortcut.
+
+### Permissions
+
+`tabCapture`, `offscreen`, `storage`, `activeTab`, `scripting`, and one host: the Kaam origin. No `<all_urls>`, no content scripts in the manifest, no remote code. `scripting` is there only to put the recording sign on the call tab the candidate chose; without it Manifest V3 offers no way to show an on-page sign short of running on every site. `test/manifest.test.ts` fails if this list changes.
+
+## What is verified, and how
+
+| Claim                                                                                                                                        | Verified by                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| State machine: every legal move, every illegal one refused                                                                                   | Unit tests                                                                      |
+| Start is impossible without the tick or "my voice only"; employer override; microphone                                                       | Unit tests (gate, controller, contract) and the browser test                    |
+| "My voice only" never requests tab audio                                                                                                     | Unit tests (controller and recorder)                                            |
+| Uploads: order, retry with backoff, idempotent re-send, delete on confirm, resume from disk                                                  | Unit tests against the mock server over real HTTP, IndexedDB faked              |
+| A restarted worker, a dead recorder and a restarted browser are all recovered                                                                | Unit tests with faked Chrome APIs                                               |
+| Exact permission list, one host, CSP                                                                                                         | Unit test on the real manifest template                                         |
+| The built extension loads; popup, pairing, consent gate, keyboard use                                                                        | Real headless Chromium (Playwright)                                             |
+| A whole "my voice only" run: microphone permission page, offscreen recording, IndexedDB, upload, finish, nothing left behind, sign and badge | Real headless Chromium with Chromium's fake microphone, against the mock server |
+| API contract document matches the schemas                                                                                                    | Unit test                                                                       |
+
+## What is NOT verified
+
+- **Tab audio has never been captured in a test, and the extension has never been run on a real call.** Chrome allows tab capture only after a real click on the toolbar icon, which automation cannot make (tried: "Extension has not been invoked for the current page"). Meet, Zoom web and Teams web are therefore untested. Follow [`MANUAL_TEST.md`](MANUAL_TEST.md).
+- That the others stay audible while the tab is captured (the code routes the tab's sound back to the speakers; unheard by anyone yet).
+- Whether asking for the stream id from the service worker (rather than the popup) is accepted by Chrome after the consent step. If not, the fix is small and is described at the end of `MANUAL_TEST.md`.
+- Edge. It is Chromium and should behave the same; nobody has loaded it there.
+- The real server. Everything ran against `test/mock-server.ts`.
+- Not published to the Chrome Web Store.
+
+## Known limits
+
+- **Browser calls only.** It cannot hear the Zoom or Teams desktop apps. The candidate must join in the browser (Zoom: "Join from your browser").
+- **No phones.** Phone browsers do not run extensions and phone systems do not let one app record another's call.
+- **Chrome and Edge only.** Firefox and Safari do not have the tab-capture feature.
+- **Echo.** Without headphones the microphone also picks up the other side, so their words can land on the candidate's track. The popup recommends headphones.
+- One interview at a time. Four hours at most; it stops by itself at the limit.
+- Audio that cannot be uploaded (no connection, token removed) is kept on the computer for at most 24 hours, then deleted.
+- If the call tab moves to a different site, the recording pauses, because the sign can no longer be shown there.
+- The sign sits at the top centre of the call tab and cannot be moved; it may cover part of a call's own toolbar.
+- Fonts: Bricolage Grotesque and Inter are used when installed on the computer; otherwise the system font. No font is downloaded.
+- Each script bundle is about 470 kB because the validation library is included whole.
