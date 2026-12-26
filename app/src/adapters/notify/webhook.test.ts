@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NoticeInDoubt } from '@/ports/notify';
 import { WebhookNotify } from './webhook';
 
 const NOTICE = {
@@ -58,7 +59,7 @@ describe('WebhookNotify', () => {
       url: 'https://relay.example.test/n',
       secret: SECRET,
       fetch: (async () => {
-        throw new TypeError('fetch failed');
+        throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
       }) as typeof fetch,
     });
     await expect(down.send(NOTICE)).rejects.toThrow(/could not be reached/);
@@ -72,6 +73,34 @@ describe('WebhookNotify', () => {
           init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
         })) as typeof fetch,
     });
-    await expect(slow.send(NOTICE)).rejects.toThrow(/could not be reached/);
+    await expect(slow.send(NOTICE)).rejects.toThrow(/did not answer/);
+  });
+
+  it('says whether the notice may have gone out all the same', async () => {
+    const failing = (cause?: { code: string }) =>
+      new WebhookNotify({
+        url: 'https://relay.example.test/n',
+        secret: SECRET,
+        fetch: (async () => {
+          throw new TypeError('fetch failed', { cause });
+        }) as typeof fetch,
+      })
+        .send(NOTICE)
+        .catch((error: unknown) => error);
+    for (const code of ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT']) {
+      expect(await failing({ code }), code).not.toBeInstanceOf(NoticeInDoubt);
+    }
+    expect(await failing({ code: 'ECONNRESET' })).toBeInstanceOf(NoticeInDoubt);
+    expect(await failing()).toBeInstanceOf(NoticeInDoubt);
+    // The relay answered that it did not take it.
+    const { fetchFn } = recorder(() => new Response(null, { status: 503 }));
+    const refused = new WebhookNotify({
+      url: 'https://relay.example.test/n',
+      secret: SECRET,
+      fetch: fetchFn,
+    });
+    expect(await refused.send(NOTICE).catch((error: unknown) => error)).not.toBeInstanceOf(
+      NoticeInDoubt,
+    );
   });
 });

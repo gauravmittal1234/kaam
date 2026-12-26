@@ -337,15 +337,38 @@ export async function loadReportForStaff(
 }
 
 /** Where to send "we have your report". Only for that message: it is never shown. */
-export async function loadReporterToTell(
-  reportId: number,
-): Promise<{ email: string; isAcknowledged: boolean } | null> {
-  return first(
-    await sqlPool().query<{ email: string; isAcknowledged: boolean }>(
-      `SELECT u.email, r.acknowledged_at IS NOT NULL AS "isAcknowledged"
-       FROM group_reports r JOIN users u ON u.id = r.reporter_user_id WHERE r.id = $1`,
+export async function loadReporterEmail(reportId: number): Promise<string | null> {
+  const row = first(
+    await sqlPool().query<{ email: string }>(
+      `SELECT u.email FROM group_reports r JOIN users u ON u.id = r.reporter_user_id
+       WHERE r.id = $1`,
       [reportId],
     ),
+  );
+  return row?.email ?? null;
+}
+
+interface Claim {
+  by: string;
+  at: Date;
+}
+
+/** Mark the report as acknowledged. False when it already is: of many at once, one gets it. */
+export async function claimAcknowledgement(reportId: number, claim: Claim): Promise<boolean> {
+  const result = await sqlPool().query(
+    `UPDATE group_reports SET acknowledged_at = $2, acknowledged_by = $3, updated_at = now()
+     WHERE id = $1 AND acknowledged_at IS NULL`,
+    [reportId, claim.at, claim.by],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+/** Take back this very mark: the message did not go out. */
+export async function releaseAcknowledgement(reportId: number, claim: Claim): Promise<void> {
+  await sqlPool().query(
+    `UPDATE group_reports SET acknowledged_at = NULL, acknowledged_by = NULL, updated_at = now()
+     WHERE id = $1 AND acknowledged_at = $2 AND acknowledged_by = $3`,
+    [reportId, claim.at, claim.by],
   );
 }
 
@@ -426,15 +449,74 @@ export async function insertTakedown(tx: Sql, takedown: NewTakedown, now: Date):
   return (row as { id: number }).id;
 }
 
-/** A report Rolish has not decided yet, whether or not the group has closed it. */
-export async function loadUnhandledReport(
+export interface TakedownRow {
+  id: number;
+  reasonCode: string;
+  receivedAt: Date;
+  actedAt: Date;
+}
+
+/**
+ * The record of what was already done, if this decision was made before. For a report that
+ * Rolish has decided it is the record about the same post, comment, member or group, or
+ * about the whole group. Without a report it is the record of the same order.
+ */
+export async function findTakedown(
+  tx: Sql,
+  target: {
+    groupId: number;
+    kind: NewTakedown['targetKind'];
+    /** A post, comment or user id. Null for a group. */
+    id: number | null;
+  },
+  decision: { reportId: number | null; reasonCode: string; reference: string | null },
+): Promise<TakedownRow | null> {
+  return first(
+    await tx.query<TakedownRow>(
+      `SELECT t.id, t.reason_code AS "reasonCode", t.received_at AS "receivedAt",
+              t.acted_at AS "actedAt"
+       FROM group_takedowns t
+       WHERE t.group_id = $1
+         AND CASE WHEN $4::int IS NULL
+           THEN t.target_kind = $2 AND t.report_id IS NULL AND t.reason_code = $5
+             AND t.reference IS NOT DISTINCT FROM $6::varchar
+           ELSE t.target_kind IN ($2, 'group') AND EXISTS (SELECT 1 FROM group_reports r
+             WHERE r.id = $4 AND r.platform_handled_at IS NOT NULL)
+         END
+         AND (t.target_kind = 'group'
+           OR COALESCE(t.post_id, t.comment_id, t.member_user_id) = $3::int)
+       ORDER BY t.id LIMIT 1`,
+      [
+        target.groupId,
+        target.kind,
+        target.id,
+        decision.reportId,
+        decision.reasonCode,
+        decision.reference,
+      ],
+    ),
+  );
+}
+
+export interface ReportToDecide {
+  groupId: number;
+  memberUserId: number | null;
+  createdAt: Date;
+  /** Rolish has decided it already. Whether the group has closed it does not matter. */
+  isHandled: boolean;
+}
+
+/** Locked, unless `isLocked` is false. */
+export async function loadReportToDecide(
   tx: Sql,
   reportId: number,
-): Promise<{ groupId: number; memberUserId: number | null; createdAt: Date } | null> {
+  { isLocked = true }: { isLocked?: boolean } = {},
+): Promise<ReportToDecide | null> {
   return first(
-    await tx.query<{ groupId: number; memberUserId: number | null; createdAt: Date }>(
-      `SELECT group_id AS "groupId", member_user_id AS "memberUserId", created_at AS "createdAt"
-       FROM group_reports WHERE id = $1 AND platform_handled_at IS NULL FOR UPDATE`,
+    await tx.query<ReportToDecide>(
+      `SELECT group_id AS "groupId", member_user_id AS "memberUserId", created_at AS "createdAt",
+              platform_handled_at IS NOT NULL AS "isHandled"
+       FROM group_reports WHERE id = $1 ${isLocked ? 'FOR UPDATE' : ''}`,
       [reportId],
     ),
   );

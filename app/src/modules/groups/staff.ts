@@ -1,9 +1,17 @@
 import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
+import { getLogger } from '@/lib/logger';
+import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
 import type { StaffQueue } from '@/modules/staff';
-import { acknowledgeReport, listReportQueue } from './safety';
-import { loadReportForStaff, loadReporterToTell, type StaffReportRow } from './safety-queries';
+import { listReportQueue, staffLabel } from './safety';
+import {
+  claimAcknowledgement,
+  loadReporterEmail,
+  loadReportForStaff,
+  releaseAcknowledgement,
+  type StaffReportRow,
+} from './safety-queries';
 
 /**
  * What the staff desk reads about groups, next to the platform's decisions in `safety.ts`.
@@ -51,26 +59,40 @@ export async function getReportForStaff(
 }
 
 /**
- * Tell the person who reported that Rolish has it, then record that. The time limit is for
- * telling them, so a message that could not be sent leaves the report unacknowledged.
+ * Tell the person who reported that Rolish has it, at most once. The report is marked as
+ * acknowledged first, so that nobody else sends the same message. The time limit is for
+ * telling them: when the message certainly did not go out, the mark is taken back. When
+ * nobody can say, it stays, and the error says so. `isSent` is false when it was done before.
  */
 export async function sendReportReceipt(
   reportId: number,
   staff: string,
   options: { now?: Date } = {},
-): Promise<void> {
-  const reporter = await loadReporterToTell(reportId);
-  if (!reporter) throw errors.notFound('That report was not found.');
-  if (reporter.isAcknowledged) return;
+): Promise<{ isSent: boolean }> {
+  const email = await loadReporterEmail(reportId);
+  if (email === null) throw errors.notFound('That report was not found.');
+  const claim = { by: staffLabel(staff), at: options.now ?? new Date() };
+  if (!(await claimAcknowledgement(reportId, claim))) return { isSent: false };
   const { appName } = getConfig();
-  await getPorts().notify.send({
-    channel: 'email',
-    to: reporter.email,
-    subject: `${appName}: we have your report ${reportId}`,
-    body: [
-      `Thank you. We have received the report you made in a group on ${appName}. Its number is ${reportId}.`,
-      'A person will look at it and decide. The person you reported is not told who reported them.',
-    ].join('\n\n'),
-  });
-  await acknowledgeReport(reportId, staff, options);
+  try {
+    await getPorts().notify.send({
+      channel: 'email',
+      to: email,
+      subject: `${appName}: we have your report ${reportId}`,
+      body: [
+        `Thank you. We have received the report you made in a group on ${appName}. Its number is ${reportId}.`,
+        'A person will look at it and decide. The person you reported is not told who reported them.',
+      ].join('\n\n'),
+    });
+  } catch (error) {
+    getLogger().error('groups.receipt_failed', { reportId, err: error });
+    if (error instanceof NoticeInDoubt) {
+      throw errors.conflict(
+        'The message to the person who reported may not have arrived: the mail service did not answer. It is not sent again, so that nobody gets it twice.',
+      );
+    }
+    await releaseAcknowledgement(reportId, claim);
+    throw error;
+  }
+  return { isSent: true };
 }

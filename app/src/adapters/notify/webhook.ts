@@ -1,4 +1,21 @@
-import type { Notice, NotifyPort } from '@/ports/notify';
+import { NoticeInDoubt, type Notice, type NotifyPort } from '@/ports/notify';
+
+/** The connection was never made, so the relay cannot have the notice. */
+const NEVER_LEFT = new Set([
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+function codeOf(error: unknown): string | undefined {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return typeof cause === 'object' && cause !== null && 'code' in cause
+    ? String(cause.code)
+    : undefined;
+}
 
 export interface WebhookNotifyOptions {
   url: string;
@@ -14,7 +31,7 @@ export interface WebhookNotifyOptions {
  * inbound hook, or a small function of our own in front of one).
  *
  * Request: `POST <url>` with JSON `{ channel, to, subject, body }`.
- * Any 2xx answer means accepted. Redirects are refused, so a notice (which can hold a
+ * Any 2xx answer means accepted, any other that it was not. No answer: `NoticeInDoubt`. Redirects are refused, so a notice (which can hold a
  * sign-in code) and the secret only ever go to the configured address.
  * Errors carry the status only: never the notice, the recipient or the relay's reply.
  */
@@ -44,8 +61,11 @@ export class WebhookNotify implements NotifyPort {
         redirect: 'error',
         signal: controller.signal,
       });
-    } catch {
-      throw new Error('The notice relay could not be reached.');
+    } catch (error) {
+      if (NEVER_LEFT.has(codeOf(error) ?? '')) {
+        throw new Error('The notice relay could not be reached.');
+      }
+      throw new NoticeInDoubt('The notice relay did not answer.');
     } finally {
       clearTimeout(timer);
     }
