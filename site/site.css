@@ -220,6 +220,19 @@ section{padding:112px 0}
 .pick input:checked+label{background:var(--ink);border-color:var(--ink);color:#fff}
 .pick input:focus-visible+label{outline:2px solid var(--ind);outline-offset:2px}
 .fine{font-size:13px;line-height:19px;color:var(--mute)}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.field label.tick{display:flex;gap:10px;align-items:flex-start;font-weight:500;line-height:21px;margin:0;cursor:pointer}
+.field .tick input{width:20px;height:20px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--ind)}
+.field.bad .tick input{outline:2px solid var(--red);outline-offset:2px}
+.notice{border:1px solid var(--line2);border-radius:10px;padding:16px;background:var(--surface);font-size:14px;line-height:20px}
+.notice h2{font-size:16px;line-height:22px;margin-bottom:8px;letter-spacing:0}
+.notice dt{font-weight:600;margin-top:8px}
+.notice dd{margin:0;color:var(--ink2);overflow-wrap:anywhere}
+.notice .fine{margin-top:12px}
+.problem{font-size:14px;line-height:20px;font-weight:500;color:var(--red)}
+.btn[aria-busy]{opacity:.7;pointer-events:none}
+.again{display:flex;flex-wrap:wrap;gap:8px}
+.done b{overflow-wrap:anywhere}
 .done{display:grid;gap:14px;max-width:480px}
 .done .dot{width:56px;height:56px;border-radius:16px;background:var(--mar);display:grid;place-items:center}
 .done .dot::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--ink)}
