@@ -26,6 +26,8 @@ function seedMatches(email: string): void {
 async function upload(page: Page, file: string): Promise<void> {
   await page.getByTestId('connections-file').setInputFiles(path.join(FIXTURES, file));
   await page.getByTestId('upload-connections').click();
+  // The result has to stay once the page shows the connections, not flash by before it.
+  await expect(page.getByTestId('network-total')).toBeVisible();
   await expect(page.getByTestId('upload-summary')).toContainText('Read');
 }
 
@@ -159,6 +161,8 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await page.getByRole('button', { name: 'Yes, delete all' }).click();
     await expect(page.getByTestId('export-guide')).toBeVisible();
     await expect(page.getByTestId('connection-row')).toHaveCount(0);
+    await expect(page.getByTestId('network-total')).toHaveCount(0);
+    await expect(page.getByTestId('upload-summary')).toBeHidden();
   });
 
   test('a file that is not a connections export is refused in plain words', async ({

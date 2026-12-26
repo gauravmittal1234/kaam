@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon } from '@/components/ui';
 import type { ImportFormat } from '../constants';
 import styles from './network.module.css';
@@ -58,13 +58,31 @@ export function ExportGuide() {
   );
 }
 
+const UploadResult = createContext<{
+  summary: Summary | null;
+  setSummary: (summary: Summary | null) => void;
+} | null>(null);
+
+/**
+ * Keeps the last upload's result. A first upload changes the whole page from "nothing
+ * here yet" to the list, with a new upload form in it, so the form cannot keep it itself.
+ */
+export function UploadResultProvider({ children }: { children: ReactNode }) {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  return <UploadResult value={{ summary, setSummary }}>{children}</UploadResult>;
+}
+
 /** Choose the Connections file and send it. The answer is counts only. */
 export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<Summary | null>(null);
+  const result = useContext(UploadResult);
+  if (!result) throw new Error('UploadForm needs an UploadResultProvider around it.');
+  const { setSummary } = result;
+  // With nothing here, an earlier upload's result is about people who were since deleted.
+  const summary = hasConnections ? result.summary : null;
 
   const upload = async () => {
     const file = input.current?.files?.[0];
