@@ -21,6 +21,8 @@ import { openReplyDraft } from './drafts';
 import { pageUrl } from './send';
 import {
   evidenceSchema,
+  DELETED_REPLY,
+  isInDoubt,
   isRealReply,
   PENDING_STATUSES,
   TRACKER_STAGES,
@@ -45,7 +47,7 @@ function stageOf(pitch: PitchSummary, outreach: OutreachRow | undefined): Tracke
   return pitch.status === 'approved' ? 'approved' : 'drafted';
 }
 
-function messageView(row: MessageRow): MessageView {
+function messageView(row: MessageRow, now = new Date()): MessageView {
   return {
     id: row.id,
     kind: row.kind,
@@ -66,23 +68,27 @@ function messageView(row: MessageRow): MessageView {
     sentAt: row.sentAt,
     hasBounced: row.bouncedAt !== null,
     failure: row.failure,
+    isInDoubt: isInDoubt(row, now),
+    isSettled: row.settledAt !== null,
     cancelReason: row.cancelReason,
     attachments: row.kind === 'first' ? ['case-study.md', 'resume.txt'] : [],
   };
 }
 
 /** What the candidate is shown as the text of a reply. */
-const readable = (body: string) => (body.trim() === '' ? UNREADABLE_REPLY : body);
+const readable = (row: ReplyRow) =>
+  row.bodyDeletedAt ? DELETED_REPLY : row.body.trim() === '' ? UNREADABLE_REPLY : row.body;
 
 const replyView = (row: ReplyRow): ReplyView => ({
   id: row.id,
   fromAddress: row.fromAddress,
   fromName: row.fromName,
   receivedAt: row.receivedAt,
-  body: readable(row.body),
+  body: readable(row),
   category: row.category,
   categorySource: row.categorySource,
   isUnread: row.seenAt === null && isRealReply(row.category),
+  isDeleted: row.bodyDeletedAt !== null,
 });
 
 function groupBy<T extends { pitchId: number }>(rows: T[]): Map<number, T[]> {
@@ -171,6 +177,7 @@ export async function getFunnel(userId: number): Promise<{ funnel: Funnel; total
 export async function getTrackerPitch(
   userId: number,
   pitchId: number,
+  options: { now?: Date } = {},
 ): Promise<TrackerPitch | null> {
   const pitch = (await listPitches(userId)).find((item) => item.id === pitchId);
   if (!pitch) return null;
@@ -198,8 +205,10 @@ export async function getTrackerPitch(
       detail: event.detail,
       occurredAt: event.occurredAt,
     })),
-    first: first ? messageView(first) : null,
-    followUps: messages.filter((row) => row.kind === 'follow_up').map(messageView),
+    first: first ? messageView(first, options.now) : null,
+    followUps: messages
+      .filter((row) => row.kind === 'follow_up')
+      .map((row) => messageView(row, options.now)),
     replyCount: replies.filter((row) => isRealReply(row.category)).length,
     page:
       sent && url
@@ -230,7 +239,7 @@ export async function listConversations(userId: number): Promise<ConversationSum
       companyName: pitch.companyName,
       stage: outreach.stage,
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
-      lastReplyPreview: last ? readable(last.body).replace(/\s+/g, ' ').slice(0, 140) : null,
+      lastReplyPreview: last ? readable(last).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
     });
@@ -275,9 +284,11 @@ export async function getConversation(
     stage: outreach.stage,
     entries,
     draft: draft ? messageView(draft) : null,
-    replyTo: target
-      ? { replyId: target.id, address: target.fromAddress, name: target.fromName }
-      : null,
+    // The address of a deleted reply is gone too, so there is nobody to write to.
+    replyTo:
+      target && !target.bodyDeletedAt
+        ? { replyId: target.id, address: target.fromAddress, name: target.fromName }
+        : null,
   };
 }
 

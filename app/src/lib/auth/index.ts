@@ -4,7 +4,13 @@ import { cache } from 'react';
 import { getConfig } from '@/lib/config';
 import type { AccountKind, User } from '@/lib/db/schema';
 import { clientAddressFrom } from './client-address';
-import { deviceCookie, sessionCookie, signInCookie, type SessionCookie } from './cookies';
+import {
+  deviceCookie,
+  gmailConnectCookie,
+  sessionCookie,
+  signInCookie,
+  type SessionCookie,
+} from './cookies';
 import { SIGN_IN_PATH, assertRole, assertUser, homePathFor } from './guards';
 import { getSessionUser } from './sessions';
 
@@ -75,6 +81,11 @@ export const clearSignInToken = () => writeCookie(signInCookie, null);
 /** The known-device token, if this browser has signed in before. */
 export const readDeviceToken = () => readCookie(deviceCookie);
 export const setDeviceToken = (token: string) => writeCookie(deviceCookie, token);
+
+/** The secret half of a trip to Google. See `@/modules/mailbox/connect`. */
+export const readGmailConnectToken = () => readCookie(gmailConnectCookie);
+export const setGmailConnectToken = (token: string) => writeCookie(gmailConnectCookie, token);
+export const clearGmailConnectToken = () => writeCookie(gmailConnectCookie, null);
 
 /**
  * The caller's address (or address block), for rate limiting only, or null when it is

@@ -2,7 +2,12 @@ import { execFileSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { codeIn, fictionalEmail } from '../e2e/helpers';
-import { PRODUCTION_SERVER_ENV, SINK_SECRET, SINK_URL } from '../playwright.prod.config';
+import {
+  PRODUCTION_SERVER_ENV,
+  REFUSED_PORT,
+  SINK_SECRET,
+  SINK_URL,
+} from '../playwright.prod.config';
 
 /** The sign-in code the production build sent through its webhook, read from the receiver. */
 async function readCodeFromRelay(email: string): Promise<string> {
@@ -135,7 +140,7 @@ test('the development mailbox does not exist in production', async ({ page }) =>
 });
 
 test('a production server refuses to start with development adapters', async () => {
-  const child = spawn('npx', ['next', 'start', '--port', '3122'], {
+  const child = spawn('npx', ['next', 'start', '--port', String(REFUSED_PORT)], {
     env: {
       ...process.env,
       ...PRODUCTION_SERVER_ENV,

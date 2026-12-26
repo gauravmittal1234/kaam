@@ -86,15 +86,12 @@ const everyAction = (ids: { followUpId: number; replyId: number }) =>
     ['saveReplyDraftAction', () => actions.saveReplyDraftAction(world.pitchId, { body: 'b' })],
     ['approveDraftAction', () => actions.approveDraftAction(ids.followUpId)],
     ['sendDraftAction', () => actions.sendDraftAction(ids.followUpId)],
+    ['settleSendAction', () => actions.settleSendAction(ids.followUpId, 'not_sent')],
     ['discardDraftAction', () => actions.discardDraftAction(ids.followUpId)],
     ['cancelFollowUpsAction', () => actions.cancelFollowUpsAction(world.pitchId)],
     ['setReplyCategoryAction', () => actions.setReplyCategoryAction(ids.replyId, 'interested')],
     ['setStageAction', () => actions.setStageAction(world.pitchId, 'offer')],
     ['setPageEnabledAction', () => actions.setPageEnabledAction(world.pitchId, false)],
-    [
-      'recordChannelOpenedAction',
-      () => actions.recordChannelOpenedAction(world.pitchId, 'linkedin'),
-    ],
     ['markConversationSeenAction', () => actions.markConversationSeenAction(world.pitchId)],
   ] as const;
 
@@ -111,7 +108,7 @@ describe('outreach actions', () => {
     expect(world.mail.sent).toHaveLength(1);
   });
 
-  it('carry a follow-up from a typed draft to a queued send, and the page, stage and channel changes', async () => {
+  it('carry a follow-up from a typed draft to a queued send, and the page and stage changes', async () => {
     const { followUpId, replyId } = await sentWithReply();
     expect(
       await actions.saveDraftAction(followUpId, { subject: 'A note', body: 'Hello Farah.' }),
@@ -130,13 +127,9 @@ describe('outreach actions', () => {
     expect((await getConversation(world.asha, world.pitchId))!.draft!.body).toBe('Thank you.');
     expect(await actions.setStageAction(world.pitchId, 'interview')).toEqual({ ok: true });
     expect(await actions.setPageEnabledAction(world.pitchId, false)).toEqual({ ok: true });
-    expect(await actions.recordChannelOpenedAction(world.pitchId, 'whatsapp')).toEqual({
-      ok: true,
-    });
     const view = (await getTrackerPitch(world.asha, world.pitchId))!;
     expect(view.stage).toBe('interview');
     expect(view.page!.isEnabled).toBe(false);
-    expect(view.timeline.map((event) => event.kind)).toContain('opened_whatsapp');
   });
 
   it('reject malformed input without touching anything', async () => {
@@ -150,8 +143,6 @@ describe('outreach actions', () => {
       await actions.setStageAction(world.pitchId, { $ne: null }),
       await actions.setReplyCategoryAction(replyId, 'hired'),
       await actions.setPageEnabledAction(world.pitchId, 'no'),
-      await actions.recordChannelOpenedAction(world.pitchId, 'telegram'),
-      await actions.recordChannelOpenedAction(world.pitchId, '+919999999999'),
       await actions.sendPitchAction('1 OR 1=1'),
       await actions.approveDraftAction(-1),
       await actions.sendDraftAction(1.5),

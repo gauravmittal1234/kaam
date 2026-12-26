@@ -104,7 +104,28 @@ export const evidenceSchema = z
   .catch([]);
 export type EvidenceItem = z.infer<typeof evidenceSchema>[number];
 
-export type MailState = 'ready' | 'not_connected' | 'off';
+export type MailState = 'ready' | 'not_connected' | 'needs_reconnect' | 'off';
+export interface MailStatus {
+  state: MailState;
+  /** The connected Gmail address. Null when there is none, or mail does not go by Gmail. */
+  address: string | null;
+}
+
+/** A send whose answer was lost, long enough ago that the system's own checks have had their turn. */
+export const isInDoubt = (
+  message: {
+    status: MessageStatus;
+    handedAt: Date | null;
+    failure: string | null;
+    sendStartedAt: Date | null;
+  },
+  now: Date,
+): boolean =>
+  message.status === 'sending' &&
+  message.handedAt === null &&
+  message.failure !== null &&
+  message.sendStartedAt !== null &&
+  now.getTime() - message.sendStartedAt.getTime() >= STUCK_AFTER_MINUTES * 60_000;
 
 export interface MessageView {
   id: number;
@@ -125,6 +146,10 @@ export interface MessageView {
   sentAt: Date | null;
   hasBounced: boolean;
   failure: string | null;
+  /** It could not be confirmed that this went: the candidate can settle it. */
+  isInDoubt: boolean;
+  /** Recorded as sent on the candidate's word: replies to it cannot be seen. */
+  isSettled: boolean;
   cancelReason: CancelReason | null;
   attachments: string[];
 }
@@ -139,6 +164,8 @@ export interface ReplyView {
   category: ReplyCategory;
   categorySource: CategorySource;
   isUnread: boolean;
+  /** Its mailbox was disconnected: the text and the sender are gone, `body` says so. */
+  isDeleted: boolean;
 }
 
 export interface TimelineEvent {
@@ -246,3 +273,6 @@ export type { ManualStage };
  */
 export const UNREADABLE_REPLY =
   'This reply has no plain text that Rolish could read. Open it in your mailbox to see it.';
+/** Shown in place of a reply whose mailbox has been disconnected. */
+export const DELETED_REPLY =
+  'The text of this reply was deleted when you disconnected your Gmail. Rolish did not touch the email itself.';

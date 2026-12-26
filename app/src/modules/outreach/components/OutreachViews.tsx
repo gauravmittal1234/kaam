@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
+import { ConnectPanel } from '@/modules/mailbox/components';
 import {
   CANCEL_REASON_TEXT,
   CATEGORY_SOURCE_TEXT,
@@ -18,7 +19,7 @@ import {
   STAGE_LABEL,
   type Conversation,
   type Funnel as FunnelCounts,
-  type MailState,
+  type MailStatus,
   type MessageView,
   type TrackerPitch,
   type TrackerStage,
@@ -32,6 +33,7 @@ import {
   PageToggle,
   ReplyBox,
   SeenMarker,
+  SettleButtons,
   StageForm,
 } from './OutreachControls';
 import styles from './outreach.module.css';
@@ -90,19 +92,44 @@ export function Funnel({
   );
 }
 
-function MailNotice({ mail }: { mail: MailState }) {
-  if (mail === 'ready') return null;
+/** Why nothing can be sent, and the way to fix it. `returnTo` is the page this is on. */
+function MailNotice({ mail, returnTo }: { mail: MailStatus; returnTo: string }) {
+  if (mail.state === 'ready') return null;
+  if (mail.state === 'off') {
+    return (
+      <p className={styles.notice} data-testid="mail-state">
+        <Icon name="info" size="sm" />
+        <span>Sending is switched off right now. You can still draft and approve.</span>
+      </p>
+    );
+  }
   return (
-    <p className={styles.notice} data-testid="mail-state">
-      <Icon name="info" size="sm" />
-      <span>
-        {mail === 'not_connected'
-          ? 'Connect Gmail — not available yet. Until your mailbox can be connected, nothing can be sent from here.'
-          : 'Sending is switched off right now. You can still draft and approve.'}
-      </span>
-    </p>
+    <div data-testid="mail-state">
+      <ConnectPanel returnTo={returnTo} address={mail.address} />
+    </div>
   );
 }
+
+/** A send Gmail never confirmed: the candidate looks, and says. */
+function SettleCard({ message }: { message: MessageView }) {
+  return (
+    <div className={styles.settle} role="group" aria-label="Settle this send" data-testid="settle">
+      <h3>Did this email go?</h3>
+      <p className={styles.small}>
+        Rolish sent this to {who(message)}, but your mailbox never confirmed it. Open your Sent
+        folder and look for the subject “{message.subject}”.
+      </p>
+      <SettleButtons messageId={message.id} />
+      <p className={styles.small}>
+        If you say it is not there, Rolish looks in your mailbox once more first. Nothing goes out
+        again until you press Send yourself.
+      </p>
+    </div>
+  );
+}
+
+const SETTLED_TEXT =
+  'You told Rolish this one is in your Sent folder. Rolish cannot see replies to it, so watch your own inbox.';
 
 // ---------------------------------------------------------------------------
 // The send card on the pitch screen
@@ -110,7 +137,7 @@ function MailNotice({ mail }: { mail: MailState }) {
 
 export interface SendCardProps {
   pitchId: number;
-  mail: MailState;
+  mail: MailStatus;
   /** True when mail goes to the development mailbox and not to a person. */
   isDevMailbox: boolean;
   first: MessageView | null;
@@ -144,6 +171,12 @@ export function SendCard({
             {first ? ` to ${who(first)}` : ''}. This pitch can no longer be changed.
           </span>
         </p>
+        {first?.isSettled ? (
+          <p className={styles.notice} data-testid="settled">
+            <Icon name="info" size="sm" />
+            <span>{SETTLED_TEXT}</span>
+          </p>
+        ) : null}
         <div className={styles.row}>
           <ButtonLink href={`/tracker/${pitchId}`} variant="primary" size="sm">
             Open in the tracker
@@ -152,6 +185,7 @@ export function SendCard({
       </>
     );
   }
+  if (first?.isInDoubt) return <SettleCard message={first} />;
   if (first?.status === 'queued') {
     return (
       <p className={`${styles.notice} ${styles.info}`} role="status" data-testid="sending">
@@ -169,12 +203,16 @@ export function SendCard({
           <span>{first.failure}</span>
         </p>
       ) : null}
-      <h3>When you press Send</h3>
+      <h3 id="send" className={styles.anchor}>
+        When you press Send
+      </h3>
       <ul className={styles.points}>
         <li>
           {isDevMailbox
             ? 'This is a development build: the email goes to the development mailbox, not to a real person.'
-            : 'The email goes from your own mailbox to the recipients you approved.'}
+            : mail.address
+              ? `The email goes from ${mail.address} to the recipients you approved.`
+              : 'The email goes from your own mailbox to the recipients you approved.'}
         </li>
         <li>
           One line is added under your text: “The case study is also online:” and a link to a page
@@ -188,8 +226,8 @@ export function SendCard({
         </li>
         <li>Follow-ups are drafted for you when they are due. Each one waits for your approval.</li>
       </ul>
-      <MailNotice mail={mail} />
-      {mail === 'ready' ? (
+      <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
+      {mail.state === 'ready' ? (
         <div className={styles.row}>
           <ActionButton
             action={rolishNoticeShown ? 'sendPitchAndRolish' : 'sendPitch'}
@@ -248,7 +286,7 @@ function Letter({ message, testId }: { message: MessageView; testId?: string }) 
   );
 }
 
-function FollowUp({ message, mail }: { message: MessageView; mail: MailState }) {
+function FollowUp({ message, mail }: { message: MessageView; mail: MailStatus }) {
   const { status } = message;
   const hasText = message.subject !== null && message.body !== null;
   return (
@@ -344,7 +382,7 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailState }) 
               >
                 Approve this exact text
               </ActionButton>
-            ) : mail === 'ready' ? (
+            ) : mail.state === 'ready' ? (
               <ActionButton
                 action="sendDraft"
                 id={message.id}
@@ -367,7 +405,8 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailState }) 
         </>
       ) : null}
 
-      {status === 'queued' ? (
+      {message.isInDoubt ? <SettleCard message={message} /> : null}
+      {status === 'queued' && !message.isInDoubt ? (
         <p className={`${styles.notice} ${styles.info}`} role="status">
           <Icon name="info" size="sm" />
           <span>{message.failure ?? 'Sending.'}</span>
@@ -381,6 +420,7 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailState }) 
             Sent {message.sentAt ? formatDayTime(message.sentAt) : ''}
             {message.hasBounced ? '. It came back undelivered: the address did not work.' : '.'}
           </p>
+          {message.isSettled ? <p className={styles.small}>{SETTLED_TEXT}</p> : null}
           <Letter message={message} />
         </>
       ) : null}
@@ -397,7 +437,7 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailState }) 
 
 const OPEN = ['planned', 'drafting', 'needs_approval', 'approved', 'failed', 'queued'];
 
-export function TrackerDetail({ view, mail }: { view: TrackerPitch; mail: MailState }) {
+export function TrackerDetail({ view, mail }: { view: TrackerPitch; mail: MailStatus }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
   return (
@@ -464,9 +504,13 @@ export function TrackerDetail({ view, mail }: { view: TrackerPitch; mail: MailSt
               }
             />
             <div
-              className={view.followUps.length > 0 && mail !== 'ready' ? styles.section : undefined}
+              className={
+                view.followUps.length > 0 && mail.state !== 'ready' ? styles.section : undefined
+              }
             >
-              {view.followUps.length > 0 ? <MailNotice mail={mail} /> : null}
+              {view.followUps.length > 0 ? (
+                <MailNotice mail={mail} returnTo={`/tracker/${view.pitchId}`} />
+              ) : null}
             </div>
             {view.followUps.length === 0 ? (
               <EmptyState title="No follow-ups for this pitch" headingLevel={3}>
@@ -582,7 +626,7 @@ export function ConversationView({
   canUseAi,
 }: {
   conversation: Conversation;
-  mail: MailState;
+  mail: MailStatus;
   canUseAi: boolean;
 }) {
   const { draft, replyTo } = conversation;
@@ -625,9 +669,11 @@ export function ConversationView({
             ) : (
               <li key={`r${entry.reply.id}`} className={styles.bubble} data-testid="reply">
                 <span className={styles.bubbleMeta}>
-                  {entry.reply.fromName
-                    ? `${entry.reply.fromName} (${entry.reply.fromAddress})`
-                    : entry.reply.fromAddress}{' '}
+                  {entry.reply.isDeleted
+                    ? 'A reply'
+                    : entry.reply.fromName
+                      ? `${entry.reply.fromName} (${entry.reply.fromAddress})`
+                      : entry.reply.fromAddress}{' '}
                   · {formatDayTime(entry.at)}
                 </span>
                 <div className={styles.letter}>
@@ -668,13 +714,21 @@ export function ConversationView({
           }
         />
         {!replyTo ? (
-          <EmptyState title="Nobody has replied yet" headingLevel={3}>
-            When someone writes back, you can answer here. Follow-ups to other people are on the
-            tracker.
+          <EmptyState
+            title={
+              conversation.entries.some((entry) => entry.type === 'reply' && entry.reply.isDeleted)
+                ? 'Answer this one from your own mailbox'
+                : 'Nobody has replied yet'
+            }
+            headingLevel={3}
+          >
+            {conversation.entries.some((entry) => entry.type === 'reply' && entry.reply.isDeleted)
+              ? 'Rolish deleted what it had read when you disconnected your Gmail. A new reply shows here if you connect the same address again.'
+              : 'When someone writes back, you can answer here. Follow-ups to other people are on the tracker.'}
           </EmptyState>
         ) : (
           <div className={styles.section}>
-            <MailNotice mail={mail} />
+            <MailNotice mail={mail} returnTo={`/messages/${conversation.pitchId}`} />
             {!draft || (draft.status === 'planned' && !draft.body) ? (
               <>
                 {draft?.draftFailure ? (
@@ -691,6 +745,8 @@ export function ConversationView({
                 <span>Being drafted and checked against your profile.</span>
                 <AutoRefresh seconds={3} />
               </p>
+            ) : draft.isInDoubt ? (
+              <SettleCard message={draft} />
             ) : draft.status === 'queued' ? (
               <p className={`${styles.notice} ${styles.info}`} role="status">
                 <Icon name="info" size="sm" />
@@ -722,7 +778,7 @@ export function ConversationView({
                     >
                       Approve this exact text
                     </ActionButton>
-                  ) : mail === 'ready' ? (
+                  ) : mail.state === 'ready' ? (
                     <ActionButton
                       action="sendDraft"
                       id={draft.id}

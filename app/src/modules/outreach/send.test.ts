@@ -383,16 +383,14 @@ describe('sending an approved pitch', () => {
 });
 
 describe('whether sending is available', () => {
-  it('is ready with the development mailbox, off when mail is off, and not connected for Gmail', () => {
+  it('is ready with the development mailbox, and off when mail is off', async () => {
+    // Gmail's own states are tested in mailbox.test.ts.
     process.env.MAIL_ADAPTER = 'dev';
     resetConfig();
-    expect(mailState()).toBe('ready');
+    expect(await mailState(1)).toEqual({ state: 'ready', address: null });
     process.env.MAIL_ADAPTER = 'off';
     resetConfig();
-    expect(mailState()).toBe('off');
-    process.env.MAIL_ADAPTER = 'gmail';
-    resetConfig();
-    expect(mailState()).toBe('not_connected');
+    expect(await mailState(1)).toEqual({ state: 'off', address: null });
   });
 
   it('refuses Send when mail is off', async () => {

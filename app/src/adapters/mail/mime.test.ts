@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { buildMimeMessage, deterministicMessageId } from './mime';
 
-const MESSAGE_ID = '<rolish-0123456789abcdef0123456789abcdef@mail.rolish.invalid>';
+const MESSAGE_ID = '<rolish-0123456789abcdef0123456789abcdef@mail.rolish.in>';
 
 const BASE = {
   to: ['priya@tidewater.example'],
@@ -56,7 +56,7 @@ function parts(mime: string) {
 describe('deterministicMessageId', () => {
   it('is the same for the same key and built from its SHA-256', () => {
     const hex = createHash('sha256').update('pitch-41-v2').digest('hex').slice(0, 32);
-    expect(deterministicMessageId('pitch-41-v2')).toBe(`<rolish-${hex}@mail.rolish.invalid>`);
+    expect(deterministicMessageId('pitch-41-v2')).toBe(`<rolish-${hex}@mail.rolish.in>`);
     expect(deterministicMessageId('pitch-41-v2')).toBe(deterministicMessageId('pitch-41-v2'));
     expect(deterministicMessageId('pitch-41-v3')).not.toBe(deterministicMessageId('pitch-41-v2'));
   });

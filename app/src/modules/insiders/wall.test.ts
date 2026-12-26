@@ -139,7 +139,7 @@ describe('who can reach the module', () => {
         /\binsider_(profiles|sessions|feedback|reports|availability)/.test(text(file)),
       )
       .map(relative);
-    expect(named).toEqual(['test/db.ts']);
+    expect(named).toEqual(['test/tables.ts']);
   });
 
   it('keeps the staff functions away from everything a user can reach', () => {

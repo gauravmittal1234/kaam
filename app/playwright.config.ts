@@ -16,7 +16,7 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost
  * The web server and the background worker share these. The AI is the fake adapter,
  * answering from a fixtures file, and uploads go to their own folder.
  */
-const SERVER_ENV = {
+export const SERVER_ENV = {
   DATABASE_URL: TEST_DATABASE_URL,
   APP_URL: `http://localhost:${PORT}`,
   NEXT_TELEMETRY_DISABLED: '1',

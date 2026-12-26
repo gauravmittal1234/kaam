@@ -52,7 +52,8 @@ export function PitchReview({
 }: {
   pitch: PitchView;
   /** The candidate's own address: the email will go from their mailbox. */
-  fromEmail: string;
+  /** Null while no mailbox is connected: the address is not known yet. */
+  fromEmail: string | null;
   now: Date;
   /** What follows approval: sending. Owned by outreach, shown inside the approval card. */
   sendSlot?: ReactNode;
@@ -126,7 +127,8 @@ function Review({
   sendSlot,
 }: {
   pitch: PitchView;
-  fromEmail: string;
+  /** Null while no mailbox is connected: the address is not known yet. */
+  fromEmail: string | null;
   now: Date;
   sendSlot?: ReactNode;
 }) {
@@ -160,7 +162,13 @@ function Review({
           <dl className={styles.mailHead}>
             <dt>From</dt>
             <dd>
-              {fromEmail} <span className={styles.small}>· your own mailbox</span>
+              {fromEmail ? (
+                <>
+                  {fromEmail} <span className={styles.small}>· your own mailbox</span>
+                </>
+              ) : (
+                'The Gmail you connect before sending'
+              )}
             </dd>
             <dt>To</dt>
             <dd data-testid="mail-to">

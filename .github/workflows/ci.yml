@@ -55,7 +55,7 @@ jobs:
   e2e:
     name: End-to-end (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -94,6 +94,9 @@ jobs:
         # leaves its report and traces.
         timeout-minutes: 25
         run: npm run test:e2e:dev -- --project=${{ matrix.project }}
+      - name: Browser tests for Connect Gmail, against a stand-in for Google
+        timeout-minutes: 10
+        run: npm run test:e2e:gmail -- --project=${{ matrix.project }}
       # Also when the step above ran out of time or the run was cancelled. test-results holds
       # the trace of each failed test, written as it fails.
       - uses: actions/upload-artifact@v4

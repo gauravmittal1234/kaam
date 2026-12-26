@@ -26,6 +26,10 @@ export function proxy(request: NextRequest): NextResponse {
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');
   }
+  // Google's answer carries a code in the address. These headers win over the route's own.
+  if (request.nextUrl.pathname === '/api/gmail/callback') {
+    response.headers.set('Referrer-Policy', 'no-referrer');
+  }
   return response;
 }
 

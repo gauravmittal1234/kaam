@@ -27,12 +27,13 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const alsoOnRolish =
     outreach && !pitch.sentAt ? await canReceiveOnRolish(pitch.company.id) : false;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
+  const mail = await mailState(user.id);
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   return (
     <div className={networkStyles.stack}>
       <PitchReview
         pitch={pitch}
-        fromEmail={user.email}
+        fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
         now={new Date()}
         sendSlot={
           outreach ? (
@@ -45,7 +46,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               ) : null}
               <SendCard
                 pitchId={pitch.id}
-                mail={mailState()}
+                mail={mail}
                 isDevMailbox={getConfig().adapters.mail === 'dev'}
                 first={outreach.first}
                 sentAt={pitch.sentAt}

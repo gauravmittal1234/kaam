@@ -24,7 +24,7 @@ export default async function TrackerPitchPage({
   const application = await getOwnApplicationForPitch(user.id, pitchId);
   return (
     <>
-      <TrackerDetail view={view} mail={mailState()} />
+      <TrackerDetail view={view} mail={await mailState(user.id)} />
       {application ? <OwnApplicationCard application={application} /> : null}
     </>
   );

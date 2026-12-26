@@ -15,6 +15,11 @@ export interface OutboundMail {
   /** The connected mailbox (the candidate's) to send from: their user id. */
   accountId: number;
   /**
+   * Which of that candidate's mailboxes, for adapters that connect one. If another is
+   * connected now, the adapter refuses with `MailNotConnectedError`.
+   */
+  mailboxId?: number | null;
+  /**
    * The same key always means the same message. An adapter given a key it has already
    * sent must not send again: it returns the ids of the first send. The caller puts a
    * fingerprint of the mail in the key, so different content never arrives under one key.
@@ -80,9 +85,20 @@ export interface MailPort {
    * means it does not have it: the adapter must be sure of that before it throws.
    */
   send(mail: OutboundMail): Promise<SentMail>;
+  /**
+   * Look for a message handed over under this key. Null means the mailbox does not show it,
+   * and promises that `send` will never hand anything over under this key from now on: only
+   * then is it safe to send the same thing again under a new key. Throws when it cannot look.
+   */
+  lookUp(query: {
+    accountId: number;
+    mailboxId?: number | null;
+    idempotencyKey: string;
+  }): Promise<SentMail | null>;
   /** Replies on one thread that Rolish started. Never reads any other thread. */
   listThreadReplies(query: {
     accountId: number;
+    mailboxId?: number | null;
     threadId: string;
     since?: Date;
   }): Promise<ThreadReply[]>;

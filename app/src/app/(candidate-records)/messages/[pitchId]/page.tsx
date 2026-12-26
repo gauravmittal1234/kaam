@@ -23,7 +23,7 @@ export default async function ConversationPage({
   return (
     <ConversationView
       conversation={conversation}
-      mail={mailState()}
+      mail={await mailState(user.id)}
       canUseAi={isPitchDraftingOn()}
     />
   );

@@ -116,7 +116,15 @@ describe('ports registry', () => {
     const dev = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
     expect(dev.mail).toBeInstanceOf(DevMailboxMail);
     const gmail = buildPorts(
-      loadConfig({ env: { NODE_ENV: 'test', MAIL_ADAPTER: 'gmail' }, envFiles: [] }),
+      loadConfig({
+        env: {
+          NODE_ENV: 'test',
+          MAIL_ADAPTER: 'gmail',
+          GOOGLE_CLIENT_ID: 'fake-client',
+          GOOGLE_CLIENT_SECRET: 'fake-client-secret',
+        },
+        envFiles: [],
+      }),
     );
     expect(gmail.mail).toBeInstanceOf(GmailMail);
     await expect(

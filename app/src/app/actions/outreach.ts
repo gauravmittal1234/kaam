@@ -6,11 +6,9 @@ import { errors } from '@/lib/errors';
 import {
   approveDraft,
   cancelFollowUps,
-  CHANNELS,
   discardDraft,
   MANUAL_STAGES,
   markConversationSeen,
-  recordChannelOpened,
   REPLY_CATEGORIES,
   requestDraft,
   requestSend,
@@ -20,6 +18,9 @@ import {
   setPageEnabled,
   setReplyCategory,
   setStage,
+  SETTLE_ANSWERS,
+  settleSend,
+  type SettleResult,
 } from '@/modules/outreach';
 import { asCandidate, type ActionResult } from './as-candidate';
 
@@ -135,6 +136,20 @@ export async function sendDraftAction(messageId: unknown): Promise<ActionResult>
   });
 }
 
+/** The caller looked in their Sent folder for a send that could not be confirmed. */
+export async function settleSendAction(
+  messageId: unknown,
+  answer: unknown,
+): Promise<ActionResult<{ result: SettleResult }>> {
+  return asCandidate('outreach.settle_failed', async (user) => {
+    const id = idOf(messageId, 'That message was not found.');
+    const value = parse(z.enum(SETTLE_ANSWERS), answer, 'Choose one of the two answers.');
+    const result = await settleSend(user.id, id, value);
+    refresh();
+    return { result };
+  });
+}
+
 /** Skip a follow-up, or throw away a reply draft. */
 export async function discardDraftAction(messageId: unknown): Promise<ActionResult> {
   return asCandidate('outreach.discard_draft_failed', async (user) => {
@@ -183,26 +198,6 @@ export async function setPageEnabledAction(
   return asCandidate('outreach.set_page_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await setPageEnabled(user.id, id, parse(z.boolean(), isEnabled, 'Choose on or off.'));
-    refresh(id);
-    return {};
-  });
-}
-
-/**
- * The caller opened LinkedIn or WhatsApp from a pitch. Only the channel's name arrives
- * here: the message text, and any phone number, never leave the browser.
- */
-export async function recordChannelOpenedAction(
-  pitchId: unknown,
-  channel: unknown,
-): Promise<ActionResult> {
-  return asCandidate('outreach.channel_failed', async (user) => {
-    const id = pitchIdOf(pitchId);
-    await recordChannelOpened(
-      user.id,
-      id,
-      parse(z.enum(CHANNELS), channel, 'Choose LinkedIn or WhatsApp.'),
-    );
     refresh(id);
     return {};
   });

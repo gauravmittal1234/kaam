@@ -1,4 +1,10 @@
-import type { MailPort, OutboundMail, SentMail, ThreadReply } from '@/ports/mail';
+import {
+  MailDeliveryUnknownError,
+  type MailPort,
+  type OutboundMail,
+  type SentMail,
+  type ThreadReply,
+} from '@/ports/mail';
 
 /** Keeps sent mail in memory. Nothing leaves the process. */
 export class FakeMail implements MailPort {
@@ -6,6 +12,8 @@ export class FakeMail implements MailPort {
   private readonly replies = new Map<string, ThreadReply[]>();
   private readonly byKey = new Map<string, SentMail>();
   private readonly failures: Error[] = [];
+  /** Keys looked up and not found: nothing may go under them any more. */
+  private readonly closed = new Set<string>();
   private counter = 0;
 
   /** Test tool: make the next send fail with this error. */
@@ -19,6 +27,7 @@ export class FakeMail implements MailPort {
     const key = mail.idempotencyKey as string | undefined;
     const earlier = key ? this.byKey.get(key) : undefined;
     if (earlier) return earlier;
+    if (key && this.closed.has(key)) throw new MailDeliveryUnknownError();
     this.counter += 1;
     const ids: SentMail = {
       messageId: `fake-msg-${this.counter}`,
@@ -28,6 +37,12 @@ export class FakeMail implements MailPort {
     if (key) this.byKey.set(key, ids);
     this.sent.push({ ...mail, ...ids });
     return ids;
+  }
+
+  async lookUp(query: { accountId: number; idempotencyKey: string }): Promise<SentMail | null> {
+    const found = this.byKey.get(query.idempotencyKey);
+    if (!found) this.closed.add(query.idempotencyKey);
+    return found ?? null;
   }
 
   async listThreadReplies(query: {

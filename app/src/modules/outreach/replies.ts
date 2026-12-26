@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
+import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { getMailbox, holdConnected } from '@/modules/mailbox';
 import type { ThreadReply } from '@/ports/mail';
 import { getPorts } from '@/ports/registry';
 import { MANUAL_STAGES, REPLY_CATEGORIES, type ReplyCategory } from './constants';
@@ -161,12 +163,21 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
   const now = options.now ?? new Date();
   const outreach = await loadOutreach(pitchId);
   if (!outreach?.pagePublishedAt) return 0;
+  // Only the connected mailbox is read, and only threads that were started from it: a thread
+  // id means nothing in another mailbox.
+  let mailboxId: number | null = null;
+  if (getConfig().adapters.mail === 'gmail') {
+    const mailbox = await getMailbox(outreach.userId);
+    if (mailbox?.status !== 'connected') return 0;
+    mailboxId = mailbox.id;
+  }
   const messages = await listMessages(pitchId);
   const known = new Set((await listReplies(pitchId)).map((reply) => reply.providerMessageId));
   const threads = new Map<string, number>();
   for (const message of messages) {
     if (
       message.status === 'sent' &&
+      message.mailboxId === mailboxId &&
       message.providerThreadId &&
       !threads.has(message.providerThreadId)
     ) {
@@ -176,7 +187,11 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
 
   let stored = 0;
   for (const [threadId, messageId] of threads) {
-    const found = await getPorts().mail.listThreadReplies({ accountId: outreach.userId, threadId });
+    const found = await getPorts().mail.listThreadReplies({
+      accountId: outreach.userId,
+      mailboxId,
+      threadId,
+    });
     for (const reply of found) {
       if (known.has(reply.messageId)) continue;
       known.add(reply.messageId);
@@ -184,6 +199,10 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
       const fromAddress = tidy(reply.from, 320).toLowerCase();
       const { category, source, suspected } = await classify(reply, body);
       const isNew = await inTransaction(async (tx) => {
+        // Disconnected while this was being read: it is not kept.
+        if (mailboxId !== null && !(await holdConnected(tx, outreach.userId, mailboxId))) {
+          return false;
+        }
         const row = await insertReply(tx, {
           pitchId,
           userId: outreach.userId,

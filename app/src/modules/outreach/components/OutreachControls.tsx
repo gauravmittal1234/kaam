@@ -7,7 +7,6 @@ import {
   cancelFollowUpsAction,
   discardDraftAction,
   markConversationSeenAction,
-  recordChannelOpenedAction,
   requestDraftAction,
   requestReplyDraftAction,
   saveDraftAction,
@@ -17,6 +16,7 @@ import {
   setPageEnabledAction,
   setReplyCategoryAction,
   setStageAction,
+  settleSendAction,
 } from '@/app/actions/outreach';
 import {
   Button,
@@ -131,6 +131,34 @@ export function ActionButton({
       >
         {children}
       </Button>
+      <Problem error={error} />
+    </>
+  );
+}
+
+/** The two answers to "did this email go?". */
+export function SettleButtons({ messageId }: { messageId: number }) {
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <div className={styles.row}>
+        <Button
+          size="sm"
+          busy={pending}
+          data-testid="settle-sent"
+          onClick={() => run(() => settleSendAction(messageId, 'sent'))}
+        >
+          It is in my Sent folder
+        </Button>
+        <Button
+          size="sm"
+          busy={pending}
+          data-testid="settle-not-sent"
+          onClick={() => run(() => settleSendAction(messageId, 'not_sent'))}
+        >
+          It is not there
+        </Button>
+      </div>
       <Problem error={error} />
     </>
   );
@@ -334,7 +362,10 @@ export function ChannelButtons({ pitchId, text }: { pitchId: number; text: strin
   const [phone, setPhone] = useState('');
 
   const record = (channel: 'linkedin' | 'whatsapp') => {
-    void recordChannelOpenedAction(pitchId, channel).then(() => router.refresh());
+    // `keepalive`: the phone is switching to another app, and this must still arrive.
+    void fetch(`/api/pitches/${pitchId}/opened/${channel}`, { method: 'POST', keepalive: true })
+      .then(() => router.refresh())
+      .catch(() => undefined);
   };
 
   const openLinkedIn = async () => {
