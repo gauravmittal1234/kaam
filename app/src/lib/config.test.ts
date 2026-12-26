@@ -199,6 +199,111 @@ describe('loadConfig: AI provider', () => {
   });
 });
 
+const TOKEN_KEY = Buffer.alloc(32, 7).toString('base64');
+const GMAIL_ENV = {
+  MAIL_ADAPTER: 'gmail',
+  GOOGLE_CLIENT_ID: 'test-client.apps.example.test',
+  GOOGLE_CLIENT_SECRET: 'test-client-secret-value',
+  TOKEN_ENCRYPTION_KEY: TOKEN_KEY,
+};
+
+describe('loadConfig: Google', () => {
+  const messageOf = (env: Record<string, string | undefined>): string => {
+    try {
+      loadConfig({ env, envFiles: [] });
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConfigError);
+      return (error as Error).message;
+    }
+    return 'started';
+  };
+
+  it('is absent until a client is set, and needs both halves', () => {
+    expect(loadConfig({ env: {}, envFiles: [] }).google).toBeUndefined();
+    expect(messageOf({ GOOGLE_CLIENT_ID: 'only-the-id' })).toMatch(/GOOGLE_CLIENT_SECRET/);
+    const message = messageOf({ GOOGLE_CLIENT_SECRET: 'only-the-secret' });
+    expect(message).toMatch(/GOOGLE_CLIENT_ID/);
+    expect(message).not.toContain('only-the-secret');
+  });
+
+  it('is required for the Gmail mail adapter', () => {
+    expect(messageOf({ MAIL_ADAPTER: 'gmail' })).toMatch(/GOOGLE_CLIENT_ID/);
+  });
+
+  it('uses Google’s own addresses and the callback under APP_URL', () => {
+    const { google } = loadConfig({
+      env: { ...GMAIL_ENV, APP_URL: 'http://localhost:3100/' },
+      envFiles: [],
+    });
+    expect(google).toEqual({
+      clientId: GMAIL_ENV.GOOGLE_CLIENT_ID,
+      clientSecret: GMAIL_ENV.GOOGLE_CLIENT_SECRET,
+      redirectUri: 'http://localhost:3100/api/gmail/callback',
+      endpoints: {
+        authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
+        token: 'https://oauth2.googleapis.com/token',
+        revoke: 'https://oauth2.googleapis.com/revoke',
+        gmail: 'https://gmail.googleapis.com/gmail/v1/users/me',
+      },
+    });
+  });
+
+  it('can be pointed at a stand-in on this machine, and nowhere else', () => {
+    const at = (url: string) => ({ ...GMAIL_ENV, GOOGLE_TEST_BASE_URL: url });
+    const { google } = loadConfig({ env: at('http://127.0.0.1:3194/'), envFiles: [] });
+    expect(google!.endpoints).toEqual({
+      authorize: 'http://127.0.0.1:3194/o/oauth2/v2/auth',
+      token: 'http://127.0.0.1:3194/token',
+      revoke: 'http://127.0.0.1:3194/revoke',
+      gmail: 'http://127.0.0.1:3194/gmail/v1/users/me',
+    });
+    for (const url of [
+      'http://192.168.1.5:3194',
+      'https://google.example.test',
+      'http://127.0.0.1.example.test',
+      'http://user@evil.example.test',
+      'http://localhost@evil.example.test',
+    ]) {
+      expect(messageOf(at(url)), url).toMatch(/GOOGLE_TEST_BASE_URL/);
+    }
+    expect(messageOf({ ...PRODUCTION_ENV, ...at('http://127.0.0.1:3194') })).toMatch(
+      /GOOGLE_TEST_BASE_URL must not be set/,
+    );
+  });
+
+  it('derives a token key in development, and requires a real one in production', () => {
+    const [derived] = loadConfig({ env: {}, envFiles: [] }).tokenKeys;
+    expect(Buffer.from(derived!, 'base64')).toHaveLength(32);
+    const own = loadConfig({ env: { AUTH_SECRET: 's'.repeat(40) }, envFiles: [] }).tokenKeys[0];
+    expect(own).not.toBe(derived);
+    expect(own).not.toContain('sss');
+    expect(messageOf({ ...PRODUCTION_ENV, ...GMAIL_ENV, TOKEN_ENCRYPTION_KEY: undefined })).toMatch(
+      /TOKEN_ENCRYPTION_KEY/,
+    );
+    expect(loadConfig({ env: PRODUCTION_ENV, envFiles: [] }).tokenKeys).toEqual([]);
+  });
+
+  it('accepts only a 32-byte token key, never echoes it, and keeps an earlier one', () => {
+    const short = Buffer.alloc(16, 9).toString('base64');
+    const message = messageOf({ TOKEN_ENCRYPTION_KEY: short });
+    expect(message).toMatch(/TOKEN_ENCRYPTION_KEY/);
+    expect(message).not.toContain(short);
+    const old = Buffer.alloc(32, 3).toString('base64');
+    expect(
+      loadConfig({
+        env: { TOKEN_ENCRYPTION_KEY: TOKEN_KEY, TOKEN_ENCRYPTION_KEY_PREVIOUS: old },
+        envFiles: [],
+      }).tokenKeys,
+    ).toEqual([TOKEN_KEY, old]);
+  });
+
+  it('needs an https address in production, because Google does', () => {
+    expect(
+      messageOf({ ...PRODUCTION_ENV, ...GMAIL_ENV, APP_URL: 'http://rolish.example.test' }),
+    ).toMatch(/APP_URL must use HTTPS/);
+  });
+});
+
 describe('loadConfig: production', () => {
   const production = (changes: Record<string, string | undefined> = {}) =>
     loadConfig({ env: { ...PRODUCTION_ENV, ...changes }, envFiles: [] });
@@ -261,7 +366,7 @@ describe('loadConfig: production', () => {
   });
 
   it('accepts the Gmail mail adapter, and leaves mail off when nothing is chosen', () => {
-    expect(production({ MAIL_ADAPTER: 'gmail' }).adapters.mail).toBe('gmail');
+    expect(production(GMAIL_ENV).adapters.mail).toBe('gmail');
     expect(production().adapters.mail).toBe('off');
   });
 

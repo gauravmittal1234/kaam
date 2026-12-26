@@ -6,6 +6,7 @@ import { getConfig, type LogLevel } from './config';
  * It never writes secrets, message bodies or full email addresses:
  * - keys that look secret, and keys that hold message content, are replaced;
  * - email addresses are masked wherever they appear;
+ * - Google tokens and sign-in codes are removed by their shape;
  * - known secret values (from configuration) are scrubbed from every string.
  */
 
@@ -15,6 +16,9 @@ const LEVELS: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error:
 const SECRET_KEY =
   /secret|token|password|passwd|authorization|cookie|api[_-]?key|^(code|otp|body|text|html|payload|content|transcript)$/i;
 const EMAIL = /([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+/** Google's own shapes: access tokens, refresh tokens, and the values on its way back to us. */
+const GOOGLE_TOKEN = /ya29\.[\w.-]+|1\/\/[\w-]{8,}|4\/0[\w-]{8,}/g;
+const CALLBACK_VALUE = /([?&](?:code|state)=)[^&\s"']+/g;
 const MAX_DEPTH = 6;
 
 export type LogFields = Record<string, unknown>;
@@ -43,7 +47,10 @@ export function createLogger(options: LoggerOptions): Logger {
   const scrubString = (value: string): string => {
     let out = value;
     for (const secret of secrets) out = out.split(secret).join(REDACTED);
-    return out.replace(EMAIL, '$1***@$2');
+    return out
+      .replace(CALLBACK_VALUE, `$1${REDACTED}`)
+      .replace(GOOGLE_TOKEN, REDACTED)
+      .replace(EMAIL, '$1***@$2');
   };
 
   const scrub = (value: unknown, depth: number): unknown => {
@@ -107,6 +114,8 @@ export function getLogger(): Logger {
       config.authSecret,
       config.geminiApiKey,
       config.notifyWebhook?.secret,
+      config.google?.clientSecret,
+      ...config.tokenKeys,
     ].filter((value): value is string => typeof value === 'string');
     shared = createLogger({ level: config.logLevel, secretValues });
   }

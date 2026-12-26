@@ -1,3 +1,4 @@
+import { hkdfSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -20,6 +21,30 @@ export class ConfigError extends Error {
 const DEV_AUTH_SECRET = 'development-only-secret-do-not-use-in-production';
 
 const optionalString = z.string().trim().min(1).optional();
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** 32 random bytes in base64, as `openssl rand -base64 32` prints them. */
+const tokenKey = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9+/]{43}=$/)
+  .optional();
+
+/** A stand-in for Google: plain http on this machine, with no path and no user part. */
+const loopbackBase = z
+  .url({ protocol: /^http$/ })
+  .refine((value) => {
+    const url = new URL(value);
+    return (
+      LOOPBACK_HOSTS.has(url.hostname) &&
+      url.username === '' &&
+      url.password === '' &&
+      url.pathname === '/' &&
+      url.search === '' &&
+      url.hash === ''
+    );
+  })
+  .optional();
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -45,8 +70,16 @@ const schema = z.object({
   // A JSON file of pages keyed by address for the fake web reader. Never in production.
   FAKE_WEB_FIXTURES: optionalString,
   // "dev" keeps candidates' mail in the database instead of sending it (the default outside
-  // production). "gmail" sends from the candidate's own Gmail; it has never been run for real.
+  // production). "gmail" sends from the candidate's own Gmail, once they have connected it.
   MAIL_ADAPTER: z.enum(['dev', 'gmail', 'fake', 'off']).optional(),
+  // The Google Cloud web client candidates connect their Gmail through. Both or neither.
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  // Google tokens are kept encrypted with this. The earlier key is only needed while changing keys.
+  TOKEN_ENCRYPTION_KEY: tokenKey,
+  TOKEN_ENCRYPTION_KEY_PREVIOUS: tokenKey,
+  // Tests only: a stand-in for Google on this machine. Never in production.
+  GOOGLE_TEST_BASE_URL: loopbackBase,
   // How often the worker looks for follow-ups that have fallen due and for new replies.
   OUTREACH_TICK_SECONDS: z.coerce.number().int().min(1).max(3600).default(300),
   EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
@@ -75,6 +108,14 @@ const schema = z.object({
 export type AppEnv = 'development' | 'test' | 'production';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
+export interface GoogleConfig {
+  clientId: string;
+  clientSecret: string;
+  /** Where Google sends the candidate back to. It must be listed in the Google Cloud client. */
+  redirectUri: string;
+  endpoints: { authorize: string; token: string; revoke: string; gmail: string };
+}
+
 export interface Config {
   env: AppEnv;
   isProduction: boolean;
@@ -87,6 +128,10 @@ export interface Config {
   databaseUrl: string;
   authSecret: string;
   geminiApiKey: string | undefined;
+  /** Set when a Google client is configured. */
+  google: GoogleConfig | undefined;
+  /** Base64 keys for stored tokens: the first seals, all open. Empty only in production without Gmail. */
+  tokenKeys: string[];
   gemini: { fastModel: string; qualityModel: string; timeoutMs: number };
   /** Absolute path of the fake AI's canned answers, if any. */
   fakeLlmFixtures: string | undefined;
@@ -143,8 +188,6 @@ export function defaultEnvFiles(cwd: string = process.cwd()): string[] {
   return [path.resolve(cwd, '..', '.env'), path.resolve(cwd, '.env.local')];
 }
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
 /**
  * What must be true before a production process may start. A stand-in adapter in
  * production would quietly do the wrong thing (the development mailbox, for one, keeps
@@ -184,6 +227,21 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
       'MAIL_ADAPTER=dev is the development mailbox: it keeps candidates’ mail in the database and sends nothing. Use gmail or off, or leave it unset for off.',
     );
   }
+  if (values.MAIL_ADAPTER === 'gmail') {
+    if (!values.TOKEN_ENCRYPTION_KEY) {
+      problems.push(
+        'TOKEN_ENCRYPTION_KEY is required when MAIL_ADAPTER=gmail (32 random bytes in base64: openssl rand -base64 32).',
+      );
+    }
+    if (new URL(values.APP_URL).protocol !== 'https:') {
+      problems.push(
+        'APP_URL must use HTTPS when MAIL_ADAPTER=gmail: Google sends candidates back to it.',
+      );
+    }
+  }
+  if (values.GOOGLE_TEST_BASE_URL) {
+    problems.push('GOOGLE_TEST_BASE_URL must not be set: it points at a stand-in for Google.');
+  }
   if (values.FAKE_LLM_FIXTURES) problems.push('FAKE_LLM_FIXTURES must not be set.');
   if (values.FAKE_WEB_FIXTURES) problems.push('FAKE_WEB_FIXTURES must not be set.');
   if (values.DEV_TOOLS === '1') {
@@ -195,6 +253,38 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
     );
   }
   return problems;
+}
+
+function googleConfig(values: z.infer<typeof schema>, appUrl: string): GoogleConfig | undefined {
+  if (!values.GOOGLE_CLIENT_ID || !values.GOOGLE_CLIENT_SECRET) return undefined;
+  const test = values.GOOGLE_TEST_BASE_URL?.replace(/\/$/, '');
+  return {
+    clientId: values.GOOGLE_CLIENT_ID,
+    clientSecret: values.GOOGLE_CLIENT_SECRET,
+    redirectUri: `${appUrl}/api/gmail/callback`,
+    endpoints: {
+      authorize: `${test ?? 'https://accounts.google.com'}/o/oauth2/v2/auth`,
+      token: `${test ?? 'https://oauth2.googleapis.com'}/token`,
+      revoke: `${test ?? 'https://oauth2.googleapis.com'}/revoke`,
+      gmail: `${test ?? 'https://gmail.googleapis.com'}/gmail/v1/users/me`,
+    },
+  };
+}
+
+/** Outside production a key is derived from AUTH_SECRET, so nothing extra is needed to try Gmail. */
+function tokenKeys(values: z.infer<typeof schema>): string[] {
+  const keys = [values.TOKEN_ENCRYPTION_KEY, values.TOKEN_ENCRYPTION_KEY_PREVIOUS].filter(
+    (key): key is string => key !== undefined,
+  );
+  if (values.TOKEN_ENCRYPTION_KEY || values.NODE_ENV === 'production') return keys;
+  const derived = hkdfSync(
+    'sha256',
+    values.AUTH_SECRET ?? DEV_AUTH_SECRET,
+    '',
+    'rolish token encryption (development)',
+    32,
+  );
+  return [Buffer.from(derived).toString('base64'), ...keys];
 }
 
 export function loadConfig(options: LoadConfigOptions = {}): Config {
@@ -227,6 +317,13 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   if (values.LLM_ADAPTER === 'gemini' && !values.GEMINI_API_KEY) {
     problems.push('GEMINI_API_KEY is required when LLM_ADAPTER=gemini.');
   }
+  if (!values.GOOGLE_CLIENT_ID !== !values.GOOGLE_CLIENT_SECRET) {
+    problems.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
+  } else if (values.MAIL_ADAPTER === 'gmail' && !values.GOOGLE_CLIENT_ID) {
+    problems.push(
+      'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are required when MAIL_ADAPTER=gmail.',
+    );
+  }
   if (values.NOTIFY_ADAPTER === 'webhook') {
     if (!values.NOTIFY_WEBHOOK_URL) {
       problems.push('NOTIFY_WEBHOOK_URL is required when NOTIFY_ADAPTER=webhook.');
@@ -247,13 +344,14 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   const standIn = <T extends string>(chosen: T | undefined, fallback: T): T | 'off' =>
     chosen ?? (isProduction ? 'off' : fallback);
   const notify = values.NOTIFY_ADAPTER ?? 'dev';
+  const appUrl = values.APP_URL.replace(/\/$/, '');
 
   return {
     env: values.NODE_ENV,
     isProduction,
     devToolsEnabled: values.DEV_TOOLS === '1' && !isProduction,
     appName: values.APP_NAME,
-    appUrl: values.APP_URL.replace(/\/$/, ''),
+    appUrl,
     grievanceOfficer:
       values.GRIEVANCE_OFFICER_NAME && values.GRIEVANCE_OFFICER_EMAIL
         ? { name: values.GRIEVANCE_OFFICER_NAME, email: values.GRIEVANCE_OFFICER_EMAIL }
@@ -261,6 +359,8 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
     geminiApiKey: values.GEMINI_API_KEY,
+    google: googleConfig(values, appUrl),
+    tokenKeys: tokenKeys(values),
     gemini: {
       fastModel: values.GEMINI_MODEL_FAST,
       qualityModel: values.GEMINI_MODEL_QUALITY,
