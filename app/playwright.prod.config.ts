@@ -10,6 +10,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Every value below is a throwaway for this run.
  */
 const PORT = Number(process.env.E2E_PROD_PORT ?? 3120);
+/** For the server that must refuse to start: never the port the running one uses. */
+export const REFUSED_PORT = PORT + 2;
 const SINK_PORT = Number(process.env.E2E_SINK_PORT ?? 3191);
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
 

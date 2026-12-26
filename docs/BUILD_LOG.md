@@ -520,3 +520,53 @@ Not reproduced. With the badge switched on and the console captured, four upload
 ### Not done
 
 - No staff screen for company review or for the reports queue. Removal of a colleague (18). Paging back through more than 500 notes or 1,000 messages (20).
+
+## Phase 4b: Connect Gmail (27 Dec 2026)
+
+Plan: `docs/plans/04b-connect-gmail.md`. Decisions 180 to 194. **Tested only against a stand-in for Google on this machine. No request has been made to Google's sign-in, token or Gmail addresses, and no real email has been sent.** The first real try is `docs/GMAIL_TEST.md`.
+
+### Built
+
+- Connect, reconnect and disconnect a candidate's own Gmail: `modules/mailbox`, `adapters/google/oauth.ts`, `app/actions/mailbox.ts`, `app/api/gmail/callback`. Tokens are stored encrypted (`lib/crypto/token-box.ts`).
+- The mailbox card on Preferences, and the connect panel on a pitch, the tracker and a conversation, which comes back to the same page.
+- Sends, replies and follow-ups are tied to the mailbox they started from. Disconnecting deletes the reply text read from it.
+- "Did this email go?": the candidate settles a send that could not be confirmed. This works with the development mailbox too.
+- `MAIL_ADAPTER=gmail` is wired for the web app and the worker. Development still uses the development mailbox unless told otherwise.
+- Message-IDs end in `mail.rolish.in`.
+- Migrations `20261227_0100` to `20261227_0130`, applied to the `kaam_gmail` test databases only.
+
+### Verified, and how
+
+- Unit and database tests with the real code and a stand-in for Google over HTTP: another person's callback, a replayed answer, a missing cookie, another browser, sign-in as someone else's mailbox, return addresses, one refresh shared by many callers, an ended connection, disconnecting while a reply is being read, and settling both ways, also at the same moment.
+- One test goes through connecting and failing with the log at its most talkative and looks for every token, code, state and cookie value in the log, the answers and the database.
+- `npm run test:e2e:gmail`: the whole flow in a browser at 1440 and 375, with its own servers (`playwright.gmail.config.ts`). It is part of `npm run test:e2e` and of CI. CI has not run on it.
+- The screens were looked at in screenshots at both widths.
+
+### For the merge
+
+- These migrations are numbered before the other lane's `20261227_02xx`. A database that already has a later one refuses an earlier one as out of order. On 27 Dec the four `kaam_w*_test` databases already had `20261227_0220`: drop them and they are made again. `kaam_dev` must get `01xx` together with or before `02xx`.
+- During development one test run started without this lane's settings and reached for `kaam_w1_test` to `kaam_w4_test`. The out-of-order check stopped it, and a read of `schema_migrations` showed that nothing of this lane was applied there.
+
+### Earlier tests that changed, and why
+
+- `outreach/send.test.ts`: "is ready with the development mailbox, off when…" no longer covers Gmail, whose answer now depends on the person; `outreach/mailbox.test.ts` covers it.
+- `outreach/send-durable.test.ts`: its hand-made mail ports have the new `lookUp`.
+- `ports/registry.test.ts`: Gmail now needs a client id and secret, so made-up ones are set.
+- `adapters/mail/mime.test.ts`, `gmail.test.ts`: the new Message-ID domain.
+- `app/actions/outreach.test.ts`: the new action joins the list that other people and hiring accounts are refused.
+- `test/db.ts`, `e2e/global-setup.ts`: two new tables.
+- `e2e-prod/smoke.spec.ts`: the server that must refuse to start always used port 3122, the port this lane's production check runs on. It now uses the production port plus 2, which is still 3122 by default.
+
+### Not done
+
+- Nothing about the real Gmail is proven: see `docs/PENDING.md` for what only a real mailbox can show.
+- No job re-encrypts every stored token after a key change. A token moves to the new key when it is next refreshed, which happens about hourly only for candidates with threads being watched; the old key must stay as `TOKEN_ENCRYPTION_KEY_PREVIOUS` until then.
+- No notice is sent when a connection ends; the candidate sees it on the screens.
+- Review 04's items 20 and 26 (bounces of the copy address, threading in Outlook) still wait for the first real test.
+
+### For later phases
+
+- `@/modules/mailbox`: `getMailbox(userId)`, `accessTokenFor(userId, { refused?, mailboxId? })`, `startConnect`, `finishConnect`, `holdConnected(tx, userId, mailboxId)`.
+- `@/modules/outreach`: `mailState(userId)` is now async and returns `{ state, address }`; `assertMailReady(userId)`; `disconnectOwnMailbox(userId)`: account deletion must call it; `settleSend(userId, messageId, 'sent' | 'not_sent')`.
+- `MailPort` has `lookUp({ accountId, mailboxId?, idempotencyKey })`: the sent message, or null, which also promises that key can never be sent later.
+- `ConnectPanel` from `@/modules/mailbox/components`; allowed return pages are in `safeReturnPath`.

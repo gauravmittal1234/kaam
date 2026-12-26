@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { MailNotConnectedError } from '@/ports/mail';
 import { resetDatabase } from '@/test/db';
@@ -101,6 +102,29 @@ describe('access tokens', () => {
     await expect(accessTokenFor(ravi)).rejects.toBeInstanceOf(MailNotConnectedError);
     expect(await getMailbox(ravi)).toMatchObject({ status: 'needs_reconnect' });
     expect(google.count('POST /token')).toBe(0);
+  });
+
+  it('moves a connection to a new key at its next refresh, so the old key can go', async () => {
+    const keys = (now: number, before?: number) => {
+      const key = (byte: number) => Buffer.alloc(32, byte).toString('base64');
+      process.env.TOKEN_ENCRYPTION_KEY = key(now);
+      if (before) process.env.TOKEN_ENCRYPTION_KEY_PREVIOUS = key(before);
+      else delete process.env.TOKEN_ENCRYPTION_KEY_PREVIOUS;
+      resetConfig();
+    };
+    try {
+      keys(1);
+      await connectMailbox(google, asha, ASHA);
+      keys(2, 1);
+      await expire();
+      await accessTokenFor(asha);
+      keys(2);
+      await expire();
+      expect(await accessTokenFor(asha)).toMatch(/^ya29/);
+    } finally {
+      delete process.env.TOKEN_ENCRYPTION_KEY;
+      delete process.env.TOKEN_ENCRYPTION_KEY_PREVIOUS;
+    }
   });
 
   it('marks a mailbox Gmail refuses, unless its token has been replaced since', async () => {

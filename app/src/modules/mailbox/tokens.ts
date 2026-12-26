@@ -125,7 +125,17 @@ export async function accessTokenFor(userId: number, options: AccessOptions = {}
       await needsReconnect(tx, row);
       return null;
     }
-    await updateMailbox(tx, row.id, sealTokens(userId, tokens, new Date()));
+    // Google does not send the refresh token again. Sealing the one we have once more moves
+    // it to the current key after a key change.
+    await updateMailbox(
+      tx,
+      row.id,
+      sealTokens(
+        userId,
+        { ...tokens, refreshToken: tokens.refreshToken ?? refreshToken },
+        new Date(),
+      ),
+    );
     return tokens.accessToken;
   });
   if (token === null) throw new MailNotConnectedError();
