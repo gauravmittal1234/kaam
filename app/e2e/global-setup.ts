@@ -11,7 +11,7 @@ export default async function globalSetup(): Promise<void> {
       throw new Error('End-to-end tests need a database whose name ends in _test.');
     await runMigrations(pool);
     await pool.query(
-      'TRUNCATE dev_mailbox_messages, outreach_events, outreach_replies, outreach_messages, pitch_outreach, do_not_contact_entries, pitch_recipients, pitch_claims, pitch_document_versions, pitch_runs, pitches, candidate_match_summaries, role_matches, role_sync_runs, role_locations, roles, company_fact_sources, company_research_pages, company_research_runs, voice_intros, candidate_private_pay, candidate_preference_items, candidate_preferences, candidate_skills, education_entries, experience_highlights, experience_entries, candidate_profiles, resume_files, audit_logs, sessions, login_codes, jobs, dev_mail, users, companies RESTART IDENTITY CASCADE',
+      'TRUNCATE application_messages, application_notes, application_events, applications, posted_role_skills, posted_roles, work_email_codes, hiring_profiles, dev_mailbox_messages, outreach_events, outreach_replies, outreach_messages, pitch_outreach, do_not_contact_entries, pitch_recipients, pitch_claims, pitch_document_versions, pitch_runs, pitches, candidate_match_summaries, role_matches, role_sync_runs, role_locations, roles, company_fact_sources, company_research_pages, company_research_runs, voice_intros, candidate_private_pay, candidate_preference_items, candidate_preferences, candidate_skills, education_entries, experience_highlights, experience_entries, candidate_profiles, resume_files, audit_logs, sessions, login_codes, jobs, dev_mail, users, companies RESTART IDENTITY CASCADE',
     );
   } finally {
     await pool.end();

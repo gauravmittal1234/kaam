@@ -1,0 +1,136 @@
+import { char, integer, pgTable, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+
+/**
+ * Drizzle definitions for the hiring side. The SQL in `drizzle/` is the source of truth.
+ *
+ * Nothing here holds what a candidate earns or asks for, and nothing may: an application
+ * is a copy of what the candidate chose to send, and that is all the hiring side reads.
+ */
+
+const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+const createdAt = () => ts('created_at').notNull().defaultNow();
+const updatedAt = () => ts('updated_at').notNull().defaultNow();
+
+export const WORK_MODES = ['remote', 'hybrid', 'onsite'] as const;
+export type WorkMode = (typeof WORK_MODES)[number];
+
+export const APPLY_METHODS = ['kaam', 'link'] as const;
+export type ApplyMethod = (typeof APPLY_METHODS)[number];
+
+export const APPLICATION_STAGES = [
+  'new',
+  'shortlisted',
+  'interview',
+  'offer',
+  'hired',
+  'not_moving_forward',
+] as const;
+export type ApplicationStage = (typeof APPLICATION_STAGES)[number];
+
+export const APPLICATION_SOURCES = ['pitch_email', 'kaam_apply'] as const;
+export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
+
+export type MessageSide = 'hiring' | 'candidate';
+
+export const hiringProfiles = pgTable('hiring_profiles', {
+  id: id(),
+  userId: integer('user_id').notNull(),
+  jobTitle: varchar('job_title', { length: 120 }).notNull(),
+  workEmail: varchar('work_email', { length: 320 }),
+  workEmailVerifiedAt: ts('work_email_verified_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const workEmailCodes = pgTable('work_email_codes', {
+  id: id(),
+  userId: integer('user_id').notNull(),
+  email: varchar('email', { length: 320 }).notNull(),
+  companyId: integer('company_id'),
+  newCompanyName: varchar('new_company_name', { length: 200 }),
+  codeHash: char('code_hash', { length: 64 }).notNull(),
+  ipHash: char('ip_hash', { length: 64 }),
+  attemptCount: smallint('attempt_count').notNull().default(0),
+  expiresAt: ts('expires_at').notNull(),
+  consumedAt: ts('consumed_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const postedRoles = pgTable('posted_roles', {
+  id: id(),
+  roleId: integer('role_id').notNull(),
+  companyId: integer('company_id').notNull(),
+  postedByUserId: integer('posted_by_user_id').notNull(),
+  workMode: varchar('work_mode', { length: 10 }).$type<WorkMode>().notNull(),
+  location: varchar('location', { length: 200 }).notNull(),
+  description: text('description').notNull(),
+  experienceMinYears: smallint('experience_min_years'),
+  experienceMaxYears: smallint('experience_max_years'),
+  applyMethod: varchar('apply_method', { length: 10 }).$type<ApplyMethod>().notNull(),
+  applyLink: varchar('apply_link', { length: 1000 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const postedRoleSkills = pgTable('posted_role_skills', {
+  id: id(),
+  postedRoleId: integer('posted_role_id').notNull(),
+  name: varchar('name', { length: 60 }).notNull(),
+  position: smallint('position').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const applications = pgTable('applications', {
+  id: id(),
+  roleId: integer('role_id').notNull(),
+  companyId: integer('company_id').notNull(),
+  candidateUserId: integer('candidate_user_id').notNull(),
+  pitchId: integer('pitch_id').notNull(),
+  source: varchar('source', { length: 12 }).$type<ApplicationSource>().notNull(),
+  stage: varchar('stage', { length: 20 }).$type<ApplicationStage>().notNull().default('new'),
+  stageChangedAt: ts('stage_changed_at').notNull().defaultNow(),
+  candidateName: varchar('candidate_name', { length: 120 }).notNull(),
+  emailSubject: varchar('email_subject', { length: 300 }).notNull(),
+  emailBody: text('email_body').notNull(),
+  caseStudyTitle: varchar('case_study_title', { length: 200 }),
+  caseStudyBody: text('case_study_body').notNull(),
+  resumeBody: text('resume_body').notNull(),
+  voiceIntroId: integer('voice_intro_id'),
+  contentHash: char('content_hash', { length: 64 }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const applicationEvents = pgTable('application_events', {
+  id: id(),
+  applicationId: integer('application_id').notNull(),
+  kind: varchar('kind', { length: 16 }).$type<'received' | 'stage_changed'>().notNull(),
+  stage: varchar('stage', { length: 20 }).$type<ApplicationStage>(),
+  occurredAt: ts('occurred_at').notNull().defaultNow(),
+  createdAt: createdAt(),
+});
+
+export const applicationNotes = pgTable('application_notes', {
+  id: id(),
+  applicationId: integer('application_id').notNull(),
+  authorUserId: integer('author_user_id').notNull(),
+  body: varchar('body', { length: 4000 }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const applicationMessages = pgTable('application_messages', {
+  id: id(),
+  applicationId: integer('application_id').notNull(),
+  senderUserId: integer('sender_user_id').notNull(),
+  senderSide: varchar('sender_side', { length: 10 }).$type<MessageSide>().notNull(),
+  body: varchar('body', { length: 4000 }).notNull(),
+  seenAt: ts('seen_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

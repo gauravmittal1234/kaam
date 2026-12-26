@@ -43,6 +43,9 @@ export const companies = pgTable('companies', {
     'greenhouse' | 'lever' | 'ashby'
   >(),
   boardToken: varchar('board_token', { length: 100 }),
+  // Set by an admin. NULL: not reviewed, so never shown to candidates as verified.
+  reviewedAt: ts('reviewed_at'),
+  createdByUserId: integer('created_by_user_id'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   deletedAt: ts('deleted_at'),
@@ -170,3 +173,4 @@ export * from '@/modules/matching/schema';
 export * from '@/modules/research/schema';
 export * from '@/modules/pitch/schema';
 export * from '@/modules/outreach/schema';
+export * from '@/modules/hiring/schema';

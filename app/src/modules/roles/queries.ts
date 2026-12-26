@@ -426,3 +426,75 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
     isRemoteUnclear: row.is_remote_unclear,
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Roles posted on Kaam (Phase 5). Additive: nothing above depends on these.
+// ---------------------------------------------------------------------------
+
+export interface PostedRoleRow {
+  id: number;
+  externalId: string;
+  closedAt: Date | null;
+  postedAt: Date | null;
+}
+
+/** One role of a company by its id on the source it came from. */
+export async function findRoleByExternalId(
+  tx: DbOrTx,
+  companyId: number,
+  provider: RoleProvider,
+  externalId: string,
+): Promise<PostedRoleRow | null> {
+  const [row] = await tx
+    .select({
+      id: roles.id,
+      externalId: roles.externalId,
+      closedAt: roles.closedAt,
+      postedAt: roles.postedAt,
+    })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.companyId, companyId),
+        eq(roles.provider, provider),
+        eq(roles.externalId, externalId),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+export async function findRoleOfProvider(
+  tx: DbOrTx,
+  companyId: number,
+  provider: RoleProvider,
+  roleId: number,
+): Promise<PostedRoleRow | null> {
+  const [row] = await tx
+    .select({
+      id: roles.id,
+      externalId: roles.externalId,
+      closedAt: roles.closedAt,
+      postedAt: roles.postedAt,
+    })
+    .from(roles)
+    .where(and(eq(roles.id, roleId), eq(roles.companyId, companyId), eq(roles.provider, provider)))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+/** Close or reopen one role, then regroup the company's identical postings. */
+export async function setRoleClosedAt(
+  tx: DbOrTx,
+  companyId: number,
+  roleId: number,
+  closedAt: Date | null,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(roles)
+    .set({ closedAt, missedSyncCount: 0, lastSeenAt: closedAt ? undefined : now, updatedAt: now })
+    .where(and(eq(roles.id, roleId), eq(roles.companyId, companyId)));
+  await regroupDuplicates(tx, companyId, now);
+}

@@ -14,7 +14,7 @@ import {
 const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const ROLE_PROVIDERS = ['greenhouse', 'lever', 'ashby', 'manual'] as const;
+export const ROLE_PROVIDERS = ['greenhouse', 'lever', 'ashby', 'manual', 'kaam'] as const;
 export type RoleProvider = (typeof ROLE_PROVIDERS)[number];
 
 export const INDIA_FITS = ['india', 'remote_india', 'remote_unclear', 'elsewhere'] as const;

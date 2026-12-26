@@ -6,6 +6,7 @@ import { getLogger } from '@/lib/logger';
 import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
 import { enqueueUnique } from '@/lib/jobs/queue';
+import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import './handlers';
@@ -29,6 +30,14 @@ async function main(): Promise<void> {
   const mailOn = getConfig().adapters.mail !== 'off';
   const timer = mailOn ? setInterval(tick, getConfig().outreachTickSeconds * 1000) : null;
   if (mailOn) tick();
+  // The hiring side's look for sent pitches that should appear for a company on Kaam.
+  const intake = () => {
+    enqueueUnique(HIRING_INTAKE_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('hiring.intake_not_queued', { err: error }),
+    );
+  };
+  const intakeTimer = setInterval(intake, getConfig().outreachTickSeconds * 1000);
+  intake();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -40,6 +49,7 @@ async function main(): Promise<void> {
     });
   } finally {
     if (timer) clearInterval(timer);
+    clearInterval(intakeTimer);
     await closeDb();
   }
 }

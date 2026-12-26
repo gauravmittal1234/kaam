@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, roles } from '@/lib/db/schema';
 import {
@@ -459,4 +459,23 @@ export async function upsertDoNotContact(
     .insert(doNotContactEntries)
     .values({ ...entry, createdAt: now, updatedAt: now })
     .onConflictDoNothing();
+}
+
+/** Pitches sent after a moment, oldest first (Phase 5, additive). */
+export async function listSentPitchesSince(
+  since: Date,
+  limit: number,
+): Promise<{ pitchId: number; userId: number; companyId: number; sentAt: Date }[]> {
+  const rows = await getDb()
+    .select({
+      pitchId: pitches.id,
+      userId: pitches.userId,
+      companyId: pitches.companyId,
+      sentAt: pitches.sentAt,
+    })
+    .from(pitches)
+    .where(and(isNull(pitches.deletedAt), sql`${pitches.sentAt} > ${since}`))
+    .orderBy(asc(pitches.sentAt), asc(pitches.id))
+    .limit(limit);
+  return rows.flatMap((row) => (row.sentAt ? [{ ...row, sentAt: row.sentAt }] : []));
 }

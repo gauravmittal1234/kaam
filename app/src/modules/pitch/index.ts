@@ -57,6 +57,7 @@ import {
 import { approvalState, buildPitchView, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
+export { getPitchDocuments, listRecentlySentPitches, type PitchDocuments } from './application';
 export { restoreDocumentVersion, saveDocument } from './documents';
 export { addDoNotContact, isDoNotContact } from './people';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';

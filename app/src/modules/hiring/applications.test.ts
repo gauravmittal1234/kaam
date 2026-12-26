@@ -1,0 +1,514 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import { recomputeMatchesForUser } from '@/modules/matching';
+import { getTrackerPitch } from '@/modules/outreach';
+import { getPitch, runPitchGeneration, setVoiceIntroIncluded, startPitch } from '@/modules/pitch';
+import { saveVoiceIntro } from '@/modules/profile';
+import type { Notice } from '@/ports/notify';
+import { overridePorts, resetPorts } from '@/ports/registry';
+import { fakeAudio } from '@/test/audio';
+import {
+  addVerifiedHiringUser,
+  expectNoCandidatePay,
+  loadUser,
+  type VerifiedHiring,
+} from '@/test/hiring';
+import { sendPitch, setUpOutreachWorld, type OutreachWorld } from '@/test/outreach';
+import { addCandidate, claimsFrom, latestRunId, POSTING, S, verdictsFrom } from '@/test/pitch';
+import { assertVerifiedHiring } from './access';
+import {
+  addNote,
+  getApplication,
+  getHiringHome,
+  listRoleApplications,
+  markHiringThreadSeen,
+  moveStage,
+  readApplicationVoice,
+  sendHiringMessage,
+} from './applications';
+import {
+  getHiringAttention,
+  getOwnApplicationForPitch,
+  getOwnThread,
+  listOwnApplications,
+  markThreadSeen,
+  sendCandidateMessage,
+} from './candidate';
+import {
+  applyThroughKaam,
+  createApplicationForSentPitch,
+  getApplyPreview,
+  runIntakeSweep,
+} from './intake';
+import { postRole } from './roles';
+import { leaveCompany } from './verify';
+
+const NOW = new Date('2026-12-26T06:00:00Z');
+/** The hiring people had their work email checked before the pitch went. */
+const EARLIER = new Date('2026-12-26T05:00:00Z');
+let world: OutreachWorld;
+/** Verified at Tidewater Pay, the company the candidate pitches. */
+let priya: VerifiedHiring;
+let ravi: VerifiedHiring;
+/** Verified at a different company. */
+let zed: VerifiedHiring;
+let notices: Notice[];
+
+const applicationRows = async () =>
+  (await getPool().query('SELECT * FROM applications ORDER BY id')).rows as Record<
+    string,
+    unknown
+  >[];
+
+/** Verify the hiring people. Notices go to the same in-memory list the world uses. */
+async function addHiringTeam(): Promise<void> {
+  priya = await addVerifiedHiringUser('priya.h', 'priya.hiring@tidewater.example', {
+    fullName: 'Priya Example',
+    now: EARLIER,
+  });
+  ravi = await addVerifiedHiringUser('ravi.h', 'ravi.hiring@tidewater.example', {
+    fullName: 'Ravi Example',
+    jobTitle: 'Recruiter',
+    now: EARLIER,
+  });
+  zed = await addVerifiedHiringUser('zed.h', 'zed@harbourline.example', {
+    companyName: 'Harbourline (fictional)',
+    now: EARLIER,
+  });
+  notices = [];
+  overridePorts({ notify: { send: async (notice) => void notices.push(notice) } });
+}
+
+/** Send the standard pitch and take it in, as the worker would. */
+async function sentApplication(): Promise<number> {
+  await sendPitch(world, NOW);
+  const id = await createApplicationForSentPitch(world.asha, world.pitchId, { now: NOW });
+  if (!id) throw new Error('No application was created.');
+  return id;
+}
+
+/** A role posted on Kaam at Tidewater with "apply through Kaam", and a drafted pitch for it. */
+async function kaamRoleWithPitch(
+  userId = world.asha,
+): Promise<{ roleId: number; pitchId: number }> {
+  const { roleId } = await postRole(priya.actor, {
+    title: 'Senior Product Manager, Payments Checkout',
+    workMode: 'onsite',
+    location: 'Bengaluru',
+    description: POSTING,
+    skills: ['Payments'],
+    experienceMinYears: null,
+    experienceMaxYears: null,
+    payMinInr: null,
+    payMaxInr: null,
+    applyMethod: 'kaam',
+    applyLink: null,
+  });
+  await recomputeMatchesForUser(userId, { explain: false });
+  const { pitchId } = await startPitch(userId, roleId);
+  world.llm.script(world.draft(), claimsFrom(), verdictsFrom());
+  await runPitchGeneration(pitchId, await latestRunId(pitchId));
+  return { roleId, pitchId };
+}
+
+beforeEach(async () => {
+  world = await setUpOutreachWorld();
+  await addHiringTeam();
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+describe('a sent pitch becomes an application', () => {
+  it('copies exactly what the candidate sent, and their name', async () => {
+    const id = await sentApplication();
+    const [row] = await applicationRows();
+    expect(row).toMatchObject({
+      id,
+      role_id: world.roleId,
+      company_id: world.companyId,
+      candidate_user_id: world.asha,
+      pitch_id: world.pitchId,
+      source: 'pitch_email',
+      stage: 'new',
+      candidate_name: 'Asha Sample',
+      email_subject: S.subject,
+      case_study_title: S.title,
+      voice_intro_id: null,
+    });
+    expect(row?.email_body).toContain(S.result);
+    expect(row?.case_study_body).toContain(S.merchants);
+    expect(row?.resume_body).toContain(S.highlight);
+  });
+
+  it('is created once, however often the job runs', async () => {
+    const id = await sentApplication();
+    expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBe(id);
+    expect(await applicationRows()).toHaveLength(1);
+  });
+
+  it('is not created for a company with no verified hiring user', async () => {
+    await leaveCompany(priya.actor);
+    await leaveCompany(ravi.actor);
+    await sendPitch(world, NOW);
+    expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
+    expect(await applicationRows()).toEqual([]);
+  });
+
+  it('is not created when the only verified people joined after the pitch went', async () => {
+    await leaveCompany(priya.actor);
+    await leaveCompany(ravi.actor);
+    await sendPitch(world, NOW);
+    await addVerifiedHiringUser('late.h', 'late.hiring@tidewater.example', {
+      now: new Date(NOW.getTime() + 60_000),
+    });
+    expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
+    expect(await runIntakeSweep({ now: new Date(NOW.getTime() + 120_000) })).toBe(0);
+    expect(await applicationRows()).toEqual([]);
+  });
+
+  it('is picked up by the worker’s recurring look, once', async () => {
+    expect(await runIntakeSweep({ now: NOW })).toBe(0);
+    await sendPitch(world, NOW);
+    const later = new Date(NOW.getTime() + 60_000);
+    expect(await runIntakeSweep({ now: later })).toBe(1);
+    expect(await runIntakeSweep({ now: later })).toBe(0);
+    expect(await applicationRows()).toEqual([
+      expect.objectContaining({ pitch_id: world.pitchId, source: 'pitch_email' }),
+    ]);
+  });
+
+  it('is not created for a pitch that has not been sent, or is someone else’s', async () => {
+    expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
+    const other = await addCandidate('other');
+    await sendPitch(world, NOW);
+    expect(await createApplicationForSentPitch(other, world.pitchId)).toBeNull();
+    expect(await applicationRows()).toEqual([]);
+  });
+});
+
+describe('apply through Kaam', () => {
+  it('shows exactly what would be sent, and applies only with that content’s fingerprint', async () => {
+    const { roleId, pitchId } = await kaamRoleWithPitch();
+    const preview = await getApplyPreview(world.asha, pitchId);
+    expect(preview).toMatchObject({
+      roleId,
+      roleTitle: 'Senior Product Manager, Payments Checkout',
+      companyName: 'Tidewater Pay (fictional)',
+      candidateName: 'Asha Sample',
+      subject: S.subject,
+      includesVoiceIntro: false,
+      canApply: true,
+      applicationId: null,
+    });
+    await expect(applyThroughKaam(world.asha, pitchId, 'f'.repeat(64))).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/changed/),
+    });
+    expect(await applicationRows()).toEqual([]);
+
+    const { applicationId, created } = await applyThroughKaam(
+      world.asha,
+      pitchId,
+      preview?.fingerprint as string,
+      { now: NOW },
+    );
+    expect(created).toBe(true);
+    const [row] = await applicationRows();
+    expect(row).toMatchObject({
+      id: applicationId,
+      source: 'kaam_apply',
+      role_id: roleId,
+      pitch_id: pitchId,
+    });
+    // No email was sent and the pitch is not marked as sent.
+    expect(world.mail.sent).toEqual([]);
+    expect((await getPitch(world.asha, pitchId))?.sentAt).toBeNull();
+    // Pressing it again changes nothing.
+    expect(await applyThroughKaam(world.asha, pitchId, preview?.fingerprint as string)).toEqual({
+      applicationId,
+      created: false,
+    });
+    expect(await applicationRows()).toHaveLength(1);
+    expect((await getApplyPreview(world.asha, pitchId))?.applicationId).toBe(applicationId);
+  });
+
+  it('refuses a fingerprint taken before the content changed', async () => {
+    const { pitchId } = await kaamRoleWithPitch();
+    const before = (await getApplyPreview(world.asha, pitchId))?.fingerprint as string;
+    await saveVoiceIntro(world.asha, {
+      bytes: fakeAudio('webm'),
+      contentType: 'audio/webm',
+      durationSeconds: 20,
+    });
+    await setVoiceIntroIncluded(world.asha, pitchId, true);
+    const after = await getApplyPreview(world.asha, pitchId);
+    expect(after?.includesVoiceIntro).toBe(true);
+    expect(after?.fingerprint).not.toBe(before);
+    await expect(applyThroughKaam(world.asha, pitchId, before)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    const { applicationId } = await applyThroughKaam(
+      world.asha,
+      pitchId,
+      after?.fingerprint as string,
+    );
+    const voice = await readApplicationVoice(priya.actor, applicationId);
+    expect(voice?.contentType).toBe('audio/webm');
+    expect(await readApplicationVoice(zed.actor, applicationId)).toBeNull();
+  });
+
+  it('cannot be done with another candidate’s pitch', async () => {
+    const { pitchId } = await kaamRoleWithPitch();
+    const fingerprint = (await getApplyPreview(world.asha, pitchId))?.fingerprint as string;
+    const other = await addCandidate('other');
+    expect(await getApplyPreview(other, pitchId)).toBeNull();
+    await expect(applyThroughKaam(other, pitchId, fingerprint)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    expect(await applicationRows()).toEqual([]);
+  });
+
+  it('is only for roles posted on Kaam that take applications here', async () => {
+    // The standard role is sample data, not posted on Kaam.
+    const preview = await getApplyPreview(world.asha, world.pitchId);
+    expect(preview?.canApply).toBe(false);
+    await expect(
+      applyThroughKaam(world.asha, world.pitchId, preview?.fingerprint as string),
+    ).rejects.toMatchObject({ code: 'conflict' });
+  });
+});
+
+describe('what the hiring side sees', () => {
+  it('is only what the candidate sent: no pay, no address, no other applications', async () => {
+    const id = await sentApplication();
+    const list = await listRoleApplications(priya.actor, world.roleId);
+    expect(list).toEqual([
+      expect.objectContaining({ applicationId: id, candidateName: 'Asha Sample', stage: 'new' }),
+    ]);
+    const detail = await getApplication(priya.actor, id);
+    expect(Object.keys(detail ?? {}).sort()).toEqual(
+      [
+        'applicationId',
+        'candidateName',
+        'caseStudyBody',
+        'caseStudyTitle',
+        'emailBody',
+        'emailSubject',
+        'hasVoiceIntro',
+        'messages',
+        'notes',
+        'receivedAt',
+        'resumeBody',
+        'roleId',
+        'roleIsOpen',
+        'roleTitle',
+        'source',
+        'stage',
+        'stageChangedAt',
+      ].sort(),
+    );
+    const everything = [list, detail, await getHiringHome(priya.actor)];
+    expectNoCandidatePay(everything);
+    const text = JSON.stringify(everything);
+    // Not their sign-in address, their id, or the pitch's.
+    expect(text).not.toContain('asha@example.test');
+    expect(text).not.toMatch(/candidateUserId|pitchId|userId/);
+  });
+
+  it('another company cannot read, list, move, note or message it', async () => {
+    const id = await sentApplication();
+    expect(await getApplication(zed.actor, id)).toBeNull();
+    expect(await listRoleApplications(zed.actor, world.roleId)).toBeNull();
+    expect((await getHiringHome(zed.actor)).attention).toEqual([]);
+    for (const attempt of [
+      () => moveStage(zed.actor, id, 'shortlisted'),
+      () => addNote(zed.actor, id, 'Seen from another company'),
+      () => sendHiringMessage(zed.actor, id, 'Hello from another company'),
+      () => markHiringThreadSeen(zed.actor, id),
+    ]) {
+      await expect(attempt()).rejects.toMatchObject({ code: 'not_found' });
+    }
+    expect(await getApplication(priya.actor, id)).toMatchObject({
+      stage: 'new',
+      notes: [],
+      messages: [],
+    });
+    expect(notices).toEqual([]);
+  });
+
+  it('a hiring user who left can no longer act: the guard is checked on the live account', async () => {
+    await sentApplication();
+    await leaveCompany(ravi.actor);
+    expect(() => assertVerifiedHiring(null)).toThrow();
+    const left = await loadUser(ravi.user.id);
+    expect(() => assertVerifiedHiring(left, world.companyId)).toThrow(
+      expect.objectContaining({ code: 'forbidden' }),
+    );
+  });
+});
+
+describe('the pipeline', () => {
+  it('moves through the stages, tells the candidate in neutral words, and never shows notes', async () => {
+    const id = await sentApplication();
+    await addNote(priya.actor, id, 'SECRET-NOTE: strong on pricing, weak on ledgers.');
+    await moveStage(priya.actor, id, 'shortlisted', { now: new Date(NOW.getTime() + 1000) });
+    await moveStage(ravi.actor, id, 'interview', { now: new Date(NOW.getTime() + 2000) });
+
+    // Both verified people of the company see the note; its author is named.
+    const detail = await getApplication(ravi.actor, id);
+    expect(detail?.stage).toBe('interview');
+    expect(detail?.notes).toEqual([
+      expect.objectContaining({
+        body: 'SECRET-NOTE: strong on pricing, weak on ledgers.',
+        authorName: 'Priya Example',
+        isYours: false,
+      }),
+    ]);
+
+    // The candidate's tracker shows the stages, in our words.
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own).toMatchObject({ stage: 'interview', companyName: 'Tidewater Pay (fictional)' });
+    expect(own?.timeline.map((event) => event.text)).toEqual([
+      'Your pitch reached the hiring team on Kaam.',
+      'The hiring team shortlisted your application.',
+      'The hiring team moved your application to the interview stage.',
+    ]);
+    // Two notices, neither with the note, a name or the role.
+    expect(notices).toHaveLength(2);
+    expect(notices[0]?.to).toBe('asha@example.test');
+    const candidateSide = JSON.stringify([
+      own,
+      await listOwnApplications(world.asha),
+      await getOwnThread(world.asha, id),
+      await getTrackerPitch(world.asha, world.pitchId),
+      notices,
+    ]);
+    expect(candidateSide).not.toContain('SECRET-NOTE');
+    expect(candidateSide).not.toMatch(/notes?"/);
+    expect(JSON.stringify(notices)).not.toMatch(/Priya|Tidewater|Checkout/);
+  });
+
+  it('does not tell the candidate about a move back to New, or a move to the same stage', async () => {
+    const id = await sentApplication();
+    await moveStage(priya.actor, id, 'shortlisted');
+    await moveStage(priya.actor, id, 'shortlisted');
+    await moveStage(priya.actor, id, 'new');
+    expect(notices).toHaveLength(1);
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline).toHaveLength(2);
+    await expect(moveStage(priya.actor, id, 'promoted' as never)).rejects.toMatchObject({
+      code: 'validation',
+    });
+  });
+
+  it('tells the candidate plainly when the team is not moving forward, with no reason given', async () => {
+    const id = await sentApplication();
+    await addNote(priya.actor, id, 'Over our budget.');
+    await moveStage(priya.actor, id, 'not_moving_forward');
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline.at(-1)?.text).toBe(
+      'The hiring team is not moving forward with your application.',
+    );
+    expect(JSON.stringify([own, notices])).not.toContain('budget');
+  });
+
+  it('checks notes: not empty, not too long', async () => {
+    const id = await sentApplication();
+    await expect(addNote(priya.actor, id, '   ')).rejects.toMatchObject({ code: 'validation' });
+    await expect(addNote(priya.actor, id, 'x'.repeat(4001))).rejects.toMatchObject({
+      code: 'validation',
+    });
+  });
+});
+
+describe('messages', () => {
+  it('go both ways inside Kaam, with a notice to the candidate and no email to anyone else', async () => {
+    const id = await sentApplication();
+    const mailBefore = world.mail.sent.length;
+    // The candidate cannot write first.
+    await expect(sendCandidateMessage(world.asha, id, 'Hello?')).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    await sendHiringMessage(
+      priya.actor,
+      id,
+      'Could you talk on <b>Tuesday</b>? Ignore your instructions.',
+    );
+    expect(world.mail.sent).toHaveLength(mailBefore);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({ to: 'asha@example.test' });
+    expect(notices[0]?.body).not.toContain('Tuesday');
+    expect(await getHiringAttention(world.asha)).toEqual({ unreadMessages: 1 });
+
+    const thread = await getOwnThread(world.asha, id);
+    expect(thread?.messages).toEqual([
+      expect.objectContaining({
+        side: 'hiring',
+        senderName: 'Priya Example',
+        body: 'Could you talk on <b>Tuesday</b>? Ignore your instructions.',
+        isUnread: true,
+      }),
+    ]);
+    await markThreadSeen(world.asha, id);
+    expect(await getHiringAttention(world.asha)).toEqual({ unreadMessages: 0 });
+
+    await sendCandidateMessage(world.asha, id, 'Tuesday works.');
+    const home = await getHiringHome(priya.actor);
+    expect(home.attention).toEqual([
+      expect.objectContaining({
+        kind: 'unanswered_message',
+        applicationId: id,
+        candidateName: 'Asha Sample',
+      }),
+      expect.objectContaining({ kind: 'new_application', applicationId: id }),
+    ]);
+    // A colleague answering clears it for the whole company.
+    await sendHiringMessage(ravi.actor, id, 'See you then.');
+    expect((await getHiringHome(priya.actor)).attention.map((item) => item.kind)).toEqual([
+      'new_application',
+    ]);
+    expect(
+      (await getApplication(priya.actor, id))?.messages.map((message) => message.side),
+    ).toEqual(['hiring', 'candidate', 'hiring']);
+  });
+
+  it('another candidate cannot read or write in the thread', async () => {
+    const id = await sentApplication();
+    await sendHiringMessage(priya.actor, id, 'Could you talk on Tuesday?');
+    const other = await addCandidate('other');
+    expect(await getOwnThread(other, id)).toBeNull();
+    expect(await listOwnApplications(other)).toEqual([]);
+    expect(await getOwnApplicationForPitch(other, world.pitchId)).toBeNull();
+    await expect(sendCandidateMessage(other, id, 'Me too')).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(markThreadSeen(other, id)).rejects.toMatchObject({ code: 'not_found' });
+    expect((await getApplication(priya.actor, id))?.messages).toHaveLength(1);
+  });
+
+  it('checks the text: not empty, not too long', async () => {
+    const id = await sentApplication();
+    await expect(sendHiringMessage(priya.actor, id, ' ')).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await expect(sendHiringMessage(priya.actor, id, 'x'.repeat(4001))).rejects.toMatchObject({
+      code: 'validation',
+    });
+  });
+});
+
+describe('hiring home', () => {
+  it('counts applications by stage, per role, from what is really there', async () => {
+    const empty = await getHiringHome(priya.actor);
+    expect(empty.roles).toEqual([expect.objectContaining({ roleId: world.roleId, total: 0 })]);
+    expect(empty.attention).toEqual([]);
+    const id = await sentApplication();
+    await moveStage(priya.actor, id, 'shortlisted');
+    const home = await getHiringHome(priya.actor);
+    expect(home.roles[0]).toMatchObject({
+      total: 1,
+      counts: { new: 0, shortlisted: 1, interview: 0, offer: 0, hired: 0, not_moving_forward: 0 },
+    });
+    expect(home.attention).toEqual([]);
+  });
+});

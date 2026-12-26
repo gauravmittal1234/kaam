@@ -1,0 +1,190 @@
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { getDb, type DbOrTx } from '@/lib/db';
+import { roleLocations, roles } from '@/lib/db/schema';
+import {
+  applications,
+  postedRoleSkills,
+  postedRoles,
+  type ApplicationStage,
+  type ApplyMethod,
+  type WorkMode,
+} from './schema';
+
+/**
+ * Database access for a company's roles as the hiring side sees them. Every read takes
+ * the company id from the guard and filters on it.
+ */
+
+export async function closeCompanyPostedRoles(
+  tx: DbOrTx,
+  companyId: number,
+  now: Date,
+): Promise<number> {
+  const rows = await tx
+    .update(roles)
+    .set({ closedAt: now, updatedAt: now })
+    .where(and(eq(roles.companyId, companyId), eq(roles.provider, 'kaam'), isNull(roles.closedAt)))
+    .returning({ id: roles.id });
+  return rows.length;
+}
+
+export interface PostedValues {
+  workMode: WorkMode;
+  location: string;
+  description: string;
+  experienceMinYears: number | null;
+  experienceMaxYears: number | null;
+  applyMethod: ApplyMethod;
+  applyLink: string | null;
+}
+
+export async function countPostsSince(tx: DbOrTx, userId: number, since: Date): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(postedRoles)
+    .where(and(eq(postedRoles.postedByUserId, userId), sql`${postedRoles.createdAt} > ${since}`));
+  return row?.n ?? 0;
+}
+
+async function replaceSkills(tx: DbOrTx, postedRoleId: number, skills: string[], now: Date) {
+  await tx
+    .update(postedRoleSkills)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(
+      and(eq(postedRoleSkills.postedRoleId, postedRoleId), isNull(postedRoleSkills.deletedAt)),
+    );
+  if (skills.length === 0) return;
+  await tx
+    .insert(postedRoleSkills)
+    .values(skills.map((name, position) => ({ postedRoleId, name, position })));
+}
+
+/** Keep what the hiring user typed, beside the role candidates read. */
+export async function savePosted(
+  tx: DbOrTx,
+  key: { roleId: number; companyId: number; userId: number },
+  values: PostedValues,
+  skills: string[],
+  now: Date,
+): Promise<void> {
+  const [existing] = await tx
+    .select({ id: postedRoles.id })
+    .from(postedRoles)
+    .where(and(eq(postedRoles.roleId, key.roleId), eq(postedRoles.companyId, key.companyId)))
+    .limit(1);
+  let id = existing?.id;
+  if (id) {
+    await tx
+      .update(postedRoles)
+      .set({ ...values, updatedAt: now })
+      .where(eq(postedRoles.id, id));
+  } else {
+    const [row] = await tx
+      .insert(postedRoles)
+      .values({
+        roleId: key.roleId,
+        companyId: key.companyId,
+        postedByUserId: key.userId,
+        ...values,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning({ id: postedRoles.id });
+    id = row?.id;
+  }
+  if (!id) throw new Error('Posted role row was not created.');
+  await replaceSkills(tx, id, skills, now);
+}
+
+export async function loadPosted(companyId: number, roleId: number) {
+  const [row] = await getDb()
+    .select({
+      id: postedRoles.id,
+      workMode: postedRoles.workMode,
+      location: postedRoles.location,
+      description: postedRoles.description,
+      experienceMinYears: postedRoles.experienceMinYears,
+      experienceMaxYears: postedRoles.experienceMaxYears,
+      applyMethod: postedRoles.applyMethod,
+      applyLink: postedRoles.applyLink,
+    })
+    .from(postedRoles)
+    .where(and(eq(postedRoles.roleId, roleId), eq(postedRoles.companyId, companyId)))
+    .limit(1);
+  if (!row) return null;
+  const skills = await getDb()
+    .select({ name: postedRoleSkills.name })
+    .from(postedRoleSkills)
+    .where(and(eq(postedRoleSkills.postedRoleId, row.id), isNull(postedRoleSkills.deletedAt)))
+    .orderBy(asc(postedRoleSkills.position));
+  const { id: _id, ...rest } = row;
+  return { ...rest, skills: skills.map((skill) => skill.name) };
+}
+
+/** How a posted role is applied to, for the candidate's role screen. Not company-scoped: it is public to candidates. */
+export async function loadApplyMethod(
+  roleId: number,
+): Promise<{ applyMethod: ApplyMethod; companyId: number } | null> {
+  const [row] = await getDb()
+    .select({ applyMethod: postedRoles.applyMethod, companyId: postedRoles.companyId })
+    .from(postedRoles)
+    .innerJoin(roles, eq(roles.id, postedRoles.roleId))
+    .where(and(eq(postedRoles.roleId, roleId), eq(roles.provider, 'kaam')))
+    .limit(1);
+  return row ?? null;
+}
+
+const roleColumns = {
+  roleId: roles.id,
+  title: roles.title,
+  provider: roles.provider,
+  descriptionText: roles.descriptionText,
+  applyUrl: roles.applyUrl,
+  payMin: roles.payMin,
+  payMax: roles.payMax,
+  payCurrency: roles.payCurrency,
+  payInterval: roles.payInterval,
+  firstSeenAt: roles.firstSeenAt,
+  closedAt: roles.closedAt,
+};
+
+export async function loadCompanyRoleRows(companyId: number, roleId?: number) {
+  return getDb()
+    .select(roleColumns)
+    .from(roles)
+    .where(and(eq(roles.companyId, companyId), roleId ? eq(roles.id, roleId) : undefined))
+    .orderBy(sql`${roles.closedAt} IS NOT NULL`, desc(roles.firstSeenAt), desc(roles.id))
+    .limit(roleId ? 1 : 300);
+}
+
+export async function loadRolePlaces(roleIds: number[]): Promise<Map<number, string[]>> {
+  const places = new Map<number, string[]>();
+  if (roleIds.length === 0) return places;
+  const rows = await getDb()
+    .select({ roleId: roleLocations.roleId, name: roleLocations.name })
+    .from(roleLocations)
+    .where(and(inArray(roleLocations.roleId, roleIds), isNull(roleLocations.deletedAt)))
+    .orderBy(asc(roleLocations.roleId), asc(roleLocations.position));
+  for (const row of rows) places.set(row.roleId, [...(places.get(row.roleId) ?? []), row.name]);
+  return places;
+}
+
+/** Applications of one company, counted by role and stage. Real counts only. */
+export async function countApplicationsByStage(
+  companyId: number,
+): Promise<Map<number, Partial<Record<ApplicationStage, number>>>> {
+  const rows = await getDb()
+    .select({
+      roleId: applications.roleId,
+      stage: applications.stage,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(applications)
+    .where(eq(applications.companyId, companyId))
+    .groupBy(applications.roleId, applications.stage);
+  const byRole = new Map<number, Partial<Record<ApplicationStage, number>>>();
+  for (const row of rows) {
+    byRole.set(row.roleId, { ...(byRole.get(row.roleId) ?? {}), [row.stage]: row.n });
+  }
+  return byRole;
+}

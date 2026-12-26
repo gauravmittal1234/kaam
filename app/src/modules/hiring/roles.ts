@@ -1,0 +1,384 @@
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { recordAudit } from '@/lib/audit';
+import { errors } from '@/lib/errors';
+import { enqueueUnique } from '@/lib/jobs/queue';
+import {
+  getPostedRoleRef,
+  ROLES_CHANGED_JOB,
+  savePostedRole,
+  setPostedRoleOpen,
+} from '@/modules/roles';
+import type { FeedPay, FeedRole } from '@/ports/job-feed';
+import type { HiringActor } from './access';
+import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
+import {
+  countApplicationsByStage,
+  countPostsSince,
+  loadApplyMethod,
+  loadCompanyRoleRows,
+  loadPosted,
+  loadRolePlaces,
+  savePosted,
+} from './role-queries';
+import {
+  APPLY_METHODS,
+  WORK_MODES,
+  type ApplicationStage,
+  type ApplyMethod,
+  type WorkMode,
+} from './schema';
+import { DESCRIPTION_LIMIT, MAX_SKILLS, ROLE_POSTS_PER_DAY, emptyStageCounts } from './types';
+
+/**
+ * Roles a verified hiring user posts for their own company. What they type is kept in
+ * `posted_roles`; what candidates read is a `roles` row written through the same path as
+ * job-board roles, marked as posted on Kaam. A role read from a public job board can be
+ * seen here but never changed.
+ */
+
+const NOT_FOUND = 'That role was not found.';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_INT = 2_147_483_647;
+
+const line = (min: number, max: number, message: string) =>
+  z
+    .string({ message })
+    .transform((value) => value.replace(/\s+/g, ' ').trim())
+    .pipe(z.string().min(min, message).max(max, message));
+const years = z.number().int().min(0).max(50).nullable();
+const rupees = z.number().int().min(1).max(MAX_INT).nullable();
+
+export const roleInputSchema = z
+  .object({
+    title: line(3, 200, 'Give the role a title of 3 to 200 characters.'),
+    workMode: z.enum(WORK_MODES, { message: 'Choose remote, hybrid or on site.' }),
+    location: line(2, 200, 'Say where the role is based, for example “Bengaluru” or “India”.'),
+    description: z
+      .string({ message: 'Describe the role in at least 30 characters.' })
+      // Plain text only: line endings made uniform, other control characters dropped.
+      .transform((value) =>
+        value
+          .replace(/\r\n?/g, '\n')
+
+          .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+          .trim(),
+      )
+      .pipe(
+        z
+          .string()
+          .min(30, 'Describe the role in at least 30 characters.')
+          .max(DESCRIPTION_LIMIT, `Keep the description under ${DESCRIPTION_LIMIT} characters.`),
+      ),
+    skills: z
+      .array(line(1, 60, 'Each skill is 1 to 60 characters.'), { message: 'List the skills.' })
+      .max(MAX_SKILLS + 20, `List at most ${MAX_SKILLS} skills.`),
+    experienceMinYears: years,
+    experienceMaxYears: years,
+    payMinInr: rupees,
+    payMaxInr: rupees,
+    applyMethod: z.enum(APPLY_METHODS, { message: 'Choose how candidates apply.' }),
+    applyLink: z.string().trim().max(1000).nullable(),
+  })
+  .superRefine((role, context) => {
+    const issue = (message: string) => context.addIssue({ code: 'custom', message });
+    if (
+      role.experienceMinYears !== null &&
+      role.experienceMaxYears !== null &&
+      role.experienceMinYears > role.experienceMaxYears
+    ) {
+      issue('The experience range starts higher than it ends.');
+    }
+    if (role.payMinInr !== null && role.payMaxInr !== null && role.payMinInr > role.payMaxInr) {
+      issue('The pay range starts higher than it ends.');
+    }
+    if (role.applyMethod === 'link') {
+      if (!role.applyLink) issue('Add the link candidates should apply through.');
+      else if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(role.applyLink)) {
+        issue('The apply link must start with https://.');
+      }
+    }
+    const distinct = new Set(role.skills.map((skill) => skill.toLowerCase()));
+    if (distinct.size > MAX_SKILLS) issue(`List at most ${MAX_SKILLS} skills.`);
+  });
+export type RoleInput = z.input<typeof roleInputSchema>;
+type ParsedRole = z.output<typeof roleInputSchema>;
+
+function parseRole(input: unknown): ParsedRole & { skills: string[] } {
+  const parsed = roleInputSchema.safeParse(input);
+  if (!parsed.success)
+    throw errors.validation(parsed.error.issues[0]?.message ?? 'Check the form.');
+  const seen = new Set<string>();
+  const skills = parsed.data.skills.filter((skill) => {
+    const key = skill.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return {
+    ...parsed.data,
+    skills,
+    applyLink: parsed.data.applyMethod === 'link' ? parsed.data.applyLink : null,
+  };
+}
+
+function experienceLine(min: number | null, max: number | null): string | null {
+  if (min !== null && max !== null) {
+    return min === max ? `Experience: ${min} years` : `Experience: ${min} to ${max} years`;
+  }
+  if (min !== null) return `Experience: ${min} years or more`;
+  if (max !== null) return `Experience: up to ${max} years`;
+  return null;
+}
+
+/** The text candidates and matching read: the description, then skills and experience as typed. */
+export function composeDescription(
+  role: Pick<ParsedRole, 'description' | 'skills' | 'experienceMinYears' | 'experienceMaxYears'>,
+): string {
+  const extras = [
+    role.skills.length > 0 ? `Skills: ${role.skills.join(', ')}` : null,
+    experienceLine(role.experienceMinYears, role.experienceMaxYears),
+  ].filter((item): item is string => item !== null);
+  return extras.length > 0 ? `${role.description}\n\n${extras.join('\n')}` : role.description;
+}
+
+function toPosting(
+  role: ParsedRole,
+  externalId: string,
+  companyDomain: string,
+  now: Date,
+): FeedRole {
+  const pay: FeedPay | null =
+    role.payMinInr === null && role.payMaxInr === null
+      ? null
+      : { min: role.payMinInr, max: role.payMaxInr, currency: 'INR', interval: 'year' };
+  return {
+    externalId,
+    title: role.title,
+    locations: [role.location],
+    countryCode: null,
+    isRemote: role.workMode === 'remote',
+    department: null,
+    employmentType: null,
+    descriptionText: composeDescription(role),
+    // With "apply through Kaam" there is no outside posting; the company's own site
+    // stands in as the place this role comes from.
+    applyUrl: role.applyLink ?? `https://${companyDomain}/`,
+    postedAt: now,
+    updatedAt: now,
+    pay,
+  };
+}
+
+const postedValues = (role: ParsedRole) => ({
+  workMode: role.workMode,
+  location: role.location,
+  description: role.description,
+  experienceMinYears: role.experienceMinYears,
+  experienceMaxYears: role.experienceMaxYears,
+  applyMethod: role.applyMethod,
+  applyLink: role.applyLink,
+});
+
+async function companyDomainOf(actor: HiringActor): Promise<string> {
+  const company = await loadCompanyIdentity(actor.companyId);
+  if (!company?.domain) throw errors.conflict('Your company has no domain on record.');
+  return company.domain;
+}
+
+/** Post a new role for the caller's company. */
+export async function postRole(
+  actor: HiringActor,
+  input: unknown,
+  options: { now?: Date } = {},
+): Promise<{ roleId: number }> {
+  const now = options.now ?? new Date();
+  const role = parseRole(input);
+  const domain = await companyDomainOf(actor);
+  const roleId = await inTransaction(async (tx) => {
+    // One at a time per person, so posts made together cannot slip past the limit.
+    await lockKey(tx, `hiring-posts:${actor.userId}`);
+    const used = await countPostsSince(tx, actor.userId, new Date(now.getTime() - DAY_MS));
+    if (used >= ROLE_POSTS_PER_DAY) {
+      throw errors.rateLimited(
+        `You have posted ${ROLE_POSTS_PER_DAY} roles in the last 24 hours, which is the limit. Try again tomorrow.`,
+      );
+    }
+    const saved = await savePostedRole(
+      actor.companyId,
+      toPosting(role, `kaam-${randomUUID()}`, domain, now),
+      { now, tx },
+    );
+    await savePosted(
+      tx,
+      { roleId: saved.roleId, companyId: actor.companyId, userId: actor.userId },
+      postedValues(role),
+      role.skills,
+      now,
+    );
+    await recordAudit(
+      {
+        actorUserId: actor.userId,
+        action: 'role.posted',
+        subjectType: 'role',
+        subjectId: saved.roleId,
+      },
+      tx,
+    );
+    return saved.roleId;
+  });
+  await enqueueUnique(ROLES_CHANGED_JOB);
+  return { roleId };
+}
+
+/** Change a role the caller's company posted on Kaam. A closed role is reopened first. */
+export async function updatePostedRole(
+  actor: HiringActor,
+  roleId: number,
+  input: unknown,
+  options: { now?: Date } = {},
+): Promise<void> {
+  const now = options.now ?? new Date();
+  const ref = await getPostedRoleRef(actor.companyId, roleId);
+  if (!ref) throw errors.notFound(NOT_FOUND);
+  if (!ref.isOpen) throw errors.conflict('This role is closed. Reopen it to edit it.');
+  const role = parseRole(input);
+  const domain = await companyDomainOf(actor);
+  const posting = toPosting(role, ref.externalId, domain, now);
+  // The day it was first posted stands.
+  await savePostedRole(actor.companyId, { ...posting, postedAt: ref.postedAt }, { now });
+  await inTransaction(async (tx) => {
+    await savePosted(
+      tx,
+      { roleId, companyId: actor.companyId, userId: actor.userId },
+      postedValues(role),
+      role.skills,
+      now,
+    );
+    await recordAudit(
+      { actorUserId: actor.userId, action: 'role.edited', subjectType: 'role', subjectId: roleId },
+      tx,
+    );
+  });
+  await enqueueUnique(ROLES_CHANGED_JOB);
+}
+
+/** Close or reopen a role the caller's company posted on Kaam. */
+export async function setRoleOpen(
+  actor: HiringActor,
+  roleId: number,
+  isOpen: boolean,
+  options: { now?: Date } = {},
+): Promise<void> {
+  const done = await setPostedRoleOpen(actor.companyId, roleId, isOpen, options);
+  if (!done) throw errors.notFound(NOT_FOUND);
+  await recordAudit({
+    actorUserId: actor.userId,
+    action: isOpen ? 'role.reopened' : 'role.closed',
+    subjectType: 'role',
+    subjectId: roleId,
+  });
+  await enqueueUnique(ROLES_CHANGED_JOB);
+}
+
+export type RoleSource = 'kaam' | 'feed' | 'sample';
+
+export interface CompanyRoleSummary {
+  roleId: number;
+  title: string;
+  /** kaam: posted here. feed: read from the company's public job board. */
+  source: RoleSource;
+  isOpen: boolean;
+  isEditable: boolean;
+  places: string[];
+  listedAt: Date;
+  counts: Record<ApplicationStage, number>;
+  total: number;
+}
+
+export interface CompanyRoleDetail extends CompanyRoleSummary {
+  /** What candidates read. Plain text from outside: show as text only. */
+  descriptionText: string;
+  /** The pay range the company chose to publish, if any. */
+  pay: FeedPay | null;
+  applyUrl: string;
+  /** What was typed when the role was posted on Kaam; null for a job-board role. */
+  posted: {
+    workMode: WorkMode;
+    location: string;
+    description: string;
+    skills: string[];
+    experienceMinYears: number | null;
+    experienceMaxYears: number | null;
+    applyMethod: ApplyMethod;
+    applyLink: string | null;
+  } | null;
+}
+
+const sourceOf = (provider: string): RoleSource =>
+  provider === 'kaam' ? 'kaam' : provider === 'manual' ? 'sample' : 'feed';
+
+type RoleRow = Awaited<ReturnType<typeof loadCompanyRoleRows>>[number];
+
+function summarise(
+  row: RoleRow,
+  places: Map<number, string[]>,
+  counts: Awaited<ReturnType<typeof countApplicationsByStage>>,
+): CompanyRoleSummary {
+  const byStage = { ...emptyStageCounts(), ...(counts.get(row.roleId) ?? {}) };
+  return {
+    roleId: row.roleId,
+    title: row.title,
+    source: sourceOf(row.provider),
+    isOpen: row.closedAt === null,
+    isEditable: row.provider === 'kaam',
+    places: places.get(row.roleId) ?? [],
+    listedAt: row.firstSeenAt,
+    counts: byStage,
+    total: Object.values(byStage).reduce((sum, n) => sum + n, 0),
+  };
+}
+
+/** Every role of the caller's company, open ones first, with real counts by stage. */
+export async function listCompanyRoles(actor: HiringActor): Promise<CompanyRoleSummary[]> {
+  const rows = await loadCompanyRoleRows(actor.companyId);
+  const [places, counts] = await Promise.all([
+    loadRolePlaces(rows.map((row) => row.roleId)),
+    countApplicationsByStage(actor.companyId),
+  ]);
+  return rows.map((row) => summarise(row, places, counts));
+}
+
+/** One role of the caller's company. Null for any other company's role. */
+export async function getCompanyRole(
+  actor: HiringActor,
+  roleId: number,
+): Promise<CompanyRoleDetail | null> {
+  const [row] = await loadCompanyRoleRows(actor.companyId, roleId);
+  if (!row) return null;
+  const [places, counts, posted] = await Promise.all([
+    loadRolePlaces([roleId]),
+    countApplicationsByStage(actor.companyId),
+    row.provider === 'kaam' ? loadPosted(actor.companyId, roleId) : null,
+  ]);
+  return {
+    ...summarise(row, places, counts),
+    descriptionText: row.descriptionText,
+    pay:
+      row.payCurrency && row.payInterval
+        ? { min: row.payMin, max: row.payMax, currency: row.payCurrency, interval: row.payInterval }
+        : null,
+    applyUrl: row.applyUrl,
+    posted,
+  };
+}
+
+/**
+ * For the candidate's role screen: how a role posted on Kaam is applied to, and whose it
+ * is. Null for a role that was not posted on Kaam.
+ */
+export async function getPostedRoleInfo(
+  roleId: number,
+): Promise<{ applyMethod: ApplyMethod; companyId: number } | null> {
+  return loadApplyMethod(roleId);
+}

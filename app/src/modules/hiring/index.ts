@@ -1,0 +1,72 @@
+/**
+ * The hiring side: a hiring user's account and work-email check, the roles a company
+ * posts on Kaam, the applications that reach it, the pipeline, private notes and the
+ * message thread per application. Other modules and routes import from here only.
+ *
+ * Two rules hold everywhere in this module:
+ * - every function that reads or changes a company's data takes a `HiringActor`, which
+ *   only `assertVerifiedHiring` / `requireVerifiedHiring` can make;
+ * - nothing here reads a candidate's pay, preferences, matches, groups or tracker. The
+ *   hiring side is given what the candidate sent, and that is all.
+ */
+export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
+export { requireVerifiedHiring, requireVerifiedHiringPage, VERIFY_PATH } from './session';
+export {
+  confirmWorkEmailCode,
+  getHiringAccount,
+  hasVerifiedHiringUsers,
+  isCompanyShownAsVerified,
+  leaveCompany,
+  listTeam,
+  markCompanyReviewed,
+  requestWorkEmailCode,
+  saveHiringProfile,
+  type HiringAccount,
+  type TeamMember,
+} from './verify';
+export {
+  getCompanyRole,
+  getPostedRoleInfo,
+  listCompanyRoles,
+  postRole,
+  setRoleOpen,
+  updatePostedRole,
+  type CompanyRoleDetail,
+  type CompanyRoleSummary,
+  type RoleInput,
+} from './roles';
+export {
+  applyThroughKaam,
+  createApplicationForSentPitch,
+  getApplyPreview,
+  HIRING_INTAKE_JOB,
+  runIntakeSweep,
+  type ApplyPreview,
+} from './intake';
+export {
+  addNote,
+  getApplication,
+  getHiringHome,
+  listRoleApplications,
+  markHiringThreadSeen,
+  moveStage,
+  readApplicationVoice,
+  sendHiringMessage,
+  type ApplicationDetail,
+  type ApplicationSummary,
+  type AttentionItem,
+  type HiringHome,
+  type NoteView,
+  type ThreadMessage,
+} from './applications';
+export {
+  getHiringAttention,
+  getOwnApplicationForPitch,
+  getOwnThread,
+  listOwnApplications,
+  markThreadSeen,
+  sendCandidateMessage,
+  type OwnApplication,
+  type OwnThread,
+} from './candidate';
+export * from './types';
