@@ -1,0 +1,25 @@
+{
+  "version": "draft-2026-12-27",
+  "status": "DRAFT. Not legal text. A lawyer has to review it before the form is opened to the public.",
+  "title": "What we do with your details",
+  "items": [
+    ["Who we are", "{legalName}, which runs Rolish."],
+    [
+      "What we collect",
+      "Your name, your email, whether you are looking for a job, hiring or an insider, and the role or company you type, if you type one."
+    ],
+    [
+      "Why",
+      "To keep your place on the early-access list and to email you about that place. Nothing else. We do not sell your details or give them to anyone for their own use."
+    ],
+    [
+      "How long",
+      "If you do not confirm your email within 2 days, we delete what you sent. After that we delete it when you leave the list, or one year after you joined, whichever is first. To stop misuse of this form we also keep scrambled codes made from your email and network address, for up to 3 days."
+    ],
+    [
+      "Your choices",
+      "You can leave the list at any time with the link in every email we send, or on the page “Leave the list”. That deletes your entry. To see or correct what we hold, or to complain, write to {contact}. If you are not satisfied with our answer, you can complain to the Data Protection Board of India."
+    ]
+  ],
+  "agree": "I am 18 or older, and I agree to {legalName} using these details to manage my place on the list."
+}
