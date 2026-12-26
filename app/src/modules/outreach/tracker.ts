@@ -1,3 +1,4 @@
+import { errors } from '@/lib/errors';
 import { listPitches, type PitchSummary } from '@/modules/pitch';
 import { channelMessage } from './page';
 import {
@@ -264,6 +265,9 @@ export async function getConversation(
 
 /** The caller has opened a conversation: its replies are no longer new. */
 export async function markConversationSeen(userId: number, pitchId: number): Promise<void> {
+  if (!(await loadOwnOutreach(userId, pitchId))) {
+    throw errors.notFound('That conversation was not found.');
+  }
   await markRepliesSeen(userId, pitchId, new Date());
 }
 

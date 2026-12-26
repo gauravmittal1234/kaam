@@ -5,6 +5,8 @@ import { registeredHandlers, runWorker } from '@/lib/jobs/worker';
 import { getLogger } from '@/lib/logger';
 import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
+import { enqueueUnique } from '@/lib/jobs/queue';
+import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import './handlers';
 
@@ -17,6 +19,16 @@ async function main(): Promise<void> {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => controller.abort());
   }
+  // The recurring look for due follow-ups and new replies. A timer here, not a job that
+  // books its own next run: a cleared queue or a failed run cannot stop it for good.
+  const tick = () => {
+    enqueueUnique(OUTREACH_TICK_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('outreach.tick_not_queued', { err: error }),
+    );
+  };
+  const mailOn = getConfig().adapters.mail !== 'off';
+  const timer = mailOn ? setInterval(tick, getConfig().outreachTickSeconds * 1000) : null;
+  if (mailOn) tick();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -27,6 +39,7 @@ async function main(): Promise<void> {
       signal: controller.signal,
     });
   } finally {
+    if (timer) clearInterval(timer);
     await closeDb();
   }
 }

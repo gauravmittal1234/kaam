@@ -364,7 +364,9 @@ describe('messages', () => {
     await expect(
       requestDraft(other, null, { replyForPitchId: world.pitchId }),
     ).rejects.toMatchObject({ code: 'not_found' });
-    await expect(markConversationSeen(other, world.pitchId)).resolves.toBeUndefined();
+    await expect(markConversationSeen(other, world.pitchId)).rejects.toMatchObject({
+      code: 'not_found',
+    });
     expect((await getAttention(world.asha)).unreadReplies).toBe(1);
 
     await getPool().query('DELETE FROM outreach_replies');

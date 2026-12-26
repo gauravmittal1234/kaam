@@ -635,3 +635,15 @@ export async function countDraftsToApprove(userId: number): Promise<number> {
     );
   return row?.count ?? 0;
 }
+
+/** The pitch a thread belongs to, for the account that sent on it. */
+export async function findPitchByThread(userId: number, threadId: string): Promise<number | null> {
+  const [row] = await getDb()
+    .select({ pitchId: outreachMessages.pitchId })
+    .from(outreachMessages)
+    .where(
+      and(eq(outreachMessages.userId, userId), eq(outreachMessages.providerThreadId, threadId)),
+    )
+    .limit(1);
+  return row?.pitchId ?? null;
+}

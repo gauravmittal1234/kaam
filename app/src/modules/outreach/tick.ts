@@ -1,6 +1,6 @@
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { DRAFT_ATTEMPTS, OUTREACH_DRAFT_JOB } from './drafts';
-import { listDueFollowUps, listPitchesToWatch } from './queries';
+import { findPitchByThread, listDueFollowUps, listPitchesToWatch } from './queries';
 import { REPLY_WATCH_DAYS } from './types';
 
 export const OUTREACH_TICK_JOB = 'outreach.tick';
@@ -25,4 +25,10 @@ export async function runTick(
   for (const pitchId of watch)
     await enqueueUnique(OUTREACH_CHECK_JOB, { pitchId }, { maxAttempts: 3 });
   return { drafts: due.length, checks: watch.length };
+}
+
+/** Look for replies on the pitch this thread belongs to, soon. Used when a reply is known to have arrived. */
+export async function queueReplyCheckForThread(userId: number, threadId: string): Promise<void> {
+  const pitchId = await findPitchByThread(userId, threadId);
+  if (pitchId !== null) await enqueueUnique(OUTREACH_CHECK_JOB, { pitchId }, { maxAttempts: 3 });
 }

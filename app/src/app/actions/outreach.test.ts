@@ -1,0 +1,255 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetConfig } from '@/lib/config';
+import { closeDb, getPool } from '@/lib/db';
+import type { User } from '@/lib/db/schema';
+import { errors } from '@/lib/errors';
+import { getConversation, getTrackerPitch, runSend } from '@/modules/outreach';
+import { approvePitch } from '@/modules/pitch';
+import { resetPorts } from '@/ports/registry';
+import {
+  eventKinds,
+  messagesOf,
+  PRIYA,
+  sendPitch,
+  setUpOutreachWorld,
+  type OutreachWorld,
+} from '@/test/outreach';
+import { addCandidate } from '@/test/pitch';
+import { createTestUser } from '@/test/users';
+
+let signedIn: Pick<User, 'id' | 'kind'> | null = null;
+vi.mock('@/lib/auth', () => ({
+  requireRole: async (kind: string) => {
+    if (!signedIn) throw errors.unauthenticated();
+    if (signedIn.kind !== kind) throw errors.forbidden();
+    return signedIn;
+  },
+}));
+vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
+
+const actions = await import('./outreach');
+const dev = await import('./dev');
+
+let world: OutreachWorld;
+let other: number;
+const NOW = new Date('2026-12-26T06:00:00Z');
+
+beforeEach(async () => {
+  world = await setUpOutreachWorld();
+  other = await addCandidate('other');
+  signedIn = { id: world.asha, kind: 'candidate' };
+});
+afterEach(() => {
+  resetPorts();
+  resetConfig();
+  delete process.env.DEV_TOOLS;
+  delete process.env.MAIL_ADAPTER;
+});
+afterAll(() => closeDb());
+
+const snapshot = async () =>
+  JSON.stringify([
+    await messagesOf(world.pitchId),
+    await eventKinds(world.pitchId),
+    (
+      await getPool().query(
+        'SELECT stage, is_page_enabled FROM pitch_outreach WHERE pitch_id = $1',
+        [world.pitchId],
+      )
+    ).rows,
+    (await getPool().query('SELECT category, seen_at FROM outreach_replies ORDER BY id')).rows,
+  ]);
+
+/** A sent pitch with one reply, a follow-up id and the reply's id. */
+async function sentWithReply() {
+  const first = await sendPitch(world, NOW);
+  const rows = await messagesOf(world.pitchId);
+  world.mail.simulateReply(rows[0]!.provider_thread_id!, {
+    from: PRIYA,
+    bodyText: 'Out of office.',
+    isAutoSubmitted: true,
+  });
+  const { checkReplies } = await import('@/modules/outreach');
+  await checkReplies(world.pitchId);
+  const replyId = (await getPool().query<{ id: number }>('SELECT id FROM outreach_replies'))
+    .rows[0]!.id;
+  return { first, followUpId: rows[1]!.id, replyId };
+}
+
+/** Every action, called with harmless arguments against the given ids. */
+const everyAction = (ids: { followUpId: number; replyId: number }) =>
+  [
+    ['sendPitchAction', () => actions.sendPitchAction(world.pitchId)],
+    ['requestDraftAction', () => actions.requestDraftAction(ids.followUpId)],
+    ['requestReplyDraftAction', () => actions.requestReplyDraftAction(world.pitchId)],
+    ['saveDraftAction', () => actions.saveDraftAction(ids.followUpId, { subject: 's', body: 'b' })],
+    ['saveReplyDraftAction', () => actions.saveReplyDraftAction(world.pitchId, { body: 'b' })],
+    ['approveDraftAction', () => actions.approveDraftAction(ids.followUpId)],
+    ['sendDraftAction', () => actions.sendDraftAction(ids.followUpId)],
+    ['discardDraftAction', () => actions.discardDraftAction(ids.followUpId)],
+    ['cancelFollowUpsAction', () => actions.cancelFollowUpsAction(world.pitchId)],
+    ['setReplyCategoryAction', () => actions.setReplyCategoryAction(ids.replyId, 'interested')],
+    ['setStageAction', () => actions.setStageAction(world.pitchId, 'offer')],
+    ['setPageEnabledAction', () => actions.setPageEnabledAction(world.pitchId, false)],
+    [
+      'recordChannelOpenedAction',
+      () => actions.recordChannelOpenedAction(world.pitchId, 'linkedin'),
+    ],
+    ['markConversationSeenAction', () => actions.markConversationSeenAction(world.pitchId)],
+  ] as const;
+
+describe('outreach actions', () => {
+  it('send an approved pitch for its owner', async () => {
+    expect(await actions.sendPitchAction(world.pitchId)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/Approve/),
+    });
+    await approvePitch(world.asha, world.pitchId);
+    const result = await actions.sendPitchAction(world.pitchId);
+    expect(result).toMatchObject({ ok: true });
+    await runSend((await messagesOf(world.pitchId))[0]!.id);
+    expect(world.mail.sent).toHaveLength(1);
+  });
+
+  it('carry a follow-up from a typed draft to a queued send, and the page, stage and channel changes', async () => {
+    const { followUpId, replyId } = await sentWithReply();
+    expect(
+      await actions.saveDraftAction(followUpId, { subject: 'A note', body: 'Hello Farah.' }),
+    ).toEqual({ ok: true });
+    expect(await actions.sendDraftAction(followUpId)).toMatchObject({ ok: false });
+    expect(await actions.approveDraftAction(followUpId)).toEqual({ ok: true });
+    expect(await actions.sendDraftAction(followUpId)).toEqual({ ok: true });
+    expect((await messagesOf(world.pitchId))[1]!.status).toBe('queued');
+
+    expect(await actions.setReplyCategoryAction(replyId, 'interested')).toEqual({ ok: true });
+    expect(await actions.saveReplyDraftAction(world.pitchId, { body: 'Thank you.' })).toMatchObject(
+      {
+        ok: true,
+      },
+    );
+    expect((await getConversation(world.asha, world.pitchId))!.draft!.body).toBe('Thank you.');
+    expect(await actions.setStageAction(world.pitchId, 'interview')).toEqual({ ok: true });
+    expect(await actions.setPageEnabledAction(world.pitchId, false)).toEqual({ ok: true });
+    expect(await actions.recordChannelOpenedAction(world.pitchId, 'whatsapp')).toEqual({
+      ok: true,
+    });
+    const view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view.stage).toBe('interview');
+    expect(view.page!.isEnabled).toBe(false);
+    expect(view.timeline.map((event) => event.kind)).toContain('opened_whatsapp');
+  });
+
+  it('reject malformed input without touching anything', async () => {
+    const { followUpId, replyId } = await sentWithReply();
+    const before = await snapshot();
+    for (const result of [
+      await actions.saveDraftAction(followUpId, { subject: '', body: '' }),
+      await actions.saveDraftAction(followUpId, 'nonsense'),
+      await actions.saveDraftAction(followUpId, { subject: 'x', body: 'y'.repeat(5000) }),
+      await actions.setStageAction(world.pitchId, 'sent'),
+      await actions.setStageAction(world.pitchId, { $ne: null }),
+      await actions.setReplyCategoryAction(replyId, 'hired'),
+      await actions.setPageEnabledAction(world.pitchId, 'no'),
+      await actions.recordChannelOpenedAction(world.pitchId, 'telegram'),
+      await actions.recordChannelOpenedAction(world.pitchId, '+919999999999'),
+      await actions.sendPitchAction('1 OR 1=1'),
+      await actions.approveDraftAction(-1),
+      await actions.sendDraftAction(1.5),
+    ]) {
+      expect(result.ok).toBe(false);
+    }
+    expect(await snapshot()).toBe(before);
+  });
+
+  it.each([
+    ['another candidate', () => ({ id: other, kind: 'candidate' as const })],
+    ['someone signed out', () => null],
+  ])('do nothing for %s, on every action', async (_label, who) => {
+    const ids = await sentWithReply();
+    const before = await snapshot();
+    signedIn = who();
+    for (const [name, call] of everyAction(ids)) {
+      const result = await call();
+      expect(result.ok, name).toBe(false);
+    }
+    expect(await snapshot()).toBe(before);
+    expect(world.mail.sent).toHaveLength(1);
+  });
+
+  it('do nothing for a hiring account, on every action', async () => {
+    const ids = await sentWithReply();
+    const before = await snapshot();
+    signedIn = { id: await createTestUser('hiring-user', 'hiring'), kind: 'hiring' };
+    for (const [name, call] of everyAction(ids)) {
+      const result = await call();
+      expect(result, name).toEqual({ ok: false, error: 'You do not have access to this.' });
+    }
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('give another candidate the same answer as for a pitch that does not exist', async () => {
+    await sentWithReply();
+    signedIn = { id: other, kind: 'candidate' };
+    const theirs = await actions.setStageAction(world.pitchId, 'offer');
+    const missing = await actions.setStageAction(999_999, 'offer');
+    expect(theirs).toEqual(missing);
+  });
+});
+
+describe('the development reply tool', () => {
+  it('is refused unless development tools are on and the mailbox is the development one', async () => {
+    signedIn = null;
+    process.env.DEV_TOOLS = '0';
+    resetConfig();
+    expect(await dev.simulateReplyAction(100, { kind: 'reply', body: 'Hi' })).toEqual({
+      ok: false,
+      error: 'Not found.',
+    });
+    process.env.DEV_TOOLS = '1';
+    process.env.MAIL_ADAPTER = 'fake';
+    resetConfig();
+    expect(await dev.simulateReplyAction(100, { kind: 'reply', body: 'Hi' })).toEqual({
+      ok: false,
+      error: 'Not found.',
+    });
+  });
+
+  it('adds a reply to the development mailbox and queues a look for it', async () => {
+    process.env.DEV_TOOLS = '1';
+    process.env.MAIL_ADAPTER = 'dev';
+    resetConfig();
+    resetPorts();
+    const { overridePorts } = await import('@/ports/registry');
+    const { DevMailboxMail } = await import('@/adapters/mail/dev-mailbox');
+    overridePorts({ llm: world.llm, mail: new DevMailboxMail() });
+    await approvePitch(world.asha, world.pitchId);
+    await actions.sendPitchAction(world.pitchId);
+    await runSend((await messagesOf(world.pitchId))[0]!.id);
+    const sentId = (
+      await getPool().query<{ id: number }>(
+        `SELECT id FROM dev_mailbox_messages WHERE direction = 'out'`,
+      )
+    ).rows[0]!.id;
+    await getPool().query('DELETE FROM jobs');
+
+    expect(await dev.simulateReplyAction(sentId, { kind: 'reply', body: '' })).toMatchObject({
+      ok: false,
+    });
+    expect(await dev.simulateReplyAction(999_999, { kind: 'reply', body: 'Hi' })).toMatchObject({
+      ok: false,
+    });
+    expect(
+      await dev.simulateReplyAction(sentId, { kind: 'reply', body: 'Happy to talk.' }),
+    ).toEqual({ ok: true });
+    const jobs = await getPool().query<{ kind: string; payload: unknown }>(
+      `SELECT kind, payload FROM jobs WHERE status = 'queued'`,
+    );
+    expect(jobs.rows).toEqual([
+      { kind: 'outreach.check_replies', payload: { pitchId: world.pitchId } },
+    ]);
+    world.llm.script({ category: 'wants_call' });
+    const { checkReplies } = await import('@/modules/outreach');
+    expect(await checkReplies(world.pitchId)).toBe(1);
+    expect((await getTrackerPitch(world.asha, world.pitchId))!.stage).toBe('replied');
+  });
+});
