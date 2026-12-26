@@ -565,3 +565,47 @@ The payment service is a stand-in that writes to a table. In production it is of
 - From `@/modules/insiders`, for a staff screen (they check no user, so the caller must): `listInsiderReports({ includeResolved?, limit? })`, `resolveInsiderReport(reportId, { by, resolution })`, `settleSessionByStaff(sessionId, cause, { by })`, `adjustSession(sessionId, { refundPaise, payoutPaise }, { by })`, `suspendInsider(insiderId, { by, reason })`, `liftSuspension(insiderId, { by })`. `wall.test.ts` keeps them out of `src/app`; a staff screen must be added to it on purpose.
 - For candidate screens: `countInsidersAt(userId, companyId)`, `listInsiders(userId, filters)`, `listSessions(userId)`, `getPayoutBalance(userId)`, `isBookingOn()`.
 - From `@/modules/ledger`: `postTransaction(tx, { key, kind, reference, entries })`, `accountBalance(account, userId?)`, `ledgerTotals()`.
+
+## Phase 7: Connect-your-AI
+
+Plan: `docs/plans/07-connect-your-ai.md`. Decisions 220 to 239. Built on the branch `lane/mcp`. How to try it: `docs/MCP_TEST.md`.
+
+### Built
+
+- `/mcp`: an MCP server for a candidate's own assistant, for the 2026-07-28 protocol and the 2025 ones. 15 tools: 11 that read, 4 that draft. None can send.
+- Sign-in for apps: the two discovery documents under `/.well-known/`, `/oauth/register`, `/oauth/token`, `/oauth/revoke`, and the page `/oauth/authorize`, where a person signs in if needed and sees what the app asks for. They can leave drafting out.
+- `/connect-ai`: the address to copy, steps for Claude, Claude Code, Codex and ChatGPT, connected apps with Remove, recent activity, and what an assistant can do.
+- Follow-ups and replies an assistant wrote are marked on the tracker and in messages.
+- Limits, a record of every call, and `MCP_ENABLED=0` to switch it all off.
+
+### Two faults found on the way, in earlier screens
+
+- **A second click on Approve could send the email.** Send appears where Approve was. It happened in a browser test. Send now ignores presses for its first 0.7 seconds.
+- **Approving did not check that the text was still the one on the screen.** An assistant, or another tab, could change it in between. Approving is now refused and the new text is shown.
+
+### Verified, and how
+
+- The official MCP client library, driven by a script against the running server: discovery, registration, sign-in, the tool list and every tool, in both protocol generations. In a browser at 1440 and 375: connect, approve, decline, use, review and remove. Once more against the production build.
+- Refusals, tested one by one: another person's records in every tool that takes an id, a token for another address, a used code, a used refresh token, a web session or notetaker token at `/mcp`, an assistant's token on web pages, a request from another site, a wrong host name, a hiring account.
+- `no-sending.test.ts` follows the code from every tool and from the endpoint. The same walk does find the sending code from the screens' own actions.
+- An instruction hidden in a job post or a reply comes back as quoted text from outside.
+- Full run on 27 Dec: lint and typecheck clean; 1,812 unit and database tests passed, 11 skipped (the existing opt-in tests against live services); 73 browser tests passed, 1 skipped (a test that sets its own widths runs once, not twice); 6 production-build tests passed.
+- **Not tested: any real assistant.** Claude, Claude Code, Codex and ChatGPT were not connected. Their steps come from their public documentation. Reading a real app's document from claude.ai or chatgpt.com was tested only with made-up documents.
+
+### Changed in earlier phases
+
+- `approveDraft(userId, messageId, { now, seenBody })` and `approveDraftAction(messageId, seenBody)`.
+- Sign-in can go back to `/oauth/authorize`, and nowhere else (`lib/auth/return-to.ts`). `readBodyWithin` in `lib/http/api.ts` is exported.
+- The top bar takes an `aside` link. Section links are narrower, and between phone and desktop widths they scroll so that Sign out stays on the screen.
+- `wall.test.ts` of insiders lists the assistant module as an allowed importer.
+
+### Left out
+
+- Pay research and notes: Rolish has neither. Posted pay is compared instead.
+- Gmail reply text is held back (decision 230). Groups, connections and the hiring side are not offered.
+- No deletion schedule for the call log.
+
+### For later phases
+
+- From `@/modules/assistant`: `listConnections(userId)`, `removeConnection(userId, connectionId)`, `listActivity(userId)`, `listAssistantDrafts(userId, messages)`, `mcpResource()`, `isOnThisComputer()`.
+- A new tool goes in `TOOLS` in `modules/assistant/tools.ts`, with a label in `constants.ts`. The test for sending covers it by itself; add it to the test for other people's records.

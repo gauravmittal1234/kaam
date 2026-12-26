@@ -93,3 +93,8 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Insider sessions: a way to pay insiders out. Balances only grow today. Decide whether the work email must be checked again before a payout.
 - [ ] Insider sessions: someone must read the reports. Run `npm run review:insiders` in `app/`; there is no alert. An open report holds the payout of its session.
 - [ ] Insider sessions: the worker must run, or holds do not expire on time, reminders are not sent, sessions do not settle and refunds are not handed over.
+- [ ] Connect-your-AI: try it once with your own Claude Code, following `docs/MCP_TEST.md`. No real assistant has been connected yet.
+- [ ] Connect-your-AI: Claude on the web and ChatGPT need Rolish on a public https address. Check their steps on the screen again when it is there.
+- [ ] Connect-your-AI: advice on whether replies read from Gmail may be passed to a person's own AI assistant under Google's Workspace API rules (Limited Use). Until then the text is held back (decision 230). Turning on `MCP_SHARE_GMAIL_TEXT` also belongs in the Gmail review application.
+- [ ] Connect-your-AI: the Privacy Policy must say that a person can connect an assistant, what it reads, that this goes to the company that runs it, and how long the call log is kept. There is no deletion schedule yet.
+- [ ] From Connect-your-AI, please confirm: 224 (assistants can never send), 227 (the limits), 229 (what is said about pay), 230 (Gmail replies held back), 234 and 235 (approving covers only the text seen; Send waits a moment).
