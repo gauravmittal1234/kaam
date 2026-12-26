@@ -272,6 +272,7 @@ export class Controller {
       const gateInput: GateInput = {
         mode: input.mode,
         toldParticipants: input.toldParticipants,
+        wearsHeadphones: input.wearsHeadphones,
         employerPolicy: employer.policy,
         employerOverride: input.employerOverride,
         micPermission: input.micPermission,

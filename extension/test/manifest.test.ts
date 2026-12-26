@@ -72,6 +72,13 @@ describe('manifest', () => {
     expect(manifest.commands).toBeUndefined();
   });
 
+  it('says where the sound goes, within the length Chrome allows', () => {
+    const { description } = manifest as unknown as { description: string };
+    expect(description.length).toBeLessThanOrEqual(132);
+    expect(description).toContain('sent to Rolish');
+    expect(description).not.toContain('on your own computer');
+  });
+
   it('leaves no placeholder behind', () => {
     expect(JSON.stringify(manifest)).not.toContain('__');
   });

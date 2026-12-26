@@ -107,8 +107,17 @@ test('the popup opens, pairs, and the consent gate blocks Start', async () => {
   await popup.getByLabel('I have told the other participants').uncheck();
   await expect(start).toBeDisabled();
 
-  // "My voice only" opens it without the tick.
+  // It says where the sound goes, and promises nothing about AI training.
+  await expect(popup.locator('#where')).toHaveText(
+    /The sound is sent to Rolish and written down by Google’s AI, then deleted\./,
+  );
+  await expect(popup.getByText(/train/i)).toHaveCount(0);
+
+  // "My voice only" is not a way around telling the others: headphones, or the same tick.
   await popup.getByLabel(/My voice only/).check();
+  await expect(popup.getByText('Without headphones it can also pick up the others')).toBeVisible();
+  await expect(start).toBeDisabled();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await expect(start).toBeEnabled();
 
   // An employer that forbids notetakers closes it until the override is ticked.
@@ -165,6 +174,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   await pair(popup);
   await popup.getByRole('button', { name: 'Take notes on this call' }).click();
   await popup.getByLabel(/My voice only/).check();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await popup.getByRole('button', { name: 'Start notes' }).click();
 
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
@@ -176,7 +186,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   expect(session?.request).toMatchObject({
     mode: 'mic_only',
     tracks: ['mic'],
-    consent: { noticeMode: 'mic_only' },
+    consent: { noticeMode: 'mic_only', micOnlyBasis: 'headphones' },
   });
 
   // Chunks are two seconds long in this build; wait for at least two to arrive while recording.
@@ -229,6 +239,7 @@ test('"Delete this recording" removes the audio here and on the server', async (
   await pair(popup);
   await popup.getByRole('button', { name: 'Take notes on this call' }).click();
   await popup.getByLabel(/My voice only/).check();
+  await popup.getByLabel(/^I am wearing headphones/).check();
   await popup.getByRole('button', { name: 'Start notes' }).click();
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
   const session = [...server.sessions.values()][0];

@@ -8,19 +8,26 @@ export interface GateInput {
   mode: CaptureMode;
   /** The "I have told the other participants" tick. */
   toldParticipants: boolean;
+  /** The "I am wearing headphones" tick. It counts only for "my voice only". */
+  wearsHeadphones: boolean;
   employerPolicy: EmployerPolicy;
   /** The "start anyway" tick shown only when the employer forbids notetakers. */
   employerOverride: boolean;
   micPermission: MicPermission;
 }
 
-export type GateReason = 'tell_participants' | 'employer_override' | 'microphone';
+export type GateReason =
+  'tell_participants' | 'headphones_or_tell' | 'employer_override' | 'microphone';
 export type GateResult = { allowed: true } | { allowed: false; reason: GateReason };
 
 /** Decides whether Start may be pressed. The popup, the controller and the server all apply it. */
 export function checkGate(input: GateInput): GateResult {
   if (input.mode === 'everyone' && !input.toldParticipants) {
     return { allowed: false, reason: 'tell_participants' };
+  }
+  // On loudspeakers the microphone hears the others as well, so this is no way around them.
+  if (input.mode === 'mic_only' && !input.wearsHeadphones && !input.toldParticipants) {
+    return { allowed: false, reason: 'headphones_or_tell' };
   }
   if (input.employerPolicy === 'forbids' && !input.employerOverride) {
     return { allowed: false, reason: 'employer_override' };
@@ -50,5 +57,11 @@ export async function buildConsentRecord(
     noticeVersion: NOTICE_VERSION,
     noticeTextSha256: await noticeHash(),
     noticeCopied: extra.noticeCopied,
+    micOnlyBasis:
+      input.mode === 'everyone'
+        ? null
+        : input.toldParticipants
+          ? 'told_participants'
+          : 'headphones',
   };
 }

@@ -24,6 +24,7 @@ export function consent(mode: ConsentRecord['noticeMode'] = 'told_participants')
     noticeVersion: 1,
     noticeTextSha256: NOTICE_SHA,
     noticeCopied: true,
+    micOnlyBasis: mode === 'mic_only' ? 'headphones' : null,
   };
 }
 

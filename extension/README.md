@@ -1,6 +1,6 @@
 # Rolish interview notetaker (browser extension)
 
-A Chrome and Edge extension (Manifest V3) that records an interview running in a browser tab, on the candidate's own computer, and sends the audio to Rolish to be written up. Rolish never joins the call and never posts in the chat.
+A Chrome and Edge extension (Manifest V3) that records an interview running in a browser tab and sends the audio to Rolish, where Google's AI writes it down. Rolish never joins the call and never posts in the chat.
 
 The server half (upload, transcription, notes, screens) is in `app/src/modules/notetaker`, written against [`API_CONTRACT.md`](API_CONTRACT.md). The two copies of `contract.ts` must stay identical; a test in the app checks that.
 
@@ -40,7 +40,8 @@ Needs Chrome or Edge 116 or later.
 
 - Two tracks, never mixed: `tab` (the others) and `mic` (the candidate). "My voice only" records only `mic` and never asks Chrome for the tab's audio.
 - Audio is cut into 30-second chunks. Each chunk is a complete WebM/Opus file, written to IndexedDB, uploaded with an idempotency key, and deleted locally the moment the server confirms it.
-- Start is blocked until the candidate ticks "I have told the other participants" or chooses "My voice only". The choice, time, mode and a hash of the notice text go to the server with the session.
+- Start is blocked until the candidate ticks "I have told the other participants". With "My voice only" the tick "I am wearing headphones" will do instead.
+- Only the tab on which that was confirmed is recorded. Opening the window on another tab starts the step again with nothing ticked. The choice, time, mode and a hash of the notice text go to the server with the session.
 - If the linked employer forbids notetakers, an extra tick is needed. If that check cannot be made, a neutral warning is shown and nothing is blocked.
 - Capture starts only from the Start button. There is no schedule, no auto-start and no keyboard shortcut.
 
@@ -53,7 +54,7 @@ Needs Chrome or Edge 116 or later.
 | Claim                                                                                                                                                            | Verified by                                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | State machine: every legal move, every illegal one refused                                                                                                       | Unit tests                                                                                                                                    |
-| Start is impossible without the tick or "my voice only"; employer override; microphone                                                                           | Unit tests (gate, controller, contract) and the browser test                                                                                  |
+| Start is impossible without a tick, or on another tab than the confirmed one; employer override; microphone                                                      | Unit tests (gate, controller, contract) and the browser test                                                                                  |
 | "My voice only" never requests tab audio                                                                                                                         | Unit tests (controller and recorder)                                                                                                          |
 | Uploads: order, retry with backoff, idempotent re-send, delete on confirm, resume from disk                                                                      | Unit tests against the mock server over real HTTP, IndexedDB faked                                                                            |
 | A restarted worker, a dead recorder and a restarted browser are all recovered                                                                                    | Unit tests with faked Chrome APIs                                                                                                             |

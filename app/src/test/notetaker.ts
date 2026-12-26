@@ -102,6 +102,7 @@ export function sessionRequest(over: Partial<CreateSessionRequest> = {}): Create
       noticeVersion: 1,
       noticeTextSha256: sha256(NOTICE_TEXT),
       noticeCopied: true,
+      micOnlyBasis: null,
     },
     employerCheck: { result: 'no_known_rule', overrideConfirmedAt: null },
     platform: 'meet',
@@ -117,7 +118,7 @@ export const micOnly = (over: Partial<CreateSessionRequest> = {}): CreateSession
   sessionRequest({
     mode: 'mic_only',
     tracks: ['mic'],
-    consent: { ...sessionRequest().consent, noticeMode: 'mic_only' },
+    consent: { ...sessionRequest().consent, noticeMode: 'mic_only', micOnlyBasis: 'headphones' },
     ...over,
   });
 

@@ -56,6 +56,7 @@ const EMPTY_FORM = {
   interviewId: '' as string,
   mode: 'everyone' as CaptureMode,
   toldParticipants: false,
+  wearsHeadphones: false,
   employerOverride: false,
   noticeCopied: false,
 };
@@ -179,6 +180,7 @@ function gateInput(): GateInput {
   return {
     mode: form.mode,
     toldParticipants: form.toldParticipants,
+    wearsHeadphones: form.wearsHeadphones,
     // While the answer is on its way the gate stays closed by the "checking" state below.
     employerPolicy: employer?.policy ?? 'not_checked',
     employerOverride: form.employerOverride,
@@ -187,8 +189,9 @@ function gateInput(): GateInput {
 }
 
 const GATE_HINTS: Record<GateReason, string> = {
-  tell_participants:
-    'To start, tick "I have told the other participants", or choose "My voice only".',
+  tell_participants: 'To start, tick "I have told the other participants".',
+  headphones_or_tell:
+    'To start, tick that you are wearing headphones, or that you have told the others.',
   employer_override: 'To start, tick the box in the red notice above.',
   microphone: 'To start, allow the microphone first.',
 };
@@ -247,6 +250,8 @@ function undeleted(v: View): HTMLElement | null {
     ),
   );
 }
+
+const SOUND_GOES = 'The sound is sent to Rolish and written down by Google’s AI, then deleted.';
 
 function unpaired(v: View): Screen {
   return [
@@ -356,9 +361,8 @@ function idle(v: View): Screen {
     h(
       'ul',
       { class: 'facts' },
-      h('li', {}, 'Recorded on this computer. Rolish never joins your call.'),
-      h('li', {}, 'The sound is deleted once it has been written up.'),
-      h('li', {}, 'Never used to train AI.'),
+      h('li', {}, 'Rolish never joins your call.'),
+      h('li', {}, SOUND_GOES),
     ),
     footer(v, true),
   ];
@@ -447,6 +451,73 @@ function employerNotice(): HTMLElement | null {
   );
 }
 
+/** The line for the meeting chat, a way to copy it, and the tick that it was said. */
+function toldParts(): HTMLElement[] {
+  return [
+    h('blockquote', { id: 'notice-text' }, NOTICE_TEXT),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn secondary small',
+        id: 'copy',
+        onclick: () => {
+          void navigator.clipboard.writeText(NOTICE_TEXT).then(
+            () => {
+              form.noticeCopied = true;
+              copied = true;
+              render();
+            },
+            () => {
+              problem = 'Could not copy. Select the line and copy it yourself.';
+              render();
+            },
+          );
+        },
+      },
+      copied ? 'Copied' : 'Copy this line',
+    ),
+    h('span', { class: 'sr', role: 'status' }, copied ? 'Copied to the clipboard.' : ''),
+    check('told', 'I have told the other participants', form.toldParticipants, (next) => {
+      form.toldParticipants = next;
+    }),
+  ];
+}
+
+function tellOthers(): HTMLElement {
+  return h(
+    'div',
+    { class: 'notice' },
+    h('h2', { id: 'tell' }, 'Tell the others first'),
+    h('p', {}, 'Paste this in the meeting chat. Rolish never posts for you.'),
+    ...toldParts(),
+  );
+}
+
+/** "My voice only" holds only if the microphone cannot hear the others. */
+function keepOthersOut(): HTMLElement {
+  return h(
+    'div',
+    { class: 'notice' },
+    h('h2', { id: 'tell' }, 'Headphones, or tell the others'),
+    h(
+      'p',
+      {},
+      'On loudspeakers your microphone hears the others too, and their words would be written down. One of these must be true:',
+    ),
+    check(
+      'headphones',
+      'I am wearing headphones, and will keep them on',
+      form.wearsHeadphones,
+      (next) => {
+        form.wearsHeadphones = next;
+      },
+    ),
+    h('p', {}, 'Or paste this in the meeting chat. Rolish never posts for you.'),
+    ...toldParts(),
+  );
+}
+
 function consent(): Screen {
   const gate =
     employer === null ? ({ allowed: false, reason: null } as const) : checkGate(gateInput());
@@ -470,6 +541,7 @@ function consent(): Screen {
           const input: Omit<StartInput, 'tabId' | 'platform'> = {
             mode: form.mode,
             toldParticipants: form.toldParticipants,
+            wearsHeadphones: form.wearsHeadphones,
             employerOverride: form.employerOverride,
             noticeCopied: form.noticeCopied,
             interviewId: chosen?.id ?? null,
@@ -526,43 +598,10 @@ function consent(): Screen {
         radio(
           'mic_only',
           'My voice only',
-          'Only your microphone. Nothing the others say is recorded.',
+          'Only your microphone. Without headphones it can also pick up the others.',
         ),
       ),
-      form.mode === 'everyone' &&
-        h(
-          'div',
-          { class: 'notice' },
-          h('h2', { id: 'tell' }, 'Tell the others first'),
-          h('p', {}, 'Paste this in the meeting chat. Rolish never posts for you.'),
-          h('blockquote', { id: 'notice-text' }, NOTICE_TEXT),
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn secondary small',
-              id: 'copy',
-              onclick: () => {
-                void navigator.clipboard.writeText(NOTICE_TEXT).then(
-                  () => {
-                    form.noticeCopied = true;
-                    copied = true;
-                    render();
-                  },
-                  () => {
-                    problem = 'Could not copy. Select the line and copy it yourself.';
-                    render();
-                  },
-                );
-              },
-            },
-            copied ? 'Copied' : 'Copy this line',
-          ),
-          h('span', { class: 'sr', role: 'status' }, copied ? 'Copied to the clipboard.' : ''),
-          check('told', 'I have told the other participants', form.toldParticipants, (next) => {
-            form.toldParticipants = next;
-          }),
-        ),
+      form.mode === 'everyone' ? tellOthers() : keepOthersOut(),
       mic !== 'granted' &&
         h(
           'div',
@@ -581,10 +620,16 @@ function consent(): Screen {
             'Allow the microphone',
           ),
         ),
+      form.mode === 'everyone' &&
+        h(
+          'p',
+          { class: 'note' },
+          'Headphones work best: they stop the others’ voices being picked up twice.',
+        ),
       h(
         'p',
-        { class: 'note' },
-        'Headphones work best: they stop the others’ voices being picked up twice.',
+        { class: 'note', id: 'where' },
+        `${SOUND_GOES} The words stay in your Rolish account until you delete them.`,
       ),
       alertBox(),
       h('p', { class: 'hint', id: 'gate-hint', role: 'status' }, hint ?? ''),
@@ -688,7 +733,7 @@ function live(v: View): Screen {
     h(
       'p',
       {},
-      s.mode === 'mic_only' ? 'Your voice only.' : 'Everyone on the call.',
+      s.mode === 'mic_only' ? 'Your microphone only.' : 'Everyone on the call.',
       s.interviewLabel ? ` ${s.interviewLabel}.` : '',
     ),
     alertBox(),

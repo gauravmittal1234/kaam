@@ -63,8 +63,8 @@ export default async function ConnectPage() {
               <h3>What it does</h3>
               <ul className={styles.steps}>
                 <li>
-                  It records only after you press Start, and only if you have told the others or
-                  chose “My voice only”.
+                  It records only after you press Start, and only once you have told the others. If
+                  you wear headphones you can choose “My voice only” instead.
                 </li>
                 <li>
                   The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted

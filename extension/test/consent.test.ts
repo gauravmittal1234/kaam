@@ -5,6 +5,7 @@ import { NOTICE_TEXT, NOTICE_VERSION } from '../src/contract';
 const base: GateInput = {
   mode: 'everyone',
   toldParticipants: false,
+  wearsHeadphones: false,
   employerPolicy: 'no_known_rule',
   employerOverride: false,
   micPermission: 'granted',
@@ -17,8 +18,17 @@ describe('consent gate', () => {
   it('allows once the candidate says the others were told', () => {
     expect(checkGate({ ...base, toldParticipants: true })).toEqual({ allowed: true });
   });
-  it('allows microphone-only without the tick', () => {
-    expect(checkGate({ ...base, mode: 'mic_only' })).toEqual({ allowed: true });
+  it('blocks microphone-only until the others cannot be heard, or were told', () => {
+    const mic = { ...base, mode: 'mic_only' as const };
+    expect(checkGate(mic)).toEqual({ allowed: false, reason: 'headphones_or_tell' });
+    expect(checkGate({ ...mic, wearsHeadphones: true })).toEqual({ allowed: true });
+    expect(checkGate({ ...mic, toldParticipants: true })).toEqual({ allowed: true });
+  });
+  it('never takes headphones for telling the others when everyone is recorded', () => {
+    expect(checkGate({ ...base, wearsHeadphones: true })).toEqual({
+      allowed: false,
+      reason: 'tell_participants',
+    });
   });
   it('blocks a forbidding employer until the override is ticked, in both modes', () => {
     const forbids = { ...base, toldParticipants: true, employerPolicy: 'forbids' as const };
@@ -60,14 +70,22 @@ describe('consent record', () => {
       noticeVersion: NOTICE_VERSION,
       noticeTextSha256: await noticeHash(),
       noticeCopied: true,
+      micOnlyBasis: null,
     });
   });
-  it('records microphone-only as its own mode', async () => {
-    const rec = await buildConsentRecord(
-      { ...base, mode: 'mic_only' },
-      { noticeCopied: false, now: new Date() },
-    );
-    expect(rec.noticeMode).toBe('mic_only');
+  it('records microphone-only as its own mode, with what it rests on', async () => {
+    const record = (over: Partial<GateInput>) =>
+      buildConsentRecord(
+        { ...base, mode: 'mic_only', ...over },
+        { noticeCopied: false, now: new Date() },
+      );
+    expect(await record({ wearsHeadphones: true })).toMatchObject({
+      noticeMode: 'mic_only',
+      micOnlyBasis: 'headphones',
+    });
+    expect(await record({ wearsHeadphones: true, toldParticipants: true })).toMatchObject({
+      micOnlyBasis: 'told_participants',
+    });
   });
   it('refuses to build a record when the gate is closed', async () => {
     await expect(

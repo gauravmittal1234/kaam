@@ -47,30 +47,32 @@ Use Chrome itself for this, not another browser.
 
 Start a call in a browser tab: `meet.google.com`; for Zoom choose "Join from your browser"; for Teams use `teams.microsoft.com`. The other person joins and keeps talking. **Wear headphones.**
 
-| #   | Step                                                                                        | Expect                                                                                                    | Meet | Zoom | Teams |
-| --- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| a   | Open the call, do nothing                                                                   | No badge, no sign on the page                                                                             |      |      |       |
-| b   | Click the Rolish icon, "Take notes on this call"                                            | "Before you start". "Start notes" is grey                                                                 |      |      |       |
-| c   | Press "Copy this line" and paste it in the meeting chat                                     | You pasted it. Rolish posted nothing itself                                                               |      |      |       |
-| d   | First time only: "Allow the microphone"                                                     | A tab opens and Chrome asks once                                                                          |      |      |       |
-| e   | Tick "I have told the other participants", press "Start notes"                              | Red "REC" badge, and "Rolish is taking notes" at the top of the call. **You still hear the other person** |      |      |       |
-| f   | Talk for two minutes, both of you. Ask one clear question each, and say a name and a number | Still recording                                                                                           |      |      |       |
-| g   | Switch to another tab and back                                                              | Still recording. The sign is only on the call tab                                                         |      |      |       |
-| h   | Press "Pause" on the sign, say "pineapple", press "Resume"                                  | The badge shows "II" while paused                                                                         |      |      |       |
-| i   | Do not touch the extension for two minutes, then open it                                    | Still "Taking notes", and the clock is right                                                              |      |      |       |
-| j   | Turn Wi-Fi off for a minute, then on, if the call survives it                               | It catches up by itself                                                                                   |      |      |       |
-| k   | Press "Stop"                                                                                | The sign and badge go. The extension says "Done"                                                          |      |      |       |
-| l   | Open Tracker, "Interview notes". Reload after a minute or two                               | The recording says "Ready"                                                                                |      |      |       |
-| m   | Open it and read the transcript                                                             | Your words are under "You", theirs under "Others". "Pineapple" is not there. No words that nobody said    |      |      |       |
-| n   | Read the notes                                                                              | Each one shows the words it rests on. Click the time: it jumps to them                                    |      |      |       |
-| o   | Look at "About this recording"                                                              | Audio: "Deleted"                                                                                          |      |      |       |
+| #   | Step                                                                                        | Expect                                                                                                                                                                 | Meet | Zoom | Teams |
+| --- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
+| a   | Open the call, do nothing                                                                   | No badge, no sign on the page                                                                                                                                          |      |      |       |
+| b   | Click the Rolish icon, "Take notes on this call"                                            | "Before you start". "Start notes" is grey                                                                                                                              |      |      |       |
+| b2  | Leave that step open, click another tab, open the Rolish window there                       | "Ready when you are". Nothing is ticked. Go back to the call tab and begin again. This is the one that matters most: it must never record a tab you did not confirm on |      |      |       |
+| c   | Press "Copy this line" and paste it in the meeting chat                                     | You pasted it. Rolish posted nothing itself                                                                                                                            |      |      |       |
+| d   | First time only: "Allow the microphone"                                                     | A tab opens and Chrome asks once                                                                                                                                       |      |      |       |
+| e   | Tick "I have told the other participants", press "Start notes"                              | Red "REC" badge, and "Rolish is taking notes" at the top of the call. **You still hear the other person**                                                              |      |      |       |
+| f   | Talk for two minutes, both of you. Ask one clear question each, and say a name and a number | Still recording                                                                                                                                                        |      |      |       |
+| g   | Switch to another tab and back                                                              | Still recording. The sign is only on the call tab                                                                                                                      |      |      |       |
+| h   | Press "Pause" on the sign, say "pineapple", press "Resume"                                  | The badge shows "II" while paused                                                                                                                                      |      |      |       |
+| i   | Do not touch the extension for two minutes, then open it                                    | Still "Taking notes", and the clock is right                                                                                                                           |      |      |       |
+| j   | Turn Wi-Fi off for a minute, then on, if the call survives it                               | It catches up by itself                                                                                                                                                |      |      |       |
+| k   | Press "Stop"                                                                                | The sign and badge go. The extension says "Done"                                                                                                                       |      |      |       |
+| l   | Open Tracker, "Interview notes". Reload after a minute or two                               | The recording says "Ready"                                                                                                                                             |      |      |       |
+| m   | Open it and read the transcript                                                             | Your words are under "You", theirs under "Others". "Pineapple" is not there. Words in a grey "Not certain" line may be there; tell us if someone really said them      |      |      |       |
+| n   | Read the notes                                                                              | Each one shows the words it rests on. Click the time: it jumps to them                                                                                                 |      |      |       |
+| o   | Look at "About this recording"                                                              | Audio: "Deleted"                                                                                                                                                       |      |      |       |
 
 ## 5. My voice only
 
-| Step                                                      | Expect                                                      |
-| --------------------------------------------------------- | ----------------------------------------------------------- |
-| Start with "My voice only", without ticking the other box | It starts                                                   |
-| Stop, and read the transcript                             | Only "You". Nothing the other person said (with headphones) |
+| Step                                                     | Expect                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Choose "My voice only" and tick nothing                  | "Start notes" stays grey. It says a microphone without headphones can pick up the others |
+| Put headphones on, tick "I am wearing headphones", start | It starts                                                                                |
+| Stop, and read the transcript                            | Only "You". Nothing the other person said (with headphones)                              |
 
 ## 6. Linked to a role
 
@@ -86,15 +88,17 @@ The warning for employers that forbid notetakers shows only for a role at Though
 
 ## 7. When things go wrong
 
-| Step                                                            | Expect                                                   |
-| --------------------------------------------------------------- | -------------------------------------------------------- |
-| While recording, close the call tab                             | "Sending the last pieces", then "Done"                   |
-| While recording, go to another site in the call tab             | It pauses itself and says why                            |
-| While recording, quit Chrome. Open it again and click the icon  | It sends what was saved, then "Done"                     |
-| While recording, "Delete this recording", "Delete"              | Back to "Ready when you are". It is gone from Rolish too |
-| On the notes page, "Delete this recording"                      | It asks once, then it is gone                            |
-| On "Connect a browser", remove this browser, then try to record | The extension asks for a code again                      |
-| Once without headphones, on laptop speakers                     | Note how much of the other person lands under "You"      |
+| Step                                                                                                            | Expect                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| While recording, close the call tab                                                                             | "Sending the last pieces", then "Done"                                                                                |
+| While recording, go to another site in the call tab                                                             | It pauses itself and says why                                                                                         |
+| While recording, quit Chrome. Open it again and click the icon                                                  | It sends what was saved, then "Done"                                                                                  |
+| While recording, "Delete this recording", "Delete"                                                              | Back to "Ready when you are". It is gone from Rolish too                                                              |
+| On the notes page, "Delete this recording"                                                                      | It asks once, then it is gone                                                                                         |
+| On "Connect a browser", remove this browser, then try to record                                                 | The extension asks for a code again                                                                                   |
+| Remove this browser on "Connect a browser" while recording, then press "Delete this recording" in the extension | It says "not yet deleted at Rolish". Connect again with the same account: the message goes, and so does the recording |
+| Put the computer to sleep for five minutes while recording, wake it, stop                                       | The rest arrives. The missing time shows as a pause or a gap                                                          |
+| Once without headphones, on laptop speakers                                                                     | Note how much of the other person lands under "You"                                                                   |
 
 To check that no sound stays on the computer: `chrome://extensions`, Rolish, "service worker", then Application, IndexedDB, `rolish-notetaker`. It should be empty after "Done".
 
@@ -103,7 +107,7 @@ To check that no sound stays on the computer: `chrome://extensions`, Rolish, "se
 For Meet, Zoom and Teams: pass or fail for each row, your Chrome version and computer, and anything odd. Most useful of all:
 
 - **Row e.** If it says "The recording could not start", Chrome refused the tab after the consent step. The fix is small: ask for the tab when the popup opens.
-- **Row m.** Any sentence that nobody said, and any wrong name or number.
+- **Row m.** Any sentence that nobody said, whether or not it is marked "Not certain", real words that are marked so, and any wrong name or number.
 - Whether the sign covers a button in the call.
 
 When you finish, delete your test recordings from "Interview notes".

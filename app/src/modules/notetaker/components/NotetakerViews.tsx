@@ -48,7 +48,7 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
             <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
             <p className={styles.small}>
               {formatDayTime(notes.startedAt)} · {PLATFORM[notes.platform]}
-              {notes.mode === 'mic_only' ? ' · your voice only' : ''}
+              {notes.mode === 'mic_only' ? ' · your microphone only' : ''}
             </p>
           </div>
           <StatusBadge notes={notes} />
@@ -240,19 +240,27 @@ export function StateNotice({ notes }: { notes: NotesView }) {
   );
 }
 
+/** What was confirmed, in the candidate's place. Nobody checked it, so nothing more is said. */
+function toldText({ noticeMode, micOnlyBasis, confirmedAt }: NotesView['consent']): string {
+  if (noticeMode === 'told_participants' || micOnlyBasis === 'told_participants') {
+    return `You confirmed this on ${formatDayTime(confirmedAt)}`;
+  }
+  return micOnlyBasis === 'headphones'
+    ? `No. You said you were wearing headphones, on ${formatDayTime(confirmedAt)}`
+    : 'Not asked for this recording';
+}
+
 export function ConsentRecord({ notes }: { notes: NotesView }) {
   const { consent } = notes;
   return (
     <>
       <dl className={styles.facts}>
         <dt>Recorded</dt>
-        <dd>{notes.mode === 'everyone' ? 'You and the others on the call' : 'Your voice only'}</dd>
-        <dt>Told the others</dt>
         <dd>
-          {consent.noticeMode === 'told_participants'
-            ? `You confirmed this on ${formatDayTime(consent.confirmedAt)}`
-            : 'Not needed: only your voice was recorded'}
+          {notes.mode === 'everyone' ? 'You and the others on the call' : 'Your microphone only'}
         </dd>
+        <dt>Told the others</dt>
+        <dd>{toldText(consent)}</dd>
         {consent.employerOverrideAt ? (
           <>
             <dt>Employer’s rule</dt>
@@ -269,6 +277,12 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
             : 'Deleted piece by piece as it is written up'}
         </dd>
       </dl>
+      {notes.mode === 'mic_only' ? (
+        <p className={styles.small}>
+          Without headphones your microphone can also have picked up the others. Their words then
+          stand under “You”.
+        </p>
+      ) : null}
       <p className={styles.small}>
         Only you can see this page. It stays until you delete it. Companies on Rolish cannot see
         that it exists.

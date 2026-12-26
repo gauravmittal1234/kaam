@@ -342,6 +342,27 @@ describe('creating a session', () => {
     expect(await count('notetaker_sessions')).toBe(0);
   });
 
+  it('takes "my voice only" with headphones or the others told, and keeps which', async () => {
+    const api = await paired(asha);
+    const consent = micOnly().consent;
+    await expect(
+      api.createSession(micOnly({ consent: { ...consent, micOnlyBasis: null } })),
+    ).rejects.toMatchObject({ code: 'consent_required', status: 422 });
+    await api.createSession(micOnly());
+    await api.createSession(
+      micOnly({ consent: { ...consent, micOnlyBasis: 'told_participants' } }),
+    );
+    await api.createSession(sessionRequest());
+    const { rows } = await getPool().query(
+      'SELECT mic_only_basis FROM notetaker_sessions ORDER BY id',
+    );
+    expect(rows.map((row) => row.mic_only_basis)).toEqual([
+      'headphones',
+      'told_participants',
+      null,
+    ]);
+  });
+
   it('refuses a microphone-only session that lists the tab', async () => {
     const api = await paired(asha);
     await expect(api.createSession(micOnly({ tracks: ['tab', 'mic'] }))).rejects.toMatchObject({

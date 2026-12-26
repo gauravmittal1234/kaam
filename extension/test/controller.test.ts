@@ -39,6 +39,7 @@ const input = (over: Partial<StartInput> = {}): StartInput => ({
   tabId: CALL_TAB,
   mode: 'everyone',
   toldParticipants: true,
+  wearsHeadphones: false,
   employerOverride: false,
   noticeCopied: true,
   interviewId: 'int_101',
@@ -155,6 +156,16 @@ describe('controller: consent gate', () => {
     expect((await c.view()).session.phase).toBe('consent');
   });
 
+  it('refuses "my voice only" with neither headphones nor the others told', async () => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    expect(await c.start(input({ mode: 'mic_only', toldParticipants: false }))).toMatchObject({
+      ok: false,
+      error: { code: 'gate', reason: 'headphones_or_tell' },
+    });
+    expect(server.sessions.size).toBe(0);
+  });
+
   it('refuses when the microphone has not been allowed', async () => {
     const c = await paired();
     await c.openConsent(CALL_TAB);
@@ -260,13 +271,13 @@ describe('controller: starting', () => {
   });
 
   it('in my-voice-only mode never asks the browser for the tab audio', async () => {
-    await recording({ mode: 'mic_only', toldParticipants: false });
+    await recording({ mode: 'mic_only', toldParticipants: false, wearsHeadphones: true });
     expect(fake.streamIdCalls).toEqual([]);
     expect(fake.calls('offscreen/start')[0]).toMatchObject({ mode: 'mic_only', streamId: null });
     expect(onlySession()?.request).toMatchObject({
       mode: 'mic_only',
       tracks: ['mic'],
-      consent: { noticeMode: 'mic_only' },
+      consent: { noticeMode: 'mic_only', micOnlyBasis: 'headphones' },
     });
   });
 

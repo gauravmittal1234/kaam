@@ -26,6 +26,7 @@ function validSession(over: Partial<CreateSessionRequest> = {}): CreateSessionRe
       noticeVersion: 1,
       noticeTextSha256: HASH,
       noticeCopied: true,
+      micOnlyBasis: null,
     },
     employerCheck: { result: 'no_known_rule', overrideConfirmedAt: null },
     platform: 'meet',
@@ -64,9 +65,21 @@ describe('contract: create session', () => {
     expect(createSessionRequestSchema.safeParse(validSession()).success).toBe(true);
   });
 
+  it('needs to know what "my voice only" rests on, and only there', () => {
+    const mic = validSession({ mode: 'mic_only', tracks: ['mic'] });
+    mic.consent.noticeMode = 'mic_only';
+    expect(createSessionRequestSchema.safeParse(mic).success).toBe(false);
+    mic.consent.micOnlyBasis = 'told_participants';
+    expect(createSessionRequestSchema.safeParse(mic).success).toBe(true);
+    const all = validSession();
+    all.consent.micOnlyBasis = 'headphones';
+    expect(createSessionRequestSchema.safeParse(all).success).toBe(false);
+  });
+
   it('accepts a microphone-only session', () => {
     const s = validSession({ mode: 'mic_only', tracks: ['mic'] });
     s.consent.noticeMode = 'mic_only';
+    s.consent.micOnlyBasis = 'headphones';
     expect(createSessionRequestSchema.safeParse(s).success).toBe(true);
   });
 

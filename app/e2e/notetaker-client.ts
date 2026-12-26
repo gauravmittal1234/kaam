@@ -107,6 +107,7 @@ export async function sendRecording(
       noticeVersion: 1,
       noticeTextSha256: createHash('sha256').update(NOTICE_TEXT).digest('hex'),
       noticeCopied: isEveryone,
+      micOnlyBasis: isEveryone ? null : 'headphones',
     },
     employerCheck: {
       result: interview ? 'no_known_rule' : 'not_checked',

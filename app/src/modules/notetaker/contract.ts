@@ -156,6 +156,12 @@ export const consentRecordSchema = z.object({
   noticeTextSha256: sha256Hex,
   /** Whether the candidate pressed "Copy". Information only; not proof it was pasted. */
   noticeCopied: z.boolean(),
+  /**
+   * Why "my voice only" may start. A microphone near a loudspeaker hears the others too, so the
+   * candidate says either that they wear headphones or that the others were told. Null when
+   * everyone is recorded: there the others must always have been told.
+   */
+  micOnlyBasis: z.enum(['headphones', 'told_participants']).nullable(),
 });
 export type ConsentRecord = z.infer<typeof consentRecordSchema>;
 
@@ -211,6 +217,12 @@ export const createSessionRequestSchema = z
           path: ['consent', 'noticeMode'],
           message: 'Consent mode must match the session mode.',
         });
+      if (v.consent.micOnlyBasis === null)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['consent', 'micOnlyBasis'],
+          message: 'Microphone-only needs headphones, or the others told.',
+        });
     } else {
       if (tracks !== 'mic,tab')
         ctx.addIssue({
@@ -223,6 +235,12 @@ export const createSessionRequestSchema = z
           code: 'custom',
           path: ['consent', 'noticeMode'],
           message: 'Tab audio needs the candidate to confirm the others were told.',
+        });
+      if (v.consent.micOnlyBasis !== null)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['consent', 'micOnlyBasis'],
+          message: 'Only microphone-only sessions have a basis of their own.',
         });
     }
   });

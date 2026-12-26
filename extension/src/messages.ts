@@ -92,6 +92,7 @@ export interface StartInput {
   tabId: number;
   mode: CaptureMode;
   toldParticipants: boolean;
+  wearsHeadphones: boolean;
   employerOverride: boolean;
   noticeCopied: boolean;
   interviewId: string | null;
@@ -167,6 +168,7 @@ export const startInputSchema = z.object({
   tabId: z.number().int().nonnegative(),
   mode: z.enum(['everyone', 'mic_only']),
   toldParticipants: z.boolean(),
+  wearsHeadphones: z.boolean(),
   employerOverride: z.boolean(),
   noticeCopied: z.boolean(),
   interviewId: z.string().min(1).max(64).nullable(),

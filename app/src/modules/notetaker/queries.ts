@@ -225,6 +225,7 @@ export interface SessionRow {
   status: SessionStatus;
   transcriptReadyAt: Date | null;
   noticeMode: ConsentRecord['noticeMode'];
+  micOnlyBasis: ConsentRecord['micOnlyBasis'];
   confirmedAt: Date;
   noticeVersion: number;
   isNoticeCopied: boolean;
@@ -240,6 +241,7 @@ const SESSION = `id, user_id AS "userId", pitch_id AS "pitchId", mode, platform,
   chunk_seconds AS "chunkSeconds", started_at AS "startedAt", ended_at AS "endedAt",
   finish_reason AS "finishReason", finished_at AS "finishedAt", status,
   transcript_ready_at AS "transcriptReadyAt", consent_notice_mode AS "noticeMode",
+  mic_only_basis AS "micOnlyBasis",
   consent_confirmed_at AS "confirmedAt", consent_notice_version AS "noticeVersion",
   is_consent_notice_copied AS "isNoticeCopied", consent_received_at AS "consentReceivedAt",
   employer_policy AS "employerPolicy", employer_override_at AS "employerOverrideAt",
@@ -270,8 +272,9 @@ export async function insertSession(
     `INSERT INTO notetaker_sessions (user_id, client_session_id, pitch_id, mode, platform,
        extension_version, chunk_seconds, started_at, consent_notice_mode, consent_confirmed_at,
        consent_notice_version, consent_notice_sha256, is_consent_notice_copied,
-       consent_received_at, employer_result, employer_policy, employer_override_at, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14)
+       consent_received_at, employer_result, employer_policy, employer_override_at, created_at,
+       mic_only_basis)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14, $18)
      RETURNING id`,
     [
       row.userId,
@@ -291,6 +294,7 @@ export async function insertSession(
       request.employerCheck.result,
       row.employerPolicy,
       request.employerCheck.overrideConfirmedAt,
+      request.consent.micOnlyBasis,
     ],
   );
   return (rows[0] as { id: number }).id;

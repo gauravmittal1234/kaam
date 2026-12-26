@@ -41,6 +41,8 @@ export interface NotesSummary {
 
 export interface ConsentView {
   noticeMode: 'told_participants' | 'mic_only';
+  /** What "my voice only" rests on. Null otherwise, and where it was not asked yet. */
+  micOnlyBasis: 'headphones' | 'told_participants' | null;
   confirmedAt: Date;
   receivedAt: Date;
   noticeVersion: number;
@@ -106,6 +108,7 @@ export async function getNotes(userId: number, sessionId: number): Promise<Notes
     finishReason: row.finishReason,
     consent: {
       noticeMode: row.noticeMode,
+      micOnlyBasis: row.micOnlyBasis,
       confirmedAt: row.confirmedAt,
       receivedAt: row.consentReceivedAt,
       noticeVersion: row.noticeVersion,
