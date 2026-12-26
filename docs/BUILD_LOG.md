@@ -234,3 +234,62 @@ Everything up to an approved, ready-to-send pitch. Nothing is sent and no mail f
 - `@/modules/research`: `researchCompany(companyId, { now?, signal? })`.
 - Pages that must answer a real 404 go in `src/app/(candidate-records)/`, which has no loading placeholder; `CandidateFrame` is the shared frame.
 - Fake AI for browser tests: a fixture `{ "$responder": "pitch.claims" | "pitch.verify", ... }` is answered from the request (`adapters/fakes/pitch-responders.ts`).
+
+## Phase 4: Outreach and tracking (26 Dec 2026)
+
+From an approved pitch to a sent one, and everything after: follow-ups, replies, the tracker, messages, the public pitch page, and the LinkedIn and WhatsApp hand-offs. No real email was sent to anyone, by this build or its tests. Plan: `docs/plans/04-outreach.md`. Decisions 61 to 80.
+
+### Built
+
+- **MailPort** (`ports/mail.ts`): `send` (To, CC, subject, plain-text body, attachments as bytes, thread id, in-reply-to, and a key that makes a repeat send return the first result) and `listThreadReplies`. No HTML body exists in the port, so no image can be put in a message.
+- **Development mailbox** (`adapters/mail/dev-mailbox.ts`, table `dev_mailbox_messages`, shown at `/dev/mailbox`): the default outside production. Mail is written to the database and goes nowhere. Production refuses to start with it.
+- **Gmail adapter** (`adapters/mail/gmail.ts`, `mime.ts`) behind `MAIL_ADAPTER=gmail`: **not verified**. Written from Google's documentation and tested against faked HTTP only. There is no connect screen; with this setting the app says "Connect Gmail — not available yet" and nothing can be sent.
+- **Sending** (`modules/outreach/send.ts`, job `outreach.send`): Send queues a job; the job calls `getApprovedPitch` at that moment, compares the fingerprint, checks the do-not-contact list, bounced addresses, the weekly per-recipient rule and the daily limit again, then sends exactly the approved content plus one link line (decision 63). One row per pitch and step plus the mailbox key make a second send impossible. Attachments `case-study.md` and `resume.txt`.
+- **Follow-ups** (`drafts.ts`, jobs `outreach.tick`, `outreach.draft`): planned when the first email goes; drafted when due through `writeCheckedParagraphs`, which is the pitch's own check opened to a single message (`checkAndFix` now takes any subset of the documents); the candidate is notified; each needs its own fingerprinted approval and its own Send. Edit, write by hand, draft early, skip, cancel all.
+- **Replies** (`replies.ts`, job `outreach.check_replies`): read only from threads Kaam started; stored once; sorted by rule (bounce, auto-reply) or by the AI with the reply as labelled untrusted data; a real reply moves the pitch to "replied", cancels pending follow-ups and notifies; the candidate can correct the category and the effects are redone. `DEV_TOOLS=1` adds "Simulate a reply" to `/dev/mailbox`.
+- **Tracker** (`/tracker`, `/tracker/[pitchId]`): every pitch by stage, filters by stage and company, the funnel as counts, a timeline per pitch, follow-up cards, the stage control, the pitch-page card. The funnel is also on Home.
+- **Messages** (`/messages`, `/messages/[pitchId]`): one conversation per sent pitch; reply box that saves a draft or asks the AI for one; approve, then send on the same thread.
+- **Public pitch page** (`/p/<token>`, `/p/<token>/voice`): 256-bit token, noindex, no referrer, case study and (if approved with the pitch) voice intro only; views counted as times; can be turned off.
+- **LinkedIn and WhatsApp**: copy-and-open, and a `wa.me` link built in the browser. Only the click is recorded.
+- **Notices and marks**: "a follow-up draft is ready" and "you have a reply" through `NotifyPort`; numbers on Tracker and Messages in the top bar.
+- Pitch module: `pitches.sent_at`; a sent pitch cannot be edited or un-approved; the Send card sits inside the approval card; the Pitches list has a "Sent" group.
+- Tables: `pitch_outreach`, `outreach_messages`, `outreach_replies`, `outreach_events`, `dev_mailbox_messages`, column `pitches.sent_at` (migrations `20261226_1400` to `1402`).
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`: the final lines are in the hand-over note for this phase.
+- Unit and database tests (fake mailbox, fake AI): exact approved content sent; no HTML, image or second link in any sent body or attachment; never twice (job re-run, Send pressed twice, a send that was not recorded); refusals at send time for a cancelled approval, a changed fingerprint, do-not-contact, the weekly rule across candidates, the daily limit, mail off; follow-ups due, drafted, unbacked sentence dropped, AI outage, approval, edit voids approval, tampered text not sent; replies stored once, injected instructions not followed, made-up category refused, auto-reply and bounce not counted, category correction; stages; tracker counts and filters; page token, privacy of the page, bots ignored, burst and owner not counted, page off; channels.
+- "Another user's record" is tested for every service function, every server action (also signed out, and a hiring account), and both record screens in the browser (real 404).
+- Browser tests at 1440 and 375 wide (`e2e/outreach.spec.ts`), with the development mailbox and the fake AI: (1) approve → Send → the email is in the development mailbox → the public page as a stranger → simulated reply → tracker shows "replied" and both follow-ups cancelled → messages → reply drafted, approved and sent on the thread → LinkedIn and WhatsApp buttons (window.open stubbed; no request carries the phone number) → stage set by hand → another person gets 404 → page turned off is 404. (2) a follow-up made due → drafted → approved → edited (approval cancelled) → approved → sent. Every new screen is checked for sideways scroll at both widths.
+- The Gmail adapter and its message builder: about 50 unit tests against faked HTTP (`gmail.test.ts`, `mime.test.ts`). Never run against Google.
+- The browser tests found two faults the unit tests had missed, both fixed test-first: a send that was waiting or had failed was not shown on the Send card (the screen stayed on "Send now"), and a reply on its way was missing from the conversation until the page was reloaded.
+
+### Left out or not verified
+
+- **No real email has ever been sent**, and the Gmail adapter has never talked to Google. See PENDING for what only a real mailbox can settle (Message-ID being kept, search lag, quota errors, bounce and auto-reply detection).
+- No Google OAuth connect screen, by instruction.
+- No PDF attachments (decision 64). The fingerprint covers the text that is attached.
+- Real Gemini was not run for follow-up drafts, reply drafts or reply sorting; only the fake AI.
+- A sent pitch's review screen still shows its edit buttons; using one gives "This pitch has been sent, so it can no longer be changed." The buttons are not hidden.
+- A re-recorded voice intro stops playing on pages that included the old one (PENDING).
+- A mail scanner that calls itself a browser is counted as a view; the screen says so. HEAD requests are not treated specially.
+- The do-not-contact list still has no screen.
+- The reply check asks the mailbox for each open pitch every 5 minutes; no push notifications from Gmail.
+- Test-first throughout, with these exceptions: the outreach queries and screens were written without their own unit tests (they are covered through the service, action and browser tests), and several service functions were written in one go after their tests were written and seen to fail only because the module did not exist yet.
+- Tests from earlier phases changed on purpose: `lib/config.test.ts` (the default mail adapter outside production is now `dev`, was `fake`); `adapters/fakes/fakes.test.ts` (a send must carry an `idempotencyKey`); `test/fixtures/resume.test.ts` (the fixture guard allows three more AI fixtures: `outreach.follow_up`, `outreach.classify_reply`, `outreach.reply`). `e2e/pitch.spec.ts` is unchanged and still passes: the approved notice still contains "Nothing has been sent" and the list still has "Approved, not sent". The fake AI now also records the `system` text of each call.
+
+### Notes for later phases
+
+- `@/modules/outreach` (all take the caller's `userId` and return nothing of anyone else's):
+  - Sending: `requestSend(userId, pitchId, { now? }) → { messageId }`, `runSend(messageId, { now?, finalAttempt? })`, `mailState() → 'ready' | 'not_connected' | 'off'`, `pageUrl(token)`.
+  - Drafts: `requestDraft(userId, messageId | null, { replyForPitchId? }) → { messageId }`, `runDraft(messageId, …)`, `saveDraft(userId, messageId, { subject, body })`, `saveReplyDraft(userId, pitchId, { body }) → { messageId }`, `approveDraft(userId, messageId)`, `sendDraft(userId, messageId)`, `discardDraft(userId, messageId)`, `cancelFollowUps(userId, pitchId) → number`.
+  - Replies and stages: `checkReplies(pitchId) → number`, `setReplyCategory(userId, replyId, category)`, `setStage(userId, pitchId, 'interview' | 'offer' | 'closed' | 'not_a_fit' | 'withdrawn')`.
+  - Reading: `listTracker(userId, { stage?, companyId? }) → TrackerList`, `getFunnel(userId) → { funnel, total }`, `getTrackerPitch(userId, pitchId) → TrackerPitch | null` (timeline, messages, page, views), `listConversations(userId)`, `getConversation(userId, pitchId) → Conversation | null`, `getAttention(userId) → { unreadReplies, draftsToApprove }`.
+  - Page and channels: `getPublicPage(token)`, `recordPageView(token, { userAgent, viewerUserId? })`, `setPageEnabled(userId, pitchId, isEnabled)`, `recordChannelOpened(userId, pitchId, 'linkedin' | 'whatsapp')`.
+  - Constants: `OUTREACH_SENDS_PER_DAY`, `OUTREACH_AI_DRAFTS_PER_DAY`, `PAGE_VIEW_GAP_SECONDS`, `TRACKER_STAGES`, `MANUAL_STAGES`, `STAGE_LABEL`, `REPLY_CATEGORIES`.
+- `@/modules/pitch` gained `writeCheckedParagraphs(userId, pitchId, { task, prompt, context?, minSentences? }) → { text, claims }` (any new AI-written message about a pitch should go through it), `markPitchSent(userId, pitchId, at, tx?)`, and `sentAt` / `companyId` on `PitchSummary` and `sentAt` on `PitchView`.
+- An MCP server (Phase 5 or later) can expose the tracker and conversations with `listTracker`, `getTrackerPitch`, `listConversations`, `getConversation`; anything that sends must go through `approveDraft` then `sendDraft` as the signed-in candidate, never around them.
+- The interview stage is set with `setStage(userId, pitchId, 'interview')`; an interview notetaker can hang its records off `pitch_id`.
+- A real mailbox connection needs: an OAuth connect screen that stores tokens per user, `accessTokenFor(accountId)` passed to `GmailMail` in `ports/registry.ts`, and `mailState()` changed to look at whether the caller is connected.
+- New background jobs must be imported in `src/worker/handlers.ts`. Recurring work is booked by a timer in `src/worker/main.ts`, not by a job that books its own next run.
+- Fake AI fixtures for browser tests are listed in `src/test/fixtures/resume.test.ts`; adding one means adding it there.

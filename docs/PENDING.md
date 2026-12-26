@@ -27,6 +27,14 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Pitches use Gemini when `LLM_ADAPTER=gemini`: the profile without the name, the job post and the company's pages are sent. Same terms check as resumes, above. One draft is about 5 to 7 calls and took about two minutes in the trial.
 - [ ] Pitches: the worker must also run for pitches (drafting and re-checks happen there).
 
+- [ ] Outreach: **Gmail sending and reply-reading are not verified.** The adapter (`app/src/adapters/mail/gmail.ts`) is written from Google's documentation and tested only against faked responses; it has never talked to Google. Needed from you: a Google Cloud project, the OAuth consent screen, and Google's review for reading mail (decision already taken; see the Gmail items above). The "Connect Gmail" screen is not built: with `MAIL_ADAPTER=gmail` the app says "Connect Gmail — not available yet" and sends nothing.
+- [ ] Outreach: things in the Gmail adapter that only a real mailbox can settle: whether Gmail keeps our Message-ID (the guard against sending twice relies on finding it again), how fast a just-sent message becomes searchable, whether a `kaam.invalid` Message-ID hurts spam scoring, 403 "quota" being read as "not connected", no automatic retry on 429/5xx, the ~5 MB limit, and how bounces and auto-replies are recognised.
+- [ ] Outreach: production must set `MAIL_ADAPTER` (`gmail`, or leave unset for off). The development mailbox is refused in production.
+- [ ] Outreach: confirm decision 63 (one line with the pitch-page link is added under the approved email) and decision 65 (20 messages per candidate per day).
+- [ ] Outreach: attachments are plain text files, not PDF (decision 64). Say if a PDF is needed before launch.
+- [ ] Outreach: a re-recorded voice intro replaces the old recording, so a pitch page that included the old one stops playing it (the page still works). Decide whether old recordings should be kept for pages already sent.
+- [ ] Outreach: the worker must run for sending, follow-up drafts and reply checks. AI-drafted follow-ups and replies and reply sorting use Gemini when `LLM_ADAPTER=gemini` (the reply text is sent as untrusted data); same terms check as resumes.
+
 ## Company and legal
 - [ ] Registered company; the legal name must match across Google, the payment gateway and Meta.
 - [ ] Lawyer, for pitches in particular: is it acceptable to (1) store a hiring manager's name and work email that a candidate typed or a finder service returned, (2) keep a company-wide record that an address was written to this week, and (3) copy a few pages of a company's public website as evidence for claims? What must the do-not-contact and removal process look like?
@@ -37,5 +45,6 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Quotes for the yearly Gmail security assessment.
 
 ## Product decisions to confirm
+From outreach: decision 63 (a link line is added to the email), 65 (20 messages a day), 70 (what cancels follow-ups), 75 (what counts as a view).
 From the pitch work, these three most need your eye: decision 50 (a pitch can be approved with your own unchecked sentences), decision 52 (a pitch may go to the careers inbox alone when nobody is named), decision 54 (one pitch per recipient per week).
 See `docs/DECISIONS.md`, second table. Each was taken on your behalf so the build could continue.
