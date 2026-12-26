@@ -5,6 +5,7 @@ A two-sided hiring platform. Until 27 Dec 2026 it was called "Kaam"; that word s
 | Folder | What it is |
 |---|---|
 | `app/` | The product: a Next.js application with a Postgres database |
+| `extension/` | The Chrome and Edge extension that records an interview for notes |
 | `demo/` | The clickable single-file demo the product's look is taken from |
 | `site/` | The marketing website |
 | `docs/` | Build strategy, per-phase plans, decisions, pending items and the build log |
@@ -98,6 +99,7 @@ npm test            # Vitest: unit tests and database tests against kaam_w1_test
 npm run test:e2e    # Playwright, both parts below, against kaam_test
 npm run test:e2e:dev   # the screens, on its own dev server (port 3110)
 npm run test:e2e:prod  # builds the app and runs it as production (port 3120)
+npm run test:e2e:extension  # the real extension against the app; run npm install in extension/ first
 ```
 
 The tests empty these databases as they go and refuse to run against a database whose name does not end in `_test`. They never touch `kaam_dev`.

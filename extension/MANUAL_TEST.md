@@ -1,74 +1,109 @@
-# Manual test: the notetaker on a real call
+# Try the notetaker on a real call
 
-**Status: never run against a real call.** Automated tests cover everything except real tab audio, because Chrome only allows tab capture after a real click on the toolbar button, which test automation cannot make. Until someone runs this script, "records the other side of a Meet, Zoom or Teams call" is unproven.
+**Nobody has done this yet.** Tests have run the whole path with computer voices in a test browser. They cannot click the toolbar button or join a Meet, Zoom or Teams call. That is what this script is for.
 
-Allow about 45 minutes. You need Chrome 116 or later (repeat sections 2 to 4 in Edge if you can), headphones, and a second person or a second device to be "the interviewer".
+Allow about 45 minutes. You need Chrome 116 or later, headphones, and a second person or a second device to be "the interviewer". Tell them it is a test. What they say is sent to Google to be written down.
 
 ## 0. Set up
 
-There is no real server yet, so use the test stand-in:
+**Turn the AI on.** In `app/.env.local` there must be this line (create the file if needed):
 
-1. In `extension/`: `npm install`, then `npm run mock` in one terminal. It prints an address (`http://127.0.0.1:3987`) and a pairing code, and logs each chunk it receives. It keeps received audio in `extension/manual-audio/` so you can listen to it; delete that folder when you finish.
-2. In another terminal: `ROLISH_ORIGIN=http://127.0.0.1:3987 npm run build`.
-3. Chrome: open `chrome://extensions`, turn on "Developer mode", "Load unpacked", choose `extension/dist`. Pin the Rolish icon to the toolbar.
+```
+LLM_ADAPTER=gemini
+```
 
-Once the server phase is done, repeat with the real app (`ROLISH_ORIGIN=http://localhost:3100`) and real pairing from `/notetaker/connect`.
+The key is read from the `.env` file in the main folder. Without this line nothing can be written down, and every piece shows as a gap.
+
+**Start Rolish.** Open two terminals in the `app` folder:
+
+| Terminal | Type                                     | Leave it running               |
+| -------- | ---------------------------------------- | ------------------------------ |
+| 1        | `npm run db:migrate`, then `npm run dev` | Yes                            |
+| 2        | `npm run worker`                         | Yes. This one writes the notes |
+
+**Build the extension.** In a third terminal, in the `extension` folder: `npm install`, then `npm run build`.
+
+**Load it in Chrome.**
+
+1. Open `chrome://extensions` and turn on "Developer mode" (top right).
+2. Press "Load unpacked" and choose the `extension/dist` folder.
+3. Click the puzzle icon in the toolbar and pin Rolish.
+
+If you build again later, press the round arrow on the Rolish card in `chrome://extensions`.
 
 ## 1. Connect
 
-| Step                           | Expect                                          |
-| ------------------------------ | ----------------------------------------------- |
-| Click the Rolish icon          | "Connect to Rolish". No password field anywhere |
-| Type a wrong code              | Plain error; nothing else happens               |
-| Type the code the mock printed | "Ready when you are", "Connected as Asha"       |
+Use Chrome itself for this, not another browser.
 
-## 2. Google Meet (repeat for 3. Zoom web client and 4. Teams web)
+| Step                                                                                                    | Expect                                                               |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Open http://localhost:3100 and sign in as a candidate. The code is at http://localhost:3100/dev/mailbox | Your home screen                                                     |
+| Go to Tracker, "Interview notes", "Set it up"                                                           | "Connect a browser" with the setup steps                             |
+| Click the Rolish icon in the toolbar                                                                    | "Connect to Rolish". No password field anywhere                      |
+| Type a wrong code                                                                                       | A plain error. Nothing else happens                                  |
+| Press "Get a code" on the page and type that code into the extension                                    | The extension says "Ready when you are". The page lists this browser |
 
-Start a call in a browser tab (`meet.google.com`; for Zoom choose "Join from your browser"; for Teams use `teams.microsoft.com` or `teams.live.com`). Have the other person join and keep talking.
+## 2. Google Meet (then the same for 3. Zoom and 4. Teams)
 
-| #   | Step                                                                                                 | Expect                                                                                                                    | Meet | Zoom | Teams |
-| --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| a   | Open the tab, do nothing                                                                             | No badge, no banner, nothing in the mock log                                                                              |      |      |       |
-| b   | Click the Rolish icon, "Take notes on this call"                                                     | Consent step. "Start notes" is greyed out                                                                                 |      |      |       |
-| c   | Press "Copy this line", paste in the meeting chat                                                    | The agreed line is pasted by you. Rolish posted nothing itself                                                            |      |      |       |
-| d   | First time only: "Allow the microphone"                                                              | A tab opens; Chrome asks once; then the popup no longer asks                                                              |      |      |       |
-| e   | Tick "I have told the other participants", "Start notes"                                             | Red "REC" badge; a dark pill "Rolish is taking notes" at the top of the call tab; **you can still hear the other person** |      |      |       |
-| f   | Talk for two minutes, both sides                                                                     | Mock log shows `tab` and `mic` chunks arriving about every 30 s                                                           |      |      |       |
-| g   | Switch to another tab and back                                                                       | Still recording; the pill is only on the call tab                                                                         |      |      |       |
-| h   | Press "Pause" on the pill, talk, press "Resume"                                                      | Badge shows "II" while paused; nothing said while paused is in the audio                                                  |      |      |       |
-| i   | Wait 2 minutes without touching the extension (Chrome puts the worker to sleep), then open the popup | Still "Taking notes", clock still right, chunks kept arriving                                                             |      |      |       |
-| j   | Turn Wi-Fi off for a minute, then on                                                                 | Chunks stop, then catch up in order; none missing                                                                         |      |      |       |
-| k   | Press "Stop"                                                                                         | Pill and badge go; popup says "Done"; mock log shows `finish` with `processing`                                           |      |      |       |
-| l   | Listen to the files in `manual-audio/`                                                               | `tab` files hold only the other person; `mic` files hold only you (with headphones). Each file plays by itself            |      |      |       |
-| m   | `chrome://extensions` → Rolish → "service worker" → Application → IndexedDB                          | `rolish-notetaker` holds no chunks                                                                                        |      |      |       |
+Start a call in a browser tab: `meet.google.com`; for Zoom choose "Join from your browser"; for Teams use `teams.microsoft.com`. The other person joins and keeps talking. **Wear headphones.**
+
+| #   | Step                                                                                        | Expect                                                                                                    | Meet | Zoom | Teams |
+| --- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
+| a   | Open the call, do nothing                                                                   | No badge, no sign on the page                                                                             |      |      |       |
+| b   | Click the Rolish icon, "Take notes on this call"                                            | "Before you start". "Start notes" is grey                                                                 |      |      |       |
+| c   | Press "Copy this line" and paste it in the meeting chat                                     | You pasted it. Rolish posted nothing itself                                                               |      |      |       |
+| d   | First time only: "Allow the microphone"                                                     | A tab opens and Chrome asks once                                                                          |      |      |       |
+| e   | Tick "I have told the other participants", press "Start notes"                              | Red "REC" badge, and "Rolish is taking notes" at the top of the call. **You still hear the other person** |      |      |       |
+| f   | Talk for two minutes, both of you. Ask one clear question each, and say a name and a number | Still recording                                                                                           |      |      |       |
+| g   | Switch to another tab and back                                                              | Still recording. The sign is only on the call tab                                                         |      |      |       |
+| h   | Press "Pause" on the sign, say "pineapple", press "Resume"                                  | The badge shows "II" while paused                                                                         |      |      |       |
+| i   | Do not touch the extension for two minutes, then open it                                    | Still "Taking notes", and the clock is right                                                              |      |      |       |
+| j   | Turn Wi-Fi off for a minute, then on, if the call survives it                               | It catches up by itself                                                                                   |      |      |       |
+| k   | Press "Stop"                                                                                | The sign and badge go. The extension says "Done"                                                          |      |      |       |
+| l   | Open Tracker, "Interview notes". Reload after a minute or two                               | The recording says "Ready"                                                                                |      |      |       |
+| m   | Open it and read the transcript                                                             | Your words are under "You", theirs under "Others". "Pineapple" is not there. No words that nobody said    |      |      |       |
+| n   | Read the notes                                                                              | Each one shows the words it rests on. Click the time: it jumps to them                                    |      |      |       |
+| o   | Look at "About this recording"                                                              | Audio: "Deleted"                                                                                          |      |      |       |
 
 ## 5. My voice only
 
-| Step                                                 | Expect                                                    |
-| ---------------------------------------------------- | --------------------------------------------------------- |
-| Start with "My voice only", without ticking anything | Starts. Only `mic` chunks in the mock log; no `tab` files |
-| Listen                                               | The other person is not in the recording (use headphones) |
+| Step                                                      | Expect                                                      |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| Start with "My voice only", without ticking the other box | It starts                                                   |
+| Stop, and read the transcript                             | Only "You". Nothing the other person said (with headphones) |
 
-## 6. Employer that says no
+## 6. Linked to a role
 
-The mock lists "Northwind Looms" as forbidding notetakers.
+This needs a role in your tracker, so a pitch that was sent. In development, pitches go to `/dev/mailbox`, not to real people.
 
-| Step                                                 | Expect                                                                                                         |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Choose "Northwind Looms, Growth Lead"                | Red notice; "Start notes" greyed out until the extra box is ticked                                             |
-| Stop the mock, reopen the popup, choose an interview | Neutral "could not check" note; you can still start (start will then fail politely because the server is down) |
+| Step                                                                 | Expect                                |
+| -------------------------------------------------------------------- | ------------------------------------- |
+| In "Which interview is this?" choose the role, record a minute, stop | The notes carry the role's name       |
+| Open that role in the tracker                                        | An "Interview notes" card with a link |
+| Press "Copy the note" under the thank-you note                       | It is copied. Rolish sends nothing    |
 
-## 7. Things going wrong
+The warning for employers that forbid notetakers shows only for a role at Thoughtworks, the one company on the list so far. Skip it if you have no such role.
 
-| Step                                                       | Expect                                                                                        |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| While recording, close the call tab                        | Recording stops; "Sending the last pieces", then "Done"                                       |
-| While recording, navigate the call tab to another site     | Recording pauses itself; popup explains; "Resume" works after reopening the popup on that tab |
-| While recording, quit Chrome; reopen it and click the icon | "Sending the last pieces", then "Done"; mock shows `finish` with reason `interrupted`         |
-| While recording, "Delete this recording" → "Delete"        | Mock shows the session deleted; IndexedDB empty; popup back to "Ready when you are"           |
-| "Disconnect"                                               | Popup back to "Connect to Rolish"; the old token no longer works                              |
-| Without headphones, on laptop speakers                     | Note how much of the other person leaks into the `mic` files (known limit: echo)              |
+## 7. When things go wrong
+
+| Step                                                            | Expect                                                   |
+| --------------------------------------------------------------- | -------------------------------------------------------- |
+| While recording, close the call tab                             | "Sending the last pieces", then "Done"                   |
+| While recording, go to another site in the call tab             | It pauses itself and says why                            |
+| While recording, quit Chrome. Open it again and click the icon  | It sends what was saved, then "Done"                     |
+| While recording, "Delete this recording", "Delete"              | Back to "Ready when you are". It is gone from Rolish too |
+| On the notes page, "Delete this recording"                      | It asks once, then it is gone                            |
+| On "Connect a browser", remove this browser, then try to record | The extension asks for a code again                      |
+| Once without headphones, on laptop speakers                     | Note how much of the other person lands under "You"      |
+
+To check that no sound stays on the computer: `chrome://extensions`, Rolish, "service worker", then Application, IndexedDB, `rolish-notetaker`. It should be empty after "Done".
 
 ## 8. What to send back
 
-For each of Meet, Zoom and Teams: pass or fail per row, Chrome version, operating system, and anything odd (for example the pill covering a button in the call). If row e fails with "The recording could not start", that is the open question about calling `tabCapture.getMediaStreamId` from the service worker: note it, because the fix (asking for the stream id in the popup instead) is small.
+For Meet, Zoom and Teams: pass or fail for each row, your Chrome version and computer, and anything odd. Most useful of all:
+
+- **Row e.** If it says "The recording could not start", Chrome refused the tab after the consent step. The fix is small: ask for the tab when the popup opens.
+- **Row m.** Any sentence that nobody said, and any wrong name or number.
+- Whether the sign covers a button in the call.
+
+When you finish, delete your test recordings from "Interview notes".

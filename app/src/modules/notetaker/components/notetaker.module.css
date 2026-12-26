@@ -1,0 +1,264 @@
+/* Interview notes: a list, a page to connect a browser, and a page per recording. */
+
+.stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.section {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.section h3 {
+  font: 600 15px/20px var(--body);
+  color: var(--ink);
+}
+.small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.text {
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink);
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.error {
+  color: var(--red);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.done {
+  color: var(--green);
+  font-size: 14px;
+  line-height: 20px;
+}
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.form {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  min-width: 0;
+}
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--tint);
+  min-width: 0;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.who > a,
+.who > strong {
+  font: 600 16px/22px var(--body);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.who > a:hover {
+  text-decoration: underline;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink);
+  max-width: 68ch;
+}
+.steps code {
+  font:
+    500 13px/20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.codeBox {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.code {
+  font:
+    600 34px/42px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.facts dt {
+  color: var(--mute);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.points > li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.answer {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.source {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+}
+.source a {
+  flex: none;
+  color: var(--ind);
+  font-variant-numeric: tabular-nums;
+}
+.source q {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.transcript {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+.transcript > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 0 8px;
+  /* Room for the top bar when a time is followed. */
+  scroll-margin-top: 80px;
+}
+.transcript > li:target {
+  background: var(--ind-soft);
+  box-shadow: 0 0 0 8px var(--ind-soft);
+  border-radius: 2px;
+}
+.time {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.speaker {
+  font: 600 13px/20px var(--body);
+  color: var(--ink2);
+}
+.transcript > li[data-speaker='You'] .speaker {
+  color: var(--ind);
+}
+.gap {
+  padding: 8px 0;
+  border-block: 1px dashed var(--line2);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--mute);
+}
+@media (max-width: 767px) {
+  .section,
+  .list > li {
+    padding-inline: 16px;
+  }
+  .code {
+    font-size: 28px;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .facts dd {
+    margin-bottom: 8px;
+  }
+  .transcript > li {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+}

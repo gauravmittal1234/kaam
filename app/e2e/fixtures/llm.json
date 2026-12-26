@@ -160,5 +160,7 @@
   },
   "outreach.reply": {
     "paragraphs": ["Thank you for getting back to me. Would Tuesday afternoon suit you for a call?"]
-  }
+  },
+  "notetaker.transcribe": "hear",
+  "notetaker.summary": { "$responder": "notetaker.summary" }
 }

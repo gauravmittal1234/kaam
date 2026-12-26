@@ -7,6 +7,7 @@ import {
   type LlmTextRequest,
   type LlmTranscript,
 } from '@/ports/llm';
+import { hearFrom } from './notetaker-responders';
 import { isResponderSpec, responderFor, type Responder } from './pitch-responders';
 
 export type { Responder };
@@ -39,6 +40,8 @@ export interface FakeLlmOptions {
  */
 export class FakeLlm implements LlmPort {
   readonly requests: Recorded[] = [];
+  /** Transcribe made-up recordings from the words written into them. */
+  hears = false;
   private readonly queue: unknown[] = [];
   private readonly standing = new Map<string, Responder>();
   private readonly fixtures: Record<string, unknown>;
@@ -83,8 +86,15 @@ export class FakeLlm implements LlmPort {
     return this.checked(request, this.next(request));
   }
 
-  async transcribeAudio(_request: LlmAudioRequest): Promise<LlmTranscript> {
-    this.requests.push({ kind: 'audio' });
+  /**
+   * A queued answer first. Otherwise, when the task has the fixture `"hear"` (or a test set
+   * `hears`), the words written into the made-up recording itself.
+   */
+  async transcribeAudio(request: LlmAudioRequest): Promise<LlmTranscript> {
+    this.requests.push({ kind: 'audio', task: request.task });
+    const canHear =
+      this.hears || (request.task !== undefined && this.fixtures[request.task] === 'hear');
+    if (this.queue.length === 0 && canHear) return hearFrom(request.audio);
     return this.next() as LlmTranscript;
   }
 

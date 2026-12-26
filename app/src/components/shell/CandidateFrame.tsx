@@ -23,6 +23,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             href: '/tracker',
             label: 'Tracker',
             icon: 'send',
+            also: '/notetaker',
             badge: waiting.draftsToApprove,
             badgeLabel: 'follow-up drafts to approve',
           },

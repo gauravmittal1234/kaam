@@ -4,6 +4,8 @@ import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
+import { listNotes } from '@/modules/notetaker';
+import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { TrackerDetail } from '@/modules/outreach/components';
 
@@ -22,9 +24,10 @@ export default async function TrackerPitchPage({
   const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
   if (!view || !pitchId) notFound();
   // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
-  const [application, assistantDrafts] = await Promise.all([
+  const [application, assistantDrafts, notes] = await Promise.all([
     getOwnApplicationForPitch(user.id, pitchId),
     listAssistantDrafts(user.id, view.followUps),
+    listNotes(user.id, { pitchId }),
   ]);
   return (
     <>
@@ -34,6 +37,7 @@ export default async function TrackerPitchPage({
         assistantDrafts={assistantDrafts}
       />
       {application ? <OwnApplicationCard application={application} /> : null}
+      {notes.length > 0 ? <TrackerNotesCard items={notes} /> : null}
     </>
   );
 }

@@ -47,6 +47,11 @@ export default async function TrackerPage({
         level={1}
         title="Tracker"
         subtitle="Every pitch and where it stands. “Sent” and “Replied” are set for you; you set what comes after."
+        actions={
+          <ButtonLink href="/notetaker" size="sm" variant="quiet">
+            Interview notes
+          </ButtonLink>
+        }
       />
       {tracker.total === 0 ? (
         <EmptyState

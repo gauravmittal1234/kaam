@@ -707,3 +707,47 @@ Plan: `docs/plans/09-staff-desk-and-waitlist.md`. Decisions 260 to 279. No real 
 - A new staff action: `runDecision(schema, formData, { entry, needsConfirmation, work })` in `src/app/(staff)/run.ts`, or `runStaffAction(staff, { action, subjectType, subjectId, detail }, work)`. Pages start with `await requireStaff();`.
 - `@/modules/waitlist`: `joinWaitlist(input, { ip, now? })`, `askToLeave(input, { ip, now? })`, `confirmEntry(token)`, `leaveWaitlist(token)`, `listWaitlist({ limit? })`, `exportWaitlist()`, `deleteWaitlistByEmail(email)`, `currentNotice()`.
 - `readSitePost`, `corsHeaders` and `preflight` in `@/lib/http/site-post` for another form on the website.
+
+## Phase 8b: Notetaker server
+
+Plan: `docs/plans/08b-notetaker-server.md`. Decisions 240 to 256.
+
+### Built
+
+- `/api/notetaker/v1`: every endpoint of `extension/API_CONTRACT.md`, unchanged. `contract.ts` is copied into the app and a test compares the two files.
+- Screens: `/notetaker` (list), `/notetaker/[id]` (state, notes, thank-you note, transcript, delete), `/notetaker/connect` (setup steps, code, connected browsers). Reached from the Tracker list and from the role an interview belongs to.
+- Worker: `notetaker.transcribe` (one piece at a time, its audio deleted when its words are saved), `notetaker.summary`, and `notetaker.upkeep` every 10 minutes for whatever was left behind.
+- `GeminiLlm.transcribeAudio` is real. `modules/notetaker/sound.ts` finds silence in a recording without decoding it.
+- Eight tables (migrations `20261227_0400` to `20261227_0420`).
+
+### Verified, and how
+
+- The extension's own API client against the app's real route handlers over HTTP; another person's record on every endpoint; the token opens nothing else in the app, and a session cookie does not open the API.
+- **The real extension against the real app and worker** (`npm run test:e2e:extension`): pairing, both sides of a "call", "my voice only", removing the browser. This is the first time a tab's sound was captured. A Chromium test switch stands in for the click on the toolbar button.
+- **The same run once with real Gemini** and two computer voices, about 25 seconds of talk: every sentence was right and on the right side, and every note could be traced to its words.
+- A second real check through the server only, 60 seconds: one word of about 80 was wrong ("ship" became "share"). An instruction spoken in the recording was written down and not obeyed. These are clean computer voices with no noise or overlap; expect a real call to be worse.
+- Browser tests at 1440 and 375 for pairing, viewing, the thank-you note, deleting and a hiring account. The screens were looked at in both widths.
+- Stand-ins in the ordinary tests: the AI "hears" text written into the file, and mail goes to the development mailbox.
+- Full run on 27 Dec: lint and typecheck clean; 1,723 unit and database tests passed, 12 skipped (opt-in tests against live services); 72 browser tests and 6 production-build tests passed. The extension: 226 unit tests, 4 browser tests against its mock server, 2 against the real app. An earlier run had 9 failures in groups, hiring and matching while other suites shared the database server; the same code passed when run alone.
+
+### Found by the real checks
+
+- Google refused the first answer format (too many limits in it), so every piece failed. The format is now plain and the limits are applied afterwards. A refusal no longer uses up all three tries in one run.
+- Given silence, Gemini invented a conversation, although the prompt says not to guess (decision 245). Silence is no longer sent. Two short tries with noise gave no invented words, which is not proof: a noisy recording where nobody speaks could still get some.
+
+### Changed in earlier phases
+
+- `readBodyWithin` in `lib/http/api.ts` is exported. `isQueuedOrRunning(kind, payload)` was added to the job queue. An audio request can name its `task`.
+- `extension/build.mjs` takes `--full-chunks`. Nothing in the extension's source changed.
+- The Tracker link stays lit on `/notetaker`. The app resolves `zod` to its own copy, so tests can import the extension's client.
+
+### Left out
+
+- A real call on Meet, Zoom or Teams: `extension/MANUAL_TEST.md`.
+- Telling the others apart, languages other than what Gemini handles by itself (Hindi was not tested), and the Chrome Web Store.
+- `demo/` has no notetaker screens, so these follow the app's existing look.
+- `npm run test:e2e:extension` is not in CI.
+
+### For later phases
+
+From `@/modules/notetaker`: `deleteAllForUser(userId)` for account deletion, `listNotes(userId, { pitchId? })`, `getNotes(userId, sessionId)`, `deleteNotes(userId, sessionId)`, `draftThankYou(userId, sessionId, text)` returning `{ pitchId }`, `createPairingCode(userId)` returning `{ code, expiresAt }`, `listBrowsers(userId)`, `removeBrowser(userId, browserId)`, `isNotetakerOn()`. All check the owner. Nothing here may be shown to hiring accounts; `wall.test.ts` checks that.

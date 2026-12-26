@@ -35,6 +35,8 @@ export interface LlmAudioRequest {
   mimeType: string;
   /** BCP 47 hint, e.g. "en-IN". */
   languageHint?: string;
+  /** A short fixed name for this kind of call. Used in logs and by the fake. */
+  task?: string;
 }
 
 export interface LlmTranscript {

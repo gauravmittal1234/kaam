@@ -48,6 +48,8 @@ export interface UploadLimit {
   maxBytes: number;
   /** What to tell the sender when it is larger. */
   tooBig: string;
+  /** Another error to refuse it with, for a route whose errors have a shape of their own. */
+  refuse?: () => Error;
 }
 
 /**
@@ -57,9 +59,10 @@ export interface UploadLimit {
  * limit, so nobody can fill the server's memory by leaving the length out.
  */
 export async function readBodyWithin(request: Request, limit: UploadLimit): Promise<Uint8Array> {
+  const refusal = limit.refuse ?? (() => errors.validation(limit.tooBig));
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > limit.maxBytes) {
-    throw errors.validation(limit.tooBig);
+    throw refusal();
   }
   if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
@@ -71,7 +74,7 @@ export async function readBodyWithin(request: Request, limit: UploadLimit): Prom
     total += value.byteLength;
     if (total > limit.maxBytes) {
       await reader.cancel().catch(() => undefined);
-      throw errors.validation(limit.tooBig);
+      throw refusal();
     }
     chunks.push(value);
   }
