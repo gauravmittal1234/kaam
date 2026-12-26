@@ -371,6 +371,10 @@
   font-size: 14px;
   line-height: 20px;
 }
+.notice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .notice svg {
   flex: none;
   margin-top: 2px;
@@ -524,6 +528,7 @@
   }
   .rowSide {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     width: 100%;

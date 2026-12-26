@@ -30,10 +30,10 @@ export function MatchRow({
           <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
         </h2>
         <p className={styles.rowMeta}>{meta.join(' · ')}</p>
+        {item.unreviewedDomain ? <Badge tone="amber">Company not reviewed</Badge> : null}
         <ReasonList reasons={item.topReasons} compact />
       </div>
       <div className={styles.rowSide}>
-        {item.unreviewedDomain ? <Badge tone="amber">Company not reviewed</Badge> : null}
         {item.isOutsidePreferences ? (
           <Badge tone="amber">Outside your preferences</Badge>
         ) : (
