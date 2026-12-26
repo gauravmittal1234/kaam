@@ -86,7 +86,8 @@ export async function loadPages(companyId: number, tx: DbOrTx = getDb()): Promis
 
 /**
  * Record one read: the run row is rewritten, each page is added or refreshed in place,
- * and live pages that are not in this read are soft-deleted.
+ * and live pages that are not in this read are soft-deleted (unless the read could not
+ * reach the site at all, when they are kept).
  * Call inside a transaction that holds `lockCompanyResearch`.
  */
 export async function saveResearch(
@@ -97,6 +98,8 @@ export async function saveResearch(
     fetchedAt: Date;
     error: string | null;
     pages: PageToStore[];
+    /** For a read that could not reach the site: the live pages stay as they are. */
+    keepEarlierPages?: boolean;
   },
 ): Promise<void> {
   const { companyId, status, fetchedAt, pages } = input;
@@ -120,19 +123,22 @@ export async function saveResearch(
       });
   }
 
-  const urls = pages.map((page) => page.url);
-  await tx
-    .update(companyResearchPages)
-    .set({ deletedAt: fetchedAt, updatedAt: fetchedAt })
-    .where(
-      and(
-        eq(companyResearchPages.companyId, companyId),
-        isNull(companyResearchPages.deletedAt),
-        urls.length > 0 ? notInArray(companyResearchPages.url, urls) : undefined,
-      ),
-    );
+  const live = and(
+    eq(companyResearchPages.companyId, companyId),
+    isNull(companyResearchPages.deletedAt),
+  );
+  let pageCount = pages.length;
+  if (input.keepEarlierPages) {
+    pageCount = await tx.$count(companyResearchPages, live);
+  } else {
+    const urls = pages.map((page) => page.url);
+    await tx
+      .update(companyResearchPages)
+      .set({ deletedAt: fetchedAt, updatedAt: fetchedAt })
+      .where(and(live, urls.length > 0 ? notInArray(companyResearchPages.url, urls) : undefined));
+  }
 
-  const run = { status, fetchedAt, pageCount: pages.length, error };
+  const run = { status, fetchedAt, pageCount, error };
   await tx
     .insert(companyResearchRuns)
     .values({ companyId, ...run })

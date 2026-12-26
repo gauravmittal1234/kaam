@@ -24,6 +24,11 @@ import type { ResearchPageKind, ResearchStatus } from './schema';
 
 /** A read newer than this is reused. */
 export const RESEARCH_MAX_AGE_DAYS = 14;
+/**
+ * A read that could not reach the site is tried again after this long: a DNS blip must
+ * not leave every candidate's pitch for that company without research for two weeks.
+ */
+export const RESEARCH_RETRY_FAILED_HOURS = 6;
 /** Pages per company per read, home page included. */
 export const RESEARCH_PAGE_BUDGET = 4;
 /** The wait between two pages of the same site. */
@@ -192,7 +197,10 @@ export async function researchCompany(
       );
     }
 
-    const maxAgeMs = RESEARCH_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+    const maxAgeMs =
+      stored?.status === 'failed'
+        ? RESEARCH_RETRY_FAILED_HOURS * 60 * 60 * 1000
+        : RESEARCH_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
     const isFresh =
       stored !== null &&
       // A company that has since gained a website is read straight away.
@@ -206,16 +214,24 @@ export async function researchCompany(
     // A read the caller stopped is not a finding about the site: nothing is stored.
     options.signal?.throwIfAborted();
 
-    await saveResearch(tx, { companyId, fetchedAt: now, ...result });
+    // "Could not be reached" says nothing about what the site holds: the pages of the
+    // last read that worked are kept, and the run says this one failed.
+    await saveResearch(tx, {
+      companyId,
+      fetchedAt: now,
+      ...result,
+      keepEarlierPages: result.status === 'failed',
+    });
+    const pages = await loadPages(companyId, tx);
     return assemble(
       {
         companyId,
         status: result.status,
         fetchedAt: now,
-        pageCount: result.pages.length,
+        pageCount: pages.length,
         error: result.error,
       },
-      await loadPages(companyId, tx),
+      pages,
     );
   });
 }

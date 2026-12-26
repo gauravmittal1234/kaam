@@ -8,6 +8,7 @@ import {
   RESEARCH_MAX_AGE_DAYS,
   RESEARCH_PAGE_BUDGET,
   RESEARCH_PAUSE_MS,
+  RESEARCH_RETRY_FAILED_HOURS,
   getCompanyResearch,
   researchCompany,
 } from './index';
@@ -273,13 +274,29 @@ describe('researchCompany', () => {
     expect(await runRows(companyId)).toMatchObject([{ status: 'empty', error: 'home: no text' }]);
   });
 
-  it('reuses a failed read too, until it is old or a read is forced', async () => {
+  it('reuses a failed read for a few hours only, then tries the site again', async () => {
     web.fail(HOME, 'unreachable');
     await researchCompany(companyId, { now: T0, sleep });
     lanternSite(web);
     web.calls.length = 0;
-    expect((await researchCompany(companyId, { now: later(1), sleep })).status).toBe('failed');
+    const hours = (count: number) => new Date(T0.getTime() + count * 60 * 60 * 1000);
+    // Soon after: the failure is reused, so a site that is down is not hammered.
+    expect((await researchCompany(companyId, { now: hours(1), sleep })).status).toBe('failed');
     expect(web.calls).toEqual([]);
+    // A blip must not cost two weeks without research.
+    expect(RESEARCH_RETRY_FAILED_HOURS).toBeLessThanOrEqual(12);
+    const again = await researchCompany(companyId, {
+      now: hours(RESEARCH_RETRY_FAILED_HOURS),
+      sleep,
+    });
+    expect(again.status).toBe('ok');
+    expect(again.pages).toHaveLength(4);
+  });
+
+  it('a forced read ignores a stored failure', async () => {
+    web.fail(HOME, 'unreachable');
+    await researchCompany(companyId, { now: T0, sleep });
+    lanternSite(web);
     expect((await researchCompany(companyId, { now: later(1), force: true, sleep })).status).toBe(
       'ok',
     );
@@ -314,15 +331,32 @@ describe('researchCompany', () => {
     expect(await runRows(companyId)).toMatchObject([{ status: 'ok', page_count: 3 }]);
   });
 
-  it('soft-deletes every page when a later read fails', async () => {
+  it('keeps the earlier pages when a later read cannot reach the site', async () => {
     lanternSite(web);
-    await researchCompany(companyId, { now: T0, sleep });
-    web.fail(HOME, 'unreachable');
-    const research = await researchCompany(companyId, { now: later(30), sleep });
-    expect(research).toMatchObject({ status: 'failed', pages: [] });
+    const first = await researchCompany(companyId, { now: T0, sleep });
+    for (const kind of ['unreachable', 'timeout'] as const) {
+      web.fail(HOME, kind);
+      const research = await researchCompany(companyId, { now: later(30), force: true, sleep });
+      // The read failed, and says so; what was read before is still there to use.
+      expect(research.status).toBe('failed');
+      expect(research.pages.map((page) => page.id)).toEqual(first.pages.map((page) => page.id));
+    }
     const rows = await pageRows(companyId);
     expect(rows).toHaveLength(4);
-    expect(rows.every((row) => row.deleted_at !== null)).toBe(true);
+    expect(rows.every((row) => row.deleted_at === null)).toBe(true);
+    expect(await runRows(companyId)).toMatchObject([
+      { status: 'failed', page_count: 4, error: 'home: timeout' },
+    ]);
+    expect((await getCompanyResearch(companyId))?.pages).toHaveLength(4);
+  });
+
+  it('still drops the pages when the site answers and has nothing to read', async () => {
+    lanternSite(web);
+    await researchCompany(companyId, { now: T0, sleep });
+    web.set(HOME, { text: '' });
+    const research = await researchCompany(companyId, { now: later(30), sleep });
+    expect(research).toMatchObject({ status: 'empty', pages: [] });
+    expect((await pageRows(companyId)).every((row) => row.deleted_at !== null)).toBe(true);
   });
 
   it('stores "no_website" for a company with no domain, without any network call', async () => {
