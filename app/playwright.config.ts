@@ -42,9 +42,13 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // On CI, stop by ourselves before the job's limit does, so the report is still written.
+  globalTimeout: process.env.CI ? 20 * 60_000 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // A click that cannot land fails with the reason, instead of using up the whole test.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
   },
   projects: [

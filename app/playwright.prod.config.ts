@@ -37,7 +37,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+  use: { baseURL: `http://localhost:${PORT}`, actionTimeout: 15_000, trace: 'retain-on-failure' },
   projects: [
     {
       name: 'production-build',
