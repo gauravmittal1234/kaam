@@ -86,6 +86,8 @@ async function act(message: PopupMessage): Promise<void> {
     const result = await send<Result>(message);
     view = result.view;
     if (!result.ok) problem = result.error.message;
+    // The rule was not known a moment ago: ask again, so that its notice and its box appear.
+    if (!result.ok && result.error.code === 'employer_forbids') void loadEmployer();
   } catch {
     problem = 'Something went wrong. Close this window and open it again.';
   }
@@ -198,9 +200,58 @@ function alertBox(): HTMLElement | null {
   return text ? h('p', { class: 'alert', role: 'alert' }, text) : null;
 }
 
+/** Deleted here is not deleted at Rolish until Rolish has said so. */
+function undeleted(v: View): HTMLElement | null {
+  if (v.undeleted === 0) return null;
+  return h(
+    'div',
+    { class: 'warn', id: 'undeleted', role: 'group', 'aria-label': 'Not yet deleted' },
+    h(
+      'p',
+      {},
+      h(
+        'strong',
+        {},
+        v.undeleted === 1
+          ? 'One recording is not yet deleted at Rolish.'
+          : `${v.undeleted} recordings are not yet deleted at Rolish.`,
+      ),
+    ),
+    h(
+      'p',
+      {},
+      'It is gone from this computer. Delete it at Rolish too, or connect the same account here again and it is done for you.',
+    ),
+    h(
+      'div',
+      { class: 'row' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn secondary small',
+          onclick: () => void chrome.tabs.create({ url: v.origin + PAGES.notes }),
+        },
+        'Delete it at Rolish',
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn ghost small',
+          disabled: busy,
+          onclick: () => void act({ type: 'popup/forgetDeletes' }),
+        },
+        'I have deleted it there',
+      ),
+    ),
+  );
+}
+
 function unpaired(v: View): Screen {
   return [
     h('h1', {}, 'Connect to Rolish'),
+    undeleted(v),
     h(
       'p',
       {},
@@ -269,6 +320,7 @@ function idle(v: View): Screen {
   const platform = platformOf(tab?.url);
   return [
     h('h1', {}, 'Ready when you are'),
+    undeleted(v),
     h(
       'p',
       {},

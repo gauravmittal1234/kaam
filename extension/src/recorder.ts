@@ -1,6 +1,6 @@
 import type { LocalChunk } from './chunk-store';
 import type { CaptureMode } from './consent';
-import type { Track } from './contract';
+import { LIMITS, type Track } from './contract';
 
 /** The little of MediaStream the recorder needs; lets tests stand in for the browser. */
 export interface StreamLike {
@@ -171,7 +171,12 @@ export class SessionRecorder {
                 track: lane.track,
                 seq,
                 startMs: Math.max(0, run.startedAt - config.startedAtMs),
-                durationMs: Math.max(1, stoppedAt - run.startedAt),
+                // A computer that slept makes a short piece look long, and the server refuses a
+                // claim over the limit. How much sound there is, it finds out for itself.
+                durationMs: Math.min(
+                  LIMITS.maxChunkDurationMs,
+                  Math.max(1, stoppedAt - run.startedAt),
+                ),
                 sha256,
                 bytes,
               }),

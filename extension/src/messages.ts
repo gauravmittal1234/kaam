@@ -59,6 +59,8 @@ export interface View {
   accountLabel: string | null;
   origin: string;
   session: SessionState;
+  /** Recordings the candidate deleted here that Rolish may still hold. */
+  undeleted: number;
 }
 
 export type ControllerErrorCode =
@@ -70,6 +72,10 @@ export type ControllerErrorCode =
   | 'unauthorised'
   | 'pairing_code_invalid'
   | 'pairing_locked'
+  | 'other_account'
+  | 'limit'
+  | 'employer_forbids'
+  | 'consent_required'
   | 'network'
   | 'server';
 
@@ -114,6 +120,7 @@ export type PopupMessage =
   | { type: 'popup/resume' }
   | { type: 'popup/stop' }
   | { type: 'popup/abort' }
+  | { type: 'popup/forgetDeletes' }
   | { type: 'popup/reset' };
 
 export type InterviewsAnswer = { ok: true; interviews: Interview[] } | { ok: false };
@@ -132,6 +139,7 @@ export type OffscreenCommand =
   | { type: 'offscreen/resume' }
   | { type: 'offscreen/stop' }
   | { type: 'offscreen/drain'; sessionId: string; token: string }
+  | { type: 'offscreen/pending' }
   | { type: 'offscreen/abort' };
 
 export type OffscreenReply =

@@ -69,6 +69,8 @@ async function handlePopup(message: PopupMessage): Promise<unknown> {
       return controller.stop();
     case 'popup/abort':
       return controller.abort();
+    case 'popup/forgetDeletes':
+      return controller.forgetDeletes();
     case 'popup/reset':
       return controller.reset();
     default:

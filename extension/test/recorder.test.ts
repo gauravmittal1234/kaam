@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LocalChunk } from '../src/chunk-store';
+import { LIMITS } from '../src/contract';
 import {
   SessionRecorder,
   type MediaRecorderLike,
@@ -232,6 +233,13 @@ describe('recorder: pause and stop', () => {
       [0, 0, 10_000],
       [1, 70_000, 4_000],
     ]);
+  });
+
+  it('never claims a length the server refuses, even if the computer slept', async () => {
+    const rec = await start('mic_only');
+    clock += 15 * 60_000;
+    await rec.stop();
+    expect(chunks.map((c) => c.durationMs)).toEqual([LIMITS.maxChunkDurationMs]);
   });
 
   it('stop hands over the last chunk and lets go of every stream', async () => {

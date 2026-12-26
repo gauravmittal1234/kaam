@@ -2,10 +2,20 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RolishApi } from '../src/api';
 import { Controller, type ChromeLike, type StartInput } from '../src/controller';
 import { FakeChrome } from './fake-chrome';
-import { ACCOUNT_LABEL, FORBIDDING_ID, INTERVIEWS, NOTICE_SHA, PAIRING_CODE } from './fixtures';
+import {
+  ACCOUNT_LABEL,
+  FORBIDDING_ID,
+  INTERVIEWS,
+  NOTICE_SHA,
+  OTHER_CODE,
+  OTHER_LABEL,
+  PAIRING_CODE,
+} from './fixtures';
 import { startMockServer, type MockServer } from './mock-server';
 
 const CALL_TAB = 7;
+/** A second code for the same account. */
+const AGAIN_CODE = 'ABCDEFGH';
 let server: MockServer;
 let fake: FakeChrome;
 let clock: number;
@@ -56,7 +66,11 @@ const onlySession = () => [...server.sessions.values()][0];
 
 beforeEach(async () => {
   server = await startMockServer({
-    pairingCodes: { [PAIRING_CODE]: ACCOUNT_LABEL },
+    pairingCodes: {
+      [PAIRING_CODE]: ACCOUNT_LABEL,
+      [OTHER_CODE]: OTHER_LABEL,
+      [AGAIN_CODE]: ACCOUNT_LABEL,
+    },
     interviews: INTERVIEWS,
     forbiddingInterviewIds: [FORBIDDING_ID],
   });
@@ -286,6 +300,21 @@ describe('controller: starting', () => {
   });
 });
 
+describe('controller: refusals keep the server’s own words', () => {
+  it.each([
+    [429, 'rate_limited', 'limit', 'You have reached today’s limit of recordings.'],
+    [409, 'employer_forbids', 'employer_forbids', 'Northwind Looms does not allow notetakers.'],
+    [422, 'consent_required', 'consent_required', 'Please update the notetaker.'],
+  ] as const)('%i %s', async (status, code, shown, message) => {
+    const c = await paired();
+    await c.openConsent(CALL_TAB);
+    server.refuseSession(status, code, message);
+    expect(await c.start(input())).toMatchObject({ ok: false, error: { code: shown, message } });
+    expect(fake.injected.size).toBe(0);
+    expect((await c.view()).session.phase).toBe('consent');
+  });
+});
+
 describe('controller: employer rules', () => {
   it('checks the employer itself and refuses without the override, whatever the popup says', async () => {
     const c = await paired();
@@ -365,6 +394,27 @@ describe('controller: pause, resume, stop', () => {
     expect(fake.badge.text).toBe('');
   });
 
+  it('waits for pieces saved after "everything is sent" was reported', async () => {
+    const c = await recording({ mode: 'mic_only' });
+    fake.offscreenReplies['offscreen/stop'] = () => ({
+      ok: true,
+      tracks: [{ track: 'mic', chunkCount: 2 }],
+      pending: 2,
+    });
+    fake.offscreenReplies['offscreen/pending'] = () => ({ ok: true, pending: 2 });
+    // An earlier piece was confirmed in the moment of the Stop, and its report is read after it.
+    await Promise.all([c.stop(), c.onOffscreenEvent({ type: 'drained' })]);
+    expect(onlySession()?.finished).toBeNull();
+    expect(cleared).toBe(0);
+    expect(fake.offscreenOpen).toBe(true);
+    expect((await c.view()).session.phase).toBe('stopping');
+
+    fake.offscreenReplies['offscreen/pending'] = () => ({ ok: true, pending: 0 });
+    await c.onOffscreenEvent({ type: 'drained' });
+    expect(onlySession()?.finished).toMatchObject({ tracks: [{ track: 'mic', chunkCount: 2 }] });
+    expect((await c.view()).session.phase).toBe('uploaded');
+  });
+
   it('a "drained" report while still recording does not finish anything', async () => {
     const c = await recording();
     await c.onOffscreenEvent({ type: 'drained' });
@@ -442,11 +492,66 @@ describe('controller: delete', () => {
     const token = [...server.tokens][0] ?? '';
     server.tokens.clear(); // the server refuses for now
     await c.abort();
-    expect(fake.local.pendingDeletes).toEqual([id]);
+    expect(fake.local.pendingDeletes).toEqual([
+      { sessionId: id, accountId: onlySession()?.accountId },
+    ]);
+    expect((await c.view()).undeleted).toBe(1);
     server.tokens.add(token);
     await boot().recover();
     expect(onlySession()?.deleted).toBe(true);
     expect(fake.local.pendingDeletes).toBeUndefined();
+    expect((await boot().view()).undeleted).toBe(0);
+  });
+
+  it('keeps saying so when the browser was removed at Rolish, until the same account is back', async () => {
+    const c = await recording();
+    server.tokens.clear();
+    expect(await c.abort()).toMatchObject({ ok: true, view: { undeleted: 1 } });
+    // Somebody else connects this browser. "Not found" for them is not "deleted".
+    const other = await c.pair(OTHER_CODE);
+    expect(other).toMatchObject({ ok: true, view: { accountLabel: OTHER_LABEL, undeleted: 1 } });
+    await boot().recover();
+    expect((await boot().view()).undeleted).toBe(1);
+    expect(onlySession()?.deleted).toBe(false);
+    expect(await c.pair(AGAIN_CODE)).toMatchObject({ ok: true, view: { undeleted: 0 } });
+    expect(onlySession()?.deleted).toBe(true);
+  });
+
+  it('takes "not found" as done for the same account only', async () => {
+    const c = await recording();
+    const accountId = onlySession()?.accountId;
+    fake.local.pendingDeletes = [
+      { sessionId: 'ses_998', accountId },
+      { sessionId: 'ses_999', accountId: 'acc_somebody' },
+      'ses_997', // kept by a version that did not say whose it was
+    ];
+    await c.recover();
+    expect(fake.local.pendingDeletes).toEqual([
+      { sessionId: 'ses_999', accountId: 'acc_somebody' },
+      { sessionId: 'ses_997', accountId: null },
+    ]);
+  });
+
+  it('forgets a delete the candidate says they made at Rolish', async () => {
+    const c = await recording();
+    server.tokens.clear();
+    await c.abort();
+    expect(await c.forgetDeletes()).toMatchObject({ ok: true, view: { undeleted: 0 } });
+    expect(fake.local.pendingDeletes).toBeUndefined();
+  });
+
+  it('does not hand a waiting recording to another account', async () => {
+    const c = await recording({ mode: 'mic_only' });
+    await c.stop();
+    const { token } = fake.local.auth as { token: string };
+    server.tokens.delete(token);
+    expect(await c.pair(OTHER_CODE)).toMatchObject({
+      ok: false,
+      error: { code: 'other_account' },
+      view: { accountLabel: ACCOUNT_LABEL, session: { phase: 'stopping' } },
+    });
+    expect(server.tokens.size).toBe(0); // the new key was handed back
+    expect(await c.pair(AGAIN_CODE)).toMatchObject({ ok: true });
   });
 });
 

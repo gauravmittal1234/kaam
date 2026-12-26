@@ -36,6 +36,12 @@ const TOUCH_EVERY_MS = 5 * 60 * 1000;
 
 const hashCode = (code: string) =>
   createHmac('sha256', getConfig().authSecret).update(`notetaker-pairing:${code}`).digest('hex');
+/** Keyed, so nobody can work out the user number from it. */
+const accountIdOf = (userId: number) =>
+  `acc_${createHmac('sha256', getConfig().authSecret)
+    .update(`notetaker-account:${userId}`)
+    .digest('hex')
+    .slice(0, 32)}`;
 /** 256 random bits need no key to be safe from guessing. */
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -112,6 +118,7 @@ export async function redeemPairingCode(
     tokenId: `tok_${outcome.id}`,
     expiresAt: expiresAt.toISOString(),
     accountLabel: (await loadFirstName(outcome.userId)) ?? 'your account',
+    accountId: accountIdOf(outcome.userId),
   };
 }
 

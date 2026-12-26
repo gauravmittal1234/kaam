@@ -217,3 +217,39 @@ describe('uploader: progress', () => {
     expect(events).toEqual([{ type: 'confirmed', track: 'tab', seq: 0 }, { type: 'drained' }]);
   });
 });
+
+describe('uploader: stopping and starting', () => {
+  it('halt ends the wait before the next try, so a delete does not hang', async () => {
+    const store = new MemoryChunkStore();
+    await store.put(chunk(sessionId, 'mic', 0));
+    const up = new ChunkUploader({
+      store,
+      api: { uploadChunk: () => Promise.reject(new Error('offline')) },
+      sleep: () => new Promise(() => undefined), // a minute that never passes
+      onEvent: (event) => events.push(event),
+    });
+    up.resume();
+    await expect.poll(() => events.at(-1)?.type).toBe('retrying');
+    up.halt();
+    await up.whenIdle();
+    expect((await store.list()).length).toBe(1);
+  });
+
+  it('sends a piece saved in the moment the last one was found to be sent', async () => {
+    const store = new MemoryChunkStore();
+    const up = uploader(store);
+    const list = store.list.bind(store);
+    let late = true;
+    store.list = async () => {
+      const found = await list();
+      if (late) {
+        late = false;
+        await up.enqueue(chunk(sessionId, 'mic', 0)); // after the look, before the answer
+      }
+      return found;
+    };
+    up.resume();
+    await up.whenIdle();
+    expect(arrivals()).toEqual([key('mic', 0)]);
+  });
+});

@@ -48,6 +48,10 @@ export class ChunkUploader {
   private readonly onEvent: (event: UploaderEvent) => void;
   private running: Promise<void> | null = null;
   private halted = false;
+  /** Asked to send while a run was already ending. */
+  private again = false;
+  /** Ends the wait before the next try. */
+  private wake: () => void = () => undefined;
   private pending = 0;
   private confirmed = 0;
   private lost: { track: Track; seq: number }[] = [];
@@ -70,16 +74,22 @@ export class ChunkUploader {
 
   /** Start (or restart) sending whatever is in the store. Safe to call at any time. */
   resume(): void {
-    if (this.halted || this.running) return;
+    if (this.halted) return;
+    if (this.running) {
+      this.again = true;
+      return;
+    }
     this.blocked = null;
     this.running = this.pump().finally(() => {
       this.running = null;
+      if (this.again) this.resume();
     });
   }
 
-  /** Stop after the request in flight. Chunks stay in the store. */
+  /** Stop after the request in flight, without waiting for the next try. Chunks stay stored. */
   halt(): void {
     this.halted = true;
+    this.wake();
   }
 
   async whenIdle(): Promise<void> {
@@ -98,6 +108,7 @@ export class ChunkUploader {
   private async pump(): Promise<void> {
     let attempt = 0;
     while (!this.halted) {
+      this.again = false;
       const waiting = await this.store.list();
       this.pending = waiting.length;
       const next = waiting[0];
@@ -124,7 +135,10 @@ export class ChunkUploader {
           attempt += 1;
           const delayMs = backoffDelay(attempt, this.random);
           this.onEvent({ type: 'retrying', attempt, delayMs });
-          await this.sleep(delayMs);
+          await Promise.race([
+            this.sleep(delayMs),
+            new Promise<void>((resolve) => (this.wake = resolve)),
+          ]);
           continue;
         }
         // The server will never take this chunk (too large, invalid, session closed or deleted).

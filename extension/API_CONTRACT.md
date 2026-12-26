@@ -50,10 +50,10 @@ Every endpoint must also check that the session or interview named in the reques
 ```
 POST /api/notetaker/v1/pair
 { "code": "K7M2QX9P", "deviceLabel": "Chrome on Mac" }
-→ 200 { "token": "…", "tokenId": "tok_101", "expiresAt": "2027-03-26T10:00:00.000Z", "accountLabel": "Asha" }
+→ 200 { "token": "…", "tokenId": "tok_101", "expiresAt": "2027-03-26T10:00:00.000Z", "accountLabel": "Asha", "accountId": "acc_9f2c…" }
 ```
 
-`accountLabel` is the candidate's first name only; the popup shows "Connected as Asha". Errors: `pairing_code_invalid` (400), `pairing_locked` (429), `invalid_request` (400).
+`accountLabel` is the candidate's first name only; the popup shows "Connected as Asha". `accountId` is an opaque id of the account, the same for every browser it connects. The extension keeps it with a delete that Rolish has not confirmed, so that a "not found" answered to somebody else is not taken for "deleted". It must not be the plain user number. Errors: `pairing_code_invalid` (400), `pairing_locked` (429), `invalid_request` (400).
 
 ### 2. Revoke the token
 
@@ -154,7 +154,7 @@ A session that never receives "finish" (the computer was lost, the extension rem
 
 ### 8. Delete (abort)
 
-`DELETE /sessions/:sessionId` deletes the session, every stored chunk, and any transcript or summary already made from it, at once. Reply `{ "deleted": true }`. Idempotent: deleting a session that is already gone may answer 200 or `404 not_found`; the extension treats both as done. The extension calls this when the candidate presses "Delete this recording", and retries later if the call fails.
+`DELETE /sessions/:sessionId` deletes the session, every stored chunk, and any transcript or summary already made from it, at once. Reply `{ "deleted": true }`. Idempotent: deleting a session that is already gone may answer 200 or `404 not_found`; the extension treats both as done, `404` only when it is still connected to the account that made the recording. The extension calls this when the candidate presses "Delete this recording", retries later if the call fails, and says "not yet deleted at Rolish" until it worked.
 
 ## Errors
 

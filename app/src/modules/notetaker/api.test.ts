@@ -88,6 +88,15 @@ describe('pairing', () => {
     expect((await listBrowsers(asha)).map((row) => row.deviceLabel)).toEqual(['Chrome on Mac']);
   });
 
+  it('names the account by an id that is the same for each browser and tells nothing', async () => {
+    const one = (await paired(asha)).reply;
+    const two = (await paired(asha, 'Edge on Mac')).reply;
+    const other = (await paired(ravi)).reply;
+    expect(two.accountId).toBe(one.accountId);
+    expect(other.accountId).not.toBe(one.accountId);
+    expect(one.accountId).toMatch(/^acc_[0-9a-f]{32}$/);
+  });
+
   it('keeps neither the code nor the token, only hashes', async () => {
     const { code } = await createPairingCode(asha);
     const codes = JSON.stringify(

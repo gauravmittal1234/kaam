@@ -110,6 +110,11 @@ export const pairResponseSchema = z.object({
   expiresAt: isoTime,
   /** What the popup shows after "Connected as". First name only. */
   accountLabel: z.string().min(1).max(80),
+  /**
+   * The same for every browser the account connects, and says nothing about it. It lets the
+   * extension know whose recording a waiting delete belongs to.
+   */
+  accountId: id,
 });
 export type PairResponse = z.infer<typeof pairResponseSchema>;
 
