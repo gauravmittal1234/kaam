@@ -1,0 +1,84 @@
+import {
+  boolean,
+  char,
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+/** Drizzle definitions for roles. The SQL in `drizzle/` is the source of truth. */
+
+const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+export const ROLE_PROVIDERS = ['greenhouse', 'lever', 'ashby', 'manual'] as const;
+export type RoleProvider = (typeof ROLE_PROVIDERS)[number];
+
+export const INDIA_FITS = ['india', 'remote_india', 'remote_unclear', 'elsewhere'] as const;
+export type IndiaFit = (typeof INDIA_FITS)[number];
+
+export const PAY_INTERVALS = ['year', 'month', 'week', 'day', 'hour', 'unstated'] as const;
+export type RolePayInterval = (typeof PAY_INTERVALS)[number];
+
+export const SYNC_STATUSES = ['running', 'succeeded', 'failed'] as const;
+export type SyncStatus = (typeof SYNC_STATUSES)[number];
+
+export const roles = pgTable('roles', {
+  id: id(),
+  companyId: integer('company_id').notNull(),
+  provider: varchar('provider', { length: 20 }).$type<RoleProvider>().notNull(),
+  externalId: varchar('external_id', { length: 200 }).notNull(),
+  title: varchar('title', { length: 300 }).notNull(),
+  department: varchar('department', { length: 200 }),
+  employmentType: varchar('employment_type', { length: 40 }),
+  isRemote: boolean('is_remote'),
+  indiaFit: varchar('india_fit', { length: 20 }).$type<IndiaFit>().notNull(),
+  descriptionText: text('description_text').notNull(),
+  applyUrl: varchar('apply_url', { length: 1000 }).notNull(),
+  postedAt: ts('posted_at'),
+  sourceUpdatedAt: ts('source_updated_at'),
+  payMin: integer('pay_min'),
+  payMax: integer('pay_max'),
+  payCurrency: char('pay_currency', { length: 3 }),
+  payInterval: varchar('pay_interval', { length: 10 }).$type<RolePayInterval>(),
+  contentHash: char('content_hash', { length: 64 }).notNull(),
+  duplicateOfRoleId: integer('duplicate_of_role_id'),
+  firstSeenAt: ts('first_seen_at').notNull(),
+  lastSeenAt: ts('last_seen_at').notNull(),
+  missedSyncCount: smallint('missed_sync_count').notNull().default(0),
+  closedAt: ts('closed_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const roleLocations = pgTable('role_locations', {
+  id: id(),
+  roleId: integer('role_id').notNull(),
+  name: varchar('name', { length: 200 }).notNull(),
+  indiaCity: varchar('india_city', { length: 60 }),
+  isIndia: boolean('is_india').notNull(),
+  position: smallint('position').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const roleSyncRuns = pgTable('role_sync_runs', {
+  id: id(),
+  companyId: integer('company_id').notNull(),
+  status: varchar('status', { length: 20 }).$type<SyncStatus>().notNull().default('running'),
+  startedAt: ts('started_at').notNull().defaultNow(),
+  finishedAt: ts('finished_at'),
+  fetchedCount: integer('fetched_count').notNull().default(0),
+  skippedCount: integer('skipped_count').notNull().default(0),
+  newCount: integer('new_count').notNull().default(0),
+  updatedCount: integer('updated_count').notNull().default(0),
+  closedCount: integer('closed_count').notNull().default(0),
+  reopenedCount: integer('reopened_count').notNull().default(0),
+  error: varchar('error', { length: 500 }),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});

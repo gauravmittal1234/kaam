@@ -1,0 +1,123 @@
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import { resetDatabase } from '@/test/db';
+import { getCompany, listBoardCompanies, upsertBoardCompany } from './index';
+import { COMPANY_SEED_LIST } from './seed-list';
+import { boardCompanyInputSchema } from './types';
+
+beforeEach(() => resetDatabase());
+afterAll(() => closeDb());
+
+const INPUT = {
+  name: 'Lantern Labs (fictional)',
+  websiteDomain: 'lanternlabs.example',
+  industry: 'Fintech',
+  fundingStage: null,
+  sizeBand: null,
+  hqLocation: 'Bengaluru, India',
+  hasIndiaPresence: true,
+  board: { provider: 'greenhouse', token: 'LanternLabs' },
+  sources: {
+    industry: { text: 'Company website, About page' },
+    hq_location: { text: 'Company website', url: 'https://lanternlabs.example/about' },
+    has_india_presence: { text: 'Its job board lists roles in India', checkedOn: '2026-12-26' },
+    board: { text: 'Public Greenhouse board', url: 'https://boards.greenhouse.io/lanternlabs' },
+  },
+};
+
+describe('companies', () => {
+  it('stores a company with its board, facts and where each fact came from', async () => {
+    const { id, created } = await upsertBoardCompany(INPUT);
+    expect(created).toBe(true);
+    const company = await getCompany(id);
+    expect(company).toMatchObject({
+      id,
+      name: 'Lantern Labs (fictional)',
+      websiteDomain: 'lanternlabs.example',
+      board: { provider: 'greenhouse', token: 'LanternLabs' },
+    });
+    expect(company?.facts.industry).toEqual({
+      value: 'Fintech',
+      source: { text: 'Company website, About page', url: null, checkedOn: null },
+    });
+    expect(company?.facts.hasIndiaPresence).toEqual({
+      value: true,
+      source: { text: 'Its job board lists roles in India', url: null, checkedOn: '2026-12-26' },
+    });
+    // Not known stays not known, with no source invented for it.
+    expect(company?.facts.fundingStage).toEqual({ value: null, source: null });
+    expect(company?.facts.sizeBand).toEqual({ value: null, source: null });
+  });
+
+  it('updates the same company when its board is seen again, whatever the letter case', async () => {
+    const first = await upsertBoardCompany(INPUT);
+    const second = await upsertBoardCompany({
+      ...INPUT,
+      board: { provider: 'greenhouse', token: 'lanternlabs' },
+      fundingStage: 'Series B',
+      sources: { ...INPUT.sources, funding_stage: { text: 'Company press release' } },
+    });
+    expect(second).toEqual({ id: first.id, created: false });
+    const { rows } = await getPool().query('SELECT id FROM companies');
+    expect(rows).toHaveLength(1);
+    expect((await getCompany(first.id))?.facts.fundingStage.value).toBe('Series B');
+    expect(await listBoardCompanies()).toEqual([
+      { id: first.id, name: INPUT.name, provider: 'greenhouse', token: 'lanternlabs' },
+    ]);
+  });
+
+  it('drops the source of a fact that is no longer known', async () => {
+    const { id } = await upsertBoardCompany(INPUT);
+    const { industry: _gone, ...sources } = INPUT.sources;
+    await upsertBoardCompany({ ...INPUT, industry: null, sources });
+    expect((await getCompany(id))?.facts.industry).toEqual({ value: null, source: null });
+  });
+
+  it('refuses a fact that has no source, an unknown list value, and a non-https source link', async () => {
+    const { industry: _none, ...sources } = INPUT.sources;
+    await expect(upsertBoardCompany({ ...INPUT, sources })).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await expect(upsertBoardCompany({ ...INPUT, industry: 'Rockets' })).rejects.toMatchObject({
+      code: 'validation',
+    });
+    await expect(
+      upsertBoardCompany({
+        ...INPUT,
+        sources: { ...INPUT.sources, industry: { text: 'x', url: 'http://plain.example' } },
+      }),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('answers null for a company that does not exist or was removed', async () => {
+    const { id } = await upsertBoardCompany(INPUT);
+    expect(await getCompany(id + 1)).toBeNull();
+    await getPool().query('UPDATE companies SET deleted_at = now() WHERE id = $1', [id]);
+    expect(await getCompany(id)).toBeNull();
+    expect(await listBoardCompanies()).toEqual([]);
+  });
+});
+
+describe('the curated company list', () => {
+  it('has 25 to 40 companies, each valid, each on a different board', () => {
+    expect(COMPANY_SEED_LIST.length).toBeGreaterThanOrEqual(25);
+    expect(COMPANY_SEED_LIST.length).toBeLessThanOrEqual(40);
+    const boards = COMPANY_SEED_LIST.map(
+      (company) => `${company.board.provider}:${company.board.token.toLowerCase()}`,
+    );
+    expect(new Set(boards).size).toBe(boards.length);
+    for (const company of COMPANY_SEED_LIST) {
+      expect(boardCompanyInputSchema.safeParse(company).success, company.name).toBe(true);
+    }
+  });
+
+  it('holds company-level facts only: no people, no email addresses, nothing guessed about size', () => {
+    const text = JSON.stringify(COMPANY_SEED_LIST);
+    expect(text).not.toMatch(/@/);
+    for (const company of COMPANY_SEED_LIST) {
+      expect(company.sizeBand, company.name).toBeNull();
+      expect(company.sources.board?.url, company.name).toMatch(/^https:\/\//);
+      expect(company.sources.has_india_presence?.checkedOn, company.name).toBeTruthy();
+    }
+  });
+});

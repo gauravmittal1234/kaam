@@ -32,6 +32,17 @@ export const companies = pgTable('companies', {
   id: id(),
   name: varchar('name', { length: 200 }).notNull(),
   emailDomain: varchar('email_domain', { length: 255 }),
+  // Public facts. NULL means not known; each known fact has a row in company_fact_sources.
+  websiteDomain: varchar('website_domain', { length: 255 }),
+  industry: varchar('industry', { length: 60 }),
+  fundingStage: varchar('funding_stage', { length: 30 }),
+  sizeBand: varchar('size_band', { length: 20 }),
+  hqLocation: varchar('hq_location', { length: 120 }),
+  hasIndiaPresence: boolean('has_india_presence'),
+  boardProvider: varchar('board_provider', { length: 20 }).$type<
+    'greenhouse' | 'lever' | 'ashby'
+  >(),
+  boardToken: varchar('board_token', { length: 100 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   deletedAt: ts('deleted_at'),
@@ -131,3 +142,6 @@ export type DevMail = typeof devMail.$inferSelect;
 // Module tables. The table holding candidates' private figures is deliberately
 // absent: only one file inside the profile module may touch it.
 export * from '@/modules/profile/schema';
+export * from '@/modules/companies/schema';
+export * from '@/modules/roles/schema';
+export * from '@/modules/matching/schema';

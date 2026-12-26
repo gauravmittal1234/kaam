@@ -1,0 +1,159 @@
+import { and, asc, eq, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import { getDb } from '@/lib/db';
+import { companies } from '@/lib/db/schema';
+import { companyFactSources, type FactField } from './schema';
+import type { BoardCompany, BoardCompanyRef, CompanyRecord, FactSource } from './types';
+
+/** All database access for companies. Removed companies are left out of every read. */
+
+const FACT_COLUMNS: Record<string, FactField> = {
+  industry: 'industry',
+  fundingStage: 'funding_stage',
+  sizeBand: 'size_band',
+  hqLocation: 'hq_location',
+  hasIndiaPresence: 'has_india_presence',
+};
+
+export async function writeBoardCompany(
+  input: BoardCompany,
+): Promise<{ id: number; created: boolean }> {
+  return getDb().transaction(async (tx) => {
+    // One writer per board, so two syncs cannot both insert it.
+    const boardKey = `company:board:${input.board.provider}:${input.board.token.toLowerCase()}`;
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${boardKey}, 0))`);
+    const [existing] = await tx
+      .select({ id: companies.id })
+      .from(companies)
+      .where(
+        and(
+          eq(companies.boardProvider, input.board.provider),
+          sql`lower(${companies.boardToken}) = ${input.board.token.toLowerCase()}`,
+          isNull(companies.deletedAt),
+        ),
+      )
+      .limit(1);
+    const values = {
+      name: input.name,
+      websiteDomain: input.websiteDomain,
+      industry: input.industry,
+      fundingStage: input.fundingStage,
+      sizeBand: input.sizeBand,
+      hqLocation: input.hqLocation,
+      hasIndiaPresence: input.hasIndiaPresence,
+      boardProvider: input.board.provider,
+      boardToken: input.board.token,
+    };
+    let id: number;
+    if (existing) {
+      id = existing.id;
+      await tx
+        .update(companies)
+        .set({ ...values, updatedAt: new Date() })
+        .where(eq(companies.id, id));
+    } else {
+      const [row] = await tx.insert(companies).values(values).returning({ id: companies.id });
+      if (!row) throw new Error('Company row was not created.');
+      id = row.id;
+    }
+
+    const kept = Object.entries(input.sources).filter(
+      (entry): entry is [FactField, FactSource] => entry[1] !== undefined,
+    );
+    // A source belongs to a known fact. This is a lookup table with no history, so a
+    // source whose fact is gone is removed outright.
+    await tx.delete(companyFactSources).where(
+      and(
+        eq(companyFactSources.companyId, id),
+        kept.length
+          ? notInArray(
+              companyFactSources.field,
+              kept.map(([field]) => field),
+            )
+          : undefined,
+      ),
+    );
+    for (const [field, source] of kept) {
+      const row = { sourceText: source.text, sourceUrl: source.url, checkedOn: source.checkedOn };
+      await tx
+        .insert(companyFactSources)
+        .values({ companyId: id, field, ...row })
+        .onConflictDoUpdate({
+          target: [companyFactSources.companyId, companyFactSources.field],
+          set: { ...row, updatedAt: new Date() },
+        });
+    }
+    return { id, created: !existing };
+  });
+}
+
+export async function loadCompany(id: number): Promise<CompanyRecord | null> {
+  const [row] = await getDb()
+    .select({
+      id: companies.id,
+      name: companies.name,
+      websiteDomain: companies.websiteDomain,
+      industry: companies.industry,
+      fundingStage: companies.fundingStage,
+      sizeBand: companies.sizeBand,
+      hqLocation: companies.hqLocation,
+      hasIndiaPresence: companies.hasIndiaPresence,
+      boardProvider: companies.boardProvider,
+      boardToken: companies.boardToken,
+    })
+    .from(companies)
+    .where(and(eq(companies.id, id), isNull(companies.deletedAt)))
+    .limit(1);
+  if (!row) return null;
+  const sourceRows = await getDb()
+    .select({
+      field: companyFactSources.field,
+      text: companyFactSources.sourceText,
+      url: companyFactSources.sourceUrl,
+      checkedOn: companyFactSources.checkedOn,
+    })
+    .from(companyFactSources)
+    .where(eq(companyFactSources.companyId, id))
+    .orderBy(asc(companyFactSources.id));
+  const sources = new Map<FactField, FactSource>(
+    sourceRows.map(({ field, ...source }) => [field, source]),
+  );
+  const fact = <T>(key: keyof typeof FACT_COLUMNS, value: T | null) => ({
+    value,
+    // A source is shown only beside a fact that is actually there.
+    source: value === null ? null : (sources.get(FACT_COLUMNS[key] as FactField) ?? null),
+  });
+  return {
+    id: row.id,
+    name: row.name,
+    websiteDomain: row.websiteDomain,
+    board:
+      row.boardProvider && row.boardToken
+        ? { provider: row.boardProvider, token: row.boardToken }
+        : null,
+    boardSource: sources.get('board') ?? null,
+    facts: {
+      industry: fact('industry', row.industry),
+      fundingStage: fact('fundingStage', row.fundingStage),
+      sizeBand: fact('sizeBand', row.sizeBand),
+      hqLocation: fact('hqLocation', row.hqLocation),
+      hasIndiaPresence: fact('hasIndiaPresence', row.hasIndiaPresence),
+    },
+  };
+}
+
+export async function loadBoardCompanies(): Promise<BoardCompanyRef[]> {
+  const rows = await getDb()
+    .select({
+      id: companies.id,
+      name: companies.name,
+      provider: companies.boardProvider,
+      token: companies.boardToken,
+    })
+    .from(companies)
+    .where(and(isNotNull(companies.boardProvider), isNull(companies.deletedAt)))
+    .orderBy(asc(companies.id))
+    .limit(1000);
+  return rows.flatMap((row) =>
+    row.provider && row.token ? [{ ...row, provider: row.provider, token: row.token }] : [],
+  );
+}
