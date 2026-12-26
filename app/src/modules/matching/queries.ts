@@ -1,0 +1,305 @@
+import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { getDb, type DbOrTx } from '@/lib/db';
+import { candidateMatchSummaries, roleMatches } from './schema';
+import {
+  matchReasonsSchema,
+  PAGE_SIZE,
+  type MatchDetail,
+  type MatchFilters,
+  type MatchList,
+  type MatchListItem,
+  type MatchReason,
+  type MatchState,
+  type MatchView,
+} from './types';
+
+/**
+ * All database access for matches. Every read and write is keyed by the candidate's own
+ * user id: there is no way to reach another person's matches through this file.
+ */
+
+export interface ComputedMatch {
+  roleId: number;
+  score: number;
+  isOutsidePreferences: boolean;
+  reasons: MatchReason[];
+  /** Changes whenever the posting or the reasons change, which makes an AI note stale. */
+  aiKey: string;
+}
+
+/**
+ * Write one recompute's results. Saved and dismissed are never touched. An AI note is
+ * kept only while the match it describes is unchanged.
+ */
+export async function writeMatches(
+  tx: DbOrTx,
+  userId: number,
+  matches: ComputedMatch[],
+  now: Date,
+): Promise<void> {
+  const BATCH = 500;
+  for (let start = 0; start < matches.length; start += BATCH) {
+    const batch = matches.slice(start, start + BATCH);
+    await tx
+      .insert(roleMatches)
+      .values(
+        batch.map((match) => ({
+          userId,
+          roleId: match.roleId,
+          score: match.score,
+          rankScore: match.score,
+          isOutsidePreferences: match.isOutsidePreferences,
+          reasons: match.reasons,
+          aiKey: match.aiKey,
+          computedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [roleMatches.userId, roleMatches.roleId],
+        set: {
+          score: sql`excluded.score`,
+          isOutsidePreferences: sql`excluded.is_outside_preferences`,
+          reasons: sql`excluded.reasons`,
+          computedAt: sql`excluded.computed_at`,
+          updatedAt: sql`excluded.updated_at`,
+          aiNote: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key THEN ${roleMatches.aiNote} END`,
+          aiAdjustment: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key THEN ${roleMatches.aiAdjustment} ELSE 0 END`,
+          rankScore: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key
+            THEN LEAST(100, GREATEST(0, excluded.score + ${roleMatches.aiAdjustment}))
+            ELSE excluded.score END`,
+          aiKey: sql`excluded.ai_key`,
+        },
+      });
+  }
+  await tx
+    .insert(candidateMatchSummaries)
+    .values({ userId, computedAt: now, consideredCount: matches.length, updatedAt: now })
+    .onConflictDoUpdate({
+      target: candidateMatchSummaries.userId,
+      set: { computedAt: now, consideredCount: matches.length, updatedAt: now },
+    });
+}
+
+export async function loadSummary(
+  userId: number,
+): Promise<{ computedAt: Date; consideredCount: number } | null> {
+  const [row] = await getDb()
+    .select({
+      computedAt: candidateMatchSummaries.computedAt,
+      consideredCount: candidateMatchSummaries.consideredCount,
+    })
+    .from(candidateMatchSummaries)
+    .where(eq(candidateMatchSummaries.userId, userId))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * The rows a list may show: this candidate's, from the latest recompute, for a role that
+ * is still open and is the shown posting of its group.
+ */
+const LIVE = (userId: number) => sql`
+  FROM role_matches m
+  INNER JOIN candidate_match_summaries s
+    ON s.user_id = m.user_id AND m.computed_at >= s.computed_at
+  INNER JOIN roles r
+    ON r.id = m.role_id AND r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
+  INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
+  WHERE m.user_id = ${userId}`;
+
+/** Postings in the same group as `r`: itself and the open ones folded under it. */
+const GROUP = sql`(g.id = r.id OR g.duplicate_of_role_id = r.id) AND g.closed_at IS NULL`;
+
+const VIEW: Record<MatchView, SQL> = {
+  fits: sql`NOT m.is_outside_preferences AND m.state <> 'dismissed'`,
+  outside: sql`m.is_outside_preferences AND m.state <> 'dismissed'`,
+  saved: sql`m.state = 'saved'`,
+  dismissed: sql`m.state = 'dismissed'`,
+};
+
+/** `%`, `_` and `\` in what someone typed mean themselves, not "anything". */
+const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+export async function loadMatchList(
+  userId: number,
+  filters: MatchFilters,
+  now: Date,
+): Promise<MatchList> {
+  const db = getDb();
+  const counted = await db.execute<Record<MatchView, number>>(sql`
+    SELECT
+      (count(*) FILTER (WHERE ${VIEW.fits}))::int AS fits,
+      (count(*) FILTER (WHERE ${VIEW.outside}))::int AS outside,
+      (count(*) FILTER (WHERE ${VIEW.saved}))::int AS saved,
+      (count(*) FILTER (WHERE ${VIEW.dismissed}))::int AS dismissed
+    ${LIVE(userId)}`);
+  const counts = counted.rows[0] ?? { fits: 0, outside: 0, saved: 0, dismissed: 0 };
+
+  const where: SQL[] = [VIEW[filters.view]];
+  if (filters.search) {
+    const pattern = likePattern(filters.search);
+    where.push(sql`(r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
+  }
+  if (filters.city) {
+    where.push(sql`EXISTS (
+      SELECT 1 FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
+      WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city = ${filters.city})`);
+  }
+  if (filters.remoteOnly) {
+    where.push(sql`EXISTS (
+      SELECT 1 FROM roles g
+      WHERE ${GROUP} AND g.india_fit IN ('remote_india', 'remote_unclear'))`);
+  }
+  if (filters.fundingStage) where.push(sql`c.funding_stage = ${filters.fundingStage}`);
+  if (filters.companySize) where.push(sql`c.size_band = ${filters.companySize}`);
+  if (filters.industry) where.push(sql`c.industry = ${filters.industry}`);
+  if (filters.postedWithinDays) {
+    const since = new Date(now.getTime() - filters.postedWithinDays * 24 * 60 * 60 * 1000);
+    where.push(sql`r.posted_at >= ${since.toISOString()}::timestamptz`);
+  }
+  const filtered = sql`${LIVE(userId)} AND ${sql.join(where, sql` AND `)}`;
+
+  const totalResult = await db.execute<{ total: number }>(
+    sql`SELECT count(*)::int AS total ${filtered}`,
+  );
+  const total = totalResult.rows[0]?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(filters.page, pageCount);
+
+  const order =
+    filters.sort === 'newest'
+      ? sql`r.posted_at DESC NULLS LAST, m.rank_score DESC, r.id`
+      : sql`m.rank_score DESC, r.posted_at DESC NULLS LAST, r.id`;
+  const result = await db.execute<{
+    role_id: number;
+    title: string;
+    company_name: string;
+    funding_stage: string | null;
+    industry: string | null;
+    posted_at: Date | null;
+    score: number;
+    is_outside_preferences: boolean;
+    state: MatchState;
+    reasons: unknown;
+    cities: string[] | null;
+    is_remote_india: boolean | null;
+    is_remote_unclear: boolean | null;
+  }>(sql`
+    SELECT r.id AS role_id, r.title, c.name AS company_name, c.funding_stage, c.industry,
+           r.posted_at, m.score, m.is_outside_preferences, m.state, m.reasons,
+           (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
+              FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
+             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
+           (SELECT bool_or(g.india_fit = 'remote_india') FROM roles g WHERE ${GROUP}) AS is_remote_india,
+           (SELECT bool_or(g.india_fit = 'remote_unclear') FROM roles g WHERE ${GROUP}) AS is_remote_unclear
+    ${filtered}
+    ORDER BY ${order}
+    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`);
+
+  const items: MatchListItem[] = result.rows.map((row) => ({
+    roleId: row.role_id,
+    title: row.title,
+    companyName: row.company_name,
+    cities: row.cities ?? [],
+    remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
+    fundingStage: row.funding_stage,
+    industry: row.industry,
+    postedAt: row.posted_at ? new Date(row.posted_at) : null,
+    score: row.score,
+    isOutsidePreferences: row.is_outside_preferences,
+    state: row.state,
+    topReasons: topReasons(readReasons(row.reasons), row.is_outside_preferences),
+  }));
+  return { items, total, page, pageCount, counts };
+}
+
+/** Stored reasons are checked on the way out, like anything else read back as JSON. */
+function readReasons(value: unknown): MatchReason[] {
+  const parsed = matchReasonsSchema.safeParse(value);
+  return parsed.success ? parsed.data : [];
+}
+
+/** For the list: why it is outside first when it is, then why it fits. */
+function topReasons(reasons: MatchReason[], isOutside: boolean): MatchReason[] {
+  const outside = isOutside ? reasons.filter((reason) => reason.kind === 'outside') : [];
+  const fits = reasons.filter((reason) => reason.kind === 'fit');
+  return [...outside, ...fits].slice(0, 3);
+}
+
+export async function loadMatch(userId: number, roleId: number): Promise<MatchDetail | null> {
+  const [row] = await getDb()
+    .select({
+      score: roleMatches.score,
+      isOutsidePreferences: roleMatches.isOutsidePreferences,
+      state: roleMatches.state,
+      reasons: roleMatches.reasons,
+      aiNote: roleMatches.aiNote,
+      computedAt: roleMatches.computedAt,
+    })
+    .from(roleMatches)
+    .where(and(eq(roleMatches.userId, userId), eq(roleMatches.roleId, roleId)))
+    .limit(1);
+  return row ? { ...row, reasons: readReasons(row.reasons) } : null;
+}
+
+/** Returns the state it had before, or null when this candidate has no such match. */
+export async function updateMatchState(
+  userId: number,
+  roleId: number,
+  state: MatchState,
+  now: Date,
+): Promise<MatchState | null> {
+  const result = await getDb().execute<{ previous: MatchState }>(sql`
+    WITH old AS (
+      SELECT id, state FROM role_matches
+      WHERE user_id = ${userId} AND role_id = ${roleId}
+      FOR UPDATE
+    )
+    UPDATE role_matches m
+    SET state = ${state}, state_changed_at = ${now.toISOString()}::timestamptz,
+        updated_at = ${now.toISOString()}::timestamptz
+    FROM old
+    WHERE m.id = old.id
+    RETURNING old.state AS previous`);
+  return result.rows[0]?.previous ?? null;
+}
+
+/** The best current fits that have no AI note yet. */
+export async function loadTopFitsWithoutNote(
+  userId: number,
+  limit: number,
+): Promise<{ roleId: number; score: number; reasons: MatchReason[] }[]> {
+  const result = await getDb().execute<{
+    role_id: number;
+    score: number;
+    reasons: unknown;
+    ai_note: string | null;
+  }>(sql`
+    SELECT m.role_id, m.score, m.reasons, m.ai_note
+    ${LIVE(userId)} AND ${VIEW.fits}
+    ORDER BY m.score DESC, r.posted_at DESC NULLS LAST, r.id
+    LIMIT ${limit}`);
+  return result.rows
+    .filter((row) => row.ai_note === null)
+    .map((row) => ({ roleId: row.role_id, score: row.score, reasons: readReasons(row.reasons) }));
+}
+
+/** Attach an AI note, unless the match changed while the AI was being asked. */
+export async function writeAiNote(
+  userId: number,
+  roleId: number,
+  note: { text: string; adjustment: number },
+  now: Date,
+): Promise<void> {
+  await getDb()
+    .update(roleMatches)
+    .set({
+      aiNote: note.text,
+      aiAdjustment: note.adjustment,
+      rankScore: sql`LEAST(100, GREATEST(0, ${roleMatches.score} + ${note.adjustment}))`,
+      updatedAt: now,
+    })
+    .where(and(eq(roleMatches.userId, userId), eq(roleMatches.roleId, roleId)));
+}

@@ -1,0 +1,453 @@
+import type { Preferences } from '@/modules/profile';
+import { indiaCityOf, type MatchableRole } from '@/modules/roles';
+import type { Dimension, MatchReason, ReasonKind } from './types';
+
+/**
+ * Scores one role for one candidate with fixed rules. No AI, no randomness: the same
+ * inputs always give the same score and the same reasons, and every point is explained.
+ *
+ * The posting's text is only ever searched for words. Nothing in it can change a rule.
+ */
+
+export const WEIGHTS: Record<Dimension, number> = {
+  title: 35,
+  skills: 20,
+  seniority: 15,
+  location: 15,
+  industry: 5,
+  funding_stage: 5,
+  company_size: 5,
+  pay: 10,
+};
+
+export interface ScoreInput {
+  profile: { skills: string[] };
+  preferences: Preferences;
+  /** The candidate's own minimum, whole rupees a year. Never written into a reason. */
+  minimumPayInr: number | null;
+  role: MatchableRole;
+  company: { industry: string | null; fundingStage: string | null; sizeBand: string | null };
+}
+
+export interface ScoreResult {
+  score: number;
+  isOutsidePreferences: boolean;
+  reasons: MatchReason[];
+}
+
+// ---------------------------------------------------------------------------
+// Kind of role
+// ---------------------------------------------------------------------------
+
+/** Checked in order; the first that fits wins, so the narrower kinds come first. */
+const FAMILIES: [string, RegExp][] = [
+  [
+    'design',
+    /\b(designer|ux|ui|user experience|design (lead|manager|director)|head of design|illustrator|creative director)\b/,
+  ],
+  ['legal', /\b(legal|counsel|attorney|paralegal|compliance)\b/],
+  [
+    'people',
+    /\b(recruit(er|ing|ment)|talent|hr|hrbp|human resources|people (ops|operations|partner))\b/,
+  ],
+  [
+    'finance',
+    /\b(financ\w*|accountant|accounting|controller|tax|treasury|audit\w*|fp&a|payroll|collections|underwrit\w*)/,
+  ],
+  [
+    'data',
+    /\b(data scien\w*|data analy\w*|analytics|analyst|machine learning|ml|business intelligence|bi)\b/,
+  ],
+  [
+    'engineering',
+    /\b(engineer\w*|developer|sde|swe|programmer|architect|devops|sre|qa|tester|tech(nical)? lead)\b/,
+  ],
+  [
+    'product',
+    /\b(product (manager|owner|lead|management|ops|operations|director|head)|(head|director|vp|chief) of product|vp,? product|chief product|group product|apm|gpm)\b/,
+  ],
+  ['marketing', /\b(marketing|growth|brand|content|seo|communications|demand gen\w*|community)\b/],
+  [
+    'customer',
+    /\b(customer (success|support|experience|service)|support|implementation|onboarding|technical account)\b/,
+  ],
+  [
+    'sales',
+    /\b(sales|account (executive|manager)|business development|bdr|sdr|partnerships?|revenue|pre-?sales)\b/,
+  ],
+  [
+    'operations',
+    /\b(operations|program manager|project manager|chief of staff|strategy|supply chain|logistics|procurement)\b/,
+  ],
+];
+
+export function roleFamilyOf(title: string): string | null {
+  const text = title.toLowerCase();
+  for (const [family, pattern] of FAMILIES) if (pattern.test(text)) return family;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Level
+// ---------------------------------------------------------------------------
+
+export const LEVEL_NAMES = [
+  'Internship',
+  'Junior',
+  'Mid',
+  'Senior',
+  'Lead or staff',
+  'Director',
+  'Executive',
+] as const;
+
+const LEVELS: [number, RegExp][] = [
+  [6, /\b(vp|svp|evp|vice president|chief|c[eotfmp]o|general manager)\b/],
+  [5, /\b(director|head of|head)\b/],
+  [4, /\b(lead|staff|principal|group|engineering manager)\b/],
+  [0, /\b(intern|internship|trainee|apprentice)\b/],
+  [3, /\b(senior|sr)\b/],
+  [1, /\b(junior|jr|associate|assistant|entry|graduate|fresher)\b/],
+];
+
+/** 0 (internship) to 6 (executive). A title with no level word is mid (2). */
+export function levelOf(title: string): number {
+  const text = title.toLowerCase();
+  for (const [level, pattern] of LEVELS) if (pattern.test(text)) return level;
+  return 2;
+}
+
+// ---------------------------------------------------------------------------
+// Words
+// ---------------------------------------------------------------------------
+
+const LEVEL_WORDS = new Set(
+  'senior sr junior jr lead staff principal associate assistant head director vp chief intern internship trainee group i ii iii iv 1 2 3 4 of and the for in at to a an'.split(
+    ' ',
+  ),
+);
+
+function coreTokens(title: string): string[] {
+  return [
+    ...new Set(
+      title
+        .toLowerCase()
+        .split(/[^a-z0-9+#&]+/)
+        .filter((token) => token && !LEVEL_WORDS.has(token)),
+    ),
+  ];
+}
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Whole-word search. Very short names ("Go", "R", "C") must match exactly, letter case included. */
+function mentions(haystack: string, haystackLower: string, term: string): boolean {
+  const cleaned = term.trim();
+  if (!cleaned) return false;
+  if (cleaned.length <= 2) {
+    return new RegExp(`(?<![A-Za-z0-9+#.-])${escape(cleaned)}(?![A-Za-z0-9+#-])`).test(haystack);
+  }
+  return new RegExp(`(?<![a-z0-9+#])${escape(cleaned.toLowerCase())}(?![a-z0-9+#])`).test(
+    haystackLower,
+  );
+}
+
+/** Common skills a posting may name. Used only to point out what the profile lacks. */
+const SKILL_VOCABULARY = [
+  'Python',
+  'Java',
+  'JavaScript',
+  'TypeScript',
+  'Golang',
+  'Rust',
+  'C++',
+  'C#',
+  'Ruby',
+  'PHP',
+  'Kotlin',
+  'Swift',
+  'Scala',
+  'SQL',
+  'NoSQL',
+  'PostgreSQL',
+  'MySQL',
+  'MongoDB',
+  'Redis',
+  'Kafka',
+  'Spark',
+  'Hadoop',
+  'Airflow',
+  'dbt',
+  'Snowflake',
+  'BigQuery',
+  'Redshift',
+  'Tableau',
+  'Power BI',
+  'Looker',
+  'Excel',
+  'AWS',
+  'Azure',
+  'GCP',
+  'Docker',
+  'Kubernetes',
+  'Terraform',
+  'Jenkins',
+  'Linux',
+  'Git',
+  'React',
+  'Angular',
+  'Vue',
+  'Node.js',
+  'Django',
+  'Flask',
+  'Spring Boot',
+  '.NET',
+  'GraphQL',
+  'Microservices',
+  'Machine learning',
+  'Deep learning',
+  'NLP',
+  'PyTorch',
+  'TensorFlow',
+  'Data modeling',
+  'ETL',
+  'A/B testing',
+  'Figma',
+  'Sketch',
+  'User research',
+  'Wireframing',
+  'Prototyping',
+  'Agile',
+  'Scrum',
+  'Jira',
+  'Salesforce',
+  'HubSpot',
+  'SEO',
+  'SEM',
+  'Google Analytics',
+  'Content marketing',
+  'CRM',
+  'Forecasting',
+  'Financial modelling',
+  'Financial modeling',
+  'GST',
+  'Tally',
+  'SAP',
+  'Stakeholder management',
+];
+
+const list = (values: string[]) => values.join(', ');
+
+// ---------------------------------------------------------------------------
+// Scoring
+// ---------------------------------------------------------------------------
+
+export function scoreRole(input: ScoreInput): ScoreResult {
+  const { preferences, role, company } = input;
+  const reasons: MatchReason[] = [];
+  let earned = 0;
+  let possible = 0;
+  const add = (dimension: Dimension, share: number | null, kind: ReasonKind, text: string) => {
+    reasons.push({ kind, dimension, text });
+    // `null`: nothing to compare, so the dimension is left out of the total.
+    if (share !== null) {
+      possible += WEIGHTS[dimension];
+      earned += WEIGHTS[dimension] * share;
+    }
+  };
+
+  // --- Title and kind of role -------------------------------------------------
+  const family = roleFamilyOf(role.title);
+  const roleTokens = new Set(coreTokens(role.title));
+  let bestTitle = { share: 0, wanted: '', covered: 0 };
+  for (const wanted of preferences.roleTitles) {
+    const tokens = coreTokens(wanted);
+    const covered = tokens.length
+      ? tokens.filter((token) => roleTokens.has(token)).length / tokens.length
+      : 0;
+    const wantedFamily = roleFamilyOf(wanted);
+    let share: number;
+    if (family && wantedFamily) share = family === wantedFamily ? 0.5 + 0.5 * covered : 0;
+    else share = covered >= 0.5 ? covered * (family || wantedFamily ? 0.8 : 1) : 0;
+    if (share > bestTitle.share) bestTitle = { share, wanted, covered };
+  }
+  if (bestTitle.share === 0) {
+    add(
+      'title',
+      0,
+      'outside',
+      `Not a kind of role you asked for. You asked for: ${list(preferences.roleTitles)}.`,
+    );
+  } else if (bestTitle.covered === 1) {
+    add(
+      'title',
+      bestTitle.share,
+      'fit',
+      `The title is close to “${bestTitle.wanted}”, a role you asked for.`,
+    );
+  } else if (family) {
+    add(
+      'title',
+      bestTitle.share,
+      'fit',
+      `The same kind of work (${family}) as the roles you asked for, under a different title.`,
+    );
+  } else {
+    add(
+      'title',
+      bestTitle.share,
+      'fit',
+      `The title shares words with “${bestTitle.wanted}”, a role you asked for.`,
+    );
+  }
+
+  // --- Skills -----------------------------------------------------------------
+  const text = `${role.title}\n${role.descriptionText}`;
+  const lower = text.toLowerCase();
+  const skills = input.profile.skills;
+  if (skills.length === 0) {
+    add('skills', null, 'note', 'Your profile lists no skills, so skills were not compared.');
+  } else {
+    const found = skills.filter((skill) => mentions(text, lower, skill));
+    const share = Math.min(1, found.length / Math.min(4, skills.length));
+    if (found.length > 0) {
+      add(
+        'skills',
+        share,
+        'fit',
+        `Mentions ${found.length} of your skills: ${list(found.slice(0, 6))}.`,
+      );
+    } else {
+      add('skills', 0, 'gap', 'The posting mentions none of the skills in your profile.');
+    }
+  }
+  const have = new Set(skills.map((skill) => skill.toLowerCase()));
+  const lacking = SKILL_VOCABULARY.filter(
+    (skill) => !have.has(skill.toLowerCase()) && mentions(text, lower, skill),
+  ).slice(0, 5);
+  if (lacking.length > 0) {
+    reasons.push({
+      kind: 'gap',
+      dimension: 'skills',
+      text: `The posting mentions ${list(lacking)}, which ${lacking.length === 1 ? 'is' : 'are'} not in your profile.`,
+    });
+  }
+
+  // --- Level ------------------------------------------------------------------
+  const level = levelOf(role.title);
+  const wantedLevels = preferences.roleTitles.map(levelOf);
+  if (wantedLevels.length > 0) {
+    const nearest = wantedLevels.reduce((best, each) =>
+      Math.abs(each - level) < Math.abs(best - level) ? each : best,
+    );
+    const distance = Math.abs(nearest - level);
+    const name = LEVEL_NAMES[level] as string;
+    if (distance === 0) {
+      add('seniority', 1, 'fit', `${name} level, the same as a role you asked for.`);
+    } else {
+      add(
+        'seniority',
+        distance === 1 ? 0.6 : distance === 2 ? 0.2 : 0,
+        'gap',
+        `${name} level, which is ${level < nearest ? 'below' : 'above'} the roles you asked for (${(LEVEL_NAMES[nearest] as string).toLowerCase()}).`,
+      );
+    }
+  }
+
+  // --- Place ------------------------------------------------------------------
+  const wantedCities = preferences.locations.map((place) => indiaCityOf(place) ?? place);
+  const wantedKeys = new Set(wantedCities.map((city) => city.toLowerCase()));
+  const sharedCities = role.indiaCities.filter((city) => wantedKeys.has(city.toLowerCase()));
+  const asked = wantedCities.length ? `You asked for ${list(preferences.locations)}` : '';
+  if (sharedCities.length > 0) {
+    add('location', 1, 'fit', `In ${list(sharedCities)}, one of your places.`);
+  } else if (role.isRemoteIndia && preferences.isOpenToRemote) {
+    add('location', 1, 'fit', 'Remote within India, and you are open to remote.');
+  } else if (role.isRemoteUnclear && preferences.isOpenToRemote) {
+    add(
+      'location',
+      0.5,
+      'note',
+      'Remote, but the posting does not say from which countries. Check before you apply.',
+    );
+  } else if (role.isInIndia && role.indiaCities.length === 0 && !role.isRemoteIndia) {
+    add('location', 0.5, 'note', 'In India, but the posting names no city we recognise.');
+  } else {
+    const where = role.indiaCities.length
+      ? `In ${list(role.indiaCities)}`
+      : role.isRemoteIndia
+        ? 'Remote within India'
+        : 'Remote, with no country named';
+    const wanted = [asked, preferences.isOpenToRemote ? '' : 'are not open to remote']
+      .filter(Boolean)
+      .join(' and ');
+    add('location', 0, 'outside', `${where}. ${wanted || 'You asked for remote roles only'}.`);
+  }
+
+  // --- Company preferences: compared only when both sides are known -------------
+  const soft: [Dimension, string[], string | null, (value: string) => string, string][] = [
+    [
+      'industry',
+      preferences.industries,
+      company.industry,
+      (v) => `${v}, an industry you prefer.`,
+      'Industry',
+    ],
+    [
+      'funding_stage',
+      preferences.fundingStages,
+      company.fundingStage,
+      (v) => `Company stage is ${v}, which you prefer.`,
+      'Company stage',
+    ],
+    [
+      'company_size',
+      preferences.companySizes,
+      company.sizeBand,
+      (v) => `Company size is ${v} people, which you prefer.`,
+      'Company size',
+    ],
+  ];
+  for (const [dimension, wanted, actual, fitText, label] of soft) {
+    if (wanted.length === 0) continue;
+    if (actual === null) {
+      add(dimension, null, 'note', `${label} is not known, so it was not compared.`);
+    } else if (wanted.includes(actual)) {
+      add(dimension, 1, 'fit', fitText(actual));
+    } else {
+      add(dimension, 0, 'gap', `${label} is ${actual}. You prefer ${list(wanted)}.`);
+    }
+  }
+
+  // --- Pay: only what the posting states, only in rupees -------------------------
+  const pay = role.pay;
+  if (pay && input.minimumPayInr !== null) {
+    const perYear = pay.interval === 'year' ? 1 : pay.interval === 'month' ? 12 : null;
+    const top = pay.max ?? pay.min;
+    if (pay.currency !== 'INR') {
+      add(
+        'pay',
+        null,
+        'note',
+        `Pay is posted in ${pay.currency}, so it was not compared with your minimum.`,
+      );
+    } else if (perYear === null || top === null) {
+      add(
+        'pay',
+        null,
+        'note',
+        'Pay is not posted per year or per month, so it was not compared with your minimum.',
+      );
+    } else if (top * perYear >= input.minimumPayInr) {
+      add('pay', 1, 'fit', 'The posted pay range reaches your minimum.');
+    } else {
+      add('pay', 0, 'outside', 'The top of the posted pay range is below your minimum.');
+    }
+  }
+
+  return {
+    score: possible > 0 ? Math.round((100 * earned) / possible) : 0,
+    isOutsidePreferences: reasons.some((reason) => reason.kind === 'outside'),
+    reasons,
+  };
+}

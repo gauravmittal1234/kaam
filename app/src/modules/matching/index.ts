@@ -1,0 +1,162 @@
+/**
+ * Matching: which open roles fit a candidate, and why. Other modules import from here only.
+ */
+import { z } from 'zod';
+import { errors } from '@/lib/errors';
+import { enqueueUnique } from '@/lib/jobs/queue';
+import {
+  COMPANY_SIZE_BANDS,
+  FUNDING_STAGES,
+  getConfirmedProfile,
+  getPreferences,
+  INDUSTRIES,
+} from '@/modules/profile';
+import { getSyncSummary, INDIA_CITIES } from '@/modules/roles';
+import { loadMatch, loadMatchList, loadSummary, updateMatchState } from './queries';
+import {
+  DEFAULT_FILTERS,
+  MATCH_SORTS,
+  MATCH_STATES,
+  MATCH_VIEWS,
+  POSTED_WITHIN_DAYS,
+  type MatchDetail,
+  type MatchFilters,
+  type MatchList,
+  type MatchReadiness,
+  type MatchState,
+} from './types';
+
+export { recomputeMatchesForUser, type RecomputeResult } from './recompute';
+export {
+  DEFAULT_FILTERS,
+  MATCH_SORTS,
+  MATCH_STATES,
+  MATCH_VIEWS,
+  PAGE_SIZE,
+  POSTED_WITHIN_DAYS,
+} from './types';
+export type {
+  MatchDetail,
+  MatchFilters,
+  MatchList,
+  MatchListItem,
+  MatchReadiness,
+  MatchReason,
+  MatchSort,
+  MatchState,
+  MatchView,
+} from './types';
+
+/** Job kind. The handler is registered in ./jobs.ts. */
+export const RECOMPUTE_USER_JOB = 'matching.recompute_user';
+
+/** Ask for a candidate's matches to be worked out again, in the background. */
+export async function requestMatchRecompute(userId: number): Promise<void> {
+  await enqueueUnique(RECOMPUTE_USER_JOB, { userId });
+}
+
+const oneOf = <T extends string>(values: readonly T[]) =>
+  z
+    .string()
+    .refine((value): value is T => (values as readonly string[]).includes(value))
+    .nullable()
+    .catch(null);
+
+/**
+ * Filters arrive from the address bar, so anything may be in them. A value that is not
+ * understood falls back to its default instead of failing the page.
+ */
+const filtersSchema = z.object({
+  view: z.enum(MATCH_VIEWS).catch(DEFAULT_FILTERS.view),
+  sort: z.enum(MATCH_SORTS).catch(DEFAULT_FILTERS.sort),
+  q: z.string().trim().max(80).catch(''),
+  city: oneOf(INDIA_CITIES),
+  remote: z.literal('1').nullable().catch(null),
+  stage: oneOf(FUNDING_STAGES),
+  size: oneOf(COMPANY_SIZE_BANDS),
+  industry: oneOf(INDUSTRIES),
+  posted: z.coerce
+    .number()
+    .refine((days) => (POSTED_WITHIN_DAYS as readonly number[]).includes(days))
+    .nullable()
+    .catch(null),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+
+/** Read filters from query-string style input: view, sort, q, city, remote, stage, size, industry, posted, page. */
+export function parseMatchFilters(raw: unknown): MatchFilters {
+  const input = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
+  const parsed = filtersSchema.parse({
+    view: first(input.view),
+    sort: first(input.sort),
+    q: first(input.q) ?? '',
+    city: first(input.city) ?? null,
+    remote: first(input.remote) ?? null,
+    stage: first(input.stage) ?? null,
+    size: first(input.size) ?? null,
+    industry: first(input.industry) ?? null,
+    posted: first(input.posted) ?? null,
+    page: first(input.page) ?? 1,
+  });
+  return {
+    view: parsed.view,
+    sort: parsed.sort,
+    search: parsed.q,
+    city: parsed.city,
+    remoteOnly: parsed.remote === '1',
+    fundingStage: parsed.stage,
+    companySize: parsed.size,
+    industry: parsed.industry,
+    postedWithinDays: parsed.posted,
+    page: parsed.page,
+  };
+}
+
+/** One page of the candidate's own matches. `rawFilters` is untrusted. */
+export async function listMatches(
+  userId: number,
+  rawFilters: unknown,
+  options: { now?: Date } = {},
+): Promise<MatchList> {
+  return loadMatchList(userId, parseMatchFilters(rawFilters), options.now ?? new Date());
+}
+
+/** The candidate's own match for a role; null when that role was never scored for them. */
+export async function getMatchForRole(userId: number, roleId: number): Promise<MatchDetail | null> {
+  return loadMatch(userId, roleId);
+}
+
+/** Save, dismiss, or put back ('new') one of the candidate's own matches. */
+export async function setMatchState(
+  userId: number,
+  roleId: number,
+  state: unknown,
+): Promise<{ previous: MatchState }> {
+  const parsed = z.enum(MATCH_STATES).safeParse(state);
+  if (!parsed.success) throw errors.validation('Choose save, dismiss or undo.');
+  const previous = await updateMatchState(userId, roleId, parsed.data, new Date());
+  if (!previous) throw errors.notFound('That role is not in your matches.');
+  return { previous };
+}
+
+/** Whether there is a list to show, and if not, the honest reason. */
+export async function getMatchReadiness(userId: number): Promise<MatchReadiness> {
+  if (!(await getConfirmedProfile(userId))) return { status: 'no_profile' };
+  if (!(await getPreferences(userId)).isSaved) return { status: 'no_preferences' };
+  const [summary, sync] = await Promise.all([loadSummary(userId), getSyncSummary()]);
+  if (!summary) {
+    return sync.openRoles === 0 && !sync.lastSucceededAt
+      ? { status: 'no_sync' }
+      : { status: 'computing' };
+  }
+  if (summary.consideredCount === 0 && sync.openRoles === 0 && !sync.lastSucceededAt) {
+    return { status: 'no_sync' };
+  }
+  return {
+    status: 'ready',
+    computedAt: summary.computedAt,
+    consideredCount: summary.consideredCount,
+    lastSyncAt: sync.lastSucceededAt,
+  };
+}

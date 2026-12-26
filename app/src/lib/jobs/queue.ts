@@ -89,6 +89,34 @@ export async function enqueue(
   return (rows[0] as { id: number }).id;
 }
 
+/**
+ * Like `enqueue`, unless a job of this kind with the same payload is already waiting
+ * to start: then nothing is added and null is returned. A job that has already started
+ * does not count, so a change arriving mid-run still gets its own run afterwards.
+ * Two callers at the same instant may both add one; handlers are safe to run twice.
+ */
+export async function enqueueUnique(
+  kind: string,
+  payload: Record<string, unknown> = {},
+  options: EnqueueOptions = {},
+): Promise<number | null> {
+  const { rows } = await getPool().query<{ id: number }>(
+    `INSERT INTO jobs (kind, payload, run_at, max_attempts)
+     SELECT $1::varchar, $2::jsonb, COALESCE($3::timestamptz, now()), $4::smallint
+     WHERE NOT EXISTS (
+       SELECT 1 FROM jobs WHERE kind = $1::varchar AND status = 'queued' AND payload = $2::jsonb
+     )
+     RETURNING id`,
+    [
+      kind,
+      JSON.stringify(payload),
+      options.runAt ?? null,
+      options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+    ],
+  );
+  return rows[0]?.id ?? null;
+}
+
 export interface ClaimOptions {
   /** Only these kinds. Omit for any kind; an empty list claims nothing. */
   kinds?: string[];

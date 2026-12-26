@@ -13,6 +13,7 @@ import {
   draftToInput,
   getConfirmedProfile,
   getConfirmedResumeText,
+  listConfirmedCandidateIds,
   profileToForm,
   saveProfile,
 } from './profile';
@@ -357,5 +358,15 @@ describe('what the form is given', () => {
     expect(again.skills.map((skill) => [skill.name, skill.origin])).toEqual(
       profile.skills.map((skill) => [skill.name, skill.origin]),
     );
+  });
+});
+
+describe('listConfirmedCandidateIds', () => {
+  it('lists only candidates whose profile is confirmed', async () => {
+    const other = await createTestUser('ravi');
+    await parsedResume(other);
+    expect(await listConfirmedCandidateIds()).toEqual([]);
+    await saveProfile(userId, { fullName: 'Asha Sample' }, {});
+    expect(await listConfirmedCandidateIds()).toEqual([userId]);
   });
 });

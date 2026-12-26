@@ -16,13 +16,21 @@ beforeEach(() => resetDatabase());
 afterAll(() => closeDb());
 
 describe('profile tables', () => {
-  it('keeps pay only in candidate_private_pay: no other table has a pay column', async () => {
-    const { rows } = await pool.query<{ table_name: string }>(
-      `SELECT DISTINCT table_name FROM information_schema.columns
+  it('keeps a person’s pay only in candidate_private_pay: no other table has a pay column', async () => {
+    const { rows } = await pool.query<{ table_name: string; column_name: string }>(
+      `SELECT table_name, column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND column_name ~* '((^|_)pay(_|$)|salary|ctc|compensation)'
-       ORDER BY table_name`,
+       ORDER BY table_name, column_name`,
     );
-    expect(rows.map((row) => row.table_name)).toEqual(['candidate_private_pay']);
+    const byTable = new Map<string, string[]>();
+    for (const row of rows) {
+      byTable.set(row.table_name, [...(byTable.get(row.table_name) ?? []), row.column_name]);
+    }
+    // The one exception (phase 2): `roles` holds the pay range a company published in its
+    // own public job posting. It is about the job, not about any person. The exact columns
+    // are pinned so nothing else can join them unnoticed.
+    expect(byTable.get('roles')).toEqual(['pay_currency', 'pay_interval', 'pay_max', 'pay_min']);
+    expect([...byTable.keys()]).toEqual(['candidate_private_pay', 'roles']);
   });
 
   it('allows one profile, one preferences row and one pay row per user', async () => {

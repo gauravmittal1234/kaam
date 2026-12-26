@@ -11,6 +11,7 @@ export {
   draftToInput,
   getConfirmedProfile,
   getConfirmedResumeText,
+  listConfirmedCandidateIds,
   profileToForm,
   saveProfile,
 } from './profile';

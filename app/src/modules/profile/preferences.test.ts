@@ -173,7 +173,12 @@ describe('minimum pay stays private', () => {
       isTest(file) ||
       file.startsWith('modules/profile/') ||
       file.startsWith('app/(candidate)/') ||
-      file === 'app/actions/profile.ts';
+      file === 'app/actions/profile.ts' ||
+      // Matching compares the candidate's own minimum with a posting's stated pay, to
+      // rank their own matches. These two files read it and pass it to the comparison;
+      // matching/recompute.test.ts pins that the figure is never stored with a match.
+      file === 'modules/matching/recompute.ts' ||
+      file === 'modules/matching/score.ts';
     const mentionsPay = files
       .filter((file) =>
         /minimumPay|currentPay|minimum_pay|current_pay|getOwnPay|private-pay/.test(

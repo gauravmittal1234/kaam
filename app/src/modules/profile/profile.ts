@@ -3,7 +3,13 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { setDisplayName } from '@/modules/accounts';
 import { getPorts } from '@/ports/registry';
-import { getOwnResumeFile, loadProfile, writeProfile, type ProfileWrite } from './queries';
+import {
+  getOwnResumeFile,
+  loadConfirmedCandidateIds,
+  loadProfile,
+  writeProfile,
+  type ProfileWrite,
+} from './queries';
 import type { ItemOrigin } from './schema';
 import {
   firstIssue,
@@ -24,6 +30,11 @@ import {
 /** The confirmed profile, or null until the candidate has confirmed one. Never contains pay. */
 export async function getConfirmedProfile(userId: number): Promise<ConfirmedProfile | null> {
   return loadProfile(userId);
+}
+
+/** Candidates who have a confirmed profile: the people matches are worked out for. */
+export async function listConfirmedCandidateIds(): Promise<number[]> {
+  return loadConfirmedCandidateIds();
 }
 
 /** The plain text of the resume behind the confirmed profile, if it came from one. */

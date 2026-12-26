@@ -6,6 +6,7 @@ import {
   claim,
   complete,
   enqueue,
+  enqueueUnique,
   fail,
   getJob,
   heartbeat,
@@ -206,5 +207,24 @@ describe('backoffSeconds', () => {
   it('doubles from 30 seconds and stops at an hour', () => {
     expect([1, 2, 3, 4].map(backoffSeconds)).toEqual([30, 60, 120, 240]);
     expect(backoffSeconds(20)).toBe(3600);
+  });
+});
+
+describe('enqueueUnique', () => {
+  it('adds nothing while the same work is already waiting', async () => {
+    const first = await enqueueUnique('matching.recompute_user', { userId: 7 });
+    expect(first).toEqual(expect.any(Number));
+    expect(await enqueueUnique('matching.recompute_user', { userId: 7 })).toBeNull();
+    // Different work, or the same work for someone else, is its own job.
+    expect(await enqueueUnique('matching.recompute_user', { userId: 8 })).not.toBeNull();
+    expect(await enqueueUnique('roles.changed', {})).not.toBeNull();
+    const { rows } = await getPool().query('SELECT id FROM jobs');
+    expect(rows).toHaveLength(3);
+  });
+
+  it('adds a new job once the earlier one has started, so a later change is not lost', async () => {
+    await enqueueUnique('matching.recompute_user', { userId: 7 });
+    await claim('w1', { now: new Date(Date.now() + 1000) });
+    expect(await enqueueUnique('matching.recompute_user', { userId: 7 })).not.toBeNull();
   });
 });

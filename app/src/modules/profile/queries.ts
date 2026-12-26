@@ -198,6 +198,17 @@ export async function hasConfirmedProfile(userId: number): Promise<boolean> {
   return Boolean(row);
 }
 
+/** Every candidate with a confirmed profile, oldest account first. */
+export async function loadConfirmedCandidateIds(limit = 10_000): Promise<number[]> {
+  const rows = await getDb()
+    .select({ userId: candidateProfiles.userId })
+    .from(candidateProfiles)
+    .where(isNull(candidateProfiles.deletedAt))
+    .orderBy(asc(candidateProfiles.userId))
+    .limit(limit);
+  return rows.map((row) => row.userId);
+}
+
 interface ProfileHeader {
   fullName: string;
   headline: string | null;
