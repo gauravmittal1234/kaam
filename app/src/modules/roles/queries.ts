@@ -1,0 +1,428 @@
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { getDb, type DbOrTx } from '@/lib/db';
+import { companies } from '@/lib/db/schema';
+import type { FeedPay, FeedRole } from '@/ports/job-feed';
+import type { PlacedLocation } from './location';
+import {
+  roleLocations,
+  roleSyncRuns,
+  roles,
+  type IndiaFit,
+  type RolePayInterval,
+  type RoleProvider,
+} from './schema';
+import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
+
+/** All database access for roles. Roles are closed, never deleted. */
+
+/** Missing from this many successful syncs in a row closes a role. */
+export const MISSES_BEFORE_CLOSING = 2;
+
+export interface PreparedRole extends FeedRole {
+  indiaFit: IndiaFit;
+  placed: PlacedLocation[];
+  contentHash: string;
+}
+
+export async function lockCompanyRoles(tx: DbOrTx, companyId: number): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`roles:company:${companyId}`}, 0))`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sync runs
+// ---------------------------------------------------------------------------
+
+export async function startSyncRun(companyId: number, now: Date): Promise<number> {
+  const [row] = await getDb()
+    .insert(roleSyncRuns)
+    .values({ companyId, startedAt: now })
+    .returning({ id: roleSyncRuns.id });
+  if (!row) throw new Error('Sync run was not created.');
+  return row.id;
+}
+
+export async function finishSyncRun(
+  id: number,
+  values: {
+    status: 'succeeded' | 'failed';
+    finishedAt: Date;
+    fetchedCount?: number;
+    skippedCount?: number;
+    newCount?: number;
+    updatedCount?: number;
+    closedCount?: number;
+    reopenedCount?: number;
+    error?: string | null;
+  },
+  tx: DbOrTx = getDb(),
+): Promise<void> {
+  await tx
+    .update(roleSyncRuns)
+    .set({ ...values, error: values.error?.slice(0, 500) ?? null, updatedAt: values.finishedAt })
+    .where(eq(roleSyncRuns.id, id));
+}
+
+export async function loadSyncRuns(companyId: number, limit = 20): Promise<SyncRun[]> {
+  return getDb()
+    .select({
+      id: roleSyncRuns.id,
+      companyId: roleSyncRuns.companyId,
+      status: roleSyncRuns.status,
+      startedAt: roleSyncRuns.startedAt,
+      finishedAt: roleSyncRuns.finishedAt,
+      fetchedCount: roleSyncRuns.fetchedCount,
+      skippedCount: roleSyncRuns.skippedCount,
+      newCount: roleSyncRuns.newCount,
+      updatedCount: roleSyncRuns.updatedCount,
+      closedCount: roleSyncRuns.closedCount,
+      reopenedCount: roleSyncRuns.reopenedCount,
+      error: roleSyncRuns.error,
+    })
+    .from(roleSyncRuns)
+    .where(eq(roleSyncRuns.companyId, companyId))
+    .orderBy(desc(roleSyncRuns.id))
+    .limit(limit);
+}
+
+export async function loadSyncSummary(): Promise<SyncSummary> {
+  const result = await getDb().execute<{
+    last_succeeded_at: Date | null;
+    open_roles: number;
+    india_roles: number;
+    companies_with_roles: number;
+  }>(sql`
+    SELECT
+      (SELECT max(finished_at) FROM role_sync_runs WHERE status = 'succeeded') AS last_succeeded_at,
+      count(*)::int AS open_roles,
+      (count(*) FILTER (WHERE india_fit IN ('india', 'remote_india')))::int AS india_roles,
+      count(DISTINCT company_id)::int AS companies_with_roles
+    FROM roles
+    WHERE closed_at IS NULL`);
+  const row = result.rows[0];
+  return {
+    lastSucceededAt: row?.last_succeeded_at ? new Date(row.last_succeeded_at) : null,
+    openRoles: row?.open_roles ?? 0,
+    indiaRoles: row?.india_roles ?? 0,
+    companiesWithRoles: row?.companies_with_roles ?? 0,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Applying a board's postings
+// ---------------------------------------------------------------------------
+
+function columns(role: PreparedRole) {
+  return {
+    title: role.title,
+    department: role.department,
+    employmentType: role.employmentType,
+    isRemote: role.isRemote,
+    indiaFit: role.indiaFit,
+    descriptionText: role.descriptionText,
+    applyUrl: role.applyUrl,
+    postedAt: role.postedAt,
+    sourceUpdatedAt: role.updatedAt,
+    payMin: role.pay?.min ?? null,
+    payMax: role.pay?.max ?? null,
+    payCurrency: role.pay?.currency ?? null,
+    payInterval: (role.pay?.interval ?? null) as RolePayInterval | null,
+    contentHash: role.contentHash,
+  };
+}
+
+async function replaceLocations(
+  tx: DbOrTx,
+  roleId: number,
+  placed: PlacedLocation[],
+  now: Date,
+  isNew: boolean,
+): Promise<void> {
+  if (!isNew) {
+    await tx
+      .update(roleLocations)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(and(eq(roleLocations.roleId, roleId), isNull(roleLocations.deletedAt)));
+  }
+  if (placed.length === 0) return;
+  await tx.insert(roleLocations).values(
+    placed.map((place, position) => ({
+      roleId,
+      name: place.name,
+      indiaCity: place.indiaCity,
+      isIndia: place.isIndia,
+      position,
+    })),
+  );
+}
+
+export interface ApplyCounts {
+  created: number;
+  updated: number;
+  closed: number;
+  reopened: number;
+}
+
+/**
+ * Bring a company's stored roles in line with what its board lists now.
+ * Call inside a transaction that holds `lockCompanyRoles`.
+ */
+export async function applyPostings(
+  tx: DbOrTx,
+  input: {
+    companyId: number;
+    provider: RoleProvider;
+    postings: PreparedRole[];
+    now: Date;
+    /** False for a partial list (sample data): roles not in it are left alone. */
+    closeMissing: boolean;
+  },
+): Promise<ApplyCounts> {
+  const { companyId, provider, postings, now } = input;
+  const counts: ApplyCounts = { created: 0, updated: 0, closed: 0, reopened: 0 };
+  const existing = await tx
+    .select({
+      id: roles.id,
+      externalId: roles.externalId,
+      contentHash: roles.contentHash,
+      closedAt: roles.closedAt,
+    })
+    .from(roles)
+    .where(and(eq(roles.companyId, companyId), eq(roles.provider, provider)));
+  const known = new Map(existing.map((row) => [row.externalId, row]));
+
+  const seenIds: number[] = [];
+  const createdIds: number[] = [];
+  for (const posting of postings) {
+    const before = known.get(posting.externalId);
+    if (!before) {
+      const [row] = await tx
+        .insert(roles)
+        .values({
+          companyId,
+          provider,
+          externalId: posting.externalId,
+          ...columns(posting),
+          firstSeenAt: now,
+          lastSeenAt: now,
+        })
+        .returning({ id: roles.id });
+      if (!row) throw new Error('Role row was not created.');
+      await replaceLocations(tx, row.id, posting.placed, now, true);
+      createdIds.push(row.id);
+      counts.created += 1;
+      continue;
+    }
+    seenIds.push(before.id);
+    if (before.closedAt) counts.reopened += 1;
+    if (before.contentHash !== posting.contentHash) {
+      await tx
+        .update(roles)
+        .set({ ...columns(posting), updatedAt: now })
+        .where(eq(roles.id, before.id));
+      await replaceLocations(tx, before.id, posting.placed, now, false);
+      counts.updated += 1;
+    }
+  }
+  if (seenIds.length > 0) {
+    await tx
+      .update(roles)
+      .set({ lastSeenAt: now, missedSyncCount: 0, closedAt: null, updatedAt: now })
+      .where(inArray(roles.id, seenIds));
+  }
+
+  if (input.closeMissing) {
+    const onBoard = [...seenIds, ...createdIds];
+    const missing = await tx
+      .update(roles)
+      .set({
+        missedSyncCount: sql`${roles.missedSyncCount} + 1`,
+        closedAt: sql`CASE WHEN ${roles.missedSyncCount} + 1 >= ${MISSES_BEFORE_CLOSING} THEN ${now}::timestamptz END`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(roles.companyId, companyId),
+          eq(roles.provider, provider),
+          isNull(roles.closedAt),
+          onBoard.length ? notInArray(roles.id, onBoard) : undefined,
+        ),
+      )
+      .returning({ closedAt: roles.closedAt });
+    counts.closed = missing.filter((row) => row.closedAt !== null).length;
+  }
+
+  await regroupDuplicates(tx, companyId, now);
+  return counts;
+}
+
+/**
+ * Open postings of one company with the same title (ignoring case) and the same text
+ * are one role posted several times. The earliest is shown; the rest point at it.
+ */
+async function regroupDuplicates(tx: DbOrTx, companyId: number, now: Date): Promise<void> {
+  await tx.execute(sql`
+    WITH grouped AS (
+      SELECT id, min(id) OVER (PARTITION BY lower(title), md5(description_text)) AS keep
+      FROM roles
+      WHERE company_id = ${companyId} AND closed_at IS NULL
+    )
+    UPDATE roles
+    SET duplicate_of_role_id = NULLIF(grouped.keep, roles.id), updated_at = ${now}::timestamptz
+    FROM grouped
+    WHERE roles.id = grouped.id
+      AND roles.duplicate_of_role_id IS DISTINCT FROM NULLIF(grouped.keep, roles.id)`);
+}
+
+// ---------------------------------------------------------------------------
+// Reading
+// ---------------------------------------------------------------------------
+
+function payOf(row: {
+  payMin: number | null;
+  payMax: number | null;
+  payCurrency: string | null;
+  payInterval: RolePayInterval | null;
+}): FeedPay | null {
+  if (!row.payCurrency || !row.payInterval) return null;
+  return { min: row.payMin, max: row.payMax, currency: row.payCurrency, interval: row.payInterval };
+}
+
+async function loadLocations(roleIds: number[]): Promise<Map<number, PlacedLocation[]>> {
+  const byRole = new Map<number, PlacedLocation[]>();
+  if (roleIds.length === 0) return byRole;
+  const rows = await getDb()
+    .select({
+      roleId: roleLocations.roleId,
+      name: roleLocations.name,
+      indiaCity: roleLocations.indiaCity,
+      isIndia: roleLocations.isIndia,
+    })
+    .from(roleLocations)
+    .where(and(inArray(roleLocations.roleId, roleIds), isNull(roleLocations.deletedAt)))
+    .orderBy(asc(roleLocations.roleId), asc(roleLocations.position));
+  for (const { roleId, ...place } of rows) {
+    byRole.set(roleId, [...(byRole.get(roleId) ?? []), place]);
+  }
+  return byRole;
+}
+
+export async function loadRole(id: number): Promise<RoleDetail | null> {
+  const [row] = await getDb()
+    .select({
+      id: roles.id,
+      companyId: roles.companyId,
+      companyName: companies.name,
+      provider: roles.provider,
+      title: roles.title,
+      department: roles.department,
+      employmentType: roles.employmentType,
+      isRemote: roles.isRemote,
+      indiaFit: roles.indiaFit,
+      descriptionText: roles.descriptionText,
+      applyUrl: roles.applyUrl,
+      postedAt: roles.postedAt,
+      payMin: roles.payMin,
+      payMax: roles.payMax,
+      payCurrency: roles.payCurrency,
+      payInterval: roles.payInterval,
+      firstSeenAt: roles.firstSeenAt,
+      lastSeenAt: roles.lastSeenAt,
+      closedAt: roles.closedAt,
+      duplicateOfRoleId: roles.duplicateOfRoleId,
+    })
+    .from(roles)
+    .innerJoin(companies, eq(companies.id, roles.companyId))
+    .where(and(eq(roles.id, id), isNull(companies.deletedAt)))
+    .limit(1);
+  if (!row) return null;
+  const others = await getDb()
+    .select({ id: roles.id, applyUrl: roles.applyUrl })
+    .from(roles)
+    .where(and(eq(roles.duplicateOfRoleId, id), isNull(roles.closedAt)))
+    .orderBy(asc(roles.id))
+    .limit(50);
+  const places = await loadLocations([id, ...others.map((other) => other.id)]);
+  const { payMin, payMax, payCurrency, payInterval, ...rest } = row;
+  return {
+    ...rest,
+    pay: payOf({ payMin, payMax, payCurrency, payInterval }),
+    isOpen: row.closedAt === null,
+    locations: places.get(id) ?? [],
+    otherPostings: others.map((other) => ({
+      id: other.id,
+      locations: (places.get(other.id) ?? []).map((place) => place.name),
+      applyUrl: other.applyUrl,
+    })),
+  };
+}
+
+/**
+ * Open roles worth scoring for a candidate in India, one per group of identical postings,
+ * in id order after `afterId`. A group counts when any of its postings is in India,
+ * remote in India, or remote with no country named.
+ */
+export async function loadMatchableRoles(afterId: number, limit: number): Promise<MatchableRole[]> {
+  const result = await getDb().execute<{
+    id: number;
+    company_id: number;
+    title: string;
+    department: string | null;
+    employment_type: string | null;
+    description_text: string;
+    content_hash: string;
+    posted_at: Date | null;
+    pay_min: number | null;
+    pay_max: number | null;
+    pay_currency: string | null;
+    pay_interval: RolePayInterval | null;
+    india_cities: string[] | null;
+    is_in_india: boolean;
+    is_remote_india: boolean;
+    is_remote_unclear: boolean;
+  }>(sql`
+    SELECT r.id, r.company_id, r.title, r.department, r.employment_type, r.description_text,
+           r.content_hash, r.posted_at, r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
+           g.india_cities, g.is_in_india, g.is_remote_india, g.is_remote_unclear
+    FROM roles r
+    INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
+    CROSS JOIN LATERAL (
+      SELECT
+        bool_or(m.india_fit IN ('india', 'remote_india')) AS is_in_india,
+        bool_or(m.india_fit = 'remote_india') AS is_remote_india,
+        bool_or(m.india_fit = 'remote_unclear') AS is_remote_unclear,
+        (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
+           FROM role_locations l
+           INNER JOIN roles lm ON lm.id = l.role_id
+          WHERE (lm.id = r.id OR lm.duplicate_of_role_id = r.id)
+            AND lm.closed_at IS NULL AND l.deleted_at IS NULL AND l.india_city IS NOT NULL
+        ) AS india_cities
+      FROM roles m
+      WHERE (m.id = r.id OR m.duplicate_of_role_id = r.id) AND m.closed_at IS NULL
+    ) g
+    WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL AND r.id > ${afterId}
+      AND (g.is_in_india OR g.is_remote_unclear)
+    ORDER BY r.id
+    LIMIT ${limit}`);
+  return result.rows.map((row) => ({
+    id: row.id,
+    companyId: row.company_id,
+    title: row.title,
+    department: row.department,
+    employmentType: row.employment_type,
+    descriptionText: row.description_text,
+    contentHash: row.content_hash,
+    postedAt: row.posted_at ? new Date(row.posted_at) : null,
+    pay: payOf({
+      payMin: row.pay_min,
+      payMax: row.pay_max,
+      payCurrency: row.pay_currency,
+      payInterval: row.pay_interval,
+    }),
+    indiaCities: row.india_cities ?? [],
+    isInIndia: row.is_in_india,
+    isRemoteIndia: row.is_remote_india,
+    isRemoteUnclear: row.is_remote_unclear,
+  }));
+}
