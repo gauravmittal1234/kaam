@@ -545,6 +545,7 @@ The payment service is a stand-in that writes to a table. In production it is of
 - In a browser at 1440 and 375, development build: opt-in to payout with two people, cancel and refund, a stranger, a hiring account. Each screen was also looked at in both widths.
 - Production build: the booking screens say booking is off, with no policy errors.
 - The staff script was run by hand on the test database.
+- Full run on 27 Dec: lint and typecheck clean; 1,631 unit and database tests passed, 11 skipped (the existing opt-in tests against live services); 66 browser tests and 5 production-build tests passed.
 - Stand-ins: payments, email (development mailbox), and the time of a booked session, which a test-only script moves.
 
 ### Changed in earlier phases
