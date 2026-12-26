@@ -87,7 +87,7 @@ export const MESSAGE_STATUS_TONE: Record<MessageStatus, BadgeTone> = {
 export const CANCEL_REASON_TEXT: Record<CancelReason, string> = {
   reply: 'Cancelled because a reply arrived.',
   candidate: 'Cancelled by you.',
-  stage: 'Cancelled because you changed the stage.',
+  stage: 'Cancelled because the stage changed.',
 };
 
 export const CATEGORY_SOURCE_TEXT: Record<CategorySource, string> = {

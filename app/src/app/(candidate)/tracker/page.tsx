@@ -46,7 +46,7 @@ export default async function TrackerPage({
       <CardHeader
         level={1}
         title="Tracker"
-        subtitle="Every pitch and where it stands. “Sent” and “Replied” are set for you; you set what comes after."
+        subtitle="Every pitch and where it stands. “Sent” and “Replied” are set for you, and so are interviews and offers made on Rolish."
         actions={
           <ButtonLink href="/offers" size="sm">
             Interviews and offers

@@ -15,6 +15,10 @@
   gap: 10px;
   min-width: 0;
 }
+.section > button,
+.form > button {
+  justify-self: start;
+}
 .section h3 {
   font: 600 13px/18px var(--body);
   color: var(--mute);

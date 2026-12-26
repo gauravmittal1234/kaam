@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
 import { ConnectPanel } from '@/modules/mailbox/components';
@@ -466,11 +467,14 @@ export function TrackerDetail({
   view,
   mail,
   assistantDrafts = {},
+  children,
 }: {
   view: TrackerPitch;
   mail: MailStatus;
   /** Message id to app name, for drafts a connected assistant wrote. */
   assistantDrafts?: Record<number, string>;
+  /** Cards that need the candidate first, such as interviews and offers: right under the head. */
+  children?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -502,6 +506,8 @@ export function TrackerDetail({
           </div>
         </div>
       </Card>
+
+      {children}
 
       {!sent ? (
         <Card>
@@ -568,7 +574,7 @@ export function TrackerDetail({
           <Card>
             <CardHeader
               title="Stage"
-              subtitle="“Sent” and “Replied” are set for you. The rest you set yourself."
+              subtitle="“Sent” and “Replied” are set for you, and so are interviews and offers made on Rolish. The rest you set yourself."
             />
             <div className={styles.section}>
               <StageForm pitchId={view.pitchId} current={view.stage} />

@@ -33,21 +33,18 @@ export default async function TrackerPitchPage({
   ]);
   return (
     <>
-      <TrackerDetail
-        view={view}
-        mail={await mailState(user.id)}
-        assistantDrafts={assistantDrafts}
-      />
-      <Card data-testid="tracker-interviews">
-        <CardHeader
-          title="Interviews"
-          subtitle="Times a hiring team proposed on Rolish, and interviews you add yourself."
-        />
-        <OwnInterviewList interviews={interviews} withTitle={false} />
-        <div className={panelStyles.section}>
-          <AddOutsideInterview pitchId={pitchId} />
-        </div>
-      </Card>
+      <TrackerDetail view={view} mail={await mailState(user.id)} assistantDrafts={assistantDrafts}>
+        <Card data-testid="tracker-interviews">
+          <CardHeader
+            title="Interviews"
+            subtitle="Times a hiring team proposed on Rolish, and interviews you add yourself."
+          />
+          <OwnInterviewList interviews={interviews} withTitle={false} />
+          <div className={panelStyles.section}>
+            <AddOutsideInterview pitchId={pitchId} />
+          </div>
+        </Card>
+      </TrackerDetail>
       {application ? <OwnApplicationCard application={application} /> : null}
     </>
   );
