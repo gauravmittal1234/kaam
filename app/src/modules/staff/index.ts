@@ -5,7 +5,13 @@
  *
  * Who is staff is `@/lib/auth/staff`; the screens are `src/app/(staff)`.
  */
-export { listStaffActions, runStaffAction, type StaffActionRow } from './actions';
+export {
+  listStaffActions,
+  recordOpened,
+  runStaffAction,
+  type StaffActionEntry,
+  type StaffActionRow,
+} from './actions';
 export { runStaffAlerts } from './alerts';
 export { registerStaffQueue, type StaffClock, type StaffQueue, type StaffQueueItem } from './queue';
 

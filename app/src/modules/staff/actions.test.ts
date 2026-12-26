@@ -3,7 +3,7 @@ import { addStaff, type StaffMember } from '@/lib/auth/staff';
 import { closeDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { resetDatabase } from '@/test/db';
-import { listStaffActions, runStaffAction } from './index';
+import { listStaffActions, recordOpened, runStaffAction } from './index';
 
 let desk: StaffMember;
 beforeEach(async () => {
@@ -43,6 +43,14 @@ describe('the record of staff actions', () => {
     await runStaffAction(desk, entry, async () => {
       expect((await listStaffActions())[0]?.outcome).toBe('started');
     });
+  });
+
+  it('says who read a private record, once an hour', async () => {
+    const opened = { action: 'group_report.open', type: 'group_report', id: 104 };
+    await recordOpened(desk, opened);
+    await recordOpened(desk, opened);
+    await recordOpened(desk, { ...opened, id: 105 });
+    expect((await listStaffActions()).map((row) => row.subjectId)).toEqual([105, 104]);
   });
 
   it('refuses details that hold words or secrets', async () => {

@@ -38,6 +38,21 @@ export async function insertAction(entry: {
   return (row as { id: number }).id;
 }
 
+export async function insertOpened(
+  staffMemberId: number,
+  opened: { action: string; type: string; id: number },
+): Promise<void> {
+  await sqlPool().query(
+    `INSERT INTO staff_actions
+       (staff_member_id, action, subject_type, subject_id, outcome, finished_at)
+     SELECT $1, $2::varchar, $3, $4, 'done', now()
+     WHERE NOT EXISTS (SELECT 1 FROM staff_actions
+       WHERE staff_member_id = $1 AND action = $2 AND subject_id = $4
+         AND created_at > now() - interval '1 hour')`,
+    [staffMemberId, opened.action, opened.type, opened.id],
+  );
+}
+
 export async function finishAction(id: number, outcome: StaffOutcome): Promise<void> {
   await sqlPool().query(
     `UPDATE staff_actions SET outcome = $2, finished_at = now(), updated_at = now() WHERE id = $1`,

@@ -1,0 +1,284 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSession } from '@/lib/auth/sessions';
+import { addStaff, createStaffSession, removeStaff, type StaffMember } from '@/lib/auth/staff';
+import { closeDb, getPool } from '@/lib/db';
+import { createPost, listReportQueue, reportContent } from '@/modules/groups';
+import { hoursAfter, makeWorld, memberIdOf, type World } from '@/modules/groups/testing';
+import { getCompanyStanding, listCompaniesToReview } from '@/modules/hiring';
+import { getSessionForStaff, listInsiderReports, reportProblem } from '@/modules/insiders';
+import { addInsider, book, NOW } from '@/modules/insiders/testing';
+import { listStaffActions } from '@/modules/staff';
+import { resetPorts } from '@/ports/registry';
+import { resetDatabase } from '@/test/db';
+import { addVerifiedHiringUser, captureNotices } from '@/test/hiring';
+
+const jar = new Map<string, string>();
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    set: (name: string, value: string) => void jar.set(name, value),
+  }),
+  headers: async () => new Headers(),
+}));
+vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NOT_FOUND');
+  },
+  redirect: (to: string) => {
+    throw new Error(`REDIRECT ${to}`);
+  },
+}));
+
+const actions = await import('./actions');
+
+let staff: StaffMember;
+let world: World;
+let postId: number;
+let reportId: number;
+
+const form = (fields: Record<string, string | number>): FormData => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(fields)) data.set(name, String(value));
+  return data;
+};
+type Action = (typeof actions)['approveCompanyAction'];
+const act = (action: Action, fields: Record<string, string | number>) => action({}, form(fields));
+const YES = { confirmed: 'yes' };
+
+async function signInAsStaff(): Promise<void> {
+  jar.clear();
+  jar.set('rolish_staff', (await createStaffSession(staff.id)).token);
+}
+const lastAction = async () => (await listStaffActions({ limit: 1 }))[0];
+
+beforeEach(async () => {
+  await resetDatabase();
+  captureNotices();
+  staff = await addStaff('desk.one@staff.example.test', 'Desk One');
+  world = await makeWorld();
+  postId = (
+    await createPost(world.ben, world.groupId, { body: 'reported words' }, { now: hoursAfter(1) })
+  ).postId as number;
+  ({ reportId } = await reportContent(world.asha, {
+    kind: 'post',
+    id: postId,
+    category: 'impersonation',
+  }));
+  await signInAsStaff();
+});
+afterAll(async () => {
+  resetPorts();
+  await closeDb();
+});
+
+describe('everyone else', () => {
+  const everything = async () => {
+    const fields = form({
+      ...YES,
+      companyId: 100,
+      heldId: 100,
+      decision: 'attached',
+      reportId,
+      reasonCode: 'terms',
+      what: 'content',
+      sessionId: 100,
+      cause: 'completed',
+      refund: 0,
+      payout: 0,
+      resolution: 'no_action',
+      insiderId: 100,
+      reason: 'because',
+      entryId: 100,
+    });
+    for (const [name, action] of Object.entries(actions)) {
+      await expect((action as Action)({}, fields), name).rejects.toThrow('NOT_FOUND');
+    }
+    expect((await listReportQueue())[0]).toMatchObject({
+      needsDecision: true,
+      acknowledgedAt: null,
+    });
+    expect(await listStaffActions()).toEqual([]);
+  };
+
+  it('signed out gets "not found" from every action, and nothing changes', async () => {
+    jar.clear();
+    await everything();
+  });
+
+  it('signed in as a candidate or a hiring user too', async () => {
+    for (const userId of [world.asha, world.hira]) {
+      jar.clear();
+      const { token } = await createSession(userId);
+      jar.set('rolish_session', token);
+      await everything();
+      // Putting that token in the staff cookie does not help.
+      jar.set('rolish_staff', token);
+      await everything();
+    }
+  });
+
+  it('a removed staff person is refused with the session they had', async () => {
+    expect((await act(actions.approveCompanyAction, { companyId: 'x' })).error).toBeTruthy();
+    await removeStaff(staff.email);
+    await everything();
+  });
+});
+
+describe('companies', () => {
+  const added = async () =>
+    (
+      await addVerifiedHiringUser('meera', 'meera@harbourline.example', {
+        companyName: 'Harbourline (fictional)',
+      })
+    ).companyId;
+
+  it('are approved, and an approval can be taken back', async () => {
+    const companyId = await added();
+    expect((await act(actions.approveCompanyAction, { companyId })).ok).toBeTruthy();
+    expect((await getCompanyStanding(companyId))?.isReviewed).toBe(true);
+    expect(await lastAction()).toMatchObject({
+      staffName: 'Desk One',
+      action: 'company.approve',
+      subjectId: companyId,
+      outcome: 'done',
+    });
+    expect((await act(actions.unapproveCompanyAction, { companyId })).ok).toBeTruthy();
+    expect((await listCompaniesToReview()).companies).toHaveLength(1);
+  });
+
+  it('a company Rolish added itself cannot be un-approved, and staff are told so', async () => {
+    const { rows } = await getPool().query(
+      `INSERT INTO companies (name) VALUES ('Curated (fictional)') RETURNING id`,
+    );
+    const result = await act(actions.unapproveCompanyAction, { companyId: rows[0].id });
+    expect(result.ok).toMatch(/still counts as reviewed/);
+  });
+
+  it('a held name needs a confirmation, then is settled', async () => {
+    const companyId = await added();
+    const { rows } = await getPool().query(
+      `INSERT INTO held_companies (user_id, matched_company_id, name, email_domain)
+       VALUES ($1, $2, 'Harbourline (fictional)', 'harbourline-two.example') RETURNING id`,
+      [world.hira, companyId],
+    );
+    const heldId = rows[0].id as number;
+    const refused = { heldId, decision: 'refused' };
+    expect((await act(actions.resolveHeldAction, refused)).error).toMatch(/confirm/i);
+    expect((await act(actions.resolveHeldAction, { ...refused, ...YES })).ok).toBeTruthy();
+    expect((await listCompaniesToReview()).held).toEqual([]);
+    // Pressed twice: the second is refused, and that is on the record too.
+    expect((await act(actions.resolveHeldAction, { ...refused, ...YES })).error).toBeTruthy();
+    expect(await lastAction()).toMatchObject({
+      action: 'held_company.refused',
+      outcome: 'refused',
+    });
+  });
+});
+
+describe('group reports', () => {
+  it('are acknowledged and dismissed', async () => {
+    expect((await act(actions.acknowledgeReportAction, { reportId })).ok).toBeTruthy();
+    expect((await act(actions.dismissReportAction, { reportId })).error).toMatch(/confirm/i);
+    expect((await act(actions.dismissReportAction, { reportId, ...YES })).ok).toBeTruthy();
+    expect(await listReportQueue()).toEqual([]);
+  });
+
+  it('take the reported post down, with the time the report was made as the time it arrived', async () => {
+    const fields = { reportId, what: 'content', reasonCode: 'impersonation', reference: 'ref 7' };
+    expect((await act(actions.takeDownAction, fields)).error).toMatch(/confirm/i);
+    expect((await act(actions.takeDownAction, { ...fields, ...YES })).ok).toMatch(/within/);
+    const { rows } = await getPool().query(
+      `SELECT t.actor_label, t.reference, t.received_at = r.created_at AS same, p.removed_by
+       FROM group_takedowns t JOIN group_reports r ON r.id = t.report_id
+       JOIN group_posts p ON p.id = t.post_id`,
+    );
+    expect(rows).toEqual([
+      { actor_label: `staff:${staff.id}`, reference: 'ref 7', same: true, removed_by: 'platform' },
+    ]);
+    const entry = await lastAction();
+    expect(entry?.detail).toEqual({ what: 'content', reasonCode: 'impersonation' });
+  });
+
+  it('close the whole group', async () => {
+    const fields = { reportId, what: 'group', reasonCode: 'court_order', ...YES };
+    expect((await act(actions.takeDownAction, fields)).ok).toBeTruthy();
+    const { rows } = await getPool().query('SELECT taken_down_at FROM groups');
+    expect(rows[0].taken_down_at).toBeInstanceOf(Date);
+  });
+
+  it('remove a reported member', async () => {
+    const memberId = await memberIdOf(world.groupId, world.ben);
+    const about = await reportContent(world.asha, {
+      kind: 'member',
+      id: memberId,
+      category: 'harassment',
+    });
+    const fields = { reportId: about.reportId, reasonCode: 'terms', ...YES };
+    expect((await act(actions.removeMemberAction, fields)).ok).toBeTruthy();
+    const { rows } = await getPool().query('SELECT removed_at FROM group_members WHERE id = $1', [
+      memberId,
+    ]);
+    expect(rows[0].removed_at).toBeInstanceOf(Date);
+    // A report about a post removes no member, whatever the browser sends.
+    expect((await act(actions.removeMemberAction, { ...fields, reportId })).error).toBeTruthy();
+  });
+
+  it('refuse a made-up reason or number', async () => {
+    const bad = { reportId, what: 'content', reasonCode: 'because', ...YES };
+    expect((await act(actions.takeDownAction, bad)).error).toBeTruthy();
+    expect(
+      (await act(actions.dismissReportAction, { reportId: '1 OR 1=1', ...YES })).error,
+    ).toBeTruthy();
+    expect((await listReportQueue())[0]?.needsDecision).toBe(true);
+  });
+});
+
+describe('insider sessions', () => {
+  it('are settled, corrected, and their reports closed; an insider is suspended and let back', async () => {
+    const { rows } = await getPool().query(
+      `INSERT INTO companies (name, website_domain) VALUES ('Tidewater (fictional)', 'tidewater.example')
+       RETURNING id`,
+    );
+    expect(rows).toHaveLength(1);
+    const { insiderId } = await addInsider('ira', 'ira.w@tidewater.example');
+    captureNotices();
+    const sessionId = await book({ insiderId }, world.dev);
+    await reportProblem(
+      world.dev,
+      { sessionId, category: 'conduct', details: 'rude' },
+      { now: NOW },
+    );
+    const [open] = await listInsiderReports();
+
+    const settle = { sessionId, cause: 'completed' };
+    expect((await act(actions.settleSessionAction, settle)).error).toMatch(/confirm/i);
+    expect((await act(actions.settleSessionAction, { ...settle, ...YES })).ok).toMatch(/₹420/);
+    const adjust = { sessionId, refund: 600, payout: 0, ...YES };
+    expect((await act(actions.adjustSessionAction, adjust)).ok).toBeTruthy();
+    expect((await getSessionForStaff(sessionId)).settled).toEqual({
+      refundPaise: 60_000,
+      payoutPaise: 0,
+    });
+    const less = await act(actions.adjustSessionAction, { ...adjust, refund: 100 });
+    expect(less.error).toMatch(/cannot be taken back/);
+    // An empty box is not zero rupees.
+    expect((await act(actions.adjustSessionAction, { ...adjust, payout: '' })).error).toBeTruthy();
+
+    const close = { reportId: open!.id, resolution: 'action_taken' };
+    expect((await act(actions.closeInsiderReportAction, close)).ok).toBeTruthy();
+    expect(await listInsiderReports()).toEqual([]);
+
+    const suspend = { insiderId, reason: 'Asked for money for a referral' };
+    expect((await act(actions.suspendInsiderAction, suspend)).error).toMatch(/confirm/i);
+    expect((await act(actions.suspendInsiderAction, { ...suspend, ...YES })).ok).toBeTruthy();
+    expect(JSON.stringify(await lastAction())).not.toContain('Asked for money');
+    expect((await act(actions.liftSuspensionAction, { insiderId })).ok).toBeTruthy();
+  });
+});
+
+it('signing out ends the session in the database', async () => {
+  await expect(actions.staffSignOutAction()).rejects.toThrow('REDIRECT /sign-in');
+  const { rows } = await getPool().query('SELECT revoked_at FROM staff_sessions');
+  expect(rows[0].revoked_at).toBeInstanceOf(Date);
+});

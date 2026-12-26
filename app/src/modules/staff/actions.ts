@@ -2,7 +2,13 @@ import type { StaffMember } from '@/lib/auth/staff';
 import { assertPlainDetail } from '@/lib/audit';
 import { isAppError } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
-import { finishAction, insertAction, loadActions, type StaffActionRow } from './queries';
+import {
+  finishAction,
+  insertAction,
+  insertOpened,
+  loadActions,
+  type StaffActionRow,
+} from './queries';
 
 export type { StaffActionRow } from './queries';
 
@@ -45,6 +51,14 @@ export async function runStaffAction<T>(
     getLogger().error('staff.action_not_closed', { id, err: error }),
   );
   return result;
+}
+
+/** Staff read something private. Once an hour per person and record is enough to know it. */
+export async function recordOpened(
+  staff: StaffMember,
+  opened: { action: string; type: string; id: number },
+): Promise<void> {
+  await insertOpened(staff.id, opened);
 }
 
 export async function listStaffActions(

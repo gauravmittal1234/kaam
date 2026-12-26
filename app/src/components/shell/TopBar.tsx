@@ -20,10 +20,12 @@ export interface TopBarProps {
   links?: NavLink[];
   /** The signed-in person; omit on public pages. */
   user?: { displayName: string | null; email: string; roleLabel: string };
+  /** For someone whose session is not an ordinary one (the staff desk). */
+  signOut?: () => Promise<void>;
 }
 
 /** The bar across the top of every screen. Each phase adds its section links when they work. */
-export function TopBar({ appName, homeHref, links, user }: TopBarProps) {
+export function TopBar({ appName, homeHref, links, user, signOut = signOutAction }: TopBarProps) {
   return (
     <header className={styles.nav}>
       <div className={styles.navIn}>
@@ -37,7 +39,7 @@ export function TopBar({ appName, homeHref, links, user }: TopBarProps) {
               <div className={styles.name}>{user.displayName ?? user.email}</div>
               <div className={styles.role}>{user.roleLabel}</div>
             </div>
-            <form action={signOutAction} className={styles.signOut}>
+            <form action={signOut} className={styles.signOut}>
               <Button type="submit" variant="quiet" size="sm">
                 Sign out
               </Button>
