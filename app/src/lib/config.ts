@@ -56,6 +56,9 @@ const schema = z.object({
   // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
   NOTIFY_WEBHOOK_URL: z.url({ protocol: /^https?$/ }).optional(),
   NOTIFY_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // The Grievance Officer shown in Groups (IT Rules). Until both are set the screen says "to be named".
+  GRIEVANCE_OFFICER_NAME: z.string().trim().min(1).max(120).optional(),
+  GRIEVANCE_OFFICER_EMAIL: z.email().max(320).optional(),
   // "1" turns on development-only pages such as /dev/mailbox. Refused in production.
   DEV_TOOLS: z.enum(['0', '1']).default('0'),
   STORAGE_DIR: z.string().trim().min(1).default('./storage'),
@@ -79,6 +82,8 @@ export interface Config {
   devToolsEnabled: boolean;
   appName: string;
   appUrl: string;
+  /** Who complaints about groups go to. Null until the founder names one: screens then say "to be named". */
+  grievanceOfficer: { name: string; email: string } | null;
   databaseUrl: string;
   authSecret: string;
   geminiApiKey: string | undefined;
@@ -249,6 +254,10 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     devToolsEnabled: values.DEV_TOOLS === '1' && !isProduction,
     appName: values.APP_NAME,
     appUrl: values.APP_URL.replace(/\/$/, ''),
+    grievanceOfficer:
+      values.GRIEVANCE_OFFICER_NAME && values.GRIEVANCE_OFFICER_EMAIL
+        ? { name: values.GRIEVANCE_OFFICER_NAME, email: values.GRIEVANCE_OFFICER_EMAIL }
+        : null,
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
     geminiApiKey: values.GEMINI_API_KEY,

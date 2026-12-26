@@ -1,6 +1,7 @@
 /**
  * Job handlers are registered here, one import per module that has background work.
  */
+import '@/modules/groups/jobs';
 import '@/modules/hiring/jobs';
 import '@/modules/matching/jobs';
 import '@/modules/outreach/jobs';

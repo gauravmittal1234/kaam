@@ -6,11 +6,15 @@ import { getLogger } from '@/lib/logger';
 import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
 import { enqueueUnique } from '@/lib/jobs/queue';
+import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { missingEnvironmentProblem } from './env';
 import './handlers';
+
+const GROUPS_DIGEST_EVERY_MS = 60 * 60 * 1000;
+const GROUPS_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
 async function main(): Promise<void> {
@@ -44,6 +48,17 @@ async function main(): Promise<void> {
   };
   const intakeTimer = setInterval(intake, getConfig().outreachTickSeconds * 1000);
   intake();
+  // Groups: the "new activity" email (hourly look; one a day per person at most), and the
+  // upkeep run that blanks removed text after 180 days and repairs ownerless groups.
+  const groups = (kind: string) => () => {
+    enqueueUnique(kind, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('groups.job_not_queued', { err: error }),
+    );
+  };
+  const digestTimer = setInterval(groups(GROUPS_DIGEST_JOB), GROUPS_DIGEST_EVERY_MS);
+  const upkeepTimer = setInterval(groups(GROUPS_UPKEEP_JOB), GROUPS_UPKEEP_EVERY_MS);
+  groups(GROUPS_DIGEST_JOB)();
+  groups(GROUPS_UPKEEP_JOB)();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -56,6 +71,8 @@ async function main(): Promise<void> {
   } finally {
     if (timer) clearInterval(timer);
     clearInterval(intakeTimer);
+    clearInterval(digestTimer);
+    clearInterval(upkeepTimer);
     await closeDb();
   }
 }
