@@ -3,6 +3,7 @@ import type { JobFeedPort } from './job-feed';
 import type { LlmPort } from './llm';
 import type { MailPort } from './mail';
 import type { NotifyPort } from './notify';
+import type { PayDataPort } from './pay-data';
 import type { PaymentsPort } from './payments';
 import type { StoragePort } from './storage';
 import type { WebResearchPort } from './web-research';
@@ -15,6 +16,7 @@ export { LlmError } from './llm';
 export type * from './mail';
 export { MailNotConnectedError } from './mail';
 export type * from './notify';
+export type * from './pay-data';
 export type * from './payments';
 export type * from './storage';
 export type * from './web-research';
@@ -28,6 +30,7 @@ export interface Ports {
   mail: MailPort;
   emailFinder: EmailFinderPort;
   payments: PaymentsPort;
+  payData: PayDataPort;
   storage: StoragePort;
   notify: NotifyPort;
 }

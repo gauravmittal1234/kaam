@@ -32,6 +32,8 @@ import {
   type MatchState,
 } from './types';
 
+/** What kind of work and which level a title names: the same reading the matches use. */
+export { LEVEL_NAMES, levelOf, roleFamilyOf } from './score';
 export { recomputeMatchesForUser, type RecomputeResult } from './recompute';
 export {
   DEFAULT_FILTERS,

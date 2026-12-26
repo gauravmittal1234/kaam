@@ -14,9 +14,11 @@ import {
   ReasonList,
   Score,
 } from '@/modules/matching/components';
-import { descriptionBlocks, formatDay, formatPay } from '@/modules/matching/format';
+import { descriptionBlocks, formatDay } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
+import { getPayView } from '@/modules/pay';
+import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { getRole } from '@/modules/roles';
@@ -61,6 +63,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
   // The caller's own connections whose company is this one. Nobody else's are ever read.
   const known = await listConnectionsAtCompany(user.id, role.companyId);
+  const pay = await getPayView(user.id, role.id);
   const places = [
     ...role.locations.map((place) => place.name),
     ...role.otherPostings.flatMap((posting) => posting.locations),
@@ -263,26 +266,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
           </div>
 
           <div className={styles.stack}>
-            <Card>
-              <CardHeader title="Pay" />
-              <div className={styles.section}>
-                {role.pay ? (
-                  <>
-                    <p className={styles.payFigure}>{formatPay(role.pay)}</p>
-                    <p className={styles.small}>
-                      As stated in the company’s posting. We have not checked or adjusted it.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p>The posting gives no pay range.</p>
-                    <p className={styles.small}>
-                      We do not estimate pay. Ask the company for the range before you invest time.
-                    </p>
-                  </>
-                )}
-              </div>
-            </Card>
+            {pay ? <PayCard view={pay} /> : null}
 
             <Card>
               <CardHeader title="Dates" />
