@@ -52,3 +52,14 @@ export function deviceCookie(config: Config): SessionCookie {
     options: { ...sessionCookie(config).options, maxAge: 365 * 24 * 60 * 60 },
   };
 }
+
+/**
+ * Ties a trip to Google's consent screen to the browser that began it. Lives as long as an
+ * attempt does. SameSite=Lax still sends it when Google sends the browser back.
+ */
+export function gmailConnectCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'rolish_gmail'),
+    options: { ...sessionCookie(config).options, maxAge: 10 * 60 },
+  };
+}

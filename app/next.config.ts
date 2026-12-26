@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: path.resolve(__dirname) },
   // pg is a Node library; keep it out of the bundle.
   serverExternalPackages: ['pg'],
+  // The development server prints every address it serves. Google's answer carries a code in
+  // the address, so that one line is left out.
+  logging: { incomingRequests: { ignore: [/^\/api\/gmail\/callback/] } },
 };
 
 export default nextConfig;

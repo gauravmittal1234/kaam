@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { GMAIL_SCOPES, GoogleError } from '@/adapters/google/oauth';
 import { recordAudit } from '@/lib/audit';
 import { hashSessionToken } from '@/lib/auth/sessions';
+import { getConfig } from '@/lib/config';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
@@ -55,6 +56,9 @@ export async function startConnect(input: {
   const now = input.now ?? new Date();
   const returnTo = safeReturnPath(input.returnTo);
   if (!returnTo) throw errors.validation('That page cannot be returned to.');
+  if (getConfig().adapters.mail !== 'gmail') {
+    throw errors.conflict('Connecting Gmail is not set up here.');
+  }
   const oauth = google();
   const sessionId = await findSessionId(input.userId, hashSessionToken(input.sessionToken));
   if (sessionId === null) throw errors.unauthenticated();
