@@ -457,7 +457,7 @@ Plan: `docs/plans/06a-network-groups.md`. Decisions 133 to 160. Insider sessions
 - No real LinkedIn export was used: both fixtures are made up. The export steps shown on screen are from memory, not checked against LinkedIn tonight.
 - The platform queue, acknowledgement and takedown were exercised only from tests: there is no staff screen or route.
 - Clipboard copy was not asserted in the browser test (the status line is; the test does not read the clipboard).
-- Once, in a screenshot run, the Next.js development badge showed "1 Issue" on `/network` after an upload. Two further runs capturing the console showed no error or warning. Not explained.
+- Once, in a screenshot run, the Next.js development badge showed "1 Issue" on `/network` after an upload. Two further runs capturing the console showed no error or warning. Not explained. (Looked at again in phase 6c.)
 - The network route and actions were written just before their test file, so those tests passed on first run; the parser, service, groups, posts, safety and digest tests were written first.
 
 ### Earlier tests and files that changed, and why
@@ -477,3 +477,46 @@ Plan: `docs/plans/06a-network-groups.md`. Decisions 133 to 160. Insider sessions
 - Network: `listConnectionsAtCompany(userId, companyId)`, `listConnections(userId, filter)`, `getNetworkOverview(userId)`, `importConnections(userId, bytes)`, `connectionMessage(...)`, `safeLinkedInUrl(value)`, `toCsvCell(value)`. Candidate-side callers only; `privacy.test.ts` holds an allow-list of importers.
 - Groups: `createPost(userId, groupId, { body, sharedRoleId?, confirmed? })`, `listFeed`, `listRecentPosts`, `listMyGroups`, `getGroup`, `reportContent`; for staff tooling `listReportQueue({ now })`, `acknowledgeReport(reportId, staffLabel)`, `platformTakedown({ targetKind, targetId, reasonCode, actorLabel, reference?, reportId?, receivedAt? })`, `purgeRemovedContent()`, `repairOwnerlessGroups()`, `sendGroupDigests()`. `hiring-wall.test.ts` must list any new export.
 - `src/lib/db/tx.ts` (`inSqlTransaction`, `lockKey`) is the plain-SQL helper both modules use.
+
+## Phase 6c: fixes for the review of hiring, network and groups (27 Dec 2026)
+
+Plan: `docs/plans/06c-hiring-groups-review-fixes.md`. Review with a status line on each finding: `docs/reviews/06-hiring-network-groups.md`. Decisions 161 to 175.
+
+### Built
+
+- The 31 findings: 29 fixed, 2 fixed in part (18, 20).
+- Migrations `20261226_2200` to `20261226_2270`, applied to `kaam_test` only; `kaam_dev` gets them on the next `npm run db:migrate`.
+- `npm run review:companies`: lists companies and names that wait for a person, marks them, and reports stored domains today's rule refuses.
+
+### Found while checking, and fixed
+
+- **The result of a first upload on `/network` vanished after about 50 ms.** The page changes layout once there are connections, which threw away the form and its message. Fixed in `53e2242`.
+- **The emailed work code appeared in "Your job title"** on the work-email form after a held check, and could have been saved there. The two forms shared an input. Fixed in `fb1e3dc`.
+- The badge "Company not reviewed" and a long domain ran past the edge of a phone. Fixed in `6a141fa`, which also ends the overflow of the matches rows at 320 px.
+- The browser tests' setup could deadlock with the worker, which starts first (three times in this machine's database log). The setup tries again on that one error. `3e4b025`.
+
+### The first GitHub run: `network.spec.ts` at phone width
+
+Two real defects lie on the path both failing tests take. The run's own log could not be read (`gh` answered 401), so which of them stopped it is not proven.
+
+1. The upload card was wider than a phone: its file input is 344 px and did not shrink, so the page was 394 px wide at 375. With slightly wider text, as a stand-in for Linux fonts, `:115` failed here because taps landed on other elements. After the fix (`6a44e58`) the same six variants pass.
+2. The vanishing upload result, above. Both tests wait for that message through one shared step, which passed only when it caught the 50 ms flash. Once the step also waits for the list, the old code failed 4 of 4 (both tests, both widths); with the fix, 4 of 4 pass.
+
+`:33` was not reproduced by tapping on the over-wide page; it was reproduced only through the second defect. CI has not run on these commits. CI set-up (`c19c1e3`): 15 s action timeout, traces kept when a job is stopped, one job per width with its own Postgres, a separate job for the production check, checkout and setup-node at v5.
+
+### The "1 Issue" badge on `/network`
+
+Not reproduced. With the badge switched on and the console captured, four uploads at phone width showed no issue, error or warning; the desktop run stopped at its first upload on the vanishing message, with nothing in the console. Still not explained.
+
+### Earlier tests that changed, and why
+
+- `hiring/verify.test.ts` "lets one work address verify one account at a time": the answer is now neutral (decision 166). The test of `isCompanyShownAsVerified` became "lets a company a hiring user added receive nothing until it is reviewed" (162).
+- `hiring/applications.test.ts` "is not taken in while the email has not been handed…" and the `sendPitch` helper in `test/outreach.ts` now say the notice was shown (164).
+- `hiring/pay-guard.test.ts`: one name fewer on the allow-list. `groups/hiring-wall.test.ts`: two new platform-only functions listed. `network/privacy.test.ts`: also guards `connection_usage`.
+- `e2e/helpers.ts` `expectNoSidewaysScroll`: it compared with a width that grows with the page, so it could never fail on a phone; it also measured pages still loading. Both corrected, so it is stricter everywhere.
+- `e2e/network.spec.ts`: the upload step also waits for the list; a 320 px check and the end of "delete all" added. `e2e/hiring.spec.ts`: the self-created company uses its own name each run, because a repeated name is now held; a new test takes a company through review. `e2e/groups.spec.ts`: blocking someone who has left.
+- `test/db.ts`, `e2e/global-setup.ts`: new tables added to the lists that empty the test database.
+
+### Not done
+
+- No staff screen for company review or for the reports queue. Removal of a colleague (18). Paging back through more than 500 notes or 1,000 messages (20).
