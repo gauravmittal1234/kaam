@@ -90,7 +90,7 @@ describe('who can reach the module', () => {
         /\bnotetaker_(sessions|chunks|segments|points|tokens|usage|pairing)/.test(text(file)),
       )
       .map(relative);
-    expect(named).toEqual(['test/db.ts']);
+    expect(named).toEqual(['test/tables.ts']);
   });
 
   it('keeps functions that ask for no session away from everything a user can reach', () => {
