@@ -84,7 +84,7 @@ export default async function NetworkPage({
               </li>
             ) : null}
           </ul>
-          {namesOnly || overview.withoutCompany > 0 ? (
+          {overview.withoutCompany > 0 ? (
             <p className={styles.notice} data-testid="company-missing">
               <Icon name="info" size="sm" />
               <span>

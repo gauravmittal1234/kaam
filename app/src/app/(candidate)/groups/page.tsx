@@ -96,11 +96,7 @@ export default async function GroupsPage() {
           subtitle="Members see your display name and the date you joined. Nothing else."
         />
         <div className={styles.section}>
-          <ProfileForm
-            key={profile.displayName}
-            displayName={profile.displayName}
-            isDigestOn={profile.isDigestOn}
-          />
+          <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
         </div>
         <GrievanceNote />
       </Card>

@@ -52,7 +52,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(page.getByRole('heading', { level: 1, name: 'Network' })).toBeVisible();
     // The plain steps for asking LinkedIn for the file, and what Kaam never does.
     await expect(page.getByTestId('export-guide')).toContainText('Get a copy of your data');
-    await expect(page.getByText('Kaam never signs in to LinkedIn')).toBeVisible();
+    await expect(page.getByText('Kaam never signs in to LinkedIn, and never reads')).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     await upload(page, 'connections-old-format.csv');
@@ -70,7 +70,9 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     );
     // A cell that began with "=" is shown as plain text and runs nothing.
     await company.selectOption({ label: 'All companies' });
-    await expect(page.getByText('=HYPERLINK(')).toBeVisible();
+    await expect(page.getByTestId('connection-row').filter({ hasText: '=HYPERLINK(' })).toHaveCount(
+      1,
+    );
     // The email address in the file was dropped, not stored or shown.
     await expect(page.locator('body')).not.toContainText('dev.malhotra@example.org');
     await expectNoSidewaysScroll(page);
