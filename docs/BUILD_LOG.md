@@ -816,6 +816,7 @@ Plan: `docs/plans/09-notetaker-review-fixes.md`. Outcomes: under each finding in
 - `sound.test.ts`: rewritten for the new detector. A file that cannot be read used to be let through to the AI; it is now refused.
 - `src/test/notetaker.ts`, `e2e/notetaker-client.ts`: made-up recordings are now real WebM and Opus (`notetaker/made-up-audio.ts`), because the old ones are no longer accepted.
 - `summary.test.ts`: `checkNotes` now returns proposals; the tests go through `keepSupported` as well.
+- `test/fixtures/resume.test.ts`: the list of canned answers has the new `notetaker.check`.
 - Extension and browser tests: "My voice only" now needs the headphones tick.
 
 ### Not done
