@@ -1,10 +1,12 @@
-// Builds the unpacked extension into dist/ (or dist-e2e/ with --e2e).
+// Builds the unpacked extension into dist/ (or dist-e2e/ with --e2e, which cuts audio every two
+// seconds instead of thirty unless --full-chunks is given too).
 //   ROLISH_ORIGIN=https://your-rolish-address node build.mjs
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { checkOrigin, renderManifest } from './scripts/manifest.mjs';
 
 const e2e = process.argv.includes('--e2e');
+const shortChunks = e2e && !process.argv.includes('--full-chunks');
 const root = new URL('./', import.meta.url);
 const outdir = new URL(e2e ? 'dist-e2e/' : 'dist/', root);
 const origin = checkOrigin(
@@ -32,7 +34,7 @@ await build({
   legalComments: 'none',
   define: {
     __ROLISH_ORIGIN__: JSON.stringify(origin),
-    __CHUNK_SECONDS__: e2e ? '2' : 'undefined',
+    __CHUNK_SECONDS__: shortChunks ? '2' : 'undefined',
   },
   logLevel: 'warning',
 });

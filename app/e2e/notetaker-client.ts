@@ -13,8 +13,8 @@ import {
 /**
  * A connected browser without the browser: plain calls to the API, sending made-up
  * recordings. (The extension's own client is run against the server in
- * `src/modules/notetaker/api.test.ts`, and the whole extension in `extension/e2e-app`.) The fake AI "hears" the lines written into them (see
- * `src/adapters/fakes/notetaker-responders.ts`).
+ * `src/modules/notetaker/api.test.ts`, and the whole extension in `e2e-extension/`.) The
+ * fake AI "hears" the lines written into them (`src/adapters/fakes/notetaker-responders.ts`).
  */
 export type Script = Partial<Record<Track, (string[] | null)[]>>;
 
