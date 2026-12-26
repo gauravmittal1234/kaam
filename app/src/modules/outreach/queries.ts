@@ -8,6 +8,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   ne,
   or,
@@ -203,6 +204,7 @@ export type NewMessage = Pick<MessageRow, 'pitchId' | 'userId' | 'kind' | 'statu
       | 'isEdited'
       | 'approvedAt'
       | 'approvedHash'
+      | 'queuedAt'
       | 'replyToReplyId'
     >
   >;
@@ -260,6 +262,21 @@ export async function loadStepMessage(
   return row ?? null;
 }
 
+/** The message of one pitch and step, locked. For the candidate pressing Send again. */
+export async function lockStepMessage(
+  tx: DbOrTx,
+  pitchId: number,
+  step: number,
+): Promise<MessageRow | null> {
+  const [row] = await tx
+    .select()
+    .from(outreachMessages)
+    .where(and(eq(outreachMessages.pitchId, pitchId), eq(outreachMessages.step, step)))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
 export async function listMessages(pitchId: number, tx: DbOrTx = getDb()): Promise<MessageRow[]> {
   return tx
     .select()
@@ -304,35 +321,85 @@ export async function moveMessage(
   return rows.length === 1;
 }
 
-export async function countSentSince(tx: DbOrTx, userId: number, since: Date): Promise<number> {
+/**
+ * How many messages this person has sent since `since`, counting any that are with the
+ * mailbox right now. `exceptId` leaves out the message being sent.
+ */
+export async function countSentSince(
+  tx: DbOrTx,
+  userId: number,
+  since: Date,
+  exceptId = 0,
+): Promise<number> {
   const [row] = await tx
     .select({ count: sql<number>`count(*)::int` })
     .from(outreachMessages)
-    .where(and(eq(outreachMessages.userId, userId), gt(outreachMessages.sentAt, since)));
+    .where(
+      and(
+        eq(outreachMessages.userId, userId),
+        ne(outreachMessages.id, exceptId),
+        or(gt(outreachMessages.sentAt, since), eq(outreachMessages.status, 'sending')),
+      ),
+    );
   return row?.count ?? 0;
 }
 
-/** When this address last had a message through Kaam from any candidate, other than for this pitch. */
+/**
+ * When this address last had a message through Kaam from any candidate, other than for
+ * this pitch. A message that is with the mailbox right now counts from when it started.
+ */
 export async function lastSentTo(
   tx: DbOrTx,
   email: string,
   since: Date,
   exceptPitchId: number,
 ): Promise<Date | null> {
+  const at = sql<Date>`COALESCE(${outreachMessages.sentAt}, ${outreachMessages.sendStartedAt})`;
   const [row] = await tx
-    .select({ sentAt: outreachMessages.sentAt })
+    .select({ at })
     .from(outreachMessages)
     .where(
       and(
         or(eq(outreachMessages.toEmail, email), eq(outreachMessages.ccEmail, email)),
-        gt(outreachMessages.sentAt, since),
+        or(
+          gt(outreachMessages.sentAt, since),
+          and(eq(outreachMessages.status, 'sending'), gt(outreachMessages.sendStartedAt, since)),
+        ),
         ne(outreachMessages.pitchId, exceptPitchId),
         ne(outreachMessages.kind, 'reply'),
       ),
     )
-    .orderBy(desc(outreachMessages.sentAt))
+    .orderBy(desc(at))
     .limit(1);
-  return row?.sentAt ?? null;
+  return row?.at ? new Date(row.at) : null;
+}
+
+/**
+ * Messages that say "waiting to be sent", "being sent" or "being drafted" but have had no
+ * change since `staleBefore` and have no job that is waiting or running. Their job was lost.
+ */
+export async function listStuckMessages(
+  staleBefore: Date,
+  limit: number,
+): Promise<{ id: number; status: MessageStatus }[]> {
+  const jobKind = sql`CASE WHEN ${outreachMessages.status} = 'drafting' THEN 'outreach.draft' ELSE 'outreach.send' END`;
+  return getDb()
+    .select({ id: outreachMessages.id, status: outreachMessages.status })
+    .from(outreachMessages)
+    .where(
+      and(
+        inArray(outreachMessages.status, ['queued', 'sending', 'drafting']),
+        lt(outreachMessages.updatedAt, staleBefore),
+        sql`NOT EXISTS (
+          SELECT 1 FROM jobs
+          WHERE jobs.kind = ${jobKind}
+            AND jobs.status IN ('queued', 'running')
+            AND jobs.payload = jsonb_build_object('messageId', ${outreachMessages.id})
+        )`,
+      ),
+    )
+    .orderBy(asc(outreachMessages.updatedAt), asc(outreachMessages.id))
+    .limit(limit);
 }
 
 /** Whether mail from this candidate to this address has bounced before. */

@@ -21,6 +21,8 @@ export const MESSAGE_STATUSES = [
   'needs_approval',
   'approved',
   'queued',
+  // Committed to and with the mailbox; the result is not recorded in full yet.
+  'sending',
   'sent',
   'failed',
   'skipped',

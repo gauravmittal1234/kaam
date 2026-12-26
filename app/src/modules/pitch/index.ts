@@ -54,7 +54,7 @@ import {
   type PitchSummary,
   type PitchView,
 } from './types';
-import { approvalState, buildPitchView, type Loaded } from './view';
+import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { getPitchDocuments, listRecentlySentPitches, type PitchDocuments } from './application';
@@ -464,6 +464,49 @@ export async function approvePitch(
 }
 
 /**
+ * Hold one of the caller's approved pitches still while its first email is handed to the
+ * mailbox: from here until the send ends, the pitch cannot be edited and its approval
+ * cannot be cancelled. Must run in the sender's transaction, which commits before the
+ * mailbox is called.
+ */
+export async function lockPitchForSend(
+  userId: number,
+  pitchId: number,
+  at: Date,
+  tx: DbOrTx,
+): Promise<void> {
+  const pitch = await lockOwnPitch(tx, userId, pitchId);
+  if (!pitch) throw errors.notFound(NOT_FOUND);
+  if (pitch.sentAt || pitch.sendLockedAt) return;
+  if (pitch.status !== 'approved') throw errors.conflict('Only an approved pitch can be sent.');
+  await updatePitch(tx, pitchId, { sendLockedAt: at });
+}
+
+/**
+ * Who the follow-ups of a pitch go to, in order, once its first email is with the mailbox
+ * or has gone. Empty for a pitch that is neither: its recipients may still change.
+ */
+export async function getApprovedFollowUps(
+  userId: number,
+  pitchId: number,
+  tx: DbOrTx,
+): Promise<ApprovalContent['followUps']> {
+  const pitch = await lockOwnPitch(tx, userId, pitchId);
+  if (!pitch || (!pitch.sentAt && !pitch.sendLockedAt)) return [];
+  return plannedFollowUps(pitch, await loadRecipients(pitchId, tx));
+}
+
+/** The mailbox did not take the email: the pitch can be changed again. */
+export async function releasePitchSendLock(
+  userId: number,
+  pitchId: number,
+  tx: DbOrTx,
+): Promise<void> {
+  const pitch = await lockOwnPitch(tx, userId, pitchId);
+  if (pitch?.sendLockedAt) await updatePitch(tx, pitchId, { sendLockedAt: null });
+}
+
+/**
  * Record that the first email of one of the caller's approved pitches has gone out. From
  * then on the pitch cannot be edited and its approval stands. Safe to call again: the
  * first time is kept. Pass `tx` to do it inside the sender's transaction.
@@ -481,7 +524,7 @@ export async function markPitchSent(
     if (pitch.status !== 'approved') {
       throw errors.conflict('Only an approved pitch can be sent.');
     }
-    await updatePitch(inner, pitchId, { sentAt: at });
+    await updatePitch(inner, pitchId, { sentAt: at, sendLockedAt: null });
     await recordAudit(
       { actorUserId: userId, action: 'pitch.sent', subjectType: 'pitch', subjectId: pitchId },
       inner,
@@ -505,9 +548,10 @@ export interface ApprovedPitch {
 export async function getApprovedPitch(
   userId: number,
   pitchId: number,
+  tx?: DbOrTx,
 ): Promise<ApprovedPitch | null> {
-  return inTransaction(async (tx) => {
-    const pitch = await lockOwnPitch(tx, userId, pitchId);
+  const work = async (inner: DbOrTx) => {
+    const pitch = await lockOwnPitch(inner, userId, pitchId);
     if (!pitch || pitch.status !== 'approved' || !pitch.approvedAt || !pitch.approvedHash)
       return null;
     const context = await loadContext(pitch);
@@ -515,9 +559,9 @@ export async function getApprovedPitch(
       ? await approvalState(
           {
             pitch,
-            versions: await loadVersions(pitchId, tx),
+            versions: await loadVersions(pitchId, inner),
             claims: [],
-            recipients: await loadRecipients(pitchId, tx),
+            recipients: await loadRecipients(pitchId, inner),
           },
           context,
         )
@@ -527,7 +571,7 @@ export async function getApprovedPitch(
       state.blockers.length > 0 ||
       approvalHash(state.content) !== pitch.approvedHash
     ) {
-      await voidApproval(tx, pitch, new Date());
+      await voidApproval(inner, pitch, new Date());
       return null;
     }
     return {
@@ -536,5 +580,7 @@ export async function getApprovedPitch(
       hash: pitch.approvedHash,
       content: state.content,
     };
-  });
+  };
+  // Inside the sender's transaction the pitch stays locked until that transaction ends.
+  return tx ? work(tx) : inTransaction(work);
 }

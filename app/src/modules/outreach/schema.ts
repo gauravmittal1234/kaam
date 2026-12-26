@@ -70,6 +70,14 @@ export const outreachMessages = pgTable('outreach_messages', {
   approvedAt: ts('approved_at'),
   approvedHash: char('approved_hash', { length: 64 }),
   replyToReplyId: integer('reply_to_reply_id'),
+  /** When the candidate pressed Send. */
+  queuedAt: ts('queued_at'),
+  /** The key the mailbox is given; it holds a fingerprint of the exact mail. */
+  sendKey: varchar('send_key', { length: 120 }),
+  sendHash: char('send_hash', { length: 64 }),
+  sendStartedAt: ts('send_started_at'),
+  /** When the mailbox answered that it has the message. */
+  handedAt: ts('handed_at'),
   sentAt: ts('sent_at'),
   providerMessageId: varchar('provider_message_id', { length: 255 }),
   providerThreadId: varchar('provider_thread_id', { length: 255 }),

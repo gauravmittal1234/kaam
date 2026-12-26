@@ -152,7 +152,7 @@ describe('follow-ups', () => {
     expect(sent.to).toEqual([FARAH]);
     expect(sent.cc).toEqual([]);
     expect(sent.bodyText).toBe(row.body);
-    expect(sent.idempotencyKey).toBe(`pitch-${world.pitchId}-step-1`);
+    expect(sent.idempotencyKey).toMatch(new RegExp(`^pitch-${world.pitchId}-step-1-[0-9a-f]{16}$`));
     // A different person: a new conversation, not the first one's thread.
     expect(row.provider_thread_id).not.toBe(
       (await messagesOf(world.pitchId))[0]!.provider_thread_id,

@@ -144,15 +144,19 @@ describe('sending an approved pitch', () => {
     await approvePitch(world.asha, world.pitchId, { now: NOW });
     const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
     await runSend(messageId, { now: NOW });
-    // As if the worker died after the mailbox accepted the message and before we wrote it down.
+    // As if the worker died after the mailbox accepted the message and before we wrote it
+    // down: the send had been committed to ("sending"), and nothing after that was recorded.
     await getPool().query(
-      `UPDATE outreach_messages SET status = 'queued', sent_at = NULL, provider_message_id = NULL,
-              provider_thread_id = NULL WHERE id = $1`,
+      `UPDATE outreach_messages SET status = 'sending', handed_at = NULL, sent_at = NULL,
+              provider_message_id = NULL, provider_thread_id = NULL WHERE id = $1`,
       [messageId],
     );
     await runSend(messageId, { now: NOW });
     expect(world.mail.sent).toHaveLength(1);
-    expect(world.mail.sent[0]!.idempotencyKey).toBe(`pitch-${world.pitchId}-step-0`);
+    // The key names the pitch and step, and holds a fingerprint of the exact mail.
+    expect(world.mail.sent[0]!.idempotencyKey).toMatch(
+      new RegExp(`^pitch-${world.pitchId}-step-0-[0-9a-f]{16}$`),
+    );
     expect((await messageRow(messageId)).status).toBe('sent');
   });
 

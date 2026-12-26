@@ -16,7 +16,8 @@ export interface OutboundMail {
   accountId: number;
   /**
    * The same key always means the same message. An adapter given a key it has already
-   * sent must not send again: it returns the ids of the first send.
+   * sent must not send again: it returns the ids of the first send. The caller puts a
+   * fingerprint of the mail in the key, so different content never arrives under one key.
    */
   idempotencyKey: string;
   /** The candidate's name as it should show on the mail. The address is the mailbox's own. */
@@ -60,7 +61,24 @@ export class MailNotConnectedError extends Error {
   }
 }
 
+/**
+ * The adapter cannot say whether the mailbox took the message: the request may have reached
+ * it and the answer was lost. The caller must not treat this as "not sent" and must not send
+ * under another key; calling `send` again with the same key is how it finds out.
+ */
+export class MailDeliveryUnknownError extends Error {
+  constructor(message = 'It is not known whether the mailbox took the message.') {
+    super(message);
+    this.name = 'MailDeliveryUnknownError';
+  }
+}
+
 export interface MailPort {
+  /**
+   * Hand one message to the mailbox. Resolving means the mailbox has it. Throwing
+   * `MailDeliveryUnknownError` means it may or may not have it. Throwing anything else
+   * means it does not have it: the adapter must be sure of that before it throws.
+   */
   send(mail: OutboundMail): Promise<SentMail>;
   /** Replies on one thread that Kaam started. Never reads any other thread. */
   listThreadReplies(query: {

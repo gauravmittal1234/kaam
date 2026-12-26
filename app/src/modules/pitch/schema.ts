@@ -67,6 +67,8 @@ export const pitches = pgTable('pitches', {
   approvedHash: char('approved_hash', { length: 64 }),
   approvalVoidedAt: ts('approval_voided_at'),
   sentAt: ts('sent_at'),
+  /** Set while the first email is being sent: nothing about the pitch may change. */
+  sendLockedAt: ts('send_locked_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
   deletedAt: ts('deleted_at'),

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
-import { enqueue, enqueueUnique } from '@/lib/jobs/queue';
+import { enqueueIn, enqueueUnique } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import {
   draftFailureMessage,
@@ -447,7 +447,7 @@ export async function sendDraft(
   const now = options.now ?? new Date();
   await inTransaction(async (tx) => {
     const message = await ownPending(tx, userId, messageId);
-    if (message.status === 'queued') return;
+    if (message.status === 'queued' || message.status === 'sending') return;
     if (message.status === 'sent') throw errors.conflict('This message has already been sent.');
     const approved =
       (message.status === 'approved' || message.status === 'failed') &&
@@ -456,9 +456,10 @@ export async function sendDraft(
     if (!approved) throw errors.conflict(NEEDS_APPROVAL);
     assertMailReady();
     await assertMaySend(tx, message, now);
-    await updateMessage(tx, messageId, { status: 'queued', failure: null });
+    await updateMessage(tx, messageId, { status: 'queued', queuedAt: now, failure: null });
+    // The job is queued with the status: one cannot exist without the other.
+    await enqueueIn(tx, OUTREACH_SEND_JOB, { messageId }, { maxAttempts: SEND_ATTEMPTS });
   });
-  await enqueue(OUTREACH_SEND_JOB, { messageId }, { maxAttempts: SEND_ATTEMPTS });
 }
 
 /** Skip one follow-up, or throw away a reply draft. */

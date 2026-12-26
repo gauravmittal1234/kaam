@@ -184,6 +184,21 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
   return { blockers, content, plan, voiceIntroId: voice?.id ?? null };
 }
 
+/**
+ * The follow-up recipients of a pitch, in order, as they stand now. For a pitch that is
+ * being sent or has been sent these are the ones approved with it: nothing about the pitch
+ * can change from the moment its send is committed to.
+ */
+export function plannedFollowUps(
+  pitch: PitchRow,
+  recipients: RecipientRow[],
+): ApprovalContent['followUps'] {
+  return (buildPlan(pitch, recipients)?.followUps ?? []).map((item) => ({
+    ...asApprovalRecipient(item.recipient),
+    afterDays: item.afterDays,
+  }));
+}
+
 export function currentHash(state: ApprovalState): string | null {
   return state.content ? approvalHash(state.content) : null;
 }

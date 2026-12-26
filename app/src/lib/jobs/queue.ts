@@ -1,4 +1,5 @@
-import { getPool } from '@/lib/db';
+import { sql } from 'drizzle-orm';
+import { getPool, type DbOrTx } from '@/lib/db';
 import type { Job, JobStatus } from '@/lib/db/schema';
 
 /**
@@ -87,6 +88,24 @@ export async function enqueue(
     ],
   );
   return (rows[0] as { id: number }).id;
+}
+
+/**
+ * Like `enqueue`, inside the caller's transaction: the job exists if and only if that
+ * transaction commits, so a record that says "queued" always has its job.
+ */
+export async function enqueueIn(
+  tx: DbOrTx,
+  kind: string,
+  payload: Record<string, unknown> = {},
+  options: EnqueueOptions = {},
+): Promise<void> {
+  await tx.execute(
+    sql`INSERT INTO jobs (kind, payload, run_at, max_attempts)
+        VALUES (${kind}, ${JSON.stringify(payload)}::jsonb,
+                COALESCE(${options.runAt?.toISOString() ?? null}::timestamptz, now()),
+                ${options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS})`,
+  );
 }
 
 /**

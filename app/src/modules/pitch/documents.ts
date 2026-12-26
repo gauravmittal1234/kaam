@@ -33,6 +33,8 @@ export async function voidApproval(tx: DbOrTx, pitch: PitchRow, now: Date): Prom
   if (pitch.status !== 'approved') return;
   // What has gone out was approved, and stays so: there is nothing left to approve again.
   if (pitch.sentAt) return;
+  // Its email is with the mailbox right now: what was approved is what is going.
+  if (pitch.sendLockedAt) return;
   await updatePitch(tx, pitch.id, {
     status: 'needs_review',
     approvedAt: null,
@@ -61,6 +63,9 @@ export async function lockEditablePitch(
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt) {
     throw errors.conflict('This pitch has been sent, so it can no longer be changed.');
+  }
+  if (pitch.sendLockedAt) {
+    throw errors.conflict('This pitch is being sent right now, so it cannot be changed.');
   }
   if (pitch.status !== 'needs_review' && pitch.status !== 'approved') {
     throw errors.conflict('This pitch is not ready to be changed yet.');

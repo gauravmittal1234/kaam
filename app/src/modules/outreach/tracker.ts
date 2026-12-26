@@ -49,7 +49,8 @@ function messageView(row: MessageRow): MessageView {
     id: row.id,
     kind: row.kind,
     step: row.step,
-    status: row.status,
+    // "Waiting to be sent" and "with the mailbox" are one thing to the candidate: sending.
+    status: row.status === 'sending' ? 'queued' : row.status,
     dueAt: row.dueAt,
     recipientType: row.recipientType,
     toName: row.toName,
@@ -256,7 +257,9 @@ export async function getConversation(
   const draft =
     openReplyDraft(messages) ??
     messages.findLast(
-      (row) => row.kind === 'reply' && (row.status === 'queued' || row.status === 'failed'),
+      (row) =>
+        row.kind === 'reply' &&
+        (row.status === 'queued' || row.status === 'sending' || row.status === 'failed'),
     ) ??
     null;
   const target = replies.filter((row) => isRealReply(row.category)).at(-1);

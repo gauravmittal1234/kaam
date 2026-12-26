@@ -3,20 +3,30 @@ import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
 import type { DbOrTx } from '@/lib/db';
 import { AppError, errors } from '@/lib/errors';
-import { enqueue } from '@/lib/jobs/queue';
+import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import {
+  getApprovedFollowUps,
   getApprovedPitch,
   getPitch,
+  getPitchDocuments,
   isDoNotContact,
+  lockPitchForSend,
   markPitchSent,
   RECIPIENT_WEEKLY_CAP_DAYS,
+  releasePitchSendLock,
   type ApprovalContent,
 } from '@/modules/pitch';
 import { getConfirmedProfile } from '@/modules/profile';
-import { MailNotConnectedError, type MailAttachment } from '@/ports/mail';
+import {
+  MailDeliveryUnknownError,
+  MailNotConnectedError,
+  type MailAttachment,
+  type OutboundMail,
+  type SentMail,
+} from '@/ports/mail';
 import { getPorts } from '@/ports/registry';
-import { messageHash } from './hash';
+import { mailHash, messageHash } from './hash';
 import {
   countSentSince,
   hasBouncedFor,
@@ -27,8 +37,8 @@ import {
   loadMessage,
   loadOutreach,
   loadReplyThread,
-  loadStepMessage,
   lockKey,
+  lockStepMessage,
   lockMessage,
   updateMessage,
   updateOutreach,
@@ -36,12 +46,26 @@ import {
   type MessageRow,
   type OutreachRow,
 } from './queries';
-import { OUTREACH_SENDS_PER_DAY, SEND_ATTEMPTS, type MailState } from './types';
+import { checkReplies } from './replies';
+import {
+  OUTREACH_SENDS_PER_DAY,
+  SEND_ATTEMPTS,
+  SEND_QUEUE_MAX_HOURS,
+  type MailState,
+} from './types';
 
 /**
  * Sending. Nothing goes out unless the candidate approved that exact content and then
  * pressed Send. The send itself is a background job that checks everything again at the
  * moment of sending, and can run any number of times without sending twice.
+ *
+ * The job works in three steps, each committed on its own:
+ *   1. commit to the send: check everything, store the key and the fingerprint of the exact
+ *      mail, mark the message "sending" and hold the pitch still;
+ *   2. hand the mail to the mailbox, and write down at once that the mailbox has it;
+ *   3. everything that follows from a sent message: the pitch, its page, the follow-ups.
+ * A job that stops anywhere is picked up at the step that is missing. Once step 2 has been
+ * written down nothing can turn the message into "failed, nothing was sent".
  */
 
 export const OUTREACH_SEND_JOB = 'outreach.send';
@@ -57,6 +81,10 @@ export const SEND_MESSAGES = {
   changed:
     'What is approved now is not what you asked to send, so nothing was sent. Check it and press Send again.',
   refused: 'The mailbox did not accept the message. Nothing was sent. Try again.',
+  expired:
+    'This waited too long to be sent, so it was stopped. Nothing was sent. Press Send again.',
+  unknown:
+    'We could not confirm that your mailbox took this message. Kaam is checking and will not send it a second time.',
 } as const;
 
 /** Whether mail can be sent here: with a working mailbox, with one that is not connected, or not at all. */
@@ -93,17 +121,32 @@ const dayText = (date: Date) =>
   }).format(date);
 
 /** The approved documents as plain files. No HTML and nothing remote. */
-function attachmentsOf(content: ApprovalContent): MailAttachment[] {
+function attachmentsFrom(files: {
+  caseStudyTitle: string | null;
+  caseStudyBody: string;
+  resumeBody: string;
+}): MailAttachment[] {
   const encode = (text: string) => new TextEncoder().encode(text);
-  return content.attachments.map((file) =>
-    file.kind === 'case_study'
-      ? {
-          filename: 'case-study.md',
-          contentType: 'text/markdown',
-          content: encode(`${file.title ? `# ${file.title}\n\n` : ''}${file.body}\n`),
-        }
-      : { filename: 'resume.txt', contentType: 'text/plain', content: encode(`${file.body}\n`) },
-  );
+  return [
+    {
+      filename: 'case-study.md',
+      contentType: 'text/markdown',
+      content: encode(
+        `${files.caseStudyTitle ? `# ${files.caseStudyTitle}\n\n` : ''}${files.caseStudyBody}\n`,
+      ),
+    },
+    { filename: 'resume.txt', contentType: 'text/plain', content: encode(`${files.resumeBody}\n`) },
+  ];
+}
+
+function attachmentsOf(content: ApprovalContent): MailAttachment[] {
+  const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
+  const resume = content.attachments.find((file) => file.kind === 'resume');
+  return attachmentsFrom({
+    caseStudyTitle: caseStudy?.title ?? null,
+    caseStudyBody: caseStudy?.body ?? '',
+    resumeBody: resume?.body ?? '',
+  });
 }
 
 /**
@@ -113,7 +156,9 @@ function attachmentsOf(content: ApprovalContent): MailAttachment[] {
  */
 export async function assertMaySend(
   tx: DbOrTx,
-  message: Pick<MessageRow, 'userId' | 'pitchId' | 'kind' | 'toEmail' | 'ccEmail'>,
+  message: Pick<MessageRow, 'userId' | 'pitchId' | 'kind' | 'toEmail' | 'ccEmail'> & {
+    id?: number;
+  },
   now: Date,
 ): Promise<void> {
   const addresses = [message.toEmail, message.ccEmail].filter((item): item is string => !!item);
@@ -143,7 +188,12 @@ export async function assertMaySend(
       );
     }
   }
-  const used = await countSentSince(tx, message.userId, new Date(now.getTime() - DAY_MS));
+  const used = await countSentSince(
+    tx,
+    message.userId,
+    new Date(now.getTime() - DAY_MS),
+    message.id ?? 0,
+  );
   if (used >= OUTREACH_SENDS_PER_DAY) {
     throw errors.rateLimited(
       `You have sent ${OUTREACH_SENDS_PER_DAY} messages in the last 24 hours, which is the limit. Try again tomorrow.`,
@@ -166,13 +216,18 @@ export async function requestSend(
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt) throw errors.conflict('This pitch has already been sent.');
   assertMailReady();
-  const approved = await getApprovedPitch(userId, pitchId);
   const profile = await getConfirmedProfile(userId);
-  if (!approved || !profile) throw errors.conflict(SEND_MESSAGES.notApproved);
-  const { content } = approved;
-  const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
 
   const result = await inTransaction(async (tx) => {
+    // The message first, then the pitch: the same order as the send job, so the two cannot
+    // wait on each other. A send that has been committed to is never started over.
+    const existing = await lockStepMessage(tx, pitchId, 0);
+    if (existing?.status === 'sending') return { messageId: existing.id, queue: false };
+    // Read under the pitch's lock, which is held until this transaction ends.
+    const approved = await getApprovedPitch(userId, pitchId, tx);
+    if (!approved || !profile) return { messageId: 0, queue: false };
+    const { content } = approved;
+    const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
     const target = {
       userId,
       pitchId,
@@ -194,6 +249,7 @@ export async function requestSend(
     });
     const values = {
       status: 'queued' as const,
+      queuedAt: now,
       toName: content.to.fullName,
       toEmail: content.to.email,
       ccEmail: content.cc?.email ?? null,
@@ -203,13 +259,15 @@ export async function requestSend(
       approvedAt: approved.approvedAt,
       approvedHash: approved.hash,
     };
-    const existing = await loadStepMessage(pitchId, 0, tx);
+    const queue = (messageId: number) =>
+      enqueueIn(tx, OUTREACH_SEND_JOB, { messageId }, { maxAttempts: SEND_ATTEMPTS });
     if (existing) {
       if (existing.status === 'sent') throw errors.conflict('This pitch has already been sent.');
       if (existing.status === 'queued' && existing.approvedHash === approved.hash) {
         return { messageId: existing.id, queue: false };
       }
       await updateMessage(tx, existing.id, { ...values, failure: null });
+      await queue(existing.id);
       return { messageId: existing.id, queue: true };
     }
     const inserted = await insertMessage(tx, {
@@ -230,77 +288,196 @@ export async function requestSend(
       },
       tx,
     );
+    // The job is queued with the message: one cannot exist without the other.
+    await queue(inserted.id);
     return { messageId: inserted.id, queue: true };
   });
-  if (result.queue) {
-    await enqueue(
-      OUTREACH_SEND_JOB,
-      { messageId: result.messageId },
-      { maxAttempts: SEND_ATTEMPTS },
-    );
-  }
+  // The approval did not stand (and has been cancelled, which is why this is outside).
+  if (result.messageId === 0) throw errors.conflict(SEND_MESSAGES.notApproved);
   return { messageId: result.messageId };
 }
 
 class Refusal extends Error {}
 
-interface Sendable {
-  attachments: MailAttachment[];
-  /** Follow-ups to plan once the first email has gone. */
-  followUps: ApprovalContent['followUps'];
-  threadId?: string;
-  inReplyTo?: string;
-}
-
-/** Re-read the approval behind a queued message. Throws a Refusal when it no longer stands. */
-async function approvedContentFor(message: MessageRow, outreach: OutreachRow): Promise<Sendable> {
-  if (message.kind === 'first') {
-    // The pitch's own approval is read again now, and re-checks its fingerprint itself.
-    const approved = await getApprovedPitch(message.userId, message.pitchId);
-    if (!approved) throw new Refusal(SEND_MESSAGES.notApproved);
-    const { content } = approved;
-    const same =
-      approved.hash === message.approvedHash &&
-      content.subject.slice(0, 300) === message.subject &&
-      firstBody(content.body, outreach.pageToken) === message.body &&
-      content.to.email === message.toEmail &&
-      (content.cc?.email ?? null) === message.ccEmail;
-    if (!same) throw new Refusal(SEND_MESSAGES.changed);
-    return { attachments: attachmentsOf(content), followUps: content.followUps };
-  }
-  if (!message.approvedHash || messageHash(message) !== message.approvedHash) {
-    throw new Refusal(SEND_MESSAGES.changed);
-  }
-  if (message.kind === 'follow_up') return { attachments: [], followUps: [] };
-  // A reply goes on the thread of the message that was answered.
+/** The thread and the message a reply answers. Throws a Refusal when it cannot be found. */
+async function replyThread(message: MessageRow): Promise<{ threadId: string; inReplyTo?: string }> {
   const thread =
     message.replyToReplyId === null
       ? null
       : await loadReplyThread(message.userId, message.replyToReplyId);
   if (!thread?.threadId) throw new Refusal('The conversation this reply belongs to was not found.');
   return {
-    attachments: [],
-    followUps: [],
     threadId: thread.threadId,
     ...(thread.rfcMessageId ? { inReplyTo: thread.rfcMessageId } : {}),
   };
 }
 
-const idempotencyKey = (message: MessageRow) =>
+const keyBase = (message: MessageRow) =>
   message.step !== null
     ? `pitch-${message.pitchId}-step-${message.step}`
     : `pitch-${message.pitchId}-reply-${message.id}`;
+
+type MailContent = Omit<OutboundMail, 'idempotencyKey'>;
+
+function mailFor(
+  message: MessageRow,
+  outreach: OutreachRow,
+  extra: { attachments: MailAttachment[]; threadId?: string; inReplyTo?: string },
+): MailContent {
+  return {
+    accountId: message.userId,
+    fromName: outreach.pageCandidateName,
+    to: [message.toEmail],
+    cc: message.ccEmail ? [message.ccEmail] : [],
+    subject: message.subject ?? '',
+    bodyText: message.body ?? '',
+    attachments: extra.attachments,
+    ...(extra.threadId ? { threadId: extra.threadId } : {}),
+    ...(extra.inReplyTo ? { inReplyTo: extra.inReplyTo } : {}),
+  };
+}
+
+/**
+ * Step 1 for a message that is waiting: read the approval again under the locks, check
+ * everything that must hold at the moment of sending, and commit to sending exactly this
+ * mail. Throws a Refusal (or an error with a sentence for the candidate) when it may not go.
+ */
+async function commitToSend(
+  tx: DbOrTx,
+  message: MessageRow,
+  outreach: OutreachRow,
+  now: Date,
+): Promise<OutboundMail> {
+  let content: MailContent;
+  if (message.kind === 'first') {
+    // The pitch's own approval is read again now, inside this transaction: the pitch row
+    // stays locked until the send has been committed to, so no edit can land in between.
+    const approved = await getApprovedPitch(message.userId, message.pitchId, tx);
+    if (!approved) throw new Refusal(SEND_MESSAGES.notApproved);
+    const same =
+      approved.hash === message.approvedHash &&
+      approved.content.subject.slice(0, 300) === message.subject &&
+      firstBody(approved.content.body, outreach.pageToken) === message.body &&
+      approved.content.to.email === message.toEmail &&
+      (approved.content.cc?.email ?? null) === message.ccEmail;
+    if (!same) throw new Refusal(SEND_MESSAGES.changed);
+    content = mailFor(message, outreach, { attachments: attachmentsOf(approved.content) });
+  } else {
+    if (!message.approvedHash || messageHash(message) !== message.approvedHash) {
+      throw new Refusal(SEND_MESSAGES.changed);
+    }
+    content = mailFor(message, outreach, {
+      attachments: [],
+      ...(message.kind === 'reply' ? await replyThread(message) : {}),
+    });
+  }
+  await assertMaySend(tx, message, now);
+
+  const sendHash = mailHash(content);
+  // The fingerprint is part of the key: different text can never be the same send.
+  const sendKey = `${keyBase(message)}-${sendHash.slice(0, 16)}`;
+  if (message.kind === 'first') {
+    await lockPitchForSend(message.userId, message.pitchId, now, tx);
+  }
+  await updateMessage(tx, message.id, {
+    status: 'sending',
+    sendKey,
+    sendHash,
+    sendStartedAt: now,
+    failure: null,
+  });
+  return { ...content, idempotencyKey: sendKey };
+}
+
+/**
+ * Step 1 for a message already committed to: build the same mail again from what is
+ * stored. Null when it no longer comes out the same, which nothing should be able to cause;
+ * then nothing is handed over and the message stays as it is.
+ */
+async function rebuildMail(
+  message: MessageRow,
+  outreach: OutreachRow,
+): Promise<OutboundMail | null> {
+  let content: MailContent;
+  if (message.kind === 'first') {
+    const documents = await getPitchDocuments(message.userId, message.pitchId);
+    if (!documents) return null;
+    content = mailFor(message, outreach, { attachments: attachmentsFrom(documents) });
+  } else {
+    try {
+      content = mailFor(message, outreach, {
+        attachments: [],
+        ...(message.kind === 'reply' ? await replyThread(message) : {}),
+      });
+    } catch {
+      return null;
+    }
+  }
+  if (!message.sendKey || mailHash(content) !== message.sendHash) return null;
+  return { ...content, idempotencyKey: message.sendKey };
+}
 
 const recipientText = (message: MessageRow) =>
   `To ${message.toName ? `${message.toName} (${message.toEmail})` : message.toEmail}${
     message.ccEmail ? `, CC ${message.ccEmail}` : ''
   }`;
 
+/** Step 3: everything that follows from a message the mailbox has. Safe to run twice. */
+async function recordSent(messageId: number): Promise<void> {
+  await inTransaction(async (tx) => {
+    const message = await lockMessage(tx, messageId);
+    if (!message || message.status !== 'sending' || !message.handedAt) return;
+    const at = message.handedAt;
+    await updateMessage(tx, messageId, { status: 'sent', sentAt: at, failure: null });
+    const event = { pitchId: message.pitchId, userId: message.userId, occurredAt: at };
+    if (message.kind !== 'first') {
+      await insertEvent(tx, {
+        ...event,
+        kind: message.kind === 'reply' ? 'reply_sent' : 'follow_up_sent',
+        detail: recipientText(message),
+        messageId,
+      });
+      return;
+    }
+    // Read while the pitch is still held: these are the recipients approved with this email.
+    const followUps = await getApprovedFollowUps(message.userId, message.pitchId, tx);
+    await markPitchSent(message.userId, message.pitchId, at, tx);
+    await updateOutreach(tx, message.pitchId, {
+      stage: 'sent',
+      stageChangedAt: at,
+      pagePublishedAt: at,
+    });
+    await insertEvent(tx, { ...event, kind: 'sent', detail: recipientText(message), messageId });
+    for (const [index, next] of followUps.entries()) {
+      const planned = await insertMessage(tx, {
+        pitchId: message.pitchId,
+        userId: message.userId,
+        kind: 'follow_up',
+        step: index + 1,
+        status: 'planned',
+        dueAt: new Date(at.getTime() + next.afterDays * DAY_MS),
+        recipientType: next.type,
+        toName: next.fullName,
+        toEmail: next.email,
+      });
+      if (planned) {
+        await insertEvent(tx, {
+          ...event,
+          kind: 'follow_up_planned',
+          detail: `To ${next.fullName ?? next.email}, due ${dayText(planned.dueAt as Date)}`,
+          messageId: planned.id,
+        });
+      }
+    }
+  });
+}
+
 /**
- * The send job. Acts only on a queued message; re-reads the approval; checks the
- * do-not-contact list and the limits again; hands the mailbox a key that is the same on
- * every try; and records the result. A refusal ends as "failed" with a sentence for the
- * candidate. A mailbox error is thrown so the job is tried again, until the last try.
+ * The send job. Acts on a message that is waiting to be sent or part-way through; re-reads
+ * the approval; checks the do-not-contact list and the limits again; hands the mailbox a
+ * key that is the same on every try; and records the result. A refusal ends as "failed"
+ * with a sentence for the candidate. A mailbox error is thrown so the job is tried again,
+ * until the last try. "Failed" is only ever written while it is certain nothing went.
  */
 export async function runSend(
   messageId: number,
@@ -308,108 +485,137 @@ export async function runSend(
 ): Promise<void> {
   const now = options.now ?? new Date();
   const seen = await loadMessage(messageId);
-  if (!seen || seen.status !== 'queued') return;
+  if (!seen || (seen.status !== 'queued' && seen.status !== 'sending')) return;
   const log = getLogger().child({ messageId, pitchId: seen.pitchId });
 
-  const refuse = async (reason: string) => {
+  /**
+   * Nothing went: say so. `from` is the status this is true for. A message the mailbox
+   * has taken is never touched here (and the database refuses it too).
+   */
+  const notSent = async (from: 'queued' | 'sending', to: 'failed' | 'queued', reason?: string) => {
     await inTransaction(async (tx) => {
       const message = await lockMessage(tx, messageId);
-      if (!message || message.status !== 'queued') return;
-      await updateMessage(tx, messageId, { status: 'failed', failure: reason.slice(0, 300) });
-      await insertEvent(tx, {
-        pitchId: message.pitchId,
-        userId: message.userId,
-        kind: 'send_failed',
-        messageId,
-        occurredAt: now,
+      if (!message || message.status !== from || message.handedAt) return;
+      await updateMessage(tx, messageId, {
+        status: to,
+        failure: to === 'failed' ? (reason ?? SEND_MESSAGES.refused).slice(0, 300) : null,
+        sendKey: null,
+        sendHash: null,
+        sendStartedAt: null,
       });
+      if (message.kind === 'first') {
+        await releasePitchSendLock(message.userId, message.pitchId, tx);
+      }
+      if (to === 'failed') {
+        await insertEvent(tx, {
+          pitchId: message.pitchId,
+          userId: message.userId,
+          kind: 'send_failed',
+          messageId,
+          occurredAt: now,
+        });
+      }
     });
-    log.warn('outreach.send_refused');
+    if (to === 'failed') log.warn('outreach.send_refused');
   };
 
+  if (seen.status === 'queued') {
+    const waited = now.getTime() - (seen.queuedAt ?? seen.updatedAt).getTime();
+    if (waited > SEND_QUEUE_MAX_HOURS * 60 * 60 * 1000) {
+      return notSent('queued', 'failed', SEND_MESSAGES.expired);
+    }
+    if (seen.kind === 'follow_up') {
+      // A reply may have come in since the last look: read the threads before writing again.
+      // If one has, this follow-up is cancelled here and the job finds nothing to send.
+      try {
+        await checkReplies(seen.pitchId, { now });
+      } catch (error) {
+        if (!options.finalAttempt) throw error;
+        return notSent(
+          'queued',
+          'failed',
+          'We could not check for a reply before sending this, so nothing was sent. Try again.',
+        );
+      }
+    }
+  }
+
+  // Step 1: commit to the send, or pick up one already committed to.
+  let step: { mail: OutboundMail | null; isHanded: boolean } | null;
   try {
+    step = await inTransaction(async (tx) => {
+      const message = await lockMessage(tx, messageId);
+      if (!message) return null;
+      const outreach = await loadOutreach(message.pitchId, tx);
+      if (message.status === 'sending') {
+        if (message.handedAt) return { mail: null, isHanded: true };
+        return { mail: outreach ? await rebuildMail(message, outreach) : null, isHanded: false };
+      }
+      if (message.status !== 'queued') return null;
+      if (!outreach) throw new Refusal(SEND_MESSAGES.notApproved);
+      return { mail: await commitToSend(tx, message, outreach, now), isHanded: false };
+    });
+  } catch (error) {
+    // Nothing has been handed over: the transaction that would have committed to it failed.
+    if (error instanceof Refusal) return notSent('queued', 'failed', error.message);
+    if (error instanceof AppError && error.code !== 'internal') {
+      return notSent('queued', 'failed', error.message);
+    }
+    if (options.finalAttempt) {
+      log.error('outreach.send_failed', { err: error });
+      return notSent('queued', 'failed', SEND_MESSAGES.refused);
+    }
+    throw error;
+  }
+  if (!step) return;
+
+  // Step 2: hand it over, and write that down before anything else.
+  if (!step.isHanded) {
+    const unknown = async (error: unknown) => {
+      await inTransaction(async (tx) => {
+        const message = await lockMessage(tx, messageId);
+        if (message?.status === 'sending' && !message.handedAt) {
+          await updateMessage(tx, messageId, { failure: SEND_MESSAGES.unknown });
+        }
+      });
+      log.error('outreach.send_unconfirmed', { err: error });
+      // Not the last try: the job comes back and asks the mailbox again under the same key.
+      // On the last try the recurring look takes over. Either way nothing is re-sent blind.
+      if (!options.finalAttempt) throw error;
+    };
+    if (!step.mail) {
+      return unknown(new Error('The stored message no longer matches what was committed to.'));
+    }
+    let sent: SentMail;
+    try {
+      sent = await getPorts().mail.send(step.mail);
+    } catch (error) {
+      if (error instanceof MailDeliveryUnknownError) return unknown(error);
+      // Any other error is the mailbox saying it does not have the message.
+      if (error instanceof MailNotConnectedError) {
+        return notSent('sending', 'failed', SEND_MESSAGES.notConnected);
+      }
+      if (options.finalAttempt) {
+        log.error('outreach.send_failed', { err: error });
+        return notSent('sending', 'failed', SEND_MESSAGES.refused);
+      }
+      await notSent('sending', 'queued');
+      throw error;
+    }
     await inTransaction(async (tx) => {
       const message = await lockMessage(tx, messageId);
-      if (!message || message.status !== 'queued') return;
-      const outreach = await loadOutreach(message.pitchId, tx);
-      if (!outreach) throw new Refusal(SEND_MESSAGES.notApproved);
-      const sendable = await approvedContentFor(message, outreach);
-      await assertMaySend(tx, message, now);
-
-      const sent = await getPorts().mail.send({
-        accountId: message.userId,
-        idempotencyKey: idempotencyKey(message),
-        fromName: outreach.pageCandidateName,
-        to: [message.toEmail],
-        cc: message.ccEmail ? [message.ccEmail] : [],
-        subject: message.subject ?? '',
-        bodyText: message.body ?? '',
-        attachments: sendable.attachments,
-        ...(sendable.threadId ? { threadId: sendable.threadId } : {}),
-        ...(sendable.inReplyTo ? { inReplyTo: sendable.inReplyTo } : {}),
-      });
-
+      if (!message || message.status !== 'sending' || message.handedAt) return;
       await updateMessage(tx, messageId, {
-        status: 'sent',
-        sentAt: now,
+        handedAt: now,
         providerMessageId: sent.messageId,
         providerThreadId: sent.threadId,
         rfcMessageId: sent.rfcMessageId,
         failure: null,
       });
-      const event = { pitchId: message.pitchId, userId: message.userId, occurredAt: now };
-      if (message.kind === 'first') {
-        await markPitchSent(message.userId, message.pitchId, now, tx);
-        await updateOutreach(tx, message.pitchId, {
-          stage: 'sent',
-          stageChangedAt: now,
-          pagePublishedAt: now,
-        });
-        await insertEvent(tx, {
-          ...event,
-          kind: 'sent',
-          detail: recipientText(message),
-          messageId,
-        });
-        for (const [index, next] of sendable.followUps.entries()) {
-          const planned = await insertMessage(tx, {
-            pitchId: message.pitchId,
-            userId: message.userId,
-            kind: 'follow_up',
-            step: index + 1,
-            status: 'planned',
-            dueAt: new Date(now.getTime() + next.afterDays * DAY_MS),
-            recipientType: next.type,
-            toName: next.fullName,
-            toEmail: next.email,
-          });
-          if (planned) {
-            await insertEvent(tx, {
-              ...event,
-              kind: 'follow_up_planned',
-              detail: `To ${next.fullName ?? next.email}, due ${dayText(planned.dueAt as Date)}`,
-              messageId: planned.id,
-            });
-          }
-        }
-      } else {
-        await insertEvent(tx, {
-          ...event,
-          kind: message.kind === 'reply' ? 'reply_sent' : 'follow_up_sent',
-          detail: recipientText(message),
-          messageId,
-        });
-      }
     });
-    log.info('outreach.sent');
-  } catch (error) {
-    if (error instanceof Refusal) return refuse(error.message);
-    if (error instanceof AppError && error.code !== 'internal') return refuse(error.message);
-    if (error instanceof MailNotConnectedError) return refuse(SEND_MESSAGES.notConnected);
-    if (options.finalAttempt) {
-      log.error('outreach.send_failed', { err: error });
-      return refuse(SEND_MESSAGES.refused);
-    }
-    throw error;
   }
+
+  // Step 3. If this fails the job is tried again and finds the message handed over.
+  await recordSent(messageId);
+  log.info('outreach.sent');
 }

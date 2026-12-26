@@ -34,6 +34,10 @@ export const DRAFT_RETRY_HOURS = 24;
 export const REPLY_WATCH_DAYS = 90;
 /** How many times a send is tried before it is given up on. */
 export const SEND_ATTEMPTS = 3;
+/** A message waiting to be sent, or part-way through, this long with no job gets a new one. */
+export const STUCK_AFTER_MINUTES = 10;
+/** A message still waiting to be sent after this long is given up on: nothing has gone. */
+export const SEND_QUEUE_MAX_HOURS = 24;
 
 export const TRACKER_STAGES = ['drafted', 'approved', ...OUTREACH_STAGES] as const;
 export type TrackerStage = (typeof TRACKER_STAGES)[number];

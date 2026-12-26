@@ -1,8 +1,15 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { recomputeMatchesForUser } from '@/modules/matching';
-import { getTrackerPitch } from '@/modules/outreach';
-import { getPitch, runPitchGeneration, setVoiceIntroIncluded, startPitch } from '@/modules/pitch';
+import { getTrackerPitch, requestSend, runSend } from '@/modules/outreach';
+import {
+  approvePitch,
+  getPitch,
+  runPitchGeneration,
+  setVoiceIntroIncluded,
+  startPitch,
+} from '@/modules/pitch';
+import { MailDeliveryUnknownError } from '@/ports/mail';
 import { saveVoiceIntro } from '@/modules/profile';
 import type { Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
@@ -175,6 +182,28 @@ describe('a sent pitch becomes an application', () => {
     expect(await applicationRows()).toEqual([
       expect.objectContaining({ pitch_id: world.pitchId, source: 'pitch_email' }),
     ]);
+  });
+
+  it('is not taken in while the email has not been handed to the mailbox, or when the mailbox refused it', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    const later = new Date(NOW.getTime() + 60_000);
+    // Send pressed, nothing gone yet.
+    expect(await runIntakeSweep({ now: later })).toBe(0);
+    // The mailbox cannot say whether it took the message: still not "sent".
+    world.mail.failNextSend(new MailDeliveryUnknownError());
+    await runSend(messageId, { now: NOW, finalAttempt: true });
+    expect(await runIntakeSweep({ now: later })).toBe(0);
+    // The mailbox refuses it outright.
+    world.mail.failNextSend(new Error('rejected'));
+    await runSend(messageId, { now: NOW, finalAttempt: true });
+    expect(await runIntakeSweep({ now: later })).toBe(0);
+    expect(await applicationRows()).toEqual([]);
+    // Once it has really gone, the look picks it up.
+    await requestSend(world.asha, world.pitchId, { now: NOW });
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(1);
+    expect(await runIntakeSweep({ now: later })).toBe(1);
   });
 
   it('is not created for a pitch that has not been sent, or is someone else’s', async () => {

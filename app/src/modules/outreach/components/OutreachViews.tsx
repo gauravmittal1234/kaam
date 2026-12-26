@@ -153,7 +153,7 @@ export function SendCard({
     return (
       <p className={`${styles.notice} ${styles.info}`} role="status" data-testid="sending">
         <Icon name="info" size="sm" />
-        <span>Sending. This usually takes a few seconds.</span>
+        <span>{first.failure ?? 'Sending. This usually takes a few seconds.'}</span>
         <AutoRefresh />
       </p>
     );
@@ -367,7 +367,7 @@ function FollowUp({ message, mail }: { message: MessageView; mail: MailState }) 
       {status === 'queued' ? (
         <p className={`${styles.notice} ${styles.info}`} role="status">
           <Icon name="info" size="sm" />
-          <span>Sending.</span>
+          <span>{message.failure ?? 'Sending.'}</span>
           <AutoRefresh />
         </p>
       ) : null}
@@ -691,7 +691,7 @@ export function ConversationView({
             ) : draft.status === 'queued' ? (
               <p className={`${styles.notice} ${styles.info}`} role="status">
                 <Icon name="info" size="sm" />
-                <span>Sending.</span>
+                <span>{draft.failure ?? 'Sending.'}</span>
                 <AutoRefresh />
               </p>
             ) : (
