@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
+import { getConfig } from '@/lib/config';
+import { getTrackerPitch, mailState } from '@/modules/outreach';
+import { SendCard } from '@/modules/outreach/components';
 import { getPitch } from '@/modules/pitch';
 import { PitchReview } from '@/modules/pitch/components';
 
@@ -14,5 +17,25 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
   const pitch = pitchId && pitchId <= 2_147_483_647 ? await getPitch(user.id, pitchId) : null;
   if (!pitch) notFound();
-  return <PitchReview pitch={pitch} fromEmail={user.email} now={new Date()} />;
+  // Sending follows approval, and belongs to outreach: it is handed in as a slot.
+  const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
+  return (
+    <PitchReview
+      pitch={pitch}
+      fromEmail={user.email}
+      now={new Date()}
+      sendSlot={
+        outreach ? (
+          <SendCard
+            pitchId={pitch.id}
+            mail={mailState()}
+            isDevMailbox={getConfig().adapters.mail === 'dev'}
+            first={outreach.first}
+            sentAt={pitch.sentAt}
+            hasVoiceIntro={pitch.voice.isIncluded}
+          />
+        ) : null
+      }
+    />
+  );
 }

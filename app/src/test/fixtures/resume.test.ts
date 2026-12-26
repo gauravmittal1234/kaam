@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { responderFor } from '@/adapters/fakes/pitch-responders';
 import { aiNoteSchema } from '@/modules/matching/explain';
 import { pitchDraftSchema } from '@/modules/pitch/generate';
@@ -14,14 +15,18 @@ const e2e = (name: string) => readFileSync(path.join(process.cwd(), 'e2e/fixture
 describe('browser-test fixtures', () => {
   it('the fake AI answer on disk is the shared fictional reading', () => {
     const onDisk = JSON.parse(e2e('llm.json')) as Record<string, unknown>;
-    // Phase 2 added the canned AI note for matches and Phase 3 the three pitch answers;
-    // nothing else may slip in.
+    // Phase 2 added the canned AI note for matches, Phase 3 the three pitch answers and
+    // Phase 4 the follow-up draft, the reply category and the reply draft; nothing else
+    // may slip in.
     expect(Object.keys(onDisk)).toEqual([
       'profile.parse_resume',
       'matching.explain',
       'pitch.write',
       'pitch.claims',
       'pitch.verify',
+      'outreach.follow_up',
+      'outreach.classify_reply',
+      'outreach.reply',
     ]);
     expect(aiNoteSchema.safeParse(onDisk['matching.explain']).success).toBe(true);
     expect((onDisk['matching.explain'] as { adjustment: number }).adjustment).toBe(0);
@@ -37,6 +42,18 @@ describe('browser-test fixtures', () => {
     // The fake verifier rejects nothing: what is flagged in the browser tests is flagged
     // by the literal-quote check in code.
     expect(onDisk['pitch.verify']).toEqual({ $responder: 'pitch.verify', reject: [] });
+  });
+
+  it('the outreach answers on disk are short drafts and one known reply category', () => {
+    const onDisk = JSON.parse(e2e('llm.json')) as Record<string, unknown>;
+    const draft = z.object({ paragraphs: z.array(z.string().min(1)).min(1).max(4) }).strict();
+    expect(draft.safeParse(onDisk['outreach.follow_up']).success).toBe(true);
+    expect(draft.safeParse(onDisk['outreach.reply']).success).toBe(true);
+    expect(onDisk['outreach.classify_reply']).toEqual({ category: 'wants_call' });
+    // Every claim in the canned follow-up is one the canned extraction has evidence for.
+    const evidence = (onDisk['pitch.claims'] as { evidence: Record<string, string> }).evidence;
+    const text = (onDisk['outreach.follow_up'] as { paragraphs: string[] }).paragraphs.join(' ');
+    expect(Object.keys(evidence).filter((sentence) => text.includes(sentence))).toHaveLength(2);
   });
 
   it('the made-up company website on disk only uses addresses reserved for examples', () => {

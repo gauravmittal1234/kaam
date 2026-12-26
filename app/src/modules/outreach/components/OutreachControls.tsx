@@ -1,0 +1,402 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import {
+  approveDraftAction,
+  cancelFollowUpsAction,
+  discardDraftAction,
+  markConversationSeenAction,
+  recordChannelOpenedAction,
+  requestDraftAction,
+  requestReplyDraftAction,
+  saveDraftAction,
+  saveReplyDraftAction,
+  sendDraftAction,
+  sendPitchAction,
+  setPageEnabledAction,
+  setReplyCategoryAction,
+  setStageAction,
+} from '@/app/actions/outreach';
+import {
+  Button,
+  Field,
+  SelectField,
+  TextAreaField,
+  type ButtonSize,
+  type ButtonVariant,
+} from '@/components/ui';
+import { MANUAL_STAGES, REPLY_CATEGORIES, type ReplyCategory } from '../constants';
+import { MESSAGE_BODY_LIMIT, REPLY_CATEGORY_LABEL, STAGE_LABEL } from '../types';
+import styles from './outreach.module.css';
+
+type Result = { ok: true } | { ok: false; error: string };
+
+/** Run a server action, keep its error to show, and re-read the screen when it worked. */
+function useRun() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const run = (action: () => Promise<Result>, after?: () => void) => {
+    setError(null);
+    start(async () => {
+      const result = await action();
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      after?.();
+      router.refresh();
+    });
+  };
+  return { pending, error, run };
+}
+
+function Problem({ error }: { error: string | null }) {
+  return (
+    <p role="alert" className={styles.formError} hidden={!error}>
+      {error}
+    </p>
+  );
+}
+
+/** Re-read the screen every few seconds while background work is under way. */
+export function AutoRefresh({ seconds = 2 }: { seconds?: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setInterval(() => router.refresh(), seconds * 1000);
+    return () => clearInterval(timer);
+  }, [router, seconds]);
+  return null;
+}
+
+/** Tell the server the caller has opened this conversation, once. */
+export function SeenMarker({ pitchId }: { pitchId: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    let live = true;
+    void markConversationSeenAction(pitchId).then((result) => {
+      if (live && result.ok) router.refresh();
+    });
+    return () => {
+      live = false;
+    };
+  }, [pitchId, router]);
+  return null;
+}
+
+const ACTIONS = {
+  sendPitch: sendPitchAction,
+  requestDraft: requestDraftAction,
+  requestReplyDraft: requestReplyDraftAction,
+  approveDraft: approveDraftAction,
+  sendDraft: sendDraftAction,
+  discardDraft: discardDraftAction,
+  cancelFollowUps: cancelFollowUpsAction,
+} as const;
+
+/** One button for one action on one record. The error, if any, shows under it. */
+export function ActionButton({
+  action,
+  id,
+  children,
+  variant = 'outline',
+  size = 'sm',
+  testId,
+  confirm,
+}: {
+  action: keyof typeof ACTIONS;
+  id: number;
+  children: ReactNode;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  testId?: string;
+  /** Ask before doing it, in these words. */
+  confirm?: string;
+}) {
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <Button
+        variant={variant}
+        size={size}
+        busy={pending}
+        data-testid={testId}
+        onClick={() => {
+          if (confirm && !window.confirm(confirm)) return;
+          run(() => ACTIONS[action](id));
+        }}
+      >
+        {children}
+      </Button>
+      <Problem error={error} />
+    </>
+  );
+}
+
+/** Edit a follow-up's subject and text. Saving cancels any approval. */
+export function DraftEditor({
+  messageId,
+  subject,
+  body,
+  label,
+}: {
+  messageId: number;
+  subject: string;
+  body: string;
+  label: string;
+}) {
+  const { pending, error, run } = useRun();
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState({ subject, body });
+  return (
+    <details
+      className={styles.editor}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary data-testid="edit-draft">{label}</summary>
+      <form
+        className={styles.editorBody}
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(
+            () => saveDraftAction(messageId, values),
+            () => setOpen(false),
+          );
+        }}
+      >
+        <Field
+          name="subject"
+          label="Subject"
+          value={values.subject}
+          maxLength={200}
+          onChange={(event) => setValues({ ...values, subject: event.target.value })}
+        />
+        <TextAreaField
+          name="body"
+          label="Message"
+          rows={8}
+          value={values.body}
+          maxLength={MESSAGE_BODY_LIMIT}
+          hint="Your own words are not checked against your profile. Saving cancels any approval."
+          onChange={(event) => setValues({ ...values, body: event.target.value })}
+        />
+        <Problem error={error} />
+        <div className={styles.row}>
+          <Button type="submit" variant="primary" size="sm" busy={pending}>
+            Save text
+          </Button>
+        </div>
+      </form>
+    </details>
+  );
+}
+
+/** Write a reply on a conversation. Saving makes a draft; it sends nothing. */
+export function ReplyBox({
+  pitchId,
+  body,
+  canUseAi,
+}: {
+  pitchId: number;
+  body: string;
+  canUseAi: boolean;
+}) {
+  const { pending, error, run } = useRun();
+  const [text, setText] = useState(body);
+  return (
+    <form
+      className={styles.editorBody}
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => saveReplyDraftAction(pitchId, { body: text }));
+      }}
+    >
+      <TextAreaField
+        name="reply"
+        label="Your reply"
+        rows={5}
+        value={text}
+        maxLength={MESSAGE_BODY_LIMIT}
+        hint="Saving makes a draft. Nothing is sent until you approve the exact text and press Send."
+        onChange={(event) => setText(event.target.value)}
+      />
+      <Problem error={error} />
+      <div className={styles.row}>
+        <Button type="submit" variant="primary" size="sm" busy={pending} data-testid="save-reply">
+          Save draft
+        </Button>
+        {canUseAi ? (
+          <Button
+            size="sm"
+            disabled={pending}
+            data-testid="ai-reply"
+            onClick={() => run(() => requestReplyDraftAction(pitchId))}
+          >
+            Draft with AI
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/** Set where a sent pitch stands. */
+export function StageForm({ pitchId, current }: { pitchId: number; current: string }) {
+  const { pending, error, run } = useRun();
+  const [stage, setStage] = useState<string>(
+    (MANUAL_STAGES as readonly string[]).includes(current) ? current : 'interview',
+  );
+  return (
+    <form
+      className={styles.editorBody}
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => setStageAction(pitchId, stage));
+      }}
+    >
+      <SelectField
+        name="stage"
+        label="Where does this stand now?"
+        value={stage}
+        hint="Setting a stage here stops any follow-ups that have not gone out."
+        onChange={(event) => setStage(event.target.value)}
+      >
+        {MANUAL_STAGES.map((item) => (
+          <option key={item} value={item}>
+            {STAGE_LABEL[item]}
+          </option>
+        ))}
+      </SelectField>
+      <Problem error={error} />
+      <div className={styles.row}>
+        <Button type="submit" size="sm" busy={pending} data-testid="set-stage">
+          Set stage
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Correct how a reply was sorted. */
+export function CategoryForm({ replyId, current }: { replyId: number; current: ReplyCategory }) {
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <SelectField
+        name={`category-${replyId}`}
+        label="What kind of reply is this?"
+        value={current}
+        disabled={pending}
+        onChange={(event) => run(() => setReplyCategoryAction(replyId, event.target.value))}
+      >
+        {REPLY_CATEGORIES.map((item) => (
+          <option key={item} value={item}>
+            {REPLY_CATEGORY_LABEL[item]}
+          </option>
+        ))}
+      </SelectField>
+      <Problem error={error} />
+    </>
+  );
+}
+
+export function PageToggle({ pitchId, isEnabled }: { pitchId: number; isEnabled: boolean }) {
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <Button
+        size="sm"
+        busy={pending}
+        data-testid="page-toggle"
+        onClick={() => run(() => setPageEnabledAction(pitchId, !isEnabled))}
+      >
+        {isEnabled ? 'Turn the page off' : 'Turn the page on'}
+      </Button>
+      <Problem error={error} />
+    </>
+  );
+}
+
+/**
+ * LinkedIn and WhatsApp. Both are done by the candidate, in their own app: Kaam copies a
+ * short message and opens the site, and records only that the button was pressed. The
+ * phone number stays in this browser: the WhatsApp link is built here at the moment of
+ * the click and is never sent to Kaam.
+ */
+export function ChannelButtons({ pitchId, text }: { pitchId: number; text: string }) {
+  const router = useRouter();
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
+
+  const record = (channel: 'linkedin' | 'whatsapp') => {
+    void recordChannelOpenedAction(pitchId, channel).then(() => router.refresh());
+  };
+
+  const openLinkedIn = async () => {
+    setError(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote('Message copied. Paste it into a LinkedIn message.');
+    } catch {
+      setNote('Could not copy automatically. Select the message above and copy it.');
+    }
+    window.open('https://www.linkedin.com/', '_blank', 'noopener,noreferrer');
+    record('linkedin');
+  };
+
+  const openWhatsApp = () => {
+    const digits = phone.replace(/[^\d]/g, '');
+    if (digits.length < 8 || digits.length > 15) {
+      setError('Type the full number with its country code, for example 91 followed by 10 digits.');
+      return;
+    }
+    setError(null);
+    setNote('WhatsApp opened with the message filled in. You send it there yourself.');
+    window.open(
+      `https://wa.me/${digits}?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+    record('whatsapp');
+  };
+
+  return (
+    <div className={styles.editorBody}>
+      <div className={styles.letter}>
+        <div className={styles.letterBody} data-testid="channel-text">
+          {text}
+        </div>
+      </div>
+      <div className={styles.row}>
+        <Button size="sm" onClick={openLinkedIn} data-testid="open-linkedin">
+          Copy message and open LinkedIn
+        </Button>
+      </div>
+      <Field
+        name="whatsapp-number"
+        label="Their WhatsApp number"
+        type="tel"
+        inputMode="tel"
+        autoComplete="off"
+        value={phone}
+        placeholder="Country code and number"
+        hint="Only a number you type here is used. It stays in this browser: Kaam does not store or see it."
+        onChange={(event) => setPhone(event.target.value)}
+      />
+      <div className={styles.row}>
+        <Button size="sm" onClick={openWhatsApp} data-testid="open-whatsapp">
+          Open WhatsApp with this message
+        </Button>
+      </div>
+      <p role="alert" className={styles.formError} hidden={!error}>
+        {error}
+      </p>
+      <p role="status" className={styles.small} hidden={!note}>
+        {note}
+      </p>
+    </div>
+  );
+}

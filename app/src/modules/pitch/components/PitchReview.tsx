@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Badge, ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
 import {
   addressSourceText,
@@ -47,11 +48,14 @@ export function PitchReview({
   pitch,
   fromEmail,
   now,
+  sendSlot,
 }: {
   pitch: PitchView;
   /** The candidate's own address: the email will go from their mailbox. */
   fromEmail: string;
   now: Date;
+  /** What follows approval: sending. Owned by outreach, shown inside the approval card. */
+  sendSlot?: ReactNode;
 }) {
   return (
     <div className={styles.stack}>
@@ -72,7 +76,9 @@ export function PitchReview({
             <Link href={`/matches/${pitch.role.id}`}>See the role and how it fits you</Link>
           </p>
           <p className={styles.small}>
-            Nothing is sent from this screen. You review and approve the exact words first.
+            {pitch.sentAt
+              ? 'This pitch has been sent. It is kept here exactly as it went out.'
+              : 'Nothing is sent until you approve the exact words and then press Send.'}
           </p>
         </div>
       </Card>
@@ -106,12 +112,24 @@ export function PitchReview({
         </Card>
       ) : null}
 
-      {pitch.documents ? <Review pitch={pitch} fromEmail={fromEmail} now={now} /> : null}
+      {pitch.documents ? (
+        <Review pitch={pitch} fromEmail={fromEmail} now={now} sendSlot={sendSlot} />
+      ) : null}
     </div>
   );
 }
 
-function Review({ pitch, fromEmail, now }: { pitch: PitchView; fromEmail: string; now: Date }) {
+function Review({
+  pitch,
+  fromEmail,
+  now,
+  sendSlot,
+}: {
+  pitch: PitchView;
+  fromEmail: string;
+  now: Date;
+  sendSlot?: ReactNode;
+}) {
   const { email, caseStudy, resume } = pitch.documents!;
   const checking = pitch.checkStatus === 'running';
   const canEdit = !checking;
@@ -233,7 +251,7 @@ function Review({ pitch, fromEmail, now }: { pitch: PitchView; fromEmail: string
       <div className={styles.stack}>
         <ClaimsCard pitch={pitch} />
         <RecipientsCard pitch={pitch} now={now} />
-        <ApprovalCard pitch={pitch} />
+        <ApprovalCard pitch={pitch} sendSlot={sendSlot} />
       </div>
     </div>
   );
@@ -635,7 +653,7 @@ function RecipientsCard({ pitch, now }: { pitch: PitchView; now: Date }) {
 // Approval
 // ---------------------------------------------------------------------------
 
-function ApprovalCard({ pitch }: { pitch: PitchView }) {
+function ApprovalCard({ pitch, sendSlot }: { pitch: PitchView; sendSlot?: ReactNode }) {
   const { approval, counts, plan, voice } = pitch;
   const approved = pitch.status === 'approved' && approval.approvedAt !== null;
   const locked = pitch.checkStatus === 'running';
@@ -664,14 +682,19 @@ function ApprovalCard({ pitch }: { pitch: PitchView }) {
             <p className={`${styles.notice} ${styles.good}`} role="status" data-testid="approved">
               <Icon name="check" size="sm" />
               <span>
-                Approved on {formatDayTime(approval.approvedAt!)}. Nothing has been sent: sending
-                from your own mailbox is the next step, and is not switched on yet.
+                Approved on {formatDayTime(approval.approvedAt!)}.{' '}
+                {pitch.sentAt
+                  ? 'These exact words were sent.'
+                  : 'Nothing has been sent: approving and sending are separate steps.'}
               </span>
             </p>
-            <p className={styles.small}>
-              If you change the email, an attachment, the recipients or the voice intro, this
-              approval is cancelled and you will be asked to approve again.
-            </p>
+            {pitch.sentAt ? null : (
+              <p className={styles.small}>
+                If you change the email, an attachment, the recipients or the voice intro, this
+                approval is cancelled and you will be asked to approve again.
+              </p>
+            )}
+            {sendSlot}
           </>
         ) : (
           <>

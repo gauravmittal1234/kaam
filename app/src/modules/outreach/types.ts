@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { RecipientType } from '@/modules/pitch/schema';
 import {
   OUTREACH_STAGES,
+  type CancelReason,
   type ManualStage,
   type CategorySource,
   type EventKind,
@@ -118,6 +119,7 @@ export interface MessageView {
   sentAt: Date | null;
   hasBounced: boolean;
   failure: string | null;
+  cancelReason: CancelReason | null;
   attachments: string[];
 }
 

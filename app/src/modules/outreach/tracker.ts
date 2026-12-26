@@ -64,6 +64,7 @@ function messageView(row: MessageRow): MessageView {
     sentAt: row.sentAt,
     hasBounced: row.bouncedAt !== null,
     failure: row.failure,
+    cancelReason: row.cancelReason,
     attachments: row.kind === 'first' ? ['case-study.md', 'resume.txt'] : [],
   };
 }
@@ -170,9 +171,12 @@ export async function getTrackerPitch(
   if (!pitch) return null;
   const outreach = (await loadOwnOutreach(userId, pitchId)) ?? undefined;
   const sent = pitch.sentAt && outreach ? outreach : null;
-  const [messages, replies, events] = sent
-    ? await Promise.all([listMessages(pitchId), listReplies(pitchId), listEvents(pitchId)])
-    : [[], [], []];
+  // The first email's own row is read even before it has gone, so the Send card can say
+  // "sending" or why it failed. Everything else exists only once the pitch is sent.
+  const messages = await listMessages(pitchId);
+  const [replies, events] = sent
+    ? await Promise.all([listReplies(pitchId), listEvents(pitchId)])
+    : [[], []];
   const views = events.filter((event) => event.kind === 'link_viewed');
   const url = sent ? pageUrl(sent.pageToken) : null;
   const first = messages.find((row) => row.kind === 'first');
@@ -248,7 +252,13 @@ export async function getConversation(
       reply: replyView(row),
     })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
-  const draft = openReplyDraft(messages);
+  // The reply being written; or, once Send is pressed, the one on its way or that failed.
+  const draft =
+    openReplyDraft(messages) ??
+    messages.findLast(
+      (row) => row.kind === 'reply' && (row.status === 'queued' || row.status === 'failed'),
+    ) ??
+    null;
   const target = replies.filter((row) => isRealReply(row.category)).at(-1);
   return {
     pitchId,

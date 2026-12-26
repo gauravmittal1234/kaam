@@ -19,6 +19,13 @@ export function proxy(request: NextRequest): NextResponse {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
   for (const [name, value] of securityHeaders({ isDev })) response.headers.set(name, value);
+  // A public pitch page: never listed by a search engine, and its address (the only
+  // secret it has) is never passed on to another site.
+  if (request.nextUrl.pathname.startsWith('/p/')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.headers.set('Cache-Control', 'private, no-store');
+  }
   return response;
 }
 

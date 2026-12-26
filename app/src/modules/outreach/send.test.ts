@@ -28,7 +28,7 @@ import {
   type OutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, draftedPitch, S } from '@/test/pitch';
-import { mailState, OUTREACH_SENDS_PER_DAY, requestSend, runSend } from './index';
+import { getTrackerPitch, mailState, OUTREACH_SENDS_PER_DAY, requestSend, runSend } from './index';
 
 let world: OutreachWorld;
 const NOW = new Date('2026-12-26T06:00:00Z');
@@ -296,6 +296,22 @@ describe('sending an approved pitch', () => {
     await requestSend(world.asha, world.pitchId, { now: NOW });
     await runSend(messageId, { now: NOW });
     expect((await messageRow(messageId)).status).toBe('sent');
+  });
+
+  it('shows the candidate a send that is waiting, and one that failed, before anything has gone', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.first).toBeNull();
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.first?.status).toBe('queued');
+    world.mail.failNextSend(new Error('socket hang up'));
+    await runSend(messageId, { now: NOW, finalAttempt: true });
+    const view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view.sentAt).toBeNull();
+    expect(view.first).toMatchObject({ status: 'failed' });
+    expect(view.first?.failure).toMatch(/did not accept/);
+    // Nothing went, so there is no page, no follow-up and no timeline to show.
+    expect(view.page).toBeNull();
+    expect(view.followUps).toEqual([]);
   });
 
   it('says the mailbox is not connected rather than retrying', async () => {

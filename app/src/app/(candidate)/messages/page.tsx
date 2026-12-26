@@ -1,0 +1,73 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Badge, ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import { requirePageUser } from '@/lib/auth';
+import { listConversations, STAGE_LABEL } from '@/modules/outreach';
+import { outreachStyles as styles } from '@/modules/outreach/components';
+import { formatDayTime, plural, STAGE_TONE } from '@/modules/outreach/format';
+
+export const metadata: Metadata = { title: 'Messages' };
+export const dynamic = 'force-dynamic';
+
+export default async function MessagesPage() {
+  const user = await requirePageUser('candidate');
+  const conversations = await listConversations(user.id);
+  return (
+    <Card>
+      <CardHeader
+        level={1}
+        title="Messages"
+        subtitle="One conversation per pitch you have sent. Kaam reads replies only on the threads it started for you."
+      />
+      {conversations.length === 0 ? (
+        <EmptyState
+          title="No conversations yet"
+          tall
+          action={
+            <ButtonLink href="/pitches" variant="primary">
+              Go to your pitches
+            </ButtonLink>
+          }
+        >
+          A conversation starts when you send a pitch. Replies to it will appear here, and you can
+          answer from here.
+        </EmptyState>
+      ) : (
+        <ul className={styles.list} aria-label="Conversations">
+          {conversations.map((item) => (
+            <li key={item.pitchId} data-testid="conversation-row">
+              <div className={styles.listMain}>
+                <Link href={`/messages/${item.pitchId}`}>{item.roleTitle}</Link>
+                <p>
+                  {item.companyName} · {formatDayTime(item.lastAt)}
+                </p>
+                {/* Text from outside: shown as text only. */}
+                <p className={styles.preview}>
+                  {item.lastReplyPreview ??
+                    'No reply yet. Follow-ups for this pitch are on the tracker.'}
+                </p>
+              </div>
+              <div className={styles.listSide}>
+                {item.unreadCount > 0 ? (
+                  <span className={styles.unread}>
+                    {item.unreadCount}
+                    <span className="visually-hidden"> new</span>
+                  </span>
+                ) : null}
+                <Badge tone={STAGE_TONE[item.stage]}>{STAGE_LABEL[item.stage]}</Badge>
+                <ButtonLink href={`/messages/${item.pitchId}`} size="sm" variant="quiet">
+                  Open
+                  <span className="visually-hidden">
+                    {' '}
+                    the conversation for {item.roleTitle},{' '}
+                    {plural(item.replyCount, 'reply', 'replies')}
+                  </span>
+                </ButtonLink>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

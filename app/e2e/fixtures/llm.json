@@ -144,5 +144,17 @@
   "pitch.verify": {
     "$responder": "pitch.verify",
     "reject": []
+  },
+  "outreach.follow_up": {
+    "paragraphs": [
+      "I am a senior product manager working on payments and checkout. At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.",
+      "Could we speak for 20 minutes next week?"
+    ]
+  },
+  "outreach.classify_reply": {
+    "category": "wants_call"
+  },
+  "outreach.reply": {
+    "paragraphs": ["Thank you for getting back to me. Would Tuesday afternoon suit you for a call?"]
   }
 }

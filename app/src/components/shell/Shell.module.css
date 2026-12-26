@@ -67,6 +67,19 @@
   border-bottom-color: var(--ink);
   font-weight: 600;
 }
+.badge {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 6px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mar);
+  color: var(--ink);
+  font: 700 10px/16px var(--body);
+  text-align: center;
+}
 .tabs a:focus-visible {
   outline-offset: -2px;
 }
@@ -153,9 +166,19 @@
     z-index: 30;
     padding-bottom: env(safe-area-inset-bottom);
   }
+  /* Seven sections do not fit a phone's width: the row scrolls sideways, inside itself. */
+  .tabs {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
   .tabs a {
-    flex: 1;
+    flex: 1 0 68px;
     min-width: 0;
+    padding: 0 4px;
     border-bottom: 0;
     border-top: 2px solid transparent;
   }

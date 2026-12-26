@@ -5,6 +5,9 @@ import { requirePageUser } from '@/lib/auth';
 import { getMatchReadiness, listMatches } from '@/modules/matching';
 import { matchStyles as styles, Score } from '@/modules/matching/components';
 import { whereText } from '@/modules/matching/format';
+import { getAttention, getFunnel } from '@/modules/outreach';
+import { Funnel } from '@/modules/outreach/components';
+import { plural } from '@/modules/outreach/format';
 import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
 
 export const metadata: Metadata = { title: 'Home' };
@@ -62,6 +65,18 @@ export default async function CandidateHomePage() {
 
   const readiness = await getMatchReadiness(user.id);
   const matches = readiness.status === 'ready' ? await listMatches(user.id, {}) : null;
+  const [{ funnel, total }, waiting] = await Promise.all([
+    getFunnel(user.id),
+    getAttention(user.id),
+  ]);
+  const waitingText = [
+    waiting.unreadReplies > 0
+      ? `${plural(waiting.unreadReplies, 'new reply', 'new replies')}`
+      : null,
+    waiting.draftsToApprove > 0
+      ? `${plural(waiting.draftsToApprove, 'follow-up draft')} to approve`
+      : null,
+  ].filter(Boolean);
   return (
     <div className={styles.stack}>
       <Card>
@@ -130,6 +145,44 @@ export default async function CandidateHomePage() {
               </li>
             ))}
           </ol>
+        )}
+      </Card>
+      <Card data-testid="home-funnel">
+        <CardHeader
+          title="Your pitches"
+          subtitle={
+            total === 0
+              ? undefined
+              : waitingText.length > 0
+                ? `Waiting for you: ${waitingText.join(' · ')}`
+                : 'Counts of your own pitches, by the stage each is in now.'
+          }
+          actions={
+            total > 0 ? (
+              <ButtonLink
+                href={waiting.unreadReplies > 0 ? '/messages' : '/tracker'}
+                variant="primary"
+                size="sm"
+              >
+                {waiting.unreadReplies > 0 ? 'Read replies' : 'Open the tracker'}
+              </ButtonLink>
+            ) : undefined
+          }
+        />
+        {total === 0 ? (
+          <EmptyState
+            title="No pitches yet"
+            action={
+              <ButtonLink href="/matches" variant="quiet">
+                Pick a role to pitch for
+              </ButtonLink>
+            }
+          >
+            When you start, approve and send a pitch, you will see here how many are drafted, sent
+            and replied to.
+          </EmptyState>
+        ) : (
+          <Funnel funnel={funnel} />
         )}
       </Card>
     </div>

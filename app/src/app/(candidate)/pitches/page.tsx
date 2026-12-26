@@ -16,11 +16,12 @@ export const metadata: Metadata = { title: 'Pitches' };
 export const dynamic = 'force-dynamic';
 
 /** Most useful first: what is waiting on the candidate, then what is under way. */
-const GROUPS: { status: PitchStatus; title: string; open: string }[] = [
+const GROUPS: { status: PitchStatus; sent?: boolean; title: string; open: string }[] = [
   { status: 'needs_review', title: 'Needs your review', open: 'Review' },
   { status: 'drafting', title: 'Being drafted', open: 'See progress' },
   { status: 'failed', title: 'Did not finish', open: 'Open' },
-  { status: 'approved', title: 'Approved, not sent', open: 'Open' },
+  { status: 'approved', sent: false, title: 'Approved, not sent', open: 'Open' },
+  { status: 'approved', sent: true, title: 'Sent', open: 'Open' },
 ];
 
 export default async function PitchesPage() {
@@ -54,10 +55,14 @@ export default async function PitchesPage() {
         </EmptyState>
       ) : (
         GROUPS.map((group) => {
-          const items = pitches.filter((pitch) => pitch.status === group.status);
+          const items = pitches.filter(
+            (pitch) =>
+              pitch.status === group.status &&
+              (group.sent === undefined || group.sent === (pitch.sentAt !== null)),
+          );
           if (items.length === 0) return null;
           return (
-            <section key={group.status} className={styles.listGroup} aria-label={group.title}>
+            <section key={group.title} className={styles.listGroup} aria-label={group.title}>
               <h2>
                 {group.title}
                 <span className="num">{items.length}</span>
@@ -74,8 +79,10 @@ export default async function PitchesPage() {
       {pitches.length > 0 ? (
         <div className={styles.section}>
           <p className={styles.small}>
-            You can start up to {PITCH_GENERATIONS_PER_DAY} drafts in 24 hours. Nothing here has
-            been sent to anyone.
+            You can start up to {PITCH_GENERATIONS_PER_DAY} drafts in 24 hours.{' '}
+            {pitches.some((pitch) => pitch.sentAt)
+              ? 'What you have sent is followed on the tracker.'
+              : 'Nothing here has been sent to anyone.'}
           </p>
         </div>
       ) : null}
@@ -90,13 +97,22 @@ function PitchRow({ pitch, open }: { pitch: PitchSummary; open: string }) {
         <Link href={`/pitches/${pitch.id}`}>{pitch.roleTitle}</Link>
         <p>
           {pitch.companyName} ·{' '}
-          {pitch.approvedAt
-            ? `approved ${formatDayTime(pitch.approvedAt)}`
-            : `updated ${formatDayTime(pitch.updatedAt)}`}
+          {pitch.sentAt
+            ? `sent ${formatDayTime(pitch.sentAt)}`
+            : pitch.approvedAt
+              ? `approved ${formatDayTime(pitch.approvedAt)}`
+              : `updated ${formatDayTime(pitch.updatedAt)}`}
         </p>
       </div>
       <div className={styles.listSide}>
-        <Badge tone={STATUS_TONE[pitch.status]}>{STATUS_LABEL[pitch.status]}</Badge>
+        <Badge tone={STATUS_TONE[pitch.status]}>
+          {pitch.sentAt ? 'Sent' : STATUS_LABEL[pitch.status]}
+        </Badge>
+        {pitch.sentAt ? (
+          <ButtonLink href={`/tracker/${pitch.id}`} size="sm" variant="quiet">
+            Tracker<span className="visually-hidden"> for {pitch.roleTitle}</span>
+          </ButtonLink>
+        ) : null}
         <ButtonLink href={`/pitches/${pitch.id}`} size="sm" variant="quiet">
           {open}
           <span className="visually-hidden"> the pitch for {pitch.roleTitle}</span>

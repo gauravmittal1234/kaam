@@ -307,6 +307,9 @@ describe('messages', () => {
     await approveDraft(world.asha, messageId, { now: after });
     await sendDraft(world.asha, messageId, { now: after });
     expect(world.mail.sent).toHaveLength(1);
+    // While it waits to go, the conversation still shows it, as "sending".
+    conversation = (await getConversation(world.asha, world.pitchId))!;
+    expect(conversation.draft).toMatchObject({ id: messageId, status: 'queued' });
     await runSend(messageId, { now: after });
     await runSend(messageId, { now: after });
     expect(world.mail.sent).toHaveLength(2);

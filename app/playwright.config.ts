@@ -27,6 +27,10 @@ const SERVER_ENV = {
   WEB_RESEARCH_ADAPTER: 'fake',
   FAKE_WEB_FIXTURES: './e2e/fixtures/web.json',
   EMAIL_FINDER_ADAPTER: 'fake',
+  // Candidate mail goes to the development mailbox table. No email is sent to anyone.
+  MAIL_ADAPTER: 'dev',
+  // The worker looks for due follow-ups and new replies every few seconds, not minutes.
+  OUTREACH_TICK_SECONDS: '3',
   STORAGE_DIR: './storage/e2e',
   LOG_LEVEL: 'info',
 };
