@@ -2,6 +2,7 @@
  * Matching: which open roles fit a candidate, and why. Other modules import from here only.
  */
 import { z } from 'zod';
+import { ENGAGEMENTS } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import {
@@ -80,6 +81,7 @@ const filtersSchema = z.object({
   q: z.string().trim().max(80).catch(''),
   city: oneOf(INDIA_CITIES),
   remote: z.literal('1').nullable().catch(null),
+  work: oneOf(ENGAGEMENTS),
   stage: oneOf(FUNDING_STAGES),
   size: oneOf(COMPANY_SIZE_BANDS),
   industry: oneOf(INDUSTRIES),
@@ -91,7 +93,7 @@ const filtersSchema = z.object({
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
 });
 
-/** Read filters from query-string style input: view, sort, q, city, remote, stage, size, industry, posted, page. */
+/** Read filters from query-string style input: view, sort, q, city, remote, work, stage, size, industry, posted, page. */
 export function parseMatchFilters(raw: unknown): MatchFilters {
   const input = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const first = (value: unknown) => (Array.isArray(value) ? value[0] : value);
@@ -101,6 +103,7 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
     q: first(input.q) ?? '',
     city: first(input.city) ?? null,
     remote: first(input.remote) ?? null,
+    work: first(input.work) ?? null,
     stage: first(input.stage) ?? null,
     size: first(input.size) ?? null,
     industry: first(input.industry) ?? null,
@@ -113,6 +116,7 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
     search: parsed.q,
     city: parsed.city,
     remoteOnly: parsed.remote === '1',
+    engagement: parsed.work,
     fundingStage: parsed.stage,
     companySize: parsed.size,
     industry: parsed.industry,

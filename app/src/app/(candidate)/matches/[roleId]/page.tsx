@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, type Fact } from '@/modules/companies';
 import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
@@ -69,6 +70,10 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
     ...role.otherPostings.flatMap((posting) => posting.locations),
   ];
   const where = [...new Set(places)].join(' · ') || 'Place not stated';
+  const kindOfWork =
+    role.engagement && role.engagement !== 'full_time'
+      ? engagementText(role.engagement, role.contractMonths)
+      : (role.employmentType ?? (role.engagement ? ENGAGEMENT_LABEL[role.engagement] : null));
   const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
   const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
   const blocks = descriptionBlocks(role.descriptionText);
@@ -96,7 +101,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 <h1>{role.title}</h1>
                 <p className={styles.roleMeta}>
                   {role.companyName} · {where}
-                  {role.employmentType ? ` · ${role.employmentType}` : ''}
+                  {kindOfWork ? ` · ${kindOfWork}` : ''}
                 </p>
                 {standing && !standing.isReviewed ? (
                   <p className={styles.notice} data-testid="not-reviewed">

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
+import type { Engagement } from '@/lib/engagement';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { PlacedLocation } from './location';
 import {
@@ -18,7 +19,9 @@ import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 /** Missing from this many successful syncs in a row closes a role. */
 export const MISSES_BEFORE_CLOSING = 2;
 
-export interface PreparedRole extends FeedRole {
+export interface PreparedRole extends Omit<FeedRole, 'engagement' | 'contractMonths'> {
+  engagement: Engagement | null;
+  contractMonths: number | null;
   indiaFit: IndiaFit;
   placed: PlacedLocation[];
   contentHash: string;
@@ -118,6 +121,8 @@ function columns(role: PreparedRole) {
     title: role.title,
     department: role.department,
     employmentType: role.employmentType,
+    engagement: role.engagement,
+    contractMonths: role.contractMonths,
     isRemote: role.isRemote,
     indiaFit: role.indiaFit,
     descriptionText: role.descriptionText,
@@ -266,13 +271,15 @@ export async function applyPostings(
 
 /**
  * Open postings of one company with the same title (ignoring case) and the same text
- * are one role posted several times. The earliest is shown; the rest point at it. That is
- * a habit of job boards: roles posted on Rolish are left as the company posted them.
+ * are one role posted several times. The earliest is shown; the rest point at it. A
+ * contract and a full-time job are never one role, whatever their words. That is a habit of
+ * job boards: roles posted on Rolish are left as the company posted them.
  */
 async function regroupDuplicates(tx: DbOrTx, companyId: number, now: Date): Promise<void> {
   await tx.execute(sql`
     WITH grouped AS (
       SELECT id, min(id) OVER (PARTITION BY lower(title), md5(description_text),
+        coalesce(engagement, 'full_time'),
         CASE WHEN provider = 'kaam' THEN id ELSE 0 END) AS keep
       FROM roles
       WHERE company_id = ${companyId} AND closed_at IS NULL
@@ -327,6 +334,8 @@ export async function loadRole(id: number): Promise<RoleDetail | null> {
       title: roles.title,
       department: roles.department,
       employmentType: roles.employmentType,
+      engagement: roles.engagement,
+      contractMonths: roles.contractMonths,
       isRemote: roles.isRemote,
       indiaFit: roles.indiaFit,
       descriptionText: roles.descriptionText,
@@ -379,6 +388,8 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
     title: string;
     department: string | null;
     employment_type: string | null;
+    engagement: Engagement | null;
+    contract_months: number | null;
     description_text: string;
     content_hash: string;
     posted_at: Date | null;
@@ -391,7 +402,8 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
     is_remote_india: boolean;
     is_remote_unclear: boolean;
   }>(sql`
-    SELECT r.id, r.company_id, r.title, r.department, r.employment_type, r.description_text,
+    SELECT r.id, r.company_id, r.title, r.department, r.employment_type, r.engagement,
+           r.contract_months, r.description_text,
            r.content_hash, r.posted_at, r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
            g.india_cities, g.is_in_india, g.is_remote_india, g.is_remote_unclear
     FROM roles r
@@ -420,6 +432,8 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
     title: row.title,
     department: row.department,
     employmentType: row.employment_type,
+    engagement: row.engagement,
+    contractMonths: row.contract_months,
     descriptionText: row.description_text,
     contentHash: row.content_hash,
     postedAt: row.posted_at ? new Date(row.posted_at) : null,

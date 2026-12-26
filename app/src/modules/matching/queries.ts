@@ -1,3 +1,4 @@
+import type { Engagement } from '@/lib/engagement';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { candidateMatchSummaries, roleMatches } from './schema';
@@ -182,6 +183,7 @@ export async function loadMatchList(
       SELECT 1 FROM roles g
       WHERE ${GROUP} AND g.india_fit IN ('remote_india', 'remote_unclear'))`);
   }
+  if (filters.engagement) where.push(sql`r.engagement = ${filters.engagement}`);
   if (filters.fundingStage) where.push(sql`c.funding_stage = ${filters.fundingStage}`);
   if (filters.companySize) where.push(sql`c.size_band = ${filters.companySize}`);
   if (filters.industry) where.push(sql`c.industry = ${filters.industry}`);
@@ -207,6 +209,8 @@ export async function loadMatchList(
     title: string;
     company_name: string;
     unreviewed_domain: string | null;
+    engagement: Engagement | null;
+    contract_months: number | null;
     funding_stage: string | null;
     industry: string | null;
     posted_at: Date | null;
@@ -218,7 +222,7 @@ export async function loadMatchList(
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
   }>(sql`
-    SELECT r.id AS role_id, r.title, c.name AS company_name,
+    SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.name AS company_name,
            CASE WHEN c.created_by_user_id IS NOT NULL AND c.reviewed_at IS NULL
              THEN c.email_domain END AS unreviewed_domain, c.funding_stage, c.industry,
            r.posted_at, m.score, m.is_outside_preferences, m.state, m.reasons,
@@ -238,6 +242,8 @@ export async function loadMatchList(
     unreviewedDomain: row.unreviewed_domain,
     cities: row.cities ?? [],
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
+    engagement: row.engagement,
+    contractMonths: row.contract_months,
     fundingStage: row.funding_stage,
     industry: row.industry,
     postedAt: row.posted_at ? new Date(row.posted_at) : null,

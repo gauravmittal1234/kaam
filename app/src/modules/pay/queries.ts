@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
+import type { Engagement } from '@/lib/engagement';
 import type { PayInterval } from '@/ports/job-feed';
 import { candidatePayNotes } from './schema';
 import type { PayNote, PayPeriod } from './types';
@@ -12,6 +13,7 @@ export interface PaidPosting {
   companyName: string;
   title: string;
   employmentType: string | null;
+  engagement: Engagement | null;
   payMin: number | null;
   payMax: number | null;
   payInterval: PayInterval;
@@ -47,6 +49,7 @@ export async function loadPaidPostings(input: {
     company_name: string;
     title: string;
     employment_type: string | null;
+    engagement: Engagement | null;
     pay_min: number | null;
     pay_max: number | null;
     pay_interval: PayInterval;
@@ -55,8 +58,8 @@ export async function loadPaidPostings(input: {
     apply_url: string;
     places: string[] | null;
   }>(sql`
-    SELECT r.id, r.company_id, c.name AS company_name, r.title, r.employment_type, r.pay_min, r.pay_max,
-           r.pay_interval, r.posted_at, r.first_seen_at, r.apply_url,
+    SELECT r.id, r.company_id, c.name AS company_name, r.title, r.employment_type, r.engagement,
+           r.pay_min, r.pay_max, r.pay_interval, r.posted_at, r.first_seen_at, r.apply_url,
            (SELECT array_agg(l.name ORDER BY l.position) FROM role_locations l
              WHERE l.role_id = r.id AND l.deleted_at IS NULL) AS places
       FROM roles r
@@ -76,6 +79,7 @@ export async function loadPaidPostings(input: {
     companyName: row.company_name,
     title: row.title,
     employmentType: row.employment_type,
+    engagement: row.engagement,
     payMin: row.pay_min,
     payMax: row.pay_max,
     payInterval: row.pay_interval,
@@ -99,7 +103,7 @@ export async function loadPayNotes(userId: number, roleId: number): Promise<PayN
       id: candidatePayNotes.id,
       lowInr: candidatePayNotes.amountMin,
       highInr: candidatePayNotes.amountMax,
-      period: candidatePayNotes.payPeriod,
+      period: candidatePayNotes.period,
       source: candidatePayNotes.source,
       addedAt: candidatePayNotes.createdAt,
     })
@@ -127,7 +131,7 @@ export async function insertPayNote(
     roleId: number;
     amountMin: number;
     amountMax: number;
-    payPeriod: PayPeriod;
+    period: PayPeriod;
     source: string;
   },
 ): Promise<number> {

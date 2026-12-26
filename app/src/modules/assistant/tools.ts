@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
+import { engagementText } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { listSessions, type SessionView } from '@/modules/insiders';
 import {
@@ -247,6 +248,7 @@ export const TOOLS: Tool[] = [
                 industries: wanted.industries,
                 funding_stages: wanted.fundingStages,
                 company_sizes: wanted.companySizes,
+                kinds_of_work: wanted.engagements,
                 notice_period_days: wanted.noticePeriodDays,
               }
             : null,
@@ -307,6 +309,7 @@ export const TOOLS: Tool[] = [
           title: line(item.title),
           company: line(item.companyName, 120),
           where: whereText(item.cities, item.remote),
+          kind_of_work: item.engagement && engagementText(item.engagement, item.contractMonths),
           posted_at: time(item.postedAt),
           match_score: item.score,
           reasons: reasonsOf(reasons).slice(0, 3),

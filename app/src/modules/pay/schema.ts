@@ -11,7 +11,7 @@ export const candidatePayNotes = pgTable('candidate_pay_notes', {
   roleId: integer('role_id').notNull(),
   amountMin: integer('amount_min').notNull(),
   amountMax: integer('amount_max').notNull(),
-  payPeriod: varchar('pay_period', { length: 10 }).$type<PayPeriod>().notNull(),
+  period: varchar('period', { length: 10 }).$type<PayPeriod>().notNull(),
   source: varchar('source', { length: 200 }).notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),

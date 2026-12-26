@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
 import { Button, Card, CardHeader, Field, Icon, SelectField, useToast } from '@/components/ui';
+import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
 import {
   COMPANY_SIZE_BANDS,
   FUNDING_STAGES,
@@ -42,12 +43,15 @@ function toRupees(lakhs: string): number | null | 'bad' {
 function Toggles<T extends string>({
   label,
   options,
+  names,
   chosen,
   onChange,
   suffix,
 }: {
   label: string;
   options: readonly T[];
+  /** What to show for each option, when it is not the option itself. */
+  names?: Record<T, string>;
   chosen: T[];
   onChange: (next: T[]) => void;
   suffix?: string;
@@ -67,7 +71,7 @@ function Toggles<T extends string>({
                 onChange(on ? chosen.filter((it) => it !== option) : [...chosen, option])
               }
             >
-              {option}
+              {names ? names[option] : option}
               {suffix ? <span className="visually-hidden"> {suffix}</span> : null}
             </button>
           );
@@ -103,6 +107,7 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
   const [companySizes, setSizes] = useState(
     initial.companySizes as PreferencesInput['companySizes'],
   );
+  const [engagements, setEngagements] = useState(initial.engagements as Engagement[]);
   const [notice, setNotice] = useState(
     initial.noticePeriodDays === null ? '' : String(initial.noticePeriodDays),
   );
@@ -128,6 +133,7 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
       industries,
       fundingStages,
       companySizes,
+      engagements,
       noticePeriodDays: notice === '' ? null : Number(notice),
       minimumPayInr: minimum,
       currentPayInr: current,
@@ -188,6 +194,15 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
             />
             Open to remote roles
           </label>
+        </div>
+        <div className={styles.section}>
+          <Toggles
+            label="Kind of work"
+            options={ENGAGEMENTS}
+            names={ENGAGEMENT_LABEL}
+            chosen={engagements}
+            onChange={setEngagements}
+          />
         </div>
         <div className={styles.section}>
           <Toggles
@@ -253,7 +268,8 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
           </div>
           <p className={styles.private}>
             <Icon name="lock" size="sm" />
-            Hiring teams never see these numbers. They only filter what you are shown.
+            Hiring teams never see these numbers. They only filter what you are shown. A contract or
+            project rate is never compared with them.
           </p>
         </div>
         <div className={styles.foot}>

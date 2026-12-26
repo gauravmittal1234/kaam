@@ -10,6 +10,8 @@ const role = (overrides: Partial<MatchableRole> = {}): MatchableRole => ({
   employmentType: 'Full-time',
   descriptionText:
     'Own the checkout roadmap. You will run pricing experiments using SQL and Figma.',
+  engagement: 'full_time',
+  contractMonths: null,
   contentHash: 'h',
   postedAt: null,
   pay: null,
@@ -29,6 +31,7 @@ const input = (overrides: Partial<ScoreInput> = {}): ScoreInput => ({
     industries: [],
     fundingStages: [],
     companySizes: [],
+    engagements: [],
     noticePeriodDays: null,
     isSaved: true,
   },
@@ -229,6 +232,53 @@ describe('scoreRole', () => {
     }
     expect(performance.now() - started).toBeLessThan(6000);
   });
+
+  it('kind of work: compared only when the candidate chose and the posting says', () => {
+    const contract = role({ engagement: 'contract', contractMonths: 3 });
+    const wantsFullTime = prefs({ engagements: ['full_time'] });
+    const wantsContract = prefs({ engagements: ['contract', 'project'] });
+    const of = (preferences: ScoreInput['preferences'], posting: MatchableRole) =>
+      scoreRole(input({ preferences, role: posting }));
+
+    const outside = of(wantsFullTime, contract);
+    expect(outside.isOutsidePreferences).toBe(true);
+    expect(texts(outside, 'outside')).toEqual(['Contract for 3 months. You asked for full time.']);
+    expect(texts(of(wantsContract, contract), 'fit')).toContain(
+      'Contract for 3 months, a kind of work you asked for.',
+    );
+    expect(texts(of(wantsContract, role()), 'outside')).toEqual([
+      'Full time. You asked for contract or one-off project.',
+    ]);
+    const unsaid = of(wantsFullTime, role({ engagement: null }));
+    expect(unsaid.isOutsidePreferences).toBe(false);
+    expect(texts(unsaid, 'note')).toEqual([
+      'The posting does not say if it is full time, a contract or a project. Check before you apply.',
+    ]);
+    // No choice made: a contract is pointed out and nothing is held against it.
+    const none = of(prefs({}), contract);
+    expect(none.score).toBe(scoreRole(input()).score);
+    expect(texts(none, 'note')).toEqual(['This is a contract for 3 months, not a full-time job.']);
+  });
+
+  it.each([
+    ['contract', 'day', 9_000],
+    ['contract', 'month', 90_000],
+    // A figure so high that, counted as a salary, it would "reach" the minimum.
+    ['contract', 'year', 90_000_000],
+    ['project', 'project', 90_000_000],
+    ['full_time', 'day', 90_000_000],
+  ] as const)(
+    'pay: never compares %s pay by the %s with a yearly minimum',
+    (engagement, interval, max) => {
+      const result = scoreRole(
+        input({ role: role({ engagement, pay: { min: 1, max, currency: 'INR', interval } }) }),
+      );
+      const pay = result.reasons.filter((reason) => reason.dimension === 'pay');
+      expect(pay.map((reason) => reason.kind)).toEqual(['note']);
+      expect(result.isOutsidePreferences).toBe(false);
+      expect(result.score).toBe(scoreRole(input()).score);
+    },
+  );
 
   it('pay: compares only rupee pay with the minimum, and never states the minimum', () => {
     const above = scoreRole(

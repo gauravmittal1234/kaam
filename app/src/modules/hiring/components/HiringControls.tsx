@@ -21,6 +21,15 @@ import {
 } from '@/app/actions/hiring';
 import { Button, Field, SelectField, TextAreaField } from '@/components/ui';
 import {
+  ENGAGEMENT_LABEL,
+  ENGAGEMENTS,
+  MAX_CONTRACT_MONTHS,
+  PAY_PERIODS_FOR,
+  RATE_PERIOD_TEXT,
+  type Engagement,
+  type PostedPayPeriod,
+} from '@/lib/engagement';
+import {
   APPLICATION_STAGES,
   type ApplicationStage,
   type ApplyMethod,
@@ -242,11 +251,22 @@ export interface RoleFormValues {
   skills: string[];
   experienceMinYears: number | null;
   experienceMaxYears: number | null;
+  engagement: Engagement;
+  contractMonths: number | null;
+  payPeriod: PostedPayPeriod;
   payMinInr: number | null;
   payMaxInr: number | null;
   applyMethod: ApplyMethod;
   applyLink: string | null;
 }
+
+const PER: Record<PostedPayPeriod, string> = { year: 'a year', ...RATE_PERIOD_TEXT };
+const PAY_PERIOD_CHOICE: Record<PostedPayPeriod, string> = {
+  year: 'A year',
+  month: 'A month',
+  day: 'A day',
+  project: 'The whole project',
+};
 
 const numberOrNull = (value: FormDataEntryValue | null): number | null => {
   const text = String(value ?? '').trim();
@@ -261,6 +281,8 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<ApplyMethod>(initial?.applyMethod ?? 'kaam');
+  const [engagement, setEngagement] = useState<Engagement>(initial?.engagement ?? 'full_time');
+  const [payPeriod, setPayPeriod] = useState<PostedPayPeriod>(initial?.payPeriod ?? 'year');
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -277,6 +299,9 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
         .filter(Boolean),
       experienceMinYears: numberOrNull(form.get('experienceMinYears')),
       experienceMaxYears: numberOrNull(form.get('experienceMaxYears')),
+      engagement,
+      contractMonths: engagement === 'contract' ? numberOrNull(form.get('contractMonths')) : null,
+      payPeriod,
       payMinInr: numberOrNull(form.get('payMinInr')),
       payMaxInr: numberOrNull(form.get('payMaxInr')),
       applyMethod: method,
@@ -306,6 +331,37 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
         maxLength={200}
         required
       />
+      <div className={styles.pair}>
+        <SelectField
+          label="Kind of work"
+          name="engagement"
+          value={engagement}
+          onChange={(event) => {
+            const next = event.target.value as Engagement;
+            setEngagement(next);
+            // A salary is not a day rate: each kind of work has its own ways to quote pay.
+            setPayPeriod(PAY_PERIODS_FOR[next][0] as PostedPayPeriod);
+          }}
+        >
+          {ENGAGEMENTS.map((kind) => (
+            <option key={kind} value={kind}>
+              {ENGAGEMENT_LABEL[kind]}
+            </option>
+          ))}
+        </SelectField>
+        {engagement === 'contract' ? (
+          <Field
+            label="Length of the contract (months)"
+            name="contractMonths"
+            type="number"
+            min={1}
+            max={MAX_CONTRACT_MONTHS}
+            step={1}
+            defaultValue={initial?.contractMonths ?? ''}
+            required
+          />
+        ) : null}
+      </div>
       <div className={styles.pair}>
         <SelectField
           label="Where the work happens"
@@ -363,9 +419,21 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
           defaultValue={initial?.experienceMaxYears ?? ''}
         />
       </div>
+      <SelectField
+        label="Pay is for"
+        name="payPeriod"
+        value={payPeriod}
+        onChange={(event) => setPayPeriod(event.target.value as PostedPayPeriod)}
+      >
+        {PAY_PERIODS_FOR[engagement].map((period) => (
+          <option key={period} value={period}>
+            {PAY_PERIOD_CHOICE[period]}
+          </option>
+        ))}
+      </SelectField>
       <div className={styles.pair}>
         <Field
-          label="Published pay from (₹ a year, optional)"
+          label={`Published pay from (₹ ${PER[payPeriod]}, optional)`}
           name="payMinInr"
           type="number"
           min={1}
@@ -373,7 +441,7 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
           defaultValue={initial?.payMinInr ?? ''}
         />
         <Field
-          label="Published pay to (₹ a year, optional)"
+          label={`Published pay to (₹ ${PER[payPeriod]}, optional)`}
           name="payMaxInr"
           type="number"
           min={1}

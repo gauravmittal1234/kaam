@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getApplication, requireVerifiedHiringPage } from '@/modules/hiring';
+import { getApplication, getCompanyRole, requireVerifiedHiringPage } from '@/modules/hiring';
 import { ApplicationView } from '@/modules/hiring/components';
 import { listForApplication } from '@/modules/interviews';
 import { TeamInterviewsCard } from '@/modules/interviews/components';
@@ -22,9 +22,10 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const application = applicationId ? await getApplication(actor, applicationId) : null;
   if (!application) notFound();
   const now = new Date();
-  const [interviews, offers] = await Promise.all([
+  const [interviews, offers, role] = await Promise.all([
     listForApplication(actor, application.applicationId, { now }),
     listOffersForApplication(actor, application.applicationId, { now }),
+    getCompanyRole(actor, application.roleId),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   return (
@@ -38,6 +39,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
       <TeamOffersCard
         applicationId={application.applicationId}
         offers={offers}
+        startWith={role?.engagement ?? undefined}
         isClosed={isClosed}
       />
     </ApplicationView>

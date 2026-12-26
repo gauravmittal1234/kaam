@@ -26,6 +26,7 @@ const valid: PreferencesInput = {
   industries: ['Fintech', 'Software and SaaS'],
   fundingStages: ['Series A', 'Series B'],
   companySizes: ['51-200'],
+  engagements: ['contract', 'full_time'],
   noticePeriodDays: 60,
   minimumPayInr: DISTINCTIVE_MINIMUM,
   currentPayInr: 2_718_281,
@@ -48,6 +49,7 @@ describe('preferences', () => {
       industries: [],
       fundingStages: [],
       companySizes: [],
+      engagements: [],
       noticePeriodDays: null,
       isSaved: false,
     });
@@ -63,6 +65,7 @@ describe('preferences', () => {
       industries: ['Fintech', 'Software and SaaS'],
       fundingStages: ['Series A', 'Series B'],
       companySizes: ['51-200'],
+      engagements: ['contract', 'full_time'],
       noticePeriodDays: 60,
       isSaved: true,
     });
@@ -102,6 +105,7 @@ describe('preferences', () => {
     [{ locations: [], isOpenToRemote: false }, 'Add a city, or choose remote.'],
     [{ minimumPayInr: -5 }, 'Minimum pay cannot be negative.'],
     [{ fundingStages: ['Series Z'] }, undefined],
+    [{ engagements: ['gig'] }, undefined],
     [{ minimumPayInr: null }, undefined],
     [{ roleTitles: Array.from({ length: 11 }, (_, i) => `Role ${i}`) }, 'Roles: at most 10.'],
   ])('refuses %j', async (change, message) => {

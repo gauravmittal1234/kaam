@@ -341,6 +341,39 @@ describe('listMatches filters', () => {
     expect(await titles({ posted: '7' })).toEqual(['Account Executive', 'Product Manager, Growth']);
   });
 
+  it('by kind of work, leaving out roles that do not say, and shows it in the list', async () => {
+    await importManualRoles(
+      fintech,
+      [
+        fakeFeedRole({
+          externalId: 'pm-contract',
+          title: 'Senior Product Manager (6 month contract)',
+          locations: ['Bengaluru'],
+          employmentType: null,
+        }),
+        fakeFeedRole({
+          externalId: 'pm-unsaid',
+          title: 'Senior Product Manager, Cards',
+          locations: ['Bengaluru'],
+          employmentType: null,
+        }),
+      ],
+      { now: NOW },
+    );
+    await recompute();
+    const contract = await listMatches(asha, { work: 'contract' }, { now: NOW });
+    expect(contract.items).toMatchObject([
+      {
+        title: 'Senior Product Manager (6 month contract)',
+        engagement: 'contract',
+        contractMonths: 6,
+      },
+    ]);
+    expect(await titles({ work: 'full_time' })).toHaveLength(4);
+    expect(await titles({ work: 'project' })).toEqual([]);
+    expect(await titles({ work: 'anything' })).toHaveLength(6);
+  });
+
   it('by search over title and company, treating the text literally', async () => {
     expect(await titles({ q: 'lending' })).toEqual(['Senior Product Manager, Lending']);
     expect(await titles({ q: 'paperboat' })).toEqual(['Account Executive']);

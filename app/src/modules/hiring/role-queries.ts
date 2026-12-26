@@ -165,6 +165,8 @@ const roleColumns = {
   payMax: roles.payMax,
   payCurrency: roles.payCurrency,
   payInterval: roles.payInterval,
+  engagement: roles.engagement,
+  contractMonths: roles.contractMonths,
   firstSeenAt: roles.firstSeenAt,
   closedAt: roles.closedAt,
 };

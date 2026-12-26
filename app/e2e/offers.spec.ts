@@ -278,3 +278,77 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   await hiring.context().close();
 });
+
+test('contract work is posted, found, filtered and chosen, and its rate is never taken for a salary', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(300_000);
+  const base = baseURL as string;
+  seedMatches(await signInAsNew(page, browser, base, 'contractor'));
+  const hiring = await verifiedHiring(browser, base);
+
+  await hiring.goto('/hiring/roles/new');
+  const title = `Senior Product Manager, Migration ${unique()}`;
+  const form = hiring.getByTestId('role-form');
+  await form.getByLabel('Role title').fill(title);
+  await form.getByLabel('Kind of work').selectOption('contract');
+  await form.getByLabel('Length of the contract (months)').fill('3');
+  await form.getByLabel('Where the work happens').selectOption('onsite');
+  await form.getByLabel('Location').fill('Bengaluru');
+  await form
+    .getByLabel('Description')
+    .fill('Move our merchants to the new ledger. SQL and pricing work each week.');
+  await form.getByLabel('Pay is for').selectOption('day');
+  await form.getByLabel('Published pay from (₹ a day, optional)').fill('9000');
+  await form.getByLabel('Published pay to (₹ a day, optional)').fill('12000');
+  await expectNoSidewaysScroll(hiring);
+  await shot(hiring, 'contract-form');
+  await form.getByRole('button', { name: 'Post role' }).click();
+  await expect(hiring).toHaveURL(/\/hiring\/roles\/\d+$/);
+  await expect(hiring.getByText('₹9,000 to ₹12,000 a day')).toBeVisible();
+  await expect(hiring.getByText(/Contract for 3 months/)).toBeVisible();
+  const roleId = new URL(hiring.url()).pathname.split('/').pop() as string;
+  // The edit form starts from what was posted.
+  await hiring.goto(`/hiring/roles/${roleId}/edit`);
+  await expect(form.getByLabel('Kind of work')).toHaveValue('contract');
+  await expect(form.getByLabel('Length of the contract (months)')).toHaveValue('3');
+  await expect(form.getByLabel('Pay is for')).toHaveValue('day');
+
+  // The candidate finds it with the filter, and it says what it is.
+  const row = page.getByTestId('match-row').filter({ hasText: title });
+  await expect(async () => {
+    await page.goto('/matches?work=contract');
+    await expect(row).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
+  await expect(row).toContainText('Contract for 3 months');
+  await expect(page.getByLabel('Kind of work')).toHaveValue('contract');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'contract-filter');
+  await page.goto('/matches?work=project');
+  await expect(row).toHaveCount(0);
+
+  // ₹12,000 a day is far under a yearly minimum as a number: it is not held against the role.
+  await page.goto(`/matches/${roleId}`);
+  await expect(page.getByText('₹9,000 to ₹12,000 a day').first()).toBeVisible();
+  await expect(page.getByText(/Pay is a rate for this piece of work/)).toBeVisible();
+  await expect(page.getByText('below your minimum')).toHaveCount(0);
+  await expect(page.getByTestId('similar-pay')).toContainText('contracts paid by the day');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'contract-role');
+
+  // Choosing full time only moves it out of the main list, and says why.
+  await page.goto('/preferences');
+  const kinds = page.getByRole('group', { name: 'Kind of work' });
+  await kinds.getByRole('button', { name: 'Full time' }).click();
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'contract-preferences');
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(page.getByText('Preferences saved.')).toBeVisible();
+  await expect(async () => {
+    await page.goto('/matches?view=outside&work=contract');
+    await expect(row).toContainText('You asked for full time', { timeout: 1000 });
+  }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
+  await hiring.context().close();
+});

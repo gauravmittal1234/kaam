@@ -134,6 +134,68 @@ describe('what comparable postings state', () => {
     });
   });
 
+  it('compares a contract only with contracts paid over the same period', async () => {
+    await addFive();
+    const contract = { employmentType: 'Contract', title: 'Senior Product Manager' };
+    for (const [index, max] of [9_000, 10_000, 11_000, 12_000, 14_000].entries()) {
+      await addOpenRole({
+        ...contract,
+        companyId: companies[index % 3] as number,
+        pay: { min: 7_000, max, interval: 'day' },
+      });
+    }
+    await addOpenRole({
+      ...contract,
+      companyId: companies[0] as number,
+      pay: { min: 100_000, max: 300_000, interval: 'month' },
+    });
+    const byDay = await addOpenRole({
+      ...contract,
+      companyId: companies[3] as number,
+      pay: { min: 8_000, max: 9_000, interval: 'day' },
+    });
+    const view = await getPayView(asha, byDay);
+    expect(view?.basis).toBe('Senior product contracts paid by the day in Bengaluru');
+    expect(view?.range).toMatchObject({
+      period: 'day',
+      lowInr: 7_000,
+      highInr: 14_000,
+      postingCount: 5,
+      hasMonthly: false,
+    });
+    // One paid by the month has only one other to stand beside.
+    const byMonth = await addOpenRole({
+      ...contract,
+      companyId: companies[3] as number,
+      pay: { min: 150_000, max: 200_000, interval: 'month' },
+    });
+    expect((await getPayView(asha, byMonth))?.noRange).toEqual({
+      reason: 'too_few',
+      found: 1,
+      companies: 1,
+    });
+    // And the full-time role still rests on the five salaries alone.
+    expect((await getPayView(asha, target))?.range).toMatchObject({
+      period: 'year',
+      postingCount: 5,
+    });
+  });
+
+  it('never compares the fee for one project', async () => {
+    await addFive();
+    const project = await addOpenRole({
+      companyId: companies[3] as number,
+      title: 'Senior Product Manager',
+      employmentType: null,
+      engagement: 'project',
+      pay: { min: null, max: 200_000, interval: 'project' },
+    });
+    expect(await getPayView(asha, project)).toMatchObject({
+      range: null,
+      noRange: { reason: 'project' },
+    });
+  });
+
   it('leaves out companies Rolish has not reviewed, so nobody can plant a range', async () => {
     await addFive();
     const hiring = await createTestUser('poster', 'hiring');

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
+import { engagementText, PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
 import type {
   ApplicationDetail,
   ApplicationSummary,
@@ -435,6 +436,11 @@ export function RoleFormView({ role }: { role?: CompanyRoleDetail }) {
                   skills: posted.skills,
                   experienceMinYears: posted.experienceMinYears,
                   experienceMaxYears: posted.experienceMaxYears,
+                  // A role posted before this was asked: full time by the year, as the form then said.
+                  engagement: role.engagement ?? 'full_time',
+                  contractMonths: role.contractMonths,
+                  payPeriod: (role.pay?.interval ??
+                    PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
                   payMinInr: role.pay?.min ?? null,
                   payMaxInr: role.pay?.max ?? null,
                   applyMethod: posted.applyMethod,
@@ -474,6 +480,7 @@ export function RoleDetailView({
           <h1>{role.title}</h1>
           <p className={styles.small}>
             {[
+              role.engagement ? engagementText(role.engagement, role.contractMonths) : null,
               role.posted ? WORK_MODE_LABEL[role.posted.workMode] : null,
               role.places.join(', '),
               `Listed ${formatDay(role.listedAt)}`,

@@ -7,6 +7,7 @@ import { isPlainHttpsLink } from '@/lib/web-link';
 import { getCompany } from '@/modules/companies';
 import { JobFeedError, type FeedRole } from '@/ports/job-feed';
 import { getPorts } from '@/ports/registry';
+import { detectEngagement, type StatedEngagement } from './engagement';
 import { detectIndiaFit } from './location';
 import {
   applyPostings,
@@ -20,7 +21,11 @@ import type { SyncResult } from './types';
 /** Reading one company's public job board into the roles table. */
 
 /** What a candidate would read. Dates the board touches on every edit are left out. */
-function contentHash(role: FeedRole): string {
+function contentHash(role: FeedRole, stated: StatedEngagement): string {
+  // Added only when it says something the fields below do not, so the hashes of the many
+  // roles stored before this existed still hold.
+  const isExtra =
+    role.engagement !== undefined || (stated.engagement ?? 'full_time') !== 'full_time';
   return createHash('sha256')
     .update(
       JSON.stringify([
@@ -33,6 +38,7 @@ function contentHash(role: FeedRole): string {
         role.descriptionText,
         role.applyUrl,
         role.pay,
+        ...(isExtra ? [stated] : []),
       ]),
     )
     .digest('hex');
@@ -40,7 +46,14 @@ function contentHash(role: FeedRole): string {
 
 export function prepareRole(role: FeedRole): PreparedRole {
   const { indiaFit, locations } = detectIndiaFit(role);
-  return { ...role, indiaFit, placed: locations, contentHash: contentHash(role) };
+  const stated = detectEngagement(role);
+  return {
+    ...role,
+    ...stated,
+    indiaFit,
+    placed: locations,
+    contentHash: contentHash(role, stated),
+  };
 }
 
 /** No control characters: Postgres refuses a NUL, and none belongs in a line of text. */

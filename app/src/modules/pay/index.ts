@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
+import type { Engagement } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
 import { getRole } from '@/modules/roles';
@@ -34,13 +35,19 @@ export type { ComparablePosting, NoRange, PayNote, PayRange, PayView } from './t
 const POSTINGS_SHOWN = 30;
 
 /** Jobs that are not a permanent full-time one are never mixed into its range. */
-const NOT_FULL_TIME = /contract|freelance|consult|temporary|part.?time|intern/i;
+const SHORTER = /contract|temporary|part.?time|intern/i;
+const isFullTime = (job: { engagement: Engagement | null; employmentType: string | null }) =>
+  job.engagement === null || job.engagement === 'full_time'
+    ? !SHORTER.test(job.employmentType ?? '')
+    : false;
+
 const list = (words: string[]) =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
-function toRange(postings: PaidPosting[]): PayRange {
+function toRange(postings: PaidPosting[], period: PayRange['period']): PayRange {
+  // Months become a year only for a salary. A contract's rate is compared as it stands.
   const yearly = (amount: number, posting: PaidPosting) =>
-    posting.payInterval === 'month' ? amount * 12 : amount;
+    period === 'year' && posting.payInterval === 'month' ? amount * 12 : amount;
   const figures = postings.flatMap((posting) =>
     [posting.payMin, posting.payMax]
       .filter((amount) => amount !== null)
@@ -65,13 +72,13 @@ function toRange(postings: PaidPosting[]): PayRange {
   return {
     lowInr: Math.min(...figures),
     highInr: Math.max(...figures),
-    period: 'year',
+    period,
     postingCount: postings.length,
     companyCount: new Set(postings.map((posting) => posting.companyId)).size,
     oldest: new Date(Math.min(...dates)),
     newest: new Date(Math.max(...dates)),
     postings: shown.slice(0, POSTINGS_SHOWN),
-    hasMonthly: postings.some((posting) => posting.payInterval === 'month'),
+    hasMonthly: period === 'year' && postings.some((posting) => posting.payInterval === 'month'),
   };
 }
 
@@ -81,6 +88,9 @@ function toRange(postings: PaidPosting[]): PayRange {
  * Comparable: open, states pay in rupees by the year or month, the same kind of work and
  * level by its title, and in one of the same cities (or both remote in India). Under
  * MIN_POSTINGS postings or MIN_COMPANIES companies there is no range at all.
+ *
+ * A contract is compared only with contracts paid over the same period, never with a
+ * salary; the fee for one project is not compared with anything.
  */
 export async function getPayView(userId: number, roleId: number): Promise<PayView | null> {
   const role = await getRole(roleId);
@@ -94,32 +104,51 @@ export async function getPayView(userId: number, roleId: number): Promise<PayVie
     licensed: null,
     notes: await loadPayNotes(userId, roleId),
   };
+  if (role.engagement === 'project') return { ...view, noRange: { reason: 'project' } };
   const family = roleFamilyOf(role.title);
   const cities = [
     ...new Set(role.locations.flatMap((place) => (place.indiaCity ? [place.indiaCity] : []))),
   ];
   if (!family || (cities.length === 0 && role.indiaFit !== 'remote_india')) return view;
-  if (role.employmentType && NOT_FULL_TIME.test(role.employmentType)) return view;
+  const isContract = role.engagement === 'contract';
+  if (!isContract && !isFullTime(role)) return view;
 
   const level = levelOf(role.title);
-  view.basis = `${LEVEL_NAMES[level]} ${family} roles ${
-    cities.length ? `in ${list(cities)}` : 'that are remote in India'
-  }`;
-  const comparable = (await loadPaidPostings({ exceptRoleId: roleId, cities })).filter(
-    (posting) =>
-      (posting.payInterval === 'year' || posting.payInterval === 'month') &&
-      !(posting.employmentType && NOT_FULL_TIME.test(posting.employmentType)) &&
-      roleFamilyOf(posting.title) === family &&
-      levelOf(posting.title) === level,
+  const alike = (await loadPaidPostings({ exceptRoleId: roleId, cities })).filter(
+    (posting) => roleFamilyOf(posting.title) === family && levelOf(posting.title) === level,
   );
+  const contractsBy = (period: 'month' | 'day') =>
+    alike.filter((posting) => posting.engagement === 'contract' && posting.payInterval === period);
+  const paidBy = role.pay?.interval;
+  const period: PayRange['period'] = !isContract
+    ? 'year'
+    : paidBy === 'month' || paidBy === 'day'
+      ? paidBy
+      : // The posting gives no rate: the period more of the others use.
+        contractsBy('day').length > contractsBy('month').length
+        ? 'day'
+        : 'month';
+  view.basis = `${LEVEL_NAMES[level]} ${family} ${
+    period === 'year' ? 'roles' : `contracts paid by the ${period}`
+  } ${cities.length ? `in ${list(cities)}` : 'that are remote in India'}`;
+  const comparable =
+    period === 'year'
+      ? alike.filter(
+          (posting) =>
+            (posting.payInterval === 'year' || posting.payInterval === 'month') &&
+            isFullTime(posting),
+        )
+      : contractsBy(period);
   const companies = new Set(comparable.map((posting) => posting.companyId)).size;
   if (comparable.length >= MIN_POSTINGS && companies >= MIN_COMPANIES) {
-    view.range = toRange(comparable);
+    view.range = toRange(comparable, period);
     view.noRange = null;
   } else {
     view.noRange = { reason: 'too_few', found: comparable.length, companies };
   }
-  view.licensed = await getPorts().payData.findRange({ family, level, cities });
+  // The port speaks of yearly pay only.
+  if (period === 'year')
+    view.licensed = await getPorts().payData.findRange({ family, level, cities });
   return view;
 }
 
@@ -171,7 +200,7 @@ export async function addPayNote(
       roleId,
       amountMin: lowInr,
       amountMax: highInr,
-      payPeriod: period,
+      period,
       source,
     });
   });
