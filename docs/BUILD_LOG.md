@@ -615,3 +615,51 @@ Plan: `docs/plans/04b-connect-gmail.md`. Decisions 180 to 194. **Tested only aga
 - `@/modules/outreach`: `mailState(userId)` is now async and returns `{ state, address }`; `assertMailReady(userId)`; `disconnectOwnMailbox(userId)`: account deletion must call it; `settleSend(userId, messageId, 'sent' | 'not_sent')`.
 - `MailPort` has `lookUp({ accountId, mailboxId?, idempotencyKey })`: the sent message, or null, which also promises that key can never be sent later.
 - `ConnectPanel` from `@/modules/mailbox/components`; allowed return pages are in `safeReturnPath`.
+
+## Phase 9: Staff desk and waitlist (27 Dec 2026)
+
+Plan: `docs/plans/09-staff-desk-and-waitlist.md`. Decisions 260 to 279. No real email was sent and nothing was deployed.
+
+### Built
+
+- Staff accounts, given only with `npm run staff`, with their own sessions and sign-in through the ordinary code (`lib/auth/staff*.ts`).
+- The staff desk at `/staff`: companies and held names, group reports with their clocks, insider reports, session money on the practice ledger, the waitlist, and a log. The scripts `review:companies` and `review:insiders` still work.
+- Email alerts to staff, batched, with a reminder before a limit and a note after it (`modules/staff`, job `staff.alerts`, every minute).
+- The waitlist: `modules/waitlist`, `POST /api/waitlist` and `/api/waitlist/leave`, the pages the emails open, hourly deletion (job `waitlist.upkeep`), and list, export and delete on the staff desk.
+- The website's form sends to the app, with sending, error and "check your email" states, and works without JavaScript. New page `leave.html`. `npm run site` serves the website for the app on this machine.
+- A DRAFT notice beside the form, from one source for the website and the app.
+- Migrations `20261227_0500` to `20261227_0520`, applied to the `kaam_staff` test databases only.
+
+### Verified, and how
+
+- Database tests with the real code: every staff action and the export against a signed-out person, a candidate, a hiring user (also with their token in the staff cookie) and a removed staff person; alerts; who can be staff.
+- Waitlist tests: same answer and same work for known and unknown addresses, limits, replayed, expired, replaced and swapped links, opening changes nothing, other origins, size, hidden field, closed in production, no token or caller address stored.
+- In a browser at 1440 and 375: `/staff` against an unknown address for each kind of account, every queue worked through, the whole waitlist from the website on its own origin, with and without JavaScript. The screens were looked at in screenshots.
+- The production build: the desk works under the production security policy, and the waitlist refuses everyone while no legal name is set.
+- Two walls: every page under `app/(staff)` must check for staff first, and the staff functions of groups and insiders may be used only there.
+- Emails went to the development mailbox or a stand-in. No alert or waitlist email has gone through a real service.
+
+### Found and fixed on the way
+
+- Without JavaScript, leaving the list answered "There is nothing to delete", because the page looked again after deleting. It now says that the entry is deleted.
+
+### Earlier tests that changed, and why
+
+- `insiders/wall.test.ts` and the groups wall: narrowed from "not in `src/app`" to "only under `src/app/(staff)`".
+- `modules/groups/testing.ts`: `makeWorld` takes a prefix, so two sets of people fit in one database.
+- `playwright.config.ts`: a third server, the website, on the test port plus 1 (`E2E_SITE_PORT`).
+
+### Not done
+
+- Staff have no roles: each can do everything on the desk. No second person has to agree to a take-down.
+- No "your group is open" email to the waitlist, and no way to turn an entry into an account.
+- The held-name decisions are tested in the database, not in the browser.
+- The notice is a draft, in English only. There is no Privacy Policy or Terms page.
+- The website still loads its fonts from Google.
+
+### For later phases
+
+- A new queue: `registerStaffQueue({ key, label, quietMinutes, load(now) })` in the module's `jobs.ts`, and one line in `src/app/(staff)/queues.ts`. `load` returns `{ id, clocks: [{ name, startedAt, dueAt }] }[]`.
+- A new staff action: `runDecision(schema, formData, { entry, needsConfirmation, work })` in `src/app/(staff)/run.ts`, or `runStaffAction(staff, { action, subjectType, subjectId, detail }, work)`. Pages start with `await requireStaff();`.
+- `@/modules/waitlist`: `joinWaitlist(input, { ip, now? })`, `askToLeave(input, { ip, now? })`, `confirmEntry(token)`, `leaveWaitlist(token)`, `listWaitlist({ limit? })`, `exportWaitlist()`, `deleteWaitlistByEmail(email)`, `currentNotice()`.
+- `readSitePost`, `corsHeaders` and `preflight` in `@/lib/http/site-post` for another form on the website.

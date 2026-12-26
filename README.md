@@ -64,6 +64,30 @@ To sign in locally:
 
 `/dev/mailbox` exists only when `DEV_TOOLS=1` is set, which `npm run dev` does. A production build refuses that setting and answers 404.
 
+### The staff desk
+
+`/staff` is for people who run Rolish: companies to review, group and insider reports, the waitlist, and a log of what was done. It answers 404 to everyone else. Access is given only from here:
+
+```sh
+cd app
+npm run staff -- add desk@rolish.example "Desk Sample"
+npm run staff -- list
+npm run staff -- remove desk@rolish.example
+```
+
+Then sign in at `/sign-in` with that address, like anyone else. An address with a candidate or hiring account cannot be staff.
+
+### The website with the app
+
+`site/` is the public website: plain files made by `site/build.py`. Edit that file, not the `.html` files, and run `python3 site/build.py`. To try its forms, run the app and the worker as above and, in a third terminal:
+
+```sh
+cd app
+npm run site     # http://localhost:3105, or SITE_URL; needs python3
+```
+
+It builds the site for this machine and serves it. The forms post to the app, and the emails arrive in `/dev/mailbox`. The app takes the forms from that one address only, so opening `start.html` as a file will not work.
+
 ## Test
 
 ```sh
@@ -90,7 +114,7 @@ app/
   src/components/    ui/ primitives and the shell (top bar)
   src/styles/        tokens.css and base.css, ported from the demo
   drizzle/           SQL migrations, named YYYYMMDD_HHMM_description.sql
-  scripts/           migrate, seed, and the staff scripts (review:companies, review:insiders)
+  scripts/           migrate, seed, and the staff scripts (staff, review:companies, review:insiders), the local website (site)
   e2e/               Playwright specs
 ```
 
