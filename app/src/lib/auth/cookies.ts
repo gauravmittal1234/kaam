@@ -28,3 +28,27 @@ export function sessionCookie(config: Config): SessionCookie {
     },
   };
 }
+
+const prefixed = (config: Config, name: string) => (config.isProduction ? `__Host-${name}` : name);
+
+/**
+ * Holds the token that ties a sign-in code to the browser that asked for it.
+ * Lives a little longer than a code does.
+ */
+export function signInCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'kaam_signin'),
+    options: { ...sessionCookie(config).options, maxAge: 15 * 60 },
+  };
+}
+
+/**
+ * Marks a browser that has signed in as some email before. It grants no access; it only
+ * gives the browser its own allowance of code requests for that email.
+ */
+export function deviceCookie(config: Config): SessionCookie {
+  return {
+    name: prefixed(config, 'kaam_device'),
+    options: { ...sessionCookie(config).options, maxAge: 365 * 24 * 60 * 60 },
+  };
+}

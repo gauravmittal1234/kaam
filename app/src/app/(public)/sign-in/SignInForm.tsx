@@ -61,7 +61,7 @@ export function SignInForm({ showDevMailboxLink }: { showDevMailboxLink: boolean
   return (
     <div className={styles.form}>
       <p className={styles.lead}>
-        Enter the 6-digit code sent to <b>{state.email}</b>.
+        Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
       </p>
       <form action={action} className={styles.form} noValidate>
         <input type="hidden" name="intent" value="verify" />
@@ -72,8 +72,8 @@ export function SignInForm({ showDevMailboxLink }: { showDevMailboxLink: boolean
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          pattern="[0-9]*"
-          maxLength={6}
+          pattern="[0-9 ]*"
+          maxLength={9}
           className={styles.codeField}
           error={state.error}
           required

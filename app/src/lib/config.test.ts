@@ -111,6 +111,23 @@ describe('loadConfig', () => {
   });
 });
 
+describe('loadConfig: trusted proxies', () => {
+  const load = (value?: string) =>
+    loadConfig({ env: { NODE_ENV: 'development', TRUSTED_PROXY_HOPS: value }, envFiles: [] });
+
+  it('trusts no proxy unless told to', () => {
+    expect(load().trustedProxyHops).toBe(0);
+  });
+
+  it('reads the number of proxies in front of the app', () => {
+    expect(load('2').trustedProxyHops).toBe(2);
+  });
+
+  it.each(['-1', '1.5', 'many', '11'])('refuses %j', (value) => {
+    expect(() => load(value)).toThrow(/TRUSTED_PROXY_HOPS/);
+  });
+});
+
 describe('loadConfig: AI provider', () => {
   it('defaults to current Gemini model names, each overridable', () => {
     const defaults = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });

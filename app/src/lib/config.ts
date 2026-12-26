@@ -44,6 +44,13 @@ const schema = z.object({
   NOTIFY_ADAPTER: z.enum(['dev']).default('dev'),
   STORAGE_DIR: z.string().trim().min(1).default('./storage'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
+  // How many proxies of ours sit in front of the app and append to X-Forwarded-For.
+  TRUSTED_PROXY_HOPS: z
+    .string()
+    .regex(/^\d{1,2}$/)
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(10))
+    .default(0),
 });
 
 export type AppEnv = 'development' | 'test' | 'production';
@@ -74,6 +81,11 @@ export interface Config {
   /** Absolute path of the local storage folder. */
   storageDir: string;
   logLevel: LogLevel;
+  /**
+   * Proxies in front of the app whose X-Forwarded-For entries can be believed. 0 means
+   * the header is ignored and callers' addresses are unknown (no per-address limits).
+   */
+  trustedProxyHops: number;
 }
 
 export function parseEnvFile(contents: string): Record<string, string> {
@@ -166,6 +178,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     },
     storageDir: path.resolve(cwd, values.STORAGE_DIR),
     logLevel: values.LOG_LEVEL ?? (values.NODE_ENV === 'test' ? 'error' : 'info'),
+    trustedProxyHops: values.TRUSTED_PROXY_HOPS,
   };
 }
 

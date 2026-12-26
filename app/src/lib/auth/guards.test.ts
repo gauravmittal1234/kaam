@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '@/lib/config';
 import type { User } from '@/lib/db/schema';
 import type { AppError } from '@/lib/errors';
-import { sessionCookie } from './cookies';
+import { deviceCookie, sessionCookie, signInCookie } from './cookies';
 import { assertRole, assertUser, homePathFor } from './guards';
 
 const user = (kind: User['kind']): User => ({
@@ -72,5 +72,22 @@ describe('sessionCookie', () => {
     expect(sessionCookie(dev).name).toBe('kaam_session');
     expect(sessionCookie(prod).options.secure).toBe(true);
     expect(sessionCookie(prod).name).toBe('__Host-kaam_session');
+  });
+});
+
+describe('signInCookie and deviceCookie', () => {
+  const dev = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
+
+  it('keeps the sign-in token from scripts and only as long as a code can matter', () => {
+    const { name, options } = signInCookie(dev);
+    expect(name).toBe('kaam_signin');
+    expect(options).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 900 });
+  });
+
+  it('keeps the known-device token from scripts, for a year', () => {
+    const { name, options } = deviceCookie(dev);
+    expect(name).toBe('kaam_device');
+    expect(options).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/' });
+    expect(options.maxAge).toBe(365 * 24 * 60 * 60);
   });
 });

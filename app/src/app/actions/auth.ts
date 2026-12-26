@@ -5,11 +5,16 @@ import { z } from 'zod';
 import {
   SIGN_IN_PATH,
   clearSessionCookie,
-  clientIp,
+  clearSignInToken,
+  clientAddress,
   getCurrentUser,
   homePathFor,
+  readDeviceToken,
   readSessionToken,
+  readSignInToken,
+  setDeviceToken,
   setSessionCookie,
+  setSignInToken,
 } from '@/lib/auth';
 import {
   accountKindSchema,
@@ -33,7 +38,7 @@ const formSchema = z.object({
   intent: z.enum(['request', 'verify', 'restart']),
   email: z.string().max(320).default(''),
   accountKind: accountKindSchema.default('candidate'),
-  code: z.string().max(20).default(''),
+  code: z.string().max(40).default(''),
 });
 
 function publicMessage(error: unknown): string {
@@ -68,7 +73,14 @@ export async function signInAction(
 
   if (intent === 'request') {
     try {
-      await requestSignInCode({ email, accountKind, ip: await clientIp() });
+      const { requestToken } = await requestSignInCode({
+        email,
+        accountKind,
+        ip: await clientAddress(),
+        requestToken: await readSignInToken(),
+        deviceToken: await readDeviceToken(),
+      });
+      await setSignInToken(requestToken);
     } catch (error) {
       return { step: 'email', email, accountKind, error: publicMessage(error) };
     }
@@ -85,9 +97,12 @@ export async function signInAction(
     const signedIn = await verifySignInCode({
       email,
       code,
+      requestToken: await readSignInToken(),
       currentSessionToken: await readSessionToken(),
     });
     await setSessionCookie(signedIn.sessionToken);
+    await setDeviceToken(signedIn.deviceToken);
+    await clearSignInToken();
     destination = homePathFor(signedIn.user.kind);
   } catch (error) {
     return { step: 'code', email, accountKind, error: publicMessage(error) };

@@ -14,7 +14,9 @@ test('a candidate signs in with an emailed code, lands on home and signs out', a
   expect(new URL(page.url()).search).toBe('');
 
   const code = await readSignInCode(browser, baseURL as string, email);
-  await page.getByLabel('Code').fill(code);
+  expect(code).toMatch(/^\d{8}$/);
+  // Typed the way the email shows it, in two groups of four.
+  await page.getByLabel('Code').fill(`${code.slice(0, 4)} ${code.slice(4)}`);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/home$/);
@@ -40,7 +42,7 @@ test('a wrong code is refused with a clear message', async ({ page, browser, bas
   const email = fictionalEmail('wrong');
   await requestCode(page, email);
   const code = await readSignInCode(browser, baseURL as string, email);
-  await page.getByLabel('Code').fill(code === '000000' ? '000001' : '000000');
+  await page.getByLabel('Code').fill(code === '00000000' ? '00000001' : '00000000');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(
     page.getByRole('alert').filter({ hasText: 'not right or has expired' }),
@@ -56,4 +58,26 @@ test('a new hiring member lands on the hiring home', async ({ page, browser, bas
   await expect(page).toHaveURL(/\/hiring$/);
   await expect(page.getByRole('heading', { name: "Your company isn't set up yet" })).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+test('a code only works in the browser that asked for it', async ({ page, browser, baseURL }) => {
+  const email = fictionalEmail('meena');
+  await requestCode(page, email);
+  const code = await readSignInCode(browser, baseURL as string, email);
+
+  // Someone else who knows the email, and even the code, in a different browser.
+  const other = await browser.newContext({ baseURL });
+  const otherPage = await other.newPage();
+  await requestCode(otherPage, email);
+  await otherPage.getByLabel('Code').fill(code);
+  await otherPage.getByRole('button', { name: 'Sign in' }).click();
+  await expect(
+    otherPage.getByRole('alert').filter({ hasText: 'not right or has expired' }),
+  ).toBeVisible();
+  await other.close();
+
+  // The owner's code still works: the stranger's request and wrong guess did not touch it.
+  await page.getByLabel('Code').fill(code);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/home$/);
 });

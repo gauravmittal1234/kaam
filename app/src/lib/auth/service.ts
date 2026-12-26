@@ -9,23 +9,55 @@ import { getPorts } from '@/ports/registry';
 import {
   CODE_LENGTH,
   CODE_TTL_MS,
+  GUARDED_CODE_ATTEMPTS,
   MAX_CODE_ATTEMPTS,
   codeMatches,
+  deviceToken,
+  formatCode,
   generateCode,
+  generateRequestToken,
   hashCode,
   hashIp,
+  hashRequestToken,
   isCodeUsable,
+  isKnownDevice,
   normalizeEmail,
 } from './codes';
 import { createSession, revokeSession } from './sessions';
 
-/** Sign-in by emailed one-time code. */
+/**
+ * Sign-in by emailed one-time code.
+ *
+ * The limits are designed together (docs/DECISIONS.md, decision 14):
+ * - A code is eight digits and can only be tried from the browser that asked for it.
+ *   So a stranger who knows an email can neither guess at the owner's code nor use up
+ *   its tries, and asking for another code does not cancel the owner's.
+ * - Wrong guesses are counted per email across codes. Past MAX_FAILURES_PER_EMAIL in
+ *   FAILURE_WINDOW_MS, every code for that email allows one try instead of five until
+ *   the window has passed. Guessing is slowed to a crawl; the owner, who types the code
+ *   they were sent, still gets in.
+ * - Code requests are capped per email, with a smaller cap per network address inside
+ *   it so one address cannot use up the email's whole allowance, and a separate
+ *   allowance for a browser that has signed in as that email before.
+ * - Counting and inserting happen in one transaction under a per-email (and
+ *   per-address) advisory lock, so parallel requests cannot slip past a cap.
+ */
 
 export const RATE_WINDOW_MS = 15 * 60 * 1000;
+/** Codes per email per window, from browsers not known for that email. */
 export const MAX_CODES_PER_EMAIL = 5;
+/** Of those, how many one network address may ask for. */
+export const MAX_CODES_PER_EMAIL_PER_ADDRESS = 3;
+/** Codes per email per window from browsers that have signed in as it before. */
+export const MAX_CODES_PER_KNOWN_DEVICE = 5;
+/** Codes per network address per window, across all emails. */
 export const MAX_CODES_PER_IP = 20;
+export const FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** Wrong guesses per email per FAILURE_WINDOW_MS before its codes drop to one try each. */
+export const MAX_FAILURES_PER_EMAIL = 10;
 
 const INVALID_CODE = 'That code is not right or has expired. Request a new one.';
+const TOO_MANY_CODES = 'Too many codes requested. Wait 15 minutes and try again.';
 
 export const emailSchema = z
   .string()
@@ -35,13 +67,31 @@ export const accountKindSchema = z.enum(ACCOUNT_KINDS);
 export const codeSchema = z
   .string()
   .transform((value) => value.replace(/\s+/g, ''))
-  .pipe(z.string().regex(new RegExp(`^\\d{${CODE_LENGTH}}$`), 'Enter the 6-digit code.'));
+  .pipe(
+    z.string().regex(new RegExp(`^\\d{${CODE_LENGTH}}$`), `Enter the ${CODE_LENGTH}-digit code.`),
+  );
+
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0];
+
+/** One caller at a time per key, until the transaction ends. */
+async function lockFor(tx: Tx, key: string): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+}
 
 export interface RequestCodeInput {
   email: string;
   accountKind: AccountKind;
-  /** The requesting address, or "unknown". Stored only as a keyed hash. */
-  ip: string;
+  /** The caller's address (or address block), or null when it is not known. Stored only as a keyed hash. */
+  ip: string | null;
+  /** The token this browser got with its previous request, if any: that code is cancelled. */
+  requestToken?: string;
+  /** The known-device token this browser holds, if any. */
+  deviceToken?: string;
+}
+
+export interface CodeRequested {
+  /** For the requesting browser's cookie. The code can only be tried with it. */
+  requestToken: string;
 }
 
 /**
@@ -51,65 +101,97 @@ export interface RequestCodeInput {
 export async function requestSignInCode(
   input: RequestCodeInput,
   options: { now?: Date } = {},
-): Promise<void> {
+): Promise<CodeRequested> {
   const now = options.now ?? new Date();
   const parsedEmail = emailSchema.safeParse(input.email);
   if (!parsedEmail.success) throw errors.validation('Enter a valid email address.');
   const email = parsedEmail.data;
   const accountKind = accountKindSchema.parse(input.accountKind);
   const config = getConfig();
-  const ipHash = hashIp(config.authSecret, input.ip || 'unknown');
+  const ipHash = input.ip ? hashIp(config.authSecret, input.ip) : null;
+  const knownDevice = isKnownDevice(config.authSecret, email, input.deviceToken);
   const windowStart = new Date(now.getTime() - RATE_WINDOW_MS);
-  const db = getDb();
-
-  const count = async (
-    column: typeof loginCodes.email | typeof loginCodes.ipHash,
-    value: string,
-  ) => {
-    const [row] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(loginCodes)
-      .where(and(eq(column, value), gt(loginCodes.createdAt, windowStart)));
-    return row?.n ?? 0;
-  };
-  if ((await count(loginCodes.email, email)) >= MAX_CODES_PER_EMAIL) {
-    await recordAudit({ action: 'sign_in.rate_limited', detail: { by: 'email' } });
-    throw errors.rateLimited('Too many codes requested. Wait 15 minutes and try again.');
-  }
-  if ((await count(loginCodes.ipHash, ipHash)) >= MAX_CODES_PER_IP) {
-    await recordAudit({ action: 'sign_in.rate_limited', detail: { by: 'address' } });
-    throw errors.rateLimited('Too many codes requested. Wait 15 minutes and try again.');
-  }
-
   const code = generateCode();
-  await db.transaction(async (tx) => {
-    // Only the newest code for an email is ever usable.
-    await tx
-      .update(loginCodes)
-      .set({ consumedAt: now, updatedAt: now })
-      .where(and(eq(loginCodes.email, email), isNull(loginCodes.consumedAt)));
+  const requestToken = generateRequestToken();
+
+  const refusedBy = await getDb().transaction(async (tx) => {
+    // Always email first, then address, so two requests can never wait on each other.
+    await lockFor(tx, `signin:email:${email}`);
+    if (ipHash) await lockFor(tx, `signin:address:${ipHash}`);
+
+    const forEmail = await tx
+      .select({ ipHash: loginCodes.ipHash, isKnownDevice: loginCodes.isKnownDevice })
+      .from(loginCodes)
+      .where(and(eq(loginCodes.email, email), gt(loginCodes.createdAt, windowStart)));
+    if (knownDevice) {
+      const fromKnown = forEmail.filter((row) => row.isKnownDevice).length;
+      if (fromKnown >= MAX_CODES_PER_KNOWN_DEVICE) return 'known_device';
+    } else {
+      const fromOthers = forEmail.filter((row) => !row.isKnownDevice);
+      if (fromOthers.length >= MAX_CODES_PER_EMAIL) return 'email';
+      if (ipHash) {
+        const sameAddress = fromOthers.filter((row) => row.ipHash === ipHash).length;
+        if (sameAddress >= MAX_CODES_PER_EMAIL_PER_ADDRESS) return 'address_for_email';
+        const [row] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(loginCodes)
+          .where(
+            and(
+              eq(loginCodes.ipHash, ipHash),
+              eq(loginCodes.isKnownDevice, false),
+              gt(loginCodes.createdAt, windowStart),
+            ),
+          );
+        if ((row?.n ?? 0) >= MAX_CODES_PER_IP) return 'address';
+      }
+    }
+
+    // A browser has one live code at a time. Codes asked for elsewhere are left alone.
+    if (input.requestToken) {
+      await tx
+        .update(loginCodes)
+        .set({ consumedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(loginCodes.email, email),
+            eq(loginCodes.requestTokenHash, hashRequestToken(input.requestToken)),
+            isNull(loginCodes.consumedAt),
+          ),
+        );
+    }
     await tx.insert(loginCodes).values({
       email,
       codeHash: hashCode(config.authSecret, email, code),
       accountKind,
       ipHash,
+      requestTokenHash: hashRequestToken(requestToken),
+      isKnownDevice: knownDevice,
       expiresAt: new Date(now.getTime() + CODE_TTL_MS),
       createdAt: now,
       updatedAt: now,
     });
+    return null;
   });
+
+  if (refusedBy) {
+    await recordAudit({ action: 'sign_in.rate_limited', detail: { by: refusedBy } });
+    throw errors.rateLimited(TOO_MANY_CODES);
+  }
 
   await getPorts().notify.send({
     channel: 'email',
     to: email,
     subject: `Your ${config.appName} sign-in code`,
-    body: `Your ${config.appName} sign-in code is ${code}. It expires in 10 minutes. If you did not ask for it, ignore this message.`,
+    body: `Your ${config.appName} sign-in code is ${formatCode(code)}. It expires in 10 minutes and works only in the browser that asked for it. If you did not ask for it, ignore this message.`,
   });
+  return { requestToken };
 }
 
 export interface VerifyCodeInput {
   email: string;
   code: string;
+  /** The token this browser was given when it asked for the code. */
+  requestToken: string | undefined;
   /** The session cookie the browser already holds, if any; it is replaced. */
   currentSessionToken?: string;
 }
@@ -118,6 +200,8 @@ export interface SignedIn {
   user: User;
   sessionToken: string;
   expiresAt: Date;
+  /** For this browser's known-device cookie. See `deviceToken` in ./codes. */
+  deviceToken: string;
 }
 
 /**
@@ -136,29 +220,58 @@ export async function verifySignInCode(
   const code = parsedCode.data;
   const { authSecret } = getConfig();
 
+  const tokenHash = input.requestToken ? hashRequestToken(input.requestToken) : null;
+
   const result = await getDb().transaction(async (tx): Promise<SignedIn | null> => {
-    const [row] = await tx
-      .select()
+    await lockFor(tx, `signin:email:${email}`);
+    // Only the code this browser asked for. No token, no code to try.
+    const [row] = tokenHash
+      ? await tx
+          .select()
+          .from(loginCodes)
+          .where(
+            and(
+              eq(loginCodes.email, email),
+              eq(loginCodes.requestTokenHash, tokenHash),
+              isNull(loginCodes.consumedAt),
+            ),
+          )
+          .orderBy(desc(loginCodes.createdAt), desc(loginCodes.id))
+          .limit(1)
+          .for('update')
+      : [];
+    const [failed] = await tx
+      .select({ n: sql<number>`coalesce(sum(${loginCodes.attemptCount}), 0)::int` })
       .from(loginCodes)
-      .where(and(eq(loginCodes.email, email), isNull(loginCodes.consumedAt)))
-      .orderBy(desc(loginCodes.createdAt), desc(loginCodes.id))
-      .limit(1)
-      .for('update');
-    if (!row || !isCodeUsable(row, now)) {
+      .where(
+        and(
+          eq(loginCodes.email, email),
+          gt(loginCodes.createdAt, new Date(now.getTime() - FAILURE_WINDOW_MS)),
+        ),
+      );
+    const failures = failed?.n ?? 0;
+    const allowed = failures >= MAX_FAILURES_PER_EMAIL ? GUARDED_CODE_ATTEMPTS : MAX_CODE_ATTEMPTS;
+    if (!row || !isCodeUsable(row, now, allowed)) {
       // Do the same work as a real check, so timing says nothing.
       codeMatches(authSecret, email, code, hashCode(authSecret, email, '------'));
       return null;
     }
 
-    const attemptCount = row.attemptCount + 1;
     if (!codeMatches(authSecret, email, code, row.codeHash)) {
+      const attemptCount = row.attemptCount + 1;
       await tx
         .update(loginCodes)
         .set({ attemptCount, updatedAt: now })
         .where(eq(loginCodes.id, row.id));
-      if (attemptCount >= MAX_CODE_ATTEMPTS) {
+      if (attemptCount >= allowed) {
         await recordAudit(
           { action: 'sign_in.code_locked', subjectType: 'login_code', subjectId: row.id },
+          tx,
+        );
+      }
+      if (failures + 1 === MAX_FAILURES_PER_EMAIL) {
+        await recordAudit(
+          { action: 'sign_in.email_guarded', subjectType: 'login_code', subjectId: row.id },
           tx,
         );
       }
@@ -166,7 +279,7 @@ export async function verifySignInCode(
     }
     await tx
       .update(loginCodes)
-      .set({ attemptCount, consumedAt: now, updatedAt: now })
+      .set({ consumedAt: now, updatedAt: now })
       .where(eq(loginCodes.id, row.id));
 
     let [user] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
@@ -200,7 +313,12 @@ export async function verifySignInCode(
       },
       tx,
     );
-    return { user, sessionToken: session.token, expiresAt: session.expiresAt };
+    return {
+      user,
+      sessionToken: session.token,
+      expiresAt: session.expiresAt,
+      deviceToken: deviceToken(authSecret, email),
+    };
   });
 
   if (!result) throw errors.validation(INVALID_CODE);

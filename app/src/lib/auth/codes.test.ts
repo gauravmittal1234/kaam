@@ -3,7 +3,12 @@ import {
   CODE_TTL_MS,
   MAX_CODE_ATTEMPTS,
   codeMatches,
+  deviceToken,
+  formatCode,
   generateCode,
+  generateRequestToken,
+  hashRequestToken,
+  isKnownDevice,
   hashCode,
   hashIp,
   isCodeUsable,
@@ -13,8 +18,12 @@ import {
 const SECRET = 's'.repeat(40);
 
 describe('generateCode', () => {
-  it('makes six digits, keeping leading zeros', () => {
-    for (let i = 0; i < 200; i += 1) expect(generateCode()).toMatch(/^\d{6}$/);
+  it('makes eight digits, keeping leading zeros', () => {
+    for (let i = 0; i < 200; i += 1) expect(generateCode()).toMatch(/^\d{8}$/);
+  });
+
+  it('is shown as two groups of four', () => {
+    expect(formatCode('00421137')).toBe('0042 1137');
   });
 
   it('does not repeat itself in a small sample', () => {
@@ -75,6 +84,36 @@ describe('isCodeUsable', () => {
     expect(MAX_CODE_ATTEMPTS).toBe(5);
     expect(isCodeUsable({ ...fresh, attemptCount: 4 }, now)).toBe(true);
     expect(isCodeUsable({ ...fresh, attemptCount: 5 }, now)).toBe(false);
+  });
+});
+
+describe('isCodeUsable with a lower limit', () => {
+  it('allows only as many wrong tries as it is told', () => {
+    const now = new Date('2026-12-25T10:00:00Z');
+    const code = { expiresAt: new Date(now.getTime() + 1000), consumedAt: null, attemptCount: 1 };
+    expect(isCodeUsable(code, now)).toBe(true);
+    expect(isCodeUsable(code, now, 1)).toBe(false);
+    expect(isCodeUsable({ ...code, attemptCount: 0 }, now, 1)).toBe(true);
+  });
+});
+
+describe('browser tokens', () => {
+  it('makes a long random request token and stores only its hash', () => {
+    const token = generateRequestToken();
+    expect(token).toMatch(/^[A-Za-z0-9_-]{40,}$/);
+    expect(generateRequestToken()).not.toBe(token);
+    expect(hashRequestToken(token)).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashRequestToken(token)).not.toContain(token);
+  });
+
+  it('recognises a known-device token only for its own email and secret', () => {
+    const token = deviceToken(SECRET, 'a@example.test');
+    expect(isKnownDevice(SECRET, 'a@example.test', token)).toBe(true);
+    expect(isKnownDevice(SECRET, ' A@Example.test', token)).toBe(true);
+    expect(isKnownDevice(SECRET, 'b@example.test', token)).toBe(false);
+    expect(isKnownDevice('t'.repeat(40), 'a@example.test', token)).toBe(false);
+    expect(isKnownDevice(SECRET, 'a@example.test', undefined)).toBe(false);
+    expect(isKnownDevice(SECRET, 'a@example.test', 'made-up')).toBe(false);
   });
 });
 

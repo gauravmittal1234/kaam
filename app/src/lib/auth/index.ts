@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getConfig } from '@/lib/config';
 import type { AccountKind, User } from '@/lib/db/schema';
-import { sessionCookie } from './cookies';
+import { clientAddressFrom } from './client-address';
+import { deviceCookie, sessionCookie, signInCookie, type SessionCookie } from './cookies';
 import { SIGN_IN_PATH, assertRole, assertUser, homePathFor } from './guards';
 import { getSessionUser } from './sessions';
 
@@ -56,13 +57,32 @@ export async function clearSessionCookie(): Promise<void> {
   (await cookies()).set(name, '', { ...options, maxAge: 0 });
 }
 
+type CookieKind = (config: ReturnType<typeof getConfig>) => SessionCookie;
+
+async function readCookie(kind: CookieKind): Promise<string | undefined> {
+  return (await cookies()).get(kind(getConfig()).name)?.value;
+}
+async function writeCookie(kind: CookieKind, value: string | null): Promise<void> {
+  const { name, options } = kind(getConfig());
+  (await cookies()).set(name, value ?? '', value === null ? { ...options, maxAge: 0 } : options);
+}
+
+/** The token tying a pending sign-in code to this browser. See `@/lib/auth/service`. */
+export const readSignInToken = () => readCookie(signInCookie);
+export const setSignInToken = (token: string) => writeCookie(signInCookie, token);
+export const clearSignInToken = () => writeCookie(signInCookie, null);
+
+/** The known-device token, if this browser has signed in before. */
+export const readDeviceToken = () => readCookie(deviceCookie);
+export const setDeviceToken = (token: string) => writeCookie(deviceCookie, token);
+
 /**
- * The caller's address, for rate limiting only. Behind a proxy this trusts the first
- * X-Forwarded-For entry; the host in front of the app must set that header itself.
+ * The caller's address (or address block), for rate limiting only, or null when it is
+ * not known. Only X-Forwarded-For entries added by our own proxies are believed; how
+ * many there are is the TRUSTED_PROXY_HOPS setting. See `./client-address`.
  */
-export async function clientIp(): Promise<string> {
-  const list = await headers();
-  return list.get('x-forwarded-for')?.split(',')[0]?.trim() || list.get('x-real-ip') || 'unknown';
+export async function clientAddress(): Promise<string | null> {
+  return clientAddressFrom((await headers()).get('x-forwarded-for'), getConfig().trustedProxyHops);
 }
 
 export { SIGN_IN_PATH, homePathFor } from './guards';

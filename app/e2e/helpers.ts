@@ -5,6 +5,13 @@ export function fictionalEmail(label: string): string {
   return `${label}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
 }
 
+/** The sign-in code in a message: eight digits, written as two groups of four. */
+export function codeIn(text: string): string {
+  const match = /\b(\d{4}) (\d{4})\b/.exec(text);
+  if (!match) throw new Error('No 8-digit code found in the message.');
+  return `${match[1]}${match[2]}`;
+}
+
 /** Read the newest sign-in code for an address from the development mailbox. */
 export async function readSignInCode(
   browser: Browser,
@@ -19,9 +26,7 @@ export async function readSignInCode(
       .locator(`[data-testid="dev-mail"][data-to="${email}"] [data-testid="dev-mail-body"]`)
       .first();
     await expect(body).toBeVisible();
-    const code = /\b(\d{6})\b/.exec(await body.innerText())?.[1];
-    if (!code) throw new Error('No 6-digit code found in the dev mailbox.');
-    return code;
+    return codeIn(await body.innerText());
   } finally {
     await context.close();
   }
