@@ -8,7 +8,14 @@ import { resetDatabase } from '@/test/db';
 import { FICTIONAL_AI_RESUME, FICTIONAL_RESUME_TEXT } from '@/test/fixtures/resume';
 import { useTestPorts } from '@/test/ports';
 import { createTestUser } from '@/test/users';
-import { draftToInput, getConfirmedProfile, getConfirmedResumeText, saveProfile } from './profile';
+import {
+  draftSources,
+  draftToInput,
+  getConfirmedProfile,
+  getConfirmedResumeText,
+  profileToForm,
+  saveProfile,
+} from './profile';
 import { getOnboardingState, parseResumeFile, submitResumeText } from './resume';
 import type { ProfileInput, ResumeDraft } from './types';
 
@@ -99,6 +106,9 @@ describe('confirming a profile read from a resume', () => {
     expect(await getConfirmedProfile(userId)).toEqual(saved);
     expect(await getConfirmedResumeText(userId)).toBe(FICTIONAL_RESUME_TEXT);
     expect(await getOnboardingState(userId)).toEqual({ stage: 'start', hasProfile: true });
+    // The name shown in the top bar follows the confirmed profile.
+    const user = await pool.query('SELECT display_name FROM users WHERE id = $1', [userId]);
+    expect(user.rows[0]).toEqual({ display_name: 'Asha Sample' });
     const audit = await pool.query(
       `SELECT detail FROM audit_logs WHERE action = 'profile.confirmed'`,
     );
@@ -297,5 +307,55 @@ describe('editing a confirmed profile', () => {
     );
     expect(mine.skills[0]).toMatchObject({ origin: 'candidate', sourceQuote: null });
     expect((await getConfirmedProfile(other))?.skills).toHaveLength(3);
+  });
+});
+
+describe('what the form is given', () => {
+  it('for a draft: every item keyed to its resume quote, or flagged when none was found', async () => {
+    const { draft } = await parsedResume();
+    const flagged: ResumeDraft = {
+      ...draft,
+      skills: [...draft.skills, { key: 'skill-9', name: 'Juggling', source: null }],
+    };
+    const sources = draftSources(flagged);
+    expect(sources.fullName).toBe('Asha Sample');
+    expect(sources['exp-0']).toContain('Lantern Labs');
+    expect(sources['exp-0-0']).toEqual(draft.experience[0]!.highlights[0]!.source);
+    expect(sources['edu-0']).toContain('Example Institute of Technology');
+    expect(sources['skill-0']).toContain('SQL');
+    // From the resume, but its place could not be found: shown as a warning.
+    expect(sources['skill-9']).toBeNull();
+    // Nothing was read for this field at all: no source line.
+    expect('summary' in sources).toBe(draft.summary !== null);
+  });
+
+  it('for a saved profile: references to the saved rows, with quotes only on resume items', async () => {
+    const { resumeFileId, draft } = await parsedResume();
+    const input = draftToInput(draft);
+    input.skills = [...(input.skills ?? []), { name: 'Storytelling' }];
+    await saveProfile(userId, input, { fromResumeFileId: resumeFileId });
+    const profile = (await getConfirmedProfile(userId))!;
+
+    const { input: form, sources } = profileToForm(profile);
+    expect(form.fullName).toBe('Asha Sample');
+    const job = profile.experience[0]!;
+    expect(form.experience![0]).toMatchObject({ ref: `exp-${job.id}`, company: job.company });
+    expect(form.experience![0]!.highlights![0]!.ref).toBe(`hl-${job.highlights[0]!.id}`);
+    expect(sources[`exp-${job.id}`]).toBe(job.sourceQuote);
+    expect(sources[`hl-${job.highlights[0]!.id}`]).toBe(job.highlights[0]!.sourceQuote);
+    expect(sources[`edu-${profile.education[0]!.id}`]).toBe(profile.education[0]!.sourceQuote);
+    const own = profile.skills.find((skill) => skill.name === 'Storytelling')!;
+    expect(own.origin).toBe('candidate');
+    expect(`skill-${own.id}` in sources).toBe(false);
+
+    // Saving the form back unchanged keeps every origin.
+    await saveProfile(userId, form, {});
+    const again = (await getConfirmedProfile(userId))!;
+    expect(again.experience.map((entry) => entry.origin)).toEqual(
+      profile.experience.map((entry) => entry.origin),
+    );
+    expect(again.skills.map((skill) => [skill.name, skill.origin])).toEqual(
+      profile.skills.map((skill) => [skill.name, skill.origin]),
+    );
   });
 });

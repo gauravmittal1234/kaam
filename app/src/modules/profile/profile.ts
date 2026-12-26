@@ -1,6 +1,7 @@
 import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { setDisplayName } from '@/modules/accounts';
 import { getPorts } from '@/ports/registry';
 import { getOwnResumeFile, loadProfile, writeProfile, type ProfileWrite } from './queries';
 import type { ItemOrigin } from './schema';
@@ -53,6 +54,71 @@ export function draftToInput(draft: ResumeDraft): ProfileInput {
     })),
     skills: draft.skills.map((skill) => ({ ref: skill.key, name: skill.name })),
   };
+}
+
+/**
+ * Where each draft item came from, by item reference: the resume quote, or null when
+ * the item was read from the resume but its place could not be found.
+ */
+export function draftSources(draft: ResumeDraft): Record<string, string | null> {
+  const sources: Record<string, string | null> = {};
+  for (const name of ['fullName', 'headline', 'location', 'summary'] as const) {
+    const field = draft[name];
+    if (field) sources[name] = field.source;
+  }
+  for (const entry of draft.experience) {
+    sources[entry.key] = entry.source;
+    for (const highlight of entry.highlights) sources[highlight.key] = highlight.source;
+  }
+  for (const entry of draft.education) sources[entry.key] = entry.source;
+  for (const skill of draft.skills) sources[skill.key] = skill.source;
+  return sources;
+}
+
+/** A confirmed profile as form input, each item pointing at its saved row, with its sources. */
+export function profileToForm(profile: ConfirmedProfile): {
+  input: ProfileInput;
+  sources: Record<string, string | null>;
+} {
+  const sources: Record<string, string | null> = {};
+  const note = (ref: string, item: { origin: ItemOrigin; sourceQuote: string | null }) => {
+    if (item.origin === 'resume') sources[ref] = item.sourceQuote;
+    return ref;
+  };
+  const input: ProfileInput = {
+    fullName: profile.fullName,
+    headline: profile.headline,
+    location: profile.location,
+    summary: profile.summary,
+    experience: profile.experience.map((entry) => ({
+      ref: note(`exp-${entry.id}`, entry),
+      company: entry.company,
+      title: entry.title,
+      location: entry.location,
+      startYear: entry.startYear,
+      startMonth: entry.startMonth,
+      endYear: entry.endYear,
+      endMonth: entry.endMonth,
+      isCurrent: entry.isCurrent,
+      highlights: entry.highlights.map((highlight) => ({
+        ref: note(`hl-${highlight.id}`, highlight),
+        text: highlight.text,
+      })),
+    })),
+    education: profile.education.map((entry) => ({
+      ref: note(`edu-${entry.id}`, entry),
+      institution: entry.institution,
+      degree: entry.degree,
+      fieldOfStudy: entry.fieldOfStudy,
+      startYear: entry.startYear,
+      endYear: entry.endYear,
+    })),
+    skills: profile.skills.map((skill) => ({
+      ref: note(`skill-${skill.id}`, skill),
+      name: skill.name,
+    })),
+  };
+  return { input, sources };
 }
 
 /** What an item looked like before the candidate touched it. */
@@ -206,6 +272,7 @@ export async function saveProfile(
   const write = withProvenance(parsed.data, baseline);
   write.fromResumeFileId = options.fromResumeFileId ?? null;
   const { created, discardedKeys } = await writeProfile(userId, write);
+  await setDisplayName(userId, write.header.fullName);
 
   const { storage } = getPorts();
   for (const key of discardedKeys) {

@@ -6,7 +6,14 @@
  */
 export { getPreferences, savePreferences } from './preferences';
 export { getOwnPay } from './private-pay';
-export { draftToInput, getConfirmedProfile, getConfirmedResumeText, saveProfile } from './profile';
+export {
+  draftSources,
+  draftToInput,
+  getConfirmedProfile,
+  getConfirmedResumeText,
+  profileToForm,
+  saveProfile,
+} from './profile';
 export {
   PARSE_RESUME_JOB,
   discardPendingResume,

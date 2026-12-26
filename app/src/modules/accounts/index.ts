@@ -1,1 +1,1 @@
-export { getCompanyById, type CompanySummary } from './queries';
+export { getCompanyById, setDisplayName, type CompanySummary } from './queries';
