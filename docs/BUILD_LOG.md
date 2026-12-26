@@ -137,3 +137,50 @@ Plan: `docs/plans/01a-foundation-review-fixes.md`. Findings and what was done ab
 - Production-like test settings: `PRODUCTION_ENV` in `src/test/config.ts`. Browser tests read sign-in codes with `codeIn()` from `e2e/helpers.ts`.
 - New development-only pages must check `getConfig().devToolsEnabled`.
 
+## Phase 2: Roles and matches (26 Dec 2026)
+
+Plan: `docs/plans/02-roles-and-matches.md`.
+
+### Built
+
+- **Job-board readers** (`app/src/adapters/job-feed/`): Greenhouse, Lever and Ashby public feeds behind `JobFeedPort`. Each response is checked with Zod posting by posting (a bad posting is left out and counted), HTML is reduced to plain text keeping paragraphs and bullets, 20 s timeout, two retries, boards read one after another with a pause, and a User-Agent with no personal details. `JOB_FEED_ADAPTER` is `fake` (default), `live` or `off`.
+- **Companies** (`modules/companies`): facts with a source per fact, the board each company uses, and a curated list of 39 real companies. Sample (fictional) companies have no board.
+- **Roles** (`modules/roles`): postings per company, places, India detection, first seen / last seen / closed after two missed reads, reopening, de-duplication, and a history row per read with counts and the error.
+- **Jobs**: a scheduler that books one read per company and its own next run (6 hours), one read job per company, "roles changed" and "recompute this candidate". `enqueueUnique` added to the queue. `npm run sync:roles` does the same by hand.
+- **Matching** (`modules/matching`): fixed-rule score with stored reasons, "outside your preferences" instead of hiding, save / dismiss, and an optional AI note for the top 10.
+- **Screens**: Matches (four views, search, sort, six filters, pages, save, dismiss with undo, six empty states), the role screen (why it matches, what's missing, the posting as text, pay as posted, company facts with sources, dates, link to the original in a new tab), a summary on Home, and Matches in the top bar. There is no "Start pitch" anywhere.
+- Migrations `20261226_0200` to `_0203`.
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` pass; counts are in the report.
+- **Live feed tests** (`LIVE_FEEDS=1`, run once each on 26 Dec 2026): greenhouse/gitlab 246 postings, 0 skipped, 95 with pay; lever/nium 40 postings, 0 skipped, 7 with pay; ashby/sarvam 47 postings, 0 skipped, 0 with pay. Every posting had a posted date.
+- **Real sync** (`npm run sync:roles` against the development database, 26 Dec 2026). First run: 39 companies, 38 read, 1 failed (MongoDB), 7,009 roles, 1,114 in India. The failure was ours: a posting with pay that rounded to zero broke the whole board, and the failed query's values were written to the log. Both fixed with tests (bad postings are now skipped and counted; the logger drops a failed query's values). Second run: 39 of 39 read, 7,450 open roles, 1,200 in India (1,148 on site or hybrid, 52 remote in India), 12 remote with no country named, 263 folded as repeat postings, 2,968 state pay; the 38 companies read before showed 0 changes, so reads are repeatable. For the sample candidate 1,183 roles were scored and 96 fit.
+- Browser tests at 1440 and 375 wide: ranked list with reasons, city filter, search and sort, save, dismiss and undo (list and role screen), outside-preferences view, role screen contents, the link's `target` and `rel`, the empty state without a profile, another person's role id, signed-out redirects. Screens were also looked at in screenshots at both widths; two things were fixed from them (list indentation; the undo bar now stays in view on a long list).
+- "Another user's record" is tested for the action, the service and the page.
+- Test-first throughout, with these exceptions where test and code were written in the same step and the test was not watched failing: India location detection, the sample-company upsert, the sample-role seed, and the `storable` location check.
+- Tests from earlier phases that were changed on purpose: the pay-column guard (decision 41), the pay-word scan (two matching files allowed), the seed test (now expects the sample companies), the fixture guard (one more AI fixture), and one line of the profile browser test (Home's old placeholder text is gone).
+
+### Left out or not verified
+
+- The scheduler has not run for real: no worker was started with `JOB_FEED_ADAPTER=live`. Its jobs are covered by tests with the fake feed; the real read was done with the script.
+- The AI note has only run against the fake. No match text has been sent to Gemini.
+- Lever's EU host and Ashby boards that need a key are not handled; none of the 39 needs them.
+- Role family and level come from words in the title, and skills from whole-word matches plus a short list of common skills. Unusual titles fall under "outside your preferences" rather than being guessed.
+- Company size is unknown for all real companies, so that filter and preference only bite on sample data.
+- Filter addresses carry empty fields (`?q=&city=Pune&...`): a plain form with no script to tidy it.
+- The 14 sample roles and the 7,450 real ones sit together in the development database.
+- No screen yet lists read history or failures; it is in `role_sync_runs` and the logs.
+
+### Notes for later phases
+
+- `@/modules/companies`: `getCompany(id) → CompanyRecord | null` (`facts.<name>.{value, source}`, `board`), `upsertBoardCompany(input)`, `upsertSampleCompany(input)`, `listBoardCompanies()`, `COMPANY_SEED_LIST`.
+- `@/modules/roles`: `getRole(id) → RoleDetail | null` (title, companyId, companyName, descriptionText, applyUrl, pay, locations, isOpen, lastSeenAt, otherPostings), `listMatchableRoles(afterId, limit)`, `syncCompanyRoles(companyId, { now?, signal? }) → SyncResult`, `importManualRoles(companyId, postings)`, `listSyncRuns(companyId)`, `getSyncSummary()`, `indiaCityOf(text)`, `INDIA_CITIES`; job kinds `SCHEDULE_SYNC_JOB`, `SYNC_COMPANY_JOB`, `ROLES_CHANGED_JOB`.
+- `@/modules/matching`: `listMatches(userId, rawFilters, { now? }) → MatchList`, `getMatchForRole(userId, roleId) → MatchDetail | null`, `setMatchState(userId, roleId, 'new' | 'saved' | 'dismissed') → { previous }`, `getMatchReadiness(userId)`, `recomputeMatchesForUser(userId, { now?, signal?, explain? })`, `requestMatchRecompute(userId)`, `parseMatchFilters(raw)`, `RECOMPUTE_USER_JOB`.
+- `enqueueUnique(kind, payload, options) → id | null` in `@/lib/jobs/queue`: adds nothing while the same job is still waiting.
+- `asCandidate(event, work)` and `ActionResult` now live in `src/app/actions/as-candidate.ts`; `setMatchStateAction(roleId, state)` in `src/app/actions/matches.ts`.
+- A pitch should start from a role the candidate has a match for: check `getMatchForRole(userId, roleId)` first, as the role screen does.
+- Posting text and the AI note are untrusted: render as text. `descriptionBlocks(text)` in `modules/matching/format.ts` splits a posting into paragraphs and lists.
+- Playwright starts the web server and worker before it empties the test database, so a job left queued by a unit test can run once at start-up. Tests that queue scheduler jobs clean up after themselves.
+- Sample roles for a browser test: `npx tsx scripts/e2e-seed-matches.ts <email>` (test database only).
+

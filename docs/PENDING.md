@@ -16,6 +16,10 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Gemini for real resumes: confirm the Google account behind `GEMINI_API_KEY` is on a paid plan whose terms say prompts are not used to train models, and that it may process personal data of people in India. Until you say so, real candidates' resumes should not be sent (the default adapter is the fake; set `LLM_ADAPTER=gemini` to turn reading on).
 - [ ] File storage for production (resumes and voice recordings). Today they are written to a folder on the server's disk.
 - [ ] The background worker (`npm run worker`) must run beside the web app wherever it is hosted; without it resumes are never read.
+- [ ] Roles: production must run the worker with `JOB_FEED_ADAPTER=live`, or no job board is ever read and Matches says "No roles have been read yet". Unset means off.
+- [ ] Roles: review the curated company list (`app/src/modules/companies/seed-list.ts`, 39 companies). Industry, headquarters and stage were written from public knowledge and not re-checked; size is blank for all. Add sources or corrections, and add or remove companies.
+- [ ] Roles: decide whether reading these public job-board feeds every 6 hours and showing the postings inside Kaam is acceptable under each provider's terms (lawyer, with the items below). The reader identifies itself as `KaamJobFeedSync/0.1` with no contact address; add a contact address once the domain exists.
+- [ ] Matching: the AI note on top matches uses Gemini when `LLM_ADAPTER=gemini`. It sends the posting, the profile headline, skills and wanted roles (no name, no pay). Covered by the same Gemini terms check as resumes, above.
 
 ## Company and legal
 - [ ] Registered company; the legal name must match across Google, the payment gateway and Meta.
