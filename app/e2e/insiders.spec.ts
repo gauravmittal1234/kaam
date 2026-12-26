@@ -42,6 +42,10 @@ async function newestMail(browser: Browser, baseURL: string, to: string): Promis
 
 async function becomeInsider(page: Page, browser: Browser, baseURL: string, name: string) {
   await page.goto('/insiders/offer');
+  // The part of Network they are in is on screen, on a phone too.
+  await expect(
+    page.getByRole('navigation', { name: 'Network' }).getByRole('link', { name: 'Be an insider' }),
+  ).toBeInViewport({ ratio: 1 });
   await page.getByLabel('First name').fill(name);
   await page.getByLabel('Your role').fill('Engineering Manager');
   await page.getByLabel('The team and how it works').check();

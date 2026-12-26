@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { codeIn, fictionalEmail } from '../e2e/helpers';
 import { PRODUCTION_SERVER_ENV, SINK_SECRET, SINK_URL } from '../playwright.prod.config';
@@ -89,6 +90,42 @@ test('the production policy is enforced: an inline style is blocked and noticed'
   await page.evaluate(() => document.body.setAttribute('style', 'outline: 3px solid red'));
   await expect.poll(() => problems.join('\n')).toContain('blocked by policy: style-src');
   expect(await page.evaluate(() => getComputedStyle(document.body).outlineStyle)).toBe('none');
+});
+
+test('no insider session can be booked in production, and the screens say so', async ({ page }) => {
+  // Sample people, put straight into the test database: the server itself stays as it is.
+  execFileSync('npx', ['tsx', 'scripts/e2e-insiders.ts', 'people'], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL: PRODUCTION_SERVER_ENV.DATABASE_URL,
+      NODE_ENV: 'development',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+  const problems = await watchForProblems(page);
+  const email = fictionalEmail('prod.books');
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code').fill(await readCodeFromRelay(email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+
+  await page.goto('/insiders');
+  await expect(page.getByTestId('booking-off')).toContainText('no session can be booked');
+  await page.getByRole('link', { name: /See times for Leela/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Leela' })).toBeVisible();
+  await expect(page.getByTestId('booking-off')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue to payment' })).toHaveCount(0);
+  await page.goto('/insiders/offer');
+  await expect(page.getByTestId('payments-not-live')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(problems).toEqual([]);
 });
 
 test('the development mailbox does not exist in production', async ({ page }) => {
