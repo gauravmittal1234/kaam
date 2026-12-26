@@ -8,10 +8,11 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Final product name and domain.
 - [ ] A hosting choice and a hosted database (Supabase Mumbai was the researched option).
 
-- [ ] An email-sending service and a verified sending domain for sign-in codes. Until then codes go only to the development mailbox (`/dev/mailbox`), so nobody outside a developer's machine can sign in.
+- [ ] An email-sending service and a verified sending domain for sign-in codes. The app can already hand codes to any HTTPS address (`NOTIFY_ADAPTER=webhook`, see decision 26), but something must sit at that address and send the email; once you pick a service, a direct adapter for it is a small job. A production server will not start without this.
 - [ ] `AUTH_SECRET` for production: a random value of 32 or more characters, kept in the host's secret store. The app refuses to start in production without it.
 - [ ] A GitHub (or other) remote. `.github/workflows/ci.yml` is written but has never run.
-- [ ] Hosting must put the visitor's address in `X-Forwarded-For` itself (most hosts do); the sign-in rate limit per address depends on it.
+- [ ] Tell the app how many of the host's own proxies sit in front of it: `TRUSTED_PROXY_HOPS` (usually 1 behind a single load balancer; ask the host). Production will not start until it is set. If it is set too low or to 0, the sign-in limits per network address do not apply; if too high, a caller can fake their address.
+- [ ] `NOTIFY_WEBHOOK_SECRET` for production, kept in the host's secret store alongside `AUTH_SECRET`.
 - [ ] Gemini for real resumes: confirm the Google account behind `GEMINI_API_KEY` is on a paid plan whose terms say prompts are not used to train models, and that it may process personal data of people in India. Until you say so, real candidates' resumes should not be sent (the default adapter is the fake; set `LLM_ADAPTER=gemini` to turn reading on).
 - [ ] File storage for production (resumes and voice recordings). Today they are written to a folder on the server's disk.
 - [ ] The background worker (`npm run worker`) must run beside the web app wherever it is hosted; without it resumes are never read.

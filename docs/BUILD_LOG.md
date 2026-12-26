@@ -96,3 +96,44 @@ Import from `@/modules/profile` only:
 - New background work: register in `src/modules/<name>/jobs.ts` and import it in `src/worker/handlers.ts`. Playwright already starts the worker.
 - Route handlers: `src/lib/http/api.ts` (`assertSameOrigin`, `errorResponse`, `parseId`, `readUpload`) and `fileResponse` in `range.ts`.
 - Add new tables to `src/test/db.ts` and `e2e/global-setup.ts`.
+
+## Foundation review fixes (26 Dec 2026)
+
+Plan: `docs/plans/01a-foundation-review-fixes.md`. Findings and what was done about each: `docs/reviews/00-foundation.md`.
+
+### Built
+
+- **Sign-in codes** (review items 2, 3, 4): 8 digits; tied to the requesting browser; wrong guesses capped per email across codes (10 a day, then one try per code); request caps counted under per-email and per-address locks; caller address from `TRUSTED_PROXY_HOPS`; a known-device cookie that gives a returning browser its own allowance. One migration, `20261226_0100_bind_login_codes_to_browser.sql`.
+- **Jobs** (5, 7): `complete`, `fail`, `heartbeat` check `locked_by`; the worker heartbeats, enforces a time limit per job kind and passes handlers an `AbortSignal`.
+- **Production start-up** (6): stand-in adapters and development tools refused in production; `off` ports; a `webhook` notice adapter; the check runs from `src/instrumentation.ts` and the worker entry.
+- **Storage** (8) and **migrations** (9): atomic, symlink-safe writes with `head()`; out-of-order and missing migration files stop the run.
+- **Production smoke test** (10): `playwright.prod.config.ts`, `e2e-prod/`, and two steps in the CI workflow.
+- **Phase 1 scan**: upload bodies capped while being read; resume and voice limits hold under simultaneous requests.
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` all pass; counts are in the report for this pass.
+- Every fix has a test that was seen to fail first. Two exceptions, both tests that passed when written and are kept as guards: correct-code and wrong-guess submissions arriving together (the row lock already handled them), and temporary-file clean-up in storage.
+- The production smoke test was checked against a deliberately broken policy, and carries its own check that the browser blocks an inline style, so "no violations" means something.
+- The webhook notice adapter was run for real only against the receiver on this machine (`e2e-prod/notice-sink.ts`), by the production build. It has never delivered an email.
+- A fresh clone of the repository type-checks, so nothing depends on an untracked file.
+- Changed screens looked at in screenshots at 375 and 1440 wide: the code step, and the resume step with the AI off.
+
+### Left out or not verified
+
+- No email is sent to anyone yet. Production needs something at the webhook address to deliver codes (PENDING).
+- The address logic has not run behind a real proxy; `TRUSTED_PROXY_HOPS` is covered by unit tests only.
+- A handler that ignores its `AbortSignal` keeps running in the background after its time limit; the job is retried regardless, so handlers must stay safe to run twice.
+- The CI workflow has still never run (no remote).
+
+### Notes for later phases
+
+- After pulling this, run `npm run db:migrate`. New migration files must be dated after every applied one, or the run stops.
+- `registerJobHandler(kind, handler, { timeoutMs? })`; the handler is `(payload, { id, attempt, signal })`. `complete(id, workerId)`, `fail(id, workerId, error)`, `heartbeat(id, workerId)`.
+- `requestSignInCode({ email, accountKind, ip, requestToken?, deviceToken? }) → { requestToken }`; `verifySignInCode({ email, code, requestToken, currentSessionToken? }) → { user, sessionToken, expiresAt, deviceToken }`. `clientAddress()` from `@/lib/auth` returns `string | null`.
+- `readUpload(request, field, { maxBytes, tooBig })` replaces `assertBodyWithin` + `readUpload(request, field)`.
+- `StoragePort.put(key, bytes, { contentType?, overwrite? })` refuses an existing key unless `overwrite`; `head(key) → { size, contentType } | null`.
+- A new port adapter: add its name to the enum in `src/lib/config.ts` and a case in `src/ports/registry.ts`. Keep `off` in the enum; add the variable to `productionProblems` so `fake` stays refused in production. A feature whose port may be `off` must check `getConfig().adapters.<port>` and say so on screen (see `isResumeReadingOn` and `ResumeReadingOff`).
+- Production-like test settings: `PRODUCTION_ENV` in `src/test/config.ts`. Browser tests read sign-in codes with `codeIn()` from `e2e/helpers.ts`.
+- New development-only pages must check `getConfig().devToolsEnabled`.
+
