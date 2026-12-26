@@ -32,3 +32,45 @@ export const PAY_PERIODS_FOR: Record<Engagement, readonly PostedPayPeriod[]> = {
   contract: ['month', 'day'],
   project: ['project', 'day'],
 };
+
+// --- which kind of work a stated pay belongs to ------------------------------------
+
+/** Fewer hours or a place to learn: not comparable with full-time pay or with a full contract. */
+const PART_WORK = /\bpart[\s-]?time\b|\bintern(?:ship)?s?\b|\btrainee\b|\bapprentice(?:ship)?\b/i;
+/** Work that ends. Plain words for it anywhere, "contract" only in a part of a title set apart for it. */
+const SHORT_WORK =
+  /\bfixed[\s-]?term\b|\btemp(?:orary)?\b|\bfreelance\b|\bseasonal\b|\bcasual\b|\binterim\b|\bsecondment\b|\b(?:maternity|paternity|parental|leave)[\s-]cover\b|\b\d{1,2}[\s-]*months?\b|\bftc\b/i;
+const CONTRACT_LABEL = /contract|consult/i;
+const CONTRACT_IN_TITLE =
+  /(?:^|[([,|:]|\s[-–—]\s)\s*contract(?:ual)?(?:\s+(?:role|position|basis))?\s*(?:$|[)\],|:]|\s[-–—]\s)/i;
+
+/**
+ * The kind of work the pay of a posting is for. Pay is only ever compared between two of
+ * the same kind. 'other' is part-time, temporary and similar work, which has no kind of its
+ * own here. Null: the posting does not say, and its pay is not by the year, so it could be
+ * either. Pay by the year with nothing said is taken as a salary.
+ */
+export function workKindOf(job: {
+  title: string;
+  employmentType: string | null;
+  engagement: Engagement | null;
+  payInterval: string | null;
+}): Engagement | 'other' | null {
+  const { title, employmentType, engagement, payInterval } = job;
+  if (engagement === 'project') return 'project';
+  const label = employmentType ?? '';
+  if (PART_WORK.test(title) || PART_WORK.test(label)) return 'other';
+  if (engagement === 'contract') return 'contract';
+  if (
+    SHORT_WORK.test(title) ||
+    SHORT_WORK.test(label) ||
+    CONTRACT_LABEL.test(label) ||
+    CONTRACT_IN_TITLE.test(title)
+  ) {
+    return 'other';
+  }
+  if (engagement === 'full_time' || /^full[\s-]?time$/i.test(label)) return 'full_time';
+  return payInterval === null || payInterval === 'year' || payInterval === 'unstated'
+    ? 'full_time'
+    : null;
+}

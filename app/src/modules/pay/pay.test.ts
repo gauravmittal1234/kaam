@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { savePreferences } from '@/modules/profile';
 import { overridePorts, resetPorts } from '@/ports/registry';
@@ -25,7 +25,8 @@ async function addFive() {
   for (const [index, [min, max]] of pays.entries()) {
     await addOpenRole({
       companyId: companies[index % 3] as number,
-      title: 'Senior Product Manager, Growth',
+      // One company's postings differ in title: the same one twice would count once.
+      title: `Senior Product Manager, ${index < 2 ? 'Payments' : 'Growth'}`,
       pay: { min: min * LAKH, max: max * LAKH },
       postedAt: new Date(`2026-12-0${index + 1}T00:00:00Z`),
     });
@@ -33,6 +34,8 @@ async function addFive() {
 }
 
 beforeEach(async () => {
+  // The postings below are dated December 2026, and old ones do not count.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T06:00:00Z') });
   await resetDatabase();
   asha = await createTestUser('asha');
   companies = [];
@@ -42,7 +45,10 @@ beforeEach(async () => {
     title: 'Senior Product Manager, Checkout',
   });
 });
-afterEach(() => resetPorts());
+afterEach(() => {
+  vi.useRealTimers();
+  resetPorts();
+});
 afterAll(() => closeDb());
 
 describe('what comparable postings state', () => {
@@ -74,7 +80,7 @@ describe('what comparable postings state', () => {
     for (let n = 0; n < 4; n += 1) {
       await addOpenRole({
         companyId: companies[n % 3] as number,
-        title: 'Senior Product Manager',
+        title: `Senior Product Manager, Team ${n}`,
         pay: { min: 30 * LAKH, max: 40 * LAKH },
       });
     }
@@ -113,25 +119,115 @@ describe('what comparable postings state', () => {
 
   it('leaves out every posting that is not like this one', async () => {
     const at = { companyId: companies[0] as number, pay: { min: LAKH, max: 900 * LAKH } };
-    const title = 'Senior Product Manager';
+    // Each has its own title, so none is left out only for repeating another.
+    const as = (team: string) => ({ title: `Senior Product Manager, ${team}` });
     await addOpenRole({ ...at, title: 'Senior Backend Engineer' });
     await addOpenRole({ ...at, title: 'Product Manager' });
-    await addOpenRole({ ...at, title, city: 'Pune' });
-    await addOpenRole({ ...at, title, pay: { ...at.pay, currency: 'USD' } });
-    await addOpenRole({ ...at, title, pay: { ...at.pay, interval: 'hour' } });
-    await addOpenRole({ ...at, title, pay: { ...at.pay, interval: 'unstated' } });
-    await addOpenRole({ ...at, title, employmentType: 'Contract' });
-    await addOpenRole({ ...at, title, employmentType: 'Internship' });
-    await addOpenRole({ ...at, title, isClosed: true });
+    await addOpenRole({ ...at, ...as('A'), city: 'Pune' });
+    await addOpenRole({ ...at, ...as('B'), pay: { ...at.pay, currency: 'USD' } });
+    await addOpenRole({ ...at, ...as('C'), pay: { ...at.pay, interval: 'hour' } });
+    await addOpenRole({ ...at, ...as('D'), pay: { ...at.pay, interval: 'unstated' } });
+    await addOpenRole({ ...at, ...as('E'), employmentType: 'Contract' });
+    await addOpenRole({ ...at, ...as('F'), employmentType: 'Internship' });
+    await addOpenRole({ ...at, ...as('G'), isClosed: true });
     // Sample data is made up, so it is never evidence of pay.
-    await addOpenRole({ ...at, title, provider: 'manual' });
+    await addOpenRole({ ...at, ...as('H'), provider: 'manual' });
+    const { title } = as('I');
     const twin = await addOpenRole({ ...at, title, pay: { min: 30 * LAKH, max: 40 * LAKH } });
-    await addOpenRole({ ...at, title, duplicateOf: twin });
+    await addOpenRole({ ...at, ...as('J'), duplicateOf: twin });
     expect((await getPayView(asha, target))?.noRange).toEqual({
       reason: 'too_few',
       found: 1,
       companies: 1,
     });
+  });
+
+  it('leaves out work that is not full time, whether its label or its title says so', async () => {
+    await addFive();
+    const pay = { min: LAKH, max: 900 * LAKH };
+    for (const [index, odd] of [
+      { title: 'Senior Product Manager (Part-time)', employmentType: null },
+      { title: 'Senior Product Manager - 6 month contract', employmentType: null },
+      { title: 'Senior Product Manager, Maternity Cover', employmentType: null },
+      { title: 'Senior Product Manager, Lending', employmentType: 'Fixed-term' },
+      { title: 'Senior Product Manager, Cards', employmentType: 'Temporary' },
+    ].entries()) {
+      await addOpenRole({ ...odd, engagement: null, companyId: companies[index % 3]!, pay });
+    }
+    // Paid by the month with no word on the kind of work: it could be a contract.
+    await addOpenRole({
+      title: 'Senior Product Manager, Loans',
+      employmentType: null,
+      companyId: companies[0]!,
+      pay: { ...pay, interval: 'month' },
+    });
+    expect((await getPayView(asha, target))?.range).toMatchObject({
+      postingCount: 5,
+      highInr: 52 * LAKH,
+    });
+  });
+
+  it('never counts the role’s own company posting the same job somewhere else', async () => {
+    await addFive();
+    for (const title of ['Senior Product Manager, Checkout', 'Senior product manager - CHECKOUT']) {
+      await addOpenRole({
+        companyId: companies[3]!,
+        title,
+        provider: 'kaam',
+        pay: { min: 60 * LAKH, max: 95 * LAKH },
+      });
+    }
+    expect((await getPayView(asha, target))?.range).toMatchObject({
+      postingCount: 5,
+      highInr: 52 * LAKH,
+    });
+    // Another job at the same company is evidence like any other.
+    await addOpenRole({
+      companyId: companies[3]!,
+      title: 'Senior Product Manager, Risk',
+      pay: { min: 40 * LAKH, max: 55 * LAKH },
+    });
+    expect((await getPayView(asha, target))?.range?.postingCount).toBe(6);
+  });
+
+  it('counts one posting per company, title and place, whichever board it is on', async () => {
+    await addFive();
+    const copy = {
+      companyId: companies[1]!,
+      title: 'Senior Product Manager – growth',
+      provider: 'kaam',
+      pay: { min: 10 * LAKH, max: 99 * LAKH },
+      postedAt: new Date('2026-11-01T00:00:00Z'),
+    };
+    await addOpenRole(copy);
+    expect((await getPayView(asha, target))?.range).toMatchObject({
+      postingCount: 5,
+      lowInr: 30 * LAKH,
+      highInr: 52 * LAKH,
+    });
+  });
+
+  it('leaves out postings more than twelve months old', async () => {
+    await addFive();
+    for (const [title, postedAt] of [
+      ['Senior Product Manager, Old', '2022-01-01'],
+      ['Senior Product Manager, Older than a year', '2025-12-26'],
+    ] as const) {
+      await addOpenRole({
+        companyId: companies[0]!,
+        title,
+        postedAt: new Date(`${postedAt}T00:00:00Z`),
+        pay: { min: LAKH, max: 900 * LAKH },
+      });
+    }
+    expect((await getPayView(asha, target))?.range?.postingCount).toBe(5);
+    await addOpenRole({
+      companyId: companies[0]!,
+      title: 'Senior Product Manager, Recent',
+      postedAt: new Date('2025-12-29T00:00:00Z'),
+      pay: { min: 30 * LAKH, max: 40 * LAKH },
+    });
+    expect((await getPayView(asha, target))?.range?.postingCount).toBe(6);
   });
 
   it('compares a contract only with contracts paid over the same period', async () => {
@@ -140,6 +236,7 @@ describe('what comparable postings state', () => {
     for (const [index, max] of [9_000, 10_000, 11_000, 12_000, 14_000].entries()) {
       await addOpenRole({
         ...contract,
+        title: `Senior Product Manager, Team ${index}`,
         companyId: companies[index % 3] as number,
         pay: { min: 7_000, max, interval: 'day' },
       });

@@ -1,4 +1,4 @@
-import { ENGAGEMENT_LABEL, engagementText, type Engagement } from '@/lib/engagement';
+import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@/lib/engagement';
 import type { Preferences } from '@/modules/profile';
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
 import type { Dimension, MatchReason, ReasonKind } from './types';
@@ -474,6 +474,7 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   if (pay && input.minimumPayInr !== null) {
     const perYear = pay.interval === 'year' ? 1 : pay.interval === 'month' ? 12 : null;
     const top = pay.max ?? pay.min;
+    const kind = workKindOf({ ...role, payInterval: pay.interval });
     if (isRateWork) {
       // A rate for some months or one project says nothing about a year's salary.
       add(
@@ -481,6 +482,20 @@ export function scoreRole(input: ScoreInput): ScoreResult {
         null,
         'note',
         'Pay is a rate for this piece of work, so it was not compared with your yearly minimum.',
+      );
+    } else if (kind === 'other') {
+      add(
+        'pay',
+        null,
+        'note',
+        'This is not posted as full-time work, so its pay was not compared with your yearly minimum.',
+      );
+    } else if (kind === null && pay.interval === 'month') {
+      add(
+        'pay',
+        null,
+        'note',
+        'The posting does not say if this is full-time work, so its monthly pay was not compared with your yearly minimum.',
       );
     } else if (pay.currency !== 'INR') {
       add(

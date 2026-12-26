@@ -84,7 +84,8 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
               {view.basis}: {plural(noRange.found, 'open posting')} on Rolish{' '}
               {noRange.found === 1 ? 'states' : 'state'} pay
               {noRange.found > 0 ? `, at ${plural(noRange.companies, 'company', 'companies')}` : ''}
-              . We show a range from {MIN_POSTINGS} postings at {MIN_COMPANIES} or more companies.
+              . We show a range from {MIN_POSTINGS} postings of the last 12 months, at{' '}
+              {MIN_COMPANIES} or more companies.
             </p>
           </>
         ) : noRange?.reason === 'project' ? (

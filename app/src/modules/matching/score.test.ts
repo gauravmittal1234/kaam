@@ -280,6 +280,31 @@ describe('scoreRole', () => {
     },
   );
 
+  it.each([
+    { title: 'Senior Product Manager (Part-time)' },
+    { employmentType: 'Fixed-term' },
+    { employmentType: 'Internship' },
+  ])('pay: never compares pay for work that is not full time with a yearly minimum: %j', (odd) => {
+    const pay = { min: 1_000_000, max: 90_000_000, currency: 'INR', interval: 'year' as const };
+    const result = scoreRole(input({ role: role({ ...odd, pay }) }));
+    expect(result.reasons.filter((reason) => reason.dimension === 'pay')).toEqual([
+      {
+        kind: 'note',
+        dimension: 'pay',
+        text: 'This is not posted as full-time work, so its pay was not compared with your yearly minimum.',
+      },
+    ]);
+  });
+
+  it('pay: does not take monthly pay for a salary when the kind of work is not stated', () => {
+    const pay = { min: 1, max: 9_000_000, currency: 'INR', interval: 'month' as const };
+    const unstated = role({ engagement: null, employmentType: null, pay });
+    const reasons = scoreRole(input({ role: unstated })).reasons;
+    expect(reasons.filter((reason) => reason.dimension === 'pay')).toEqual([
+      expect.objectContaining({ kind: 'note', text: expect.stringMatching(/monthly pay was not/) }),
+    ]);
+  });
+
   it('pay: compares only rupee pay with the minimum, and never states the minimum', () => {
     const above = scoreRole(
       input({

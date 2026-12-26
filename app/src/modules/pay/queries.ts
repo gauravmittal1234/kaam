@@ -17,6 +17,8 @@ export interface PaidPosting {
   payMin: number | null;
   payMax: number | null;
   payInterval: PayInterval;
+  /** The Indian cities it names, to tell the same job in two places from one posted twice. */
+  cities: string[];
   postedAt: Date | null;
   firstSeenAt: Date;
   applyUrl: string;
@@ -29,11 +31,13 @@ const POSTINGS_READ = 2_000;
 /**
  * Open roles that state pay in rupees and are in one of these cities (or, with no city,
  * remote in India), newest first. Left out: the role itself and its copies, copies of
- * other roles, sample data, and companies Rolish has not reviewed.
+ * other roles, sample data, companies Rolish has not reviewed, and postings dated
+ * before `since`.
  */
 export async function loadPaidPostings(input: {
   exceptRoleId: number;
   cities: string[];
+  since: Date;
 }): Promise<PaidPosting[]> {
   const where = input.cities.length
     ? sql`EXISTS (SELECT 1 FROM role_locations l
@@ -57,11 +61,14 @@ export async function loadPaidPostings(input: {
     first_seen_at: string;
     apply_url: string;
     places: string[] | null;
+    cities: string[] | null;
   }>(sql`
     SELECT r.id, r.company_id, c.name AS company_name, r.title, r.employment_type, r.engagement,
            r.pay_min, r.pay_max, r.pay_interval, r.posted_at, r.first_seen_at, r.apply_url,
            (SELECT array_agg(l.name ORDER BY l.position) FROM role_locations l
-             WHERE l.role_id = r.id AND l.deleted_at IS NULL) AS places
+             WHERE l.role_id = r.id AND l.deleted_at IS NULL) AS places,
+           (SELECT array_agg(l.india_city) FROM role_locations l
+             WHERE l.role_id = r.id AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities
       FROM roles r
       JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
        AND (c.created_by_user_id IS NULL OR c.reviewed_at IS NOT NULL)
@@ -70,6 +77,7 @@ export async function loadPaidPostings(input: {
        AND r.id NOT IN (SELECT ${input.exceptRoleId}::int UNION
              SELECT t.duplicate_of_role_id FROM roles t
               WHERE t.id = ${input.exceptRoleId} AND t.duplicate_of_role_id IS NOT NULL)
+       AND coalesce(r.posted_at, r.first_seen_at) >= ${input.since}::timestamptz
        AND ${where}
      ORDER BY coalesce(r.posted_at, r.first_seen_at) DESC, r.id DESC
      LIMIT ${POSTINGS_READ}`);
@@ -87,6 +95,7 @@ export async function loadPaidPostings(input: {
     firstSeenAt: new Date(row.first_seen_at),
     applyUrl: row.apply_url,
     places: row.places ?? [],
+    cities: row.cities ?? [],
   }));
 }
 

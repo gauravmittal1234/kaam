@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { getDb } from '@/lib/db';
-import type { Engagement } from '@/lib/engagement';
+import { workKindOf } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { LEVEL_NAMES, levelOf, roleFamilyOf } from '@/modules/matching';
 import { getRole } from '@/modules/roles';
@@ -19,6 +19,7 @@ import {
   type PaidPosting,
 } from './queries';
 import {
+  MAX_AGE_DAYS,
   MAX_RUPEES,
   MIN_COMPANIES,
   MIN_POSTINGS,
@@ -34,12 +35,42 @@ export type { ComparablePosting, NoRange, PayNote, PayRange, PayView } from './t
 /** Longest list of postings handed to a screen. The range still rests on all of them. */
 const POSTINGS_SHOWN = 30;
 
-/** Jobs that are not a permanent full-time one are never mixed into its range. */
-const SHORTER = /contract|temporary|part.?time|intern/i;
-const isFullTime = (job: { engagement: Engagement | null; employmentType: string | null }) =>
-  job.engagement === null || job.engagement === 'full_time'
-    ? !SHORTER.test(job.employmentType ?? '')
-    : false;
+const DAY_MS = 86_400_000;
+
+/** A title as its words alone, so that "PM - Growth" and "PM, growth" are one. */
+const wordsOf = (title: string) =>
+  title
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .join(' ');
+
+/**
+ * One posting per company, title and place, whichever board it came from: the newest. The
+ * role's own company posting the same title again says nothing the role does not.
+ */
+function onePerJob(
+  postings: PaidPosting[],
+  role: { companyId: number; title: string },
+  isRemote: boolean,
+) {
+  const kept: PaidPosting[] = [];
+  for (const posting of postings) {
+    const words = wordsOf(posting.title);
+    const isOwn = posting.companyId === role.companyId && words === wordsOf(role.title);
+    const isRepeat = kept.some(
+      (other) =>
+        other.companyId === posting.companyId &&
+        wordsOf(other.title) === words &&
+        (isRemote ||
+          other.cities.length === 0 ||
+          posting.cities.length === 0 ||
+          other.cities.some((city) => posting.cities.includes(city))),
+    );
+    if (!isOwn && !isRepeat) kept.push(posting);
+  }
+  return kept;
+}
 
 const list = (words: string[]) =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
@@ -87,12 +118,17 @@ function toRange(postings: PaidPosting[], period: PayRange['period']): PayRange 
  *
  * Comparable: open, states pay in rupees by the year or month, the same kind of work and
  * level by its title, and in one of the same cities (or both remote in India). Under
- * MIN_POSTINGS postings or MIN_COMPANIES companies there is no range at all.
+ * MIN_POSTINGS postings or MIN_COMPANIES companies there is no range at all. A job counts
+ * once however often it is posted, and not when it is older than MAX_AGE_DAYS.
  *
  * A contract is compared only with contracts paid over the same period, never with a
  * salary; the fee for one project is not compared with anything.
  */
-export async function getPayView(userId: number, roleId: number): Promise<PayView | null> {
+export async function getPayView(
+  userId: number,
+  roleId: number,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<PayView | null> {
   const role = await getRole(roleId);
   if (!role) return null;
   const view: PayView = {
@@ -110,15 +146,25 @@ export async function getPayView(userId: number, roleId: number): Promise<PayVie
     ...new Set(role.locations.flatMap((place) => (place.indiaCity ? [place.indiaCity] : []))),
   ];
   if (!family || (cities.length === 0 && role.indiaFit !== 'remote_india')) return view;
-  const isContract = role.engagement === 'contract';
-  if (!isContract && !isFullTime(role)) return view;
+  const kind = workKindOf({ ...role, payInterval: role.pay?.interval ?? null });
+  if (kind !== 'contract' && kind !== 'full_time') return view;
+  const isContract = kind === 'contract';
 
   const level = levelOf(role.title);
-  const alike = (await loadPaidPostings({ exceptRoleId: roleId, cities })).filter(
-    (posting) => roleFamilyOf(posting.title) === family && levelOf(posting.title) === level,
+  const isRemote = cities.length === 0;
+  const since = new Date(now.getTime() - MAX_AGE_DAYS * DAY_MS);
+  const alike = (await loadPaidPostings({ exceptRoleId: roleId, cities, since })).filter(
+    (posting) =>
+      workKindOf(posting) === kind &&
+      roleFamilyOf(posting.title) === family &&
+      levelOf(posting.title) === level,
   );
   const contractsBy = (period: 'month' | 'day') =>
-    alike.filter((posting) => posting.engagement === 'contract' && posting.payInterval === period);
+    onePerJob(
+      alike.filter((posting) => posting.payInterval === period),
+      role,
+      isRemote,
+    );
   const paidBy = role.pay?.interval;
   const period: PayRange['period'] = !isContract
     ? 'year'
@@ -133,10 +179,12 @@ export async function getPayView(userId: number, roleId: number): Promise<PayVie
   } ${cities.length ? `in ${list(cities)}` : 'that are remote in India'}`;
   const comparable =
     period === 'year'
-      ? alike.filter(
-          (posting) =>
-            (posting.payInterval === 'year' || posting.payInterval === 'month') &&
-            isFullTime(posting),
+      ? onePerJob(
+          alike.filter(
+            (posting) => posting.payInterval === 'year' || posting.payInterval === 'month',
+          ),
+          role,
+          isRemote,
         )
       : contractsBy(period);
   const companies = new Set(comparable.map((posting) => posting.companyId)).size;

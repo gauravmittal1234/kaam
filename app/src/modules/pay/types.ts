@@ -6,6 +6,8 @@ import type { LicensedPayRange } from '@/ports/pay-data';
 /** Fewer postings than this, or fewer companies, and no range is shown. */
 export const MIN_POSTINGS = 5;
 export const MIN_COMPANIES = 3;
+/** Older postings than this are not evidence of what is paid now. */
+export const MAX_AGE_DAYS = 365;
 export const PAY_NOTES_PER_ROLE = 20;
 export const MAX_RUPEES = 2_000_000_000;
 
