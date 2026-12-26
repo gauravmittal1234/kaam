@@ -241,23 +241,30 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
 
-  // The hiring home lists it as a new application once the worker has looked.
+  // The worker's look takes it in: the candidate's tracker says the hiring team has it.
+  await page.goto(`/tracker/${pitchId}`);
+  const reached = page.getByTestId('hiring-application-card');
+  await eventually(page, async () => {
+    await expect(reached).toContainText('Your pitch reached the hiring team on Kaam.', {
+      timeout: 1000,
+    });
+  });
+  const applicationId = (await reached.getAttribute('data-application-id')) as string;
+  expect(applicationId).toMatch(/^\d+$/);
+
+  // The hiring home lists it as a new application. (Other tests' pitches to this sample
+  // company are listed too, so this one is picked by its own address.)
   await hiring.page.goto('/hiring');
-  // (Earlier runs leave other applications for this company; this one is the new one.)
   const attention = hiring.page
     .getByTestId('attention-item')
-    .filter({ hasText: 'Asha Sample' })
-    .filter({ hasText: 'New application' })
-    .filter({ hasText: SAMPLE_ROLE });
-  await eventually(hiring.page, async () => {
-    await expect(attention.first()).toBeVisible({ timeout: 1000 });
-  });
-  await expect(attention.first()).toContainText('New application');
-  await expect(attention.first()).toContainText(SAMPLE_ROLE);
+    .filter({ has: hiring.page.locator(`a[href="/hiring/applications/${applicationId}"]`) });
+  await expect(attention).toHaveCount(1);
+  await expect(attention).toContainText('Asha Sample');
+  await expect(attention).toContainText('New application');
+  await expect(attention).toContainText(SAMPLE_ROLE);
   await expectNoSidewaysScroll(hiring.page);
-  await attention.first().getByRole('link', { name: 'Asha Sample' }).click();
-  await expect(hiring.page).toHaveURL(/\/hiring\/applications\/\d+$/);
-  const applicationId = new URL(hiring.page.url()).pathname.split('/').pop() as string;
+  await attention.getByRole('link', { name: 'Asha Sample' }).click();
+  await expect(hiring.page).toHaveURL(new RegExp(`/hiring/applications/${applicationId}$`));
 
   // What the candidate sent is there. Their pay is not, on the screen or in the page's data.
   await expect(hiring.page.getByTestId('candidate-name')).toHaveText('Asha Sample');

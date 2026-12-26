@@ -757,7 +757,7 @@ const OWN_STAGE_TONE = STAGE_TONE;
 /** On the candidate's tracker page for one pitch: where the application stands with the company. */
 export function OwnApplicationCard({ application }: { application: OwnApplication }) {
   return (
-    <Card data-testid="hiring-application-card">
+    <Card data-testid="hiring-application-card" data-application-id={application.applicationId}>
       <CardHeader
         title="With the hiring team on Kaam"
         subtitle={`${application.companyName} has this pitch on Kaam. Updates from them appear here.`}
