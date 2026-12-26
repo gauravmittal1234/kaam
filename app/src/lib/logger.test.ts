@@ -88,6 +88,27 @@ describe('logger', () => {
     expect(err.message).toBe('bad password [redacted]');
   });
 
+  it('leaves the values out of a failed database query, and keeps the database’s reason', () => {
+    const { logger, lines, last } = capture();
+    const cause = new Error(
+      'new row for relation "roles" violates check constraint "roles_pay_positive"',
+    );
+    const error = new Error(
+      'Failed query: insert into "roles" ("title", "description_text") values ($1, $2)\nparams: Associate Recruiter,Private words from a resume',
+      { cause },
+    );
+    logger.error('roles.sync_crashed', { err: error });
+    const err = last().err as Record<string, string>;
+    expect(err.message).toBe(
+      'Failed query: insert into "roles" ("title", "description_text") values ($1, $2) [values left out]',
+    );
+    expect(err.cause).toBe(
+      'new row for relation "roles" violates check constraint "roles_pay_positive"',
+    );
+    expect(lines.join('')).not.toContain('Private words');
+    expect(lines.join('')).not.toContain('Associate Recruiter');
+  });
+
   it('adds bound fields from child loggers', () => {
     const { logger, last } = capture();
     logger.child({ worker: 'w1' }).info('tick');

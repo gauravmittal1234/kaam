@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
@@ -39,6 +40,45 @@ function contentHash(role: FeedRole): string {
 export function prepareRole(role: FeedRole): PreparedRole {
   const { indiaFit, locations } = detectIndiaFit(role);
   return { ...role, indiaFit, placed: locations, contentHash: contentHash(role) };
+}
+
+/** What the roles table can hold. The adapters already aim for this; this is the last check. */
+const storableSchema = z.object({
+  externalId: z.string().min(1).max(200),
+  title: z.string().min(1).max(300),
+  department: z.string().max(200).nullable(),
+  employmentType: z.string().max(40).nullable(),
+  applyUrl: z
+    .string()
+    .max(1000)
+    .regex(/^https:\/\/\S+$/),
+  locations: z
+    .array(z.string().min(1).max(200))
+    .max(50)
+    .refine((names) => new Set(names.map((name) => name.toLowerCase())).size === names.length),
+  pay: z
+    .object({
+      min: z.number().int().min(1).max(2_147_483_647).nullable(),
+      max: z.number().int().min(1).max(2_147_483_647).nullable(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+    })
+    .refine((pay) => pay.min !== null || pay.max !== null)
+    .refine((pay) => pay.min === null || pay.max === null || pay.min <= pay.max)
+    .nullable(),
+});
+
+/**
+ * Postings that can be stored, each id once. One odd posting is left out and counted;
+ * it never costs the rest of the board.
+ */
+export function storable(roles: FeedRole[]): { roles: FeedRole[]; skipped: number } {
+  const seen = new Set<string>();
+  const kept = roles.filter((role) => {
+    if (seen.has(role.externalId) || !storableSchema.safeParse(role).success) return false;
+    seen.add(role.externalId);
+    return true;
+  });
+  return { roles: kept, skipped: roles.length - kept.length };
 }
 
 /**
@@ -88,7 +128,9 @@ export async function syncCompanyRoles(
   }
 
   try {
-    const postings = fetched.roles.map(prepareRole);
+    const kept = storable(fetched.roles);
+    const postings = kept.roles.map(prepareRole);
+    const skipped = fetched.skipped + kept.skipped;
     const counts = await getDb().transaction(async (tx) => {
       await lockCompanyRoles(tx, companyId);
       const applied = await applyPostings(tx, {
@@ -104,7 +146,7 @@ export async function syncCompanyRoles(
           status: 'succeeded',
           finishedAt: options.now ?? new Date(),
           fetchedCount: postings.length,
-          skippedCount: fetched.skipped,
+          skippedCount: skipped,
           newCount: applied.created,
           updatedCount: applied.updated,
           closedCount: applied.closed,
@@ -118,14 +160,14 @@ export async function syncCompanyRoles(
     log.info('roles.synced', {
       runId,
       fetched: postings.length,
-      skipped: fetched.skipped,
+      skipped,
       ...counts,
     });
     return {
       status: 'succeeded',
       runId,
       fetched: postings.length,
-      skipped: fetched.skipped,
+      skipped,
       ...counts,
       changed,
       error: null,
@@ -152,7 +194,7 @@ export async function importManualRoles(
     const { created, updated } = await applyPostings(tx, {
       companyId,
       provider: 'manual',
-      postings: postings.map(prepareRole),
+      postings: storable(postings).roles.map(prepareRole),
       now,
       closeMissing: false,
     });

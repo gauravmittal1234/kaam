@@ -113,10 +113,12 @@ export function pay(input: {
 }): FeedPay | null {
   const currency = (input.currency ?? '').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) return null;
-  const figure = (value: number | null | undefined) =>
-    typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_PAY
-      ? Math.round(value)
-      : null;
+  const figure = (value: number | null | undefined) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+    // Whole units are stored, so the check is made after rounding: 0.4 is not a pay figure.
+    const whole = Math.round(value);
+    return whole >= 1 && whole <= MAX_PAY ? whole : null;
+  };
   let min = figure(input.min);
   let max = figure(input.max);
   if (min === null && max === null) return null;

@@ -299,6 +299,29 @@ describe('syncCompanyRoles', () => {
     expect(after[2]?.duplicate_of_role_id).toBe((after[1] as Row).id);
   });
 
+  it('leaves out a posting the database could not hold, counts it, and keeps the rest', async () => {
+    feed.set(BOARD, [
+      fakeFeedRole({ externalId: 'good' }),
+      fakeFeedRole({ externalId: 'long-title', title: 'x'.repeat(301) }),
+      fakeFeedRole({
+        externalId: 'zero-pay',
+        pay: { min: 0, max: 0, currency: 'USD', interval: 'year' },
+      }),
+      fakeFeedRole({
+        externalId: 'backwards-pay',
+        pay: { min: 9, max: 3, currency: 'USD', interval: 'year' },
+      }),
+      fakeFeedRole({ externalId: 'not-https', applyUrl: 'http://jobs.example.test/x' }),
+      fakeFeedRole({ externalId: 'same-place-twice', locations: ['Pune', 'PUNE'] }),
+      fakeFeedRole({ externalId: 'good' }),
+    ]);
+    const result = await syncCompanyRoles(companyId, { now: T1 });
+    // Six left out: five that do not fit, and the second posting with an id already seen.
+    expect(result).toMatchObject({ status: 'succeeded', fetched: 1, skipped: 6, created: 1 });
+    expect((await rows()).map((row) => row.external_id)).toEqual(['good']);
+    expect((await listSyncRuns(companyId))[0]).toMatchObject({ fetchedCount: 1, skippedCount: 6 });
+  });
+
   it('keeps companies apart: the same posting id on two boards is two roles', async () => {
     const other = await company('paperboat', 'Paperboat Systems (fictional)');
     feed.set(BOARD, [fakeFeedRole({ externalId: 'a' })]);

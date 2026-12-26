@@ -53,10 +53,19 @@ export function createLogger(options: LoggerOptions): Logger {
     }
     if (depth >= MAX_DEPTH) return '[truncated]';
     if (value instanceof Error) {
+      // The database layer puts every value of a failed query into the message. Those
+      // values can be anything a person typed, so only the statement is kept.
+      const cut = value.message.startsWith('Failed query:')
+        ? value.message.indexOf('\nparams:')
+        : -1;
+      const message =
+        cut === -1 ? value.message : `${value.message.slice(0, cut)} [values left out]`;
+      const stack = value.stack?.replace(value.message, message);
       return {
         name: value.name,
-        message: scrubString(value.message),
-        stack: value.stack ? scrubString(value.stack) : undefined,
+        message: scrubString(message),
+        stack: stack ? scrubString(stack) : undefined,
+        cause: value.cause instanceof Error ? scrubString(value.cause.message) : undefined,
       };
     }
     if (value instanceof Date) return value.toISOString();
