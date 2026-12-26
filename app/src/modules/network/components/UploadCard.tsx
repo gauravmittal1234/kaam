@@ -17,7 +17,7 @@ interface Summary {
 
 const people = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'person' : 'people'}`;
 
-/** How to get the file from LinkedIn, in LinkedIn's own settings. Kaam takes no part in it. */
+/** How to get the file from LinkedIn, in LinkedIn's own settings. Rolish takes no part in it. */
 export function ExportGuide() {
   return (
     <>
@@ -41,7 +41,7 @@ export function ExportGuide() {
       <ul className={styles.promises}>
         <li>
           <Icon name="check" size="sm" />
-          <span>Kaam never signs in to LinkedIn, and never reads or messages anyone there.</span>
+          <span>Rolish never signs in to LinkedIn, and never reads or messages anyone there.</span>
         </li>
         <li>
           <Icon name="check" size="sm" />

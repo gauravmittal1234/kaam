@@ -69,8 +69,8 @@ export const pitches = pgTable('pitches', {
   approvedCandidateName: varchar('approved_candidate_name', { length: 120 }),
   approvedVoiceIntroId: integer('approved_voice_intro_id'),
   approvalVoidedAt: ts('approval_voided_at'),
-  /** The candidate was told, on the screen they pressed Send on, that it also goes to Kaam. */
-  isKaamNoticeShown: boolean('is_kaam_notice_shown').notNull().default(false),
+  /** The candidate was told, on the screen they pressed Send on, that it also goes to Rolish. */
+  isRolishNoticeShown: boolean('is_kaam_notice_shown').notNull().default(false),
   sentAt: ts('sent_at'),
   /** Set while the first email is being sent: nothing about the pitch may change. */
   sendLockedAt: ts('send_locked_at'),

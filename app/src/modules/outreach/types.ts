@@ -14,7 +14,7 @@ import {
 /** Shapes, limits and words for outreach. Safe to import from client components. */
 
 /**
- * The most messages one candidate may send through Kaam in 24 hours: first emails,
+ * The most messages one candidate may send through Rolish in 24 hours: first emails,
  * follow-ups and replies together. Gmail itself allows 500 a day; a job search needs far
  * fewer, and a low number keeps a candidate's mailbox from looking like a bulk sender.
  */
@@ -241,8 +241,8 @@ export interface PublicPitchPage {
 export type { ManualStage };
 
 /**
- * Shown in place of a reply that arrived with no text Kaam could read (formatted text
+ * Shown in place of a reply that arrived with no text Rolish could read (formatted text
  * only, or only an attachment). Never stored as the reply: it is our sentence, not theirs.
  */
 export const UNREADABLE_REPLY =
-  'This reply has no plain text that Kaam could read. Open it in your mailbox to see it.';
+  'This reply has no plain text that Rolish could read. Open it in your mailbox to see it.';

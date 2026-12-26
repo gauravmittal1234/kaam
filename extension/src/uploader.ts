@@ -34,7 +34,7 @@ export function backoffDelay(attempt: number, random: () => number = Math.random
 }
 
 /**
- * Sends waiting chunks to Kaam one at a time, oldest first.
+ * Sends waiting chunks to Rolish one at a time, oldest first.
  *
  * A chunk is written to the store before anything else and removed only when the server has
  * confirmed it (or has said it will never accept it). Uploads are safe to repeat: the server

@@ -12,7 +12,7 @@ export function GrievanceNote() {
       <h3>Keeping groups safe</h3>
       <p className={styles.small}>
         Use Report on any post, comment or member. The group’s owner and moderators see reports, and
-        so does Kaam. Complaints are acknowledged within 24 hours. Removed posts are kept out of
+        so does Rolish. Complaints are acknowledged within 24 hours. Removed posts are kept out of
         view for 180 days, as the law requires, and then erased.
       </p>
       <p className={styles.small} data-testid="grievance-officer">

@@ -1,4 +1,4 @@
-import { ApiError, type KaamApi } from './api';
+import { ApiError, type RolishApi } from './api';
 import { CHUNK_SECONDS } from './config';
 import { buildConsentRecord, checkGate, type EmployerPolicy, type GateInput } from './consent';
 import {
@@ -64,7 +64,7 @@ export interface ChromeLike {
 export interface ControllerOptions {
   chrome: ChromeLike;
   origin: string;
-  createApi(getToken: () => Promise<string | null>): KaamApi;
+  createApi(getToken: () => Promise<string | null>): RolishApi;
   now(): number;
   uuid(): string;
   /** Delete every chunk kept on this computer. */
@@ -94,12 +94,12 @@ const DELETES_KEY = 'pendingDeletes';
 export const KEEP_UNSENT_MS = 24 * 60 * 60 * 1000;
 
 const BADGES: Record<SessionState['phase'], { text: string; color: string; title: string }> = {
-  idle: { text: '', color: '#3B3FD8', title: 'Kaam notetaker' },
-  consent: { text: '', color: '#3B3FD8', title: 'Kaam notetaker' },
-  recording: { text: 'REC', color: '#A3261B', title: 'Kaam notetaker: recording' },
-  paused: { text: 'II', color: '#FFB020', title: 'Kaam notetaker: paused' },
-  stopping: { text: '...', color: '#3B3FD8', title: 'Kaam notetaker: sending the last pieces' },
-  uploaded: { text: '', color: '#3B3FD8', title: 'Kaam notetaker' },
+  idle: { text: '', color: '#3B3FD8', title: 'Rolish notetaker' },
+  consent: { text: '', color: '#3B3FD8', title: 'Rolish notetaker' },
+  recording: { text: 'REC', color: '#A3261B', title: 'Rolish notetaker: recording' },
+  paused: { text: 'II', color: '#FFB020', title: 'Rolish notetaker: paused' },
+  stopping: { text: '...', color: '#3B3FD8', title: 'Rolish notetaker: sending the last pieces' },
+  uploaded: { text: '', color: '#3B3FD8', title: 'Rolish notetaker' },
 };
 
 const MESSAGES: Record<ControllerErrorCode, string> = {
@@ -108,11 +108,11 @@ const MESSAGES: Record<ControllerErrorCode, string> = {
   banner:
     'The recording sign could not be shown on the call tab. Open this window on the call tab and try again.',
   capture: 'The recording could not start. Check that the microphone is allowed, then try again.',
-  unauthorised: 'This browser is not connected to Kaam. Connect it again.',
-  pairing_code_invalid: 'That code is not right or has run out. Get a new code from Kaam.',
+  unauthorised: 'This browser is not connected to Rolish. Connect it again.',
+  pairing_code_invalid: 'That code is not right or has run out. Get a new code from Rolish.',
   pairing_locked: 'Too many wrong codes. Wait ten minutes and try again.',
-  network: 'Kaam could not be reached. Check your connection and try again.',
-  server: 'Something went wrong at Kaam. Try again in a moment.',
+  network: 'Rolish could not be reached. Check your connection and try again.',
+  server: 'Something went wrong at Rolish. Try again in a moment.',
 };
 
 /**
@@ -121,7 +121,7 @@ const MESSAGES: Record<ControllerErrorCode, string> = {
  */
 export class Controller {
   private readonly chrome: ChromeLike;
-  private readonly api: KaamApi;
+  private readonly api: RolishApi;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly options: ControllerOptions) {
@@ -344,7 +344,7 @@ export class Controller {
     return this.serial(() => this.stopNow(reason));
   }
 
-  /** Delete this recording everywhere: on this computer and at Kaam. */
+  /** Delete this recording everywhere: on this computer and at Rolish. */
   abort(): Promise<Result> {
     return this.serial(async () => {
       const state = await this.load();
@@ -697,7 +697,7 @@ export class Controller {
       url: 'offscreen.html',
       reasons: ['USER_MEDIA'],
       justification:
-        'Records the interview the candidate chose to take notes on, and sends it to Kaam.',
+        'Records the interview the candidate chose to take notes on, and sends it to Rolish.',
     });
   }
 

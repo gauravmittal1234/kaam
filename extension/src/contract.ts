@@ -1,5 +1,5 @@
 /**
- * The contract between the notetaker extension and the Kaam server.
+ * The contract between the notetaker extension and the Rolish server.
  *
  * This file has no imports other than Zod, so the server phase can copy it as is.
  * Prose, status codes and the server's duties are in API_CONTRACT.md.
@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 export const CONTRACT_VERSION = 1;
 
-/** Every endpoint lives under this prefix on the Kaam origin. */
+/** Every endpoint lives under this prefix on the Rolish origin. */
 export const API_PREFIX = '/api/notetaker/v1';
 
 export const PATHS = {
@@ -19,7 +19,7 @@ export const PATHS = {
   sessions: `${API_PREFIX}/sessions`,
 } as const;
 
-/** Kaam pages the extension links to (it only opens them; it never reads them). */
+/** Rolish pages the extension links to (it only opens them; it never reads them). */
 export const PAGES = {
   /** Shows the signed-in candidate a pairing code. */
   connect: '/notetaker/connect',
@@ -98,7 +98,7 @@ export const PAIRING_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{8}$/;
 
 export const pairRequestSchema = z.object({
   code: z.string().regex(PAIRING_CODE_PATTERN),
-  /** Shown on the Kaam page so the candidate can tell their devices apart. Not personal data. */
+  /** Shown on the Rolish page so the candidate can tell their devices apart. Not personal data. */
   deviceLabel: z.string().min(1).max(60),
 });
 export type PairRequest = z.infer<typeof pairRequestSchema>;

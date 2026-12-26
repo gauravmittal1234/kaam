@@ -25,7 +25,7 @@ import { assertVerifiedHiring } from './access';
 import {
   confirmWorkEmailCode,
   getHiringAccount,
-  canReceiveOnKaam,
+  canReceiveOnRolish,
   leaveCompany,
   listTeam,
   markCompanyReviewed,
@@ -298,11 +298,11 @@ describe('company review flag, team and leaving', () => {
     const { companyId } = await addVerifiedHiringUser('meera2', WORK, {
       companyName: 'Harbourline (fictional)',
     });
-    expect(await canReceiveOnKaam(companyId)).toBe(false);
+    expect(await canReceiveOnRolish(companyId)).toBe(false);
     await markCompanyReviewed(companyId, true, { now: NOW });
-    expect(await canReceiveOnKaam(companyId)).toBe(true);
+    expect(await canReceiveOnRolish(companyId)).toBe(true);
     await markCompanyReviewed(companyId, false);
-    expect(await canReceiveOnKaam(companyId)).toBe(false);
+    expect(await canReceiveOnRolish(companyId)).toBe(false);
   });
 
   it('lists verified people of the same company by name and title only', async () => {

@@ -45,7 +45,7 @@ def page(file, title, desc, body, cta='start.html', cta_label='Get early access'
 <body>
 <header class="nav dark">
   <div class="nav-in">
-    <a class="brand" href="index.html" aria-label="Kaam home"><i></i>Kaam</a>
+    <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
     <nav class="links" id="links" aria-label="Main">{links}</nav>
     <span class="sp"></span>
     <a class="btn m sm" href="{cta}">{cta_label}</a>
@@ -58,12 +58,12 @@ def page(file, title, desc, body, cta='start.html', cta_label='Get early access'
 <footer>
   <div class="wrap">
     <div class="foot-g">
-      <div><a class="brand" href="index.html"><i></i>Kaam</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
+      <div><a class="brand" href="index.html"><i></i>Rolish</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
       <div><h4>Candidates</h4><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
       <div><h4>Hiring teams</h4><a href="hiring.html">Post a role</a><a href="pricing.html">Pricing</a><a href="start.html?as=hiring">Talk to us</a></div>
-      <div><h4>Kaam</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="mailto:hello@kaam.example">hello@kaam.example</a></div>
+      <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="mailto:hello@rolish.example">hello@rolish.example</a></div>
     </div>
-    <div class="legal"><span>© 2026 Kaam</span><span>People and companies shown in product examples are illustrative.</span></div>
+    <div class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are illustrative.</span></div>
   </div>
 </footer>
 <script src="site.js"></script>
@@ -121,12 +121,12 @@ OFFER = f'''<div class="ui">
   </div>
 </div>'''
 
-page('index.html', 'Kaam · Stop applying. Start pitching.',
-     'Kaam finds roles that fit you, writes a short idea for each company\'s real problem, and sends it to the person who is hiring, from your own email. You approve every one.',
+page('index.html', 'Rolish · Stop applying. Start pitching.',
+     'Rolish finds roles that fit you, writes a short idea for each company\'s real problem, and sends it to the person who is hiring, from your own email. You approve every one.',
 f'''<section class="hero dark"><div class="wrap hero-g">
   <div>
     <h1>Stop applying.<br><em>Start pitching.</em></h1>
-    <p class="lede">Kaam finds roles that fit you, writes a two-page idea for each company’s real problem, and sends it to the person who is hiring. You read it first. You press send.</p>
+    <p class="lede">Rolish finds roles that fit you, writes a two-page idea for each company’s real problem, and sends it to the person who is hiring. You read it first. You press send.</p>
     <div class="cta"><a class="btn m" href="start.html">Get early access{ic('right', 's')}</a><a class="btn g" href="#how">See how it works</a></div>
     <div class="facts"><span>{ic('mail', 's')}Sent from your own Gmail</span><span>{ic('shield', 's')}Every claim traced to your resume</span><span>{ic('check', 's')}Free during early access</span></div>
   </div>
@@ -140,7 +140,7 @@ f'''<section class="hero dark"><div class="wrap hero-g">
       <li><time>Day 1</time><span>Fill the same form for the fortieth time.</span></li>
       <li><time>Day 2</time><span>Your resume joins a few hundred others.</span></li>
       <li><time>Day 30</time><span>No reply. You never learn who read it.</span></li></ol></div>
-    <div><h3>Pitching with Kaam</h3><ol>
+    <div><h3>Pitching with Rolish</h3><ol>
       <li><time>Day 1</time><span><b>Sent</b> to the hiring manager, with your idea for their problem.</span>{meter(1)}</li>
       <li><time>Day 2</time><span><b>Opened.</b> You see it the moment they read it.</span>{meter(2)}</li>
       <li><time>Day 4</time><span><b>Replied.</b> A real conversation, in your inbox.</span>{meter(3)}</li></ol></div>
@@ -148,20 +148,20 @@ f'''<section class="hero dark"><div class="wrap hero-g">
 </div></section>
 
 <section id="how" class="light"><div class="wrap">
-  <div class="head"><h2>Five jobs you were doing by hand. Kaam does them, and shows its work.</h2><p class="lede">Try the examples below. Drag the sliders.</p></div>
-  <div class="split"><div><h3>It finds the roles worth your time</h3><p>Tell Kaam the role, the kind of company and the least you will accept. It reads openings across company career pages and keeps only the ones that fit, with the fixed pay shown up front.</p><ul class="ticks"><li>{ic('check')}Pay range on every role</li><li>{ic('check')}Filtered by stage, city and remote</li></ul></div>{MATCHES}</div>
-  <div class="split flip"><div><h3>It writes the pitch, and proves every line</h3><p>For each company Kaam drafts a short case study on a problem they actually have, and an email that introduces it. Each claim about you links back to a line in your resume. If you edit the text, Kaam tells you which lines it can no longer vouch for.</p><a class="tlink" href="trust.html">How sourcing works{ic('right', 's')}</a></div>
+  <div class="head"><h2>Five jobs you were doing by hand. Rolish does them, and shows its work.</h2><p class="lede">Try the examples below. Drag the sliders.</p></div>
+  <div class="split"><div><h3>It finds the roles worth your time</h3><p>Tell Rolish the role, the kind of company and the least you will accept. It reads openings across company career pages and keeps only the ones that fit, with the fixed pay shown up front.</p><ul class="ticks"><li>{ic('check')}Pay range on every role</li><li>{ic('check')}Filtered by stage, city and remote</li></ul></div>{MATCHES}</div>
+  <div class="split flip"><div><h3>It writes the pitch, and proves every line</h3><p>For each company Rolish drafts a short case study on a problem they actually have, and an email that introduces it. Each claim about you links back to a line in your resume. If you edit the text, Rolish tells you which lines it can no longer vouch for.</p><a class="tlink" href="trust.html">How sourcing works{ic('right', 's')}</a></div>
     <div class="ui"><div class="ui-h"><b style="flex:1">Sources</b><span class="chip g">{ic('shield')}3 of 3 claims sourced</span></div>
       <div class="urow"><span class="chip a" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Payments growth at Kite Lending</b><span>Resume · Current role</span></span></div>
       <div class="urow"><span class="chip a" style="width:24px;padding:0;justify-content:center">2</span><span class="bd"><b>Failed mandates down by a third</b><span>Resume · Best result</span></span></div>
       <div class="urow"><span class="chip a" style="width:24px;padding:0;justify-content:center">3</span><span class="bd"><b>Open role, posted 12 days ago</b><span>Lumen Pay careers page</span></span></div></div></div>
-  <div class="split"><div><h3>It reaches the person, the right way on each channel</h3><p>Kaam finds who is hiring for the role and sends your pitch from your own Gmail. On LinkedIn it writes the note and opens their profile, and you press send. WhatsApp is never used cold.</p></div><div class="ui"><div class="ui-h"><b style="flex:1">Pitch to Priya Nair</b><small>3 channels, 3 rules</small></div>
-      <div class="urow">{ic('mail')}<span class="bd"><b>Email</b><span>From your Gmail, after you approve</span></span><span class="chip g">Kaam sends</span></div>
+  <div class="split"><div><h3>It reaches the person, the right way on each channel</h3><p>Rolish finds who is hiring for the role and sends your pitch from your own Gmail. On LinkedIn it writes the note and opens their profile, and you press send. WhatsApp is never used cold.</p></div><div class="ui"><div class="ui-h"><b style="flex:1">Pitch to Priya Nair</b><small>3 channels, 3 rules</small></div>
+      <div class="urow">{ic('mail')}<span class="bd"><b>Email</b><span>From your Gmail, after you approve</span></span><span class="chip g">Rolish sends</span></div>
       <div class="urow">{ic('li')}<span class="bd"><b>LinkedIn</b><span>Note written, her profile opened</span></span><span class="chip i">You press send</span></div>
       <div class="urow">{ic('wa')}<span class="bd"><b>WhatsApp</b><span>A link in your email she can tap</span></span><span class="chip">Never sent cold</span></div></div></div>
   <div class="split flip"><div><h3>It keeps every conversation moving</h3><p>Opens, replies and calls land in one list, each with its step: sent, opened, replied, call, offer. When someone offers times, you pick one and the call is booked.</p></div>
     {INBOX}</div>
-  <div class="split"><div><h3>It helps you ask for more, with numbers</h3><p>When an offer arrives, Kaam lays out fixed pay, variable, joining bonus and ESOP against what similar roles pay, and writes the counter as you move the slider.</p><ul class="ticks"><li>{ic('check')}First-year cash, worked out for you</li><li>{ic('check')}The ESOP questions people forget to ask</li></ul></div>{OFFER}</div>
+  <div class="split"><div><h3>It helps you ask for more, with numbers</h3><p>When an offer arrives, Rolish lays out fixed pay, variable, joining bonus and ESOP against what similar roles pay, and writes the counter as you move the slider.</p><ul class="ticks"><li>{ic('check')}First-year cash, worked out for you</li><li>{ic('check')}The ESOP questions people forget to ask</li></ul></div>{OFFER}</div>
 </div></section>
 
 <section class="tinted"><div class="wrap split">
@@ -174,18 +174,18 @@ f'''<section class="hero dark"><div class="wrap hero-g">
   <h2 style="max-width:18ch">The people you know, and the tools you already use.</h2>
   <div class="tri">
     <div class="tri-c"><div class="ui flat"><div class="urow"><span class="ini" style="background:#E7E9FB;color:#2A2EA8">KM</span><span class="bd"><b>Karan Malhotra</b><span>Eng Manager, Lumen Pay</span></span><span class="chip i">Works there</span></div><div class="urow"><span class="ini" style="background:#DDF1E6;color:#0B5E3A">RT</span><span class="bd"><b>Ritu Talwar</b><span>Head of Talent, Opal Cloud</span></span><span class="chip">Can refer</span></div></div>
-      <h3>Find who you already know</h3><p>Upload your LinkedIn connections file. Kaam shows who works at the companies you are pitching and who can refer you, and drafts a note for each. You send it.</p></div>
+      <h3>Find who you already know</h3><p>Upload your LinkedIn connections file. Rolish shows who works at the companies you are pitching and who can refer you, and drafts a note for each. You send it.</p></div>
     <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><small>PMs between jobs · Bengaluru · 14 members</small><p class="msg"><b>Neha</b> Offer check: ₹36 L fixed, 10% variable, Series B. Fair?</p><p class="msg"><b>Arjun</b> Low for Series B. I would ask for 40.</p></div></div>
       <h3>Hunt with a group</h3><p>Start a group with friends or batchmates. Share a role, ask for feedback on a pitch, or check an offer with the company name hidden. Hiring teams cannot see groups.</p></div>
     <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><small>In your own AI assistant</small><p class="msg you">Which of my matches pay above ₹35 L and have someone I know?</p><p class="msg">Three do. Lumen Pay is the strongest: you know Karan there. Want a draft?</p></div></div>
-      <h3>Use it from your own AI</h3><p>Connect Kaam to Claude, ChatGPT or any assistant that supports MCP. It can read your matches and prepare drafts. Sending still needs your approval in Kaam.</p></div>
+      <h3>Use it from your own AI</h3><p>Connect Rolish to Claude, ChatGPT or any assistant that supports MCP. It can read your matches and prepare drafts. Sending still needs your approval in Rolish.</p></div>
   </div>
 </div></section>
-<section class="light" id="faq"><div class="wrap faq-g"><h2>Questions people ask first.</h2><div class="faq"><details><summary>What access to my Gmail does Kaam need?</summary><p>Permission to send the pitches you approve and to see replies to them. You grant it through Google’s own sign-in screen and can remove it at any time from your Google account.</p></details><details><summary>Will my current employer find out?</summary><p>Kaam sends only to the people you approve, one pitch at a time. It never posts anything publicly and never contacts a company you have not chosen.</p></details><details><summary>Is this AI spam?</summary><p>No. Each pitch is written for one company’s problem, uses only facts from your resume, and waits for you to read and send it. Kaam is built for a few careful pitches a week, not hundreds.</p></details><details><summary>How does Kaam find the right person?</summary><p>From public sources such as the company’s careers page and team pages. If it cannot find a work address it is confident in, it tells you and does not guess.</p></details><details><summary>How many pitches will I send a week?</summary><p>A handful. Kaam drafts a few at a time so you can read each one properly, and you decide which go out.</p></details><details><summary>What does it cost?</summary><p>Kaam is free for candidates and hiring teams during early access. Insider sessions are paid per session, after the session.</p></details></div></div></section>
+<section class="light" id="faq"><div class="wrap faq-g"><h2>Questions people ask first.</h2><div class="faq"><details><summary>What access to my Gmail does Rolish need?</summary><p>Permission to send the pitches you approve and to see replies to them. You grant it through Google’s own sign-in screen and can remove it at any time from your Google account.</p></details><details><summary>Will my current employer find out?</summary><p>Rolish sends only to the people you approve, one pitch at a time. It never posts anything publicly and never contacts a company you have not chosen.</p></details><details><summary>Is this AI spam?</summary><p>No. Each pitch is written for one company’s problem, uses only facts from your resume, and waits for you to read and send it. Rolish is built for a few careful pitches a week, not hundreds.</p></details><details><summary>How does Rolish find the right person?</summary><p>From public sources such as the company’s careers page and team pages. If it cannot find a work address it is confident in, it tells you and does not guess.</p></details><details><summary>How many pitches will I send a week?</summary><p>A handful. Rolish drafts a few at a time so you can read each one properly, and you decide which go out.</p></details><details><summary>What does it cost?</summary><p>Rolish is free for candidates and hiring teams during early access. Insider sessions are paid per session, after the session.</p></details></div></div></section>
 ''' + close('Your next role starts with one good email.', 'Early access opens in groups, starting with product, design and engineering roles in India.'))
 
 # ------------------------------------------------------------------ hiring
-page('hiring.html', 'Kaam for hiring teams · Read ideas, not resumes',
+page('hiring.html', 'Rolish for hiring teams · Read ideas, not resumes',
      'Post a role as one sentence and the problem you need solved. Candidates answer with a two-page idea. You reply to every one in a click.',
 f'''<section class="sub-hero dark"><div class="wrap hero-g">
   <div><h1>Read ideas,<br><em>not resumes.</em></h1><p class="lede">Post a role as one sentence and the problem you need solved. Candidates answer with a two-page idea for it. You see how they think before you spend a minute on a call.</p>
@@ -219,14 +219,14 @@ f'''<section class="sub-hero dark"><div class="wrap hero-g">
       <div class="urow">{av('dev')}<span class="bd"><b>Dev Varma</b><span>Product analyst, neobank</span></span><small>Reply by 19 Dec</small></div>
       <div class="urow">{av('meera')}<span class="bd"><b>Meera Joshi</b><span>PM, logistics company</span></span><small>Reply by 20 Dec</small></div>
       <div class="urow">{av('aarav')}<span class="bd"><b>Aarav Mehta</b><span>PM, Kite Lending</span></span><span class="chip g">{ic('cal')}Call 18 Dec</span></div></div>
-    <div><h3>A shortlist you can read in ten minutes</h3><p>Each person arrives as an idea, two proof points and what they expect to be paid. No keyword-stuffed resumes, no hundred-tab review.</p><a class="tlink" href="trust.html">What Kaam checks before you see someone{ic('right', 's')}</a></div></div>
+    <div><h3>A shortlist you can read in ten minutes</h3><p>Each person arrives as an idea, two proof points and what they expect to be paid. No keyword-stuffed resumes, no hundred-tab review.</p><a class="tlink" href="trust.html">What Rolish checks before you see someone{ic('right', 's')}</a></div></div>
 </div></section>
 ''' + close('Post the problem. Meet the people who can solve it.', 'Free to post during early access.', 'start.html?as=hiring', 'Post your first role'),
      cta='start.html?as=hiring', cta_label='Post a role')
 
 # ------------------------------------------------------------------ insiders
 INS = [('karthik', 'Karthik Reddy', 'Engineering Manager, Lumen Pay · 4 yrs', '4.9', '20 Dec, 11 am'), ('ananya', 'Ananya Sen', 'Senior PM, Opal Cloud · 2 yrs', '4.8', '18 Dec, 7 pm'), ('vikram', 'Vikram Sethi', 'Product Lead, Rivet Freight · 3 yrs', '4.7', '21 Dec, 10 am'), ('neha', 'Neha Kapoor', 'Design Manager, Kettle Commerce · 5 yrs', '4.9', '19 Dec, 8 pm'), ('imran', 'Imran Qureshi', 'Staff Engineer, Harbor Insure · 6 yrs', '4.6', '20 Dec, 4 pm'), ('tanvi', 'Tanvi Kulkarni', 'Product Manager, Northwind Mobility · 2 yrs', '4.8', '21 Dec, 6 pm')]
-page('insiders.html', 'Kaam Insiders · Ask someone who works there',
+page('insiders.html', 'Rolish Insiders · Ask someone who works there',
      'Book 20 or 45 minutes with a verified employee at the company you are pitching. Pay after the session. Referrals are never sold.',
 f'''<section class="sub-hero dark"><div class="wrap hero-g">
   <div><h1>Ask someone<br><em>who works there.</em></h1><p class="lede">Before the call that matters, spend 20 minutes with a verified employee of that company. Learn how the team works, what the interview is really like, and whether you want the job.</p>
@@ -240,7 +240,7 @@ f'''<section class="sub-hero dark"><div class="wrap hero-g">
   <table class="tbl"><thead><tr><th>Rule</th><th>What it means for you</th><th>Why</th></tr></thead><tbody>
     <tr><td>You pay for time</td><td data-l="What it means">A profile review is 20 minutes. A mock interview is 45. The price is shown before you book.</td><td data-l="Why">You know the cost before you commit.</td></tr>
     <tr><td>You pay after</td><td data-l="What it means">Nothing is charged until the session has happened.</td><td data-l="Why">A no-show costs you nothing.</td></tr>
-    <tr><td>No referral for money</td><td data-l="What it means">An insider may refer you if they want to. They are <b>never paid for it</b> through Kaam.</td><td data-l="Why">A bought referral is worth nothing to the company, and soon to you.</td></tr>
+    <tr><td>No referral for money</td><td data-l="What it means">An insider may refer you if they want to. They are <b>never paid for it</b> through Rolish.</td><td data-l="Why">A bought referral is worth nothing to the company, and soon to you.</td></tr>
   </tbody></table>
 </div></section>
 
@@ -256,33 +256,33 @@ f'''<section class="sub-hero dark"><div class="wrap hero-g">
 ''' + close('Walk into the interview already knowing the room.', 'Insider sessions open with early access.'))
 
 # ------------------------------------------------------------------ trust
-page('trust.html', 'How Kaam works · What we automate and what we never do',
+page('trust.html', 'How Rolish works · What we automate and what we never do',
      'Email is sent for you after you approve. LinkedIn is drafted for you and sent by you. WhatsApp is never used cold. Every claim in a pitch is traced to your resume.',
-f'''<section class="sub-hero dark"><div class="wrap hero-g"><div><h1 style="font-size:clamp(38px,4.6vw,64px)">What Kaam does on its own, <em>and what it never does.</em></h1><p class="lede">Automation in job hunting gets people blocked, ignored or embarrassed. These are the lines we drew, channel by channel.</p></div>
+f'''<section class="sub-hero dark"><div class="wrap hero-g"><div><h1 style="font-size:clamp(38px,4.6vw,64px)">What Rolish does on its own, <em>and what it never does.</em></h1><p class="lede">Automation in job hunting gets people blocked, ignored or embarrassed. These are the lines we drew, channel by channel.</p></div>
   <div class="ui"><div class="ui-h"><b style="flex:1">This week</b><small>3 pitches, each approved by you</small></div>
     <div class="urow">{logo('L', '#3B3FD8')}<span class="bd"><b>Lumen Pay</b><span>Step 4 of 5 · Call booked</span></span>{meter(3)}</div>
     <div class="urow">{logo('H', '#0E3A5C')}<span class="bd"><b>Harbor Insure</b><span>Step 3 of 5 · Replied</span></span>{meter(2)}</div>
     <div class="urow">{logo('R', '#1F2937')}<span class="bd"><b>Rivet Freight</b><span>Step 2 of 5 · Opened</span></span>{meter(1)}</div></div></div></section>
 
 <section class="light"><div class="wrap">
-  <table class="tbl"><thead><tr><th>Where</th><th>What Kaam does</th><th>What stays with you</th></tr></thead><tbody>
-    <tr><td>Email</td><td data-l="Kaam">Finds the hiring manager’s work address and sends your pitch <b>from your own Gmail</b>, with the case study, resume and voice intro attached. Follows up once if there is no reply.</td><td data-l="You">You read and approve every pitch before it goes. One click stops any follow-up.</td></tr>
-    <tr><td>LinkedIn</td><td data-l="Kaam">Writes a note under 300 characters and opens the person’s profile.</td><td data-l="You">You press send. Kaam <span class="never">never</span> logs in as you or sends on its own, because that gets accounts restricted.</td></tr>
-    <tr><td>WhatsApp</td><td data-l="Kaam">Adds a link in your email that the hiring manager can tap to message you.</td><td data-l="You">Kaam <span class="never">never</span> messages anyone on WhatsApp who has not tapped that link.</td></tr>
-    <tr><td>Your facts</td><td data-l="Kaam">Builds every pitch only from your resume and LinkedIn, and shows the source of each claim beside it.</td><td data-l="You">If you edit a pitch, changed lines are marked “not checked” until you confirm them. You can restore the sourced version.</td></tr>
-    <tr><td>Your voice</td><td data-l="Kaam">Uses the voice intro you record.</td><td data-l="You">Kaam <span class="never">never</span> generates speech in your voice without a recording and your consent for that pitch.</td></tr>
-    <tr><td>Referrals</td><td data-l="Kaam">Lets you book time with verified employees.</td><td data-l="You">Referrals are <span class="never">never</span> sold. Insiders are paid for their time only.</td></tr>
-    <tr><td>Hiring teams</td><td data-l="Kaam">Verifies each candidate’s identity and employer before a pitch is shown.</td><td data-l="You">Teams commit to a reply window. Candidates see whether it is kept.</td></tr>
+  <table class="tbl"><thead><tr><th>Where</th><th>What Rolish does</th><th>What stays with you</th></tr></thead><tbody>
+    <tr><td>Email</td><td data-l="Rolish">Finds the hiring manager’s work address and sends your pitch <b>from your own Gmail</b>, with the case study, resume and voice intro attached. Follows up once if there is no reply.</td><td data-l="You">You read and approve every pitch before it goes. One click stops any follow-up.</td></tr>
+    <tr><td>LinkedIn</td><td data-l="Rolish">Writes a note under 300 characters and opens the person’s profile.</td><td data-l="You">You press send. Rolish <span class="never">never</span> logs in as you or sends on its own, because that gets accounts restricted.</td></tr>
+    <tr><td>WhatsApp</td><td data-l="Rolish">Adds a link in your email that the hiring manager can tap to message you.</td><td data-l="You">Rolish <span class="never">never</span> messages anyone on WhatsApp who has not tapped that link.</td></tr>
+    <tr><td>Your facts</td><td data-l="Rolish">Builds every pitch only from your resume and LinkedIn, and shows the source of each claim beside it.</td><td data-l="You">If you edit a pitch, changed lines are marked “not checked” until you confirm them. You can restore the sourced version.</td></tr>
+    <tr><td>Your voice</td><td data-l="Rolish">Uses the voice intro you record.</td><td data-l="You">Rolish <span class="never">never</span> generates speech in your voice without a recording and your consent for that pitch.</td></tr>
+    <tr><td>Referrals</td><td data-l="Rolish">Lets you book time with verified employees.</td><td data-l="You">Referrals are <span class="never">never</span> sold. Insiders are paid for their time only.</td></tr>
+    <tr><td>Hiring teams</td><td data-l="Rolish">Verifies each candidate’s identity and employer before a pitch is shown.</td><td data-l="You">Teams commit to a reply window. Candidates see whether it is kept.</td></tr>
   </tbody></table>
 </div></section>
 
 <section class="tinted"><div class="wrap split">
-  <div><h2>Why sending fewer, better messages wins.</h2></div><div><p class="lede">A hiring manager can tell a mass message in one line. Kaam is built to send a small number of pitches that each took real thought, to the one person who should read them.</p><a class="tlink" href="index.html#faq" style="margin-top:20px">Questions people ask first{ic('right', 's')}</a></div>
+  <div><h2>Why sending fewer, better messages wins.</h2></div><div><p class="lede">A hiring manager can tell a mass message in one line. Rolish is built to send a small number of pitches that each took real thought, to the one person who should read them.</p><a class="tlink" href="index.html#faq" style="margin-top:20px">Questions people ask first{ic('right', 's')}</a></div>
 </div></section>
 ''' + close('See it on your own resume.', 'Join the list. We write to you when your group opens.', quiet=True))
 
 # ------------------------------------------------------------------ pricing
-page('pricing.html', 'Kaam pricing',
+page('pricing.html', 'Rolish pricing',
      'Free for candidates and hiring teams during early access. Insider sessions are paid per session, after the session.',
 f'''<section class="sub-hero dark"><div class="wrap"><h1 style="max-width:13ch">Free while we are in <em>early access.</em></h1><p class="lede" style="margin-top:28px">You pay only for time with an insider, and only after the session.</p></div></section>
 
@@ -297,12 +297,12 @@ f'''<section class="sub-hero dark"><div class="wrap"><h1 style="max-width:13ch">
 ''' + close('Start with one pitch.', 'Join the list. We write to you when your group opens.', quiet=True))
 
 # ------------------------------------------------------------------ start
-page('start.html', 'Get early access to Kaam',
-     'Join Kaam early access as a candidate, a hiring team or an insider.',
+page('start.html', 'Get early access to Rolish',
+     'Join Rolish early access as a candidate, a hiring team or an insider.',
 f'''<section class="light" style="padding:72px 0 112px"><div class="wrap split" style="align-items:start">
   <div>
     <h1 id="joinH" style="font-size:clamp(40px,4.6vw,64px)">Get early access.</h1>
-    <p class="lede" id="joinL" style="margin-top:20px">We are opening Kaam in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.</p>
+    <p class="lede" id="joinL" style="margin-top:20px">We are opening Rolish in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.</p>
     <form class="form" id="join" novalidate style="margin-top:36px">
       <div class="field"><label id="asL">I am</label><div class="pick" role="radiogroup" aria-labelledby="asL" style="grid-template-columns:repeat(3,1fr)">
         <span><input type="radio" name="as" id="as-candidate" value="candidate" checked><label for="as-candidate">Job seeker</label></span>
@@ -314,10 +314,10 @@ f'''<section class="light" style="padding:72px 0 112px"><div class="wrap split" 
       <button class="btn m" type="submit" id="joinB">Join early access{ic('right', 's')}</button>
       <p class="fine">We use your email only to tell you when your access opens.</p>
     </form>
-    <div class="done" id="done" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1" style="font-size:36px;line-height:42px">You are on the list, <span id="doneName"></span>.</h2><p class="lede"><span id="doneL">We will email you when your group opens.</span> Meanwhile, see exactly what Kaam does on each channel.</p><a class="tlink" href="trust.html">How we work{ic('right', 's')}</a></div>
+    <div class="done" id="done" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1" style="font-size:36px;line-height:42px">You are on the list, <span id="doneName"></span>.</h2><p class="lede"><span id="doneL">We will email you when your group opens.</span> Meanwhile, see exactly what Rolish does on each channel.</p><a class="tlink" href="trust.html">How we work{ic('right', 's')}</a></div>
   </div>
   <div class="ui" id="steps"><div class="ui-h"><b style="flex:1">What happens next</b></div>
-    <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Upload your resume</b><span>Kaam reads it and shows you what it understood</span></span></div>
+    <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Upload your resume</b><span>Rolish reads it and shows you what it understood</span></span></div>
     <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">2</span><span class="bd"><b>Say what you want</b><span>Role, company stage, city and minimum pay</span></span></div>
     <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">3</span><span class="bd"><b>Read your first three pitches</b><span>Edit, skip or send. Nothing goes out on its own</span></span></div></div>
 </div></section>

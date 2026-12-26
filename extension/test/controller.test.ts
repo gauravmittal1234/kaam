@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { KaamApi } from '../src/api';
+import { RolishApi } from '../src/api';
 import { Controller, type ChromeLike, type StartInput } from '../src/controller';
 import { FakeChrome } from './fake-chrome';
 import { ACCOUNT_LABEL, FORBIDDING_ID, INTERVIEWS, NOTICE_SHA, PAIRING_CODE } from './fixtures';
@@ -16,7 +16,7 @@ function boot(): Controller {
   return new Controller({
     chrome: fake.api as unknown as ChromeLike,
     origin: server.origin,
-    createApi: (getToken) => new KaamApi({ origin: server.origin, getToken }),
+    createApi: (getToken) => new RolishApi({ origin: server.origin, getToken }),
     now: () => clock,
     uuid: () => crypto.randomUUID(),
     clearChunks: async () => {
@@ -452,7 +452,7 @@ describe('controller: surviving restarts', () => {
     expect(fake.local.pending).toBeUndefined();
   });
 
-  it('shows when uploads are held up because the connection to Kaam was removed', async () => {
+  it('shows when uploads are held up because the connection to Rolish was removed', async () => {
     const c = await recording();
     await c.stop();
     await c.onOffscreenEvent({

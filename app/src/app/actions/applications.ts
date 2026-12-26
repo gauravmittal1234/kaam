@@ -3,11 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
-import { applyThroughKaam, markThreadSeen, sendCandidateMessage } from '@/modules/hiring';
+import { applyThroughRolish, markThreadSeen, sendCandidateMessage } from '@/modules/hiring';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
- * Server actions for a candidate's own applications on Kaam. The session decides whose
+ * Server actions for a candidate's own applications on Rolish. The session decides whose
  * records are touched; someone else's, a missing one and a malformed id get one answer.
  */
 
@@ -26,10 +26,10 @@ function refresh(applicationId?: number): void {
 }
 
 /**
- * Apply through Kaam with one of the caller's pitches. `fingerprint` names the exact
+ * Apply through Rolish with one of the caller's pitches. `fingerprint` names the exact
  * content they were shown; if the pitch differs now, nothing is sent anywhere.
  */
-export async function applyThroughKaamAction(
+export async function applyThroughRolishAction(
   pitchId: unknown,
   fingerprint: unknown,
 ): Promise<ActionResult<{ applicationId: number }>> {
@@ -40,7 +40,7 @@ export async function applyThroughKaamAction(
       .regex(/^[0-9a-f]{64}$/)
       .safeParse(fingerprint);
     if (!mark.success) throw errors.validation('Read the pitch again, then apply.');
-    const { applicationId } = await applyThroughKaam(user.id, id, mark.data);
+    const { applicationId } = await applyThroughRolish(user.id, id, mark.data);
     refresh();
     revalidatePath(`/apply/${id}`);
     revalidatePath(`/tracker/${id}`);

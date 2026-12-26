@@ -378,7 +378,7 @@ export function ConnectionsBrowser({
                         {confirmDelete === item.id ? (
                           <>
                             <span className={styles.small}>
-                              Delete {item.name} from Kaam for good?
+                              Delete {item.name} from Rolish for good?
                             </span>
                             <Button
                               size="sm"

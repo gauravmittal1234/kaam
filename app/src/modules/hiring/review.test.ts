@@ -68,7 +68,7 @@ beforeEach(async () => {
 afterEach(() => resetPorts());
 afterAll(() => closeDb());
 
-describe('a name that is already on Kaam', () => {
+describe('a name that is already on Rolish', () => {
   it.each(['Tidewater Pay', 'TIDEWATER PAY Pvt. Ltd.', 'Tide-Water  Pay', 'Tidewaterpay'])(
     'is held and not created: %s',
     async (name) => {

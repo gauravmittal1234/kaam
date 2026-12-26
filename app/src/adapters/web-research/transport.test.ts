@@ -17,7 +17,7 @@ import { createHttpsTransport, httpsTransport, type TransportOptions } from './t
 
 const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 // A name that resolves nowhere: reaching the server proves the pinned address was used.
-const HOST = 'pinned.kaam-research.example.test';
+const HOST = 'pinned.rolish-research.example.test';
 
 describe.skipIf(!hasOpenssl)('https transport against a local server', () => {
   let dir: string;
@@ -30,14 +30,14 @@ describe.skipIf(!hasOpenssl)('https transport against a local server', () => {
   const options = (changes: Partial<TransportOptions> = {}): TransportOptions => ({
     address: '127.0.0.1',
     family: 4,
-    headers: { 'User-Agent': 'KaamResearchTest/0', 'Accept-Encoding': 'identity' },
+    headers: { 'User-Agent': 'RolishResearchTest/0', 'Accept-Encoding': 'identity' },
     maxBytes: 1024 * 1024,
     timeoutMs: 5000,
     ...changes,
   });
 
   beforeAll(async () => {
-    dir = mkdtempSync(path.join(tmpdir(), 'kaam-tls-'));
+    dir = mkdtempSync(path.join(tmpdir(), 'rolish-tls-'));
     const key = path.join(dir, 'key.pem');
     const cert = path.join(dir, 'cert.pem');
     execFileSync(

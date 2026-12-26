@@ -1,7 +1,7 @@
 import type { BoardCompanyInput, BoardProvider } from './types';
 
 /**
- * The first companies whose public job boards Kaam reads. These are real companies.
+ * The first companies whose public job boards Rolish reads. These are real companies.
  *
  * Every board name below returned open roles in India when read on CHECKED_ON, which is
  * what "India presence" means here. Only company-level public facts are kept. Industry,

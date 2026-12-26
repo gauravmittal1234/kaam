@@ -43,7 +43,7 @@ export class DevMailboxMail implements MailPort {
         idempotencyKey: mail.idempotencyKey,
         messageId,
         threadId: mail.threadId ?? newId('dev-thread'),
-        rfcMessageId: `<${messageId}@dev.kaam.invalid>`,
+        rfcMessageId: `<${messageId}@dev.rolish.invalid>`,
         inReplyTo: mail.inReplyTo ?? null,
         fromAddress: account.email,
         fromName: mail.fromName ?? null,

@@ -6,7 +6,7 @@ is a claim: reproduced with a failing test first, or recorded as wrong with the 
 | Step | Findings | Where | Test first |
 | --- | --- | --- | --- |
 | 1 | 1, 19, 22 | `hiring/domains.ts` (packages `tldts`, `email-providers`, `disposable-email-domains-js`), `lib/web-link.ts`, `hiring/queries.ts` | two strangers under one shared ending; regional free mailbox; `github.io` hosts; `https://known@evil/x` |
-| 2 | 2, 16, 17, 18 | `lib/company-name.ts` (moved from network), `hiring/verify.ts`, new `hiring/review.ts`, `scripts/review-companies.ts`, candidate role screens | a name already on Kaam is held; an unreviewed company receives nothing |
+| 2 | 2, 16, 17, 18 | `lib/company-name.ts` (moved from network), `hiring/verify.ts`, new `hiring/review.ts`, `scripts/review-companies.ts`, candidate role screens | a name already on Rolish is held; an unreviewed company receives nothing |
 | 3 | 3, 4, 5, 14, 21 | `pitch/*`, `outreach/send.ts`, `hiring/intake.ts` | voice re-recorded before intake; check passed between page load and Send; 600 older pitches in front |
 | 4 | 6, 7, 13 | `hiring/roles.ts`, `hiring/verify.ts`, `roles/*` | edit against close; two last people leaving together; same text in two cities |
 | 5 | 15, 20 | `hiring/applications.ts` | |

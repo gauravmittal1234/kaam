@@ -170,7 +170,7 @@ describe('GmailMail.send', () => {
   });
 
   it('makes a Message-ID nobody outside can work out: keyed, and different for each mailbox', () => {
-    expect(rfcId).toMatch(/^<kaam-[0-9a-f]{32}@mail\.kaam\.invalid>$/);
+    expect(rfcId).toMatch(/^<rolish-[0-9a-f]{32}@mail\.rolish\.invalid>$/);
     expect(rfcId).not.toBe(deterministicMessageId(MAIL.idempotencyKey));
     expect(keyedMessageId(SECRET, 8, MAIL.idempotencyKey)).not.toBe(rfcId);
     expect(keyedMessageId(`${SECRET}x`, 7, MAIL.idempotencyKey)).not.toBe(rfcId);

@@ -36,7 +36,7 @@ import { DESCRIPTION_LIMIT, MAX_SKILLS, ROLE_POSTS_PER_DAY, emptyStageCounts } f
 /**
  * Roles a verified hiring user posts for their own company. What they type is kept in
  * `posted_roles`; what candidates read is a `roles` row written through the same path as
- * job-board roles, marked as posted on Kaam. A role read from a public job board can be
+ * job-board roles, marked as posted on Rolish. A role read from a public job board can be
  * seen here but never changed.
  */
 
@@ -166,7 +166,7 @@ function toPosting(
     department: null,
     employmentType: null,
     descriptionText: composeDescription(role),
-    // With "apply through Kaam" there is no outside posting; the company's own site
+    // With "apply through Rolish" there is no outside posting; the company's own site
     // stands in as the place this role comes from.
     applyUrl: role.applyLink ?? `https://${companyDomain}/`,
     postedAt: now,
@@ -225,7 +225,7 @@ export async function postRole(
     }
     const saved = await savePostedRole(
       actor.companyId,
-      toPosting(role, `kaam-${randomUUID()}`, domain, now),
+      toPosting(role, `rolish-${randomUUID()}`, domain, now),
       { now, tx },
     );
     await savePosted(
@@ -250,7 +250,7 @@ export async function postRole(
   return { roleId };
 }
 
-/** Change a role the caller's company posted on Kaam. A closed role is reopened first. */
+/** Change a role the caller's company posted on Rolish. A closed role is reopened first. */
 export async function updatePostedRole(
   actor: HiringActor,
   roleId: number,
@@ -285,7 +285,7 @@ export async function updatePostedRole(
   await enqueueUnique(ROLES_CHANGED_JOB);
 }
 
-/** Close or reopen a role the caller's company posted on Kaam. */
+/** Close or reopen a role the caller's company posted on Rolish. */
 export async function setRoleOpen(
   actor: HiringActor,
   roleId: number,
@@ -314,7 +314,7 @@ export type RoleSource = 'kaam' | 'feed' | 'sample';
 export interface CompanyRoleSummary {
   roleId: number;
   title: string;
-  /** kaam: posted here. feed: read from the company's public job board. */
+  /** rolish: posted here. feed: read from the company's public job board. */
   source: RoleSource;
   isOpen: boolean;
   isEditable: boolean;
@@ -330,7 +330,7 @@ export interface CompanyRoleDetail extends CompanyRoleSummary {
   /** The pay range the company chose to publish, if any. */
   pay: FeedPay | null;
   applyUrl: string;
-  /** What was typed when the role was posted on Kaam; null for a job-board role. */
+  /** What was typed when the role was posted on Rolish; null for a job-board role. */
   posted: {
     workMode: WorkMode;
     location: string;
@@ -402,8 +402,8 @@ export async function getCompanyRole(
 }
 
 /**
- * For the candidate's role screen: how a role posted on Kaam is applied to, and whose it
- * is. Null for a role that was not posted on Kaam.
+ * For the candidate's role screen: how a role posted on Rolish is applied to, and whose it
+ * is. Null for a role that was not posted on Rolish.
  */
 export async function getPostedRoleInfo(
   roleId: number,

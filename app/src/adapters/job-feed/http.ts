@@ -3,7 +3,8 @@ import { JobFeedError } from '@/ports/job-feed';
 export { JobFeedError };
 
 /** Says what is calling and why. Carries no person's name, address or machine name. */
-export const FEED_USER_AGENT = 'KaamJobFeedSync/0.1 (reads public job boards; job-search product)';
+export const FEED_USER_AGENT =
+  'RolishJobFeedSync/0.1 (reads public job boards; job-search product)';
 
 export const DEFAULT_FEED_TIMEOUT_MS = 20_000;
 export const DEFAULT_FEED_RETRIES = 2;

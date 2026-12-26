@@ -265,7 +265,7 @@ describe('the candidate’s side', () => {
         ok: false,
       });
       expect(
-        await candidateActions.applyThroughKaamAction(world.pitchId, 'f'.repeat(64)),
+        await candidateActions.applyThroughRolishAction(world.pitchId, 'f'.repeat(64)),
       ).toMatchObject({ ok: false });
     }
     signedIn = candidate;
@@ -277,7 +277,7 @@ describe('the candidate’s side', () => {
     });
     expect((await getApplication(priya.actor, applicationId))?.messages).toHaveLength(2);
     expect(
-      await candidateActions.applyThroughKaamAction(world.pitchId, 'not-a-fingerprint'),
+      await candidateActions.applyThroughRolishAction(world.pitchId, 'not-a-fingerprint'),
     ).toMatchObject({ ok: false });
   });
 });

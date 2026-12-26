@@ -53,7 +53,7 @@ function sha256Hex(text: string): string {
 
 /** The same key always gives the same Message-ID, so an earlier send can be found again. */
 export function deterministicMessageId(idempotencyKey: string): string {
-  return `<kaam-${sha256Hex(idempotencyKey).slice(0, 32)}@mail.kaam.invalid>`;
+  return `<rolish-${sha256Hex(idempotencyKey).slice(0, 32)}@mail.rolish.invalid>`;
 }
 
 function noLineBreak(value: string, what: string): void {
@@ -205,7 +205,7 @@ export function buildMimeMessage(input: MimeMessageInput): string {
   }
 
   // Base64 has no '-', so no line of any part can be mistaken for the boundary.
-  const boundary = `kaam-${sha256Hex(`boundary:${messageId}`).slice(0, 32)}`;
+  const boundary = `rolish-${sha256Hex(`boundary:${messageId}`).slice(0, 32)}`;
   lines.push('Content-Type: multipart/mixed;', ` boundary="${boundary}"`, '');
   lines.push(`--${boundary}`, ...textPart(input.bodyText));
   for (const attachment of attachments) lines.push(`--${boundary}`, attachmentPart(attachment));

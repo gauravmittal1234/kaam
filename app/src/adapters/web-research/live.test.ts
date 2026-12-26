@@ -48,7 +48,7 @@ const redirect = (location: string, status = 302): Answer => ({ status, headers:
 
 describe('LiveWebResearch: what it will read', () => {
   it('identifies itself without personal details', () => {
-    expect(RESEARCH_USER_AGENT).toMatch(/^KaamResearch\/\d/);
+    expect(RESEARCH_USER_AGENT).toMatch(/^RolishResearch\/\d/);
     expect(RESEARCH_USER_AGENT).not.toMatch(/@|https?:|\/Users\//);
   });
 
@@ -303,7 +303,7 @@ describe('LiveWebResearch: robots.txt', () => {
   it('honours a group naming our own agent, and Allow by longest match', async () => {
     const { research } = site({
       'https://lantern.example/robots.txt': robots(
-        'User-agent: KaamResearch\nDisallow: /company\nAllow: /company/about\n',
+        'User-agent: RolishResearch\nDisallow: /company\nAllow: /company/about\n',
       ),
       'https://lantern.example/company/about': html('<p>About</p>'),
     });

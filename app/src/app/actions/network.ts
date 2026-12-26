@@ -77,7 +77,7 @@ export async function deleteAllConnectionsAction(): Promise<ActionResult<{ delet
   });
 }
 
-/** The candidate pressed "Copy message and open LinkedIn". Kaam sent nothing. */
+/** The candidate pressed "Copy message and open LinkedIn". Rolish sent nothing. */
 export async function recordLinkedInOpenedAction(id: unknown): Promise<ActionResult> {
   return asCandidate('network.opened_failed', async (user) => {
     await recordLinkedInOpened(user.id, idOf(id));

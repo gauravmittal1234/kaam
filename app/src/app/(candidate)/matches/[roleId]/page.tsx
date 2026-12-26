@@ -5,7 +5,7 @@ import { requirePageUser } from '@/lib/auth';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, type Fact } from '@/modules/companies';
 import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
-import { ApplyThroughKaamCard } from '@/modules/hiring/components';
+import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import { getMatchForRole, type MatchReason } from '@/modules/matching';
 import {
   MatchActionsProvider,
@@ -53,9 +53,9 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   }
   const company = await getCompany(role.companyId);
   const pitchId = (await getPitchIdsForRoles(user.id, [role.id])).get(role.id) ?? null;
-  // A role posted on Kaam that takes applications here has no outside posting to open.
+  // A role posted on Rolish that takes applications here has no outside posting to open.
   const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
-  // Whose name this really is: the domain that was checked, and whether Kaam has looked.
+  // Whose name this really is: the domain that was checked, and whether Rolish has looked.
   const standing = role.provider === 'kaam' ? await getCompanyStanding(role.companyId) : null;
   const appliesHere = posted?.applyMethod === 'kaam';
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
@@ -82,7 +82,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
               <div className={styles.roleHead}>
                 <div className={styles.roleBadges}>
                   {!role.isOpen ? <Badge tone="red">No longer listed</Badge> : null}
-                  {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Kaam</Badge> : null}
+                  {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Rolish</Badge> : null}
                   {match.isOutsidePreferences ? (
                     <Badge tone="amber">Outside your preferences</Badge>
                   ) : (
@@ -99,8 +99,8 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   <p className={styles.notice} data-testid="not-reviewed">
                     <Icon name="alert" size="sm" />
                     <span>
-                      Not reviewed by Kaam. A hiring user added this company and chose its name. We
-                      only checked that they have an email address at{' '}
+                      Not reviewed by Rolish. A hiring user added this company and chose its name.
+                      We only checked that they have an email address at{' '}
                       <strong>{standing.domain ?? 'their domain'}</strong>. Make sure that is the
                       company you think it is before you share anything.
                     </span>
@@ -170,7 +170,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
             </Card>
 
             {appliesHere && role.isOpen ? (
-              <ApplyThroughKaamCard
+              <ApplyThroughRolishCard
                 pitchId={pitchId}
                 isDrafted={preview !== null}
                 applied={(preview?.applicationId ?? null) !== null}
@@ -304,7 +304,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                         {role.provider === 'manual'
                           ? 'A sample role. It is not read from a job board.'
                           : role.provider === 'kaam'
-                            ? `Posted on Kaam by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                            ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
                             : 'The last time we saw it on the company’s job board.'}
                       </span>
                     </dd>

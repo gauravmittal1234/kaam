@@ -7,7 +7,7 @@ import { Button, ButtonLink, Card, CardHeader, Icon, TextAreaField } from '@/com
 import { LIMITS } from '../types';
 import styles from './profile.module.css';
 
-/** The first step: give Kaam a resume as a PDF or as pasted text, or skip to typing. */
+/** The first step: give Rolish a resume as a PDF or as pasted text, or skip to typing. */
 export function ResumeIntake({ hasProfile }: { hasProfile: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);

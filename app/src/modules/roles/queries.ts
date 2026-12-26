@@ -267,7 +267,7 @@ export async function applyPostings(
 /**
  * Open postings of one company with the same title (ignoring case) and the same text
  * are one role posted several times. The earliest is shown; the rest point at it. That is
- * a habit of job boards: roles posted on Kaam are left as the company posted them.
+ * a habit of job boards: roles posted on Rolish are left as the company posted them.
  */
 async function regroupDuplicates(tx: DbOrTx, companyId: number, now: Date): Promise<void> {
   await tx.execute(sql`
@@ -437,7 +437,7 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
 }
 
 // ---------------------------------------------------------------------------
-// Roles posted on Kaam (Phase 5). Additive: nothing above depends on these.
+// Roles posted on Rolish (Phase 5). Additive: nothing above depends on these.
 // ---------------------------------------------------------------------------
 
 export interface PostedRoleRow {

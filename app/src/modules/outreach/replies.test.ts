@@ -227,7 +227,7 @@ describe('replies', () => {
     });
   });
 
-  it('only asks the mailbox about threads Kaam started, for the account that sent them', async () => {
+  it('only asks the mailbox about threads Rolish started, for the account that sent them', async () => {
     const asked: { accountId: number; threadId: string }[] = [];
     const original = world.mail.listThreadReplies.bind(world.mail);
     world.mail.listThreadReplies = async (query) => {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getMatchForRole } from '@/modules/matching';
-import { getRole, KAAM_PROVIDER } from '@/modules/roles';
+import { getRole, ROLISH_PROVIDER } from '@/modules/roles';
 import { assertCandidate, requireMembership } from './access';
 import {
   COMMENT_MAX_CHARS,
@@ -61,7 +61,7 @@ export interface SharedRole {
   title: string;
   companyName: string;
   isOpen: boolean;
-  /** The company's own posting, when the role is not one posted on Kaam. */
+  /** The company's own posting, when the role is not one posted on Rolish. */
   postingUrl: string | null;
 }
 
@@ -77,7 +77,9 @@ async function describeRoles(ids: (number | null)[]): Promise<Map<number, Shared
       companyName: role.companyName,
       isOpen: role.isOpen,
       postingUrl:
-        role.provider !== KAAM_PROVIDER && /^https:\/\//.test(role.applyUrl) ? role.applyUrl : null,
+        role.provider !== ROLISH_PROVIDER && /^https:\/\//.test(role.applyUrl)
+          ? role.applyUrl
+          : null,
     });
   }
   return map;
@@ -201,7 +203,7 @@ export async function deletePost(
     const now = options.now ?? new Date();
     await pq.removePost(tx, postId, authorRemoval(userId, now));
     // Gone from view, so the group has nothing left to decide. The reported text is still
-    // kept, and a report of a two-hour kind stays with Kaam.
+    // kept, and a report of a two-hour kind stays with Rolish.
     await closeReportsOnContent(tx, { postId }, { userId, staff: null, now });
   });
 }

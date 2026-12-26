@@ -174,28 +174,28 @@ describe('reading connections', () => {
     await importConnections(asha, OLD);
   });
 
-  it('groups by company and says which groups are a company on Kaam', async () => {
+  it('groups by company and says which groups are a company on Rolish', async () => {
     const overview = await getNetworkOverview(asha);
     expect(overview.companies).toEqual([
       {
         key: 'tidewater pay',
         name: 'Tidewater Pay (fictional)',
         count: 2,
-        kaamCompanyId: tidewater,
+        rolishCompanyId: tidewater,
       },
       {
         key: 'harbourline freight',
         name: 'Harbourline Freight Pvt. Ltd.',
         count: 1,
-        kaamCompanyId: null,
+        rolishCompanyId: null,
       },
       {
-        key: 'hyperlink https kaam example click',
-        name: '=HYPERLINK("https://kaam.example","Click")',
+        key: 'hyperlink https rolish example click',
+        name: '=HYPERLINK("https://rolish.example","Click")',
         count: 1,
-        kaamCompanyId: null,
+        rolishCompanyId: null,
       },
-      { key: 'quill and lantern', name: 'Quill & Lantern, Inc.', count: 1, kaamCompanyId: null },
+      { key: 'quill and lantern', name: 'Quill & Lantern, Inc.', count: 1, rolishCompanyId: null },
     ]);
     expect(overview.withoutCompany).toBe(1);
     expect(overview.years).toEqual([2024, 2023, 2022, 2021, 2020, 2019]);
@@ -227,7 +227,7 @@ describe('reading connections', () => {
     expect(third.items[0]?.firstName).toBe('P100');
   });
 
-  it('lists the people the caller knows at a company on Kaam, and only the caller’s', async () => {
+  it('lists the people the caller knows at a company on Rolish, and only the caller’s', async () => {
     const known = await listConnectionsAtCompany(asha, tidewater);
     expect(known).toMatchObject({ companyName: 'Tidewater Pay (fictional)', total: 2 });
     expect(known.people.map((person) => person.name)).toEqual(['Dev Malhotra', 'Farah Qureshi']);
@@ -235,10 +235,10 @@ describe('reading connections', () => {
     expect(await listConnectionsAtCompany(asha, 99_999)).toMatchObject({ total: 0, people: [] });
   });
 
-  it('links nobody when two companies on Kaam share the name', async () => {
+  it('links nobody when two companies on Rolish share the name', async () => {
     await addCompany('Tidewater Pay Pvt Ltd');
     expect((await listConnectionsAtCompany(asha, tidewater)).total).toBe(0);
-    expect((await getNetworkOverview(asha)).companies[0]?.kaamCompanyId).toBeNull();
+    expect((await getNetworkOverview(asha)).companies[0]?.rolishCompanyId).toBeNull();
   });
 });
 

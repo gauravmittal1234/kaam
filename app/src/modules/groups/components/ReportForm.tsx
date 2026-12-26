@@ -31,7 +31,7 @@ export function ReportForm({
     return (
       <div className={styles.panel} role="status" data-testid="report-sent">
         <span className={styles.small}>
-          Reported. The group’s moderators and Kaam can see it. They are not told it was you.
+          Reported. The group’s moderators and Rolish can see it. They are not told it was you.
         </span>
         <div className={styles.row}>
           <Button size="sm" variant="quiet" onClick={onClose}>

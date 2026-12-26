@@ -27,7 +27,7 @@ export function DeleteAllConnections({ total }: { total: number }) {
       {asking ? (
         <>
           <span className={styles.small}>
-            Delete all {total.toLocaleString('en-IN')} connections from Kaam for good? This cannot
+            Delete all {total.toLocaleString('en-IN')} connections from Rolish for good? This cannot
             be undone.
           </span>
           <Button size="sm" className={styles.danger} busy={pending} onClick={remove}>

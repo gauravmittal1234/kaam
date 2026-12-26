@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kaam demo</title>
+<title>Rolish demo</title>
 <meta name="claude:search" content="A clickable demo of a two-sided hiring platform with sample data. As a candidate you review a prepared pitch the way the hiring manager will see it, with every claim traced to your profile, then track replies, pick call times and weigh an offer. As a hiring team you read each person's work, offer call times or pass with a note, and post a role. Light interface in ink, indigo and marigold; also called a prototype or product walkthrough.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -253,7 +253,7 @@ body:has(.bar) .toast{bottom:104px}
   <button class="link" data-act="reset">Restart</button>
 </div></div>
 <header class="top"><div class="wrap">
-  <div class="brand"><span class="mark" aria-hidden="true"><i></i></span>Kaam</div>
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i></span>Rolish</div>
   <nav class="tabs" aria-label="Main" id="tabs"></nav>
   <div class="me" id="me"></div>
 </div></header>
@@ -421,7 +421,7 @@ V['c-pitch'] = () => {
       <div class="attach"><div class="file">${ic('doc')}<div><div class="b t-sm">Case study</div><div class="t-xs mute">2 pages · ${esc(p.study)}</div></div></div><div class="file">${ic('doc')}<div><div class="b t-sm">Resume for this role</div><div class="t-xs mute">1 page · reordered, nothing added</div></div></div><div class="file">${wave('p', 'your')}<span class="t-xs mute num">0:42</span></div></div>`,
     linkedin: `<div class="explain">${sw('linkedin')}<p><span class="b">We copy this and open ${esc(f)}’s profile. You press send.</span><br>LinkedIn does not allow tools to send for you, and this keeps your account safe.</p></div>
       <div class="mailbody t-read"><div class="chat"><div class="bubble out">${esc(p.short)}</div></div><p class="t-sm mute num" style="margin-top:12px;max-width:none;text-align:right">${p.short.length} of 300 characters</p></div>`,
-    whatsapp: `<div class="explain">${sw('whatsapp')}<p><span class="b">Never sent cold.</span> Your email carries a link. If ${esc(f)} taps it, this arrives on WhatsApp from Kaam’s number and replies come back to you here.</p></div>
+    whatsapp: `<div class="explain">${sw('whatsapp')}<p><span class="b">Never sent cold.</span> Your email carries a link. If ${esc(f)} taps it, this arrives on WhatsApp from Rolish’s number and replies come back to you here.</p></div>
       <div class="mailbody t-read"><div class="chat"><div class="bubble" style="display:flex;align-items:center;gap:12px;width:fit-content">${wave('w', 'your')}<span class="t-xs mute num">0:42</span></div><div class="bubble">Aarav Mehta, PM at Kite Lending. Note on ${esc(lc(p.study))} and resume below.</div></div></div>`
   };
   const names = [on.email && 'Email', on.linkedin && 'LinkedIn', on.whatsapp && 'WhatsApp link'].filter(Boolean);

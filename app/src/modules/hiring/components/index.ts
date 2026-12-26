@@ -1,8 +1,8 @@
 export {
-  AlsoOnKaamNotice,
+  AlsoOnRolishNotice,
   ApplicationView,
   ApplyPreviewView,
-  ApplyThroughKaamCard,
+  ApplyThroughRolishCard,
   HiringHomeView,
   OwnApplicationCard,
   OwnThreadsCard,

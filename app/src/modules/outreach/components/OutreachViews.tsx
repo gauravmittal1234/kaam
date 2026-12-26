@@ -116,8 +116,8 @@ export interface SendCardProps {
   first: MessageView | null;
   sentAt: Date | null;
   hasVoiceIntro: boolean;
-  /** The screen says, above this card, that the pitch also goes to the hiring team on Kaam. */
-  kaamNoticeShown?: boolean;
+  /** The screen says, above this card, that the pitch also goes to the hiring team on Rolish. */
+  rolishNoticeShown?: boolean;
 }
 
 /** Shown under "Approved": what pressing Send does, and the button. */
@@ -128,7 +128,7 @@ export function SendCard({
   first,
   sentAt,
   hasVoiceIntro,
-  kaamNoticeShown = false,
+  rolishNoticeShown = false,
 }: SendCardProps) {
   // The email can go between two reads of the same screen: the message then says "sent"
   // a moment before the pitch does. Believe the message, and read the screen again.
@@ -192,7 +192,7 @@ export function SendCard({
       {mail === 'ready' ? (
         <div className={styles.row}>
           <ActionButton
-            action={kaamNoticeShown ? 'sendPitchAndKaam' : 'sendPitch'}
+            action={rolishNoticeShown ? 'sendPitchAndRolish' : 'sendPitch'}
             id={pitchId}
             variant="primary"
             size="md"
@@ -544,7 +544,7 @@ export function TrackerDetail({ view, mail }: { view: TrackerPitch; mail: MailSt
             <Card>
               <CardHeader
                 title="LinkedIn and WhatsApp"
-                subtitle="You send these yourself, from your own account. Kaam does not log in to, read or send on either. It only notes that you pressed the button."
+                subtitle="You send these yourself, from your own account. Rolish does not log in to, read or send on either. It only notes that you pressed the button."
               />
               <div className={styles.section}>
                 <ChannelButtons pitchId={view.pitchId} text={view.channelText} />
@@ -613,7 +613,7 @@ export function ConversationView({
       <Card>
         <CardHeader
           title="Conversation"
-          subtitle="What you sent through Kaam for this pitch, and what came back on those threads."
+          subtitle="What you sent through Rolish for this pitch, and what came back on those threads."
         />
         <ol className={styles.thread} data-testid="thread">
           {conversation.entries.map((entry) =>

@@ -66,7 +66,7 @@ export function keyedMessageId(secret: string, accountId: number, idempotencyKey
   const mac = createHmac('sha256', secret)
     .update(`gmail-message-id\n${accountId}\n${idempotencyKey}`, 'utf8')
     .digest('hex');
-  return `<kaam-${mac.slice(0, 32)}@mail.kaam.invalid>`;
+  return `<rolish-${mac.slice(0, 32)}@mail.rolish.invalid>`;
 }
 
 /** Gmail's own words for "too many requests". Nothing else of an error answer is read. */

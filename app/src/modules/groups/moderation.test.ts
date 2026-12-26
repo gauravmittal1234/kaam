@@ -102,7 +102,7 @@ describe('the reported words', () => {
   });
 });
 
-describe('the most serious reports stay with Kaam', () => {
+describe('the most serious reports stay with Rolish', () => {
   it('when the author deletes what was reported', async () => {
     const id = await report(w.ben, { kind: 'post', id: postId, category: 'child_safety' });
     await acknowledgeReport(id, 'Staff A', { now: hoursAfter(2) });
@@ -127,7 +127,7 @@ describe('the most serious reports stay with Kaam', () => {
     expect((await queueIds()).sort()).toEqual([onComment, onBen].sort());
   });
 
-  it('until Kaam takes the content down or says there is nothing to do, and that is recorded', async () => {
+  it('until Rolish takes the content down or says there is nothing to do, and that is recorded', async () => {
     const first = await report(w.ben, { kind: 'post', id: postId, category: 'child_safety' });
     const second = await report(w.ben, {
       kind: 'comment',
@@ -159,7 +159,7 @@ describe('the most serious reports stay with Kaam', () => {
   });
 });
 
-describe('what Kaam can do with a report', () => {
+describe('what Rolish can do with a report', () => {
   it('close it with nothing to do, a two-hour kind included', async () => {
     const id = await report(w.ben, { kind: 'post', id: postId, category: 'impersonation' });
     await acknowledgeReport(id, 'Staff A');
@@ -255,7 +255,7 @@ describe('the 180 days', () => {
     expect(await texts()).toEqual([]);
   });
 
-  it('cover a group that closed before Kaam did this', async () => {
+  it('cover a group that closed before Rolish did this', async () => {
     await getPool().query('UPDATE groups SET deleted_at = $2 WHERE id = $1', [w.groupId, T0]);
     await purgeRemovedContent({ now: daysAfter(100) });
     expect((await texts()).length).toBe(2);
@@ -278,7 +278,7 @@ describe('the 180 days', () => {
     expect((await getPost(w.asha, postId)).post.body).toBe('the first words');
   });
 
-  it('do not run out on a two-hour report Kaam has not decided', async () => {
+  it('do not run out on a two-hour report Rolish has not decided', async () => {
     const id = await report(w.ben, { kind: 'post', id: postId, category: 'child_safety' });
     await deletePost(w.chitra, postId, { now: hoursAfter(2) });
     await purgeRemovedContent({ now: daysAfter(400) });

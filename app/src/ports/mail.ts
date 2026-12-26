@@ -1,5 +1,5 @@
 /**
- * Mail sent from the candidate's own mailbox, and replies on threads Kaam started.
+ * Mail sent from the candidate's own mailbox, and replies on threads Rolish started.
  * Product rule: only called after the candidate approved this exact message.
  *
  * There is deliberately no HTML body: mail is plain text, so it cannot carry a tracking
@@ -40,7 +40,7 @@ export interface SentMail {
   rfcMessageId: string | null;
 }
 
-/** A reply on a thread Kaam started. All text is untrusted. */
+/** A reply on a thread Rolish started. All text is untrusted. */
 export interface ThreadReply {
   messageId: string;
   from: string;
@@ -80,7 +80,7 @@ export interface MailPort {
    * means it does not have it: the adapter must be sure of that before it throws.
    */
   send(mail: OutboundMail): Promise<SentMail>;
-  /** Replies on one thread that Kaam started. Never reads any other thread. */
+  /** Replies on one thread that Rolish started. Never reads any other thread. */
   listThreadReplies(query: {
     accountId: number;
     threadId: string;

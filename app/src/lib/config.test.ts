@@ -6,7 +6,7 @@ import { PRODUCTION_ENV } from '@/test/config';
 import { ConfigError, loadConfig, parseEnvFile } from './config';
 
 function envFile(contents: string): string {
-  const dir = mkdtempSync(path.join(tmpdir(), 'kaam-config-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'rolish-config-'));
   const file = path.join(dir, '.env');
   writeFileSync(file, contents);
   return file;
@@ -28,7 +28,7 @@ describe('loadConfig', () => {
   it('uses safe development defaults when nothing is set', () => {
     const config = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
     expect(config.env).toBe('development');
-    expect(config.appName).toBe('Kaam');
+    expect(config.appName).toBe('Rolish');
     expect(config.appUrl).toBe('http://localhost:3100');
     expect(config.databaseUrl).toBe('postgres://localhost/kaam_dev');
     expect(config.adapters).toEqual({
@@ -69,9 +69,9 @@ describe('loadConfig', () => {
   it('skips files that do not exist and treats empty values as unset', () => {
     const config = loadConfig({
       env: { NODE_ENV: 'development', APP_NAME: '' },
-      envFiles: ['/nonexistent/kaam/.env'],
+      envFiles: ['/nonexistent/rolish/.env'],
     });
-    expect(config.appName).toBe('Kaam');
+    expect(config.appName).toBe('Rolish');
   });
 
   it('turns development tools on only when asked', () => {

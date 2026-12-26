@@ -14,7 +14,7 @@ export interface NoteTarget {
 }
 
 /**
- * A note the candidate sends on LinkedIn themselves. Kaam drafts it, copies it and opens
+ * A note the candidate sends on LinkedIn themselves. Rolish drafts it, copies it and opens
  * the connection's profile in a new tab; it sends nothing and never signs in to LinkedIn.
  * The profile is opened only when its address is an https linkedin.com profile.
  */
@@ -90,7 +90,7 @@ export function ConnectionNote({
         maxLength={1500}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        hint="Change any of it. Kaam sends nothing: you paste and send it on LinkedIn."
+        hint="Change any of it. Rolish sends nothing: you paste and send it on LinkedIn."
       />
       <div className={styles.row}>
         <Button

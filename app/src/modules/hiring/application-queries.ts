@@ -90,7 +90,7 @@ export async function loadPitchesToTakeIn(
       and(
         gt(pitches.sentAt, since),
         isNull(pitches.deletedAt),
-        eq(pitches.isKaamNoticeShown, true),
+        eq(pitches.isRolishNoticeShown, true),
         isNotNull(pitches.approvedCandidateName),
         isNull(companies.deletedAt),
         COMPANY_IS_REVIEWED,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isPathAllowed, parseRobots } from './robots';
 
 const allowed = (robots: string, path: string) =>
-  isPathAllowed(parseRobots(robots, 'kaamresearch'), path);
+  isPathAllowed(parseRobots(robots, 'rolishresearch'), path);
 
 describe('robots.txt', () => {
   it('allows everything when there are no rules for us', () => {
@@ -38,12 +38,12 @@ describe('robots.txt', () => {
       'User-agent: *',
       'Disallow: /',
       '',
-      'User-agent: KaamResearch',
+      'User-agent: RolishResearch',
       'Disallow: /careers',
     ].join('\n');
     expect(allowed(robots, '/about')).toBe(true);
     expect(allowed(robots, '/careers')).toBe(false);
-    const shutOut = 'User-agent: *\nAllow: /\n\nUser-agent: kaamresearch\nDisallow: /\n';
+    const shutOut = 'User-agent: *\nAllow: /\n\nUser-agent: rolishresearch\nDisallow: /\n';
     expect(allowed(shutOut, '/about')).toBe(false);
   });
 

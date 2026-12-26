@@ -5,7 +5,7 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
-import { companyKey, kaamCompanyForKey } from './company-match';
+import { companyKey, rolishCompanyForKey } from './company-match';
 import {
   AI_SORT_TITLES_MAX,
   AI_SORTS_PER_DAY,
@@ -65,7 +65,7 @@ export interface ImportSummary {
   total: number;
   added: number;
   updated: number;
-  /** People Kaam holds who are not in this file. They are marked, not removed. */
+  /** People Rolish holds who are not in this file. They are marked, not removed. */
   missing: number;
   skipped: number;
 }
@@ -145,7 +145,7 @@ export async function importConnections(
     }
     if ((await q.countConnections(userId, tx)) > MAX_CONNECTIONS_KEPT) {
       throw errors.validation(
-        `That would be more than ${MAX_CONNECTIONS_KEPT.toLocaleString('en-IN')} connections, the most Kaam keeps, counting people who are no longer in your export. Delete your connections, then upload the file again.`,
+        `That would be more than ${MAX_CONNECTIONS_KEPT.toLocaleString('en-IN')} connections, the most Rolish keeps, counting people who are no longer in your export. Delete your connections, then upload the file again.`,
       );
     }
     const missing = await q.markMissing(tx, userId, importId);
@@ -173,8 +173,8 @@ export interface NetworkOverview {
   notInLatestExport: number;
   withoutCompany: number;
   lastImport: q.ImportRow | null;
-  /** Biggest first. `kaamCompanyId` is set only when exactly one company on Kaam has this name. */
-  companies: { key: string; name: string; count: number; kaamCompanyId: number | null }[];
+  /** Biggest first. `rolishCompanyId` is set only when exactly one company on Rolish has this name. */
+  companies: { key: string; name: string; count: number; rolishCompanyId: number | null }[];
   roleGroups: { roleGroup: RoleGroup; count: number }[];
   years: number[];
 }
@@ -183,7 +183,7 @@ const COMPANY_GROUPS_SHOWN = 300;
 
 export async function getNetworkOverview(userId: number): Promise<NetworkOverview> {
   await assertCandidate(userId);
-  const [counts, lastImport, groups, roleGroups, years, onKaam] = await Promise.all([
+  const [counts, lastImport, groups, roleGroups, years, onRolish] = await Promise.all([
     q.loadCounts(userId),
     q.loadLastImport(userId),
     q.loadCompanyGroups(userId, COMPANY_GROUPS_SHOWN),
@@ -192,7 +192,7 @@ export async function getNetworkOverview(userId: number): Promise<NetworkOvervie
     q.loadCompanyNames(),
   ]);
   const byKey = new Map<string, number[]>();
-  for (const company of onKaam) {
+  for (const company of onRolish) {
     const key = companyKey(company.name);
     if (key) byKey.set(key, [...(byKey.get(key) ?? []), company.id]);
   }
@@ -201,7 +201,7 @@ export async function getNetworkOverview(userId: number): Promise<NetworkOvervie
     lastImport,
     companies: groups.map((group) => {
       const ids = byKey.get(group.key) ?? [];
-      return { ...group, kaamCompanyId: ids.length === 1 ? (ids[0] as number) : null };
+      return { ...group, rolishCompanyId: ids.length === 1 ? (ids[0] as number) : null };
     }),
     roleGroups: ROLE_GROUPS.map((roleGroup) => ({
       roleGroup,
@@ -251,9 +251,9 @@ export interface KnownPeople {
 }
 
 /**
- * The caller's connections at one company on Kaam. A connection counts only when its
+ * The caller's connections at one company on Rolish. A connection counts only when its
  * company name is the same as the company's (see `companyKey`) and no other company on
- * Kaam shares that name.
+ * Rolish shares that name.
  */
 export async function listConnectionsAtCompany(
   userId: number,
@@ -263,7 +263,7 @@ export async function listConnectionsAtCompany(
   const companies = await q.loadCompanyNames();
   const company = companies.find((item) => item.id === companyId);
   const key = company ? companyKey(company.name) : null;
-  if (!company || !key || kaamCompanyForKey(key, companies) !== companyId) {
+  if (!company || !key || rolishCompanyForKey(key, companies) !== companyId) {
     return { companyName: company?.name ?? null, companyKey: null, total: 0, people: [] };
   }
   const { items, total } = await q.loadConnectionsByKey(userId, key, KNOWN_PEOPLE_SHOWN);

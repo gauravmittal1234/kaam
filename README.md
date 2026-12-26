@@ -1,6 +1,6 @@
-# Kaam
+# Rolish
 
-A two-sided hiring platform. "Kaam" is a working name; it lives in one config value (`APP_NAME`).
+A two-sided hiring platform. Until 27 Dec 2026 it was called "Kaam"; that word survives only in database names, stored values and past migrations.
 
 | Folder | What it is |
 |---|---|
@@ -68,13 +68,13 @@ To sign in locally:
 cd app
 npm run lint        # ESLint and Prettier
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest: unit tests and database tests against kaam_test
+npm test            # Vitest: unit tests and database tests against kaam_w1_test to kaam_w4_test, created on first run
 npm run test:e2e    # Playwright, both parts below, against kaam_test
 npm run test:e2e:dev   # the screens, on its own dev server (port 3110)
 npm run test:e2e:prod  # builds the app and runs it as production (port 3120)
 ```
 
-The tests empty `kaam_test` as they go and refuse to run against a database whose name does not end in `_test`. They never touch `kaam_dev`.
+The tests empty these databases as they go and refuse to run against a database whose name does not end in `_test`. They never touch `kaam_dev`.
 
 ## How the code is laid out
 

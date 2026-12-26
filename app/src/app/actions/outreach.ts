@@ -62,16 +62,16 @@ function refresh(pitchId?: number): void {
 
 /**
  * Send the caller's approved pitch. Queues the send; the job checks everything again.
- * `kaamNoticeShown` is true only from a screen that said the pitch also goes to the
- * hiring team on Kaam; without it, it never does.
+ * `rolishNoticeShown` is true only from a screen that said the pitch also goes to the
+ * hiring team on Rolish; without it, it never does.
  */
 export async function sendPitchAction(
   pitchId: unknown,
-  kaamNoticeShown?: unknown,
+  rolishNoticeShown?: unknown,
 ): Promise<ActionResult> {
   return asCandidate('outreach.send_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    await requestSend(user.id, id, { kaamNoticeShown: kaamNoticeShown === true });
+    await requestSend(user.id, id, { rolishNoticeShown: rolishNoticeShown === true });
     refresh(id);
     return {};
   });

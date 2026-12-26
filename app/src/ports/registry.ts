@@ -184,15 +184,15 @@ export function buildPorts(config: Config): Ports {
   };
 }
 
-const holder = globalThis as typeof globalThis & { __kaamPorts?: Ports };
+const holder = globalThis as typeof globalThis & { __rolishPorts?: Ports };
 let overrides: Partial<Ports> = {};
 
 /** The adapters in use. Services take what they need from here. */
 export function getPorts(): Ports {
-  holder.__kaamPorts ??= buildPorts(getConfig());
+  holder.__rolishPorts ??= buildPorts(getConfig());
   return Object.keys(overrides).length
-    ? { ...holder.__kaamPorts, ...overrides }
-    : holder.__kaamPorts;
+    ? { ...holder.__rolishPorts, ...overrides }
+    : holder.__rolishPorts;
 }
 
 /** Test hook: replace some ports until `resetPorts()`. */
@@ -203,5 +203,5 @@ export function overridePorts(replacements: Partial<Ports>): void {
 /** Test hook: drop overrides and rebuild from configuration on next use. */
 export function resetPorts(): void {
   overrides = {};
-  holder.__kaamPorts = undefined;
+  holder.__rolishPorts = undefined;
 }

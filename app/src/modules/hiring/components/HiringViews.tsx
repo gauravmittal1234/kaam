@@ -71,7 +71,7 @@ function StageCounts({ role }: { role: CompanyRoleSummary }) {
 }
 
 const SOURCE_BADGE = {
-  kaam: 'Posted on Kaam',
+  kaam: 'Posted on Rolish',
   feed: 'From your public job board',
   sample: 'Sample data',
 } as const;
@@ -136,7 +136,7 @@ function OnlyNewest({ count, limit, what }: { count: number; limit: number; what
   );
 }
 
-/** What stands between this person and full use of their company's place on Kaam. */
+/** What stands between this person and full use of their company's place on Rolish. */
 function AccountNotices({ account }: { account: HiringAccount }) {
   const { company, recheck } = account;
   if (!company || (company.isReviewed && !recheck?.isDueSoon)) return null;
@@ -147,10 +147,10 @@ function AccountNotices({ account }: { account: HiringAccount }) {
           <p className={`${styles.notice} ${styles.warn}`} data-testid="waiting-for-review">
             <Icon name="alert" size="sm" />
             <span>
-              {company.name} is waiting for review by Kaam. You can post roles now, and candidates
-              see them marked “Not reviewed by Kaam” with your domain
+              {company.name} is waiting for review by Rolish. You can post roles now, and candidates
+              see them marked “Not reviewed by Rolish” with your domain
               {company.domain ? ` (${company.domain})` : ''}. Until the review is done, nobody can
-              apply through Kaam and no pitches appear here.
+              apply through Rolish and no pitches appear here.
             </span>
           </p>
         )}
@@ -262,13 +262,13 @@ export function HiringHomeView({ account, home }: { account: HiringAccount; home
 
 const HELD_TEXT = {
   waiting: (name: string, domain: string) =>
-    `Your address at ${domain} is confirmed. A company called ${name} is already on Kaam, so a person at Kaam has to look at whether yours is the same one. Until then you cannot act for it. Come back to this page to see the result.`,
+    `Your address at ${domain} is confirmed. A company called ${name} is already on Rolish, so a person at Rolish has to look at whether yours is the same one. Until then you cannot act for it. Come back to this page to see the result.`,
   attached: (name: string, domain: string) =>
-    `Kaam has confirmed that ${domain} belongs to ${name}. Check your work email there once more to start.`,
+    `Rolish has confirmed that ${domain} belongs to ${name}. Check your work email there once more to start.`,
   created: (name: string, domain: string) =>
-    `Kaam has added ${name} for ${domain}. Check your work email there once more to start.`,
+    `Rolish has added ${name} for ${domain}. Check your work email there once more to start.`,
   refused: (name: string, domain: string) =>
-    `Kaam did not accept ${domain} as a company called ${name}. If you work somewhere else, use your address there.`,
+    `Rolish did not accept ${domain} as a company called ${name}. If you work somewhere else, use your address there.`,
 } as const;
 
 export function VerifyView({ account }: { account: HiringAccount }) {
@@ -317,8 +317,8 @@ export function VerifyView({ account }: { account: HiringAccount }) {
               <dt>Company status</dt>
               <dd>
                 {company.isReviewed
-                  ? 'Reviewed by Kaam'
-                  : 'Not reviewed yet. Kaam looks at every company added here. Until then candidates see “Not reviewed by Kaam” on your roles, and cannot apply through Kaam.'}
+                  ? 'Reviewed by Rolish'
+                  : 'Not reviewed yet. Rolish looks at every company added here. Until then candidates see “Not reviewed by Rolish” on your roles, and cannot apply through Rolish.'}
               </dd>
               {recheck ? (
                 <>
@@ -379,7 +379,7 @@ export function RolesView({ roles }: { roles: CompanyRoleSummary[] }) {
       <CardHeader
         level={1}
         title="Roles"
-        subtitle="Roles you posted on Kaam can be edited. Roles read from your public job board can be viewed."
+        subtitle="Roles you posted on Rolish can be edited. Roles read from your public job board can be viewed."
         actions={
           <ButtonLink href="/hiring/roles/new" variant="primary" size="sm">
             Post a role
@@ -420,7 +420,7 @@ export function RoleFormView({ role }: { role?: CompanyRoleDetail }) {
         <CardHeader
           level={1}
           title={role ? 'Edit role' : 'Post a role'}
-          subtitle="Candidates see this role in their matches, marked as posted on Kaam."
+          subtitle="Candidates see this role in their matches, marked as posted on Rolish."
         />
         <RoleForm
           roleId={role?.roleId}
@@ -558,7 +558,7 @@ export function RoleDetailView({
             <dt>Published pay</dt>
             <dd>{pay ?? 'None published'}</dd>
             <dt>How to apply</dt>
-            <dd>{role.posted?.applyMethod === 'kaam' ? 'Apply through Kaam' : role.applyUrl}</dd>
+            <dd>{role.posted?.applyMethod === 'kaam' ? 'Apply through Rolish' : role.applyUrl}</dd>
           </dl>
           <div className={styles.letter}>
             {/* Plain text from a job post: rendered as text, never as markup. */}
@@ -608,7 +608,7 @@ export function ApplicationView({ application }: { application: ApplicationDetai
           <Card>
             <CardHeader
               title="What the candidate sent"
-              subtitle="This is everything they chose to share. Kaam shows you nothing else about them."
+              subtitle="This is everything they chose to share. Rolish shows you nothing else about them."
             />
             <div className={styles.section}>
               <h3>Pitch email</h3>
@@ -677,7 +677,7 @@ export function ApplicationView({ application }: { application: ApplicationDetai
           <Card data-testid="messages-card">
             <CardHeader
               title="Messages"
-              subtitle="Between your team and the candidate, inside Kaam."
+              subtitle="Between your team and the candidate, inside Rolish."
             />
             {application.messages.length > 0 ? (
               <Thread messages={application.messages} mine="hiring" />
@@ -722,7 +722,7 @@ export function TeamView({ companyName, team }: { companyName: string; team: Tea
       <Card>
         <CardHeader
           title="Leave"
-          subtitle="You stop acting for this company. If nobody verified is left, its roles posted on Kaam are closed."
+          subtitle="You stop acting for this company. If nobody verified is left, its roles posted on Rolish are closed."
         />
         <div className={styles.section}>
           <LeaveButton companyName={companyName} />
@@ -734,8 +734,8 @@ export function TeamView({ companyName, team }: { companyName: string; team: Tea
 
 // --- candidate side ----------------------------------------------------------------------
 
-/** Shown to the candidate before they press Send, when the company's hiring team is on Kaam. */
-export function AlsoOnKaamNotice({
+/** Shown to the candidate before they press Send, when the company's hiring team is on Rolish. */
+export function AlsoOnRolishNotice({
   companyName,
   hasVoiceIntro,
 }: {
@@ -743,13 +743,14 @@ export function AlsoOnKaamNotice({
   hasVoiceIntro: boolean;
 }) {
   return (
-    <Card data-testid="also-on-kaam">
+    <Card data-testid="also-on-rolish">
       <div className={styles.section}>
         <p className={styles.notice}>
           <Icon name="info" size="sm" />
           <span>
-            People at {companyName} whose work email is checked use Kaam. When you send this pitch,
-            they also see it on Kaam: your name, this email, the case study and the tailored resume
+            People at {companyName} whose work email is checked use Rolish. When you send this
+            pitch, they also see it on Rolish: your name, this email, the case study and the
+            tailored resume
             {hasVoiceIntro ? ', and your voice intro' : ''}. They see nothing else about you, and
             never your pay.
           </span>
@@ -768,17 +769,17 @@ export function ApplyPreviewView({ preview }: { preview: ApplyPreview }) {
       </Link>
       <Card>
         <div className={styles.head}>
-          <h1>Apply through Kaam</h1>
+          <h1>Apply through Rolish</h1>
           <p className={styles.small}>
             {preview.roleTitle} · {preview.companyName}
             {preview.companyDomain ? ` (${preview.companyDomain})` : ''}
-            {preview.isCompanyReviewed ? '' : ' · Not reviewed by Kaam'}
+            {preview.isCompanyReviewed ? '' : ' · Not reviewed by Rolish'}
           </p>
           {preview.applicationId !== null ? (
             <>
               <p className={`${styles.notice} ${styles.good}`} data-testid="applied-notice">
                 <Icon name="check" size="sm" />
-                <span>You applied. The hiring team has this pitch on Kaam.</span>
+                <span>You applied. The hiring team has this pitch on Rolish.</span>
               </p>
               <div className={styles.row}>
                 <ButtonLink href={`/tracker/${preview.pitchId}`} variant="primary" size="sm">
@@ -863,8 +864,8 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
   return (
     <Card data-testid="hiring-application-card" data-application-id={application.applicationId}>
       <CardHeader
-        title="With the hiring team on Kaam"
-        subtitle={`${application.companyName} has this pitch on Kaam. Updates from them appear here.`}
+        title="With the hiring team on Rolish"
+        subtitle={`${application.companyName} has this pitch on Rolish. Updates from them appear here.`}
         actions={
           application.stage ? (
             <Badge tone={OWN_STAGE_TONE[application.stage]}>
@@ -903,8 +904,8 @@ export function OwnThreadsCard({ applications }: { applications: OwnApplication[
   return (
     <Card data-testid="hiring-threads">
       <CardHeader
-        title="From hiring teams on Kaam"
-        subtitle="Messages a company’s hiring team wrote to you here. They stay inside Kaam."
+        title="From hiring teams on Rolish"
+        subtitle="Messages a company’s hiring team wrote to you here. They stay inside Rolish."
       />
       <ul className={styles.list}>
         {threads.map((thread) => (
@@ -942,7 +943,7 @@ export function OwnThreadView({ thread }: { thread: OwnThread }) {
       <Card>
         <div className={styles.head}>
           <h1>{thread.roleTitle}</h1>
-          <p className={styles.small}>{thread.companyName} · hiring team on Kaam</p>
+          <p className={styles.small}>{thread.companyName} · hiring team on Rolish</p>
           <div className={styles.row}>
             <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm">
               Open in the tracker
@@ -953,7 +954,7 @@ export function OwnThreadView({ thread }: { thread: OwnThread }) {
       <Card>
         <CardHeader
           title="Conversation"
-          subtitle="Stored in Kaam. Nothing here is sent by email."
+          subtitle="Stored in Rolish. Nothing here is sent by email."
         />
         {thread.messages.length === 0 ? (
           <EmptyState title="No messages yet">
@@ -972,8 +973,8 @@ export function OwnThreadView({ thread }: { thread: OwnThread }) {
   );
 }
 
-/** On a candidate's role page, for a role posted on Kaam that takes applications here. */
-export function ApplyThroughKaamCard({
+/** On a candidate's role page, for a role posted on Rolish that takes applications here. */
+export function ApplyThroughRolishCard({
   pitchId,
   isDrafted,
   applied,
@@ -985,13 +986,13 @@ export function ApplyThroughKaamCard({
   isDrafted: boolean;
   applied: boolean;
   canPitch: boolean;
-  /** Until Kaam has reviewed the company, nothing can be applied for here. */
+  /** Until Rolish has reviewed the company, nothing can be applied for here. */
   isCompanyReviewed: boolean;
 }) {
   return (
-    <Card data-testid="apply-kaam-card">
+    <Card data-testid="apply-rolish-card">
       <CardHeader
-        title="Apply through Kaam"
+        title="Apply through Rolish"
         subtitle={
           isCompanyReviewed || applied
             ? 'This company takes applications here. You approve exactly what they see before anything goes.'
@@ -1008,7 +1009,7 @@ export function ApplyThroughKaamCard({
           </div>
         ) : !isCompanyReviewed ? (
           <p className={styles.small}>
-            Not open yet: Kaam has not reviewed this company. When it has, you can apply here.
+            Not open yet: Rolish has not reviewed this company. When it has, you can apply here.
           </p>
         ) : pitchId && isDrafted ? (
           <div className={styles.row}>

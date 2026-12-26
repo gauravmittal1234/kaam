@@ -1,6 +1,6 @@
 # Phase 1: Candidate profile
 
-Goal: a candidate signs in, gives Kaam a resume (PDF or pasted text), checks what was read from it, confirms it, sets what they want, and records a short voice intro. Nothing read by the AI is used anywhere until the candidate has confirmed it.
+Goal: a candidate signs in, gives Rolish a resume (PDF or pasted text), checks what was read from it, confirms it, sets what they want, and records a short voice intro. Nothing read by the AI is used anywhere until the candidate has confirmed it.
 
 ## Decisions fixed here
 

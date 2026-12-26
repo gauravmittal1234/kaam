@@ -306,7 +306,7 @@ function tokenHash(token: unknown): string | null {
 
 export interface NewInvite {
   inviteId: number;
-  /** Shown once. Kaam keeps only its hash, so it cannot be shown again. */
+  /** Shown once. Rolish keeps only its hash, so it cannot be shown again. */
   token: string;
   expiresAt: Date | null;
 }

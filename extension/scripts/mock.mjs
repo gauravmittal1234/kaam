@@ -1,11 +1,11 @@
-// Runs the test stand-in for the Kaam server by hand, for MANUAL_TEST.md.
+// Runs the test stand-in for the Rolish server by hand, for MANUAL_TEST.md.
 // It is NOT the real server: everything is kept in memory, except the received audio, which is
 // written to manual-audio/ so a person can listen to it. Delete that folder afterwards.
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
-const bundled = new URL('node_modules/.cache/kaam-mock-server.mjs', root);
+const bundled = new URL('node_modules/.cache/rolish-mock-server.mjs', root);
 await build({
   absWorkingDir: root.pathname,
   entryPoints: ['test/mock-server.ts'],
@@ -39,7 +39,7 @@ const server = await startMockServer({
   },
 });
 
-console.log(`Mock Kaam server (tests only) at ${server.origin}`);
+console.log(`Mock Rolish server (tests only) at ${server.origin}`);
 console.log(`Pairing code: ${CODE}`);
-console.log(`Build the extension with: KAAM_ORIGIN=${server.origin} npm run build`);
+console.log(`Build the extension with: ROLISH_ORIGIN=${server.origin} npm run build`);
 console.log('Received audio is written to manual-audio/. Press Ctrl+C to stop.');

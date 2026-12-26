@@ -1,5 +1,5 @@
 // Builds the unpacked extension into dist/ (or dist-e2e/ with --e2e).
-//   KAAM_ORIGIN=https://your-kaam-address node build.mjs
+//   ROLISH_ORIGIN=https://your-rolish-address node build.mjs
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { checkOrigin, renderManifest } from './scripts/manifest.mjs';
@@ -8,7 +8,7 @@ const e2e = process.argv.includes('--e2e');
 const root = new URL('./', import.meta.url);
 const outdir = new URL(e2e ? 'dist-e2e/' : 'dist/', root);
 const origin = checkOrigin(
-  process.env.KAAM_ORIGIN ?? (e2e ? 'http://127.0.0.1:3987' : 'http://localhost:3100'),
+  process.env.ROLISH_ORIGIN ?? (e2e ? 'http://127.0.0.1:3987' : 'http://localhost:3100'),
 );
 const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
 
@@ -31,7 +31,7 @@ await build({
   minify: true,
   legalComments: 'none',
   define: {
-    __KAAM_ORIGIN__: JSON.stringify(origin),
+    __ROLISH_ORIGIN__: JSON.stringify(origin),
     __CHUNK_SECONDS__: e2e ? '2' : 'undefined',
   },
   logLevel: 'warning',

@@ -64,7 +64,7 @@ test('sign-in works under the production security policy', async ({ page }) => {
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
 
   const cookies = await page.context().cookies();
-  expect(cookies.find((cookie) => cookie.name === '__Host-kaam_session')).toMatchObject({
+  expect(cookies.find((cookie) => cookie.name === '__Host-rolish_session')).toMatchObject({
     httpOnly: true,
     secure: true,
     sameSite: 'Lax',

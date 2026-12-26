@@ -18,9 +18,9 @@ import { httpsTransport, type Transport, type TransportResponse } from './transp
 
 /** Says what is calling and why. Carries no person's name, address or machine name. */
 export const RESEARCH_USER_AGENT =
-  "KaamResearch/0.1 (reads a company's public pages for a job application; job-search product)";
+  "RolishResearch/0.1 (reads a company's public pages for a job application; job-search product)";
 /** The name robots.txt groups are matched against. */
-export const RESEARCH_AGENT_TOKEN = 'KaamResearch';
+export const RESEARCH_AGENT_TOKEN = 'RolishResearch';
 
 export const RESEARCH_TIMEOUT_MS = 10_000;
 export const RESEARCH_MAX_BYTES = 1024 * 1024;

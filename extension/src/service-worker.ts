@@ -2,9 +2,9 @@
  * Background service worker. Chrome shuts it down whenever it is idle, so it keeps nothing in
  * memory: every event builds on what the Controller reads from storage.
  */
-import { KaamApi } from './api';
+import { RolishApi } from './api';
 import { IdbChunkStore } from './chunk-store';
-import { KAAM_ORIGIN } from './config';
+import { ROLISH_ORIGIN } from './config';
 import { Controller, type ChromeLike } from './controller';
 import {
   startInputSchema,
@@ -15,8 +15,8 @@ import {
 
 const controller = new Controller({
   chrome: chrome as unknown as ChromeLike,
-  origin: KAAM_ORIGIN,
-  createApi: (getToken) => new KaamApi({ origin: KAAM_ORIGIN, getToken }),
+  origin: ROLISH_ORIGIN,
+  createApi: (getToken) => new RolishApi({ origin: ROLISH_ORIGIN, getToken }),
   now: () => Date.now(),
   uuid: () => crypto.randomUUID(),
   clearChunks: () => new IdbChunkStore().clear(),

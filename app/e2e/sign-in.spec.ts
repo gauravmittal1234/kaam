@@ -25,7 +25,7 @@ test('a candidate signs in with an emailed code, lands on home and signs out', a
   await expectNoSidewaysScroll(page);
 
   const cookies = await page.context().cookies();
-  const session = cookies.find((cookie) => cookie.name === 'kaam_session');
+  const session = cookies.find((cookie) => cookie.name === 'rolish_session');
   expect(session).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
 
   // A candidate cannot open the hiring side.

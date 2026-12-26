@@ -14,7 +14,7 @@ export interface RobotsRule {
 const MAX_LINES = 5000;
 const MAX_RULES = 1000;
 
-/** The rules that apply to `agentToken` (for example "kaamresearch"). */
+/** The rules that apply to `agentToken` (for example "rolishresearch"). */
 export function parseRobots(text: string, agentToken: string): RobotsRule[] {
   const token = agentToken.toLowerCase();
   const own: RobotsRule[] = [];

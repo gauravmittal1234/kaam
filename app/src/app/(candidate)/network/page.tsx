@@ -31,7 +31,7 @@ export default async function NetworkPage({
             <CardHeader
               level={1}
               title="Network"
-              subtitle="See who you already know at the companies you are pitching. You bring the file from LinkedIn yourself; Kaam never signs in to LinkedIn."
+              subtitle="See who you already know at the companies you are pitching. You bring the file from LinkedIn yourself; Rolish never signs in to LinkedIn."
             />
             <div className={styles.section}>
               <h3>How to get your connections file</h3>
@@ -46,11 +46,12 @@ export default async function NetworkPage({
     );
   }
 
-  // Only a company's id on Kaam may arrive in the address. Names never do.
+  // Only a company's id on Rolish may arrive in the address. Names never do.
   const raw = (await searchParams).companyId;
   const companyId = typeof raw === 'string' && /^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null;
   const initialCompany =
-    (companyId && overview.companies.find((company) => company.kaamCompanyId === companyId)?.key) ||
+    (companyId &&
+      overview.companies.find((company) => company.rolishCompanyId === companyId)?.key) ||
     '';
   const initial = await listConnections(user.id, { companyKey: initialCompany || undefined });
   const namesOnly = overview.lastImport?.format === 'names_only';
@@ -97,7 +98,7 @@ export default async function NetworkPage({
                   {namesOnly
                     ? 'The file you uploaded does not say where these people work. LinkedIn exports made from 20 December 2026 carry only a name, a profile address and the date you connected. '
                     : 'Some people in your file have no company. '}
-                  Kaam does not guess. Set a company yourself: open Edit on one person, or tick
+                  Rolish does not guess. Set a company yourself: open Edit on one person, or tick
                   several and set it for all of them at once.
                 </span>
               </p>

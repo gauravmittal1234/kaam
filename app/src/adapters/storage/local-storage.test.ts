@@ -18,7 +18,7 @@ let storage: LocalStorage;
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 beforeEach(() => {
-  base = mkdtempSync(path.join(tmpdir(), 'kaam-storage-'));
+  base = mkdtempSync(path.join(tmpdir(), 'rolish-storage-'));
   root = path.join(base, 'storage');
   storage = new LocalStorage(root);
 });

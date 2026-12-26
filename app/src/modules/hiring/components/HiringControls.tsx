@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition, type FormEvent } from 'react';
 import {
-  applyThroughKaamAction,
+  applyThroughRolishAction,
   markApplicationThreadSeenAction,
   sendApplicationMessageAction,
 } from '@/app/actions/applications';
@@ -116,7 +116,7 @@ export function VerifyForm({
     start(async () => {
       const result = await confirmWorkEmailCodeAction(code);
       if (!result.ok) return setError(result.error);
-      // Held for Kaam to look at: this same page says so once it is read again.
+      // Held for Rolish to look at: this same page says so once it is read again.
       if (result.held) setSentTo(null);
       else router.push('/hiring');
       router.refresh();
@@ -192,7 +192,7 @@ export function VerifyForm({
           name="companyName"
           maxLength={200}
           required
-          hint={`Nobody has added a company for ${needsCompany} yet. Give its name and we will add it. Kaam reviews every company added here; until then it is marked as not reviewed.`}
+          hint={`Nobody has added a company for ${needsCompany} yet. Give its name and we will add it. Rolish reviews every company added here; until then it is marked as not reviewed.`}
         />
       ) : null}
       <Problem error={error} />
@@ -388,7 +388,7 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
         value={method}
         onChange={(event) => setMethod(event.target.value as ApplyMethod)}
       >
-        <option value="kaam">Apply through Kaam</option>
+        <option value="kaam">Apply through Rolish</option>
         <option value="link">Our own apply link</option>
       </SelectField>
       {method === 'link' ? (
@@ -525,7 +525,7 @@ export function HiringMessageForm({ applicationId }: { applicationId: number }) 
   return (
     <TextForm
       label="Message the candidate"
-      hint="Stays inside Kaam. The candidate reads it in their Messages; no email is sent in your name."
+      hint="Stays inside Rolish. The candidate reads it in their Messages; no email is sent in your name."
       button="Send message"
       limit={MESSAGE_LIMIT}
       testId="hiring-message-form"
@@ -538,7 +538,7 @@ export function CandidateMessageForm({ applicationId }: { applicationId: number 
   return (
     <TextForm
       label="Reply to the hiring team"
-      hint="Stays inside Kaam. The hiring team reads it on their side."
+      hint="Stays inside Rolish. The hiring team reads it on their side."
       button="Send reply"
       limit={MESSAGE_LIMIT}
       testId="candidate-message-form"
@@ -578,10 +578,10 @@ export function ApplyButton({ pitchId, fingerprint }: { pitchId: number; fingerp
         <Button
           variant="primary"
           busy={pending}
-          data-testid="apply-through-kaam"
-          onClick={() => run(() => applyThroughKaamAction(pitchId, fingerprint))}
+          data-testid="apply-through-rolish"
+          onClick={() => run(() => applyThroughRolishAction(pitchId, fingerprint))}
         >
-          Approve and apply through Kaam
+          Approve and apply through Rolish
         </Button>
       </div>
       <Problem error={error} />

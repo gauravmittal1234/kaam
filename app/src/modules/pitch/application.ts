@@ -7,7 +7,7 @@ import { guardResumeText } from './resume';
 /**
  * The documents of one of the caller's pitches as they stand now, without the people it
  * would be emailed to. Once a pitch has been sent, its name and voice intro are the ones
- * that were approved, whatever the candidate has changed since. Used when a pitch goes to a company inside Kaam (Phase 5), where
+ * that were approved, whatever the candidate has changed since. Used when a pitch goes to a company inside Rolish (Phase 5), where
  * there is no recipient to approve. Reads only; changes nothing.
  */
 
@@ -23,9 +23,9 @@ export interface PitchDocuments {
   sentAt: Date | null;
   /**
    * The pitch has been sent, what was approved is known, and the candidate had been told
-   * it would also appear for the company's hiring team on Kaam. Only then may it.
+   * it would also appear for the company's hiring team on Rolish. Only then may it.
    */
-  isKaamCopyAgreed: boolean;
+  isRolishCopyAgreed: boolean;
   subject: string;
   body: string;
   caseStudyTitle: string | null;
@@ -86,8 +86,8 @@ export async function getPitchDocuments(
     isRoleOpen: context.role.isOpen,
     candidateName,
     sentAt: pitch.sentAt,
-    isKaamCopyAgreed:
-      pitch.sentAt !== null && pitch.isKaamNoticeShown && pitch.approvedCandidateName !== null,
+    isRolishCopyAgreed:
+      pitch.sentAt !== null && pitch.isRolishNoticeShown && pitch.approvedCandidateName !== null,
     ...content,
     fingerprint: sha256(
       JSON.stringify([

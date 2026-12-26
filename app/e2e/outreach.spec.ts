@@ -241,7 +241,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     'Re: An idea for your checkout team',
   );
 
-  // LinkedIn and WhatsApp: the candidate's own hand. Nothing is sent by Kaam, the phone
+  // LinkedIn and WhatsApp: the candidate's own hand. Nothing is sent by Rolish, the phone
   // number never reaches the server, and only the click is recorded.
   await page.goto(`/tracker/${pitchId}`);
   const requests: string[] = [];

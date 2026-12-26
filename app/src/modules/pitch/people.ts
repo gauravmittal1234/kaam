@@ -29,7 +29,7 @@ const domainSchema = z
   .max(255)
   .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/);
 
-/** Whether Kaam can write to this address at all: the one strict form every check agrees on. */
+/** Whether Rolish can write to this address at all: the one strict form every check agrees on. */
 export function isSendableAddress(email: string): boolean {
   return emailSchema.safeParse(email).success;
 }

@@ -1,10 +1,10 @@
 /**
  * The offscreen document: the only place audio exists. It records, keeps chunks in IndexedDB and
- * sends them to Kaam. It outlives the service worker, which is why the recording lives here.
+ * sends them to Rolish. It outlives the service worker, which is why the recording lives here.
  */
-import { KaamApi } from './api';
+import { RolishApi } from './api';
 import { IdbChunkStore } from './chunk-store';
-import { CHUNK_SECONDS, KAAM_ORIGIN } from './config';
+import { CHUNK_SECONDS, ROLISH_ORIGIN } from './config';
 import { sha256Hex } from './consent';
 import { CHUNK_MIME, LIMITS } from './contract';
 import type { OffscreenCommand, OffscreenEvent, OffscreenReply } from './messages';
@@ -16,7 +16,7 @@ let recorder: SessionRecorder | null = null;
 let discarding = false;
 
 const store = new IdbChunkStore();
-const api = new KaamApi({ origin: KAAM_ORIGIN, getToken: async () => token });
+const api = new RolishApi({ origin: ROLISH_ORIGIN, getToken: async () => token });
 
 function emit(event: OffscreenEvent): void {
   chrome.runtime.sendMessage(event).catch(() => undefined);

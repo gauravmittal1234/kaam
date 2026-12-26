@@ -1,5 +1,5 @@
 /**
- * A stand-in for the Kaam server. Used ONLY by tests. It keeps everything in memory, follows
+ * A stand-in for the Rolish server. Used ONLY by tests. It keeps everything in memory, follows
  * API_CONTRACT.md, and validates every request with the contract schemas.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -100,7 +100,7 @@ export async function startMockServer(options: MockServerOptions = {}): Promise<
   const html = (res: ServerResponse, body: string) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(
-      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Kaam (test)</title></head><body>${body}</body></html>`,
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Rolish (test)</title></head><body>${body}</body></html>`,
     );
   };
   const readBody = (req: IncomingMessage) =>

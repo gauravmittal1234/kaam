@@ -317,7 +317,7 @@ export interface InviteItem {
   isLive: boolean;
 }
 
-/** Make and turn off invite links. A new link is shown once: Kaam keeps only a fingerprint of it. */
+/** Make and turn off invite links. A new link is shown once: Rolish keeps only a fingerprint of it. */
 export function InviteLinks({
   groupId,
   invites,
@@ -379,7 +379,7 @@ export function InviteLinks({
         <div className={styles.panel}>
           <span className={styles.small}>
             Copy this link now and send it yourself. It is shown only this once. Anyone with the
-            link who is a candidate on Kaam can join, so share it with care.
+            link who is a candidate on Rolish can join, so share it with care.
           </span>
           <code className={styles.link} data-testid="invite-link">
             {link}
@@ -485,7 +485,7 @@ export function ReportRow({ groupId, report }: { groupId: number; report: Report
             </Button>
           ) : (
             <span className={styles.small}>
-              This kind of report cannot be dismissed here. Kaam reviews it too.
+              This kind of report cannot be dismissed here. Rolish reviews it too.
             </span>
           )}
           {report.postId ? (

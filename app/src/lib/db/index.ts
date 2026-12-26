@@ -13,14 +13,14 @@ interface DbState {
 }
 
 // Next.js reloads modules in development; keep one pool per process.
-const holder = globalThis as typeof globalThis & { __kaamDb?: DbState };
+const holder = globalThis as typeof globalThis & { __rolishDb?: DbState };
 
 function state(): DbState {
-  if (!holder.__kaamDb) {
+  if (!holder.__rolishDb) {
     const pool = new Pool({ connectionString: getConfig().databaseUrl, max: 10 });
-    holder.__kaamDb = { pool, db: drizzle(pool, { schema }) };
+    holder.__rolishDb = { pool, db: drizzle(pool, { schema }) };
   }
-  return holder.__kaamDb;
+  return holder.__rolishDb;
 }
 
 export function getPool(): Pool {
@@ -33,8 +33,8 @@ export function getDb(): Db {
 
 /** Close the pool. For scripts, the worker and tests. */
 export async function closeDb(): Promise<void> {
-  const current = holder.__kaamDb;
-  holder.__kaamDb = undefined;
+  const current = holder.__rolishDb;
+  holder.__rolishDb = undefined;
   if (current) await current.pool.end();
 }
 

@@ -1,5 +1,5 @@
 /**
- * The only address Kaam will ever open for a connection: an https profile page on
+ * The only address Rolish will ever open for a connection: an https profile page on
  * linkedin.com. Anything else gives null and nothing is opened. Safe to use in the
  * browser: no server imports.
  */

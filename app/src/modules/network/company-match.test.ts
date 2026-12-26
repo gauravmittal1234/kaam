@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companyKey, kaamCompanyForKey } from './company-match';
+import { companyKey, rolishCompanyForKey } from './company-match';
 
 describe('companyKey', () => {
   it('ignores case, punctuation, spacing and legal endings', () => {
@@ -28,7 +28,7 @@ describe('companyKey', () => {
   });
 });
 
-describe('kaamCompanyForKey', () => {
+describe('rolishCompanyForKey', () => {
   const companies = [
     { id: 100, name: 'Tidewater Pay (fictional)' },
     { id: 101, name: 'Fernhill Labs' },
@@ -36,11 +36,11 @@ describe('kaamCompanyForKey', () => {
   ];
 
   it('links a key to the one company with the same key', () => {
-    expect(kaamCompanyForKey('tidewater pay', companies)).toBe(100);
+    expect(rolishCompanyForKey('tidewater pay', companies)).toBe(100);
   });
 
   it('links nothing when two companies share the key or none has it', () => {
-    expect(kaamCompanyForKey('fernhill labs', companies)).toBeNull();
-    expect(kaamCompanyForKey('tidewater', companies)).toBeNull();
+    expect(rolishCompanyForKey('fernhill labs', companies)).toBeNull();
+    expect(rolishCompanyForKey('tidewater', companies)).toBeNull();
   });
 });

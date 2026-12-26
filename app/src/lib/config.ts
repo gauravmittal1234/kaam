@@ -23,7 +23,7 @@ const optionalString = z.string().trim().min(1).optional();
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  APP_NAME: z.string().trim().min(1).max(40).default('Kaam'),
+  APP_NAME: z.string().trim().min(1).max(40).default('Rolish'),
   APP_URL: z.url().default('http://localhost:3100'),
   DATABASE_URL: z.string().trim().min(1).default('postgres://localhost/kaam_dev'),
   TEST_DATABASE_URL: z.string().trim().min(1).default('postgres://localhost/kaam_test'),

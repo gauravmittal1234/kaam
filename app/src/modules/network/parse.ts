@@ -47,7 +47,7 @@ function splitCsv(text: string, maxRows: number): string[][] {
     row = [];
     if (rows.length > maxRows) {
       throw errors.validation(
-        `That file has too many rows. The most Kaam reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,
+        `That file has too many rows. The most Rolish reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,
       );
     }
   };
@@ -180,7 +180,7 @@ export function parseConnectionsFile(bytes: Uint8Array): ParsedFile {
   const body = table.slice(headerAt + 1).filter((row) => row.some((value) => value.trim() !== ''));
   if (body.length > MAX_CONNECTION_ROWS) {
     throw errors.validation(
-      `That file has too many rows. The most Kaam reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,
+      `That file has too many rows. The most Rolish reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,
     );
   }
   const rows: ParsedConnection[] = [];
@@ -222,7 +222,7 @@ export function parseConnectionsFile(bytes: Uint8Array): ParsedFile {
 }
 
 /**
- * One cell for any CSV Kaam writes later from this data. A value that a spreadsheet
+ * One cell for any CSV Rolish writes later from this data. A value that a spreadsheet
  * would run as a formula (it starts with = + - or @, possibly after spaces) gets a
  * leading apostrophe so it is read as text. No export exists yet; when one is written
  * it must use this.

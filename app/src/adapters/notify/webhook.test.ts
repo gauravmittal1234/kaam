@@ -4,8 +4,8 @@ import { WebhookNotify } from './webhook';
 const NOTICE = {
   channel: 'email' as const,
   to: 'asha.demo@example.test',
-  subject: 'Your Kaam sign-in code',
-  body: 'Your Kaam sign-in code is 1234 5678.',
+  subject: 'Your Rolish sign-in code',
+  body: 'Your Rolish sign-in code is 1234 5678.',
 };
 const SECRET = 'w'.repeat(32);
 

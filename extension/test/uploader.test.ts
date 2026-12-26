@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { KaamApi } from '../src/api';
+import { RolishApi } from '../src/api';
 import { IdbChunkStore, MemoryChunkStore } from '../src/chunk-store';
 import { idempotencyKey } from '../src/contract';
 import { backoffDelay, ChunkUploader, type UploaderEvent } from '../src/uploader';
@@ -8,7 +8,7 @@ import { ACCOUNT_LABEL, chunk, INTERVIEWS, PAIRING_CODE, sessionRequest } from '
 import { startMockServer, type MockServer } from './mock-server';
 
 let server: MockServer;
-let api: KaamApi;
+let api: RolishApi;
 let token: string | null;
 let sessionId: string;
 let delays: number[];
@@ -18,7 +18,7 @@ const sleep = async (ms: number) => {
   delays.push(ms);
 };
 
-function uploader(store = new MemoryChunkStore(), client: Pick<KaamApi, 'uploadChunk'> = api) {
+function uploader(store = new MemoryChunkStore(), client: Pick<RolishApi, 'uploadChunk'> = api) {
   return new ChunkUploader({
     store,
     api: client,
@@ -35,7 +35,7 @@ beforeEach(async () => {
     maxChunkBytes: 1000,
   });
   token = null;
-  api = new KaamApi({ origin: server.origin, getToken: async () => token });
+  api = new RolishApi({ origin: server.origin, getToken: async () => token });
   token = (await api.pair(PAIRING_CODE, 'test')).token;
   sessionId = (await api.createSession(sessionRequest())).sessionId;
   delays = [];
@@ -94,10 +94,10 @@ describe('uploader: retry', () => {
   it('keeps retrying when the network is down, without losing the chunk', async () => {
     let calls = 0;
     const flaky = {
-      uploadChunk: async (c: Parameters<KaamApi['uploadChunk']>[0]) => {
+      uploadChunk: async (c: Parameters<RolishApi['uploadChunk']>[0]) => {
         calls += 1;
         if (calls <= 5)
-          return new KaamApi({
+          return new RolishApi({
             origin: 'http://127.0.0.1:9',
             getToken: async () => 't',
           }).uploadChunk(c);

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
-import { canReceiveOnKaam } from '@/modules/hiring';
-import { AlsoOnKaamNotice } from '@/modules/hiring/components';
+import { canReceiveOnRolish } from '@/modules/hiring';
+import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard, networkStyles } from '@/modules/network/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
@@ -23,8 +23,9 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   if (!pitch) notFound();
   // Sending follows approval, and belongs to outreach: it is handed in as a slot.
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
-  // Said before Send: a sent pitch also appears for the company's verified hiring team on Kaam.
-  const alsoOnKaam = outreach && !pitch.sentAt ? await canReceiveOnKaam(pitch.company.id) : false;
+  // Said before Send: a sent pitch also appears for the company's verified hiring team on Rolish.
+  const alsoOnRolish =
+    outreach && !pitch.sentAt ? await canReceiveOnRolish(pitch.company.id) : false;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   return (
@@ -36,8 +37,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
         sendSlot={
           outreach ? (
             <>
-              {alsoOnKaam ? (
-                <AlsoOnKaamNotice
+              {alsoOnRolish ? (
+                <AlsoOnRolishNotice
                   companyName={pitch.company.name}
                   hasVoiceIntro={pitch.voice.isIncluded}
                 />
@@ -49,7 +50,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
                 first={outreach.first}
                 sentAt={pitch.sentAt}
                 hasVoiceIntro={pitch.voice.isIncluded}
-                kaamNoticeShown={alsoOnKaam}
+                rolishNoticeShown={alsoOnRolish}
               />
             </>
           ) : null

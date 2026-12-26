@@ -1,6 +1,6 @@
 /**
  * The hiring side: a hiring user's account and work-email check, the roles a company
- * posts on Kaam, the applications that reach it, the pipeline, private notes and the
+ * posts on Rolish, the applications that reach it, the pipeline, private notes and the
  * message thread per application. Other modules and routes import from here only.
  *
  * Two rules hold everywhere in this module:
@@ -17,7 +17,7 @@ export {
   VERIFY_PATH,
 } from './session';
 export {
-  canReceiveOnKaam,
+  canReceiveOnRolish,
   confirmWorkEmailCode,
   getHiringAccount,
   lapseWorkEmails,
@@ -49,7 +49,7 @@ export {
   type RoleInput,
 } from './roles';
 export {
-  applyThroughKaam,
+  applyThroughRolish,
   createApplicationForSentPitch,
   getApplyPreview,
   HIRING_INTAKE_JOB,

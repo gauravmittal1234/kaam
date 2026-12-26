@@ -124,7 +124,7 @@ export function GroupForm({ groupId, initial }: { groupId?: number; initial?: Va
             checked={values.joinMode === 'open'}
             onChange={() => set({ joinMode: 'open' })}
           />
-          <span>Open. Any candidate on Kaam can find it and join.</span>
+          <span>Open. Any candidate on Rolish can find it and join.</span>
         </label>
       </fieldset>
       <p className={styles.small}>

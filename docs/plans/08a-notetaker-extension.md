@@ -12,10 +12,10 @@ extension/
   static/            manifest.template.json, popup.html, offscreen.html, permission.html, popup.css, icons/
   src/
     contract.ts      Zod schemas, paths, limits, error codes (the server copies this file)
-    config.ts        the Kaam origin (build-time), chunk length
+    config.ts        the Rolish origin (build-time), chunk length
     machine.ts       pure state machine: idle, consent, recording, paused, stopping, uploaded
     consent.ts       notice text and version, SHA-256, the gate that decides whether Start is allowed
-    api.ts           typed client; refuses any URL outside the Kaam origin; validates replies
+    api.ts           typed client; refuses any URL outside the Rolish origin; validates replies
     chunk-store.ts   ChunkStore interface, in-memory and IndexedDB implementations
     uploader.ts      ordered upload, retry with backoff, idempotency keys, delete-on-confirm, resume
     recorder.ts      one MediaRecorder per track (tab = others, mic = candidate), rotated per chunk
@@ -35,8 +35,8 @@ extension/
 4. **Uploads.** `PUT /sessions/:id/chunks/:track/:seq`, raw body, idempotency key `sessionId:track:seq`, SHA-256 of the body. Confirmed chunks are deleted from IndexedDB at once. Retries use exponential backoff with jitter. Permanent refusals (too large, invalid) drop the chunk and are reported at finish.
 5. **Consent gate** is enforced three times: the popup disables Start, the controller refuses to start, and the contract schema refuses a session without a valid consent record (so the server refuses too).
 6. **Indicator.** Toolbar badge plus a banner injected into the call tab only, with Pause and Stop. If the banner cannot be shown (the tab moved to another site), recording pauses itself.
-7. **Sign-in.** Pairing code shown on a Kaam page, typed into the popup; the extension receives a revocable token scoped to notetaker uploads.
-8. **Network.** Host permission and the extension pages' `connect-src` name only the Kaam origin, so the browser itself blocks any other destination.
+7. **Sign-in.** Pairing code shown on a Rolish page, typed into the popup; the extension receives a revocable token scoped to notetaker uploads.
+8. **Network.** Host permission and the extension pages' `connect-src` name only the Rolish origin, so the browser itself blocks any other destination.
 
 ## Tasks (each test-first)
 

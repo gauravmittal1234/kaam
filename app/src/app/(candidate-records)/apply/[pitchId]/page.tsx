@@ -4,7 +4,7 @@ import { requirePageUser } from '@/lib/auth';
 import { getApplyPreview } from '@/modules/hiring';
 import { ApplyPreviewView } from '@/modules/hiring/components';
 
-export const metadata: Metadata = { title: 'Apply through Kaam' };
+export const metadata: Metadata = { title: 'Apply through Rolish' };
 export const dynamic = 'force-dynamic';
 
 const idOf = (raw: string): number | null => {

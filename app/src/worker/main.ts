@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   const mailOn = getConfig().adapters.mail !== 'off';
   const timer = mailOn ? setInterval(tick, getConfig().outreachTickSeconds * 1000) : null;
   if (mailOn) tick();
-  // The hiring side's look for sent pitches that should appear for a company on Kaam.
+  // The hiring side's look for sent pitches that should appear for a company on Rolish.
   const intake = () => {
     enqueueUnique(HIRING_INTAKE_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
       logger.warn('hiring.intake_not_queued', { err: error }),

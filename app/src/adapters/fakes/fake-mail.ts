@@ -23,7 +23,7 @@ export class FakeMail implements MailPort {
     const ids: SentMail = {
       messageId: `fake-msg-${this.counter}`,
       threadId: mail.threadId ?? `fake-thread-${this.counter}`,
-      rfcMessageId: `<fake-${this.counter}@fake.kaam.invalid>`,
+      rfcMessageId: `<fake-${this.counter}@fake.rolish.invalid>`,
     };
     if (key) this.byKey.set(key, ids);
     this.sent.push({ ...mail, ...ids });

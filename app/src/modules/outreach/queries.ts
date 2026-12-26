@@ -350,7 +350,7 @@ export async function countSentSince(
 }
 
 /**
- * When this address last had a message through Kaam from any candidate, other than for
+ * When this address last had a message through Rolish from any candidate, other than for
  * this pitch. A message that is with the mailbox right now counts from when it started.
  */
 export async function lastSentTo(

@@ -224,7 +224,7 @@ async function replyTarget(tx: DbOrTx, userId: number, pitchId: number) {
   // one form every check here reads the same way.
   if (!isSendableAddress(latest.fromAddress)) {
     throw errors.conflict(
-      'This reply came from an address Kaam cannot write to. Answer it from your own mailbox.',
+      'This reply came from an address Rolish cannot write to. Answer it from your own mailbox.',
     );
   }
   const first = await loadStepMessage(pitchId, 0, tx);
@@ -476,7 +476,7 @@ export async function approveDraft(
     }
     if (await isDoNotContact(message.toEmail)) {
       throw errors.conflict(
-        `${message.toEmail} is on the do-not-contact list, so Kaam will not write to it.`,
+        `${message.toEmail} is on the do-not-contact list, so Rolish will not write to it.`,
       );
     }
     const hash = messageHash(message);

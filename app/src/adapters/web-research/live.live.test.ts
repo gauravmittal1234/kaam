@@ -33,7 +33,7 @@ describe.skipIf(!live)('LiveWebResearch against a real site', () => {
   it('answers "not found" for a page that does not exist', async () => {
     await expect(
       research.fetchPage({
-        url: 'https://example.com/kaam-research-no-such-page',
+        url: 'https://example.com/rolish-research-no-such-page',
         allowedDomain: 'example.com',
       }),
     ).rejects.toMatchObject({ name: 'WebResearchError' });

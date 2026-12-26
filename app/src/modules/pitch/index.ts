@@ -316,7 +316,7 @@ export async function addRecipient(
   }
   if (found?.email && (await findDoNotContact(found.email))) {
     throw errors.conflict(
-      'That address is on the do-not-contact list, so Kaam will not write to it. Choose someone else.',
+      'That address is on the do-not-contact list, so Rolish will not write to it. Choose someone else.',
     );
   }
   const now = new Date();
@@ -394,7 +394,7 @@ const dayText = (date: Date) =>
  * Approve exactly what the pitch holds now: subject, body, attachments, recipients. The
  * fingerprint of that content is stored; any later change voids the approval. Checked
  * here, before anything is recorded: the do-not-contact list, and that neither the main
- * recipient nor the copy has had a new pitch through Kaam this week from anyone.
+ * recipient nor the copy has had a new pitch through Rolish this week from anyone.
  */
 export async function approvePitch(
   userId: number,
@@ -428,7 +428,7 @@ export async function approvePitch(
       if (last) {
         const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
         throw errors.conflict(
-          `${email} has already had a new pitch through Kaam this week, and we hold to one a week per person. You can approve this from ${dayText(free)}, or choose someone else.`,
+          `${email} has already had a new pitch through Rolish this week, and we hold to one a week per person. You can approve this from ${dayText(free)}, or choose someone else.`,
         );
       }
     }
@@ -468,10 +468,10 @@ export async function approvePitch(
 
 /**
  * The candidate presses Send. Keeps whether the screen said the pitch would also appear
- * for the company's hiring team on Kaam: without that, it never does. Must run in the
+ * for the company's hiring team on Rolish: without that, it never does. Must run in the
  * sender's transaction.
  */
-export async function recordKaamNotice(
+export async function recordRolishNotice(
   userId: number,
   pitchId: number,
   isShown: boolean,
@@ -479,7 +479,7 @@ export async function recordKaamNotice(
 ): Promise<void> {
   const pitch = await lockOwnPitch(tx, userId, pitchId);
   if (!pitch || pitch.sentAt || pitch.sendLockedAt) return;
-  await updatePitch(tx, pitchId, { isKaamNoticeShown: isShown });
+  await updatePitch(tx, pitchId, { isRolishNoticeShown: isShown });
 }
 
 /**

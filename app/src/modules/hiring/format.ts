@@ -32,7 +32,7 @@ export const STAGE_TONE: Record<ApplicationStage, BadgeTone> = {
 
 export const SOURCE_TEXT: Record<ApplicationSource, string> = {
   pitch_email: 'Sent as a pitch by email',
-  kaam_apply: 'Applied through Kaam',
+  kaam_apply: 'Applied through Rolish',
 };
 
 export const plural = (count: number, one: string, many = `${one}s`) =>

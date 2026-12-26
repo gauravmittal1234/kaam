@@ -11,7 +11,7 @@ import {
 } from '@/modules/hiring';
 
 /**
- * `npm run review:companies`: the place where a person at Kaam reviews companies that
+ * `npm run review:companies`: the place where a person at Rolish reviews companies that
  * hiring users added, until there is an admin screen. Every change leaves an audit record.
  *
  *   npm run review:companies                             what is waiting
@@ -48,7 +48,7 @@ async function list(): Promise<void> {
       `  ${item.id}  ${safe(item.name)}  domain ${item.emailDomain ?? 'none'}  added ${day(item.createdAt)}  checked people ${item.verifiedPeople}  open roles ${item.openRoles}`,
     );
   }
-  say(`Names held because they are already on Kaam: ${held.length}`);
+  say(`Names held because they are already on Rolish: ${held.length}`);
   for (const item of held) {
     say(
       `  ${item.id}  ${safe(item.name)}  domain ${item.emailDomain}  asked ${day(item.createdAt)}  same name as company ${item.matchedCompanyId} ${safe(item.matchedCompanyName)} (${item.matchedCompanyDomain ?? 'no domain'})`,
@@ -73,7 +73,7 @@ async function run(args: string[]): Promise<boolean> {
   const id = idFrom(first);
   if (id && (command === 'approve' || command === 'unapprove')) {
     await markCompanyReviewed(id, command === 'approve');
-    // Read back: a company Kaam added itself always counts as reviewed.
+    // Read back: a company Rolish added itself always counts as reviewed.
     const isReviewed = (await getCompanyStanding(id))?.isReviewed === true;
     say(`Company ${id} now counts as ${isReviewed ? 'reviewed' : 'not reviewed'}.`);
     return true;

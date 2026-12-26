@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiError, KaamApi } from '../src/api';
+import { ApiError, RolishApi } from '../src/api';
 import {
   ACCOUNT_LABEL,
   chunk,
@@ -12,7 +12,7 @@ import { startMockServer, type MockServer } from './mock-server';
 
 let server: MockServer;
 let token: string | null;
-let api: KaamApi;
+let api: RolishApi;
 
 beforeEach(async () => {
   server = await startMockServer({
@@ -21,7 +21,7 @@ beforeEach(async () => {
     forbiddingInterviewIds: [FORBIDDING_ID],
   });
   token = null;
-  api = new KaamApi({ origin: server.origin, getToken: async () => token });
+  api = new RolishApi({ origin: server.origin, getToken: async () => token });
 });
 afterEach(() => server.close());
 
@@ -134,8 +134,8 @@ describe('safety of the client', () => {
         headers: { 'content-type': 'application/json' },
       });
     };
-    const a = new KaamApi({
-      origin: 'https://kaam.example',
+    const a = new RolishApi({
+      origin: 'https://rolish.example',
       getToken: async () => 't'.repeat(43),
       fetch: spy,
     });
@@ -143,15 +143,15 @@ describe('safety of the client', () => {
     await a.employerCheck('int_1').catch(() => undefined);
     expect(calls.length).toBe(2);
     for (const c of calls) {
-      expect(new URL(c.url).origin).toBe('https://kaam.example');
+      expect(new URL(c.url).origin).toBe('https://rolish.example');
       expect(c.init.credentials).toBe('omit');
       expect(c.init.redirect).toBe('error');
     }
   });
 
   it('refuses an id that would escape the path', async () => {
-    const a = new KaamApi({
-      origin: 'https://kaam.example',
+    const a = new RolishApi({
+      origin: 'https://rolish.example',
       getToken: async () => 't',
       fetch: async () => new Response('{}'),
     });
@@ -161,16 +161,16 @@ describe('safety of the client', () => {
 
   it('refuses to be built with something that is not a plain origin', () => {
     expect(
-      () => new KaamApi({ origin: 'https://kaam.example/path', getToken: async () => null }),
+      () => new RolishApi({ origin: 'https://rolish.example/path', getToken: async () => null }),
     ).toThrow();
     expect(
-      () => new KaamApi({ origin: 'ftp://kaam.example', getToken: async () => null }),
+      () => new RolishApi({ origin: 'ftp://rolish.example', getToken: async () => null }),
     ).toThrow();
   });
 
   it('treats a reply of the wrong shape as an error, not as data', async () => {
-    const a = new KaamApi({
-      origin: 'https://kaam.example',
+    const a = new RolishApi({
+      origin: 'https://rolish.example',
       getToken: async () => 't',
       fetch: async () => new Response(JSON.stringify({ interviews: [{ id: 5 }] }), { status: 200 }),
     });
@@ -178,8 +178,8 @@ describe('safety of the client', () => {
   });
 
   it('reports a dead connection as a network error', async () => {
-    const a = new KaamApi({
-      origin: 'https://kaam.example',
+    const a = new RolishApi({
+      origin: 'https://rolish.example',
       getToken: async () => 't',
       fetch: async () => {
         throw new TypeError('fetch failed');

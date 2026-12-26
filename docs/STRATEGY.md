@@ -1,6 +1,6 @@
-# Kaam build strategy
+# Rolish build strategy
 
-Written 25 Dec 2026, before the overnight build. "Kaam" is a working name; it lives in one config value.
+Written 25 Dec 2026, before the overnight build. The product was called "Kaam" until 27 Dec 2026, when the founder chose **Rolish** (rolish.in). "kaam" remains only in stored values and past migrations (decision 176).
 
 ## Goal
 
@@ -27,7 +27,7 @@ One TypeScript application, one Postgres database. A monolith is the right size 
 | Auth | Email one-time code, server sessions in Postgres, httpOnly cookies | No outside account needed; Google sign-in slots in later |
 | Background work | A `jobs` table polled by a worker (`npm run worker`) | No extra infrastructure |
 | Realtime (groups, messages) | Server-sent events fed by Postgres `LISTEN/NOTIFY` | No paid chat vendor needed at this scale |
-| Tests | Vitest (unit and database integration against `kaam_test`), Playwright (end-to-end) | |
+| Tests | Vitest (unit and database integration; each worker has its own database, `kaam_w1_test` to `kaam_w4_test`), Playwright (end-to-end) | |
 | Hygiene | ESLint, Prettier, `tsc --noEmit`, conventional commits, CI workflow file | |
 
 ### Layout
@@ -64,16 +64,16 @@ Every outside service sits behind an interface, with a fake adapter that is the 
 
 ## Product rules (binding on every phase)
 
-- Kaam sends only email, only from the candidate's own mailbox, only after the candidate approves that exact message. This holds for the web app, the worker and Connect-your-AI.
+- Rolish sends only email, only from the candidate's own mailbox, only after the candidate approves that exact message. This holds for the web app, the worker and Connect-your-AI.
 - Follow-ups are drafted, never sent automatically.
-- LinkedIn: Kaam drafts, the candidate copies and opens LinkedIn and sends. Kaam never signs in to LinkedIn and never reads it.
-- WhatsApp: Kaam never messages a hiring manager. It can prepare a link that opens the candidate's own WhatsApp with text filled in.
+- LinkedIn: Rolish drafts, the candidate copies and opens LinkedIn and sends. Rolish never signs in to LinkedIn and never reads it.
+- WhatsApp: Rolish never messages a hiring manager. It can prepare a link that opens the candidate's own WhatsApp with text filled in.
 - The candidate's minimum pay is never shown to hiring teams, and never leaves the server in any hiring-side response.
 - Hiring teams cannot see candidate groups.
 - "Verified" means a work-email check passed, nothing else.
 - Referrals are never sold.
 - Every factual claim in a pitch is tied to a resume line or a web source and checked by a second pass; the candidate's own edits are marked "not checked".
-- Inbox reading: only threads Kaam started; deleted on disconnect; never used to train models.
+- Inbox reading: only threads Rolish started; deleted on disconnect; never used to train models.
 - No fabricated testimonials, logos or statistics anywhere. No personal data in URLs. Secrets only in `.env`.
 - Text from outside (job posts, email replies, group posts, resumes) is untrusted: it is shown escaped, validated before storage, and never treated as instructions to the AI. AI prompts keep it in clearly delimited data sections, and AI output is schema-validated.
 
@@ -86,7 +86,7 @@ Every outside service sits behind an interface, with a fake adapter that is the 
 | 2 | Roles and matches | Companies and roles from public feeds, matching and scoring, Matches screen with filters, role detail, pay research |
 | 3 | Pitch | Company research, sourced claims, verifier pass, case study, tailored resume, recipient matrix, approval |
 | 4 | Outreach and tracking | Approved send through `MailPort`, staged follow-up drafts, reply ingestion, tracker and funnel, messages, LinkedIn copy-and-open, WhatsApp link, hosted pitch page with link-view counts |
-| 5 | Hiring side | Work-email verification, post a role, applicants and screening, threads inside Kaam, interview booking, offers; negotiation help for candidates |
+| 5 | Hiring side | Work-email verification, post a role, applicants and screening, threads inside Rolish, interview booking, offers; negotiation help for candidates |
 | 6 | Network, groups, insider sessions | Connections import and sorting, text-only groups with report and takedown tools, session booking on the fake ledger |
 | 7 | Connect-your-AI | Remote MCP server with per-user sign-in; read tools and draft-only tools; no send tool |
 | 8 | Interview notetaker | Capture on the candidate's computer, transcript and summary into the tracker |

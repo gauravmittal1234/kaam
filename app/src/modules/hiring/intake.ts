@@ -15,10 +15,10 @@ import { isPostedRoleOpen, loadApplyMethod } from './role-queries';
 import type { ApplicationSource } from './schema';
 
 /**
- * How an application reaches a company on Kaam. Both ways run for the candidate, on the
+ * How an application reaches a company on Rolish. Both ways run for the candidate, on the
  * candidate's own pitch, and copy only what the candidate chose to send: their name, the
  * email text, the case study, the tailored resume and (if they included it) the voice
- * intro. A company nobody at Kaam has reviewed is given nothing. Nothing about their preferences, pay, other pitches, matches or groups is read.
+ * intro. A company nobody at Rolish has reviewed is given nothing. Nothing about their preferences, pay, other pitches, matches or groups is read.
  */
 
 const NOT_FOUND = 'That pitch was not found.';
@@ -46,7 +46,7 @@ function valuesFrom(docs: PitchDocuments, userId: number, source: ApplicationSou
 /**
  * After the first email of a pitch has gone: if the candidate had been told it would, the
  * company is reviewed, and it had, when the pitch went, someone whose work email is
- * checked, the pitch also appears for them on Kaam, with the name and voice intro that
+ * checked, the pitch also appears for them on Rolish, with the name and voice intro that
  * were approved. When any of that is not known, nothing is copied. People who join
  * later do not get pitches sent before them. Safe to run again. Returns the
  * application's id, or null when there is nothing to create.
@@ -57,7 +57,7 @@ export async function createApplicationForSentPitch(
   options: { now?: Date } = {},
 ): Promise<number | null> {
   const docs = await getPitchDocuments(userId, pitchId);
-  if (!docs?.sentAt || !docs.isKaamCopyAgreed) return null;
+  if (!docs?.sentAt || !docs.isRolishCopyAgreed) return null;
   if (!(await loadCompanyIdentity(docs.companyId))?.isReviewed) return null;
   if (!(await hadVerifiedUserAt(docs.companyId, docs.sentAt))) return null;
   const { id, created } = await inTransaction((tx) =>
@@ -118,15 +118,15 @@ export interface ApplyPreview {
   /** Why applying is not possible right now, in plain words. */
   blockers: string[];
   canApply: boolean;
-  /** Set when this pitch has already reached the company on Kaam. */
+  /** Set when this pitch has already reached the company on Rolish. */
   applicationId: number | null;
 }
 
-const NOT_HERE = 'This role does not take applications through Kaam.';
+const NOT_HERE = 'This role does not take applications through Rolish.';
 const CLOSED = 'This role is closed.';
 const NOT_REVIEWED =
-  'Kaam has not reviewed this company yet, so it cannot take applications through Kaam.';
-const NOBODY = 'Nobody at this company can receive applications on Kaam right now.';
+  'Rolish has not reviewed this company yet, so it cannot take applications through Rolish.';
+const NOBODY = 'Nobody at this company can receive applications on Rolish right now.';
 
 async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPreview | null> {
   const docs = await getPitchDocuments(userId, pitchId);
@@ -184,11 +184,11 @@ async function assertStillTaking(tx: DbOrTx, docs: PitchDocuments): Promise<void
 }
 
 /**
- * "Apply through Kaam": the candidate approves the exact content they were shown, named
+ * "Apply through Rolish": the candidate approves the exact content they were shown, named
  * by its fingerprint, and it goes to the company's verified hiring users. No email is
  * sent. If the content differs from what was shown, nothing happens.
  */
-export async function applyThroughKaam(
+export async function applyThroughRolish(
   userId: number,
   pitchId: number,
   fingerprint: string,

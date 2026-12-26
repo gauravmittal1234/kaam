@@ -42,8 +42,8 @@ export class ApiError extends Error {
   }
 }
 
-export interface KaamApiOptions {
-  /** The one place this extension talks to, e.g. `https://kaam.example`. */
+export interface RolishApiOptions {
+  /** The one place this extension talks to, e.g. `https://rolish.example`. */
   origin: string;
   getToken: () => Promise<string | null>;
   fetch?: typeof fetch;
@@ -52,15 +52,15 @@ export interface KaamApiOptions {
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The only code in the extension that makes network requests. */
-export class KaamApi {
+export class RolishApi {
   private readonly origin: string;
   private readonly getToken: () => Promise<string | null>;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(options: KaamApiOptions) {
+  constructor(options: RolishApiOptions) {
     const parsed = new URL(options.origin);
     if (!['https:', 'http:'].includes(parsed.protocol) || parsed.origin !== options.origin) {
-      throw new Error('The Kaam origin must be a plain http(s) origin with no path.');
+      throw new Error('The Rolish origin must be a plain http(s) origin with no path.');
     }
     this.origin = parsed.origin;
     this.getToken = options.getToken;
@@ -144,7 +144,7 @@ export class KaamApi {
     const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
     if (opts.auth !== false) {
       const token = await this.getToken();
-      if (!token) throw new ApiError('unauthorised', 401, 'Not connected to Kaam.');
+      if (!token) throw new ApiError('unauthorised', 401, 'Not connected to Rolish.');
       headers.Authorization = `Bearer ${token}`;
     }
     if (opts.json !== undefined) headers['Content-Type'] = 'application/json';
@@ -161,7 +161,7 @@ export class KaamApi {
         referrerPolicy: 'no-referrer',
       });
     } catch {
-      throw new ApiError('network', 0, 'Could not reach Kaam.');
+      throw new ApiError('network', 0, 'Could not reach Rolish.');
     }
 
     let data: unknown;
@@ -182,7 +182,7 @@ export class KaamApi {
       throw new ApiError(
         'bad_response',
         response.status,
-        'Kaam sent a reply this version cannot read.',
+        'Rolish sent a reply this version cannot read.',
       );
     return parsed.data;
   }

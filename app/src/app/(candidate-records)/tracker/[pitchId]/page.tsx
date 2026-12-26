@@ -20,7 +20,7 @@ export default async function TrackerPitchPage({
   // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
   const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
   if (!view || !pitchId) notFound();
-  // Where the company's hiring team on Kaam has moved it, if the pitch reached them.
+  // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
   const application = await getOwnApplicationForPitch(user.id, pitchId);
   return (
     <>

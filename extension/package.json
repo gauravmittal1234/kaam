@@ -1,9 +1,9 @@
 {
-  "name": "kaam-notetaker-extension",
+  "name": "rolish-notetaker-extension",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Interview notetaker for Kaam: records a browser call on the candidate's own computer.",
+  "description": "Interview notetaker for Rolish: records a browser call on the candidate's own computer.",
   "scripts": {
     "build": "node build.mjs",
     "lint": "eslint . && prettier --check .",

@@ -39,7 +39,7 @@ function seedMatches(email: string): void {
   });
 }
 
-/** What someone at Kaam runs to review companies, against the test database. */
+/** What someone at Rolish runs to review companies, against the test database. */
 function reviewCompanies(...args: string[]): string {
   return execFileSync('npx', ['tsx', 'scripts/review-companies.ts', ...args], {
     cwd: APP_DIR,
@@ -102,7 +102,7 @@ async function verifyWorkEmail(
   await expect(page).toHaveURL(endsOn);
 }
 
-test('a hiring user checks their work email, posts a role, and a candidate finds it in their matches and applies through Kaam', async ({
+test('a hiring user checks their work email, posts a role, and a candidate finds it in their matches and applies through Rolish', async ({
   page,
   browser,
   baseURL,
@@ -140,7 +140,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/);
   const roleId = new URL(hiring.page.url()).pathname.split('/').pop() as string;
   await expect(hiring.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(hiring.page.getByText('Posted on Kaam').first()).toBeVisible();
+  await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
   // The description is shown as text: the script in it did not run.
   await expect(hiring.page.getByTestId('role-description')).toContainText('<script>');
   expect(await hiring.page.evaluate(() => '__posted' in window)).toBe(false);
@@ -160,10 +160,10 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   });
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText('Posted on Kaam').first()).toBeVisible();
+  await expect(page.getByText('Posted on Rolish').first()).toBeVisible();
   await expect(page.getByTestId('role-description')).toContainText('<script>');
   expect(await page.evaluate(() => '__posted' in window)).toBe(false);
-  await expect(page.getByTestId('apply-kaam-card')).toContainText('Start a pitch for this role');
+  await expect(page.getByTestId('apply-rolish-card')).toContainText('Start a pitch for this role');
   await expectNoSidewaysScroll(page);
 
   // Draft a pitch, read exactly what would go, approve it, and apply. No email is sent.
@@ -174,24 +174,27 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
     timeout: 90_000,
   });
   await page.goto(`/matches/${roleId}`);
-  await page.getByTestId('apply-kaam-card').getByRole('link', { name: 'Review and apply' }).click();
+  await page
+    .getByTestId('apply-rolish-card')
+    .getByRole('link', { name: 'Review and apply' })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/apply/${pitchId}$`));
   await expect(page.getByTestId('apply-content')).toContainText('An idea for your checkout team');
   await expect(page.getByTestId('apply-content')).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
-  await page.getByTestId('apply-through-kaam').click();
+  await page.getByTestId('apply-through-rolish').click();
   await expect(page.getByTestId('applied-notice')).toBeVisible();
   await page.goto('/dev/mailbox');
   await expect(
     page.locator('[data-testid="dev-sent-mail"]').filter({ hasText: title }),
   ).toHaveCount(0);
 
-  // It is on the hiring side, under the role, marked as applied through Kaam.
+  // It is on the hiring side, under the role, marked as applied through Rolish.
   await hiring.page.goto(`/hiring/roles/${roleId}`);
   const row = hiring.page.getByTestId('application-row');
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Asha Sample');
-  await expect(row).toContainText('Applied through Kaam');
+  await expect(row).toContainText('Applied through Rolish');
   await expect(hiring.page.getByTestId('count-new')).toContainText('1');
 
   // Closing the role takes it out of what candidates are offered (and leaves the sample
@@ -203,7 +206,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await eventually(page, async () => {
     await expect(page.getByText('No longer listed')).toBeVisible({ timeout: 1000 });
   });
-  await expect(page.getByTestId('apply-kaam-card')).toHaveCount(0);
+  await expect(page.getByTestId('apply-rolish-card')).toHaveCount(0);
   await hiring.close();
 });
 
@@ -251,8 +254,8 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   }
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
-  // Before Send, the candidate is told the company's hiring team on Kaam will see it too.
-  await expect(page.getByTestId('also-on-kaam')).toContainText('they also see it on Kaam');
+  // Before Send, the candidate is told the company's hiring team on Rolish will see it too.
+  await expect(page.getByTestId('also-on-rolish')).toContainText('they also see it on Rolish');
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
 
@@ -260,7 +263,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await page.goto(`/tracker/${pitchId}`);
   const reached = page.getByTestId('hiring-application-card');
   await eventually(page, async () => {
-    await expect(reached).toContainText('Your pitch reached the hiring team on Kaam.', {
+    await expect(reached).toContainText('Your pitch reached the hiring team on Rolish.', {
       timeout: 1000,
     });
   });
@@ -335,7 +338,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   const noticeText = (await notices.allInnerTexts()).join('\n');
   expect(noticeText).not.toMatch(/PRIVATE-NOTE|Tuesday|Priya|Tidewater/);
 
-  // The message is in Messages, as text, and the candidate can reply inside Kaam.
+  // The message is in Messages, as text, and the candidate can reply inside Rolish.
   await page.goto('/messages');
   await expect(page.getByTestId('nav-badge-messages')).toBeVisible();
   await page.getByTestId('hiring-threads').getByRole('link', { name: SAMPLE_ROLE }).click();
@@ -372,7 +375,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
 
   // A hiring user of another company cannot open the application, its role or its voice file.
   const outsider = await newPerson(browser, base, 'outsider', 'hiring');
-  // A name of its own: one already on Kaam would be held, not added.
+  // A name of its own: one already on Rolish would be held, not added.
   const added = unique();
   const domain = `harbourline${added}.example`;
   const addedName = `Harbourline ${added} (fictional)`;
@@ -402,7 +405,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await hiring.close();
 });
 
-test('a company its own hiring user added takes no applications until Kaam reviews it, and nobody else can take its name', async ({
+test('a company its own hiring user added takes no applications until Rolish reviews it, and nobody else can take its name', async ({
   page,
   browser,
   baseURL,
@@ -438,7 +441,7 @@ test('a company its own hiring user added takes no applications until Kaam revie
   await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+$/);
   const roleId = new URL(owner.page.url()).pathname.split('/').pop() as string;
 
-  // The candidate sees the domain that was checked and that Kaam has not reviewed it.
+  // The candidate sees the domain that was checked and that Rolish has not reviewed it.
   await page.goto('/matches');
   const listed = page.getByTestId('match-row').filter({ hasText: title });
   await eventually(page, async () => {
@@ -449,7 +452,7 @@ test('a company its own hiring user added takes no applications until Kaam revie
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByTestId('not-reviewed')).toBeVisible();
   await expect(page.getByTestId('not-reviewed')).toContainText(domain);
-  await expect(page.getByTestId('apply-kaam-card')).toContainText(/not reviewed/i);
+  await expect(page.getByTestId('apply-rolish-card')).toContainText(/not reviewed/i);
   await expectNoSidewaysScroll(page);
 
   // Someone at another domain who types the same name does not get a company.
@@ -474,7 +477,7 @@ test('a company its own hiring user added takes no applications until Kaam revie
   await expect(copy.page.getByTestId('role-form')).toHaveCount(0);
   await copy.close();
 
-  // A person at Kaam reviews it with the command, and the company is like any other.
+  // A person at Rolish reviews it with the command, and the company is like any other.
   const waiting = reviewCompanies();
   const id = new RegExp(`^\\s+(\\d+)\\s+Lanternfish ${run} \\(fictional\\)\\s+domain`, 'm').exec(
     waiting,
@@ -485,7 +488,7 @@ test('a company its own hiring user added takes no applications until Kaam revie
   await expect(owner.page.getByTestId('waiting-for-review')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('not-reviewed')).toHaveCount(0);
-  await expect(page.getByTestId('apply-kaam-card')).toContainText('Start a pitch for this role');
+  await expect(page.getByTestId('apply-rolish-card')).toContainText('Start a pitch for this role');
 
   // Leaves the sample matches as the other tests expect them.
   await owner.page.goto(`/hiring/roles/${roleId}`);

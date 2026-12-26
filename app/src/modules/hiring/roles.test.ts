@@ -56,7 +56,7 @@ afterEach(() => resetPorts());
 afterAll(() => closeDb());
 
 describe('posting a role', () => {
-  it('stores it as a role posted on Kaam, exactly as typed, and queues matching', async () => {
+  it('stores it as a role posted on Rolish, exactly as typed, and queues matching', async () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     const role = await getRole(roleId);
     expect(role).toMatchObject({
@@ -293,7 +293,7 @@ describe('when the last verified person leaves', () => {
     expect((await getRole(roleId))?.isOpen).toBe(false);
   });
 
-  it('closes the roles the company posted on Kaam', async () => {
+  it('closes the roles the company posted on Rolish', async () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     await leaveCompany(meera.actor);
     expect((await getRole(roleId))?.isOpen).toBe(false);

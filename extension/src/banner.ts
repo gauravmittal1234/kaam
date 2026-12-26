@@ -4,7 +4,7 @@
  */
 import type { BannerCommand, BannerMessage } from './messages';
 
-const FLAG = '__kaamNotetakerBanner';
+const FLAG = '__rolishNotetakerBanner';
 const scope = globalThis as unknown as Record<string, boolean | undefined>;
 
 const CSS = `
@@ -40,7 +40,7 @@ if (!scope[FLAG]) {
   };
 
   const build = () => {
-    host = document.createElement('kaam-notetaker-sign');
+    host = document.createElement('rolish-notetaker-sign');
     const root = host.attachShadow({ mode: 'closed' });
     // A constructed style sheet is not blocked by the page's own content security policy.
     const sheet = new CSSStyleSheet();
@@ -74,7 +74,7 @@ if (!scope[FLAG]) {
     if (!host) build();
     if (bar) bar.className = `bar ${next}`;
     if (label)
-      label.textContent = next === 'recording' ? 'Kaam is taking notes' : 'Kaam notes paused';
+      label.textContent = next === 'recording' ? 'Rolish is taking notes' : 'Rolish notes paused';
     if (toggle) toggle.textContent = next === 'recording' ? 'Pause' : 'Resume';
     attach();
     // The sign stays for as long as notes are being taken: if the page removes it, it goes back.

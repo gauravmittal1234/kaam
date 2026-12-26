@@ -87,8 +87,8 @@ export function SeenMarker({ pitchId }: { pitchId: number }) {
 
 const ACTIONS = {
   sendPitch: (id: number) => sendPitchAction(id),
-  // The same, from a screen that said the pitch also appears on Kaam.
-  sendPitchAndKaam: (id: number) => sendPitchAction(id, true),
+  // The same, from a screen that said the pitch also appears on Rolish.
+  sendPitchAndRolish: (id: number) => sendPitchAction(id, true),
   requestDraft: requestDraftAction,
   requestReplyDraft: requestReplyDraftAction,
   approveDraft: approveDraftAction,
@@ -322,10 +322,10 @@ export function PageToggle({ pitchId, isEnabled }: { pitchId: number; isEnabled:
 }
 
 /**
- * LinkedIn and WhatsApp. Both are done by the candidate, in their own app: Kaam copies a
+ * LinkedIn and WhatsApp. Both are done by the candidate, in their own app: Rolish copies a
  * short message and opens the site, and records only that the button was pressed. The
  * phone number stays in this browser: the WhatsApp link is built here at the moment of
- * the click and is never sent to Kaam.
+ * the click and is never sent to Rolish.
  */
 export function ChannelButtons({ pitchId, text }: { pitchId: number; text: string }) {
   const router = useRouter();
@@ -385,7 +385,7 @@ export function ChannelButtons({ pitchId, text }: { pitchId: number; text: strin
         autoComplete="off"
         value={phone}
         placeholder="Country code and number"
-        hint="Only a number you type here is used. It stays in this browser: Kaam does not store or see it."
+        hint="Only a number you type here is used. It stays in this browser: Rolish does not store or see it."
         onChange={(event) => setPhone(event.target.value)}
       />
       <div className={styles.row}>

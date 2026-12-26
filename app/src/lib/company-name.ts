@@ -1,6 +1,6 @@
 /**
  * Comparing company names: one typed in a connections file, or by a hiring user, against
- * the companies on Kaam. Careful on purpose:
+ * the companies on Rolish. Careful on purpose:
  * two names match only when they are the same words once case, punctuation and legal
  * endings ("Pvt Ltd", "Inc") are set aside, or when a hand-kept alias says so. There is
  * no "close enough": a wrong link would tell a candidate they know someone at a company
@@ -23,7 +23,7 @@ const LEGAL_ENDINGS = new Set([
 ]);
 
 /**
- * Other names a company is known by, as keys: `{ 'other name': 'the name on kaam' }`.
+ * Other names a company is known by, as keys: `{ 'other name': 'the name on rolish' }`.
  * Add an entry only when the two are known to be the same company. Empty for now.
  */
 export const COMPANY_ALIASES: Readonly<Record<string, string>> = {};

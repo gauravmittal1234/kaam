@@ -52,9 +52,11 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
 
     await page.goto('/network');
     await expect(page.getByRole('heading', { level: 1, name: 'Network' })).toBeVisible();
-    // The plain steps for asking LinkedIn for the file, and what Kaam never does.
+    // The plain steps for asking LinkedIn for the file, and what Rolish never does.
     await expect(page.getByTestId('export-guide')).toContainText('Get a copy of your data');
-    await expect(page.getByText('Kaam never signs in to LinkedIn, and never reads')).toBeVisible();
+    await expect(
+      page.getByText('Rolish never signs in to LinkedIn, and never reads'),
+    ).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     await upload(page, 'connections-old-format.csv');
@@ -93,7 +95,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(known.getByTestId('known-person')).toHaveCount(2);
     await expectNoSidewaysScroll(page);
 
-    // Write a note: Kaam drafts it, copies it and opens the profile. It sends nothing.
+    // Write a note: Rolish drafts it, copies it and opens the profile. It sends nothing.
     const farah = known.getByTestId('known-person').filter({ hasText: 'Farah Qureshi' });
     await farah.getByRole('button', { name: /Write a note/ }).click();
     const note = farah.getByTestId('connection-note');

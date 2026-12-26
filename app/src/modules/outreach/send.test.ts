@@ -240,7 +240,7 @@ describe('sending an approved pitch', () => {
 
     await approvePitch(world.asha, world.pitchId, { now: NOW });
     await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(
-      /already had a pitch through Kaam this week/,
+      /already had a pitch through Rolish this week/,
     );
     // And at the job, if it was queued before the other message went.
     await getPool().query('UPDATE outreach_messages SET sent_at = $2 WHERE id = $1', [

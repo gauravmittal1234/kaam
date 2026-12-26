@@ -45,7 +45,7 @@ export class MemoryChunkStore implements ChunkStore {
   }
 }
 
-export const CHUNK_DB_NAME = 'kaam-notetaker';
+export const CHUNK_DB_NAME = 'rolish-notetaker';
 const STORE = 'chunks';
 
 function request<T>(req: IDBRequest<T>): Promise<T> {

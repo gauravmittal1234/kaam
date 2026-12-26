@@ -34,7 +34,7 @@ describe('DevMailboxMail', () => {
     const sent = await mail.send(message('pitch-100-step-0'));
     expect(sent.messageId).toMatch(/^dev-msg-/);
     expect(sent.threadId).toMatch(/^dev-thread-/);
-    expect(sent.rfcMessageId).toMatch(/^<.+@dev\.kaam\.invalid>$/);
+    expect(sent.rfcMessageId).toMatch(/^<.+@dev\.rolish\.invalid>$/);
     const [stored] = await listDevMailbox();
     expect(stored).toMatchObject({
       direction: 'out',

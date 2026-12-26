@@ -1,6 +1,6 @@
-# Kaam interview notetaker (browser extension)
+# Rolish interview notetaker (browser extension)
 
-A Chrome and Edge extension (Manifest V3) that records an interview running in a browser tab, on the candidate's own computer, and sends the audio to Kaam to be written up. Kaam never joins the call and never posts in the chat.
+A Chrome and Edge extension (Manifest V3) that records an interview running in a browser tab, on the candidate's own computer, and sends the audio to Rolish to be written up. Rolish never joins the call and never posts in the chat.
 
 This folder is the client half of Phase 8. The server half (upload, transcription, summary, screens) is not built yet; it will be written against [`API_CONTRACT.md`](API_CONTRACT.md).
 
@@ -16,7 +16,7 @@ npm run test:e2e     # builds dist-e2e/ and loads it into headless Chromium (Pla
 npm run mock         # the mock server by hand, for MANUAL_TEST.md
 ```
 
-The Kaam address is fixed when you build: `KAAM_ORIGIN=https://your-kaam-address npm run build`. It must be `https` (plain `http` is accepted only for `localhost` and `127.0.0.1`). The same value becomes the only host permission and the only address the extension's pages may connect to.
+The Rolish address is fixed when you build: `ROLISH_ORIGIN=https://your-rolish-address npm run build`. It must be `https` (plain `http` is accepted only for `localhost` and `127.0.0.1`). The same value becomes the only host permission and the only address the extension's pages may connect to.
 
 ## Load it in Chrome or Edge
 
@@ -44,7 +44,7 @@ Needs Chrome or Edge 116 or later.
 
 ### Permissions
 
-`tabCapture`, `offscreen`, `storage`, `activeTab`, `scripting`, and one host: the Kaam origin. No `<all_urls>`, no content scripts in the manifest, no remote code. `scripting` is there only to put the recording sign on the call tab the candidate chose; without it Manifest V3 offers no way to show an on-page sign short of running on every site. `test/manifest.test.ts` fails if this list changes.
+`tabCapture`, `offscreen`, `storage`, `activeTab`, `scripting`, and one host: the Rolish origin. No `<all_urls>`, no content scripts in the manifest, no remote code. `scripting` is there only to put the recording sign on the call tab the candidate chose; without it Manifest V3 offers no way to show an on-page sign short of running on every site. `test/manifest.test.ts` fails if this list changes.
 
 ## What is verified, and how
 

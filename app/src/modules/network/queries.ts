@@ -372,8 +372,8 @@ export async function loadConnectionsByKey(
 }
 
 /**
- * Every company on Kaam, by name. Company names are public facts, not personal data. One a
- * hiring user added counts only once Kaam has reviewed it: until then its name is only a
+ * Every company on Rolish, by name. Company names are public facts, not personal data. One a
+ * hiring user added counts only once Rolish has reviewed it: until then its name is only a
  * claim, and could hide the real company or stand in for it.
  */
 export async function loadCompanyNames(): Promise<{ id: number; name: string }[]> {

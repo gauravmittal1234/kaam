@@ -240,7 +240,7 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
   const recordButton =
     format === '' ? (
       <p className={styles.small}>
-        This browser cannot record audio here. Open Kaam in a current version of Chrome, Safari,
+        This browser cannot record audio here. Open Rolish in a current version of Chrome, Safari,
         Firefox or Edge to record.
       </p>
     ) : (

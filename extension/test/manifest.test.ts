@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkOrigin, renderManifest } from '../scripts/manifest.mjs';
 
 const template = readFileSync(new URL('../static/manifest.template.json', import.meta.url), 'utf8');
-const ORIGIN = 'https://kaam.example';
+const ORIGIN = 'https://rolish.example';
 const manifest = renderManifest(template, ORIGIN, '0.1.0') as Record<string, unknown> & {
   permissions: string[];
   host_permissions: string[];
@@ -25,7 +25,7 @@ describe('manifest', () => {
     ]);
   });
 
-  it('may reach exactly one host: the Kaam origin', () => {
+  it('may reach exactly one host: the Rolish origin', () => {
     expect(manifest.host_permissions).toEqual([`${ORIGIN}/*`]);
   });
 
@@ -50,7 +50,7 @@ describe('manifest', () => {
     }
   });
 
-  it('lets extension pages connect only to the Kaam origin and run only their own scripts', () => {
+  it('lets extension pages connect only to the Rolish origin and run only their own scripts', () => {
     const csp = Object.fromEntries(
       manifest.content_security_policy.extension_pages.split(';').map((part) => {
         const [name, ...values] = part.trim().split(/\s+/);
@@ -63,7 +63,7 @@ describe('manifest', () => {
     expect(csp['style-src']).toBe("'self'");
     expect(csp['font-src']).toBe("'self'");
     expect(manifest.content_security_policy.extension_pages).not.toMatch(
-      /unsafe|https?:\/\/(?!kaam\.example)/,
+      /unsafe|https?:\/\/(?!rolish\.example)/,
     );
   });
 
@@ -79,16 +79,16 @@ describe('manifest', () => {
 
 describe('build origin', () => {
   it('accepts https origins and local development origins', () => {
-    expect(checkOrigin('https://kaam.example')).toBe('https://kaam.example');
+    expect(checkOrigin('https://rolish.example')).toBe('https://rolish.example');
     expect(checkOrigin('http://localhost:3100')).toBe('http://localhost:3100');
     expect(checkOrigin('http://127.0.0.1:3987')).toBe('http://127.0.0.1:3987');
   });
   it.each([
-    'http://kaam.example',
-    'https://kaam.example/app',
+    'http://rolish.example',
+    'https://rolish.example/app',
     'https://*.example',
     '*',
-    'https://kaam.example/*',
+    'https://rolish.example/*',
     '',
   ])('refuses %j', (origin) => {
     expect(() => checkOrigin(origin)).toThrow();

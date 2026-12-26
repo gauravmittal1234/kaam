@@ -1,12 +1,12 @@
 # Notetaker API contract (version 1)
 
-What the Kaam server must provide for the notetaker extension. The request and reply shapes are the Zod schemas in [`src/contract.ts`](src/contract.ts); that file imports only Zod, so the server phase can copy it unchanged into `app/`. Where this page and that file disagree, the file wins (a test checks that every path and error code in the file is named here).
+What the Rolish server must provide for the notetaker extension. The request and reply shapes are the Zod schemas in [`src/contract.ts`](src/contract.ts); that file imports only Zod, so the server phase can copy it unchanged into `app/`. Where this page and that file disagree, the file wins (a test checks that every path and error code in the file is named here).
 
 `test/mock-server.ts` is a complete in-memory implementation of this contract. It exists only for tests, but it is the quickest way to see the expected behaviour.
 
 ## Basics
 
-- All endpoints live under `/api/notetaker/v1` on the Kaam origin. The extension talks to no other address: the origin is fixed at build time and is the only entry in the manifest's host permissions and `connect-src`.
+- All endpoints live under `/api/notetaker/v1` on the Rolish origin. The extension talks to no other address: the origin is fixed at build time and is the only entry in the manifest's host permissions and `connect-src`.
 - Requests and replies are JSON (`application/json`), except the chunk upload, whose body is raw audio.
 - The extension never sends cookies (`credentials: 'omit'`) and never follows redirects. Do not answer with a redirect.
 - CORS: extension requests come from a `chrome-extension://…` origin that holds a host permission, so the browser does not apply CORS to them. The server needs no CORS headers and should send none.
@@ -17,7 +17,7 @@ What the Kaam server must provide for the notetaker extension. The request and r
 
 The extension never sees the candidate's password or one-time email code.
 
-1. The signed-in candidate opens the Kaam page `/notetaker/connect`. The page shows a pairing code: 8 characters from `A-H J-N P-Z 2-9` (no `0 O 1 I`), single-use, valid for 10 minutes.
+1. The signed-in candidate opens the Rolish page `/notetaker/connect`. The page shows a pairing code: 8 characters from `A-H J-N P-Z 2-9` (no `0 O 1 I`), single-use, valid for 10 minutes.
 2. The candidate types the code into the extension, which calls `POST /pair`.
 3. The server returns a token. From then on every request carries `Authorization: Bearer <token>`.
 
@@ -25,8 +25,8 @@ Server rules for the token:
 
 - At least 256 bits of randomness, opaque. Store only a hash of it.
 - Scope: these notetaker endpoints only. It must not work as a web session, on the MCP server, or on any other route.
-- Lifetime 90 days. Revocable two ways: by the extension (`POST /token/revoke`) and by the candidate on the Kaam page (which should list paired browsers by `deviceLabel` with a "remove" control).
-- Deleting the Kaam account revokes every token.
+- Lifetime 90 days. Revocable two ways: by the extension (`POST /token/revoke`) and by the candidate on the Rolish page (which should list paired browsers by `deviceLabel` with a "remove" control).
+- Deleting the Rolish account revokes every token.
 - Pairing attempts are limited: 5 wrong codes per network address in 10 minutes, then `pairing_locked` (429). A code is burned after one success.
 - Every other endpoint answers `401 unauthorised` for a missing, unknown, expired or revoked token. The extension then keeps any unsent audio for up to 24 hours and asks the candidate to connect again.
 
@@ -75,7 +75,7 @@ GET /api/notetaker/v1/employer-check?interviewId=int_102
 → 200 { "policy": "forbids", "companyName": "Northwind Looms" }
 ```
 
-`policy` is `forbids` when the company is on Kaam's list of employers that do not allow candidate notetakers, otherwise `no_known_rule`. The list is server data, curated by Kaam with a source for each entry (the research note names one real employer with a written ban; see `research_notes/Technical feasibility/interview_notetaker_device_capture.md`, section 5).
+`policy` is `forbids` when the company is on Rolish's list of employers that do not allow candidate notetakers, otherwise `no_known_rule`. The list is server data, curated by Rolish with a source for each entry (the research note names one real employer with a written ban; see `research_notes/Technical feasibility/interview_notetaker_device_capture.md`, section 5).
 
 The extension fails safe: if this call errors or times out it shows a neutral warning and lets the candidate go on. The server therefore decides again at "create session".
 

@@ -18,7 +18,7 @@ export interface SessionCookie {
  */
 export function sessionCookie(config: Config): SessionCookie {
   return {
-    name: config.isProduction ? '__Host-kaam_session' : 'kaam_session',
+    name: config.isProduction ? '__Host-rolish_session' : 'rolish_session',
     options: {
       httpOnly: true,
       sameSite: 'lax',
@@ -37,7 +37,7 @@ const prefixed = (config: Config, name: string) => (config.isProduction ? `__Hos
  */
 export function signInCookie(config: Config): SessionCookie {
   return {
-    name: prefixed(config, 'kaam_signin'),
+    name: prefixed(config, 'rolish_signin'),
     options: { ...sessionCookie(config).options, maxAge: 15 * 60 },
   };
 }
@@ -48,7 +48,7 @@ export function signInCookie(config: Config): SessionCookie {
  */
 export function deviceCookie(config: Config): SessionCookie {
   return {
-    name: prefixed(config, 'kaam_device'),
+    name: prefixed(config, 'rolish_device'),
     options: { ...sessionCookie(config).options, maxAge: 365 * 24 * 60 * 60 },
   };
 }

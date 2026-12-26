@@ -121,7 +121,7 @@ export async function loadPosted(companyId: number, roleId: number) {
   return { ...rest, skills: skills.map((skill) => skill.name) };
 }
 
-/** Is this role, posted on Kaam by this company, open right now? */
+/** Is this role, posted on Rolish by this company, open right now? */
 export async function isPostedRoleOpen(
   tx: DbOrTx,
   companyId: number,

@@ -1,6 +1,6 @@
 /**
  * Network: a candidate's own LinkedIn connections, read from the export file they
- * upload. Kaam never signs in to, reads or calls LinkedIn.
+ * upload. Rolish never signs in to, reads or calls LinkedIn.
  *
  * Connections are other people's personal data. Only candidate-side code may import
  * this module, and every function takes the caller's own user id (`privacy.test.ts`

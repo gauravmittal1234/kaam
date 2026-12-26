@@ -24,7 +24,7 @@ export default async function MessagesPage() {
         <CardHeader
           level={1}
           title="Messages"
-          subtitle="One conversation per pitch you have sent. Kaam reads replies only on the threads it started for you."
+          subtitle="One conversation per pitch you have sent. Rolish reads replies only on the threads it started for you."
         />
         {conversations.length === 0 ? (
           <EmptyState

@@ -48,8 +48,8 @@ export interface OwnApplication {
 }
 
 const RECEIVED: Record<ApplicationSource, string> = {
-  pitch_email: 'Your pitch reached the hiring team on Kaam.',
-  kaam_apply: 'You applied through Kaam. The hiring team has your pitch.',
+  pitch_email: 'Your pitch reached the hiring team on Rolish.',
+  kaam_apply: 'You applied through Rolish. The hiring team has your pitch.',
 };
 
 async function own(
@@ -130,7 +130,7 @@ export async function getOwnThread(
   };
 }
 
-/** Reply to the hiring team inside Kaam. Stored here; no email is sent. */
+/** Reply to the hiring team inside Rolish. Stored here; no email is sent. */
 export async function sendCandidateMessage(
   userId: number,
   applicationId: number,

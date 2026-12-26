@@ -1,6 +1,6 @@
 /**
- * Notices from Kaam to its own users (sign-in codes, reminders).
- * Never used to contact hiring managers or anyone outside Kaam.
+ * Notices from Rolish to its own users (sign-in codes, reminders).
+ * Never used to contact hiring managers or anyone outside Rolish.
  */
 export interface Notice {
   channel: 'email' | 'whatsapp';

@@ -43,7 +43,7 @@ import {
   sendCandidateMessage,
 } from './candidate';
 import {
-  applyThroughKaam,
+  applyThroughRolish,
   createApplicationForSentPitch,
   getApplyPreview,
   runIntakeSweep,
@@ -96,8 +96,8 @@ async function sentApplication(): Promise<number> {
   return id;
 }
 
-/** A role posted on Kaam at Tidewater with "apply through Kaam", and a drafted pitch for it. */
-async function kaamRoleWithPitch(
+/** A role posted on Rolish at Tidewater with "apply through Rolish", and a drafted pitch for it. */
+async function rolishRoleWithPitch(
   userId = world.asha,
 ): Promise<{ roleId: number; pitchId: number }> {
   const { roleId } = await postRole(priya.actor, {
@@ -190,7 +190,7 @@ describe('a sent pitch becomes an application', () => {
     await approvePitch(world.asha, world.pitchId, { now: NOW });
     const { messageId } = await requestSend(world.asha, world.pitchId, {
       now: NOW,
-      kaamNoticeShown: true,
+      rolishNoticeShown: true,
     });
     const later = new Date(NOW.getTime() + 60_000);
     // Send pressed, nothing gone yet.
@@ -205,7 +205,7 @@ describe('a sent pitch becomes an application', () => {
     expect(await runIntakeSweep({ now: later })).toBe(0);
     expect(await applicationRows()).toEqual([]);
     // Once it has really gone, the look picks it up.
-    await requestSend(world.asha, world.pitchId, { now: NOW, kaamNoticeShown: true });
+    await requestSend(world.asha, world.pitchId, { now: NOW, rolishNoticeShown: true });
     await runSend(messageId, { now: NOW });
     expect(world.mail.sent).toHaveLength(1);
     expect(await runIntakeSweep({ now: later })).toBe(1);
@@ -267,7 +267,7 @@ describe('only what was approved, and only after the candidate was told', () => 
   });
 
   it('is not copied when the notice was not on the screen Send was pressed on', async () => {
-    await sendPitch(world, NOW, { kaamNoticeShown: false });
+    await sendPitch(world, NOW, { rolishNoticeShown: false });
     expect(await runIntakeSweep({ now: LATER })).toBe(0);
     expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
     expect(await applicationRows()).toEqual([]);
@@ -281,7 +281,7 @@ describe('only what was approved, and only after the candidate was told', () => 
 
   it('is not held back by any number of sent pitches that cannot be taken in', async () => {
     await sendPitch(world, NOW);
-    // Older ones, to a company with nobody on Kaam.
+    // Older ones, to a company with nobody on Rolish.
     const pool = getPool();
     const { rows } = await pool.query<{ id: number }>(
       `INSERT INTO companies (name) VALUES ('Quiet (fictional)') RETURNING id`,
@@ -307,7 +307,7 @@ describe('only what was approved, and only after the candidate was told', () => 
   });
 });
 
-describe('a company nobody at Kaam has reviewed', () => {
+describe('a company nobody at Rolish has reviewed', () => {
   // The same company, as if a hiring user had added it.
   const unreview = () =>
     getPool().query('UPDATE companies SET created_by_user_id = $1 WHERE id = $2', [
@@ -325,8 +325,8 @@ describe('a company nobody at Kaam has reviewed', () => {
     expect(await runIntakeSweep({ now: later })).toBe(1);
   });
 
-  it('takes no applications through Kaam until it is reviewed', async () => {
-    const { pitchId } = await kaamRoleWithPitch();
+  it('takes no applications through Rolish until it is reviewed', async () => {
+    const { pitchId } = await rolishRoleWithPitch();
     await unreview();
     const preview = await getApplyPreview(world.asha, pitchId);
     expect(preview).toMatchObject({
@@ -336,7 +336,7 @@ describe('a company nobody at Kaam has reviewed', () => {
       blockers: [expect.stringMatching(/not reviewed/i)],
     });
     await expect(
-      applyThroughKaam(world.asha, pitchId, preview?.fingerprint as string),
+      applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string),
     ).rejects.toMatchObject({ code: 'conflict' });
     await markCompanyReviewed(world.companyId, true);
     expect(await getApplyPreview(world.asha, pitchId)).toMatchObject({
@@ -346,12 +346,12 @@ describe('a company nobody at Kaam has reviewed', () => {
   });
 });
 
-describe('apply through Kaam', () => {
+describe('apply through Rolish', () => {
   it('checks again at the moment it goes in: a role closed meanwhile takes nothing', async () => {
-    const { roleId, pitchId } = await kaamRoleWithPitch();
+    const { roleId, pitchId } = await rolishRoleWithPitch();
     const fingerprint = (await getApplyPreview(world.asha, pitchId))?.fingerprint as string;
     const applying = await whileHolding(`roles:company:${world.companyId}`, async (client) => {
-      const attempt = applyThroughKaam(world.asha, pitchId, fingerprint).catch(
+      const attempt = applyThroughRolish(world.asha, pitchId, fingerprint).catch(
         (error: unknown) => error,
       );
       await untilSomeoneWaits();
@@ -363,7 +363,7 @@ describe('apply through Kaam', () => {
   });
 
   it('shows exactly what would be sent, and applies only with that content’s fingerprint', async () => {
-    const { roleId, pitchId } = await kaamRoleWithPitch();
+    const { roleId, pitchId } = await rolishRoleWithPitch();
     const preview = await getApplyPreview(world.asha, pitchId);
     expect(preview).toMatchObject({
       roleId,
@@ -375,13 +375,13 @@ describe('apply through Kaam', () => {
       canApply: true,
       applicationId: null,
     });
-    await expect(applyThroughKaam(world.asha, pitchId, 'f'.repeat(64))).rejects.toMatchObject({
+    await expect(applyThroughRolish(world.asha, pitchId, 'f'.repeat(64))).rejects.toMatchObject({
       code: 'conflict',
       message: expect.stringMatching(/changed/),
     });
     expect(await applicationRows()).toEqual([]);
 
-    const { applicationId, created } = await applyThroughKaam(
+    const { applicationId, created } = await applyThroughRolish(
       world.asha,
       pitchId,
       preview?.fingerprint as string,
@@ -399,7 +399,7 @@ describe('apply through Kaam', () => {
     expect(world.mail.sent).toEqual([]);
     expect((await getPitch(world.asha, pitchId))?.sentAt).toBeNull();
     // Pressing it again changes nothing.
-    expect(await applyThroughKaam(world.asha, pitchId, preview?.fingerprint as string)).toEqual({
+    expect(await applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string)).toEqual({
       applicationId,
       created: false,
     });
@@ -408,7 +408,7 @@ describe('apply through Kaam', () => {
   });
 
   it('refuses a fingerprint taken before the content changed', async () => {
-    const { pitchId } = await kaamRoleWithPitch();
+    const { pitchId } = await rolishRoleWithPitch();
     const before = (await getApplyPreview(world.asha, pitchId))?.fingerprint as string;
     await saveVoiceIntro(world.asha, {
       bytes: fakeAudio('webm'),
@@ -419,10 +419,10 @@ describe('apply through Kaam', () => {
     const after = await getApplyPreview(world.asha, pitchId);
     expect(after?.includesVoiceIntro).toBe(true);
     expect(after?.fingerprint).not.toBe(before);
-    await expect(applyThroughKaam(world.asha, pitchId, before)).rejects.toMatchObject({
+    await expect(applyThroughRolish(world.asha, pitchId, before)).rejects.toMatchObject({
       code: 'conflict',
     });
-    const { applicationId } = await applyThroughKaam(
+    const { applicationId } = await applyThroughRolish(
       world.asha,
       pitchId,
       after?.fingerprint as string,
@@ -433,22 +433,22 @@ describe('apply through Kaam', () => {
   });
 
   it('cannot be done with another candidate’s pitch', async () => {
-    const { pitchId } = await kaamRoleWithPitch();
+    const { pitchId } = await rolishRoleWithPitch();
     const fingerprint = (await getApplyPreview(world.asha, pitchId))?.fingerprint as string;
     const other = await addCandidate('other');
     expect(await getApplyPreview(other, pitchId)).toBeNull();
-    await expect(applyThroughKaam(other, pitchId, fingerprint)).rejects.toMatchObject({
+    await expect(applyThroughRolish(other, pitchId, fingerprint)).rejects.toMatchObject({
       code: 'not_found',
     });
     expect(await applicationRows()).toEqual([]);
   });
 
-  it('is only for roles posted on Kaam that take applications here', async () => {
-    // The standard role is sample data, not posted on Kaam.
+  it('is only for roles posted on Rolish that take applications here', async () => {
+    // The standard role is sample data, not posted on Rolish.
     const preview = await getApplyPreview(world.asha, world.pitchId);
     expect(preview?.canApply).toBe(false);
     await expect(
-      applyThroughKaam(world.asha, world.pitchId, preview?.fingerprint as string),
+      applyThroughRolish(world.asha, world.pitchId, preview?.fingerprint as string),
     ).rejects.toMatchObject({ code: 'conflict' });
   });
 });
@@ -544,7 +544,7 @@ describe('the pipeline', () => {
     const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
     expect(own).toMatchObject({ stage: 'interview', companyName: 'Tidewater Pay (fictional)' });
     expect(own?.timeline.map((event) => event.text)).toEqual([
-      'Your pitch reached the hiring team on Kaam.',
+      'Your pitch reached the hiring team on Rolish.',
       'The hiring team shortlisted your application.',
       'The hiring team moved your application to the interview stage.',
     ]);
@@ -630,7 +630,7 @@ describe('the pipeline', () => {
 });
 
 describe('messages', () => {
-  it('go both ways inside Kaam, with a notice to the candidate and no email to anyone else', async () => {
+  it('go both ways inside Rolish, with a notice to the candidate and no email to anyone else', async () => {
     const id = await sentApplication();
     const mailBefore = world.mail.sent.length;
     // The candidate cannot write first.

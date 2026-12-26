@@ -61,7 +61,7 @@ Counts: 4 high, 15 medium, 18 low. No critical finding: I found no path by which
    - Scenario: `acme.com` is on the list by domain. `o'brien@acme.com` (or anyone at a `.xn--…` domain) replies; the candidate's answer passes `isDoNotContact` at approval and at send, and is sent.
    - Also: matching is by exact address, so `farah+1@acme.com` gets past an address-level entry for `farah@acme.com` and past the one-a-week rule (`queries.ts:310-330`). A candidate can type such an address.
    - Fix: when the address cannot be parsed, check its domain anyway and refuse if the domain cannot be read; validate `fromAddress` before a reply draft is created; compare on a normalised form (strip `+tag`) for the list and the weekly rule.
-   - **FIXED in `fe0752c`.** Reproduced: an address the pattern rejected was reported "not listed", and a reply was started to an odd `From` address. The do-not-contact check now refuses what it cannot read, `+tag` forms count as the same mailbox, a reply is refused when the sender's address is one Kaam cannot write to, and the send job refuses it again. Decision 107.
+   - **FIXED in `fe0752c`.** Reproduced: an address the pattern rejected was reported "not listed", and a reply was started to an odd `From` address. The do-not-contact check now refuses what it cannot read, `+tag` forms count as the same mailbox, a reply is refused when the sender's address is one Rolish cannot write to, and the send job refuses it again. Decision 107.
 
 10. **When the AI files a person's reply as "auto-reply" or "bounce", the reply goes silent.** `app/src/modules/outreach/replies.ts:70-78,189-209,214`. Those two categories mean: no notice, not counted as unread, follow-ups not cancelled, and for "bounce" the address is blocked for that candidate (`applyBounce`). Decision 71 says a missed reply is worse than an unsorted one.
     - Scenario: a recruiter writes "I'm travelling this week — automatic reply aside, yes, let's talk Monday". The AI picks `auto_reply`. The candidate is never told and the next follow-up is drafted.
@@ -69,12 +69,12 @@ Counts: 4 high, 15 medium, 18 low. No critical finding: I found no path by which
    - **FIXED in `fe0752c`.** Reproduced: the AI said "bounce" for a person's reply; no notice, follow-ups carried on, address blocked. Only the mail system's own marks can file a reply as automatic or as a bounce now. If the AI thinks so, the reply is kept as "other" from a person with a note on the timeline. Decision 108.
 
 11. **Approving a pitch reserves the recipient for a week for every other candidate, sent or not, and can be renewed.** `app/src/modules/pitch/index.ts:421-433`, `app/src/modules/pitch/queries.ts:403-427`. The approval-time rule counts other people's approved pitches, not sent mail.
-    - Scenario: one candidate approves a pitch to a popular recruiter and never sends it (or re-approves weekly). Nobody else can approve a pitch to that address; each is told the person "has already had a new pitch through Kaam this week", which is untrue.
+    - Scenario: one candidate approves a pitch to a popular recruiter and never sends it (or re-approves weekly). Nobody else can approve a pitch to that address; each is told the person "has already had a new pitch through Rolish this week", which is untrue.
     - Fix: at approval, count what was actually sent (as send time already does), or let an unsent approval hold the address for an hour at most.
    - **FIXED in `fe0752c`.** Reproduced: an approval that was never sent blocked another candidate for a week. The approval-time rule now counts mail that was sent or is being sent, the same as the send-time rule. This changes decision 54; see decision 109.
 
 12. **Gmail: the duplicate lookup accepts any message with that id, and the id can be worked out.** `app/src/adapters/mail/mime.ts:55-57`, `app/src/adapters/mail/gmail.ts:221-228`. The id is a plain hash of `pitch-<n>-step-<n>`; the search is not limited to Sent.
-    - Scenario: the recipient of step 0 sees the Message-ID, guesses the small pitch number, and emails the candidate a message carrying the step-1 id. When the follow-up is sent, the adapter finds that inbound message and sends nothing; the row is marked sent with the stranger's thread id, and `checkReplies` then reads a thread Kaam did not start.
+    - Scenario: the recipient of step 0 sees the Message-ID, guesses the small pitch number, and emails the candidate a message carrying the step-1 id. When the follow-up is sent, the adapter finds that inbound message and sends nothing; the row is marked sent with the stranger's thread id, and `checkReplies` then reads a thread Rolish did not start.
     - Fix: derive the id with a keyed hash (server secret + account + key) and require the `SENT` label on the hit.
    - **FIXED in `c8bd16b`, not verified against Gmail.** The Message-ID is an HMAC of a server secret, the mailbox and the key, so it cannot be worked out from a pitch number, and the lookup asks for `labelIds=SENT`, so a message planted in the inbox with that id is not taken for ours.
 
@@ -136,7 +136,7 @@ Counts: 4 high, 15 medium, 18 low. No critical finding: I found no path by which
    - **DEFERRED.** Real for Outlook and Apple Mail threading. It touches the mail port, both adapters, a new column and the References header, and cannot be checked without real mailboxes. To do with the first real Gmail test.
 
 27. **Gmail: an HTML-only reply is stored as an empty reply from a person.** `app/src/adapters/mail/gmail.ts:96-100`. It cancels follow-ups and shows a blank message. Fix: fall back to tag-stripped HTML, or say "could not be read; open it in Gmail".
-   - **FIXED in `9978c5b`.** HTML is still never read from a reply (deliberate). A reply with no readable text now shows "This reply has no plain text that Kaam could read. Open it in your mailbox to see it." and is not sent to the AI to sort. It still counts as a reply from a person.
+   - **FIXED in `9978c5b`.** HTML is still never read from a reply (deliberate). A reply with no readable text now shows "This reply has no plain text that Rolish could read. Open it in your mailbox to see it." and is not sent to the AI to sort. It still counts as a reply from a person.
 
 28. **Gmail: one deleted thread stops the reply check for the whole pitch on every tick.** `app/src/adapters/mail/gmail.ts:310`, `app/src/modules/outreach/replies.ts:166-167`. A 404 is thrown and there is no per-thread catch, so the pitch's other threads are never read. Fix: treat 404 as "no replies" and catch per thread.
    - **FIXED in `c8bd16b`.** A 404 for a thread reads as no replies.
@@ -191,6 +191,6 @@ Counts: 4 high, 15 medium, 18 low. No critical finding: I found no path by which
 - **Untrusted text on screen.** No raw HTML insertion anywhere; reply bodies, job posts and AI text render as text; the only data-built links are `https`-only by schema and database check, with `noopener noreferrer`.
 - **Header injection.** Subjects are one line at entry and again in the MIME builder; addresses pass a strict ASCII pattern; no display names are written; thread and message ids are pattern-checked.
 - **SSRF in the web reader.** Resolve once, refuse any non-public address (IPv4 and IPv6 forms, mapped, NAT64, 6to4, link-local, CGNAT), connect to the pinned address, https and port 443 only, no IP literals or userinfo, every redirect re-checked and kept on-site, body cap enforced while streaming, one deadline for the exchange, robots obeyed. The domain comes only from the curated list.
-- **Reading scope.** Reply checks call the mailbox only for thread ids stored from Kaam's own sent rows.
+- **Reading scope.** Reply checks call the mailbox only for thread ids stored from Rolish's own sent rows.
 - **Notices.** Name no recipient and quote nothing from a reply.
 - **Migrations.** Dated in order after the earlier files; constraints and indexes present for the unique rules the code relies on (pitch and step, reply per account and provider id, one outreach row and one token per pitch).

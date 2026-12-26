@@ -32,7 +32,7 @@ import {
 } from './types';
 
 /**
- * Replies. Kaam looks only at threads it started. What comes back is text from outside:
+ * Replies. Rolish looks only at threads it started. What comes back is text from outside:
  * it is stored as text, shown as text, and given to the AI only as labelled data to be
  * sorted into a category. Nothing in a reply is ever acted on.
  */

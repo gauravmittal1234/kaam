@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readUpload } from './api';
 
-const BOUNDARY = 'kaamtestboundary';
+const BOUNDARY = 'rolishtestboundary';
 const TOO_BIG = 'That file is too large.';
 
 /** A multipart upload sent in pieces, with no Content-Length, as a chunked request is. */

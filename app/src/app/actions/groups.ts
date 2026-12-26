@@ -111,7 +111,7 @@ export async function leaveGroupAction(
 
 // --- invite links ----------------------------------------------------------------
 
-/** The link is returned once, here. Kaam keeps only its hash and cannot show it again. */
+/** The link is returned once, here. Rolish keeps only its hash and cannot show it again. */
 export async function createInviteAction(
   groupId: unknown,
   expiresInDays: unknown,

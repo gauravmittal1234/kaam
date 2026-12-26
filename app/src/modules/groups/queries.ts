@@ -303,7 +303,7 @@ export async function setRole(tx: Sql, memberId: number, role: MemberRole): Prom
 export async function endMembership(
   tx: Sql,
   memberId: number,
-  /** `byUserId` is null when Kaam's staff removed them. */
+  /** `byUserId` is null when Rolish's staff removed them. */
   how: { left: Date } | { removed: Date; byUserId: number | null },
 ): Promise<void> {
   if ('left' in how) {

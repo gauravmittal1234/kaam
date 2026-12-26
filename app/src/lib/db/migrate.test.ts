@@ -29,7 +29,7 @@ async function scratchPool(): Promise<Pool> {
 }
 
 function migrationDir(files: Record<string, string>): string {
-  const dir = mkdtempSync(path.join(tmpdir(), 'kaam-migrate-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'rolish-migrate-'));
   for (const [name, sql] of Object.entries(files)) writeFileSync(path.join(dir, name), sql);
   return dir;
 }

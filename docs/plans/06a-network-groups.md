@@ -5,7 +5,7 @@ Both are candidate-only; nothing here is reachable from the hiring side.
 
 ## Part A — Network (`src/modules/network`)
 
-The candidate uploads the Connections CSV from their own LinkedIn data export. Kaam never
+The candidate uploads the Connections CSV from their own LinkedIn data export. Rolish never
 talks to LinkedIn.
 
 ### Tables (migration `20261226_2100_create_connections.sql`)
@@ -36,8 +36,8 @@ Routes: `POST /api/network/connections` (upload through `readUpload`), page `/ne
 actions in `app/actions/network.ts`. The list is read through a server action so the name
 search never appears in an address.
 
-Company link to Kaam's companies is worked out when read (`listConnectionsAtCompany`), by
-key equality, and only when exactly one Kaam company has that key.
+Company link to Rolish's companies is worked out when read (`listConnectionsAtCompany`), by
+key equality, and only when exactly one Rolish company has that key.
 
 ### Tests
 

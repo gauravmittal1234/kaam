@@ -25,7 +25,7 @@ export interface CompanyIdentity {
   /** The domain a work email must sit under: the email domain, else the website's. */
   domain: string | null;
   reviewedAt: Date | null;
-  /** Curated and job-board companies count as reviewed; one a hiring user added does once Kaam says so. */
+  /** Curated and job-board companies count as reviewed; one a hiring user added does once Rolish says so. */
   isReviewed: boolean;
 }
 

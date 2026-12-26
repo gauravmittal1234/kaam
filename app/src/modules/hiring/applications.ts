@@ -278,7 +278,7 @@ export async function assertUnderMessageLimit(
 }
 
 /**
- * Write to the candidate inside Kaam. The message is stored here and shown in the
+ * Write to the candidate inside Rolish. The message is stored here and shown in the
  * candidate's Messages; no email goes out in the hiring user's name. The candidate gets
  * a notice that says only that a message is waiting.
  */

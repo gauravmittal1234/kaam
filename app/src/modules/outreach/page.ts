@@ -112,7 +112,7 @@ export type Channel = (typeof CHANNELS)[number];
 
 /**
  * The candidate opened LinkedIn or WhatsApp from a pitch. That they clicked is all that
- * is recorded: Kaam does not log in to, read or send on either, and no phone number or
+ * is recorded: Rolish does not log in to, read or send on either, and no phone number or
  * profile address reaches the server.
  */
 export async function recordChannelOpened(

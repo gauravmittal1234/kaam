@@ -67,9 +67,9 @@ describe('sessionCookie', () => {
 
   it('is secure, with the __Host- prefix, in production only', () => {
     expect(sessionCookie(dev).options.secure).toBe(false);
-    expect(sessionCookie(dev).name).toBe('kaam_session');
+    expect(sessionCookie(dev).name).toBe('rolish_session');
     expect(sessionCookie(prod).options.secure).toBe(true);
-    expect(sessionCookie(prod).name).toBe('__Host-kaam_session');
+    expect(sessionCookie(prod).name).toBe('__Host-rolish_session');
   });
 });
 
@@ -78,13 +78,13 @@ describe('signInCookie and deviceCookie', () => {
 
   it('keeps the sign-in token from scripts and only as long as a code can matter', () => {
     const { name, options } = signInCookie(dev);
-    expect(name).toBe('kaam_signin');
+    expect(name).toBe('rolish_signin');
     expect(options).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/', maxAge: 900 });
   });
 
   it('keeps the known-device token from scripts, for a year', () => {
     const { name, options } = deviceCookie(dev);
-    expect(name).toBe('kaam_device');
+    expect(name).toBe('rolish_device');
     expect(options).toMatchObject({ httpOnly: true, sameSite: 'lax', path: '/' });
     expect(options.maxAge).toBe(365 * 24 * 60 * 60);
   });

@@ -1,4 +1,4 @@
-/* Kaam public site: small, dependency-free interactions. No data leaves the page. */
+/* Rolish public site: small, dependency-free interactions. No data leaves the page. */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const L = n => '₹' + (Math.round(n * 10) / 10) + ' L';
@@ -54,10 +54,10 @@ if (form) {
   const as = new URLSearchParams(location.search).get('as');
   if (['hiring', 'insider'].includes(as)) { const r = $(`#as-${as}`); if (r) r.checked = true; }
   const swap = () => { const v = form.as.value; $('#roleL').textContent = v === 'hiring' ? 'Company' : v === 'insider' ? 'Where you work' : 'Role you want next'; $('#role').placeholder = v === 'candidate' ? 'Product Manager' : 'Lumen Pay';
-    const T = { candidate: ['Get early access.', 'We are opening Kaam in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.', [['Upload your resume', 'Kaam reads it and shows you what it understood'], ['Say what you want', 'Role, company stage, city and minimum pay'], ['Read your first three pitches', 'Edit, skip or send. Nothing goes out on its own']]],
+    const T = { candidate: ['Get early access.', 'We are opening Rolish in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.', [['Upload your resume', 'Rolish reads it and shows you what it understood'], ['Say what you want', 'Role, company stage, city and minimum pay'], ['Read your first three pitches', 'Edit, skip or send. Nothing goes out on its own']]],
       hiring: ['Post your first role.', 'Tell us where you work and we will write to you when hiring teams are let in. Posting is free during early access.', [['Write the role as one sentence', 'Who you need, where, and what you can pay'], ['Name the problem', 'Candidates answer with a two-page idea for it'], ['Reply to every pitch', 'Set up a call, ask a question or pass, in one click']]],
       insider: ['Become an insider.', 'Tell us where you work and we will write to you when insider sessions open.', [['Verify your work email', 'Once, so candidates know you work there'], ['Set your hours', 'You choose when you are free'], ['Take sessions on video', 'You are paid for each one, and never for a referral']]] }[v];
-    $('#joinH').textContent = T[0]; if ($('#doneL')) $('#doneL').textContent = { candidate: 'We will email you when your group opens.', hiring: 'We will email you when hiring access opens for your team.', insider: 'We will email you with the steps to verify your work email.' }[v]; $('#joinL').textContent = T[1]; document.title = T[0].replace('.', '') + ' · Kaam'; $('#joinB').firstChild.textContent = { candidate: 'Join early access', hiring: 'Request hiring access', insider: 'Apply as an insider' }[v];
+    $('#joinH').textContent = T[0]; if ($('#doneL')) $('#doneL').textContent = { candidate: 'We will email you when your group opens.', hiring: 'We will email you when hiring access opens for your team.', insider: 'We will email you with the steps to verify your work email.' }[v]; $('#joinL').textContent = T[1]; document.title = T[0].replace('.', '') + ' · Rolish'; $('#joinB').firstChild.textContent = { candidate: 'Join early access', hiring: 'Request hiring access', insider: 'Apply as an insider' }[v];
     $$('#steps .urow').forEach((r, i) => { $('b', r).textContent = T[2][i][0]; $('.bd span', r).textContent = T[2][i][1]; }); };
   $$('input[name=as]', form).forEach(r => r.addEventListener('change', swap)); swap();
   const bad = (el, on) => el.closest('.field').classList.toggle('bad', on);

@@ -26,7 +26,7 @@ import { cleanLine, cleanText } from './text';
  * queue and takedowns (the duties of an intermediary under India's IT Rules).
  *
  * The first half is for candidates and checks membership like everything else. The
- * second half ("the platform") is for Kaam's staff: there is no screen, route or action
+ * second half ("the platform") is for Rolish's staff: there is no screen, route or action
  * for it yet, the functions take a staff label rather than a user, and nothing a user
  * can reach calls them.
  */
@@ -188,7 +188,7 @@ export async function resolveReport(
     if (action === 'dismiss') {
       if (report.priority === 1) {
         throw errors.forbidden(
-          'A report of this kind cannot be dismissed here. Remove the content, or leave it for Kaam to decide.',
+          'A report of this kind cannot be dismissed here. Remove the content, or leave it for Rolish to decide.',
         );
       }
       await sq.resolveReportRow(tx, reportId, 'no_action', by);
@@ -271,7 +271,7 @@ export async function removeComment(
 
 // --- the platform ------------------------------------------------------------------
 
-/** What Kaam still has to do about reports, most urgent first, with what is past its time. */
+/** What Rolish still has to do about reports, most urgent first, with what is past its time. */
 export async function listReportQueue(
   options: Clock & { limit?: number } = {},
 ): Promise<sq.QueueRow[]> {
@@ -280,11 +280,11 @@ export async function listReportQueue(
 
 function staffLabel(value: unknown): string {
   const label = cleanLine(value, 80);
-  if (!label) throw errors.validation('Say who is acting for Kaam.');
+  if (!label) throw errors.validation('Say who is acting for Rolish.');
   return label;
 }
 
-/** Record that Kaam told the reporter their complaint was received (due within 24 hours). */
+/** Record that Rolish told the reporter their complaint was received (due within 24 hours). */
 export async function acknowledgeReport(
   reportId: number,
   staff: string,
@@ -303,7 +303,7 @@ const takedownSchema = z.strictObject({
   reference: z.string().max(200).optional(),
   actorLabel: z.string(),
   reportId: ID.optional(),
-  /** When the order or complaint reached Kaam. Now, when not given. */
+  /** When the order or complaint reached Rolish. Now, when not given. */
   receivedAt: z.date().optional(),
 });
 export type TakedownInput = z.input<typeof takedownSchema>;
@@ -377,7 +377,7 @@ export async function platformTakedown(
   };
 }
 
-/** Kaam looked at a report and there is nothing to act on. The only way to close a false two-hour report. */
+/** Rolish looked at a report and there is nothing to act on. The only way to close a false two-hour report. */
 export async function platformDismissReport(
   reportId: number,
   staff: string,

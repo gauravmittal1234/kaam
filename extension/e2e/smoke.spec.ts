@@ -37,7 +37,7 @@ test.beforeEach(async () => {
     interviews: INTERVIEWS,
     forbiddingInterviewIds: [FORBIDDING_ID],
   });
-  context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'kaam-ext-')), {
+  context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'rolish-ext-')), {
     channel: 'chromium',
     headless: true,
     args: [
@@ -80,8 +80,8 @@ async function openPopupOnCall(): Promise<{ popup: Page; call: Page }> {
 }
 
 async function pair(popup: Page): Promise<void> {
-  await expect(popup.getByRole('heading', { name: 'Connect to Kaam' })).toBeVisible();
-  await popup.getByLabel('Code from Kaam').fill(PAIRING_CODE);
+  await expect(popup.getByRole('heading', { name: 'Connect to Rolish' })).toBeVisible();
+  await popup.getByLabel('Code from Rolish').fill(PAIRING_CODE);
   await popup.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(popup.getByRole('heading', { name: 'Ready when you are' })).toBeVisible();
 }
@@ -122,7 +122,7 @@ test('the popup opens, pairs, and the consent gate blocks Start', async () => {
 
   // Nothing has been recorded or sent, and no sign is on the page, because Start was never pressed.
   expect(server.sessions.size).toBe(0);
-  expect(await call.locator('kaam-notetaker-sign').count()).toBe(0);
+  expect(await call.locator('rolish-notetaker-sign').count()).toBe(0);
 });
 
 test('the keyboard alone can reach and work the consent step', async () => {
@@ -147,7 +147,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
 
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
   // The sign is on the call tab.
-  await expect.poll(() => call.locator('kaam-notetaker-sign').count()).toBe(1);
+  await expect.poll(() => call.locator('rolish-notetaker-sign').count()).toBe(1);
   expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('REC');
 
   const session = [...server.sessions.values()][0];
@@ -164,7 +164,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   await popup.getByRole('button', { name: 'Pause' }).click();
   await expect(popup.getByRole('heading', { name: 'Paused' })).toBeVisible();
   expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('II');
-  expect(await call.locator('kaam-notetaker-sign').count()).toBe(1);
+  expect(await call.locator('rolish-notetaker-sign').count()).toBe(1);
   await popup.getByRole('button', { name: 'Resume' }).click();
   await expect(popup.getByRole('heading', { name: 'Taking notes' })).toBeVisible();
 
@@ -182,12 +182,12 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   ]);
 
   // Nothing is left on this computer, the sign and the badge are gone.
-  expect(await call.locator('kaam-notetaker-sign').count()).toBe(0);
+  expect(await call.locator('rolish-notetaker-sign').count()).toBe(0);
   expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
   const left = await popup.evaluate(
     () =>
       new Promise<number>((resolve, reject) => {
-        const open = indexedDB.open('kaam-notetaker', 1);
+        const open = indexedDB.open('rolish-notetaker', 1);
         open.onupgradeneeded = () => open.result.createObjectStore('chunks');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
@@ -198,7 +198,7 @@ test('a "my voice only" run records the fake microphone, uploads, finishes and l
   );
   expect(left).toBe(0);
 
-  // Every request the extension made went to the mock Kaam origin (the CSP allows no other).
+  // Every request the extension made went to the mock Rolish origin (the CSP allows no other).
   expect(server.requests.some((r) => r.method === 'PUT')).toBe(true);
 });
 
@@ -219,6 +219,6 @@ test('"Delete this recording" removes the audio here and on the server', async (
   expect(session?.deleted).toBe(true);
   expect(session?.chunks.size).toBe(0);
   expect(session?.finished).toBeNull();
-  expect(await call.locator('kaam-notetaker-sign').count()).toBe(0);
+  expect(await call.locator('rolish-notetaker-sign').count()).toBe(0);
   expect(await worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
 });

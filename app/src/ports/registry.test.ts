@@ -50,7 +50,7 @@ describe('ports registry', () => {
   });
 
   it('gives the fake AI its canned answers from the fixtures file', async () => {
-    const file = path.join(mkdtempSync(path.join(tmpdir(), 'kaam-fx-')), 'llm.json');
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'rolish-fx-')), 'llm.json');
     writeFileSync(file, JSON.stringify({ greet: 'hello' }));
     const ports = buildPorts(
       loadConfig({ env: { NODE_ENV: 'test', FAKE_LLM_FIXTURES: file }, envFiles: [] }),
@@ -75,7 +75,7 @@ describe('ports registry', () => {
   });
 
   it('gives the fake web reader its pages from the fixtures file', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'kaam-web-'));
+    const dir = mkdtempSync(path.join(tmpdir(), 'rolish-web-'));
     const file = path.join(dir, 'web.json');
     writeFileSync(
       file,

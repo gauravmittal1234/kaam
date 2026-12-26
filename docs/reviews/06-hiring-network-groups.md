@@ -17,11 +17,11 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
    - Tests: `domains.test.ts` covers only listed endings and listed providers. Add an unlisted ending, a regional free mailbox, and two users under one shared ending.
     - **FIXED in `b217cb3`.** Reproduced: two strangers under `com.vn` landed in one company. The public suffix list with its private section (`tldts`), a published free-mail list (`email-providers`) and a disposable list (`disposable-email-domains-js`) replace the hand-kept one; all ship their data, nothing is fetched. A domain that is itself an ending, or whose ending is unknown, is refused. `npm run review:companies -- domains` reports stored domains the new rule refuses and changes nothing. Decision 161.
 
-2. **A self-created company can use any name, and candidates are not told it is unreviewed.** `app/src/modules/hiring/verify.ts:178-183,297-302`, `app/src/modules/hiring/queries.ts:83-93`, `app/src/app/(candidate)/matches/[roleId]/page.tsx:82,287`. Nothing compares the name with companies already on Kaam. `isCompanyShownAsVerified` (`verify.ts:407`) has no caller. Decision 84 keeps the word "verified" off candidate screens, but the text there, "someone whose work email at this company was checked", supports the false name.
-   - Scenario: the owner of `evil-example.com` adds a company named after a well-known employer already on Kaam and posts a role. Candidates see that name with the sentence above and use Apply through Kaam. The impostor receives names, resumes, case studies and voice intros.
-   - Side effect: network matching goes by unique name (`app/src/modules/network/service.ts:156-161,220-233`). A second company with the same name removes the "people you know" card for the real company, for every candidate. If the name is not yet on Kaam, the fake role shows the candidate's real connections as working there.
-   - Fix: refuse or hold a name that matches an existing company's normalised name; show the checked domain and "not reviewed by Kaam" on the role and on the Apply screen; hold roles of unreviewed companies until review.
-    - **FIXED in `50adad0`.** Reproduced. A company its own hiring user added is unreviewed until a person runs `npm run review:companies`; until then it takes no applications and no pitches, and candidates see the checked domain and "Not reviewed by Kaam". A name already on Kaam, or a known alias, is held and not created. Decisions 162 and 163, replacing 84. Browser test: `e2e/hiring.spec.ts`.
+2. **A self-created company can use any name, and candidates are not told it is unreviewed.** `app/src/modules/hiring/verify.ts:178-183,297-302`, `app/src/modules/hiring/queries.ts:83-93`, `app/src/app/(candidate)/matches/[roleId]/page.tsx:82,287`. Nothing compares the name with companies already on Rolish. `isCompanyShownAsVerified` (`verify.ts:407`) has no caller. Decision 84 keeps the word "verified" off candidate screens, but the text there, "someone whose work email at this company was checked", supports the false name.
+   - Scenario: the owner of `evil-example.com` adds a company named after a well-known employer already on Rolish and posts a role. Candidates see that name with the sentence above and use Apply through Rolish. The impostor receives names, resumes, case studies and voice intros.
+   - Side effect: network matching goes by unique name (`app/src/modules/network/service.ts:156-161,220-233`). A second company with the same name removes the "people you know" card for the real company, for every candidate. If the name is not yet on Rolish, the fake role shows the candidate's real connections as working there.
+   - Fix: refuse or hold a name that matches an existing company's normalised name; show the checked domain and "not reviewed by Rolish" on the role and on the Apply screen; hold roles of unreviewed companies until review.
+    - **FIXED in `50adad0`.** Reproduced. A company its own hiring user added is unreviewed until a person runs `npm run review:companies`; until then it takes no applications and no pitches, and candidates see the checked domain and "Not reviewed by Rolish". A name already on Rolish, or a known alias, is held and not created. Decisions 162 and 163, replacing 84. Browser test: `e2e/hiring.spec.ts`.
 
 ## Medium
 
@@ -30,8 +30,8 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
    - Fix: store the voice id and name with the sent pitch, or compare with the approved ones at intake and leave the voice out when they differ. Add that test.
     - **FIXED in `5172392` and `50adad0`.** Reproduced. The approval stores the name and voice intro; intake gives the hiring team those or, if the recording has changed, no voice. Pitches approved before this have no such record and are not copied. Decision 164.
 
-4. **A pitch can reach the hiring team without the candidate having seen the "also on Kaam" notice.** `app/src/app/(candidate-records)/pitches/[pitchId]/page.tsx:28`, `app/src/modules/hiring/intake.ts:56`, `app/src/modules/hiring/queries.ts:212-229`. The notice is decided when the page renders; intake decides by who was verified at `sentAt`.
-   - Scenario: no one at the company is verified when the candidate opens the page. A hiring user verifies, then the candidate presses Send on the open page (or the queued mail goes out later). The pitch appears on Kaam, and the candidate was not told first, contrary to decisions 88 and 89.
+4. **A pitch can reach the hiring team without the candidate having seen the "also on Rolish" notice.** `app/src/app/(candidate-records)/pitches/[pitchId]/page.tsx:28`, `app/src/modules/hiring/intake.ts:56`, `app/src/modules/hiring/queries.ts:212-229`. The notice is decided when the page renders; intake decides by who was verified at `sentAt`.
+   - Scenario: no one at the company is verified when the candidate opens the page. A hiring user verifies, then the candidate presses Send on the open page (or the queued mail goes out later). The pitch appears on Rolish, and the candidate was not told first, contrary to decisions 88 and 89.
    - Fix: record at Send whether the notice was shown and require it at intake.
     - **FIXED in `5172392` and `50adad0`.** Reproduced. Send records whether the notice was on the screen it was pressed on; intake requires it. Decision 164.
 
@@ -45,10 +45,10 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
    - Fix: one transaction that locks the role, re-checks that it is open and that the actor is still verified, and saves both rows.
     - **FIXED in `75cc807` and `50adad0`.** Reproduced the undone close. One transaction locks the company's roles, checks the role and the person again, and saves both rows.
 
-7. **Two open roles with the same title and text: candidates are matched to only one.** `app/src/modules/roles/queries.ts:271-284`, `app/src/modules/matching/queries.ts:138`. `regroupDuplicates` was written for job boards but also runs on roles posted on Kaam.
+7. **Two open roles with the same title and text: candidates are matched to only one.** `app/src/modules/roles/queries.ts:271-284`, `app/src/modules/matching/queries.ts:138`. `regroupDuplicates` was written for job boards but also runs on roles posted on Rolish.
    - Scenario: a team posts the same role once for Pune and once for Kochi. The second is marked a duplicate and is left out of matching. The hiring screen still says it is open, and it receives no matches until the first closes.
    - Fix: leave `provider = 'kaam'` out of the grouping, or include location in it, or warn the poster.
-    - **FIXED in `75cc807`.** Reproduced. Roles posted on Kaam are left out of duplicate grouping.
+    - **FIXED in `75cc807`.** Reproduced. Roles posted on Rolish are left out of duplicate grouping.
 
 8. **Deleting all connections resets the daily upload and AI limits.** `app/src/modules/network/queries.ts:378-384`, `app/src/modules/network/service.ts:97-101,349-355`. The rows that the limits count are deleted too.
    - Scenario: upload, run five AI sorts, delete everything, repeat. One account can make unlimited AI calls.
@@ -60,10 +60,10 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
    - Fix: store the text with the report when it is made, and refuse edits while a report is open.
     - **FIXED in `becb22f`.** Reproduced. The words are stored with the report, and an edit is refused while a report is open. Decision 168.
 
-10. **The most serious reports can leave Kaam's queue without Kaam seeing them.** `app/src/modules/groups/posts.ts:195-198,245`, `app/src/modules/groups/safety.ts:190-203,237-243`, `app/src/modules/groups/safety-queries.ts:166-183,224-227`. Any removal closes every open report on the content, and the queue lists only open reports.
-    - Scenario: a post is reported as child safety. Its author deletes it, or a friendly moderator removes it, ten minutes later. The report is resolved, so it is no longer in the queue; no acknowledgement is ever shown as overdue and nobody at Kaam learns of it. A moderator can also remove their own reported post this way, although `resolveReport` forbids deciding a report about oneself.
+10. **The most serious reports can leave Rolish's queue without Rolish seeing them.** `app/src/modules/groups/posts.ts:195-198,245`, `app/src/modules/groups/safety.ts:190-203,237-243`, `app/src/modules/groups/safety-queries.ts:166-183,224-227`. Any removal closes every open report on the content, and the queue lists only open reports.
+    - Scenario: a post is reported as child safety. Its author deletes it, or a friendly moderator removes it, ten minutes later. The report is resolved, so it is no longer in the queue; no acknowledgement is ever shown as overdue and nobody at Rolish learns of it. A moderator can also remove their own reported post this way, although `resolveReport` forbids deciding a report about oneself.
     - Fix: for priority 1, record that the content is gone but keep the report open for the platform. Keep unacknowledged reports in the queue whatever their state.
-    - **FIXED in `becb22f`.** Reproduced for an author's delete and a moderator's removal. A priority-1 report stays in Kaam's queue until Kaam decides it, and any report stays until it is acknowledged. Decision 169.
+    - **FIXED in `becb22f`.** Reproduced for an author's delete and a moderator's removal. A priority-1 report stays in Rolish's queue until Rolish decides it, and any report stays until it is acknowledged. Decision 169.
 
 11. **Text in taken-down and closed groups is never purged.** `app/src/modules/groups/safety-queries.ts:266-271,328-357`, `app/src/modules/groups/queries.ts:118-127`. Only posts and comments with `purge_after` are blanked. Taking down or closing a group sets nothing on its content.
     - Scenario: a whole group is taken down under an order. Its posts, comments and the reporters' words stay in the database for good, although decision 150 says 180 days. The group's open reports also stay in the queue as overdue. Reporter details on a dismissed report about content still in place are kept indefinitely too.
@@ -79,13 +79,13 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
 
 13. **Two last members leaving together leave roles open.** `app/src/modules/hiring/verify.ts:336-346`. Each locks only their own user row and still counts the other. Roles stay open with no team. Fix: lock the company before counting.
     - **FIXED in `50adad0`.** Reproduced with both leaving at once. The company is locked before counting.
-14. **Apply through Kaam checks outside the insert.** `app/src/modules/hiring/intake.ts:173-187`. A role closed, or a last member leaving, between the check and the insert still produces an application. The content is still exactly what was approved. Fix: re-check inside the transaction.
+14. **Apply through Rolish checks outside the insert.** `app/src/modules/hiring/intake.ts:173-187`. A role closed, or a last member leaving, between the check and the insert still produces an application. The content is still exactly what was approved. Fix: re-check inside the transaction.
     - **FIXED in `50adad0`.** Reproduced. Role, company and team are checked again inside the transaction.
 15. **Stage changes have no limit.** `app/src/modules/hiring/applications.ts:185-219`. Switching between two visible stages emails the candidate each time. Fix: cap or combine the notices.
     - **FIXED in `50adad0`.** Every move is on the tracker; at most 3 emails a day about one application. Decision 167.
 16. **The work-email code mail carries text chosen by the requester.** `app/src/modules/hiring/verify.ts:223-229`. The new company's name goes into mail sent to any address on a domain that passes, so it can hold a message or a web address. Fix: leave the name out until the address is confirmed.
     - **FIXED in `50adad0`.** The typed company name is no longer in the mail.
-17. **"Already used" is answered before any count.** `app/src/modules/hiring/verify.ts:194-198`. A hiring account can test addresses without limit to learn which are verified on Kaam. Fix: count first, and give one neutral answer.
+17. **"Already used" is answered before any count.** `app/src/modules/hiring/verify.ts:194-198`. A hiring account can test addresses without limit to learn which are verified on Rolish. Fix: count first, and give one neutral answer.
     - **FIXED in `50adad0`.** The try is counted first and the answer is the same whether or not the address is taken; its owner is told. Decision 166.
 18. **Former employees keep access.** Verification does not expire and a colleague cannot remove someone (decision 96). A person who left the employer still reads new applications. Fix: periodic re-check, or removal by a colleague.
     - **FIXED in part, in `50adad0`.** The check lapses after 90 days and can be renewed early. Removal by a colleague is not built: a founder choice, in PENDING. Decision 165.
@@ -107,7 +107,7 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
     - **FIXED in `becb22f`.** Reproduced both halves.
 27. **A report made while the author deletes is empty.** `app/src/modules/groups/safety.ts:97-131`. The content is read without a lock. If the delete commits in between, the words are already blanked and the new report stays open with nothing to judge. Fix: lock the content row, and store the text (finding 9).
     - **FIXED in `becb22f`.** Reproduced. The content is locked and its words stored with the report.
-28. **Kaam has no way to close some reports.** `app/src/modules/groups/safety.ts:268-330`. The platform can acknowledge a report, or take down a post, comment or group. It cannot dismiss a false 2-hour report, which a moderator cannot dismiss either, and cannot act on a reported member. The functions have no caller yet (decision 152), so this matters before staff use them. Fix: add a platform "no action" and a member removal, both recorded.
+28. **Rolish has no way to close some reports.** `app/src/modules/groups/safety.ts:268-330`. The platform can acknowledge a report, or take down a post, comment or group. It cannot dismiss a false 2-hour report, which a moderator cannot dismiss either, and cannot act on a reported member. The functions have no caller yet (decision 152), so this matters before staff use them. Fix: add a platform "no action" and a member removal, both recorded.
     - **FIXED in `becb22f`.** `platformDismissReport` and `platformRemoveMember`, both recorded. There is still no staff screen. Decision 169.
 29. **Network merge faults.** `app/src/modules/network/parse.ts:54-74,187-188`, `app/src/modules/network/queries.ts:120-125,299-312,330-345`, `app/src/modules/network/service.ts:108`.
     - A person who gains, loses or changes a profile address becomes a second row, and both count in "You know N".
@@ -128,7 +128,7 @@ Counts: 2 high, 10 medium, 19 low. No critical finding. Among correctly separate
 - Look-alike and suffix-string domains are refused, because whole labels are compared. Listed endings such as `co.in` work.
 - Work-email codes: hashed, expiring, attempts counted, capped under locks, and one address verifies one account.
 - Hiring responses carry no pay, match score, contact details, groups or connections. Candidates cannot read notes or see who moved a stage, and notices name no company, role or person.
-- Apply through Kaam: the fingerprint covers the name, documents and voice id, and the object inserted is the one that was checked.
+- Apply through Rolish: the fingerprint covers the name, documents and voice id, and the object inserted is the one that was checked.
 - Groups: every function starts from the account kind in the database, so hiring accounts are refused. Non-members get "not found". Removed members cannot rejoin. Invite tokens are 256-bit, stored only as a hash and shown once.
 - Reports: moderators never see who reported. The daily report cap is counted under a per-user lock. Due times match decision 151.
 - The purge does not run early: moderator and platform removals keep the text for 180 days, and it is safe to run again.

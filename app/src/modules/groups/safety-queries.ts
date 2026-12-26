@@ -166,8 +166,8 @@ export async function hasOpenReport(tx: Sql, postId: number): Promise<boolean> {
 
 /**
  * Close the reports `where` picks; its own values start at $5. Someone in the
- * group closes them for the group only: a report of a two-hour kind stays in Kaam's
- * queue. Kaam's staff close them for Kaam too, those the group had already closed
+ * group closes them for the group only: a report of a two-hour kind stays in Rolish's
+ * queue. Rolish's staff close them for Rolish too, those the group had already closed
  * included, without changing who closed them for the group.
  */
 async function closeReports(
@@ -255,13 +255,13 @@ export interface QueueRow {
   acknowledgedAt: Date | null;
   isAckOverdue: boolean;
   isOverdue: boolean;
-  /** The post, comment or membership has already left the group. Kaam still has to decide. */
+  /** The post, comment or membership has already left the group. Rolish still has to decide. */
   isContentGone: boolean;
 }
 
 /**
- * What Kaam still has to do, the two- and three-hour kinds first, oldest first within a
- * priority: every open report; every two-hour kind until Kaam itself has decided it,
+ * What Rolish still has to do, the two- and three-hour kinds first, oldest first within a
+ * priority: every open report; every two-hour kind until Rolish itself has decided it,
  * whoever took the content away; and every report nobody has acknowledged.
  */
 export async function loadQueue(now: Date, limit: number): Promise<QueueRow[]> {
@@ -359,7 +359,7 @@ export async function insertTakedown(tx: Sql, takedown: NewTakedown, now: Date):
   return (row as { id: number }).id;
 }
 
-/** A report Kaam has not decided yet, whether or not the group has closed it. */
+/** A report Rolish has not decided yet, whether or not the group has closed it. */
 export async function loadUnhandledReport(
   tx: Sql,
   reportId: number,
@@ -391,7 +391,7 @@ export async function reportBelongsTo(
 /**
  * Everything still showing in a group that was taken down or has closed is marked as
  * removed from the moment the group went, so the keeping time runs on it too. One group,
- * or (null) every such group: the daily run also catches a group that closed before Kaam
+ * or (null) every such group: the daily run also catches a group that closed before Rolish
  * did this, and a comment written in the same moment.
  */
 export async function removeContentOfClosedGroups(
@@ -418,7 +418,7 @@ export async function removeContentOfClosedGroups(
 /**
  * Blank removed text whose keeping time is over, and the words on reports (the
  * reporter's, and those reported) decided that long ago. A two-hour kind keeps its words
- * until Kaam has decided it. The rows stay: that something was removed, when, by whom
+ * until Rolish has decided it. The rows stay: that something was removed, when, by whom
  * and why remains on record.
  */
 export async function purge(

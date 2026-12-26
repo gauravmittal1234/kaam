@@ -29,7 +29,7 @@ describe('logger', () => {
     logger.info('auth', {
       token: 'abc',
       nested: { apiKey: 'k', password: 'p', code: '123456', authorization: 'Bearer x' },
-      cookie: 'kaam_session=1',
+      cookie: 'rolish_session=1',
       sessionToken: 't',
       AUTH_SECRET: 's',
     });
@@ -40,7 +40,7 @@ describe('logger', () => {
       '"p"',
       '123456',
       'Bearer x',
-      'kaam_session=1',
+      'rolish_session=1',
       '"t"',
       '"s"',
     ]) {

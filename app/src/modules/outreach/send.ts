@@ -16,7 +16,7 @@ import {
   mailboxOf,
   markPitchSent,
   RECIPIENT_WEEKLY_CAP_DAYS,
-  recordKaamNotice,
+  recordRolishNotice,
   releasePitchSendLock,
   type ApprovalContent,
 } from '@/modules/pitch';
@@ -87,7 +87,7 @@ export const SEND_MESSAGES = {
   expired:
     'This waited too long to be sent, so it was stopped. Nothing was sent. Press Send again.',
   unknown:
-    'We could not confirm that your mailbox took this message. Kaam is checking and will not send it a second time.',
+    'We could not confirm that your mailbox took this message. Rolish is checking and will not send it a second time.',
 } as const;
 
 /** Whether mail can be sent here: with a working mailbox, with one that is not connected, or not at all. */
@@ -174,12 +174,12 @@ export async function assertMaySend(
   for (const email of addresses) {
     if (!isSendableAddress(email)) {
       throw errors.conflict(
-        'This address is not one Kaam can write to, so nothing was sent. Check the address.',
+        'This address is not one Rolish can write to, so nothing was sent. Check the address.',
       );
     }
     if (await isDoNotContact(email)) {
       throw errors.conflict(
-        `${email} is on the do-not-contact list, so Kaam will not write to it. Nothing was sent.`,
+        `${email} is on the do-not-contact list, so Rolish will not write to it. Nothing was sent.`,
       );
     }
     if (await hasBouncedFor(tx, message.userId, email)) {
@@ -194,7 +194,7 @@ export async function assertMaySend(
     if (last) {
       const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
       throw errors.conflict(
-        `${email} has already had a pitch through Kaam this week, and we hold to one a week per person. You can send this from ${dayText(free)}.`,
+        `${email} has already had a pitch through Rolish this week, and we hold to one a week per person. You can send this from ${dayText(free)}.`,
       );
     }
   }
@@ -221,8 +221,8 @@ export async function requestSend(
   pitchId: number,
   options: {
     now?: Date;
-    /** The screen said the pitch would also appear for the hiring team on Kaam. */
-    kaamNoticeShown?: boolean;
+    /** The screen said the pitch would also appear for the hiring team on Rolish. */
+    rolishNoticeShown?: boolean;
   } = {},
 ): Promise<{ messageId: number }> {
   const now = options.now ?? new Date();
@@ -241,7 +241,7 @@ export async function requestSend(
     const approved = await getApprovedPitch(userId, pitchId, tx);
     if (!approved || !profile) return { messageId: 0, queue: false };
     const { content } = approved;
-    await recordKaamNotice(userId, pitchId, options.kaamNoticeShown === true, tx);
+    await recordRolishNotice(userId, pitchId, options.rolishNoticeShown === true, tx);
     const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
     const target = {
       userId,

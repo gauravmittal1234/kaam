@@ -1,7 +1,7 @@
 /**
  * The note a candidate copies and sends on LinkedIn themselves. Written by the program
  * from fixed sentences: no AI, and nothing about the connection beyond their first name.
- * The candidate can change every word before copying. Kaam sends nothing.
+ * The candidate can change every word before copying. Rolish sends nothing.
  */
 export interface MessageContext {
   firstName: string;

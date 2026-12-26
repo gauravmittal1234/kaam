@@ -168,11 +168,11 @@ function alertBox(): HTMLElement | null {
 
 function unpaired(v: View): Screen {
   return [
-    h('h1', {}, 'Connect to Kaam'),
+    h('h1', {}, 'Connect to Rolish'),
     h(
       'p',
       {},
-      'Get a code from your Kaam account and type it here. This window never asks for your password.',
+      'Get a code from your Rolish account and type it here. This window never asks for your password.',
     ),
     h(
       'button',
@@ -181,7 +181,7 @@ function unpaired(v: View): Screen {
         class: 'btn secondary',
         onclick: () => void chrome.tabs.create({ url: v.origin + PAGES.connect }),
       },
-      'Open Kaam to get a code',
+      'Open Rolish to get a code',
     ),
     h(
       'form',
@@ -192,7 +192,7 @@ function unpaired(v: View): Screen {
           void act({ type: 'popup/pair', code: pairingCode });
         },
       },
-      h('label', { for: 'code' }, 'Code from Kaam'),
+      h('label', { for: 'code' }, 'Code from Rolish'),
       h('input', {
         id: 'code',
         name: 'code',
@@ -271,7 +271,7 @@ function idle(v: View): Screen {
     h(
       'ul',
       { class: 'facts' },
-      h('li', {}, 'Recorded on this computer. Kaam never joins your call.'),
+      h('li', {}, 'Recorded on this computer. Rolish never joins your call.'),
       h('li', {}, 'The sound is deleted once it has been written up.'),
       h('li', {}, 'Never used to train AI.'),
     ),
@@ -451,7 +451,7 @@ function consent(v: View): Screen {
           'div',
           { class: 'notice' },
           h('h2', { id: 'tell' }, 'Tell the others first'),
-          h('p', {}, 'Paste this in the meeting chat. Kaam never posts for you.'),
+          h('p', {}, 'Paste this in the meeting chat. Rolish never posts for you.'),
           h('blockquote', { id: 'notice-text' }, NOTICE_TEXT),
           h(
             'button',
@@ -650,7 +650,7 @@ function live(v: View): Screen {
     h(
       'p',
       { class: 'note', id: 'sent' },
-      `Sent to Kaam so far: ${s.upload.confirmed} ${s.upload.confirmed === 1 ? 'piece' : 'pieces'}.`,
+      `Sent to Rolish so far: ${s.upload.confirmed} ${s.upload.confirmed === 1 ? 'piece' : 'pieces'}.`,
     ),
     deleteControl(),
     footer(v, false),
@@ -665,7 +665,7 @@ function stopping(v: View): Screen {
       ? h(
           'p',
           { class: 'alert', role: 'alert' },
-          'This browser is no longer connected to Kaam. Connect again to send the rest, or delete it.',
+          'This browser is no longer connected to Rolish. Connect again to send the rest, or delete it.',
         )
       : h(
           'p',
@@ -691,7 +691,7 @@ function uploaded(v: View): Screen {
     h(
       'p',
       {},
-      'Your notes will appear in Kaam in a few minutes. Nothing is left on this computer, and the sound is deleted once it has been written up.',
+      'Your notes will appear in Rolish in a few minutes. Nothing is left on this computer, and the sound is deleted once it has been written up.',
     ),
     v.session.incomplete &&
       h('p', { class: 'note' }, 'Some of the sound did not arrive, so the notes may have gaps.'),
@@ -705,7 +705,7 @@ function uploaded(v: View): Screen {
           class: 'btn primary',
           onclick: () => void chrome.tabs.create({ url: v.origin + PAGES.notes }),
         },
-        'Open my notes in Kaam',
+        'Open my notes in Rolish',
       ),
       h(
         'button',

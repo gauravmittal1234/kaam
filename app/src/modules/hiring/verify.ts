@@ -79,7 +79,7 @@ import { WORK_EMAIL_RECHECK_DAYS, WORK_EMAIL_RECHECK_NOTICE_DAYS } from './types
  *
  * "Verified" means this check passed, for a set number of days, and nothing more. In
  * particular it does not mean the company is who it says: one added here stays "not
- * reviewed" until a person at Kaam has looked (see `review.ts`).
+ * reviewed" until a person at Rolish has looked (see `review.ts`).
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -112,7 +112,7 @@ export interface HiringAccount {
   company: { id: number; name: string; domain: string | null; isReviewed: boolean } | null;
   /** When the work email has to be checked again, and whether to start asking. */
   recheck: { by: Date; isDueSoon: boolean } | null;
-  /** A company they asked to add whose name was already on Kaam, and what became of it. */
+  /** A company they asked to add whose name was already on Rolish, and what became of it. */
   held: { name: string; domain: string; status: HeldCompanyStatus } | null;
   /** A code that was sent and can still be used. */
   pending: { email: string; expiresAt: Date } | null;
@@ -270,7 +270,7 @@ export interface WorkEmailConfirmed {
   created: boolean;
 }
 
-/** The address was proven, but the company's name is already on Kaam: a person decides. */
+/** The address was proven, but the company's name is already on Rolish: a person decides. */
 export interface WorkEmailHeld {
   held: true;
   companyName: string;
@@ -278,8 +278,8 @@ export interface WorkEmailHeld {
 
 /**
  * Check the code the signed-in user was sent. On success they act for the company, or, if
- * they named a new company whose name is already on Kaam, nobody acts for anything until
- * Kaam has looked.
+ * they named a new company whose name is already on Rolish, nobody acts for anything until
+ * Rolish has looked.
  */
 export async function confirmWorkEmailCode(
   user: Pick<User, 'id' | 'kind'>,
@@ -413,7 +413,7 @@ export async function confirmWorkEmailCode(
 }
 
 /**
- * End one person's check. If nobody verified is left, the roles the company posted on Kaam
+ * End one person's check. If nobody verified is left, the roles the company posted on Rolish
  * are closed, so no candidate applies to an empty room. Returns how many were closed.
  */
 async function endCheck(
@@ -514,7 +514,7 @@ export async function listTeam(actor: HiringActor): Promise<TeamMember[]> {
  * May this company be given applications and sent pitches right now? Only a reviewed one
  * with someone whose work email is checked.
  */
-export async function canReceiveOnKaam(companyId: number): Promise<boolean> {
+export async function canReceiveOnRolish(companyId: number): Promise<boolean> {
   const company = await loadCompanyIdentity(companyId);
   return company?.isReviewed === true && (await countVerifiedUsers(companyId)) > 0;
 }
