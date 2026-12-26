@@ -9,6 +9,7 @@ import { enqueueUnique } from '@/lib/jobs/queue';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
+import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { missingEnvironmentProblem } from './env';
@@ -17,6 +18,7 @@ import './handlers';
 const GROUPS_DIGEST_EVERY_MS = 60 * 60 * 1000;
 const GROUPS_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const INSIDERS_EVERY_MS = 60 * 1000;
+const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
 async function main(): Promise<void> {
@@ -72,6 +74,14 @@ async function main(): Promise<void> {
     Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
   );
   insiders();
+  // Interview notes: delete audio on time, close lost recordings, find lost jobs.
+  const notetaker = () => {
+    enqueueUnique(NOTETAKER_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('notetaker.upkeep_not_queued', { err: error }),
+    );
+  };
+  const notetakerTimer = setInterval(notetaker, NOTETAKER_EVERY_MS);
+  notetaker();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -87,6 +97,7 @@ async function main(): Promise<void> {
     clearInterval(digestTimer);
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);
+    clearInterval(notetakerTimer);
     await closeDb();
   }
 }

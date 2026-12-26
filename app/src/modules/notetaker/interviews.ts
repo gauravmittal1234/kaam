@@ -72,3 +72,15 @@ export async function checkEmployer(
   const { companyName } = await ownInterview(userId, interviewId);
   return { policy: findEmployerPolicy(companyName)?.policy ?? 'no_known_rule', companyName };
 }
+
+/** Company and role by pitch, for showing recordings. Closed ones too. */
+export async function interviewNames(
+  userId: number,
+): Promise<Map<number, { companyName: string; roleTitle: string }>> {
+  return new Map(
+    (await linkable(userId)).map(({ pitchId, companyName, roleTitle }) => [
+      pitchId,
+      { companyName, roleTitle },
+    ]),
+  );
+}

@@ -23,7 +23,7 @@ export const AUDIO_HARD_LIMIT_MS = 72 * HOUR_MS;
 
 /** Tries at one piece before it becomes a gap. */
 export const CHUNK_ATTEMPTS = 3;
-export const SUMMARY_ATTEMPTS = 3;
+export const SUMMARY_ATTEMPTS = 2;
 /** Pieces sent to the AI at the same time. */
 export const TRANSCRIBE_AT_ONCE = 4;
 /** The longest transcript given to the AI for notes. About four hours of talk. */

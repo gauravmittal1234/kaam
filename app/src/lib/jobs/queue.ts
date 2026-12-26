@@ -136,6 +136,19 @@ export async function enqueueUnique(
   return rows[0]?.id ?? null;
 }
 
+/** Whether a job of this kind with the same payload is waiting to start or running now. */
+export async function isQueuedOrRunning(
+  kind: string,
+  payload: Record<string, unknown> = {},
+): Promise<boolean> {
+  const { rowCount } = await getPool().query(
+    `SELECT 1 FROM jobs
+     WHERE kind = $1 AND status IN ('queued', 'running') AND payload = $2::jsonb LIMIT 1`,
+    [kind, JSON.stringify(payload)],
+  );
+  return rowCount === 1;
+}
+
 export interface ClaimOptions {
   /** Only these kinds. Omit for any kind; an empty list claims nothing. */
   kinds?: string[];

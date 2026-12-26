@@ -39,6 +39,17 @@ export async function loadFirstName(userId: number): Promise<string | null> {
   return row?.name?.trim().split(/\s+/)[0]?.slice(0, 80) || null;
 }
 
+/** The name on the confirmed profile: what the candidate signs with. */
+export async function loadProfileName(userId: number): Promise<string | null> {
+  const row = first(
+    await sqlPool().query<{ name: string }>(
+      `SELECT full_name AS name FROM candidate_profiles WHERE user_id = $1 AND deleted_at IS NULL`,
+      [userId],
+    ),
+  );
+  return row?.name.trim() || null;
+}
+
 // --- use counts --------------------------------------------------------------------
 
 export type UsageKind = 'session' | 'audio' | 'summary' | 'code';
@@ -350,8 +361,8 @@ export async function settleTranscript(
   outcome: { status: 'ready' | 'failed'; summaryStatus: SummaryStatus; now: Date },
 ): Promise<void> {
   await tx.query(
-    `UPDATE notetaker_sessions SET status = $2, summary_status = $3, updated_at = now(),
-            transcript_ready_at = CASE WHEN $2 = 'ready' THEN $4::timestamptz END
+    `UPDATE notetaker_sessions SET status = $2::text, summary_status = $3, updated_at = now(),
+            transcript_ready_at = CASE WHEN $2::text = 'ready' THEN $4::timestamptz END
      WHERE id = $1 AND status = 'processing'`,
     [id, outcome.status, outcome.summaryStatus, outcome.now],
   );
@@ -498,4 +509,319 @@ export async function storageKeysOf(sessionId: number): Promise<string[]> {
     [sessionId],
   );
   return rows.map((row) => row.key);
+}
+
+// --- writing up --------------------------------------------------------------------
+
+export interface ClaimedChunk extends ChunkRow {
+  userId: number;
+}
+
+/**
+ * Take the next piece that needs writing up. `claimed_at` holds it: another run leaves it
+ * alone until the hold is old enough that its worker must have died.
+ */
+export async function claimChunk(
+  tx: Sql,
+  sessionId: number,
+  now: Date,
+  staleBefore: Date,
+): Promise<ClaimedChunk | null> {
+  return first(
+    await tx.query<ClaimedChunk>(
+      `WITH next AS (
+         SELECT c.id, s.user_id FROM notetaker_chunks c
+         JOIN notetaker_sessions s ON s.id = c.notetaker_session_id
+         WHERE c.notetaker_session_id = $1 AND s.status = 'processing' AND c.status = 'stored'
+           AND (c.claimed_at IS NULL OR c.claimed_at < $3)
+         ORDER BY c.attempt_count, c.seq, c.track DESC LIMIT 1
+         FOR UPDATE OF c SKIP LOCKED)
+       UPDATE notetaker_chunks SET claimed_at = $2, updated_at = now()
+       FROM next WHERE notetaker_chunks.id = next.id
+       RETURNING next.user_id AS "userId", ${CHUNK.replace(/^id/, 'notetaker_chunks.id')}`,
+      [sessionId, now, staleBefore],
+    ),
+  );
+}
+
+/** Let go of a piece. `isTry` counts it as one of its tries. Returns its tries so far. */
+export async function releaseChunk(id: number, isTry: boolean): Promise<number> {
+  const row = first(
+    await sqlPool().query<{ n: number }>(
+      `UPDATE notetaker_chunks SET claimed_at = NULL, updated_at = now(),
+              attempt_count = attempt_count + $2
+       WHERE id = $1 AND status = 'stored' RETURNING attempt_count AS n`,
+      [id, isTry ? 1 : 0],
+    ),
+  );
+  return row?.n ?? 0;
+}
+
+export async function failChunk(tx: Sql, id: number, failure: ChunkFailure): Promise<void> {
+  await tx.query(
+    `UPDATE notetaker_chunks SET status = 'failed', failure = $2, claimed_at = NULL,
+            updated_at = now()
+     WHERE id = $1 AND status IN ('uploading', 'stored')`,
+    [id, failure],
+  );
+}
+
+/** Mark a piece as written up. False when it already was, or is gone. */
+export async function markTranscribed(tx: Sql, id: number): Promise<boolean> {
+  const { rowCount } = await tx.query(
+    `UPDATE notetaker_chunks SET status = 'transcribed', claimed_at = NULL, updated_at = now()
+     WHERE id = $1 AND status = 'stored'`,
+    [id],
+  );
+  return rowCount === 1;
+}
+
+/** The file is gone: forget its name. */
+export async function forgetFile(id: number): Promise<void> {
+  await sqlPool().query(
+    'UPDATE notetaker_chunks SET storage_key = NULL, updated_at = now() WHERE id = $1',
+    [id],
+  );
+}
+
+export async function insertSegments(
+  tx: Sql,
+  sessionId: number,
+  chunk: { id: number; track: Track },
+  segments: { startMs: number; endMs: number; text: string }[],
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO notetaker_segments
+       (notetaker_session_id, notetaker_chunk_id, track, start_ms, end_ms, text)
+     SELECT $1, $2, $3, s.start_ms, s.end_ms, s.text
+     FROM unnest($4::int[], $5::int[], $6::text[]) AS s (start_ms, end_ms, text)`,
+    [
+      sessionId,
+      chunk.id,
+      chunk.track,
+      segments.map((segment) => segment.startMs),
+      segments.map((segment) => segment.endMs),
+      segments.map((segment) => segment.text),
+    ],
+  );
+}
+
+export interface SegmentRow {
+  id: number;
+  track: Track;
+  startMs: number;
+  endMs: number;
+  text: string;
+}
+
+export async function listSegments(sessionId: number, tx: Sql = sqlPool()): Promise<SegmentRow[]> {
+  const { rows } = await tx.query<SegmentRow>(
+    `SELECT id, track, start_ms AS "startMs", end_ms AS "endMs", text FROM notetaker_segments
+     WHERE notetaker_session_id = $1 ORDER BY start_ms, id`,
+    [sessionId],
+  );
+  return rows;
+}
+
+/** One use, taken back when the AI could not be reached. */
+export async function takeUsage(
+  tx: Sql,
+  userId: number,
+  kind: UsageKind,
+  amount: number,
+  now: Date,
+): Promise<number> {
+  const { rows } = await tx.query<{ id: number }>(
+    `INSERT INTO notetaker_usage (user_id, kind, amount, created_at)
+     VALUES ($1, $2, $3, $4) RETURNING id`,
+    [userId, kind, amount, now],
+  );
+  return (rows[0] as { id: number }).id;
+}
+
+export async function returnUsage(id: number): Promise<void> {
+  await sqlPool().query('DELETE FROM notetaker_usage WHERE id = $1', [id]);
+}
+
+// --- notes -------------------------------------------------------------------------
+
+export type PointKind =
+  'question' | 'answer' | 'role' | 'team' | 'next_step' | 'follow_up' | 'practice';
+
+export interface PointInput {
+  kind: PointKind;
+  text: string;
+  /** Words from the transcript this rests on, and when they were said. */
+  quote: string;
+  quoteAtMs: number;
+  answer: { text: string; quote: string; atMs: number } | null;
+}
+
+export async function saveNotes(
+  tx: Sql,
+  sessionId: number,
+  points: PointInput[],
+  thankYouText: string | null,
+): Promise<void> {
+  await tx.query('DELETE FROM notetaker_points WHERE notetaker_session_id = $1', [sessionId]);
+  for (const [position, point] of points.entries()) {
+    await tx.query(
+      `INSERT INTO notetaker_points (notetaker_session_id, kind, position, text, quote,
+         quote_at_ms, answer_text, answer_quote, answer_at_ms)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        sessionId,
+        point.kind,
+        position,
+        point.text,
+        point.quote,
+        point.quoteAtMs,
+        point.answer?.text ?? null,
+        point.answer?.quote ?? null,
+        point.answer?.atMs ?? null,
+      ],
+    );
+  }
+  await tx.query(
+    `UPDATE notetaker_sessions SET summary_status = 'ready', thank_you_text = $2,
+            updated_at = now() WHERE id = $1`,
+    [sessionId, thankYouText],
+  );
+}
+
+export async function listPoints(sessionId: number): Promise<PointInput[]> {
+  const { rows } = await sqlPool().query<
+    Omit<PointInput, 'answer'> & {
+      answerText: string | null;
+      answerQuote: string | null;
+      answerAtMs: number | null;
+    }
+  >(
+    `SELECT kind, text, quote, quote_at_ms AS "quoteAtMs", answer_text AS "answerText",
+            answer_quote AS "answerQuote", answer_at_ms AS "answerAtMs"
+     FROM notetaker_points WHERE notetaker_session_id = $1 ORDER BY position`,
+    [sessionId],
+  );
+  return rows.map(({ answerText, answerQuote, answerAtMs, ...row }) => ({
+    ...row,
+    answer:
+      answerText !== null && answerQuote !== null && answerAtMs !== null
+        ? { text: answerText, quote: answerQuote, atMs: answerAtMs }
+        : null,
+  }));
+}
+
+export async function setSummaryStatus(
+  tx: Sql,
+  sessionId: number,
+  status: SummaryStatus,
+): Promise<void> {
+  await tx.query(
+    'UPDATE notetaker_sessions SET summary_status = $2, updated_at = now() WHERE id = $1',
+    [sessionId, status],
+  );
+}
+
+export async function countSummaryAttempt(sessionId: number): Promise<void> {
+  await sqlPool().query(
+    `UPDATE notetaker_sessions SET summary_attempt_count = LEAST(summary_attempt_count + 1, 1000)
+     WHERE id = $1`,
+    [sessionId],
+  );
+}
+
+// --- upkeep ------------------------------------------------------------------------
+
+const BATCH = 200;
+const ids = async (text: string, values: unknown[]): Promise<number[]> => {
+  const { rows } = await sqlPool().query<{ id: number }>(`${text} LIMIT ${BATCH}`, values);
+  return rows.map((row) => row.id);
+};
+
+export const listIdle = (before: Date) =>
+  ids(
+    `SELECT id FROM notetaker_sessions
+     WHERE status = 'recording' AND COALESCE(last_chunk_at, created_at) < $1 ORDER BY id`,
+    [before],
+  );
+
+export const listProcessing = (finishedBefore: Date) =>
+  ids(
+    `SELECT id FROM notetaker_sessions
+     WHERE status = 'processing' AND finished_at < $1 ORDER BY id`,
+    [finishedBefore],
+  );
+
+export const listDeleting = () =>
+  ids(`SELECT id FROM notetaker_sessions WHERE status = 'deleting' ORDER BY id`, []);
+
+export const listPendingSummaries = () =>
+  ids(
+    `SELECT id FROM notetaker_sessions
+     WHERE status = 'ready' AND summary_status = 'pending' ORDER BY id`,
+    [],
+  );
+
+/** Notes that have waited this long will not come: say so, with a "try again". */
+export async function giveUpSummaries(waitingSince: Date): Promise<void> {
+  await sqlPool().query(
+    `UPDATE notetaker_sessions SET summary_status = 'failed', updated_at = now()
+     WHERE status = 'ready' AND summary_status = 'pending' AND updated_at < $1`,
+    [waitingSince],
+  );
+}
+
+export async function expireChunksOf(tx: Sql, sessionId: number): Promise<void> {
+  await tx.query(
+    `UPDATE notetaker_chunks SET status = 'failed', failure = 'expired', claimed_at = NULL,
+            updated_at = now()
+     WHERE notetaker_session_id = $1 AND status IN ('uploading', 'stored')`,
+    [sessionId],
+  );
+}
+
+export async function expireOldAudio(before: Date): Promise<void> {
+  await sqlPool().query(
+    `UPDATE notetaker_chunks SET status = 'failed', failure = 'expired', claimed_at = NULL,
+            updated_at = now()
+     WHERE storage_key IS NOT NULL AND status IN ('uploading', 'stored') AND created_at < $1`,
+    [before],
+  );
+}
+
+/** Files that nothing needs any more. */
+export async function listLeftoverFiles(): Promise<{ id: number; key: string }[]> {
+  const { rows } = await sqlPool().query<{ id: number; key: string }>(
+    `SELECT id, storage_key AS key FROM notetaker_chunks
+     WHERE storage_key IS NOT NULL AND status IN ('transcribed', 'failed', 'missing')
+     ORDER BY id LIMIT 2000`,
+  );
+  return rows;
+}
+
+export const listDeletedOwners = () =>
+  ids(
+    `SELECT DISTINCT u.id FROM users u
+     WHERE u.deleted_at IS NOT NULL AND (
+       EXISTS (SELECT 1 FROM notetaker_sessions s WHERE s.user_id = u.id)
+       OR EXISTS (SELECT 1 FROM notetaker_tokens t WHERE t.user_id = u.id AND t.revoked_at IS NULL))
+     ORDER BY u.id`,
+    [],
+  );
+
+export async function purgeOldRecords(cutoffs: {
+  now: Date;
+  failures: Date;
+  usage: Date;
+  tokens: Date;
+}): Promise<void> {
+  const pool = sqlPool();
+  await pool.query('DELETE FROM notetaker_pairing_codes WHERE expires_at < $1', [cutoffs.now]);
+  await pool.query('DELETE FROM notetaker_pairing_failures WHERE created_at < $1', [
+    cutoffs.failures,
+  ]);
+  await pool.query('DELETE FROM notetaker_usage WHERE created_at < $1', [cutoffs.usage]);
+  await pool.query('DELETE FROM notetaker_tokens WHERE COALESCE(revoked_at, expires_at) < $1', [
+    cutoffs.tokens,
+  ]);
 }

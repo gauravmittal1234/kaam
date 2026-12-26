@@ -8,3 +8,14 @@ export { checkEmployer, listInterviews } from './interviews';
 export { createPairingCode, listBrowsers, removeBrowser, type PairedBrowser } from './pairing';
 export { deleteAllForUser, deleteNotes } from './sessions';
 export { NOTETAKER_SUMMARY_JOB, NOTETAKER_TRANSCRIBE_JOB, NOTETAKER_UPKEEP_JOB } from './job-kinds';
+export {
+  draftThankYou,
+  getNotes,
+  listNotes,
+  retrySummary,
+  type ConsentView,
+  type NotesSummary,
+  type NotesView,
+} from './notes';
+export type { PointInput, PointKind } from './queries';
+export { formatClock, type GapReason, type TranscriptEntry } from './transcript';
