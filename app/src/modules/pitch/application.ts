@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { getVoiceIntro } from '@/modules/profile';
 import { loadContext } from './context';
-import { currentVersions, listSentPitchesSince, loadOwnPitch, loadVersions } from './queries';
+import { currentVersions, loadOwnPitch, loadVersions } from './queries';
 import { guardResumeText } from './resume';
 
 /**
  * The documents of one of the caller's pitches as they stand now, without the people it
- * would be emailed to. Used when a pitch goes to a company inside Kaam (Phase 5), where
+ * would be emailed to. Once a pitch has been sent, its name and voice intro are the ones
+ * that were approved, whatever the candidate has changed since. Used when a pitch goes to a company inside Kaam (Phase 5), where
  * there is no recipient to approve. Reads only; changes nothing.
  */
 
@@ -20,6 +21,11 @@ export interface PitchDocuments {
   candidateName: string;
   /** Set once the first email of the pitch has gone. */
   sentAt: Date | null;
+  /**
+   * The pitch has been sent, what was approved is known, and the candidate had been told
+   * it would also appear for the company's hiring team on Kaam. Only then may it.
+   */
+  isKaamCopyAgreed: boolean;
   subject: string;
   body: string;
   caseStudyTitle: string | null;
@@ -46,12 +52,16 @@ export async function getPitchDocuments(
   if (!context) return null;
   const held = currentVersions(await loadVersions(pitchId));
   if (!held.email || !held.case_study || !held.resume) return null;
-  const voice = pitch.isVoiceIntroIncluded ? await getVoiceIntro(userId) : null;
+  const saved = pitch.isVoiceIntroIncluded ? await getVoiceIntro(userId) : null;
+  // A recording made after the approval was never approved for this pitch.
+  const voice = pitch.sentAt && saved?.id !== pitch.approvedVoiceIntroId ? null : saved;
+  const candidateName =
+    (pitch.sentAt ? pitch.approvedCandidateName : null) ?? context.profile.fullName;
 
   const blockers: string[] = [];
   if (pitch.checkStatus === 'running')
     blockers.push('A re-check is running. Wait for it to finish.');
-  if (pitch.isVoiceIntroIncluded && !voice) {
+  if (pitch.isVoiceIntroIncluded && !voice && !pitch.sentAt) {
     blockers.push('Your voice intro is no longer saved. Record one again or leave it out.');
   }
   if (guardResumeText(held.resume.body, context.profile).length > 0) {
@@ -74,13 +84,15 @@ export async function getPitchDocuments(
     roleTitle: context.role.title,
     companyName: context.role.companyName,
     isRoleOpen: context.role.isOpen,
-    candidateName: context.profile.fullName,
+    candidateName,
     sentAt: pitch.sentAt,
+    isKaamCopyAgreed:
+      pitch.sentAt !== null && pitch.isKaamNoticeShown && pitch.approvedCandidateName !== null,
     ...content,
     fingerprint: sha256(
       JSON.stringify([
         'v1',
-        context.profile.fullName,
+        candidateName,
         content.subject,
         sha256(content.body),
         content.caseStudyTitle,
@@ -91,15 +103,4 @@ export async function getPitchDocuments(
     ),
     blockers,
   };
-}
-
-/**
- * Pitches whose first email went after `since`, oldest first. For the hiring side's
- * recurring look, which shows a sent pitch to the company's verified hiring users.
- */
-export async function listRecentlySentPitches(
-  since: Date,
-  limit = 500,
-): Promise<{ pitchId: number; userId: number; companyId: number; sentAt: Date }[]> {
-  return listSentPitchesSince(since, limit);
 }

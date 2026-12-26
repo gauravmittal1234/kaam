@@ -57,7 +57,7 @@ import {
 import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
-export { getPitchDocuments, listRecentlySentPitches, type PitchDocuments } from './application';
+export { getPitchDocuments, type PitchDocuments } from './application';
 export { restoreDocumentVersion, saveDocument } from './documents';
 export { addDoNotContact, isDoNotContact, isSendableAddress, mailboxOf } from './people';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
@@ -447,6 +447,9 @@ export async function approvePitch(
       status: 'approved',
       approvedAt: now,
       approvedHash: hash,
+      // What the hash stands for can change afterwards; these two say what it was.
+      approvedCandidateName: context.profile.fullName.slice(0, 120),
+      approvedVoiceIntroId: state.content.voiceIntroId,
       approvalVoidedAt: null,
     });
     await recordAudit(
@@ -461,6 +464,22 @@ export async function approvePitch(
     );
     return { approvedAt: now, hash };
   });
+}
+
+/**
+ * The candidate presses Send. Keeps whether the screen said the pitch would also appear
+ * for the company's hiring team on Kaam: without that, it never does. Must run in the
+ * sender's transaction.
+ */
+export async function recordKaamNotice(
+  userId: number,
+  pitchId: number,
+  isShown: boolean,
+  tx: DbOrTx,
+): Promise<void> {
+  const pitch = await lockOwnPitch(tx, userId, pitchId);
+  if (!pitch || pitch.sentAt || pitch.sendLockedAt) return;
+  await updatePitch(tx, pitchId, { isKaamNoticeShown: isShown });
 }
 
 /**
@@ -537,6 +556,8 @@ export interface ApprovedPitch {
   pitchId: number;
   approvedAt: Date;
   hash: string;
+  /** The name it was approved with. */
+  candidateName: string;
   content: ApprovalContent;
 }
 
@@ -567,6 +588,7 @@ export async function getApprovedPitch(
         )
       : null;
     if (
+      !context ||
       !state?.content ||
       state.blockers.length > 0 ||
       approvalHash(state.content) !== pitch.approvedHash
@@ -578,6 +600,7 @@ export async function getApprovedPitch(
       pitchId,
       approvedAt: pitch.approvedAt,
       hash: pitch.approvedHash,
+      candidateName: pitch.approvedCandidateName ?? context.profile.fullName,
       content: state.content,
     };
   };

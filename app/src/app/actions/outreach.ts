@@ -60,11 +60,18 @@ function refresh(pitchId?: number): void {
   }
 }
 
-/** Send the caller's approved pitch. Queues the send; the job checks everything again. */
-export async function sendPitchAction(pitchId: unknown): Promise<ActionResult> {
+/**
+ * Send the caller's approved pitch. Queues the send; the job checks everything again.
+ * `kaamNoticeShown` is true only from a screen that said the pitch also goes to the
+ * hiring team on Kaam; without it, it never does.
+ */
+export async function sendPitchAction(
+  pitchId: unknown,
+  kaamNoticeShown?: unknown,
+): Promise<ActionResult> {
   return asCandidate('outreach.send_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    await requestSend(user.id, id);
+    await requestSend(user.id, id, { kaamNoticeShown: kaamNoticeShown === true });
     refresh(id);
     return {};
   });

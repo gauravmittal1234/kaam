@@ -86,7 +86,9 @@ export function SeenMarker({ pitchId }: { pitchId: number }) {
 }
 
 const ACTIONS = {
-  sendPitch: sendPitchAction,
+  sendPitch: (id: number) => sendPitchAction(id),
+  // The same, from a screen that said the pitch also appears on Kaam.
+  sendPitchAndKaam: (id: number) => sendPitchAction(id, true),
   requestDraft: requestDraftAction,
   requestReplyDraft: requestReplyDraftAction,
   approveDraft: approveDraftAction,

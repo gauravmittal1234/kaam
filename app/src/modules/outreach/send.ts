@@ -16,6 +16,7 @@ import {
   mailboxOf,
   markPitchSent,
   RECIPIENT_WEEKLY_CAP_DAYS,
+  recordKaamNotice,
   releasePitchSendLock,
   type ApprovalContent,
 } from '@/modules/pitch';
@@ -218,7 +219,11 @@ export async function assertMaySend(
 export async function requestSend(
   userId: number,
   pitchId: number,
-  options: { now?: Date } = {},
+  options: {
+    now?: Date;
+    /** The screen said the pitch would also appear for the hiring team on Kaam. */
+    kaamNoticeShown?: boolean;
+  } = {},
 ): Promise<{ messageId: number }> {
   const now = options.now ?? new Date();
   const pitch = await getPitch(userId, pitchId);
@@ -236,6 +241,7 @@ export async function requestSend(
     const approved = await getApprovedPitch(userId, pitchId, tx);
     if (!approved || !profile) return { messageId: 0, queue: false };
     const { content } = approved;
+    await recordKaamNotice(userId, pitchId, options.kaamNoticeShown === true, tx);
     const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
     const target = {
       userId,
@@ -249,7 +255,7 @@ export async function requestSend(
       pitchId,
       userId,
       pageToken: randomBytes(32).toString('base64url'),
-      pageCandidateName: profile.fullName.slice(0, 120),
+      pageCandidateName: approved.candidateName.slice(0, 120),
       pageRoleTitle: pitch.role.title.slice(0, 300),
       pageCompanyName: pitch.company.name.slice(0, 200),
       pageCaseStudyTitle: caseStudy?.title?.slice(0, 200) ?? null,

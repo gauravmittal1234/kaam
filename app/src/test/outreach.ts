@@ -40,10 +40,17 @@ export async function setUpOutreachWorld(): Promise<OutreachWorld> {
   return { ...world, mail, notices, pitchId };
 }
 
-/** Approve, press Send and run the send job. Returns the first message's id. */
-export async function sendPitch(world: OutreachWorld, now = new Date()): Promise<number> {
+/**
+ * Approve, press Send and run the send job. Returns the first message's id. The screen
+ * said the pitch would also appear on Kaam, unless `kaamNoticeShown` is false.
+ */
+export async function sendPitch(
+  world: OutreachWorld,
+  now = new Date(),
+  { kaamNoticeShown = true } = {},
+): Promise<number> {
   await approvePitch(world.asha, world.pitchId, { now });
-  const { messageId } = await requestSend(world.asha, world.pitchId, { now });
+  const { messageId } = await requestSend(world.asha, world.pitchId, { now, kaamNoticeShown });
   await runSend(messageId, { now });
   return messageId;
 }

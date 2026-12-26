@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
-import { hasVerifiedHiringUsers } from '@/modules/hiring';
+import { canReceiveOnKaam } from '@/modules/hiring';
 import { AlsoOnKaamNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard, networkStyles } from '@/modules/network/components';
@@ -24,8 +24,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   // Sending follows approval, and belongs to outreach: it is handed in as a slot.
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
   // Said before Send: a sent pitch also appears for the company's verified hiring team on Kaam.
-  const alsoOnKaam =
-    outreach && !pitch.sentAt ? await hasVerifiedHiringUsers(pitch.company.id) : false;
+  const alsoOnKaam = outreach && !pitch.sentAt ? await canReceiveOnKaam(pitch.company.id) : false;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   return (
@@ -50,6 +49,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
                 first={outreach.first}
                 sentAt={pitch.sentAt}
                 hasVoiceIntro={pitch.voice.isIncluded}
+                kaamNoticeShown={alsoOnKaam}
               />
             </>
           ) : null

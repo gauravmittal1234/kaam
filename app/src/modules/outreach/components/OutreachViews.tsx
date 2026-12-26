@@ -116,6 +116,8 @@ export interface SendCardProps {
   first: MessageView | null;
   sentAt: Date | null;
   hasVoiceIntro: boolean;
+  /** The screen says, above this card, that the pitch also goes to the hiring team on Kaam. */
+  kaamNoticeShown?: boolean;
 }
 
 /** Shown under "Approved": what pressing Send does, and the button. */
@@ -126,6 +128,7 @@ export function SendCard({
   first,
   sentAt,
   hasVoiceIntro,
+  kaamNoticeShown = false,
 }: SendCardProps) {
   // The email can go between two reads of the same screen: the message then says "sent"
   // a moment before the pitch does. Believe the message, and read the screen again.
@@ -189,7 +192,7 @@ export function SendCard({
       {mail === 'ready' ? (
         <div className={styles.row}>
           <ActionButton
-            action="sendPitch"
+            action={kaamNoticeShown ? 'sendPitchAndKaam' : 'sendPitch'}
             id={pitchId}
             variant="primary"
             size="md"
