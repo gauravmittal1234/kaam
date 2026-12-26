@@ -1,7 +1,15 @@
+import { getDb } from '@/lib/db';
 import { getConfig } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
 import { loadNoticeAddress } from './application-queries';
+import { loadTeamAddress } from './together';
+
+interface Notice {
+  subject: string;
+  body: string;
+  path: string;
+}
 
 /**
  * Tell a candidate that something on one of their applications is waiting for them. The
@@ -11,10 +19,25 @@ import { loadNoticeAddress } from './application-queries';
  */
 export async function notifyCandidateOfApplication(
   candidateUserId: number,
-  notice: { subject: string; body: string; path: string },
+  notice: Notice,
 ): Promise<void> {
+  await send(() => loadNoticeAddress(candidateUserId), notice);
+}
+
+/**
+ * Tell the hiring team that a candidate answered: the person who arranged it, or a
+ * teammate if they have left. The same rule holds: no names and no content.
+ */
+export async function notifyHiringTeam(
+  team: { companyId: number; userId: number },
+  notice: Notice,
+): Promise<void> {
+  await send(() => loadTeamAddress(getDb(), team.companyId, team.userId), notice);
+}
+
+async function send(address: () => Promise<string | null>, notice: Notice): Promise<void> {
   try {
-    const to = await loadNoticeAddress(candidateUserId);
+    const to = await address();
     if (!to) return;
     const config = getConfig();
     await getPorts().notify.send({

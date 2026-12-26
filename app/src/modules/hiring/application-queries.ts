@@ -405,6 +405,7 @@ const ownColumns = {
   source: applications.source,
   receivedAt: applications.createdAt,
   candidateName: applications.candidateName,
+  repliesOpenedAt: applications.repliesOpenedAt,
 };
 
 export async function loadOwnApplications(
@@ -430,7 +431,7 @@ export async function loadOwnApplications(
 /** Row lock for a change the candidate makes in one of their own applications' threads. */
 export async function lockOwnApplication(tx: DbOrTx, userId: number, applicationId: number) {
   const [row] = await tx
-    .select({ id: applications.id })
+    .select({ id: applications.id, repliesOpenedAt: applications.repliesOpenedAt })
     .from(applications)
     .where(and(eq(applications.id, applicationId), eq(applications.candidateUserId, userId)))
     .limit(1)

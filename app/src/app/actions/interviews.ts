@@ -1,0 +1,139 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { errors } from '@/lib/errors';
+import {
+  acceptSlot,
+  addOutsideInterview,
+  askForOtherTimes,
+  cancelAsCandidate,
+  cancelAsHiring,
+  proposeInterview,
+  proposeNewTimes,
+  removeOutsideInterview,
+  updateDetails,
+  updateOutsideInterview,
+} from '@/modules/interviews';
+import { asCandidate, type ActionResult } from './as-candidate';
+import { asVerifiedHiring } from './as-hiring';
+
+/**
+ * Server actions for interviews, both sides. The session says who is acting; the module
+ * checks the input and that the interview is theirs. Someone else's, a missing one and a
+ * malformed id get one answer.
+ */
+
+const idSchema = z.number().int().positive().max(2_147_483_647);
+function idOf(value: unknown, message = 'That interview was not found.'): number {
+  const id = idSchema.safeParse(value);
+  if (!id.success) throw errors.notFound(message);
+  return id.data;
+}
+const refreshTeam = () => revalidatePath('/hiring', 'layout');
+function refreshOwn(): void {
+  revalidatePath('/tracker', 'layout');
+  revalidatePath('/offers', 'layout');
+}
+
+// --- the hiring team -------------------------------------------------------------
+
+export async function proposeInterviewAction(
+  applicationId: unknown,
+  input: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('interviews.propose_failed', async (actor) => {
+    await proposeInterview(actor, idOf(applicationId, 'That application was not found.'), input);
+    refreshTeam();
+    return {};
+  });
+}
+
+export async function proposeNewTimesAction(
+  interviewId: unknown,
+  input: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('interviews.new_times_failed', async (actor) => {
+    await proposeNewTimes(actor, idOf(interviewId), input);
+    refreshTeam();
+    return {};
+  });
+}
+
+export async function updateInterviewDetailsAction(
+  interviewId: unknown,
+  input: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('interviews.details_failed', async (actor) => {
+    await updateDetails(actor, idOf(interviewId), input);
+    refreshTeam();
+    return {};
+  });
+}
+
+export async function cancelInterviewAsHiringAction(interviewId: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('interviews.cancel_failed', async (actor) => {
+    await cancelAsHiring(actor, idOf(interviewId));
+    refreshTeam();
+    return {};
+  });
+}
+
+// --- the candidate ---------------------------------------------------------------
+
+export async function acceptSlotAction(
+  interviewId: unknown,
+  slotId: unknown,
+): Promise<ActionResult> {
+  return asCandidate('interviews.accept_failed', async (user) => {
+    await acceptSlot(user.id, idOf(interviewId), idOf(slotId));
+    refreshOwn();
+    return {};
+  });
+}
+
+export async function askForOtherTimesAction(
+  interviewId: unknown,
+  note: unknown,
+): Promise<ActionResult> {
+  return asCandidate('interviews.ask_failed', async (user) => {
+    await askForOtherTimes(user.id, idOf(interviewId), note);
+    refreshOwn();
+    return {};
+  });
+}
+
+export async function cancelInterviewAction(interviewId: unknown): Promise<ActionResult> {
+  return asCandidate('interviews.cancel_failed', async (user) => {
+    await cancelAsCandidate(user.id, idOf(interviewId));
+    refreshOwn();
+    return {};
+  });
+}
+
+export async function addOutsideInterviewAction(input: unknown): Promise<ActionResult> {
+  return asCandidate('interviews.add_failed', async (user) => {
+    await addOutsideInterview(user.id, input);
+    refreshOwn();
+    return {};
+  });
+}
+
+export async function updateOutsideInterviewAction(
+  interviewId: unknown,
+  input: unknown,
+): Promise<ActionResult> {
+  return asCandidate('interviews.update_failed', async (user) => {
+    await updateOutsideInterview(user.id, idOf(interviewId), input);
+    refreshOwn();
+    return {};
+  });
+}
+
+export async function removeOutsideInterviewAction(interviewId: unknown): Promise<ActionResult> {
+  return asCandidate('interviews.remove_failed', async (user) => {
+    await removeOutsideInterview(user.id, idOf(interviewId));
+    refreshOwn();
+    return {};
+  });
+}

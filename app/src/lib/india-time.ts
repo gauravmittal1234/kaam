@@ -1,0 +1,44 @@
+/**
+ * Dates and times as people in India read and type them. India is five and a half hours
+ * ahead of UTC all year, so the arithmetic is exact and needs no time-zone data, and the
+ * words come out the same in every browser. Safe to import anywhere.
+ */
+
+const OFFSET_MS = 330 * 60_000;
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-28T10:30", the clock in India at this moment: what a date-and-time field holds. */
+export const indiaClock = (at: Date): string =>
+  new Date(at.getTime() + OFFSET_MS).toISOString().slice(0, 16);
+/** "2026-12-28", the date in India at this moment. */
+export const indiaDate = (at: Date): string => indiaClock(at).slice(0, 10);
+
+/** True for a day that exists, written YYYY-MM-DD. */
+export function isDay(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const ms = Date.parse(`${text}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
+}
+
+/** The moment a clock in India shows "2026-12-28T10:30". Null when that is not a real time. */
+export function fromIndiaClock(text: string): Date | null {
+  const parts = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(text);
+  if (!parts || !isDay(parts[1] as string)) return null;
+  return new Date(Date.parse(`${text}:00Z`) - OFFSET_MS);
+}
+
+/** "Mon 28 Dec 2026", for a day written YYYY-MM-DD. */
+export function writeDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return `${DAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/** "10:30 am" */
+export function writeTime(at: Date): string {
+  const [hour, minute] = indiaClock(at).slice(11).split(':').map(Number) as [number, number];
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
+/** "Mon 28 Dec 2026, 10:30 am". Say "India time" next to it. */
+export const writeMoment = (at: Date): string => `${writeDay(indiaDate(at))}, ${writeTime(at)}`;

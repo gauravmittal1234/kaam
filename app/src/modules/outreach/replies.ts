@@ -7,7 +7,12 @@ import { getLogger } from '@/lib/logger';
 import { getMailbox, holdConnected } from '@/modules/mailbox';
 import type { ThreadReply } from '@/ports/mail';
 import { getPorts } from '@/ports/registry';
-import { MANUAL_STAGES, REPLY_CATEGORIES, type ReplyCategory } from './constants';
+import {
+  MANUAL_STAGES,
+  REPLY_CATEGORIES,
+  type OutreachStage,
+  type ReplyCategory,
+} from './constants';
 import { notifyCandidate } from './notify';
 import {
   cancelPendingFollowUps,
@@ -304,23 +309,53 @@ export async function setStage(
     const outreach = await lockOwnOutreach(tx, userId, pitchId);
     if (!outreach?.pagePublishedAt) throw errors.notFound('That pitch was not found.');
     if (outreach.stage === parsed.data) return;
-    await updateOutreach(tx, pitchId, { stage: parsed.data, stageChangedAt: now });
-    const cancelled = await cancelPendingFollowUps(tx, pitchId, 'stage');
-    if (cancelled > 0) {
-      await insertEvent(tx, {
-        pitchId,
-        userId,
-        kind: 'follow_ups_cancelled',
-        detail: `${cancelled} cancelled because the stage changed`,
-        occurredAt: now,
-      });
-    }
+    await moveStage(tx, userId, pitchId, parsed.data, 'stage_changed', now);
+  });
+}
+
+/**
+ * Move a sent pitch on because an interview was arranged or an offer came, inside the
+ * caller's transaction. Never back, and never out of a stage where the candidate closed
+ * it. A pitch that was not sent by email has no stage here, so nothing happens.
+ */
+export async function followStage(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+  to: 'interview' | 'offer',
+  now: Date,
+): Promise<void> {
+  const outreach = await lockOwnOutreach(tx, userId, pitchId);
+  const from: OutreachStage[] =
+    to === 'offer' ? ['sent', 'replied', 'interview'] : ['sent', 'replied'];
+  if (!outreach?.pagePublishedAt || !from.includes(outreach.stage)) return;
+  await moveStage(tx, userId, pitchId, to, 'stage_followed', now);
+}
+
+async function moveStage(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+  to: ManualStage,
+  kind: 'stage_changed' | 'stage_followed',
+  now: Date,
+): Promise<void> {
+  await updateOutreach(tx, pitchId, { stage: to, stageChangedAt: now });
+  const cancelled = await cancelPendingFollowUps(tx, pitchId, 'stage');
+  if (cancelled > 0) {
     await insertEvent(tx, {
       pitchId,
       userId,
-      kind: 'stage_changed',
-      detail: STAGE_LABEL[parsed.data],
+      kind: 'follow_ups_cancelled',
+      detail: `${cancelled} cancelled because the stage changed`,
       occurredAt: now,
     });
+  }
+  await insertEvent(tx, {
+    pitchId,
+    userId,
+    kind,
+    detail: STAGE_LABEL[to],
+    occurredAt: now,
   });
 }

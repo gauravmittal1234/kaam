@@ -63,6 +63,8 @@ export const EVENT_KINDS = [
   'opened_linkedin',
   'opened_whatsapp',
   'stage_changed',
+  // An interview or an offer moved it, not the candidate by hand.
+  'stage_followed',
   'page_turned_off',
   'page_turned_on',
 ] as const;

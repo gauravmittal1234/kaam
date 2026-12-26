@@ -116,6 +116,8 @@ export const applications = pgTable('applications', {
   resumeBody: text('resume_body').notNull(),
   voiceIntroId: integer('voice_intro_id'),
   contentHash: char('content_hash', { length: 64 }).notNull(),
+  // Set when the team proposed an interview or made an offer: the candidate can then write.
+  repliesOpenedAt: ts('replies_opened_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

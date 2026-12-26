@@ -53,6 +53,7 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   opened_linkedin: 'You opened LinkedIn',
   opened_whatsapp: 'You opened WhatsApp',
   stage_changed: 'Stage set by you',
+  stage_followed: 'Stage moved by an interview or offer',
   page_turned_off: 'Pitch page turned off',
   page_turned_on: 'Pitch page turned on',
 };

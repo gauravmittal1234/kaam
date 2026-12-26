@@ -1,0 +1,342 @@
+import Link from 'next/link';
+import { panelStyles as styles } from '@/components/forms';
+import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
+import { indiaClock, writeMoment, writeTime } from '@/lib/india-time';
+import { hostOfLink } from '@/lib/web-link';
+import {
+  durationText,
+  FORMAT_LABEL,
+  MIN_NOTICE_MINUTES,
+  type Interview,
+  type OwnInterview,
+  type TeamInterview,
+} from '../types';
+import { CancelInterview, RemoveOutsideInterview } from './InterviewActions';
+import {
+  AddOutsideInterview,
+  AskForTimes,
+  ChooseSlot,
+  EditDetails,
+  ProposeTimes,
+} from './InterviewForms';
+
+type Side = 'hiring' | 'candidate';
+
+function statusOf(interview: Interview, side: Side): { text: string; tone: BadgeTone } {
+  const { status, hasStarted } = interview;
+  if (status === 'cancelled') return { text: 'Cancelled', tone: 'neutral' };
+  if (status === 'booked') {
+    return hasStarted ? { text: 'Past', tone: 'neutral' } : { text: 'Booked', tone: 'green' };
+  }
+  const isYourTurn = (status === 'proposed') === (side === 'candidate');
+  if (status === 'proposed') {
+    return side === 'candidate'
+      ? { text: 'Choose a time', tone: 'amber' }
+      : { text: 'Waiting for the candidate', tone: 'indigo' };
+  }
+  return isYourTurn
+    ? { text: 'Other times asked for', tone: 'amber' }
+    : { text: 'Waiting for new times', tone: 'indigo' };
+}
+
+const spanText = (startsAt: Date, endsAt: Date) =>
+  `${writeMoment(startsAt)} to ${writeTime(endsAt)}`;
+
+function Details({ interview, noteLabel }: { interview: Interview; noteLabel: string }) {
+  const { format, place, attendees, note, status } = interview;
+  const host = format === 'video' && place ? hostOfLink(place) : null;
+  return (
+    <dl className={styles.facts}>
+      <dt>Format</dt>
+      <dd>
+        {FORMAT_LABEL[format]}, {durationText(interview.durationMinutes)}
+      </dd>
+      {host && status !== 'cancelled' ? (
+        <>
+          <dt>Link</dt>
+          <dd>
+            <a href={place} target="_blank" rel="noopener noreferrer">
+              Join at {host}
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          </dd>
+        </>
+      ) : (
+        <>
+          <dt>{format === 'phone' ? 'Phone' : format === 'onsite' ? 'Address' : 'Link'}</dt>
+          <dd>{place || 'Not added yet'}</dd>
+        </>
+      )}
+      {attendees ? (
+        <>
+          <dt>With</dt>
+          <dd>{attendees}</dd>
+        </>
+      ) : null}
+      {note ? (
+        <>
+          <dt>{noteLabel}</dt>
+          <dd>{note}</dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}
+
+function When({ interview, side }: { interview: Interview; side: Side }) {
+  if (interview.startsAt && interview.endsAt) {
+    return (
+      <p className={styles.when} data-testid="interview-when">
+        {spanText(interview.startsAt, interview.endsAt)}{' '}
+        <span className={styles.small}>India time</span>
+      </p>
+    );
+  }
+  if (interview.status === 'proposed' && side === 'hiring') {
+    return (
+      <ul className={styles.slots}>
+        {interview.slots.map((slot) => (
+          <li key={slot.id}>
+            <span>{writeMoment(slot.startsAt)}</span>
+            {slot.isPast ? <span className={styles.small}>Passed</span> : null}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return null;
+}
+
+function CalendarLink({ interview }: { interview: Interview }) {
+  if (!interview.startsAt || interview.status !== 'booked' || interview.hasStarted) return null;
+  return (
+    <ButtonLink
+      href={`/api/interviews/${interview.id}/calendar`}
+      size="sm"
+      variant="outline"
+      prefetch={false}
+      download
+    >
+      <Icon name="download" size="sm" />
+      Add to calendar
+    </ButtonLink>
+  );
+}
+
+// --- the candidate -----------------------------------------------------------------
+
+/** Interviews as the candidate sees them. `withTitle` names the role: off on that role's own page. */
+export function OwnInterviewList({
+  interviews,
+  withTitle,
+}: {
+  interviews: OwnInterview[];
+  withTitle: boolean;
+}) {
+  return interviews.map((interview) => {
+    const badge = statusOf(interview, 'candidate');
+    const isOpen = interview.status !== 'cancelled' && !interview.hasStarted;
+    return (
+      <section
+        key={interview.id}
+        className={styles.section}
+        data-testid="own-interview"
+        data-status={interview.status}
+      >
+        <div className={styles.between}>
+          <p className={styles.title}>
+            {withTitle ? (
+              <>
+                {interview.pitchId ? (
+                  <Link href={`/tracker/${interview.pitchId}`}>{interview.roleTitle}</Link>
+                ) : (
+                  interview.roleTitle
+                )}{' '}
+                <span className={styles.small}>{interview.companyName}</span>
+              </>
+            ) : (
+              'Interview'
+            )}
+          </p>
+          <div className={styles.row}>
+            {interview.source === 'outside' ? <Badge>Added by you</Badge> : null}
+            <Badge tone={badge.tone}>{badge.text}</Badge>
+          </div>
+        </div>
+        <When interview={interview} side="candidate" />
+        {interview.status === 'proposed' ? (
+          <>
+            <p className={styles.small}>Times are in India time.</p>
+            <ChooseSlot
+              interviewId={interview.id}
+              slots={interview.slots.map((slot) => ({
+                id: slot.id,
+                text: writeMoment(slot.startsAt),
+                isPast: slot.isPast,
+              }))}
+            />
+          </>
+        ) : null}
+        {interview.status === 'change_asked' ? (
+          <p className={styles.small}>
+            You asked for other times{interview.changeNote ? `: “${interview.changeNote}”` : '.'}
+          </p>
+        ) : null}
+        {interview.status === 'cancelled' ? (
+          <p className={styles.small}>
+            {interview.cancelledBy === 'hiring' ? 'The hiring team' : 'You'} cancelled this. If you
+            put it in your calendar, remove it there.
+          </p>
+        ) : (
+          <Details
+            interview={interview}
+            noteLabel={interview.source === 'outside' ? 'Your notes' : 'Note'}
+          />
+        )}
+        {interview.source === 'outside' ? (
+          <div className={styles.row}>
+            <CalendarLink interview={interview} />
+            <AddOutsideInterview
+              current={{
+                interviewId: interview.id,
+                pitchId: interview.pitchId,
+                companyName: interview.companyName,
+                roleTitle: interview.roleTitle,
+                startsAt: indiaClock(interview.startsAt as Date),
+                durationMinutes: interview.durationMinutes,
+                format: interview.format,
+                place: interview.place,
+                attendees: interview.attendees,
+                note: interview.note,
+              }}
+            />
+            <RemoveOutsideInterview interviewId={interview.id} />
+          </div>
+        ) : isOpen ? (
+          <div className={styles.row}>
+            <CalendarLink interview={interview} />
+            {interview.status === 'change_asked' ? null : (
+              <AskForTimes interviewId={interview.id} isBooked={interview.status === 'booked'} />
+            )}
+            <CancelInterview interviewId={interview.id} side="candidate" />
+          </div>
+        ) : null}
+      </section>
+    );
+  });
+}
+
+// --- the hiring team -----------------------------------------------------------------
+
+/** Interviews of one application, on its page. */
+export function TeamInterviewsCard({
+  applicationId,
+  interviews,
+  isClosed,
+  now,
+}: {
+  applicationId: number;
+  interviews: TeamInterview[];
+  /** Hired or not moving forward: nothing new is proposed. */
+  isClosed: boolean;
+  now: Date;
+}) {
+  const earliest = indiaClock(new Date(now.getTime() + MIN_NOTICE_MINUTES * 60_000));
+  const hasOpen = interviews.some(
+    (each) => each.status === 'proposed' || each.status === 'change_asked',
+  );
+  return (
+    <Card data-testid="interviews-card">
+      <CardHeader
+        title="Interviews"
+        subtitle="Offer a few times. The candidate accepts one or asks for others."
+      />
+      {interviews.map((interview) => {
+        const badge = statusOf(interview, 'hiring');
+        const initial = {
+          durationMinutes: interview.durationMinutes,
+          format: interview.format,
+          place: interview.place,
+          attendees: interview.attendees,
+          note: interview.note,
+        };
+        return (
+          <section
+            key={interview.id}
+            className={styles.section}
+            data-testid="team-interview"
+            data-status={interview.status}
+          >
+            <div className={styles.between}>
+              <Badge tone={badge.tone}>{badge.text}</Badge>
+              {interview.organiserName ? (
+                <span className={styles.small}>Arranged by {interview.organiserName}</span>
+              ) : null}
+            </div>
+            <When interview={interview} side="hiring" />
+            {interview.status === 'change_asked' ? (
+              <p className={styles.typed}>
+                The candidate asked for other times
+                {interview.changeNote ? `: “${interview.changeNote}”` : '.'}
+              </p>
+            ) : null}
+            {interview.status === 'cancelled' ? (
+              <p className={styles.small}>
+                {interview.cancelledBy === 'hiring' ? 'Your team' : 'The candidate'} cancelled this.
+              </p>
+            ) : (
+              <Details interview={interview} noteLabel="Note" />
+            )}
+            {interview.status !== 'cancelled' && !interview.hasStarted ? (
+              <div className={styles.row}>
+                <CalendarLink interview={interview} />
+                <ProposeTimes
+                  target={{ interviewId: interview.id }}
+                  label="Offer other times"
+                  earliest={earliest}
+                  initial={initial}
+                  variant={interview.status === 'change_asked' ? 'primary' : 'outline'}
+                />
+                <EditDetails interviewId={interview.id} initial={initial} />
+                <CancelInterview interviewId={interview.id} side="hiring" />
+              </div>
+            ) : null}
+          </section>
+        );
+      })}
+      {hasOpen || isClosed ? null : (
+        <div className={styles.section}>
+          <ProposeTimes
+            target={{ applicationId }}
+            label={interviews.length ? 'Propose another interview' : 'Propose times'}
+            earliest={earliest}
+          />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** On the hiring home: what is booked for the company, soonest first. */
+export function UpcomingInterviewsCard({ interviews }: { interviews: TeamInterview[] }) {
+  if (interviews.length === 0) return null;
+  return (
+    <Card data-testid="upcoming-interviews">
+      <CardHeader title="Upcoming interviews" subtitle="Booked with your team. India time." />
+      {interviews.map((interview) => (
+        <div key={interview.id} className={styles.section}>
+          <p className={styles.title}>
+            <Link href={`/hiring/applications/${interview.applicationId}`}>
+              {interview.candidateName}
+            </Link>{' '}
+            <span className={styles.small}>{interview.roleTitle}</span>
+          </p>
+          <p className={styles.typed}>
+            {spanText(interview.startsAt as Date, interview.endsAt as Date)} ·{' '}
+            {FORMAT_LABEL[interview.format]}
+          </p>
+        </div>
+      ))}
+    </Card>
+  );
+}

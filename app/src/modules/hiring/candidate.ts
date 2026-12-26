@@ -45,6 +45,8 @@ export interface OwnApplication {
   messageCount: number;
   unreadMessages: number;
   lastMessageAt: Date | null;
+  /** The hiring team has written, or has proposed an interview or made an offer. */
+  canReply: boolean;
 }
 
 const RECEIVED: Record<ApplicationSource, string> = {
@@ -64,7 +66,7 @@ async function own(
     ),
     loadOwnMessageCounts(userId),
   ]);
-  return rows.map(({ candidateName: _name, ...row }) => {
+  return rows.map(({ candidateName: _name, repliesOpenedAt, ...row }) => {
     const mine = events.filter((event) => event.applicationId === row.applicationId);
     const stages = mine.flatMap((event) =>
       event.kind === 'stage_changed' && event.stage && event.stage !== 'new' ? [event.stage] : [],
@@ -84,6 +86,7 @@ async function own(
       messageCount: messages?.total ?? 0,
       unreadMessages: messages?.unread ?? 0,
       lastMessageAt: messages?.lastAt ? new Date(messages.lastAt) : null,
+      canReply: repliesOpenedAt !== null || (messages?.total ?? 0) > 0,
     };
   });
 }
@@ -107,7 +110,7 @@ export interface OwnThread {
   roleTitle: string;
   companyName: string;
   messages: ThreadMessage[];
-  /** A candidate can write once the hiring team has written to them. */
+  /** A candidate can write once the hiring team has written, proposed an interview or made an offer. */
   canReply: boolean;
 }
 
@@ -126,7 +129,8 @@ export async function getOwnThread(
     companyName: row.companyName,
     messages,
     // Asked of the whole thread, not only the part that is shown.
-    canReply: await hasMessageFrom(getDb(), applicationId, 'hiring'),
+    canReply:
+      row.repliesOpenedAt !== null || (await hasMessageFrom(getDb(), applicationId, 'hiring')),
   };
 }
 
@@ -141,8 +145,9 @@ export async function sendCandidateMessage(
   const text = parseText(body, MESSAGE_LIMIT, 'a message');
   return inTransaction(async (tx) => {
     await assertUnderMessageLimit(tx, userId, now);
-    if (!(await lockOwnApplication(tx, userId, applicationId))) throw errors.notFound(NOT_FOUND);
-    if (!(await hasMessageFrom(tx, applicationId, 'hiring'))) {
+    const application = await lockOwnApplication(tx, userId, applicationId);
+    if (!application) throw errors.notFound(NOT_FOUND);
+    if (!application.repliesOpenedAt && !(await hasMessageFrom(tx, applicationId, 'hiring'))) {
       throw errors.conflict('You can reply here once the hiring team has written to you.');
     }
     const messageId = await insertMessage(

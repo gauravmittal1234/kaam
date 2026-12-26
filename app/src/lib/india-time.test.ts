@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { fromIndiaClock, indiaClock, indiaDate, isDay, writeDay, writeMoment } from './india-time';
+
+describe('India time', () => {
+  it('reads a typed clock time as India time, whatever the machine is set to', () => {
+    expect(fromIndiaClock('2026-12-28T10:30')).toEqual(new Date('2026-12-28T05:00:00Z'));
+    // Just after midnight in India it is still the day before in UTC.
+    expect(fromIndiaClock('2027-01-01T00:15')).toEqual(new Date('2026-12-31T18:45:00Z'));
+  });
+
+  it.each(['2026-02-30T10:00', '2026-12-28T24:00', '2026-12-28 10:00', '2026-12-28T10:00Z', ''])(
+    'refuses %j',
+    (text) => expect(fromIndiaClock(text)).toBeNull(),
+  );
+
+  it('writes the moment back', () => {
+    const at = new Date('2026-12-31T18:45:00Z');
+    expect(indiaClock(at)).toBe('2027-01-01T00:15');
+    expect(indiaDate(at)).toBe('2027-01-01');
+    expect(writeMoment(at)).toBe('Fri 1 Jan 2027, 12:15 am');
+    expect(writeMoment(new Date('2026-12-28T06:30:00Z'))).toBe('Mon 28 Dec 2026, 12:00 pm');
+    expect(writeDay('2027-02-01')).toBe('Mon 1 Feb 2027');
+  });
+
+  it('knows which days exist', () => {
+    expect(isDay('2028-02-29')).toBe(true);
+    expect(isDay('2027-02-29')).toBe(false);
+  });
+});

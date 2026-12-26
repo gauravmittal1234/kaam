@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
 import type {
   ApplicationDetail,
@@ -574,7 +575,14 @@ export function RoleDetailView({
 
 // --- one application ---------------------------------------------------------------
 
-export function ApplicationView({ application }: { application: ApplicationDetail }) {
+export function ApplicationView({
+  application,
+  children,
+}: {
+  application: ApplicationDetail;
+  /** Cards for this application from other modules: interviews, offers. */
+  children?: ReactNode;
+}) {
   const unread = application.messages.some((message) => message.isUnread);
   return (
     <div className={styles.stack}>
@@ -651,6 +659,7 @@ export function ApplicationView({ application }: { application: ApplicationDetai
         </div>
 
         <div className={styles.side}>
+          {children}
           <Card data-testid="notes-card">
             <CardHeader
               title="Private notes"
@@ -882,13 +891,15 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
           </li>
         ))}
       </ol>
-      {application.messageCount > 0 ? (
+      {application.canReply ? (
         <div className={styles.section}>
           <div className={styles.row}>
             <ButtonLink href={`/messages/hiring/${application.applicationId}`} size="sm">
               {application.unreadMessages > 0
                 ? `Read ${plural(application.unreadMessages, 'new message')}`
-                : 'Open messages with the hiring team'}
+                : application.messageCount > 0
+                  ? 'Open messages with the hiring team'
+                  : 'Write to the hiring team'}
             </ButtonLink>
           </div>
         </div>
