@@ -18,6 +18,7 @@ export {
   PARSE_RESUME_JOB,
   discardPendingResume,
   getOnboardingState,
+  isResumeReadingOn,
   readResumeFile,
   submitResumePdf,
   submitResumeText,

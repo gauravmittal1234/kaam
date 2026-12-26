@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { recordAudit } from '@/lib/audit';
+import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
@@ -71,11 +72,24 @@ async function removeFiles(keys: string[]): Promise<void> {
   }
 }
 
+/**
+ * False when the AI is switched off (`LLM_ADAPTER=off`, the production default until a
+ * provider is chosen). Screens then offer typing the profile in and no resume is taken.
+ */
+export function isResumeReadingOn(): boolean {
+  return getConfig().adapters.llm !== 'off';
+}
+
 async function submit(
   userId: number,
   source: ResumeSource,
   bytes: Uint8Array,
 ): Promise<{ resumeFileId: number }> {
+  if (!isResumeReadingOn()) {
+    throw errors.conflict(
+      'Reading resumes is switched off right now. Type your profile in instead.',
+    );
+  }
   const since = new Date(Date.now() - DAY_MS);
   if ((await countResumeFilesSince(userId, since)) >= LIMITS.resumesPerDay) {
     throw errors.rateLimited('You have added a lot of resumes today. Try again tomorrow.');

@@ -1,6 +1,7 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
+import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { createLogger } from '@/lib/logger';
@@ -16,6 +17,7 @@ import {
   PARSE_RESUME_JOB,
   discardPendingResume,
   getOnboardingState,
+  isResumeReadingOn,
   parseResumeFile,
   readResumeFile,
   submitResumePdf,
@@ -42,6 +44,10 @@ const row = async (id: number) =>
   >;
 
 describe('submitting a resume', () => {
+  it('says resume reading is on by default', () => {
+    expect(isResumeReadingOn()).toBe(true);
+  });
+
   it('stores pasted text, records it as queued and queues a job that carries only the id', async () => {
     const { resumeFileId } = await submitResumeText(userId, FICTIONAL_RESUME_TEXT);
     const saved = await row(resumeFileId);
@@ -253,6 +259,34 @@ describe('reading a resume with the AI', () => {
     });
     expect(outcome).toBe('done');
     expect(await row(resumeFileId)).toMatchObject({ parse_status: 'parsed' });
+  });
+});
+
+describe('with the AI switched off', () => {
+  beforeEach(() => {
+    vi.stubEnv('LLM_ADAPTER', 'off');
+    resetConfig();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetConfig();
+  });
+
+  it('says resume reading is off', () => {
+    expect(isResumeReadingOn()).toBe(false);
+  });
+
+  it('takes in no resume, stores nothing and queues nothing', async () => {
+    await expect(submitResumeText(userId, FICTIONAL_RESUME_TEXT)).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/switched off/),
+    });
+    await expect(
+      submitResumePdf(userId, makePdf(['Asha Sample']), 'application/pdf'),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    expect(storage.files.size).toBe(0);
+    expect((await pool.query('SELECT id FROM resume_files')).rows).toHaveLength(0);
+    expect((await pool.query('SELECT id FROM jobs')).rows).toHaveLength(0);
   });
 });
 

@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * End-to-end tests run against their own dev server (port 3110) and the test
  * database, so they never touch development data. /dev/mailbox exists only on a
- * development server, which is why this does not use a production build.
+ * development server with DEV_TOOLS=1, which is why this does not use a production
+ * build; `playwright.prod.config.ts` covers the production build.
  */
 const PORT = 3110;
 /** Chromium plays a test tone as the microphone and does not ask for permission. */
@@ -18,6 +19,8 @@ const SERVER_ENV = {
   DATABASE_URL: TEST_DATABASE_URL,
   APP_URL: `http://localhost:${PORT}`,
   NEXT_TELEMETRY_DISABLED: '1',
+  // /dev/mailbox, where the tests read sign-in codes.
+  DEV_TOOLS: '1',
   LLM_ADAPTER: 'fake',
   FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
   STORAGE_DIR: './storage/e2e',

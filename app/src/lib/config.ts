@@ -35,13 +35,20 @@ const schema = z.object({
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(60_000),
   // A JSON file of canned answers for the fake AI, keyed by task. Never in production.
   FAKE_LLM_FIXTURES: optionalString,
-  LLM_ADAPTER: z.enum(['fake', 'gemini']).default('fake'),
-  JOB_FEED_ADAPTER: z.enum(['fake']).default('fake'),
-  MAIL_ADAPTER: z.enum(['fake']).default('fake'),
-  EMAIL_FINDER_ADAPTER: z.enum(['fake']).default('fake'),
-  PAYMENTS_ADAPTER: z.enum(['fake']).default('fake'),
+  // "off" is a port that refuses every call; the feature using it must say so on screen.
+  // Unset means the fake (or dev) adapter outside production, and "off" in production.
+  LLM_ADAPTER: z.enum(['fake', 'gemini', 'off']).optional(),
+  JOB_FEED_ADAPTER: z.enum(['fake', 'off']).optional(),
+  MAIL_ADAPTER: z.enum(['fake', 'off']).optional(),
+  EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
+  PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
-  NOTIFY_ADAPTER: z.enum(['dev']).default('dev'),
+  NOTIFY_ADAPTER: z.enum(['dev', 'webhook']).optional(),
+  // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
+  NOTIFY_WEBHOOK_URL: z.url({ protocol: /^https?$/ }).optional(),
+  NOTIFY_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // "1" turns on development-only pages such as /dev/mailbox. Refused in production.
+  DEV_TOOLS: z.enum(['0', '1']).default('0'),
   STORAGE_DIR: z.string().trim().min(1).default('./storage'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
   // How many proxies of ours sit in front of the app and append to X-Forwarded-For.
@@ -50,7 +57,7 @@ const schema = z.object({
     .regex(/^\d{1,2}$/)
     .transform(Number)
     .pipe(z.number().int().min(0).max(10))
-    .default(0),
+    .optional(),
 });
 
 export type AppEnv = 'development' | 'test' | 'production';
@@ -59,7 +66,7 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 export interface Config {
   env: AppEnv;
   isProduction: boolean;
-  /** Development-only pages such as /dev/mailbox. Never on in production. */
+  /** Development-only pages such as /dev/mailbox: on only with DEV_TOOLS=1, never in production. */
   devToolsEnabled: boolean;
   appName: string;
   appUrl: string;
@@ -70,14 +77,16 @@ export interface Config {
   /** Absolute path of the fake AI's canned answers, if any. */
   fakeLlmFixtures: string | undefined;
   adapters: {
-    llm: 'fake' | 'gemini';
-    jobFeed: 'fake';
-    mail: 'fake';
-    emailFinder: 'fake';
-    payments: 'fake';
+    llm: 'fake' | 'gemini' | 'off';
+    jobFeed: 'fake' | 'off';
+    mail: 'fake' | 'off';
+    emailFinder: 'fake' | 'off';
+    payments: 'fake' | 'off';
     storage: 'local';
-    notify: 'dev';
+    notify: 'dev' | 'webhook';
   };
+  /** Set when `adapters.notify` is "webhook". */
+  notifyWebhook: { url: string; secret: string } | undefined;
   /** Absolute path of the local storage folder. */
   storageDir: string;
   logLevel: LogLevel;
@@ -115,6 +124,53 @@ export function defaultEnvFiles(cwd: string = process.cwd()): string[] {
   return [path.resolve(cwd, '..', '.env'), path.resolve(cwd, '.env.local')];
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * What must be true before a production process may start. A stand-in adapter in
+ * production would quietly do the wrong thing (the development mailbox, for one, keeps
+ * sign-in codes readable in the database), so each is refused by name. Every problem
+ * is listed at once; values are never printed.
+ */
+function productionProblems(values: z.infer<typeof schema>): string[] {
+  const problems: string[] = [];
+  if (!values.AUTH_SECRET) {
+    problems.push('AUTH_SECRET is required (at least 32 characters).');
+  }
+  if (values.NOTIFY_ADAPTER !== 'webhook') {
+    problems.push(
+      'NOTIFY_ADAPTER must be a real adapter (webhook): the development mailbox stores sign-in codes in plain text.',
+    );
+  } else if (values.NOTIFY_WEBHOOK_URL) {
+    const url = new URL(values.NOTIFY_WEBHOOK_URL);
+    if (url.protocol !== 'https:' && !LOOPBACK_HOSTS.has(url.hostname)) {
+      problems.push('NOTIFY_WEBHOOK_URL must use HTTPS unless it points at this machine.');
+    }
+  }
+  const fakes = (
+    [
+      ['LLM_ADAPTER', 'gemini or off'],
+      ['JOB_FEED_ADAPTER', 'off'],
+      ['MAIL_ADAPTER', 'off'],
+      ['EMAIL_FINDER_ADAPTER', 'off'],
+      ['PAYMENTS_ADAPTER', 'off'],
+    ] as const
+  ).filter(([name]) => values[name] === 'fake');
+  for (const [name, allowed] of fakes) {
+    problems.push(`${name}=fake is a test stand-in. Use ${allowed}, or leave it unset for off.`);
+  }
+  if (values.FAKE_LLM_FIXTURES) problems.push('FAKE_LLM_FIXTURES must not be set.');
+  if (values.DEV_TOOLS === '1') {
+    problems.push('DEV_TOOLS must not be on: it exposes development-only pages.');
+  }
+  if (values.TRUSTED_PROXY_HOPS === undefined) {
+    problems.push(
+      'TRUSTED_PROXY_HOPS must be set: the number of your own proxies in front of the app (0 if none).',
+    );
+  }
+  return problems;
+}
+
 export function loadConfig(options: LoadConfigOptions = {}): Config {
   const cwd = options.cwd ?? process.cwd();
   const env = options.env ?? process.env;
@@ -140,20 +196,36 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   }
   const values = parsed.data;
   const isProduction = values.NODE_ENV === 'production';
-  if (isProduction && !values.AUTH_SECRET) {
-    throw new ConfigError('AUTH_SECRET is required in production (at least 32 characters).');
-  }
+
+  const problems: string[] = [];
   if (values.LLM_ADAPTER === 'gemini' && !values.GEMINI_API_KEY) {
-    throw new ConfigError('GEMINI_API_KEY is required when LLM_ADAPTER=gemini.');
+    problems.push('GEMINI_API_KEY is required when LLM_ADAPTER=gemini.');
   }
-  if (isProduction && values.FAKE_LLM_FIXTURES) {
-    throw new ConfigError('FAKE_LLM_FIXTURES must not be set in production.');
+  if (values.NOTIFY_ADAPTER === 'webhook') {
+    if (!values.NOTIFY_WEBHOOK_URL) {
+      problems.push('NOTIFY_WEBHOOK_URL is required when NOTIFY_ADAPTER=webhook.');
+    }
+    if (!values.NOTIFY_WEBHOOK_SECRET) {
+      problems.push(
+        'NOTIFY_WEBHOOK_SECRET is required when NOTIFY_ADAPTER=webhook (at least 16 characters).',
+      );
+    }
   }
+  if (isProduction) problems.push(...productionProblems(values));
+  if (problems.length > 0) {
+    const lead = isProduction ? 'Production cannot start' : 'Invalid configuration';
+    throw new ConfigError(`${lead}:\n- ${problems.join('\n- ')}\nSee app/.env.example.`);
+  }
+
+  // Outside production a port with nothing chosen gets its stand-in. In production it is off.
+  const standIn = <T extends string>(chosen: T | undefined, fallback: T): T | 'off' =>
+    chosen ?? (isProduction ? 'off' : fallback);
+  const notify = values.NOTIFY_ADAPTER ?? 'dev';
 
   return {
     env: values.NODE_ENV,
     isProduction,
-    devToolsEnabled: !isProduction,
+    devToolsEnabled: values.DEV_TOOLS === '1' && !isProduction,
     appName: values.APP_NAME,
     appUrl: values.APP_URL.replace(/\/$/, ''),
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
@@ -168,17 +240,21 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       ? path.resolve(cwd, values.FAKE_LLM_FIXTURES)
       : undefined,
     adapters: {
-      llm: values.LLM_ADAPTER,
-      jobFeed: values.JOB_FEED_ADAPTER,
-      mail: values.MAIL_ADAPTER,
-      emailFinder: values.EMAIL_FINDER_ADAPTER,
-      payments: values.PAYMENTS_ADAPTER,
+      llm: standIn(values.LLM_ADAPTER, 'fake'),
+      jobFeed: standIn(values.JOB_FEED_ADAPTER, 'fake'),
+      mail: standIn(values.MAIL_ADAPTER, 'fake'),
+      emailFinder: standIn(values.EMAIL_FINDER_ADAPTER, 'fake'),
+      payments: standIn(values.PAYMENTS_ADAPTER, 'fake'),
       storage: values.STORAGE_ADAPTER,
-      notify: values.NOTIFY_ADAPTER,
+      notify,
     },
+    notifyWebhook:
+      notify === 'webhook' && values.NOTIFY_WEBHOOK_URL && values.NOTIFY_WEBHOOK_SECRET
+        ? { url: values.NOTIFY_WEBHOOK_URL, secret: values.NOTIFY_WEBHOOK_SECRET }
+        : undefined,
     storageDir: path.resolve(cwd, values.STORAGE_DIR),
     logLevel: values.LOG_LEVEL ?? (values.NODE_ENV === 'test' ? 'error' : 'info'),
-    trustedProxyHops: values.TRUSTED_PROXY_HOPS,
+    trustedProxyHops: values.TRUSTED_PROXY_HOPS ?? 0,
   };
 }
 

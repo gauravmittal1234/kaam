@@ -6,14 +6,16 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "next dev --port 3100",
+    "dev": "DEV_TOOLS=1 next dev --port 3100",
     "build": "next build",
     "start": "next start --port 3100",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run test:e2e:dev && npm run test:e2e:prod",
+    "test:e2e:dev": "playwright test",
+    "test:e2e:prod": "playwright test --config playwright.prod.config.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "worker": "tsx src/worker/main.ts"

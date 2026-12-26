@@ -1,0 +1,10 @@
+/** The least a production process needs in its environment to start. Values are throwaway. */
+export const PRODUCTION_ENV: Record<string, string> = {
+  NODE_ENV: 'production',
+  AUTH_SECRET: 'p'.repeat(40),
+  APP_URL: 'https://kaam.example.test',
+  TRUSTED_PROXY_HOPS: '1',
+  NOTIFY_ADAPTER: 'webhook',
+  NOTIFY_WEBHOOK_URL: 'https://relay.example.test/notices',
+  NOTIFY_WEBHOOK_SECRET: 'w'.repeat(32),
+};

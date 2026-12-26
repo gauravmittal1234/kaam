@@ -3,10 +3,12 @@ import { hostname } from 'node:os';
 import { closeDb } from '@/lib/db';
 import { registeredHandlers, runWorker } from '@/lib/jobs/worker';
 import { getLogger } from '@/lib/logger';
+import { checkStartup } from '@/lib/startup';
 import './handlers';
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
 async function main(): Promise<void> {
+  checkStartup();
   const workerId = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
   const logger = getLogger().child({ worker: workerId });
   const controller = new AbortController();

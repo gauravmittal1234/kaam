@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
+import { WebhookNotify } from '@/adapters/notify/webhook';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { loadConfig } from '@/lib/config';
+import { PRODUCTION_ENV } from '@/test/config';
 import { buildPorts, getPorts, overridePorts, resetPorts } from './registry';
 
 afterEach(() => resetPorts());
@@ -40,6 +42,18 @@ describe('ports registry', () => {
       loadConfig({ env: { NODE_ENV: 'test', FAKE_LLM_FIXTURES: file }, envFiles: [] }),
     );
     expect(await ports.llm.generateText({ task: 'greet', prompt: 'p' })).toBe('hello');
+  });
+
+  it('builds switched-off ports that refuse every call, and the webhook notifier', async () => {
+    const ports = buildPorts(loadConfig({ env: PRODUCTION_ENV, envFiles: [] }));
+    expect(ports.notify).toBeInstanceOf(WebhookNotify);
+    expect(ports.llm).not.toBeInstanceOf(FakeLlm);
+    await expect(ports.llm.generateText({ prompt: 'p' })).rejects.toMatchObject({
+      name: 'LlmError',
+      kind: 'not_supported',
+    });
+    await expect(ports.mail.send({} as never)).rejects.toThrow(/switched off/);
+    expect(() => ports.payments).not.toThrow();
   });
 
   it('returns the same set on every call', () => {

@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PRODUCTION_ENV } from '@/test/config';
 import { ConfigError, loadConfig, parseEnvFile } from './config';
 
 function envFile(contents: string): string {
@@ -39,7 +40,8 @@ describe('loadConfig', () => {
       storage: 'local',
       notify: 'dev',
     });
-    expect(config.devToolsEnabled).toBe(true);
+    // Development tools are an explicit opt-in, even outside production.
+    expect(config.devToolsEnabled).toBe(false);
     expect(config.geminiApiKey).toBeUndefined();
   });
 
@@ -71,19 +73,12 @@ describe('loadConfig', () => {
     expect(config.appName).toBe('Kaam');
   });
 
-  it('requires AUTH_SECRET in production', () => {
-    expect(() => loadConfig({ env: { NODE_ENV: 'production' }, envFiles: [] })).toThrow(
-      /AUTH_SECRET/,
-    );
-  });
-
-  it('turns development tools off in production', () => {
-    const config = loadConfig({
-      env: { NODE_ENV: 'production', AUTH_SECRET: 'p'.repeat(40) },
-      envFiles: [],
-    });
-    expect(config.devToolsEnabled).toBe(false);
-    expect(config.isProduction).toBe(true);
+  it('turns development tools on only when asked', () => {
+    const load = (DEV_TOOLS?: string) =>
+      loadConfig({ env: { NODE_ENV: 'development', DEV_TOOLS }, envFiles: [] });
+    expect(load('1').devToolsEnabled).toBe(true);
+    expect(load('0').devToolsEnabled).toBe(false);
+    expect(() => load('yes please')).toThrow(/DEV_TOOLS/);
   });
 
   it('names the bad variable without echoing its value', () => {
@@ -172,13 +167,116 @@ describe('loadConfig: AI provider', () => {
     expect(config.fakeLlmFixtures).toBe('/srv/app/e2e/fixtures/llm.json');
     expect(() =>
       loadConfig({
-        env: {
-          NODE_ENV: 'production',
-          AUTH_SECRET: 'x'.repeat(40),
-          FAKE_LLM_FIXTURES: './f.json',
-        },
+        env: { ...PRODUCTION_ENV, FAKE_LLM_FIXTURES: './f.json' },
         envFiles: [],
       }),
     ).toThrow(/FAKE_LLM_FIXTURES/);
+  });
+});
+
+describe('loadConfig: production', () => {
+  const production = (changes: Record<string, string | undefined> = {}) =>
+    loadConfig({ env: { ...PRODUCTION_ENV, ...changes }, envFiles: [] });
+  const messageOf = (changes: Record<string, string | undefined>): string => {
+    try {
+      production(changes);
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConfigError);
+      return (error as Error).message;
+    }
+    return 'started';
+  };
+
+  it('starts with real adapters, and everything not built yet switched off', () => {
+    const config = production();
+    expect(config.isProduction).toBe(true);
+    expect(config.devToolsEnabled).toBe(false);
+    expect(config.adapters).toEqual({
+      llm: 'off',
+      jobFeed: 'off',
+      mail: 'off',
+      emailFinder: 'off',
+      payments: 'off',
+      storage: 'local',
+      notify: 'webhook',
+    });
+    expect(config.notifyWebhook).toEqual({
+      url: 'https://relay.example.test/notices',
+      secret: 'w'.repeat(32),
+    });
+  });
+
+  it('requires AUTH_SECRET', () => {
+    expect(messageOf({ AUTH_SECRET: undefined })).toMatch(/AUTH_SECRET/);
+  });
+
+  it('refuses the development mailbox, which would store sign-in codes in plain text', () => {
+    expect(messageOf({ NOTIFY_ADAPTER: 'dev' })).toMatch(/NOTIFY_ADAPTER/);
+    expect(messageOf({ NOTIFY_ADAPTER: undefined })).toMatch(/NOTIFY_ADAPTER/);
+  });
+
+  it.each([
+    'LLM_ADAPTER',
+    'JOB_FEED_ADAPTER',
+    'MAIL_ADAPTER',
+    'EMAIL_FINDER_ADAPTER',
+    'PAYMENTS_ADAPTER',
+  ])('refuses the fake for %s', (name) => {
+    const message = messageOf({ [name]: 'fake' });
+    expect(message).toMatch(/Production cannot start/);
+    expect(message).toContain(name);
+  });
+
+  it('accepts the real AI adapter', () => {
+    const config = production({ LLM_ADAPTER: 'gemini', GEMINI_API_KEY: 'k-123456789' });
+    expect(config.adapters.llm).toBe('gemini');
+  });
+
+  it('refuses development tools', () => {
+    expect(messageOf({ DEV_TOOLS: '1' })).toMatch(/DEV_TOOLS/);
+    expect(production({ DEV_TOOLS: '0' }).devToolsEnabled).toBe(false);
+  });
+
+  it('requires the number of trusted proxies to be stated', () => {
+    expect(messageOf({ TRUSTED_PROXY_HOPS: undefined })).toMatch(/TRUSTED_PROXY_HOPS/);
+    expect(production({ TRUSTED_PROXY_HOPS: '0' }).trustedProxyHops).toBe(0);
+  });
+
+  it('needs a webhook address and secret, over HTTPS unless on this machine', () => {
+    expect(messageOf({ NOTIFY_WEBHOOK_URL: undefined })).toMatch(/NOTIFY_WEBHOOK_URL/);
+    expect(messageOf({ NOTIFY_WEBHOOK_SECRET: undefined })).toMatch(/NOTIFY_WEBHOOK_SECRET/);
+    expect(messageOf({ NOTIFY_WEBHOOK_URL: 'http://relay.example.test/n' })).toMatch(/HTTPS/);
+    expect(messageOf({ NOTIFY_WEBHOOK_URL: 'http://127.0.0.1:3190/n' })).toBe('started');
+    expect(messageOf({ NOTIFY_WEBHOOK_URL: 'http://localhost:3190/n' })).toBe('started');
+  });
+
+  it('lists every problem at once and never echoes a value', () => {
+    const message = messageOf({
+      NOTIFY_ADAPTER: 'dev',
+      LLM_ADAPTER: 'fake',
+      DEV_TOOLS: '1',
+      AUTH_SECRET: undefined,
+    });
+    for (const name of ['NOTIFY_ADAPTER', 'LLM_ADAPTER', 'DEV_TOOLS', 'AUTH_SECRET']) {
+      expect(message).toContain(name);
+    }
+    expect(message).not.toContain('w'.repeat(32));
+  });
+});
+
+describe('loadConfig: adapters outside production', () => {
+  it('lets any port be switched off, and the webhook be used', () => {
+    const config = loadConfig({
+      env: {
+        NODE_ENV: 'development',
+        LLM_ADAPTER: 'off',
+        NOTIFY_ADAPTER: 'webhook',
+        NOTIFY_WEBHOOK_URL: 'http://relay.example.test/n',
+        NOTIFY_WEBHOOK_SECRET: 'w'.repeat(32),
+      },
+      envFiles: [],
+    });
+    expect(config.adapters.llm).toBe('off');
+    expect(config.adapters.notify).toBe('webhook');
   });
 });

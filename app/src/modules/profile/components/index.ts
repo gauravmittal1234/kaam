@@ -5,3 +5,4 @@ export { ProfileView, period } from './ProfileView';
 export { ReadingProgress } from './ReadingProgress';
 export { ResumeIntake } from './ResumeIntake';
 export { ResumeProblem } from './ResumeProblem';
+export { ResumeReadingOff } from './ResumeReadingOff';

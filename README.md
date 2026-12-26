@@ -31,7 +31,17 @@ npm run db:seed                   # optional: fictional users, one fictional com
 
 The app reads, in rising order of precedence: the repository root `.env`, then `app/.env.local`, then the real environment. Both files are gitignored. `app/.env.example` lists every variable; all of them have working defaults for local development, so a fresh checkout runs with no configuration at all.
 
-Secrets (for example `GEMINI_API_KEY`) go in the root `.env` only. Never commit them and never print them. In production `AUTH_SECRET` is required.
+Secrets (for example `GEMINI_API_KEY`) go in the root `.env` only. Never commit them and never print them.
+
+### Production
+
+A production process (`next start`, or the worker with `NODE_ENV=production`) checks its configuration as it starts and stops with a plain list of what is wrong. It needs:
+
+- `AUTH_SECRET` (at least 32 characters).
+- `NOTIFY_ADAPTER=webhook` with `NOTIFY_WEBHOOK_URL` and `NOTIFY_WEBHOOK_SECRET`: sign-in codes are posted to that address for delivery. The development mailbox is refused, because it keeps codes readable in the database.
+- `TRUSTED_PROXY_HOPS`: how many of your own proxies sit in front of the app (0 if none). Sign-in limits per network address rely on it.
+
+Test stand-ins (`fake` adapters, `FAKE_LLM_FIXTURES`, `DEV_TOOLS=1`) are refused. A service with no real adapter chosen is "off" and the screens that need it say so; for AI, set `LLM_ADAPTER=gemini` to turn resume reading on.
 
 ## Run
 
@@ -46,9 +56,9 @@ Reading resumes with AI is off by default (`LLM_ADAPTER=fake`): an uploaded resu
 To sign in locally:
 
 1. Open http://localhost:3100 and enter any email. After `npm run db:seed` these exist: `asha.sample@candidates.example` (candidate) and `meera.demo@lanternlabs.example` (hiring member). A new email creates a new account.
-2. No email is sent in development. Open http://localhost:3100/dev/mailbox, copy the 6-digit code, and enter it.
+2. No email is sent in development. Open http://localhost:3100/dev/mailbox, copy the 8-digit code, and enter it in the same browser that asked for it.
 
-`/dev/mailbox` does not exist in a production build.
+`/dev/mailbox` exists only when `DEV_TOOLS=1` is set, which `npm run dev` does. A production build refuses that setting and answers 404.
 
 ## Test
 
@@ -57,7 +67,9 @@ cd app
 npm run lint        # ESLint and Prettier
 npm run typecheck   # tsc --noEmit
 npm test            # Vitest: unit tests and database tests against kaam_test
-npm run test:e2e    # Playwright: starts its own dev server on port 3110 against kaam_test
+npm run test:e2e    # Playwright, both parts below, against kaam_test
+npm run test:e2e:dev   # the screens, on its own dev server (port 3110)
+npm run test:e2e:prod  # builds the app and runs it as production (port 3120)
 ```
 
 The tests empty `kaam_test` as they go and refuse to run against a database whose name does not end in `_test`. They never touch `kaam_dev`.

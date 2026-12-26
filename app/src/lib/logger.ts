@@ -94,9 +94,11 @@ let shared: Logger | undefined;
 export function getLogger(): Logger {
   if (!shared) {
     const config = getConfig();
-    const secretValues = [config.authSecret, config.geminiApiKey].filter(
-      (value): value is string => typeof value === 'string',
-    );
+    const secretValues = [
+      config.authSecret,
+      config.geminiApiKey,
+      config.notifyWebhook?.secret,
+    ].filter((value): value is string => typeof value === 'string');
     shared = createLogger({ level: config.logLevel, secretValues });
   }
   return shared;

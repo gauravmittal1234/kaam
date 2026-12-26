@@ -1,11 +1,17 @@
 import type { Metadata } from 'next';
 import { requirePageUser } from '@/lib/auth';
-import { draftSources, draftToInput, getOnboardingState } from '@/modules/profile';
+import {
+  draftSources,
+  draftToInput,
+  getOnboardingState,
+  isResumeReadingOn,
+} from '@/modules/profile';
 import {
   ProfileForm,
   ReadingProgress,
   ResumeIntake,
   ResumeProblem,
+  ResumeReadingOff,
 } from '@/modules/profile/components';
 
 export const metadata: Metadata = { title: 'Set up your profile' };
@@ -17,7 +23,11 @@ export default async function OnboardingPage() {
   const state = await getOnboardingState(user.id);
   switch (state.stage) {
     case 'start':
-      return <ResumeIntake hasProfile={state.hasProfile} />;
+      return isResumeReadingOn() ? (
+        <ResumeIntake hasProfile={state.hasProfile} />
+      ) : (
+        <ResumeReadingOff hasProfile={state.hasProfile} />
+      );
     case 'reading':
       return <ReadingProgress sinceMs={state.since.getTime()} />;
     case 'review':

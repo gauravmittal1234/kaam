@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '@/lib/config';
 import type { User } from '@/lib/db/schema';
 import type { AppError } from '@/lib/errors';
+import { PRODUCTION_ENV } from '@/test/config';
 import { deviceCookie, sessionCookie, signInCookie } from './cookies';
 import { assertRole, assertUser, homePathFor } from './guards';
 
@@ -57,10 +58,7 @@ describe('homePathFor', () => {
 
 describe('sessionCookie', () => {
   const dev = loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] });
-  const prod = loadConfig({
-    env: { NODE_ENV: 'production', AUTH_SECRET: 'p'.repeat(40) },
-    envFiles: [],
-  });
+  const prod = loadConfig({ env: PRODUCTION_ENV, envFiles: [] });
 
   it('is httpOnly, sameSite lax and scoped to the whole site', () => {
     const { options } = sessionCookie(dev);
