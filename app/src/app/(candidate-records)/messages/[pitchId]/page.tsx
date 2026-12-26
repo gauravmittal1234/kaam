@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
+import { listAssistantDrafts } from '@/modules/assistant';
 import { getConversation, mailState } from '@/modules/outreach';
 import { ConversationView } from '@/modules/outreach/components';
 import { isPitchDraftingOn } from '@/modules/pitch';
@@ -20,11 +21,13 @@ export default async function ConversationPage({
   const conversation =
     pitchId && pitchId <= 2_147_483_647 ? await getConversation(user.id, pitchId) : null;
   if (!conversation) notFound();
+  const { draft } = conversation;
   return (
     <ConversationView
       conversation={conversation}
       mail={mailState()}
       canUseAi={isPitchDraftingOn()}
+      assistantDrafts={await listAssistantDrafts(user.id, draft ? [draft] : [])}
     />
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
+import { listAssistantDrafts } from '@/modules/assistant';
 import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
@@ -21,10 +22,13 @@ export default async function TrackerPitchPage({
   const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
   if (!view || !pitchId) notFound();
   // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
-  const application = await getOwnApplicationForPitch(user.id, pitchId);
+  const [application, assistantDrafts] = await Promise.all([
+    getOwnApplicationForPitch(user.id, pitchId),
+    listAssistantDrafts(user.id, view.followUps),
+  ]);
   return (
     <>
-      <TrackerDetail view={view} mail={mailState()} />
+      <TrackerDetail view={view} mail={mailState()} assistantDrafts={assistantDrafts} />
       {application ? <OwnApplicationCard application={application} /> : null}
     </>
   );

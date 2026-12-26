@@ -462,17 +462,26 @@ export async function saveReplyDraft(
   });
 }
 
-/** Approve the exact text of one follow-up or reply. Nothing is sent by this. */
+/**
+ * Approve the exact text of one follow-up or reply. Nothing is sent by this. `seenBody` is
+ * the text the screen showed: an assistant or another tab may have changed it since, and
+ * then nothing is approved.
+ */
 export async function approveDraft(
   userId: number,
   messageId: number,
-  options: { now?: Date } = {},
+  options: { now?: Date; seenBody?: string | null } = {},
 ): Promise<void> {
   const now = options.now ?? new Date();
   await inTransaction(async (tx) => {
     const message = await ownPending(tx, userId, messageId);
     if (message.status !== 'needs_approval' || !message.subject || !message.body) {
       throw errors.conflict('There is nothing here waiting for approval.');
+    }
+    if (typeof options.seenBody === 'string' && options.seenBody !== message.body) {
+      throw errors.conflict(
+        'This text changed after you opened the page. Reload the page, read it again, then approve it.',
+      );
     }
     if (await isDoNotContact(message.toEmail)) {
       throw errors.conflict(

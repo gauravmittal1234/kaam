@@ -1,11 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { z } from 'zod';
-import {
-  checkUrl,
-  resolvePublicAddress,
-  type HostResolver,
-} from '@/adapters/web-research/net';
+import { checkUrl, resolvePublicAddress, type HostResolver } from '@/adapters/web-research/net';
 import {
   httpsTransport,
   type Transport,
@@ -148,7 +144,10 @@ export async function registerClient(
     throw new OAuthProblem('invalid_client_metadata', 'Only authorization_code is supported.');
   }
   if (response_types && !response_types.includes('code')) {
-    throw new OAuthProblem('invalid_client_metadata', 'Only the response type "code" is supported.');
+    throw new OAuthProblem(
+      'invalid_client_metadata',
+      'Only the response type "code" is supported.',
+    );
   }
   const ipHash = ip ? hashIp(getConfig().authSecret, ip) : null;
   return inSqlTransaction(async (tx) => {

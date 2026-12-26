@@ -101,6 +101,7 @@ const ACTIONS = {
 export function ActionButton({
   action,
   id,
+  seenBody,
   children,
   variant = 'outline',
   size = 'sm',
@@ -109,6 +110,8 @@ export function ActionButton({
 }: {
   action: keyof typeof ACTIONS;
   id: number;
+  /** For approving: the text on the screen. A text that has changed since is not approved. */
+  seenBody?: string | null;
   children: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -126,7 +129,11 @@ export function ActionButton({
         data-testid={testId}
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;
-          run(() => ACTIONS[action](id));
+          run(() =>
+            action === 'approveDraft'
+              ? approveDraftAction(id, seenBody ?? undefined)
+              : ACTIONS[action](id),
+          );
         }}
       >
         {children}

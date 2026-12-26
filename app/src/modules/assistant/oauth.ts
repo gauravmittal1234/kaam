@@ -102,11 +102,7 @@ const isOurResource = (value: string | null) =>
 
 type Parsed = { refuse: string } | { redirectTo: string } | { request: Request };
 
-async function parseRequest(
-  userId: number,
-  query: string,
-  options: ReadOptions,
-): Promise<Parsed> {
+async function parseRequest(userId: number, query: string, options: ReadOptions): Promise<Parsed> {
   if (query.length > 8000) return { refuse: 'The request from the app is too long.' };
   const params = new URLSearchParams(query);
   let values: Record<string, string | null>;

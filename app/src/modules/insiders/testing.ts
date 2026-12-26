@@ -131,3 +131,28 @@ export async function sessionRow(id: number): Promise<Record<string, unknown>> {
   const { rows } = await getPool().query('SELECT * FROM insider_sessions WHERE id = $1', [id]);
   return rows[0] as Record<string, unknown>;
 }
+
+/** One confirmed session, written straight to the database. A side not given is made up. */
+export async function insertBookedSession(input: {
+  companyId: number;
+  insiderId?: number;
+  candidateId?: number;
+}): Promise<number> {
+  const insider = input.insiderId ?? (await createTestUser('ira'));
+  const candidate = input.candidateId ?? (await createTestUser('ben'));
+  const profile = await getPool().query<{ id: number }>(
+    `INSERT INTO insider_profiles
+       (user_id, first_name, role_title, topics, languages, session_minutes, terms_version, terms_accepted_at)
+     VALUES ($1, 'Ira', 'Engineering Manager', '{team}', '{en}', '{20}', 'test', now()) RETURNING id`,
+    [insider],
+  );
+  const { rows } = await getPool().query<{ id: number }>(
+    `INSERT INTO insider_sessions (insider_profile_id, insider_user_id, candidate_user_id, company_id,
+       minutes, starts_at, ends_at, price_paise, payout_paise, status, candidate_agreed_at,
+       hold_expires_at, paid_at, meeting_link)
+     VALUES ($1, $2, $3, $4, 20, $5, $5::timestamptz + interval '20 minutes', 50000, 40000,
+       'confirmed', $6, $6, $6, 'https://meet.example/private-room') RETURNING id`,
+    [profile.rows[0]?.id, insider, candidate, input.companyId, SLOT, NOW],
+  );
+  return (rows[0] as { id: number }).id;
+}
