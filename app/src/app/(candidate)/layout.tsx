@@ -14,6 +14,7 @@ export default async function CandidateLayout({ children }: { children: ReactNod
         homeHref="/home"
         links={[
           { href: '/home', label: 'Home', icon: 'home' },
+          { href: '/matches', label: 'Matches', icon: 'briefcase' },
           { href: '/profile', label: 'Profile', icon: 'user' },
           { href: '/preferences', label: 'Preferences', icon: 'sliders' },
         ]}

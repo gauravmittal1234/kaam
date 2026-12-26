@@ -81,5 +81,9 @@
         "source": "Skills: SQL, Experiment design, Pricing"
       }
     ]
+  },
+  "matching.explain": {
+    "note": "You have worked on the kind of problems this posting describes.",
+    "adjustment": 0
   }
 }

@@ -18,6 +18,12 @@ const PATHS = {
   text: 'M5 6h14M5 10h14M5 14h10M5 18h7',
   download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  briefcase:
+    'M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M4 8a1 1 0 011-1h14a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V8zM4 13h16',
+  external: 'M14 5h5v5M19 5l-8 8M11 7H6a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1v-5',
+  search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
+  bookmark: 'M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z',
+  info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01',
 } as const;
 
 export type IconName = keyof typeof PATHS;

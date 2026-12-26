@@ -58,7 +58,11 @@ beforeEach(async () => {
   overridePorts({ jobFeed: feed });
 });
 afterEach(() => resetPorts());
-afterAll(() => closeDb());
+afterAll(async () => {
+  // Leave no queued scheduler behind for whatever uses this database next.
+  await resetDatabase();
+  await closeDb();
+});
 
 const NOW = new Date('2026-12-26T06:00:00Z');
 /** Handlers book follow-up work from the real clock, so "later" is an hour from now. */

@@ -1,0 +1,331 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
+import { requirePageUser } from '@/lib/auth';
+import { getCompany, type Fact } from '@/modules/companies';
+import { getMatchForRole, type MatchReason } from '@/modules/matching';
+import {
+  MatchActionsProvider,
+  MatchButtons,
+  matchStyles as styles,
+  ReasonList,
+  Score,
+} from '@/modules/matching/components';
+import { descriptionBlocks, formatDay, formatPay } from '@/modules/matching/format';
+import { getRole } from '@/modules/roles';
+
+export const metadata: Metadata = { title: 'Role' };
+export const dynamic = 'force-dynamic';
+
+const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
+
+export default async function RolePage({ params }: { params: Promise<{ roleId: string }> }) {
+  const user = await requirePageUser('candidate');
+  const { roleId: rawId } = await params;
+  const roleId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  // A role is shown only alongside the caller's own match for it.
+  const match = roleId && roleId <= 2_147_483_647 ? await getMatchForRole(user.id, roleId) : null;
+  const role = match && roleId ? await getRole(roleId) : null;
+  if (!role || !match) {
+    return (
+      <Card>
+        <CardHeader level={1} title="Role" />
+        <EmptyState
+          title="This role isn't in your matches"
+          tall
+          action={
+            <ButtonLink href="/matches" variant="primary">
+              Back to matches
+            </ButtonLink>
+          }
+        >
+          It may have been taken down by the company, or the link may be wrong.
+        </EmptyState>
+      </Card>
+    );
+  }
+  const company = await getCompany(role.companyId);
+  const places = [
+    ...role.locations.map((place) => place.name),
+    ...role.otherPostings.flatMap((posting) => posting.locations),
+  ];
+  const where = [...new Set(places)].join(' · ') || 'Place not stated';
+  const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
+  const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
+  const blocks = descriptionBlocks(role.descriptionText);
+
+  return (
+    <MatchActionsProvider>
+      <div className={styles.stack}>
+        <Link href="/matches" className={styles.back}>
+          ← All matches
+        </Link>
+        <div className={styles.twoCol}>
+          <div className={styles.stack}>
+            <Card>
+              <div className={styles.roleHead}>
+                <div className={styles.roleBadges}>
+                  {!role.isOpen ? <Badge tone="red">No longer listed</Badge> : null}
+                  {match.isOutsidePreferences ? (
+                    <Badge tone="amber">Outside your preferences</Badge>
+                  ) : (
+                    <Score score={match.score} />
+                  )}
+                  {match.state === 'dismissed' ? <Badge>Dismissed</Badge> : null}
+                </div>
+                <h1>{role.title}</h1>
+                <p className={styles.roleMeta}>
+                  {role.companyName} · {where}
+                  {role.employmentType ? ` · ${role.employmentType}` : ''}
+                </p>
+                {!role.isOpen ? (
+                  <p className={styles.notice}>
+                    <Icon name="alert" size="sm" />
+                    <span>
+                      This role was not on the company’s job board the last two times we looked. It
+                      was last seen on {formatDay(role.lastSeenAt)}.
+                    </span>
+                  </p>
+                ) : null}
+                <div className={styles.roleActions}>
+                  <ButtonLink
+                    href={role.applyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="primary"
+                    prefetch={false}
+                  >
+                    View original posting
+                    <Icon name="external" size="sm" />
+                    <span className="visually-hidden"> (opens in a new tab)</span>
+                  </ButtonLink>
+                  <MatchButtons roleId={role.id} title={role.title} state={match.state} />
+                </div>
+                {role.otherPostings.length > 0 ? (
+                  <div>
+                    <p className={styles.small}>
+                      The company posted this role more than once. The other postings:
+                    </p>
+                    <ul className={styles.others}>
+                      {role.otherPostings.map((posting) => (
+                        <li key={posting.id}>
+                          <a href={posting.applyUrl} target="_blank" rel="noopener noreferrer">
+                            {posting.locations.join(', ') || 'Another posting'}
+                            <span className="visually-hidden"> (opens in a new tab)</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="How this fits you"
+                subtitle={`Worked out from your profile and preferences on ${formatDay(match.computedAt)}.`}
+              />
+              {outside.length > 0 ? (
+                <section className={styles.section} aria-labelledby="why-outside">
+                  <h3 id="why-outside">Outside your preferences</h3>
+                  <ReasonList reasons={outside} />
+                </section>
+              ) : null}
+              <section className={styles.section} aria-labelledby="why-fits">
+                <h3 id="why-fits">Why it matches</h3>
+                {fits.length > 0 ? (
+                  <ReasonList reasons={fits} />
+                ) : (
+                  <p className={styles.small}>Nothing we compared lines up with this role.</p>
+                )}
+              </section>
+              <section className={styles.section} aria-labelledby="why-missing">
+                <h3 id="why-missing">What’s missing</h3>
+                {gaps.length > 0 ? (
+                  <ReasonList reasons={gaps} />
+                ) : (
+                  <p className={styles.small}>Nothing we compared is missing.</p>
+                )}
+              </section>
+              {notes.length > 0 ? (
+                <section className={styles.section} aria-labelledby="why-notes">
+                  <h3 id="why-notes">Not compared</h3>
+                  <ReasonList reasons={notes} />
+                </section>
+              ) : null}
+              {match.aiNote ? (
+                <section className={styles.section} aria-labelledby="ai-note">
+                  <h3 id="ai-note">AI note</h3>
+                  <div className={styles.aiNote} data-testid="ai-note">
+                    <p>{match.aiNote}</p>
+                    <small>
+                      Written by AI from the posting and your profile. It can be wrong, and it does
+                      not change the reasons above.
+                    </small>
+                  </div>
+                </section>
+              ) : null}
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="From the posting"
+                subtitle="The company’s own words, as plain text."
+              />
+              <div className={styles.section}>
+                {blocks.length > 0 ? (
+                  <div className={styles.description} data-testid="role-description">
+                    {/* Text from outside: rendered as text, in the order it came. */}
+                    {blocks.map((block, index) =>
+                      block.kind === 'list' ? (
+                        <ul key={index}>
+                          {block.items.map((item, itemIndex) => (
+                            <li key={itemIndex}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p key={index}>{block.text}</p>
+                      ),
+                    )}
+                  </div>
+                ) : (
+                  <p className={styles.small}>The posting has no description.</p>
+                )}
+              </div>
+            </Card>
+          </div>
+
+          <div className={styles.stack}>
+            <Card>
+              <CardHeader title="Pay" />
+              <div className={styles.section}>
+                {role.pay ? (
+                  <>
+                    <p className={styles.payFigure}>{formatPay(role.pay)}</p>
+                    <p className={styles.small}>
+                      As stated in the company’s posting. We have not checked or adjusted it.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>The posting gives no pay range.</p>
+                    <p className={styles.small}>
+                      We do not estimate pay. Ask the company for the range before you invest time.
+                    </p>
+                  </>
+                )}
+              </div>
+            </Card>
+
+            <Card>
+              <CardHeader title="Dates" />
+              <div className={styles.section}>
+                <dl className={styles.facts}>
+                  <div className={styles.fact}>
+                    <dt>Posted</dt>
+                    {role.postedAt ? (
+                      <dd>{formatDay(role.postedAt)}</dd>
+                    ) : (
+                      <dd className={styles.unknown}>The posting gives no date</dd>
+                    )}
+                  </div>
+                  <div className={styles.fact}>
+                    <dt>Last checked</dt>
+                    <dd>
+                      {formatDay(role.lastSeenAt)}
+                      <span className={styles.factSource}>
+                        {role.provider === 'manual'
+                          ? 'A sample role. It is not read from a job board.'
+                          : 'The last time we saw it on the company’s job board.'}
+                      </span>
+                    </dd>
+                  </div>
+                  <div className={styles.fact}>
+                    <dt>First seen</dt>
+                    <dd>{formatDay(role.firstSeenAt)}</dd>
+                  </div>
+                </dl>
+              </div>
+            </Card>
+
+            {company ? (
+              <Card>
+                <CardHeader title={`About ${company.name}`} />
+                <div className={styles.section}>
+                  <dl className={styles.facts}>
+                    <FactRow label="Industry" fact={company.facts.industry} />
+                    <FactRow label="Stage" fact={company.facts.fundingStage} />
+                    <FactRow
+                      label="Size"
+                      fact={company.facts.sizeBand}
+                      show={(value) => `${value} people`}
+                    />
+                    <FactRow label="Headquarters" fact={company.facts.hqLocation} />
+                    <FactRow
+                      label="Hires in India"
+                      fact={company.facts.hasIndiaPresence}
+                      show={(value) => (value ? 'Yes' : 'No')}
+                    />
+                    {company.board && company.boardSource ? (
+                      <div className={styles.fact}>
+                        <dt>Job board</dt>
+                        <dd>
+                          {BOARD_NAME[company.board.provider]}
+                          <Source source={company.boardSource} />
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </div>
+              </Card>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </MatchActionsProvider>
+  );
+}
+
+type SourceOf = NonNullable<Fact<unknown>['source']>;
+
+function Source({ source }: { source: SourceOf }) {
+  return (
+    <span className={styles.factSource}>
+      Source:{' '}
+      {source.url ? (
+        <a href={source.url} target="_blank" rel="noopener noreferrer">
+          {source.text}
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        source.text
+      )}
+      {source.checkedOn ? ` Checked ${formatDay(new Date(`${source.checkedOn}T12:00:00Z`))}.` : ''}
+    </span>
+  );
+}
+
+function FactRow<T extends string | boolean>({
+  label,
+  fact,
+  show = String,
+}: {
+  label: string;
+  fact: Fact<T>;
+  show?: (value: T) => string;
+}) {
+  return (
+    <div className={styles.fact}>
+      <dt>{label}</dt>
+      {fact.value === null ? (
+        <dd className={styles.unknown}>Not known</dd>
+      ) : (
+        <dd>
+          {show(fact.value)}
+          {fact.source ? <Source source={fact.source} /> : null}
+        </dd>
+      )}
+    </div>
+  );
+}

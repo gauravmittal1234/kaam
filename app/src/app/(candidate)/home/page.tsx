@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ButtonLink, Card, CardBody, CardHeader, EmptyState } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getMatchReadiness, listMatches } from '@/modules/matching';
+import { matchStyles as styles, Score } from '@/modules/matching/components';
+import { whereText } from '@/modules/matching/format';
 import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
 
 export const metadata: Metadata = { title: 'Home' };
@@ -34,16 +38,11 @@ export default async function CandidateHomePage() {
     );
   }
 
-  return (
-    <Card>
-      <CardHeader level={1} title={`Welcome, ${profile.fullName.split(' ')[0]}`} />
-      {preferences.isSaved ? (
-        <EmptyState title="Your profile is ready" tall>
-          Roles that fit what you want will show up here once matching is part of this build. Until
-          then you can keep your <a href="/profile">profile</a> and{' '}
-          <a href="/preferences">preferences</a> up to date.
-        </EmptyState>
-      ) : (
+  const firstName = profile.fullName.split(' ')[0];
+  if (!preferences.isSaved) {
+    return (
+      <Card>
+        <CardHeader level={1} title={`Welcome, ${firstName}`} />
         <CardBody>
           <EmptyState
             title="One step left: say what you want"
@@ -57,7 +56,82 @@ export default async function CandidateHomePage() {
             Your profile is confirmed. Add the roles, places and pay you would consider.
           </EmptyState>
         </CardBody>
-      )}
-    </Card>
+      </Card>
+    );
+  }
+
+  const readiness = await getMatchReadiness(user.id);
+  const matches = readiness.status === 'ready' ? await listMatches(user.id, {}) : null;
+  return (
+    <div className={styles.stack}>
+      <Card>
+        <CardHeader
+          level={1}
+          title={`Welcome, ${firstName}`}
+          subtitle="Your profile and preferences are set."
+        />
+      </Card>
+      <Card>
+        <CardHeader
+          title="Matches"
+          subtitle={
+            matches
+              ? `${matches.counts.fits.toLocaleString('en-IN')} open ${matches.counts.fits === 1 ? 'role fits' : 'roles fit'} your preferences${matches.counts.saved ? ` · ${matches.counts.saved} saved` : ''}`
+              : undefined
+          }
+          actions={
+            matches ? (
+              <ButtonLink href="/matches" variant="primary" size="sm">
+                See all matches
+              </ButtonLink>
+            ) : undefined
+          }
+        />
+        {!matches ? (
+          <EmptyState
+            title={
+              readiness.status === 'no_sync'
+                ? 'No roles have been read yet'
+                : 'Working out your matches'
+            }
+            action={
+              <ButtonLink href="/matches" variant="quiet">
+                Open matches
+              </ButtonLink>
+            }
+          >
+            {readiness.status === 'no_sync'
+              ? 'Roles come from companies’ public job boards. None has been read so far.'
+              : 'Open roles are being compared with your profile. This usually takes under a minute.'}
+          </EmptyState>
+        ) : matches.items.length === 0 ? (
+          <EmptyState
+            title="No open role fits your preferences right now"
+            action={
+              <ButtonLink href="/matches?view=outside" variant="quiet">
+                See roles outside your preferences
+              </ButtonLink>
+            }
+          >
+            {matches.counts.outside.toLocaleString('en-IN')} open roles miss something you asked
+            for. They are not hidden.
+          </EmptyState>
+        ) : (
+          <ol className={styles.homeList} aria-label="Your best matches">
+            {matches.items.slice(0, 3).map((item) => (
+              <li key={item.roleId}>
+                <div>
+                  <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
+                  <p className={styles.small}>
+                    {item.companyName} · {whereText(item.cities, item.remote)}
+                  </p>
+                </div>
+                <Score score={item.score} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
+    </div>
   );
 }
