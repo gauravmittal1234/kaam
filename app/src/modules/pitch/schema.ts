@@ -66,6 +66,7 @@ export const pitches = pgTable('pitches', {
   approvedAt: ts('approved_at'),
   approvedHash: char('approved_hash', { length: 64 }),
   approvalVoidedAt: ts('approval_voided_at'),
+  sentAt: ts('sent_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
   deletedAt: ts('deleted_at'),

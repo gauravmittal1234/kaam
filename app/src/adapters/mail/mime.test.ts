@@ -1,0 +1,299 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { buildMimeMessage, deterministicMessageId } from './mime';
+
+const MESSAGE_ID = '<kaam-0123456789abcdef0123456789abcdef@mail.kaam.invalid>';
+
+const BASE = {
+  to: ['priya@tidewater.example'],
+  cc: [] as string[],
+  subject: 'Backend engineer at Tidewater',
+  bodyText: 'Hello Priya,\r\n\r\nI would like to apply.\r\n\r\nAsha',
+  messageId: MESSAGE_ID,
+};
+
+function splitMessage(mime: string) {
+  const at = mime.indexOf('\r\n\r\n');
+  return { head: mime.slice(0, at), body: mime.slice(at + 4) };
+}
+
+/** Header lines with folded continuations joined back up. */
+function headerLines(head: string): string[] {
+  return head.replace(/\r\n[ \t]+/g, ' ').split('\r\n');
+}
+
+function header(head: string, name: string): string | undefined {
+  const line = headerLines(head).find((l) => l.toLowerCase().startsWith(`${name.toLowerCase()}:`));
+  return line?.slice(name.length + 1).trim();
+}
+
+function decodeBase64(text: string): Buffer {
+  return Buffer.from(text.replace(/\r\n/g, ''), 'base64');
+}
+
+function decodeWords(value: string): string {
+  return value
+    .replace(/\?=\s+=\?/g, '?==?')
+    .replace(/=\?UTF-8\?B\?([A-Za-z0-9+/=]*)\?=/g, (_all, b64: string) =>
+      Buffer.from(b64, 'base64').toString('utf8'),
+    );
+}
+
+/** The parts of a multipart body, each split into head and body. */
+function parts(mime: string) {
+  const { head, body } = splitMessage(mime);
+  const boundary = /boundary="([^"]+)"/.exec(header(head, 'Content-Type') ?? '')?.[1];
+  if (!boundary) throw new Error('no boundary');
+  const pieces = body.split(`--${boundary}`);
+  expect(pieces.at(-1)).toBe('--\r\n');
+  return pieces.slice(1, -1).map((piece) => {
+    expect(piece.startsWith('\r\n')).toBe(true);
+    expect(piece.endsWith('\r\n')).toBe(true);
+    return splitMessage(piece.slice(2, -2));
+  });
+}
+
+describe('deterministicMessageId', () => {
+  it('is the same for the same key and built from its SHA-256', () => {
+    const hex = createHash('sha256').update('pitch-41-v2').digest('hex').slice(0, 32);
+    expect(deterministicMessageId('pitch-41-v2')).toBe(`<kaam-${hex}@mail.kaam.invalid>`);
+    expect(deterministicMessageId('pitch-41-v2')).toBe(deterministicMessageId('pitch-41-v2'));
+    expect(deterministicMessageId('pitch-41-v3')).not.toBe(deterministicMessageId('pitch-41-v2'));
+  });
+});
+
+describe('buildMimeMessage', () => {
+  it('writes a single plain-text part with the expected headers', () => {
+    const mime = buildMimeMessage({ ...BASE, cc: ['careers@tidewater.example'] });
+    const { head } = splitMessage(mime);
+    expect(header(head, 'To')).toBe('priya@tidewater.example');
+    expect(header(head, 'Cc')).toBe('careers@tidewater.example');
+    expect(header(head, 'Subject')).toBe('Backend engineer at Tidewater');
+    expect(header(head, 'Message-ID')).toBe(MESSAGE_ID);
+    expect(header(head, 'MIME-Version')).toBe('1.0');
+    expect(header(head, 'Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(header(head, 'Content-Transfer-Encoding')).toBe('base64');
+    expect(header(head, 'In-Reply-To')).toBeUndefined();
+    expect(header(head, 'References')).toBeUndefined();
+  });
+
+  it('leaves Cc out when there is nobody to copy', () => {
+    const { head } = splitMessage(buildMimeMessage(BASE));
+    expect(header(head, 'Cc')).toBeUndefined();
+  });
+
+  it('lists every recipient', () => {
+    const to = ['priya@tidewater.example', 'recruiting@tidewater.example', 'jo@example.org'];
+    const { head } = splitMessage(buildMimeMessage({ ...BASE, to }));
+    expect(header(head, 'To')?.split(/,\s*/)).toEqual(to);
+  });
+
+  it('never writes a From header, with or without a name', () => {
+    for (const fromName of [undefined, null, 'Asha Demo', 'आशा']) {
+      const { head } = splitMessage(buildMimeMessage({ ...BASE, fromName }));
+      expect(header(head, 'From')).toBeUndefined();
+      expect(header(head, 'Sender')).toBeUndefined();
+      expect(header(head, 'Reply-To')).toBeUndefined();
+    }
+  });
+
+  it('has no HTML part, no image and no URL of its own making', () => {
+    const attachments = [
+      { filename: 'cv.pdf', contentType: 'application/pdf', content: new Uint8Array([1, 2, 3]) },
+    ];
+    for (const mime of [buildMimeMessage(BASE), buildMimeMessage({ ...BASE, attachments })]) {
+      expect(mime.toLowerCase()).not.toContain('text/html');
+      expect(mime.toLowerCase()).not.toContain('<img');
+      expect(mime.toLowerCase()).not.toContain('http');
+      expect(mime.toLowerCase()).not.toContain('multipart/alternative');
+    }
+  });
+
+  it('uses CRLF everywhere and wraps base64 at 76 characters', () => {
+    const mime = buildMimeMessage({
+      ...BASE,
+      bodyText: 'A fairly long line of text. '.repeat(40),
+      attachments: [
+        { filename: 'cv.pdf', contentType: 'application/pdf', content: new Uint8Array(500) },
+      ],
+    });
+    expect(mime.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+    for (const line of mime.split('\r\n')) expect(line.length).toBeLessThanOrEqual(76);
+    expect(mime.split('\r\n').some((line) => line.length === 76)).toBe(true);
+  });
+
+  it('round-trips the body through base64, non-ASCII included', () => {
+    const bodyText = 'नमस्ते Priya,\r\n\r\nExpected pay: ₹24,00,000 a year. Café? Yes — 你好 🙂\r\n';
+    const { body } = splitMessage(buildMimeMessage({ ...BASE, bodyText }));
+    expect(body).toMatch(/^[A-Za-z0-9+/=\r\n]+$/);
+    expect(decodeBase64(body).toString('utf8')).toBe(bodyText);
+  });
+
+  it('turns bare line feeds in the body into CRLF', () => {
+    const { body } = splitMessage(
+      buildMimeMessage({ ...BASE, bodyText: 'one\ntwo\r\nthree\rfour' }),
+    );
+    expect(decodeBase64(body).toString('utf8')).toBe('one\r\ntwo\r\nthree\r\nfour');
+  });
+
+  it('writes a non-ASCII subject as UTF-8 encoded-words', () => {
+    const subject =
+      'नमस्ते — ₹24 लाख role at Tidewater, and a rather long tail to force a second word';
+    const { head } = splitMessage(buildMimeMessage({ ...BASE, subject }));
+    const raw = header(head, 'Subject') ?? '';
+    expect(raw).toMatch(/^(=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=\s*)+$/);
+    expect(head).toMatch(/^[\x20-\x7e\r\n]*$/);
+    for (const word of raw.split(/\s+/)) expect(word.length).toBeLessThanOrEqual(75);
+    expect(raw.split(/\s+/).length).toBeGreaterThan(1);
+    expect(decodeWords(raw)).toBe(subject);
+  });
+
+  it('carries an attachment with its filename and bytes', () => {
+    const content = new Uint8Array(300).map((_v, i) => (i * 7) % 256);
+    const mime = buildMimeMessage({
+      ...BASE,
+      bodyText: 'CV attached. ₹',
+      attachments: [{ filename: 'Asha Demo CV.pdf', contentType: 'application/pdf', content }],
+    });
+    const { head } = splitMessage(mime);
+    expect(header(head, 'Content-Type')).toMatch(/^multipart\/mixed; boundary="[^"]+"$/);
+    const [text, file, ...rest] = parts(mime);
+    expect(rest).toEqual([]);
+    expect(header(text?.head ?? '', 'Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(decodeBase64(text?.body ?? '').toString('utf8')).toBe('CV attached. ₹');
+    expect(header(file?.head ?? '', 'Content-Type')).toBe(
+      'application/pdf; name="Asha Demo CV.pdf"',
+    );
+    expect(header(file?.head ?? '', 'Content-Disposition')).toBe(
+      'attachment; filename="Asha Demo CV.pdf"',
+    );
+    expect(header(file?.head ?? '', 'Content-Transfer-Encoding')).toBe('base64');
+    expect(new Uint8Array(decodeBase64(file?.body ?? ''))).toEqual(content);
+  });
+
+  it('uses the same boundary for the same message id', () => {
+    const attachments = [
+      { filename: 'a.txt', contentType: 'text/plain', content: new Uint8Array([104, 105]) },
+    ];
+    expect(buildMimeMessage({ ...BASE, attachments })).toBe(
+      buildMimeMessage({ ...BASE, attachments }),
+    );
+  });
+
+  it('quotes and escapes attachment filenames', () => {
+    const mime = buildMimeMessage({
+      ...BASE,
+      attachments: [
+        {
+          filename: 'my "best"; cv\\final.pdf',
+          contentType: 'application/pdf',
+          content: new Uint8Array([1]),
+        },
+        { filename: 'जीवनवृत्त.pdf', contentType: 'application/pdf', content: new Uint8Array([2]) },
+      ],
+    });
+    const [, quoted, unicode] = parts(mime);
+    expect(header(quoted?.head ?? '', 'Content-Disposition')).toBe(
+      'attachment; filename="my \\"best\\"; cv\\\\final.pdf"',
+    );
+    expect(unicode?.head).toMatch(/^[\x20-\x7e\r\n]*$/);
+    const star = /filename\*=UTF-8''([^;\s]+)/.exec(
+      header(unicode?.head ?? '', 'Content-Disposition') ?? '',
+    )?.[1];
+    expect(decodeURIComponent(star ?? '')).toBe('जीवनवृत्त.pdf');
+  });
+
+  it('adds In-Reply-To and References on a reply', () => {
+    const inReplyTo = '<CAF=abc123@mail.tidewater.example>';
+    const { head } = splitMessage(buildMimeMessage({ ...BASE, inReplyTo }));
+    expect(header(head, 'In-Reply-To')).toBe(inReplyTo);
+    expect(header(head, 'References')).toBe(inReplyTo);
+  });
+
+  it.each([
+    ['subject with LF', { subject: 'Hello\nBcc: eve@example.org' }],
+    ['subject with CR', { subject: 'Hello\rBcc: eve@example.org' }],
+    ['subject with CRLF', { subject: 'Hello\r\nBcc: eve@example.org' }],
+    ['to with CRLF', { to: ['priya@tidewater.example\r\nBcc: eve@example.org'] }],
+    ['cc with LF', { cc: ['priya@tidewater.example\nBcc: eve@example.org'] }],
+    ['messageId with CRLF', { messageId: '<a@b.example>\r\nBcc: eve@example.org' }],
+    ['inReplyTo with CRLF', { inReplyTo: '<a@b.example>\r\nBcc: eve@example.org' }],
+    ['fromName with CRLF', { fromName: 'Asha\r\nBcc: eve@example.org' }],
+    [
+      'filename with CRLF',
+      {
+        attachments: [
+          {
+            filename: 'cv.pdf\r\nContent-Type: text/html',
+            contentType: 'application/pdf',
+            content: new Uint8Array([1]),
+          },
+        ],
+      },
+    ],
+    [
+      'filename with LF',
+      {
+        attachments: [
+          { filename: 'cv\n.pdf', contentType: 'application/pdf', content: new Uint8Array([1]) },
+        ],
+      },
+    ],
+    [
+      'content type with CRLF',
+      {
+        attachments: [
+          {
+            filename: 'cv.pdf',
+            contentType: 'application/pdf\r\nX-Evil: 1',
+            content: new Uint8Array([1]),
+          },
+        ],
+      },
+    ],
+  ])('refuses %s', (_name, change) => {
+    expect(() => buildMimeMessage({ ...BASE, ...change })).toThrow(Error);
+  });
+
+  it.each([
+    'not-an-address',
+    'priya@',
+    '@tidewater.example',
+    'priya@tidewater',
+    'priya @tidewater.example',
+    'Priya <priya@tidewater.example>',
+    'priya@tidewater.example, eve@example.org',
+    'priya@tide_water.example',
+    'priyá@tidewater.example',
+    '',
+  ])('refuses the address %j', (address) => {
+    expect(() => buildMimeMessage({ ...BASE, to: [address] })).toThrow(Error);
+    expect(() => buildMimeMessage({ ...BASE, cc: [address] })).toThrow(Error);
+  });
+
+  it('refuses a message with nobody to send to', () => {
+    expect(() => buildMimeMessage({ ...BASE, to: [] })).toThrow(Error);
+  });
+
+  it('refuses a message id or reply id that is not one <id>', () => {
+    expect(() => buildMimeMessage({ ...BASE, messageId: 'no-brackets@example.org' })).toThrow();
+    expect(() => buildMimeMessage({ ...BASE, messageId: '<a@b.example> <c@d.example>' })).toThrow();
+    expect(() => buildMimeMessage({ ...BASE, inReplyTo: 'no-brackets@example.org' })).toThrow();
+  });
+
+  it('refuses an HTML attachment', () => {
+    const attachments = [
+      { filename: 'page.html', contentType: 'Text/HTML', content: new Uint8Array([60]) },
+    ];
+    expect(() => buildMimeMessage({ ...BASE, attachments })).toThrow(Error);
+  });
+
+  it('does not put what it refused into the error', () => {
+    try {
+      buildMimeMessage({ ...BASE, to: ['secret.person@example.org\r\nBcc: x@example.org'] });
+      expect.unreachable();
+    } catch (error) {
+      expect(String(error)).not.toContain('secret.person');
+    }
+  });
+});

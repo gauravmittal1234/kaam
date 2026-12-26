@@ -131,6 +131,28 @@ export const devMail = pgTable('dev_mail', {
   createdAt: createdAt(),
 });
 
+/** The development mailbox for candidate mail. Only its adapter reads or writes it. */
+export const devMailboxMessages = pgTable('dev_mailbox_messages', {
+  id: id(),
+  accountUserId: integer('account_user_id').notNull(),
+  direction: varchar('direction', { length: 3 }).$type<'out' | 'in'>().notNull(),
+  idempotencyKey: varchar('idempotency_key', { length: 200 }),
+  messageId: varchar('message_id', { length: 64 }).notNull(),
+  threadId: varchar('thread_id', { length: 64 }).notNull(),
+  rfcMessageId: varchar('rfc_message_id', { length: 300 }),
+  inReplyTo: varchar('in_reply_to', { length: 300 }),
+  fromAddress: varchar('from_address', { length: 320 }).notNull(),
+  fromName: varchar('from_name', { length: 200 }),
+  toAddresses: varchar('to_addresses', { length: 2000 }).notNull(),
+  ccAddresses: varchar('cc_addresses', { length: 2000 }).notNull().default(''),
+  subject: varchar('subject', { length: 300 }).notNull(),
+  body: text('body').notNull(),
+  attachments: jsonb('attachments').$type<unknown>().notNull().default([]),
+  isAutoSubmitted: boolean('is_auto_submitted').notNull().default(false),
+  isBounce: boolean('is_bounce').notNull().default(false),
+  createdAt: createdAt(),
+});
+
 export type User = typeof users.$inferSelect;
 export type Company = typeof companies.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
@@ -147,3 +169,4 @@ export * from '@/modules/roles/schema';
 export * from '@/modules/matching/schema';
 export * from '@/modules/research/schema';
 export * from '@/modules/pitch/schema';
+export * from '@/modules/outreach/schema';

@@ -13,6 +13,11 @@ export async function assertTestDatabase(pool: Pool = getPool()): Promise<void> 
 }
 
 const TABLES = [
+  'dev_mailbox_messages',
+  'outreach_events',
+  'outreach_replies',
+  'outreach_messages',
+  'pitch_outreach',
   'do_not_contact_entries',
   'pitch_recipients',
   'pitch_claims',

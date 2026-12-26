@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeWebResearch } from '@/adapters/fakes/fake-web-research';
 import { GeminiLlm } from '@/adapters/llm/gemini';
+import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
+import { GmailMail } from '@/adapters/mail/gmail';
+import { MailNotConnectedError } from '@/ports/mail';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { LocalStorage } from '@/adapters/storage/local-storage';
@@ -107,6 +110,18 @@ describe('ports registry', () => {
     });
     await expect(ports.mail.send({} as never)).rejects.toThrow(/switched off/);
     expect(() => ports.payments).not.toThrow();
+  });
+
+  it('uses the development mailbox for candidate mail by default, and Gmail refuses until a mailbox is connected', async () => {
+    const dev = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
+    expect(dev.mail).toBeInstanceOf(DevMailboxMail);
+    const gmail = buildPorts(
+      loadConfig({ env: { NODE_ENV: 'test', MAIL_ADAPTER: 'gmail' }, envFiles: [] }),
+    );
+    expect(gmail.mail).toBeInstanceOf(GmailMail);
+    await expect(
+      gmail.mail.listThreadReplies({ accountId: 1, threadId: 'abc' }),
+    ).rejects.toBeInstanceOf(MailNotConnectedError);
   });
 
   it('returns the same set on every call', () => {

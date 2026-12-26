@@ -33,6 +33,7 @@ describe('FakeMail', () => {
     const mail = new FakeMail();
     const sent = await mail.send({
       accountId: 101,
+      idempotencyKey: 'pitch-1-step-0',
       to: ['hm@example.test'],
       cc: [],
       subject: 'Hello',

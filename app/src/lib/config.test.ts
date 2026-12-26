@@ -35,7 +35,7 @@ describe('loadConfig', () => {
       llm: 'fake',
       jobFeed: 'fake',
       webResearch: 'fake',
-      mail: 'fake',
+      mail: 'dev',
       emailFinder: 'fake',
       payments: 'fake',
       storage: 'local',
@@ -252,6 +252,23 @@ describe('loadConfig: production', () => {
     const message = messageOf({ [name]: 'fake' });
     expect(message).toMatch(/Production cannot start/);
     expect(message).toContain(name);
+  });
+
+  it('refuses the development mailbox as the mail adapter, which would keep candidates’ mail in the database unsent', () => {
+    const message = messageOf({ MAIL_ADAPTER: 'dev' });
+    expect(message).toMatch(/Production cannot start/);
+    expect(message).toMatch(/MAIL_ADAPTER=dev/);
+  });
+
+  it('accepts the Gmail mail adapter, and leaves mail off when nothing is chosen', () => {
+    expect(production({ MAIL_ADAPTER: 'gmail' }).adapters.mail).toBe('gmail');
+    expect(production().adapters.mail).toBe('off');
+  });
+
+  it('reads how often the worker looks for due follow-ups and new replies', () => {
+    expect(production().outreachTickSeconds).toBe(300);
+    expect(production({ OUTREACH_TICK_SECONDS: '5' }).outreachTickSeconds).toBe(5);
+    expect(messageOf({ OUTREACH_TICK_SECONDS: '0' })).toMatch(/OUTREACH_TICK_SECONDS/);
   });
 
   it('accepts the real job boards', () => {

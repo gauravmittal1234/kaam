@@ -44,7 +44,11 @@ const schema = z.object({
   WEB_RESEARCH_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
   // A JSON file of pages keyed by address for the fake web reader. Never in production.
   FAKE_WEB_FIXTURES: optionalString,
-  MAIL_ADAPTER: z.enum(['fake', 'off']).optional(),
+  // "dev" keeps candidates' mail in the database instead of sending it (the default outside
+  // production). "gmail" sends from the candidate's own Gmail; it has never been run for real.
+  MAIL_ADAPTER: z.enum(['dev', 'gmail', 'fake', 'off']).optional(),
+  // How often the worker looks for follow-ups that have fallen due and for new replies.
+  OUTREACH_TICK_SECONDS: z.coerce.number().int().min(1).max(3600).default(300),
   EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
   PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
@@ -87,7 +91,7 @@ export interface Config {
     llm: 'fake' | 'gemini' | 'off';
     jobFeed: 'fake' | 'live' | 'off';
     webResearch: 'fake' | 'live' | 'off';
-    mail: 'fake' | 'off';
+    mail: 'dev' | 'gmail' | 'fake' | 'off';
     emailFinder: 'fake' | 'off';
     payments: 'fake' | 'off';
     storage: 'local';
@@ -98,6 +102,8 @@ export interface Config {
   /** Absolute path of the local storage folder. */
   storageDir: string;
   logLevel: LogLevel;
+  /** Seconds between the worker's looks for due follow-ups and new replies. */
+  outreachTickSeconds: number;
   /**
    * Proxies in front of the app whose X-Forwarded-For entries can be believed. 0 means
    * the header is ignored and callers' addresses are unknown (no per-address limits).
@@ -160,13 +166,18 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
       ['LLM_ADAPTER', 'gemini or off'],
       ['JOB_FEED_ADAPTER', 'live or off'],
       ['WEB_RESEARCH_ADAPTER', 'live or off'],
-      ['MAIL_ADAPTER', 'off'],
+      ['MAIL_ADAPTER', 'gmail or off'],
       ['EMAIL_FINDER_ADAPTER', 'off'],
       ['PAYMENTS_ADAPTER', 'off'],
     ] as const
   ).filter(([name]) => values[name] === 'fake');
   for (const [name, allowed] of fakes) {
     problems.push(`${name}=fake is a test stand-in. Use ${allowed}, or leave it unset for off.`);
+  }
+  if (values.MAIL_ADAPTER === 'dev') {
+    problems.push(
+      'MAIL_ADAPTER=dev is the development mailbox: it keeps candidates’ mail in the database and sends nothing. Use gmail or off, or leave it unset for off.',
+    );
   }
   if (values.FAKE_LLM_FIXTURES) problems.push('FAKE_LLM_FIXTURES must not be set.');
   if (values.FAKE_WEB_FIXTURES) problems.push('FAKE_WEB_FIXTURES must not be set.');
@@ -256,7 +267,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       llm: standIn(values.LLM_ADAPTER, 'fake'),
       jobFeed: standIn(values.JOB_FEED_ADAPTER, 'fake'),
       webResearch: standIn(values.WEB_RESEARCH_ADAPTER, 'fake'),
-      mail: standIn(values.MAIL_ADAPTER, 'fake'),
+      mail: standIn(values.MAIL_ADAPTER, 'dev'),
       emailFinder: standIn(values.EMAIL_FINDER_ADAPTER, 'fake'),
       payments: standIn(values.PAYMENTS_ADAPTER, 'fake'),
       storage: values.STORAGE_ADAPTER,
@@ -268,6 +279,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
         : undefined,
     storageDir: path.resolve(cwd, values.STORAGE_DIR),
     logLevel: values.LOG_LEVEL ?? (values.NODE_ENV === 'test' ? 'error' : 'info'),
+    outreachTickSeconds: values.OUTREACH_TICK_SECONDS,
     trustedProxyHops: values.TRUSTED_PROXY_HOPS ?? 0,
   };
 }

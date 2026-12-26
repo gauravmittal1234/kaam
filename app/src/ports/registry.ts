@@ -6,6 +6,8 @@ import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeMail } from '@/adapters/fakes/fake-mail';
 import { FakePayments } from '@/adapters/fakes/fake-payments';
 import { FakeWebResearch, type FakeWebPage } from '@/adapters/fakes/fake-web-research';
+import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
+import { GmailMail } from '@/adapters/mail/gmail';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
@@ -16,6 +18,7 @@ import { LiveWebResearch } from '@/adapters/web-research/live';
 import { getConfig, type Config } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
 import type { Ports } from './index';
+import { MailNotConnectedError } from './mail';
 
 /** Canned answers for the fake AI: a JSON object keyed by task name. */
 function readFixtures(file: string | undefined): Record<string, unknown> {
@@ -115,6 +118,16 @@ export function buildPorts(config: Config): Ports {
     })(adapters.webResearch),
     mail: ((name) => {
       switch (name) {
+        case 'dev':
+          return new DevMailboxMail();
+        case 'gmail':
+          // NOT VERIFIED, and not connectable yet: there is no Google sign-in screen, so no
+          // candidate has a token. Every call refuses with "not connected" until one exists.
+          return new GmailMail({
+            accessTokenFor: async () => {
+              throw new MailNotConnectedError('Gmail is not connected.');
+            },
+          });
         case 'fake':
           return new FakeMail();
         case 'off':

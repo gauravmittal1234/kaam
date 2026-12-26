@@ -13,6 +13,7 @@ export { JobFeedError } from './job-feed';
 export type * from './llm';
 export { LlmError } from './llm';
 export type * from './mail';
+export { MailNotConnectedError } from './mail';
 export type * from './notify';
 export type * from './payments';
 export type * from './storage';
