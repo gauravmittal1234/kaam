@@ -191,6 +191,12 @@ test('every way connecting can go wrong is said plainly, and trying again works'
   await expect(note).toContainText('the box for sending email was not ticked');
 
   // An answer this browser never asked for.
+  const callback = await page.request.get('/api/gmail/callback?state=made-up&code=made-up', {
+    maxRedirects: 0,
+  });
+  expect(callback.status()).toBe(303);
+  expect(callback.headers()['referrer-policy']).toBe('no-referrer');
+  expect(callback.headers()['cache-control']).toBe('no-store');
   await page.goto('/api/gmail/callback?state=made-up&code=made-up');
   await expect(note).toContainText('That visit to Google could not be used');
   await noTokens(page);
