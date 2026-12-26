@@ -20,7 +20,7 @@ const missing = (track: 'tab' | 'mic', seq: number) =>
   chunk({ track, seq, status: 'missing', startMs: null, durationMs: null });
 let nextId = 1;
 const said = (track: 'tab' | 'mic', startMs: number, text: string, endMs = startMs + 2000) =>
-  ({ id: nextId++, track, startMs, endMs, text }) satisfies SegmentRow;
+  ({ id: nextId++, track, startMs, endMs, text, isUncertain: false }) satisfies SegmentRow;
 
 describe('cleanSegments', () => {
   it('moves times to the start of the recording and keeps them inside the piece', () => {
@@ -35,11 +35,12 @@ describe('cleanSegments', () => {
           { startSeconds: 2, endSeconds: 3, text: ' \n ' },
         ],
       },
+      (segment) => segment.startSeconds < 100,
     );
     expect(out).toEqual([
-      { startMs: 61_000, endMs: 61_000, text: 'one two' },
-      { startMs: 80_000, endMs: 90_000, text: 'late' },
-      { startMs: 90_000, endMs: 90_000, text: 'far off' },
+      { startMs: 61_000, endMs: 61_000, text: 'one two', isUncertain: false },
+      { startMs: 80_000, endMs: 90_000, text: 'late', isUncertain: false },
+      { startMs: 90_000, endMs: 90_000, text: 'far off', isUncertain: true },
     ]);
   });
 });
@@ -75,6 +76,28 @@ describe('buildTranscript', () => {
     ]);
     expect(out[0]).toMatchObject({ text: 'Hello. Who are you?' });
     expect(out[1]).toMatchObject({ text: 'I am Asha. I build things.' });
+  });
+
+  it('shows a sentence taken for an echo, marked, so that nothing goes missing unseen', () => {
+    const chunks = [chunk({ track: 'tab' }), chunk({ track: 'mic' })];
+    const segments = [
+      said('tab', 1000, 'Why do you want to leave your current role?', 4000),
+      said('mic', 4500, 'Why do I want to leave my current role?', 5000),
+      said('mic', 5000, 'why do you want to leave your current role', 7000),
+      said('mic', 7100, 'Because I want to build again.', 9000),
+    ];
+    expect(
+      buildTranscript(segments, chunks, 30).map((entry) => entry.type === 'turn' && entry.mark),
+    ).toEqual([null, null, 'echo', null]);
+  });
+
+  it('never takes uncertain words for an echo, or anything for an echo of them', () => {
+    const words = 'Why do you want to leave your current role?';
+    const sure = said('mic', 1000, words, 4000);
+    const unsure = { ...said('tab', 1000, words, 4000), isUncertain: true };
+    expect(echoIds([sure, unsure])).toEqual([]);
+    const out = buildTranscript([sure, unsure], [], 30);
+    expect(out.map((entry) => entry.type === 'turn' && entry.mark)).toEqual([null, 'uncertain']);
   });
 
   it('shows a failed piece as a gap on the side it belongs to', () => {

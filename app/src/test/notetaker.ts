@@ -16,6 +16,7 @@ import {
   type CreateSessionRequest,
   type Track,
 } from '@/modules/notetaker/contract';
+import { spokenAudio } from '@/modules/notetaker/made-up-audio';
 
 /**
  * The app's own route handlers behind a real HTTP server, so the extension's client can
@@ -121,18 +122,6 @@ export const micOnly = (over: Partial<CreateSessionRequest> = {}): CreateSession
     consent: { ...sessionRequest().consent, noticeMode: 'mic_only', micOnlyBasis: 'headphones' },
     ...over,
   });
-
-/**
- * A made-up recording for the fake AI: the WebM marker, then what it should "hear", one
- * line per sentence as `start|end|words`. See `adapters/fakes/notetaker-responders.ts`.
- */
-export function spokenAudio(lines: string[]): Uint8Array<ArrayBuffer> {
-  const words = new TextEncoder().encode(lines.join('\n'));
-  const bytes = new Uint8Array(4 + words.length);
-  bytes.set([0x1a, 0x45, 0xdf, 0xa3]);
-  bytes.set(words, 4);
-  return bytes;
-}
 
 export function localChunk(
   sessionId: string,

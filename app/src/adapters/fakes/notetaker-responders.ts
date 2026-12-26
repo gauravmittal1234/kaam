@@ -11,7 +11,7 @@ const LINE = /^(\d+(?:\.\d+)?)\|(\d+(?:\.\d+)?)\|(.+)$/;
 /** Reads `start|end|words` lines from a made-up recording (`spokenAudio` in `src/test`). */
 export function hearFrom(audio: Uint8Array): LlmTranscript {
   const segments = new TextDecoder()
-    .decode(audio.subarray(4))
+    .decode(audio)
     .split('\n')
     .flatMap((line) => {
       const match = LINE.exec(line);

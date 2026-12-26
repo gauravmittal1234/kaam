@@ -3,6 +3,7 @@ import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/com
 import {
   formatClock,
   type GapReason,
+  type Mark,
   type NotesSummary,
   type NotesView,
   type PointInput,
@@ -83,6 +84,11 @@ const GAP: Record<GapReason, string> = {
   limit: 'This part was not written up: you had used your interview notes for this period.',
   paused: 'Paused.',
 };
+const MARK: Record<Mark, string> = {
+  uncertain:
+    'Not certain. No clear speech was found here, so nobody may have said this. Not used for the notes.',
+  echo: 'The others said the same words at this moment, so your microphone probably picked them up. Not used for the notes.',
+};
 const WHOSE = { You: 'Your side', Others: 'Their side', everyone: null };
 
 export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
@@ -90,10 +96,18 @@ export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
     <ol className={styles.transcript} aria-label="Transcript">
       {entries.map((entry, index) =>
         entry.type === 'turn' ? (
-          <li key={index} id={`t${entry.atMs}`} data-testid="turn" data-speaker={entry.speaker}>
+          <li
+            key={index}
+            id={entry.mark ? undefined : `t${entry.atMs}`}
+            className={entry.mark ? styles.marked : undefined}
+            data-testid="turn"
+            data-speaker={entry.speaker}
+            data-mark={entry.mark ?? undefined}
+          >
             <span className={styles.time}>{formatClock(entry.atMs)}</span>
             <div>
               <p className={styles.speaker}>{entry.speaker}</p>
+              {entry.mark ? <p className={styles.mark}>{MARK[entry.mark]}</p> : null}
               <p className={styles.text}>{entry.text}</p>
             </div>
           </li>
@@ -121,7 +135,9 @@ function Source({
   quote: string;
   transcript: TranscriptEntry[];
 }) {
-  const turn = transcript.findLast((entry) => entry.type === 'turn' && entry.atMs <= atMs);
+  const turn = transcript.findLast(
+    (entry) => entry.type === 'turn' && entry.mark === null && entry.atMs <= atMs,
+  );
   return (
     <p className={styles.source}>
       <a href={turn ? `#t${turn.atMs}` : '#transcript'}>

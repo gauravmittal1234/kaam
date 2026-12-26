@@ -589,13 +589,14 @@ export async function insertSegments(
   tx: Sql,
   sessionId: number,
   chunk: { id: number; track: Track },
-  segments: { startMs: number; endMs: number; text: string }[],
+  segments: { startMs: number; endMs: number; text: string; isUncertain: boolean }[],
 ): Promise<void> {
   await tx.query(
     `INSERT INTO notetaker_segments
-       (notetaker_session_id, notetaker_chunk_id, track, start_ms, end_ms, text)
-     SELECT $1, $2, $3, s.start_ms, s.end_ms, s.text
-     FROM unnest($4::int[], $5::int[], $6::text[]) AS s (start_ms, end_ms, text)`,
+       (notetaker_session_id, notetaker_chunk_id, track, start_ms, end_ms, text, is_uncertain)
+     SELECT $1, $2, $3, s.start_ms, s.end_ms, s.text, s.is_uncertain
+     FROM unnest($4::int[], $5::int[], $6::text[], $7::boolean[])
+       AS s (start_ms, end_ms, text, is_uncertain)`,
     [
       sessionId,
       chunk.id,
@@ -603,6 +604,7 @@ export async function insertSegments(
       segments.map((segment) => segment.startMs),
       segments.map((segment) => segment.endMs),
       segments.map((segment) => segment.text),
+      segments.map((segment) => segment.isUncertain),
     ],
   );
 }
@@ -613,11 +615,15 @@ export interface SegmentRow {
   startMs: number;
   endMs: number;
   text: string;
+  /** No clear speech was found at this moment: shown as such, never used for notes. */
+  isUncertain: boolean;
 }
 
 export async function listSegments(sessionId: number, tx: Sql = sqlPool()): Promise<SegmentRow[]> {
   const { rows } = await tx.query<SegmentRow>(
-    `SELECT id, track, start_ms AS "startMs", end_ms AS "endMs", text FROM notetaker_segments
+    `SELECT id, track, start_ms AS "startMs", end_ms AS "endMs", text,
+            is_uncertain AS "isUncertain"
+     FROM notetaker_segments
      WHERE notetaker_session_id = $1 ORDER BY start_ms, id`,
     [sessionId],
   );
@@ -638,6 +644,14 @@ export async function takeUsage(
     [userId, kind, amount, now],
   );
   return (rows[0] as { id: number }).id;
+}
+
+/** Charge what the recording really holds, never less than was already taken for it. */
+export async function raiseUsage(tx: Sql, id: number, amount: number): Promise<void> {
+  await tx.query('UPDATE notetaker_usage SET amount = GREATEST(amount, $2) WHERE id = $1', [
+    id,
+    amount,
+  ]);
 }
 
 export async function returnUsage(id: number): Promise<void> {

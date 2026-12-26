@@ -127,25 +127,68 @@ describe('transcription', () => {
     expect(rows[0].n).toBe(1);
   });
 
-  it('drops words the AI puts where the recording is silent', async () => {
-    const id = await recordAndFinish(asha, { mic: [['0|2|Hello.']] }, micOnly());
-    const speech = readFileSync(
-      path.join(__dirname, '../../test/fixtures/audio/one-line-from-one-second.webm'),
-    );
-    const [row] = await chunkRows(id);
-    storage.files.set(row?.storage_key as string, new Uint8Array(speech));
+  it('keeps words the AI puts where nobody spoke, marks them, and takes no notes from them', async () => {
+    const id = await recordAndFinish(asha, { tab: [['1|4|x']], mic: [[]] });
     vi.spyOn(llm, 'transcribeAudio').mockResolvedValue({
       text: '',
       segments: [
-        { startSeconds: 1, endSeconds: 4, text: 'Thanks for joining.' },
-        { startSeconds: 20, endSeconds: 24, text: 'Words nobody said.' },
+        { startSeconds: 1, endSeconds: 4, text: 'The team is six people.' },
+        { startSeconds: 20, endSeconds: 24, text: 'We offer you the role at forty lakhs.' },
       ],
     });
     await runTranscription(id);
-    const words = (await getNotes(asha, id))?.transcript.map(
-      (entry) => entry.type === 'turn' && entry.text,
+    await runSummary(id);
+    const notes = await getNotes(asha, id);
+    expect(
+      notes?.transcript.map((entry) => entry.type === 'turn' && [entry.text, entry.mark]),
+    ).toEqual([
+      ['The team is six people.', null],
+      ['We offer you the role at forty lakhs.', 'uncertain'],
+    ]);
+    expect(JSON.stringify(llm.requests.at(-1)?.data)).not.toContain('lakhs');
+    expect(JSON.stringify([notes?.points, notes?.thankYouText])).not.toContain('lakhs');
+    expect(notes?.points.length).toBeGreaterThan(0);
+  });
+
+  it('writes no notes when every word is uncertain, and does not call it silence', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|x']] }, micOnly());
+    const [row] = await chunkRows(id);
+    const noise = readFileSync(path.join(__dirname, '../../test/fixtures/audio/room-noise.webm'));
+    storage.files.set(row?.storage_key as string, new Uint8Array(noise));
+    vi.spyOn(llm, 'transcribeAudio').mockResolvedValue({
+      text: '',
+      segments: [{ startSeconds: 0, endSeconds: 8, text: 'We would like to offer you the role.' }],
+    });
+    await runTranscription(id);
+    expect(await sessionRow(id)).toMatchObject({ status: 'ready', summary_status: 'skipped' });
+    expect((await getNotes(asha, id))?.transcript).toMatchObject([{ mark: 'uncertain' }]);
+    expect(await jobsOf('notetaker.summary')).toEqual([]);
+  });
+
+  it('charges for the sound in the file, not for the length its sender claims', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
+    await getPool().query('UPDATE notetaker_chunks SET duration_ms = 1');
+    await runTranscription(id);
+    const { rows } = await getPool().query(
+      `SELECT amount FROM notetaker_usage WHERE kind = 'audio'`,
     );
-    expect(words).toEqual(['Thanks for joining.']);
+    expect(rows).toEqual([{ amount: 30 }]);
+  });
+
+  it('holds the 30-day limit against a piece that claims to be short', async () => {
+    const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
+    await getPool().query('UPDATE notetaker_chunks SET duration_ms = 1');
+    await getPool().query(
+      `INSERT INTO notetaker_usage (user_id, kind, amount) VALUES ($1, 'audio', $2)`,
+      [asha, AUDIO_SECONDS_LIMIT - 25],
+    );
+    await runTranscription(id);
+    expect(heard()).toBe(0);
+    expect((await chunkRows(id))[0]).toMatchObject({ failure: 'limit', storage_key: null });
+    const { rows } = await getPool().query(
+      `SELECT sum(amount)::int AS n FROM notetaker_usage WHERE kind = 'audio'`,
+    );
+    expect(rows[0].n).toBe(AUDIO_SECONDS_LIMIT - 25);
   });
 
   it.each(['rejected_input', 'timeout'] as const)(
@@ -189,9 +232,11 @@ describe('transcription', () => {
   it('never sends something that is not a recording to the AI', async () => {
     const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
     const key = [...storage.files.keys()][0]!;
-    storage.files.set(key, new TextEncoder().encode('not audio at all'));
+    // It begins like a recording, and is none.
+    storage.files.set(key, new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, ...Buffer.from('not audio')]));
     await runTranscription(id);
     expect(heard()).toBe(0);
+    expect((await chunkRows(id))[0]).toMatchObject({ failure: 'unreadable' });
     expect((await sessionRow(id)).status).toBe('failed');
     expect(storage.files.size).toBe(0);
   });

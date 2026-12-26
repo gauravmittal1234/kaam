@@ -10,6 +10,7 @@ const said = (track: 'tab' | 'mic', startMs: number, text: string): SegmentRow =
   startMs,
   endMs: startMs + 3000,
   text,
+  isUncertain: false,
 });
 const TALK = [
   said('tab', 0, 'Thanks for joining.'),

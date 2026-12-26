@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { NotesView } from '@/modules/notetaker';
-import { ConsentRecord } from './NotetakerViews';
+import { ConsentRecord, Transcript } from './NotetakerViews';
 
 const at = new Date('2026-12-26T10:00:00.000Z');
 const notes = (over: Partial<NotesView> = {}): NotesView => ({
@@ -55,5 +55,23 @@ describe('the consent record of "my voice only"', () => {
       expect(page(basis)).toContain('Your microphone only');
       expect(page(basis)).toContain('can also have picked up the others');
     }
+  });
+});
+
+describe('the transcript', () => {
+  it('says why words are set apart, and gives them no place a note can point to', () => {
+    const turn = { type: 'turn', speaker: 'You', text: 'Hello there.' } as const;
+    const page = html(
+      <Transcript
+        entries={[
+          { ...turn, atMs: 1000, mark: null },
+          { ...turn, atMs: 2000, mark: 'uncertain' },
+          { ...turn, atMs: 3000, mark: 'echo' },
+        ]}
+      />,
+    );
+    expect(page).toContain('Not certain. No clear speech was found here');
+    expect(page).toContain('your microphone probably picked them up');
+    expect(page.match(/id="t\d+"/g)).toEqual(['id="t1000"']);
   });
 });

@@ -9,6 +9,7 @@ import {
   type Interview,
   type Track,
 } from '../src/modules/notetaker/contract';
+import { spokenAudio } from '../src/modules/notetaker/made-up-audio';
 
 /**
  * A connected browser without the browser: plain calls to the API, sending made-up
@@ -123,10 +124,7 @@ export async function sendRecording(
   for (const [track, pieces] of tracks) {
     for (const [seq, lines] of pieces.entries()) {
       if (!lines) continue;
-      const bytes = new Uint8Array([
-        ...[0x1a, 0x45, 0xdf, 0xa3],
-        ...new TextEncoder().encode(lines.join('\n')),
-      ]);
+      const bytes = spokenAudio(lines);
       await api.call('PUT', chunkPath(sessionId, track, seq), bytes, {
         'content-type': CHUNK_MIME,
         'idempotency-key': idempotencyKey(sessionId, track, seq),

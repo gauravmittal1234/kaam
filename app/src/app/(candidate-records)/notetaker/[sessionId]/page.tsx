@@ -56,7 +56,11 @@ export default async function NotesPage({ params }: { params: Promise<{ sessionI
         ) : null}
         {notes.summaryStatus === 'skipped' ? (
           <div className={styles.section}>
-            <p>No speech was heard in this recording, so there are no notes.</p>
+            <p>
+              {notes.transcript.some((entry) => entry.type === 'turn')
+                ? 'No words here could be tied to clear speech, so there are no notes. What the machine wrote down is below, marked as not certain.'
+                : 'No speech was heard in this recording, so there are no notes.'}
+            </p>
           </div>
         ) : null}
         {notes.summaryStatus === 'ready' ? (
@@ -100,7 +104,7 @@ export default async function NotesPage({ params }: { params: Promise<{ sessionI
         <Card id="transcript">
           <CardHeader
             title="Transcript"
-            subtitle="Written by a machine, so names and numbers can be wrong. “Others” is everyone but you."
+            subtitle="Written by a machine. Names and numbers can be wrong, and it can contain words nobody said, most often where it was quiet. “Others” is everyone but you."
           />
           <div className={styles.section}>
             <Transcript entries={notes.transcript} />
