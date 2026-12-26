@@ -30,6 +30,17 @@ export {
   type TeamMember,
 } from './verify';
 export {
+  findCompanyForEmail,
+  INVALID_CODE,
+  issueWorkEmailCode,
+  parseWorkEmail,
+  parseWorkEmailCode,
+  pendingWorkEmailCode,
+  redeemWorkEmailCode,
+  withWorkEmailLock,
+} from './work-email';
+export { domainBelongsTo, domainOfEmail } from './domains';
+export {
   getCompanyStanding,
   HELD_DECISIONS,
   listCompaniesToReview,

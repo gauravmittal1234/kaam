@@ -1,25 +1,7 @@
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
-import {
-  CODE_TTL_MS,
-  GUARDED_CODE_ATTEMPTS,
-  MAX_CODE_ATTEMPTS,
-  codeMatches,
-  formatCode,
-  generateCode,
-  hashCode,
-  hashIp,
-  isCodeUsable,
-} from '@/lib/auth/codes';
-import {
-  FAILURE_WINDOW_MS,
-  MAX_CODES_PER_EMAIL,
-  MAX_CODES_PER_IP,
-  MAX_FAILURES_PER_EMAIL,
-  RATE_WINDOW_MS,
-  codeSchema,
-  emailSchema,
-} from '@/lib/auth/service';
+import { formatCode } from '@/lib/auth/codes';
+import { emailSchema } from '@/lib/auth/service';
 import { getConfig } from '@/lib/config';
 import { isSameCompanyName } from '@/lib/company-name';
 import type { DbOrTx } from '@/lib/db';
@@ -37,12 +19,9 @@ import {
   registrableDomain,
 } from './domains';
 import {
-  consumeLiveCodes,
-  countCodesSince,
   countVerifiedUsers,
   findCompanyByDomains,
   inTransaction,
-  insertCode,
   insertCompany,
   insertHeldCompany,
   isWorkEmailTaken,
@@ -54,28 +33,28 @@ import {
   loadOwnHeldCompany,
   loadTeam,
   lockKey,
-  lockLiveCode,
   lockUser,
   setCompanyReviewedAt,
   setUserCompany,
   setUserDisplayName,
-  sumFailuresSince,
-  updateCode,
   upsertHiringProfile,
 } from './queries';
 import { closeCompanyPostedRoles } from './role-queries';
 import type { HeldCompanyStatus } from './schema';
 import { WORK_EMAIL_RECHECK_DAYS, WORK_EMAIL_RECHECK_NOTICE_DAYS } from './types';
+import {
+  INVALID_CODE,
+  issueWorkEmailCode,
+  NOT_WORK,
+  parseWorkEmail,
+  parseWorkEmailCode,
+  redeemWorkEmailCode,
+} from './work-email';
 
 /**
  * Proving a work email, and what follows from it: the company a hiring user acts for.
  *
- * The code is the sign-in code's twin and has the same protections, built from the same
- * parts (`@/lib/auth/codes` and the limits in `@/lib/auth/service`): eight digits, only a
- * keyed hash stored, ten minutes to use it, five tries (one, once ten wrong guesses have
- * been made in a day), five codes per fifteen minutes per person and per address, and all
- * counting done one caller at a time. A code can only be confirmed by the signed-in user
- * who asked for it.
+ * The code, its limits and which addresses count are in `work-email.ts`.
  *
  * "Verified" means this check passed, for a set number of days, and nothing more. In
  * particular it does not mean the company is who it says: one added here stays "not
@@ -84,10 +63,6 @@ import { WORK_EMAIL_RECHECK_DAYS, WORK_EMAIL_RECHECK_NOTICE_DAYS } from './types
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const INVALID_CODE = 'That code is not right or has expired. Request a new one.';
-const TOO_MANY = 'Too many codes requested. Wait 15 minutes and try again.';
-const NOT_WORK =
-  'Use your work email. Personal addresses (Gmail, Outlook, Yahoo and similar) and temporary addresses cannot be used.';
 const TAKEN = 'That address has already been used to verify another account.';
 const ALREADY = 'You are already verified for a company. Leave it first to verify for another.';
 
@@ -174,8 +149,6 @@ export type CodeRequest =
   /** No company has this domain yet: ask for its name, then call again. Nothing was sent. */
   | { status: 'needs_company'; domain: string };
 
-const codeKey = (userId: number, email: string) => `work:${userId}:${email}`;
-
 /**
  * Send a one-time code to a work address. The address's domain decides the company: an
  * existing one whose stored domain it sits under, or a new one the user names.
@@ -192,14 +165,14 @@ export async function requestWorkEmailCode(
     throw errors.validation(profile.error.issues[0]?.message ?? 'Check the form.');
   const parsedEmail = emailSchema.safeParse(input.email);
   if (!parsedEmail.success) throw errors.validation('Enter a valid email address.');
-  const email = parsedEmail.data;
   // Someone already verified may only prove the same address again.
-  if (user.isWorkEmailVerified && (await loadHiringProfile(user.id))?.workEmail !== email) {
+  if (
+    user.isWorkEmailVerified &&
+    (await loadHiringProfile(user.id))?.workEmail !== parsedEmail.data
+  ) {
     throw errors.conflict(ALREADY);
   }
-  const domain = domainOfEmail(email);
-  const base = domain ? registrableDomain(domain) : null;
-  if (!domain || !base || isPersonalOrDisposable(domain)) throw errors.validation(NOT_WORK);
+  const { email, domain, base } = parseWorkEmail(parsedEmail.data);
 
   await saveHiringProfile(user, profile.data);
   const company = await findCompanyByDomains(domainAndParents(domain));
@@ -211,54 +184,26 @@ export async function requestWorkEmailCode(
     newCompanyName = name.data;
   }
 
-  const config = getConfig();
-  const ipHash = options.ip ? hashIp(config.authSecret, options.ip) : null;
-  const since = new Date(now.getTime() - RATE_WINDOW_MS);
-  const code = generateCode();
-  const refused = await inTransaction(async (tx) => {
-    // Always person, then address, then network address, so requests never wait on each other.
-    await lockKey(tx, `work-email:user:${user.id}`);
-    await lockKey(tx, `work-email:address:${email}`);
-    if (ipHash) await lockKey(tx, `work-email:ip:${ipHash}`);
-    if ((await countCodesSince(tx, { userId: user.id }, since)) >= MAX_CODES_PER_EMAIL)
-      return 'user';
-    if ((await countCodesSince(tx, { email }, since)) >= MAX_CODES_PER_EMAIL) return 'address';
-    if (ipHash && (await countCodesSince(tx, { ipHash }, since)) >= MAX_CODES_PER_IP) return 'ip';
-    // One live code per person.
-    await consumeLiveCodes(tx, user.id, now);
-    // An address someone else proved gets no code. The caller is told the same as always
-    // and the try counts, so this cannot be used to look addresses up.
-    const isTaken = await isWorkEmailTaken(tx, email, user.id);
-    await insertCode(tx, {
+  const { code, isTaken } = await issueWorkEmailCode(
+    {
       userId: user.id,
       email,
       companyId: company?.id ?? null,
       newCompanyName,
-      codeHash: hashCode(config.authSecret, codeKey(user.id, email), code),
-      ipHash,
-      expiresAt: new Date(now.getTime() + CODE_TTL_MS),
-      now,
-      ...(isTaken ? { consumedAt: now } : {}),
-    });
-    return isTaken ? 'taken' : null;
-  });
-  if (refused && refused !== 'taken') {
-    await recordAudit({
-      actorUserId: user.id,
-      action: 'hiring.work_email_rate_limited',
-      detail: { by: refused },
-    });
-    throw errors.rateLimited(TOO_MANY);
-  }
+      isTaken: (tx) => isWorkEmailTaken(tx, email, user.id),
+      limitAction: 'hiring.work_email_rate_limited',
+    },
+    { ip: options.ip, now },
+  );
 
+  const config = getConfig();
   await getPorts().notify.send({
     channel: 'email',
     to: email,
     subject: `Your ${config.appName} work email code`,
-    body:
-      refused === 'taken'
-        ? `Someone asked to confirm this address as their work email on ${config.appName}, but it is already the work email of another hiring account there. If that account is yours, sign in to it, or leave the company from its Team page first. If this was not you, ignore this message: nothing has changed.`
-        : `Someone asked to confirm this address as their work email on ${config.appName}, to act for ${company?.isReviewed ? company.name : `the company at ${base}`} as a hiring user. The code is ${formatCode(code)}. It expires in 10 minutes. If this was not you, ignore this message: nothing happens without the code.`,
+    body: isTaken
+      ? `Someone asked to confirm this address as their work email on ${config.appName}, but it is already the work email of another hiring account there. If that account is yours, sign in to it, or leave the company from its Team page first. If this was not you, ignore this message: nothing has changed.`
+      : `Someone asked to confirm this address as their work email on ${config.appName}, to act for ${company?.isReviewed ? company.name : `the company at ${base}`} as a hiring user. The code is ${formatCode(code)}. It expires in 10 minutes. If this was not you, ignore this message: nothing happens without the code.`,
   });
   return { status: 'sent', email };
 }
@@ -288,40 +233,19 @@ export async function confirmWorkEmailCode(
 ): Promise<WorkEmailConfirmed | WorkEmailHeld> {
   const now = options.now ?? new Date();
   if (user.kind !== 'hiring') throw errors.forbidden();
-  const parsed = codeSchema.safeParse(code);
-  if (!parsed.success) throw errors.validation(INVALID_CODE);
-  const { authSecret } = getConfig();
+  const typed = parseWorkEmailCode(code);
 
   const outcome = await inTransaction(
-    async (tx): Promise<WorkEmailConfirmed | WorkEmailHeld | 'invalid' | 'wrong'> => {
+    async (tx): Promise<WorkEmailConfirmed | WorkEmailHeld | 'invalid'> => {
       await lockKey(tx, `work-email:user:${user.id}`);
       const person = await lockUser(tx, user.id);
       if (!person || person.kind !== 'hiring') return 'invalid';
-      const row = await lockLiveCode(tx, user.id);
-      const failures = await sumFailuresSince(
+      const row = await redeemWorkEmailCode(
         tx,
-        user.id,
-        new Date(now.getTime() - FAILURE_WINDOW_MS),
+        { userId: user.id, code: typed, lockedAction: 'hiring.work_email_code_locked' },
+        now,
       );
-      const allowed =
-        failures >= MAX_FAILURES_PER_EMAIL ? GUARDED_CODE_ATTEMPTS : MAX_CODE_ATTEMPTS;
-      if (!row || !isCodeUsable(row, now, allowed)) {
-        // The same work as a real check, so timing says nothing.
-        codeMatches(authSecret, 'none', parsed.data, hashCode(authSecret, 'none', '------'));
-        return 'invalid';
-      }
-      if (!codeMatches(authSecret, codeKey(user.id, row.email), parsed.data, row.codeHash)) {
-        const attemptCount = row.attemptCount + 1;
-        await updateCode(tx, row.id, { attemptCount }, now);
-        if (attemptCount >= allowed) {
-          await recordAudit(
-            { actorUserId: user.id, action: 'hiring.work_email_code_locked', subjectId: row.id },
-            tx,
-          );
-        }
-        return 'wrong';
-      }
-      await updateCode(tx, row.id, { consumedAt: now }, now);
+      if (!row) return 'invalid';
 
       if (person.isWorkEmailVerified) {
         // The same address, proven again: only the date moves.
@@ -408,7 +332,7 @@ export async function confirmWorkEmailCode(
       return { companyId: company.id, companyName: company.name, created };
     },
   );
-  if (outcome === 'invalid' || outcome === 'wrong') throw errors.validation(INVALID_CODE);
+  if (outcome === 'invalid') throw errors.validation(INVALID_CODE);
   return outcome;
 }
 
