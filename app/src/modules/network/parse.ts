@@ -70,15 +70,26 @@ function splitCsv(text: string, maxRows: number): string[][] {
       endRow();
     } else cell += char;
   }
+  // A quote that never closes swallows every row after it. Reading on would drop those
+  // people and mark them as gone, so the file is refused.
+  if (quoted) {
+    throw errors.validation(
+      'That file ends in the middle of a quoted value, so it may have been cut short or changed. Download it from LinkedIn again and upload it as it is.',
+    );
+  }
   if (cell !== '' || row.length > 0) endRow();
   return rows;
 }
 
-/** One cell as plain text: no control characters, single spaces, cut to `max`. */
+/** Anything shaped like an email address, with the brackets often put around one. */
+const ADDRESS = /[<([]?[^\s@＠<>()[\],;:"]+[@＠][^\s@＠<>()[\],;:"]+\.[^\s@＠<>()[\],;:"]+[>)\]]?/g;
+
+/** One cell as plain text: no control characters, no address, single spaces, cut to `max`. */
 function clean(value: string | undefined, max: number): string {
   return (value ?? '')
     .normalize('NFC')
     .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]+/g, ' ')
+    .replace(ADDRESS, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max);

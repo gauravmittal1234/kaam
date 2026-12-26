@@ -22,6 +22,7 @@ const TABLES = [
   'group_members',
   'groups',
   'group_profiles',
+  'connection_usage',
   'connection_sort_runs',
   'connections',
   'connection_imports',

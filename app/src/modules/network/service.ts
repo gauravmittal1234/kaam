@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
-import { inSqlTransaction, lockKey } from '@/lib/db/tx';
+import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { LlmError } from '@/ports/llm';
@@ -13,7 +13,7 @@ import {
   CONNECTION_IMPORTS_PER_DAY,
   FIELD_MAX,
   KNOWN_PEOPLE_SHOWN,
-  MAX_CONNECTION_ROWS,
+  MAX_CONNECTIONS_KEPT,
   ROLE_GROUPS,
   type ImportFormat,
   type RoleGroup,
@@ -71,9 +71,44 @@ export interface ImportSummary {
 }
 
 /**
+ * A person whose profile address is new, changed or gone since the last file. Their key no
+ * longer matches, so they are looked for by name and connected date. Only when exactly
+ * one person held and one row in the file have that name and date; otherwise, or with no
+ * date, nothing is guessed and they are added as someone new. Changes `rows` in place.
+ */
+async function recogniseByNameAndDate(tx: Sql, userId: number, rows: q.UpsertRow[]): Promise<void> {
+  const nameAndDate = (person: Pick<q.UpsertRow, 'firstName' | 'lastName' | 'connectedOn'>) =>
+    person.connectedOn
+      ? `${`${person.firstName} ${person.lastName}`.trim().toLowerCase()}|${person.connectedOn}`
+      : null;
+  /** By name and date; null where two share them. */
+  const single = <T extends Parameters<typeof nameAndDate>[0]>(people: T[]) => {
+    const found = new Map<string, T | null>();
+    for (const person of people) {
+      const key = nameAndDate(person);
+      if (key) found.set(key, found.has(key) ? null : person);
+    }
+    return found;
+  };
+  const held = await q.loadHeldPeople(tx, userId);
+  const heldKeys = new Set(held.map((person) => person.matchKey));
+  const fileKeys = new Set(rows.map((row) => row.matchKey));
+  const heldOnce = single(held);
+  const changes: { id: number; matchKey: string }[] = [];
+  for (const [key, row] of single(rows)) {
+    const person = heldOnce.get(key);
+    if (!row || !person || heldKeys.has(row.matchKey) || fileKeys.has(person.matchKey)) continue;
+    // The file no longer gives their address: keep the one already held.
+    if (row.profileUrl === null) row.matchKey = person.matchKey;
+    else changes.push({ id: person.id, matchKey: row.matchKey });
+  }
+  if (changes.length > 0) await q.updateMatchKeys(tx, userId, changes);
+}
+
+/**
  * Read a Connections file and merge it into the caller's connections. The file is read
- * in memory and never stored. A person already held (same profile address) is updated,
- * not added again; people the file does not mention are marked "no longer in your export".
+ * in memory and never stored. A person already held (same profile address, or else the
+ * same name and connected date) is updated, not added again; people the file does not mention are marked "no longer in your export".
  */
 export async function importConnections(
   userId: number,
@@ -94,20 +129,23 @@ export async function importConnections(
   });
   const summary = await inSqlTransaction(async (tx) => {
     await lockKey(tx, `network:user:${userId}`);
-    const recent = await q.countRecentImports(tx, userId, new Date(now.getTime() - DAY_MS));
+    const dayAgo = new Date(now.getTime() - DAY_MS);
+    const recent = await q.countUsage(tx, userId, 'import', dayAgo);
     if (recent >= CONNECTION_IMPORTS_PER_DAY) {
       throw errors.rateLimited(
         `You can upload ${CONNECTION_IMPORTS_PER_DAY} files a day. Try again tomorrow.`,
       );
     }
+    await q.addUsage(tx, userId, 'import', now, dayAgo);
+    await recogniseByNameAndDate(tx, userId, rows);
     const importId = await q.insertImport(tx, userId, file.format, now);
     let added = 0;
     for (let i = 0; i < rows.length; i += 1000) {
       added += await q.upsertConnections(tx, userId, importId, rows.slice(i, i + 1000));
     }
-    if ((await q.countConnections(userId, tx)) > MAX_CONNECTION_ROWS) {
+    if ((await q.countConnections(userId, tx)) > MAX_CONNECTIONS_KEPT) {
       throw errors.validation(
-        `That would be more than ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')} connections, the most Kaam keeps.`,
+        `That would be more than ${MAX_CONNECTIONS_KEPT.toLocaleString('en-IN')} connections, the most Kaam keeps, counting people who are no longer in your export. Delete your connections, then upload the file again.`,
       );
     }
     const missing = await q.markMissing(tx, userId, importId);
@@ -347,12 +385,14 @@ export async function sortRoleGroupsWithAi(
   if (titles.length === 0) return { sorted: 0 };
   await inSqlTransaction(async (tx) => {
     await lockKey(tx, `network:user:${userId}`);
-    const recent = await q.countRecentSorts(tx, userId, new Date(now.getTime() - DAY_MS));
+    const dayAgo = new Date(now.getTime() - DAY_MS);
+    const recent = await q.countUsage(tx, userId, 'ai_sort', dayAgo);
     if (recent >= AI_SORTS_PER_DAY) {
       throw errors.rateLimited(
         `You can ask for an AI sort ${AI_SORTS_PER_DAY} times a day. Try again tomorrow.`,
       );
     }
+    await q.addUsage(tx, userId, 'ai_sort', now, dayAgo);
     await q.insertSortRun(tx, userId, titles.length, now);
   });
   let answer: z.infer<typeof sortSchema>;

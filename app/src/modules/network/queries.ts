@@ -26,7 +26,8 @@ export interface ConnectionRow {
 
 const COLUMNS = `id, first_name AS "firstName", last_name AS "lastName", profile_url AS "profileUrl",
   to_char(connected_on, 'YYYY-MM-DD') AS "connectedOn", company_name AS "companyName",
-  company_key AS "companyKey", company_source AS "companySource", position,
+  company_key AS "companyKey",
+  CASE WHEN company_name IS NOT NULL THEN company_source END AS "companySource", position,
   role_group AS "roleGroup", role_group_source AS "roleGroupSource",
   is_in_latest_export AS "isInLatestExport", linkedin_opened_at AS "linkedinOpenedAt"`;
 
@@ -41,14 +42,37 @@ export async function loadAccountKind(userId: number, tx: Sql = sqlPool()): Prom
   return row?.kind ?? null;
 }
 
-export async function countRecentImports(tx: Sql, userId: number, since: Date): Promise<number> {
+export type UsageKind = 'import' | 'ai_sort';
+
+export async function countUsage(
+  tx: Sql,
+  userId: number,
+  kind: UsageKind,
+  since: Date,
+): Promise<number> {
   const row = first(
     await tx.query<{ n: number }>(
-      'SELECT count(*)::int AS n FROM connection_imports WHERE user_id = $1 AND created_at > $2',
-      [userId, since],
+      'SELECT count(*)::int AS n FROM connection_usage WHERE user_id = $1 AND kind = $2 AND created_at > $3',
+      [userId, kind, since],
     ),
   );
   return row?.n ?? 0;
+}
+
+/** Count one more, and remove everyone's marks from before `since`: they limit nothing any more. */
+export async function addUsage(
+  tx: Sql,
+  userId: number,
+  kind: UsageKind,
+  now: Date,
+  since: Date,
+): Promise<void> {
+  await tx.query('DELETE FROM connection_usage WHERE created_at <= $1', [since]);
+  await tx.query('INSERT INTO connection_usage (user_id, kind, created_at) VALUES ($1, $2, $3)', [
+    userId,
+    kind,
+    now,
+  ]);
 }
 
 export async function insertImport(
@@ -86,6 +110,42 @@ export interface UpsertRow extends ParsedConnection {
   roleGroup: RoleGroup;
 }
 
+/** The rules place a title again, except a group set by hand, or by the AI for this same title. */
+const RULES_DECIDE = `(EXCLUDED.position IS NOT NULL AND (connections.role_group_source = 'rules'
+  OR (connections.role_group_source = 'ai' AND connections.position IS DISTINCT FROM EXCLUDED.position)))`;
+
+export interface HeldPerson {
+  id: number;
+  matchKey: string;
+  firstName: string;
+  lastName: string;
+  connectedOn: string | null;
+}
+
+export async function loadHeldPeople(tx: Sql, userId: number): Promise<HeldPerson[]> {
+  const { rows } = await tx.query<HeldPerson>(
+    `SELECT id, match_key AS "matchKey", first_name AS "firstName", last_name AS "lastName",
+            to_char(connected_on, 'YYYY-MM-DD') AS "connectedOn"
+     FROM connections WHERE user_id = $1`,
+    [userId],
+  );
+  return rows;
+}
+
+/** Give people already held the key the new file knows them by. */
+export async function updateMatchKeys(
+  tx: Sql,
+  userId: number,
+  changes: { id: number; matchKey: string }[],
+): Promise<void> {
+  await tx.query(
+    `UPDATE connections SET match_key = t.k, updated_at = now()
+     FROM unnest($2::int[], $3::text[]) AS t(id, k)
+     WHERE user_id = $1 AND connections.id = t.id`,
+    [userId, changes.map((change) => change.id), changes.map((change) => change.matchKey)],
+  );
+}
+
 /**
  * Add the people in a file, or update the ones already there (found by `match_key`).
  * What a file leaves empty never erases what an earlier file gave, and a company or
@@ -120,8 +180,8 @@ export async function upsertConnections(
        company_source = CASE WHEN connections.company_source = 'candidate' OR EXCLUDED.company_name IS NULL
                              THEN connections.company_source ELSE 'file' END,
        position = COALESCE(EXCLUDED.position, connections.position),
-       role_group = CASE WHEN connections.role_group_source = 'rules' AND EXCLUDED.position IS NOT NULL
-                         THEN EXCLUDED.role_group ELSE connections.role_group END,
+       role_group = CASE WHEN ${RULES_DECIDE} THEN EXCLUDED.role_group ELSE connections.role_group END,
+       role_group_source = CASE WHEN ${RULES_DECIDE} THEN 'rules' ELSE connections.role_group_source END,
        is_in_latest_export = true,
        last_import_id = $2,
        updated_at = now()
@@ -344,7 +404,8 @@ export async function updateCompany(
     `UPDATE connections
      SET company_name = $3, company_key = $4, company_source = $5, updated_at = now()
      WHERE user_id = $1 AND id = ANY($2::int[])`,
-    [userId, ids, company?.name ?? null, company?.key ?? null, company ? 'candidate' : null],
+    // 'candidate' with no company means they cleared it, and it stays cleared.
+    [userId, ids, company?.name ?? null, company?.key ?? null, 'candidate'],
   );
   return result.rowCount ?? 0;
 }
@@ -397,16 +458,6 @@ export async function loadUnsortedTitles(userId: number, limit: number): Promise
     [userId, limit],
   );
   return rows.map((row) => row.position);
-}
-
-export async function countRecentSorts(tx: Sql, userId: number, since: Date): Promise<number> {
-  const row = first(
-    await tx.query<{ n: number }>(
-      'SELECT count(*)::int AS n FROM connection_sort_runs WHERE user_id = $1 AND created_at > $2',
-      [userId, since],
-    ),
-  );
-  return row?.n ?? 0;
 }
 
 export async function insertSortRun(

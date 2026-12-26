@@ -86,7 +86,7 @@ describe('who can reach the network module', () => {
 
   it('keeps the connections tables to its own queries file', () => {
     const sql =
-      /\b(FROM|INTO|UPDATE|JOIN|TABLE)\s+(connections|connection_imports|connection_sort_runs)\b/;
+      /\b(FROM|INTO|UPDATE|JOIN|TABLE)\s+(connections|connection_imports|connection_sort_runs|connection_usage)\b/;
     const offenders = outside
       .filter((file) => !/^test\//.test(relative(file)))
       .filter((file) => {

@@ -143,6 +143,38 @@ describe('reading a LinkedIn connections file', () => {
     ).toMatch(/no connections/i);
   });
 
+  it('drops an address typed into any other cell', () => {
+    const { rows } = parseConnectionsFile(
+      bytes(
+        [
+          'First Name,Last Name,Company,Position,Connected On',
+          'Uma uma.rao@example.org,Rao,Fernhill (hr@fernhill.example),"Buyer, write to <uma@example.org>",',
+          'vik@example.org,,Fernhill,Buyer,',
+          'Wim,Roy,@Fernhill Labs,Buyer @ Fernhill,',
+        ].join('\n'),
+      ),
+    );
+    expect(JSON.stringify(rows)).not.toMatch(/example/);
+    expect(rows[0]).toMatchObject({
+      firstName: 'Uma',
+      lastName: 'Rao',
+      position: 'Buyer, write to',
+    });
+    // Nothing is left of the second person's name; the third has no address in it.
+    expect(rows.map((row) => row.lastName)).toEqual(['Rao', 'Roy']);
+    expect(rows[1]).toMatchObject({ company: '@Fernhill Labs', position: 'Buyer @ Fernhill' });
+  });
+
+  it('refuses a file that ends inside a quoted cell, rather than lose the people in it', () => {
+    expect(
+      message(() =>
+        parseConnectionsFile(
+          bytes('First Name,Last Name,Company\nUma,Rao,"Fernhill\nVik,Das,Fernhill\nWim,Roy,x'),
+        ),
+      ),
+    ).toMatch(/cut short/);
+  });
+
   it('refuses a file with more rows than the cap', () => {
     const rows = Array.from({ length: MAX_CONNECTION_ROWS + 1 }, (_, n) => `A${n},B`);
     expect(

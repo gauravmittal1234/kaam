@@ -2,8 +2,10 @@
 
 /** The largest connections file accepted. LinkedIn caps connections at 30,000. */
 export const MAX_CONNECTIONS_FILE_BYTES = 5 * 1024 * 1024;
-/** The most rows read from one file, and the most connections kept per candidate. */
+/** The most rows read from one file. */
 export const MAX_CONNECTION_ROWS = 30_000;
+/** The most connections kept per candidate, people no longer in their export included. */
+export const MAX_CONNECTIONS_KEPT = 60_000;
 /** How far down a file the header row may sit (LinkedIn puts notes above it). */
 export const MAX_PREAMBLE_ROWS = 30;
 /** Uploads per candidate in 24 hours. */
