@@ -139,6 +139,26 @@ describe('syncCompanyRoles', () => {
     expect(places).toHaveLength(2);
   });
 
+  it('stores the kind of work only when the posting says it, and follows a change', async () => {
+    const plain = fakeFeedRole({ externalId: 'a', title: 'Designer', employmentType: null });
+    feed.set(BOARD, [plain]);
+    await syncCompanyRoles(companyId, { now: T1 });
+    const id = (await rows())[0]?.id as number;
+    expect(await getRole(id)).toMatchObject({ engagement: null, contractMonths: null });
+    feed.set(BOARD, [{ ...plain, title: 'Designer (6 month contract)' }]);
+    await syncCompanyRoles(companyId, { now: T2 });
+    expect(await getRole(id)).toMatchObject({ engagement: 'contract', contractMonths: 6 });
+  });
+
+  it('does not fold a contract posting under a full-time one with the same words', async () => {
+    feed.set(BOARD, [
+      fakeFeedRole({ externalId: 'a', employmentType: 'Full-time' }),
+      fakeFeedRole({ externalId: 'b', employmentType: 'Contract' }),
+    ]);
+    await syncCompanyRoles(companyId, { now: T1 });
+    expect((await rows()).map((row) => row.duplicate_of_role_id)).toEqual([null, null]);
+  });
+
   it('updates a posting whose text or places changed', async () => {
     feed.set(BOARD, [fakeFeedRole({ externalId: 'a', locations: ['Pune'] })]);
     await syncCompanyRoles(companyId, { now: T1 });

@@ -15,6 +15,7 @@ const PERIOD: Record<string, string> = {
   week: ' a week',
   day: ' a day',
   hour: ' an hour',
+  project: ' for the project',
   unstated: ' (the posting does not say per what period)',
 };
 
@@ -114,6 +115,7 @@ export function filtersToQuery(filters: MatchFilters, change: Partial<MatchFilte
   if (next.search) query.set('q', next.search);
   if (next.city) query.set('city', next.city);
   if (next.remoteOnly) query.set('remote', '1');
+  if (next.engagement) query.set('work', next.engagement);
   if (next.fundingStage) query.set('stage', next.fundingStage);
   if (next.companySize) query.set('size', next.companySize);
   if (next.industry) query.set('industry', next.industry);

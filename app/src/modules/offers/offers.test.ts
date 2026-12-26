@@ -1,0 +1,328 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import { getApplication, getOwnThread, moveStage } from '@/modules/hiring';
+import { getTrackerPitch } from '@/modules/outreach';
+import { resetPorts } from '@/ports/registry';
+import { setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import { expectNoCandidatePay } from '@/test/hiring';
+import { addCandidate } from '@/test/pitch';
+import {
+  addOutsideOffer,
+  answerOffer,
+  getOwnOffer,
+  listOffersForApplication,
+  listOwnOffers,
+  makeOffer,
+  removeOutsideOffer,
+  updateOutsideOffer,
+  withdrawOffer,
+} from './index';
+
+const NOW = new Date('2026-12-26T07:00:00Z');
+const now = { now: NOW };
+const TERMS = {
+  engagement: 'full_time',
+  fixedYearly: 4_800_000,
+  variableYearly: 600_000,
+  joiningBonus: 200_000,
+  esopText: 'About 0.05%, four-year vesting',
+  rate: null,
+  ratePeriod: null,
+  lengthMonths: null,
+  startDate: '2027-02-01',
+  answerBy: '2027-01-05',
+  note: 'We loved the case study.',
+};
+const CONTRACT = {
+  ...TERMS,
+  engagement: 'contract',
+  fixedYearly: null,
+  variableYearly: null,
+  joiningBonus: null,
+  esopText: '',
+  rate: 250_000,
+  ratePeriod: 'month',
+  lengthMonths: 3,
+};
+const OUTSIDE = { ...TERMS, companyName: 'Orchard Labs (fictional)', roleTitle: 'Group PM' };
+let world: ApplicationWorld;
+
+beforeEach(async () => {
+  world = await setUpApplicationWorld();
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+const make = async (input: object = {}, options: object = {}) =>
+  (
+    await makeOffer(
+      world.priya.actor,
+      world.applicationId,
+      { ...TERMS, ...input },
+      { ...now, ...options },
+    )
+  ).offerId;
+
+describe('making an offer', () => {
+  it('gives the candidate the terms, and moves both stages to Offer', async () => {
+    const id = await make();
+    expect(await getOwnOffer(world.asha, id, now)).toMatchObject({
+      ...TERMS,
+      id,
+      source: 'rolish',
+      status: 'open',
+      companyName: 'Tidewater Pay (fictional)',
+      applicationId: world.applicationId,
+      pitchId: world.pitchId,
+      isPastDue: false,
+    });
+    expect((await getApplication(world.priya.actor, world.applicationId))?.stage).toBe('offer');
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('offer');
+    expect((await getOwnThread(world.asha, world.applicationId))?.canReply).toBe(true);
+  });
+
+  it('tells the candidate without a name or a figure', async () => {
+    await make();
+    const text = `${world.notices[0]!.subject} ${world.notices[0]!.body}`;
+    expect(text).toMatch(/offer/i);
+    expect(text).not.toMatch(/tidewater|priya|product manager|\d{2},|lakh|48/i);
+  });
+
+  it('takes contract and project terms', async () => {
+    const id = await make(CONTRACT);
+    expect(await getOwnOffer(world.asha, id, now)).toMatchObject(CONTRACT);
+    const next = await make(
+      { ...CONTRACT, engagement: 'project', ratePeriod: 'project', lengthMonths: null },
+      { replaces: id },
+    );
+    expect(await getOwnOffer(world.asha, next, now)).toMatchObject({ engagement: 'project' });
+  });
+
+  it.each([
+    [{ fixedYearly: null }, /fixed pay/i],
+    [{ fixedYearly: 0 }, /fixed pay/i],
+    [{ fixedYearly: 4800000.5 }, /whole rupees/i],
+    [{ variableYearly: -1 }, /whole rupees/i],
+    [{ rate: 1000, ratePeriod: 'day' }, /full-time offer/i],
+    [{ ...CONTRACT, fixedYearly: 100 }, /rate/i],
+    [{ ...CONTRACT, rate: null }, /rate/i],
+    [{ ...CONTRACT, lengthMonths: null }, /how many months/i],
+    [{ ...CONTRACT, lengthMonths: 61 }, /how many months/i],
+    [{ ...CONTRACT, ratePeriod: 'project' }, /per month or per day/i],
+    [{ startDate: '2027-02-30' }, /start date/i],
+    [{ answerBy: '2026-12-25' }, /answer-by/i],
+    [{ note: 'x'.repeat(2001) }, /2000/],
+    [{ extra: 1 }, /check the offer/i],
+  ])('refuses %j', async (input, message) => {
+    await expect(make(input)).rejects.toMatchObject({
+      code: 'validation',
+      message: expect.stringMatching(message),
+    });
+  });
+
+  it('keeps one open offer: a change needs to name the one it replaces', async () => {
+    const first = await make();
+    await expect(make()).rejects.toMatchObject({ code: 'conflict' });
+    const second = await make({ fixedYearly: 5_000_000 }, { replaces: first });
+    await expect(make({}, { replaces: first })).rejects.toMatchObject({ code: 'conflict' });
+    expect((await getOwnOffer(world.asha, first, now))?.status).toBe('replaced');
+    expect((await getOwnOffer(world.asha, second, now))?.fixedYearly).toBe(5_000_000);
+    const listed = await listOffersForApplication(world.priya.actor, world.applicationId, now);
+    expect(listed.map((offer) => offer.status)).toEqual(['open', 'replaced']);
+  });
+
+  it('two teammates offering at once leave one open offer', async () => {
+    const results = await Promise.allSettled([
+      makeOffer(world.priya.actor, world.applicationId, TERMS, now),
+      makeOffer(world.ravi.actor, world.applicationId, TERMS, now),
+    ]);
+    expect(results.filter((each) => each.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('is refused on a closed application', async () => {
+    await moveStage(world.priya.actor, world.applicationId, 'not_moving_forward', now);
+    await expect(make()).rejects.toMatchObject({ code: 'conflict' });
+  });
+});
+
+describe('answering', () => {
+  it('accepts exactly the terms on screen, once, and does not mark anyone hired', async () => {
+    const id = await make();
+    world.notices.length = 0;
+    await answerOffer(world.asha, id, 'accepted', now);
+    await answerOffer(world.asha, id, 'accepted', now);
+    expect((await getOwnOffer(world.asha, id, now))?.status).toBe('accepted');
+    expect((await getApplication(world.priya.actor, world.applicationId))?.stage).toBe('offer');
+    expect(world.notices).toHaveLength(1);
+    expect(world.notices[0]!.to).toBe('priya.h@example.test');
+    expect(world.notices[0]!.body).not.toMatch(/asha/i);
+    await expect(answerOffer(world.asha, id, 'declined', now)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    await expect(make({}, { replaces: id })).rejects.toMatchObject({ code: 'conflict' });
+    await expect(withdrawOffer(world.priya.actor, id, now)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+  });
+
+  it('refuses terms that were just replaced or withdrawn', async () => {
+    const first = await make();
+    const second = await make({ fixedYearly: 4_000_000 }, { replaces: first });
+    await expect(answerOffer(world.asha, first, 'accepted', now)).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/newer/),
+    });
+    await withdrawOffer(world.priya.actor, second, now);
+    await expect(answerOffer(world.asha, second, 'accepted', now)).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/withdr/),
+    });
+  });
+
+  it('accepting while the terms change ends one way or the other, never both', async () => {
+    const first = await make();
+    const [accepted, changed] = await Promise.allSettled([
+      answerOffer(world.asha, first, 'accepted', now),
+      makeOffer(
+        world.priya.actor,
+        world.applicationId,
+        { ...TERMS, fixedYearly: 4_000_000 },
+        { ...now, replaces: first },
+      ),
+    ]);
+    expect([accepted.status, changed.status].sort()).toEqual(['fulfilled', 'rejected']);
+  });
+
+  it('can be accepted until the end of the answer-by day in India, and declined after', async () => {
+    const id = await make();
+    const late = { now: new Date('2027-01-05T18:30:00Z') };
+    expect((await getOwnOffer(world.asha, id, late))?.isPastDue).toBe(true);
+    await expect(answerOffer(world.asha, id, 'accepted', late)).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/ask/i),
+    });
+    await answerOffer(world.asha, id, 'declined', late);
+    const other = await make({ answerBy: null });
+    await answerOffer(world.asha, other, 'accepted', { now: new Date('2027-01-05T18:29:00Z') });
+  });
+
+  it('cannot be accepted once the application is closed', async () => {
+    const id = await make();
+    await moveStage(world.priya.actor, world.applicationId, 'not_moving_forward', now);
+    await expect(answerOffer(world.asha, id, 'accepted', now)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+  });
+});
+
+describe('who can reach an offer', () => {
+  it('is only the company and the candidate', async () => {
+    const id = await make();
+    const other = await addCandidate('other');
+    expect(await getOwnOffer(other, id, now)).toBeNull();
+    expect(await listOwnOffers(other, now)).toEqual([]);
+    expect(await listOffersForApplication(world.zed.actor, world.applicationId, now)).toEqual([]);
+    for (const attempt of [
+      () => answerOffer(other, id, 'accepted', now),
+      () => withdrawOffer(world.zed.actor, id, now),
+      () => makeOffer(world.zed.actor, world.applicationId, TERMS, now),
+      () => updateOutsideOffer(world.asha, id, OUTSIDE, now),
+      () => removeOutsideOffer(world.asha, id),
+    ]) {
+      await expect(attempt()).rejects.toMatchObject({ code: 'not_found' });
+    }
+  });
+
+  it('is refused to a team whose company is no longer reviewed, or whose work email lapsed', async () => {
+    const id = await make();
+    await getPool().query('UPDATE users SET is_work_email_verified = false WHERE id = $1', [
+      world.ravi.actor.userId,
+    ]);
+    await expect(withdrawOffer(world.ravi.actor, id, now)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await getPool().query(
+      'UPDATE companies SET created_by_user_id = $2, reviewed_at = NULL WHERE id = $1',
+      [world.priya.companyId, world.priya.user.id],
+    );
+    await expect(withdrawOffer(world.priya.actor, id, now)).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+  });
+
+  it('shows the hiring side none of the candidate’s own pay', async () => {
+    await make();
+    expectNoCandidatePay(
+      await listOffersForApplication(world.priya.actor, world.applicationId, now),
+    );
+  });
+
+  it('has no code that could read the candidate’s own pay, here or in interviews', () => {
+    const banned =
+      /getOwnPay|private-pay|private_pay|minimumPay|currentPay|minimum_pay|current_pay|getPreferences|compareWithOwnMinimum|@\/modules\/(profile|pay|matching|negotiation)/;
+    for (const name of ['offers', 'interviews']) {
+      const root = path.resolve(process.cwd(), 'src/modules', name);
+      const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
+        (file) => /\.tsx?$/.test(file) && !/\.test\./.test(file),
+      );
+      expect(files.length).toBeGreaterThan(5);
+      for (const file of files) {
+        expect(readFileSync(path.join(root, file), 'utf8'), file).not.toMatch(banned);
+      }
+    }
+  });
+});
+
+describe('an offer from elsewhere', () => {
+  it('is kept, changed and removed by the candidate, and no company sees it', async () => {
+    const { offerId } = await addOutsideOffer(world.asha, OUTSIDE, now);
+    expect(await getOwnOffer(world.asha, offerId, now)).toMatchObject({
+      source: 'outside',
+      companyName: 'Orchard Labs (fictional)',
+      fixedYearly: 4_800_000,
+      applicationId: null,
+    });
+    await updateOutsideOffer(world.asha, offerId, { ...OUTSIDE, fixedYearly: 5_100_000 }, now);
+    expect((await getOwnOffer(world.asha, offerId, now))?.fixedYearly).toBe(5_100_000);
+    expect(await listOffersForApplication(world.priya.actor, world.applicationId, now)).toEqual([]);
+    const other = await addCandidate('other');
+    await expect(updateOutsideOffer(other, offerId, OUTSIDE, now)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(removeOutsideOffer(other, offerId)).rejects.toMatchObject({ code: 'not_found' });
+    await removeOutsideOffer(world.asha, offerId);
+    expect(await getOwnOffer(world.asha, offerId, now)).toBeNull();
+  });
+
+  it('can belong to one of their pitches, and moves its stage', async () => {
+    const { offerId } = await addOutsideOffer(
+      world.asha,
+      { ...OUTSIDE, companyName: '', roleTitle: '', pitchId: world.pitchId },
+      now,
+    );
+    expect(await getOwnOffer(world.asha, offerId, now)).toMatchObject({
+      companyName: 'Tidewater Pay (fictional)',
+      pitchId: world.pitchId,
+    });
+    expect((await getTrackerPitch(world.asha, world.pitchId))?.stage).toBe('offer');
+    const other = await addCandidate('other');
+    await expect(
+      addOutsideOffer(other, { ...OUTSIDE, pitchId: world.pitchId }, now),
+    ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('needs a company and a role', async () => {
+    await expect(
+      addOutsideOffer(world.asha, { ...OUTSIDE, roleTitle: ' ' }, now),
+    ).rejects.toMatchObject({ code: 'validation' });
+  });
+
+  it('is not answered on Rolish', async () => {
+    const { offerId } = await addOutsideOffer(world.asha, OUTSIDE, now);
+    await expect(answerOffer(world.asha, offerId, 'accepted', now)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+});

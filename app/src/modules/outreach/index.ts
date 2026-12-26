@@ -26,7 +26,7 @@ export {
 } from './drafts';
 export { disconnectOwnMailbox } from './disconnect';
 export { SETTLE_ANSWERS, settleSend, type SettleAnswer, type SettleResult } from './settle';
-export { checkReplies, setReplyCategory, setStage } from './replies';
+export { checkReplies, followStage, setReplyCategory, setStage } from './replies';
 export {
   getAttention,
   getConversation,

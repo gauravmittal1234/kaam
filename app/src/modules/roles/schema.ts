@@ -8,6 +8,7 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { Engagement } from '@/lib/engagement';
 
 /** Drizzle definitions for roles. The SQL in `drizzle/` is the source of truth. */
 
@@ -20,7 +21,15 @@ export type RoleProvider = (typeof ROLE_PROVIDERS)[number];
 export const INDIA_FITS = ['india', 'remote_india', 'remote_unclear', 'elsewhere'] as const;
 export type IndiaFit = (typeof INDIA_FITS)[number];
 
-export const PAY_INTERVALS = ['year', 'month', 'week', 'day', 'hour', 'unstated'] as const;
+export const PAY_INTERVALS = [
+  'year',
+  'month',
+  'week',
+  'day',
+  'hour',
+  'project',
+  'unstated',
+] as const;
 export type RolePayInterval = (typeof PAY_INTERVALS)[number];
 
 export const SYNC_STATUSES = ['running', 'succeeded', 'failed'] as const;
@@ -34,6 +43,9 @@ export const roles = pgTable('roles', {
   title: varchar('title', { length: 300 }).notNull(),
   department: varchar('department', { length: 200 }),
   employmentType: varchar('employment_type', { length: 40 }),
+  /** NULL: the posting does not say. */
+  engagement: varchar('engagement', { length: 20 }).$type<Engagement>(),
+  contractMonths: smallint('contract_months'),
   isRemote: boolean('is_remote'),
   indiaFit: varchar('india_fit', { length: 20 }).$type<IndiaFit>().notNull(),
   descriptionText: text('description_text').notNull(),

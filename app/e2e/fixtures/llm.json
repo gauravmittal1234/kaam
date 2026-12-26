@@ -162,5 +162,8 @@
     "paragraphs": ["Thank you for getting back to me. Would Tuesday afternoon suit you for a call?"]
   },
   "notetaker.transcribe": "hear",
-  "notetaker.summary": { "$responder": "notetaker.summary" }
+  "notetaker.summary": { "$responder": "notetaker.summary" },
+  "offers.counter_draft": {
+    "message": "Thank you for the offer. I would like to join. Could we make fixed pay ₹52 lakh a year? I have led payments teams for 6 years."
+  }
 }

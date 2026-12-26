@@ -8,6 +8,8 @@ import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard, networkStyles } from '@/modules/network/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { SendCard } from '@/modules/outreach/components';
+import { getPayView } from '@/modules/pay';
+import { PayCard } from '@/modules/pay/components';
 import { getPitch } from '@/modules/pitch';
 import { PitchReview } from '@/modules/pitch/components';
 
@@ -29,6 +31,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const mail = await mailState(user.id);
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
+  const pay = await getPayView(user.id, pitch.role.id);
   return (
     <div className={networkStyles.stack}>
       <PitchReview
@@ -57,6 +60,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
           ) : null
         }
       />
+      {pay ? <PayCard view={pay} title="Pay for this role" /> : null}
       <KnownPeopleCard
         companyId={pitch.company.id}
         companyName={pitch.company.name}

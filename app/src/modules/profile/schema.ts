@@ -35,6 +35,7 @@ export const PREFERENCE_KINDS = [
   'industry',
   'funding_stage',
   'company_size',
+  'engagement',
 ] as const;
 export type PreferenceKind = (typeof PREFERENCE_KINDS)[number];
 

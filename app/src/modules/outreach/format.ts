@@ -53,6 +53,7 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   opened_linkedin: 'You opened LinkedIn',
   opened_whatsapp: 'You opened WhatsApp',
   stage_changed: 'Stage set by you',
+  stage_followed: 'Stage moved by an interview or offer',
   page_turned_off: 'Pitch page turned off',
   page_turned_on: 'Pitch page turned on',
 };
@@ -86,7 +87,7 @@ export const MESSAGE_STATUS_TONE: Record<MessageStatus, BadgeTone> = {
 export const CANCEL_REASON_TEXT: Record<CancelReason, string> = {
   reply: 'Cancelled because a reply arrived.',
   candidate: 'Cancelled by you.',
-  stage: 'Cancelled because you changed the stage.',
+  stage: 'Cancelled because the stage changed.',
 };
 
 export const CATEGORY_SOURCE_TEXT: Record<CategorySource, string> = {

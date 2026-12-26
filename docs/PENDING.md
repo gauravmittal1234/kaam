@@ -118,3 +118,6 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 
 - [ ] From interview notes, please confirm: 242 (audio gone after 24 hours at most, 72 as a hard stop), 250 (when the thank-you note can become a reply draft), 251 (the limits, 40 hours of audio in 30 days above all, because they set the AI cost), 253 (one employer on the list).
 - [ ] Interview notes: Rolish has no "delete my account" yet. `deleteAllForUser(userId)` in `@/modules/notetaker` is ready for it.
+- [ ] From pay, interviews and offers, please confirm: 300 (how many postings make a range), 303 (when a candidate may write first), 307 and 308 (what accepting an offer means), 311 (what a counter draft may say), 316 (how contract work is recognised).
+- [ ] Pay research: decide whether to pay for a licensed salary source. Without one, many roles will say there is not enough posted pay, because few Indian postings state it. A source plugs in behind `src/ports/pay-data.ts`.
+- [ ] Offers: ask a lawyer to read the line that says an offer on Rolish is not a signed contract, and the accept step.

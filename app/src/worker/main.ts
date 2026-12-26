@@ -9,6 +9,7 @@ import { enqueueUnique } from '@/lib/jobs/queue';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
+import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
@@ -105,6 +106,17 @@ async function main(): Promise<void> {
   };
   const notetakerTimer = setInterval(notetaker, NOTETAKER_EVERY_MS);
   notetaker();
+  // Interviews: reminders a day and an hour before.
+  const interviews = () => {
+    enqueueUnique(INTERVIEW_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('interviews.upkeep_not_queued', { err: error }),
+    );
+  };
+  const interviewsTimer = setInterval(
+    interviews,
+    Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
+  );
+  interviews();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -123,6 +135,7 @@ async function main(): Promise<void> {
     clearInterval(alertsTimer);
     clearInterval(waitlistTimer);
     clearInterval(notetakerTimer);
+    clearInterval(interviewsTimer);
     await closeDb();
   }
 }

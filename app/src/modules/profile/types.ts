@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ENGAGEMENTS } from '@/lib/engagement';
 import type { ItemOrigin } from './schema';
 
 /** Shapes and limits for the profile module. Safe to import from client components. */
@@ -326,6 +327,11 @@ export const preferencesInputSchema = z
     industries: z.array(z.enum(INDUSTRIES)).transform((list) => [...new Set(list)]),
     fundingStages: z.array(z.enum(FUNDING_STAGES)).transform((list) => [...new Set(list)]),
     companySizes: z.array(z.enum(COMPANY_SIZE_BANDS)).transform((list) => [...new Set(list)]),
+    /** Kinds of work: full time, contract, one-off project. Empty: no preference. */
+    engagements: z
+      .array(z.enum(ENGAGEMENTS))
+      .default([])
+      .transform((list) => [...new Set(list)]),
     noticePeriodDays: z.number().int().min(0).max(365).nullable(),
     /** Whole rupees a year. Private. */
     minimumPayInr: pay('Minimum pay'),
@@ -346,6 +352,8 @@ export interface Preferences {
   industries: string[];
   fundingStages: string[];
   companySizes: string[];
+  /** Kinds of work wanted. Empty: no preference. */
+  engagements: string[];
   noticePeriodDays: number | null;
   /** False until the candidate has saved preferences once. */
   isSaved: boolean;

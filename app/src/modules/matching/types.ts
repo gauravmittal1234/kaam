@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Engagement } from '@/lib/engagement';
 import { MATCH_STATES, type MatchState } from './schema';
 
 /** Shapes for matches. Safe to import from client components. */
@@ -8,6 +9,7 @@ export const DIMENSIONS = [
   'skills',
   'seniority',
   'location',
+  'engagement',
   'industry',
   'funding_stage',
   'company_size',
@@ -54,6 +56,8 @@ export interface MatchFilters {
   /** An Indian city in its fixed spelling (see roles/location.ts). */
   city: string | null;
   remoteOnly: boolean;
+  /** Leaves out roles that do not say. */
+  engagement: Engagement | null;
   fundingStage: string | null;
   companySize: string | null;
   industry: string | null;
@@ -67,6 +71,7 @@ export const DEFAULT_FILTERS: MatchFilters = {
   search: '',
   city: null,
   remoteOnly: false,
+  engagement: null,
   fundingStage: null,
   companySize: null,
   industry: null,
@@ -84,6 +89,9 @@ export interface MatchListItem {
   cities: string[];
   /** 'india': remote within India. 'unclear': remote, countries not stated. */
   remote: 'india' | 'unclear' | null;
+  /** Null: the posting does not say. */
+  engagement: Engagement | null;
+  contractMonths: number | null;
   fundingStage: string | null;
   industry: string | null;
   postedAt: Date | null;

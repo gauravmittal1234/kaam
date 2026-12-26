@@ -17,7 +17,7 @@ export interface NavLink {
   /** Current only on exactly this address, for a home link whose address starts the others. */
   exact?: boolean;
   /** Another part of the same section, at an address of its own. */
-  also?: string;
+  also?: string[];
 }
 
 /** Section links: across the top bar on a wide screen, along the bottom on a phone. */
@@ -38,7 +38,7 @@ export function NavTabs({ links }: { links: NavLink[] }) {
         const current =
           pathname === link.href ||
           (!link.exact && isIn(link.href)) ||
-          (link.also !== undefined && isIn(link.also));
+          Boolean(link.also?.some(isIn));
         return (
           <Link key={link.href} href={link.href} aria-current={current ? 'page' : undefined}>
             <Icon name={link.icon} />

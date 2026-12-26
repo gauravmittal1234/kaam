@@ -790,3 +790,54 @@ Plan: `docs/plans/07-gmail-insiders-review-fixes.md`. Outcomes: under each findi
 
 - `@/modules/insiders`: `objectToAbsence(userId, sessionId)`; `cancelSession(userId, sessionId, { shownRefundPaise })`; `SessionDetail` has `waitsFor`, `canObject`, `youObjected`, `otherObjected`, `isPaymentCheckPaused`. Staff only: `listWaitingSessions({ now?, limit? })`, `releaseHoldByStaff(sessionId, { by })`.
 - `@/ports/mail`: `MailRefusedError`. `TrackerPitch.areRepliesUnseen` in outreach.
+
+## Phase 5b: Pay, interviews, offers and contract work
+
+Plan: `docs/plans/05b-pay-interviews-offers.md`. Decisions 300 to 319. Built on the branch `lane/offers`.
+
+### Built
+
+- **Pay**, on a role, a pitch and an offer: what the posting says, the range stated in similar open roles with their dates and links, and figures the candidate typed in.
+- **Interviews**: the team proposes times; the candidate accepts one or asks for others; both can move or cancel. Calendar file, reminders, and interviews from outside Rolish.
+- **Offers**: fixed, variable, joining bonus and ESOP, or a rate and length for contract work. The candidate sees what is guaranteed and what is not, by year and month, and accepts or declines with a confirm step. Outside offers can be typed in.
+- **Negotiation help**, candidate only: the offer beside the posting, similar roles and their own minimum; questions to ask; a counter drafted by AI that they edit and send.
+- **Contract and project work**: when posting a role, as a preference, as a filter, in scoring, in the pay view and as the starting point of the offer form.
+
+### Verified, and how
+
+- Tests written first. They cover two people acting at once, another company, another candidate, an unreviewed company, a person whose work-email check has lapsed, and the private minimum being absent from hiring-side data and AI prompts.
+- In a browser at 1440 and 375: `e2e/offers.spec.ts`, three tests. Screens were also looked at by eye at both widths.
+- **Real Gemini: two calls** with made-up data, through `draft.live.test.ts` (runs only with `LIVE_LLM=1`). Both drafts passed the figure check first time, and an instruction hidden in the ESOP text was ignored. They read as polite and accurate, but a little stiff ("I would like to request a fixed pay of ₹52,00,000 a year").
+- On the lane itself: 2,121 unit tests passed and 2 failed (exact lists, since extended); 78 browser tests passed and 1 failed (a role left open, since closed). The Gmail and production suites did not run there. The merged code is tested in full after the fixes from review 10.
+- **Not tested:** the calendar file in a real calendar app (it was read back by a test), and the pay range on real postings (made-up ones only).
+
+### Changed in earlier phases
+
+- `profile/schema.test.ts` allows "pay" columns only in two tables, and the new `candidate_pay_notes.pay_period` broke it. The column was renamed to `period` (`20261227_0790`); the test is unchanged. The table holds what a job pays, not what a person earns.
+- `ports/registry.test.ts` and `test/fixtures/resume.test.ts` list every port and every canned AI answer. Each list gained this phase's one entry (`payData`, `offers.counter_draft`) and is still exact.
+- Two fixtures gained a field for the kind of work. `hiring/pay-guard.test.ts` now also bars the hiring side from the pay and negotiation modules.
+- A contract posting is no longer folded under a full-time one with the same words.
+- The tracker says "Cancelled because the stage changed", since an interview can now change it.
+- The role form's paired fields line up at the top.
+
+### For the merge
+
+- `main` has moved on. A trial merge on 27 Dec conflicts in `e2e/fixtures/llm.json`, the two tracker pages, `CandidateFrame.tsx`, `test/tables.ts` and `worker/main.ts`. Each looks like two additions in one place.
+- The migration runner refuses a file dated before the newest one applied. Merge this (07xx) before any lane with 08xx or 09xx, or give these later times.
+- `20261227_0770` sets the kind of work from stored labels. Titles are read the next time a board is synced. Matches are worked out again only after a sync, a posted role or a change of preferences.
+
+### Left out
+
+- The demo's fill-in sentence for posting a role. The existing form gained the same choices.
+- Currencies other than rupees for roles posted here, contract extensions, invoices and payment for contract work.
+- Sending calendar invitations by email. The file is downloaded.
+- An hourly rate. Job-board roles that state one show it, uncompared.
+
+### For later phases
+
+- `@/modules/interviews`: `listBookedInterviews(userId, { from?, to? })` for the notetaker; `getCalendarFile`, `runInterviewUpkeep`.
+- `@/modules/offers`: `listOwnOffers(userId, { pitchId? })`, `getOwnOffer(userId, offerId)`, `breakdownOf(terms)`.
+- `@/modules/pay`: `getPayView(userId, roleId)`; `PayDataPort.findRange({ family, level, cities })` for a licensed source.
+- `@/modules/negotiation`: `getOfferHelp`, `draftCounter`, `saveCounter`, `sendCounter`. Never import it on the hiring side.
+- `@/lib/engagement`: `Engagement`, `engagementText(engagement, contractMonths)`, `PAY_PERIODS_FOR`.
+- `@/modules/outreach`: `followStage(tx, userId, pitchId, 'interview' | 'offer', now)`.

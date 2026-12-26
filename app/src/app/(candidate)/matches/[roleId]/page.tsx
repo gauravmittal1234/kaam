@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, type Fact } from '@/modules/companies';
 import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
@@ -14,9 +15,11 @@ import {
   ReasonList,
   Score,
 } from '@/modules/matching/components';
-import { descriptionBlocks, formatDay, formatPay } from '@/modules/matching/format';
+import { descriptionBlocks, formatDay } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
+import { getPayView } from '@/modules/pay';
+import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { getRole } from '@/modules/roles';
@@ -61,11 +64,16 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
   // The caller's own connections whose company is this one. Nobody else's are ever read.
   const known = await listConnectionsAtCompany(user.id, role.companyId);
+  const pay = await getPayView(user.id, role.id);
   const places = [
     ...role.locations.map((place) => place.name),
     ...role.otherPostings.flatMap((posting) => posting.locations),
   ];
   const where = [...new Set(places)].join(' · ') || 'Place not stated';
+  const kindOfWork =
+    role.engagement && role.engagement !== 'full_time'
+      ? engagementText(role.engagement, role.contractMonths)
+      : (role.employmentType ?? (role.engagement ? ENGAGEMENT_LABEL[role.engagement] : null));
   const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
   const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
   const blocks = descriptionBlocks(role.descriptionText);
@@ -93,7 +101,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 <h1>{role.title}</h1>
                 <p className={styles.roleMeta}>
                   {role.companyName} · {where}
-                  {role.employmentType ? ` · ${role.employmentType}` : ''}
+                  {kindOfWork ? ` · ${kindOfWork}` : ''}
                 </p>
                 {standing && !standing.isReviewed ? (
                   <p className={styles.notice} data-testid="not-reviewed">
@@ -263,26 +271,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
           </div>
 
           <div className={styles.stack}>
-            <Card>
-              <CardHeader title="Pay" />
-              <div className={styles.section}>
-                {role.pay ? (
-                  <>
-                    <p className={styles.payFigure}>{formatPay(role.pay)}</p>
-                    <p className={styles.small}>
-                      As stated in the company’s posting. We have not checked or adjusted it.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p>The posting gives no pay range.</p>
-                    <p className={styles.small}>
-                      We do not estimate pay. Ask the company for the range before you invest time.
-                    </p>
-                  </>
-                )}
-              </div>
-            </Card>
+            {pay ? <PayCard view={pay} /> : null}
 
             <Card>
               <CardHeader title="Dates" />

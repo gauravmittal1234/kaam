@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Button, Field, SelectField } from '@/components/ui';
+import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
 import { DEFAULT_FILTERS, POSTED_WITHIN_DAYS, type MatchFilters } from '../types';
 import styles from './matches.module.css';
 
@@ -25,6 +26,7 @@ export function MatchFiltersForm({
   const more = [
     filters.city,
     filters.remoteOnly,
+    filters.engagement,
     filters.fundingStage,
     filters.companySize,
     filters.industry,
@@ -73,6 +75,14 @@ export function MatchFiltersForm({
               <option key={city}>{city}</option>
             ))}
           </SelectField>
+          <SelectField label="Kind of work" name="work" defaultValue={filters.engagement ?? ''}>
+            <option value="">Any kind</option>
+            {ENGAGEMENTS.map((kind) => (
+              <option key={kind} value={kind}>
+                {ENGAGEMENT_LABEL[kind]}
+              </option>
+            ))}
+          </SelectField>
           <SelectField label="Company stage" name="stage" defaultValue={filters.fundingStage ?? ''}>
             <option value="">Any stage</option>
             {choices.fundingStages.map((stage) => (
@@ -112,7 +122,8 @@ export function MatchFiltersForm({
         </div>
         <p className={styles.filterNote}>
           Stage, size and industry are known for only some companies. Filtering by them leaves out
-          roles at companies where the fact is not known.
+          roles at companies where the fact is not known. Filtering by kind of work leaves out
+          postings that do not say.
         </p>
       </details>
     </form>

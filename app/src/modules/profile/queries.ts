@@ -515,6 +515,7 @@ const KIND_TO_FIELD = {
   industry: 'industries',
   funding_stage: 'fundingStages',
   company_size: 'companySizes',
+  engagement: 'engagements',
 } as const satisfies Record<PreferenceKind, keyof Preferences>;
 
 export async function loadPreferences(userId: number): Promise<Preferences> {
@@ -525,6 +526,7 @@ export async function loadPreferences(userId: number): Promise<Preferences> {
     industries: [],
     fundingStages: [],
     companySizes: [],
+    engagements: [],
     noticePeriodDays: null,
     isSaved: false,
   };

@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
+import { engagementText, PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
 import type {
   ApplicationDetail,
   ApplicationSummary,
@@ -434,6 +436,11 @@ export function RoleFormView({ role }: { role?: CompanyRoleDetail }) {
                   skills: posted.skills,
                   experienceMinYears: posted.experienceMinYears,
                   experienceMaxYears: posted.experienceMaxYears,
+                  // A role posted before this was asked: full time by the year, as the form then said.
+                  engagement: role.engagement ?? 'full_time',
+                  contractMonths: role.contractMonths,
+                  payPeriod: (role.pay?.interval ??
+                    PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
                   payMinInr: role.pay?.min ?? null,
                   payMaxInr: role.pay?.max ?? null,
                   applyMethod: posted.applyMethod,
@@ -473,6 +480,7 @@ export function RoleDetailView({
           <h1>{role.title}</h1>
           <p className={styles.small}>
             {[
+              role.engagement ? engagementText(role.engagement, role.contractMonths) : null,
               role.posted ? WORK_MODE_LABEL[role.posted.workMode] : null,
               role.places.join(', '),
               `Listed ${formatDay(role.listedAt)}`,
@@ -574,7 +582,14 @@ export function RoleDetailView({
 
 // --- one application ---------------------------------------------------------------
 
-export function ApplicationView({ application }: { application: ApplicationDetail }) {
+export function ApplicationView({
+  application,
+  children,
+}: {
+  application: ApplicationDetail;
+  /** Cards for this application from other modules: interviews, offers. */
+  children?: ReactNode;
+}) {
   const unread = application.messages.some((message) => message.isUnread);
   return (
     <div className={styles.stack}>
@@ -651,6 +666,7 @@ export function ApplicationView({ application }: { application: ApplicationDetai
         </div>
 
         <div className={styles.side}>
+          {children}
           <Card data-testid="notes-card">
             <CardHeader
               title="Private notes"
@@ -882,13 +898,15 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
           </li>
         ))}
       </ol>
-      {application.messageCount > 0 ? (
+      {application.canReply ? (
         <div className={styles.section}>
           <div className={styles.row}>
             <ButtonLink href={`/messages/hiring/${application.applicationId}`} size="sm">
               {application.unreadMessages > 0
                 ? `Read ${plural(application.unreadMessages, 'new message')}`
-                : 'Open messages with the hiring team'}
+                : application.messageCount > 0
+                  ? 'Open messages with the hiring team'
+                  : 'Write to the hiring team'}
             </ButtonLink>
           </div>
         </div>

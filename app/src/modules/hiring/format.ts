@@ -40,14 +40,23 @@ export const plural = (count: number, one: string, many = `${one}s`) =>
 
 const rupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
+const PAY_PER: Record<string, string> = {
+  year: ' a year',
+  month: ' a month',
+  week: ' a week',
+  day: ' a day',
+  hour: ' an hour',
+  project: ' for the project',
+};
+
 /** The pay range a company chose to publish with its own role. */
 export function publishedPay(
-  pay: { min: number | null; max: number | null } | null,
+  pay: { min: number | null; max: number | null; interval: string } | null,
 ): string | null {
   if (!pay) return null;
-  if (pay.min !== null && pay.max !== null)
-    return `${rupees(pay.min)} to ${rupees(pay.max)} a year`;
-  if (pay.min !== null) return `From ${rupees(pay.min)} a year`;
-  if (pay.max !== null) return `Up to ${rupees(pay.max)} a year`;
+  const per = PAY_PER[pay.interval] ?? '';
+  if (pay.min !== null && pay.max !== null) return `${rupees(pay.min)} to ${rupees(pay.max)}${per}`;
+  if (pay.min !== null) return `From ${rupees(pay.min)}${per}`;
+  if (pay.max !== null) return `Up to ${rupees(pay.max)}${per}`;
   return null;
 }

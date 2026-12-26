@@ -117,6 +117,81 @@ describe('posting a role', () => {
     expect((await getPool().query('SELECT id FROM roles')).rowCount).toBe(0);
   });
 
+  it('posts contract and project work with its own length and pay period', async () => {
+    const contract = await postRole(
+      meera.actor,
+      {
+        ...ROLE,
+        engagement: 'contract',
+        contractMonths: 3,
+        payPeriod: 'day',
+        payMinInr: 8_000,
+        payMaxInr: 12_000,
+      },
+      { now: NOW },
+    );
+    expect(await getRole(contract.roleId)).toMatchObject({
+      engagement: 'contract',
+      contractMonths: 3,
+      pay: { min: 8_000, max: 12_000, currency: 'INR', interval: 'day' },
+    });
+    // What the edit form starts from.
+    expect(await getCompanyRole(meera.actor, contract.roleId)).toMatchObject({
+      engagement: 'contract',
+      contractMonths: 3,
+      pay: { interval: 'day' },
+    });
+    await updatePostedRole(
+      meera.actor,
+      contract.roleId,
+      {
+        ...ROLE,
+        engagement: 'project',
+        payPeriod: 'project',
+        payMinInr: null,
+        payMaxInr: 200_000,
+      },
+      { now: NOW },
+    );
+    expect(await getRole(contract.roleId)).toMatchObject({
+      engagement: 'project',
+      contractMonths: null,
+      pay: { min: null, max: 200_000, interval: 'project' },
+    });
+    // Back to full time with nothing else said: a role is full time unless it says otherwise.
+    await updatePostedRole(meera.actor, contract.roleId, ROLE, { now: NOW });
+    expect(await getRole(contract.roleId)).toMatchObject({
+      engagement: 'full_time',
+      contractMonths: null,
+      pay: { interval: 'year' },
+    });
+  });
+
+  it.each([
+    [{ engagement: 'contract', payPeriod: 'month' }, 'Say how many months the contract is for.'],
+    [
+      { engagement: 'contract', payPeriod: 'month', contractMonths: 61 },
+      'A contract is 1 to 60 months.',
+    ],
+    [
+      { engagement: 'contract', payPeriod: 'year', contractMonths: 3 },
+      'Pay for a contract is by the month or the day.',
+    ],
+    [
+      { engagement: 'project', payPeriod: 'month' },
+      'Pay for a project is for the whole project or by the day.',
+    ],
+    [
+      { engagement: 'full_time', payPeriod: 'day' },
+      'Pay for a full-time role is by the year or the month.',
+    ],
+    [{ engagement: 'gig' }, 'Choose full time, contract or one-off project.'],
+  ])('refuses %j', async (change, message) => {
+    await expect(postRole(meera.actor, { ...ROLE, ...change }, { now: NOW })).rejects.toMatchObject(
+      { code: 'validation', message },
+    );
+  });
+
   it('publishes no pay when the company gives none, and uses the link when one is given', async () => {
     const { roleId } = await postRole(meera.actor, {
       ...ROLE,

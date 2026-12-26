@@ -1,3 +1,4 @@
+import { ENGAGEMENT_LABEL, engagementText, type Engagement } from '@/lib/engagement';
 import type { Preferences } from '@/modules/profile';
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
 import type { Dimension, MatchReason, ReasonKind } from './types';
@@ -14,6 +15,7 @@ export const WEIGHTS: Record<Dimension, number> = {
   skills: 20,
   seniority: 15,
   location: 15,
+  engagement: 10,
   industry: 5,
   funding_stage: 5,
   company_size: 5,
@@ -402,6 +404,36 @@ export function scoreRole(input: ScoreInput): ScoreResult {
     add('location', 0, 'outside', `${where}. ${wanted || 'You asked for remote roles only'}.`);
   }
 
+  // --- Kind of work: only what the posting says --------------------------------
+  const stated = role.engagement ? engagementText(role.engagement, role.contractMonths) : null;
+  const isRateWork = role.engagement === 'contract' || role.engagement === 'project';
+  if (preferences.engagements.length === 0) {
+    if (role.engagement === 'contract') {
+      add(
+        'engagement',
+        null,
+        'note',
+        `This is a ${(stated as string).toLowerCase()}, not a full-time job.`,
+      );
+    } else if (role.engagement === 'project') {
+      add('engagement', null, 'note', 'This is a one-off project, not a full-time job.');
+    }
+  } else if (stated === null) {
+    add(
+      'engagement',
+      null,
+      'note',
+      'The posting does not say if it is full time, a contract or a project. Check before you apply.',
+    );
+  } else if (preferences.engagements.includes(role.engagement as Engagement)) {
+    add('engagement', 1, 'fit', `${stated}, a kind of work you asked for.`);
+  } else {
+    const wanted = preferences.engagements
+      .map((kind) => ENGAGEMENT_LABEL[kind as Engagement].toLowerCase())
+      .join(' or ');
+    add('engagement', 0, 'outside', `${stated}. You asked for ${wanted}.`);
+  }
+
   // --- Company preferences: compared only when both sides are known -------------
   const soft: [Dimension, string[], string | null, (value: string) => string, string][] = [
     [
@@ -442,7 +474,15 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   if (pay && input.minimumPayInr !== null) {
     const perYear = pay.interval === 'year' ? 1 : pay.interval === 'month' ? 12 : null;
     const top = pay.max ?? pay.min;
-    if (pay.currency !== 'INR') {
+    if (isRateWork) {
+      // A rate for some months or one project says nothing about a year's salary.
+      add(
+        'pay',
+        null,
+        'note',
+        'Pay is a rate for this piece of work, so it was not compared with your yearly minimum.',
+      );
+    } else if (pay.currency !== 'INR') {
       add(
         'pay',
         null,

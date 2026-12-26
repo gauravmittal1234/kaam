@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
+import {
+  ENGAGEMENTS,
+  MAX_CONTRACT_MONTHS,
+  PAY_PERIODS_FOR,
+  type Engagement,
+} from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { isPlainHttpsLink } from '@/lib/web-link';
@@ -52,6 +58,13 @@ const line = (min: number, max: number, message: string) =>
 const years = z.number().int().min(0).max(50).nullable();
 const rupees = z.number().int().min(1).max(MAX_INT).nullable();
 
+const PAY_PERIOD_PROBLEM: Record<Engagement, string> = {
+  full_time: 'Pay for a full-time role is by the year or the month.',
+  contract: 'Pay for a contract is by the month or the day.',
+  project: 'Pay for a project is for the whole project or by the day.',
+};
+const MONTHS_PROBLEM = `A contract is 1 to ${MAX_CONTRACT_MONTHS} months.`;
+
 export const roleInputSchema = z
   .object({
     title: line(3, 200, 'Give the role a title of 3 to 200 characters.'),
@@ -78,6 +91,21 @@ export const roleInputSchema = z
       .max(MAX_SKILLS + 20, `List at most ${MAX_SKILLS} skills.`),
     experienceMinYears: years,
     experienceMaxYears: years,
+    /** Full time unless the hiring user says otherwise. */
+    engagement: z
+      .enum(ENGAGEMENTS, { message: 'Choose full time, contract or one-off project.' })
+      .default('full_time'),
+    contractMonths: z
+      .number({ message: MONTHS_PROBLEM })
+      .int(MONTHS_PROBLEM)
+      .min(1, MONTHS_PROBLEM)
+      .max(MAX_CONTRACT_MONTHS, MONTHS_PROBLEM)
+      .nullable()
+      .default(null),
+    /** What the pay below is for. */
+    payPeriod: z
+      .enum(['year', 'month', 'day', 'project'], { message: 'Choose what the pay is for.' })
+      .default('year'),
     payMinInr: rupees,
     payMaxInr: rupees,
     applyMethod: z.enum(APPLY_METHODS, { message: 'Choose how candidates apply.' }),
@@ -91,6 +119,12 @@ export const roleInputSchema = z
       role.experienceMinYears > role.experienceMaxYears
     ) {
       issue('The experience range starts higher than it ends.');
+    }
+    if (role.engagement === 'contract' && role.contractMonths === null) {
+      issue('Say how many months the contract is for.');
+    }
+    if (!PAY_PERIODS_FOR[role.engagement].includes(role.payPeriod)) {
+      issue(PAY_PERIOD_PROBLEM[role.engagement]);
     }
     if (role.payMinInr !== null && role.payMaxInr !== null && role.payMinInr > role.payMaxInr) {
       issue('The pay range starts higher than it ends.');
@@ -156,7 +190,7 @@ function toPosting(
   const pay: FeedPay | null =
     role.payMinInr === null && role.payMaxInr === null
       ? null
-      : { min: role.payMinInr, max: role.payMaxInr, currency: 'INR', interval: 'year' };
+      : { min: role.payMinInr, max: role.payMaxInr, currency: 'INR', interval: role.payPeriod };
   return {
     externalId,
     title: role.title,
@@ -165,6 +199,8 @@ function toPosting(
     isRemote: role.workMode === 'remote',
     department: null,
     employmentType: null,
+    engagement: role.engagement,
+    contractMonths: role.contractMonths,
     descriptionText: composeDescription(role),
     // With "apply through Rolish" there is no outside posting; the company's own site
     // stands in as the place this role comes from.
@@ -327,6 +363,9 @@ export interface CompanyRoleSummary {
 export interface CompanyRoleDetail extends CompanyRoleSummary {
   /** What candidates read. Plain text from outside: show as text only. */
   descriptionText: string;
+  /** Null: a job-board posting that does not say. */
+  engagement: Engagement | null;
+  contractMonths: number | null;
   /** The pay range the company chose to publish, if any. */
   pay: FeedPay | null;
   applyUrl: string;
@@ -392,6 +431,8 @@ export async function getCompanyRole(
   return {
     ...summarise(row, places, counts),
     descriptionText: row.descriptionText,
+    engagement: row.engagement,
+    contractMonths: row.contractMonths,
     pay:
       row.payCurrency && row.payInterval
         ? { min: row.payMin, max: row.payMax, currency: row.payCurrency, interval: row.payInterval }

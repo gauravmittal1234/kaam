@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui';
+import { engagementText } from '@/lib/engagement';
 import { postedAgo, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { MatchButtons } from './MatchActions';
@@ -20,6 +21,10 @@ export function MatchRow({
   const meta = [
     item.unreviewedDomain ? `${item.companyName} (${item.unreviewedDomain})` : item.companyName,
     whereText(item.cities, item.remote),
+    // Full time is what people expect; anything else is said up front.
+    item.engagement && item.engagement !== 'full_time'
+      ? engagementText(item.engagement, item.contractMonths)
+      : null,
     item.fundingStage,
     postedAgo(item.postedAt, now),
   ].filter(Boolean);

@@ -1,3 +1,5 @@
+import type { Engagement } from '@/lib/engagement';
+
 export type JobFeedProvider = 'greenhouse' | 'lever' | 'ashby';
 
 export interface JobFeedSource {
@@ -6,8 +8,11 @@ export interface JobFeedSource {
   boardToken: string;
 }
 
-/** 'unstated': the posting gives figures but not the period they cover. */
-export type PayInterval = 'year' | 'month' | 'week' | 'day' | 'hour' | 'unstated';
+/**
+ * 'project': one fee for the whole project. 'unstated': the posting gives figures but not
+ * the period they cover.
+ */
+export type PayInterval = 'year' | 'month' | 'week' | 'day' | 'hour' | 'project' | 'unstated';
 
 /** A pay range exactly as the posting states it. Whole units of the currency. */
 export interface FeedPay {
@@ -30,6 +35,9 @@ export interface FeedRole {
   isRemote: boolean | null;
   department: string | null;
   employmentType: string | null;
+  /** Set only for a role posted on Rolish, where the hiring user chose it. */
+  engagement?: Engagement;
+  contractMonths?: number | null;
   /** Plain text: markup removed, paragraphs and bullets kept. */
   descriptionText: string;
   applyUrl: string;

@@ -1,3 +1,4 @@
+import type { Engagement } from '@/lib/engagement';
 import type { FeedPay } from '@/ports/job-feed';
 import type { PlacedLocation } from './location';
 import type { IndiaFit, RoleProvider, SyncStatus } from './schema';
@@ -10,6 +11,9 @@ export interface RoleDetail {
   title: string;
   department: string | null;
   employmentType: string | null;
+  /** Null: the posting does not say. */
+  engagement: Engagement | null;
+  contractMonths: number | null;
   /** Null: the posting does not say. */
   isRemote: boolean | null;
   indiaFit: IndiaFit;
@@ -38,6 +42,9 @@ export interface MatchableRole {
   title: string;
   department: string | null;
   employmentType: string | null;
+  /** Null: the posting does not say. */
+  engagement: Engagement | null;
+  contractMonths: number | null;
   descriptionText: string;
   contentHash: string;
   postedAt: Date | null;

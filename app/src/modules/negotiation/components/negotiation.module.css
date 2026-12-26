@@ -1,0 +1,28 @@
+.questions {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.questions legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+}
+.question {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+.question small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+}
