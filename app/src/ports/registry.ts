@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 import { FakeEmailFinder } from '@/adapters/fakes/fake-email-finder';
 import { FakeJobFeed } from '@/adapters/fakes/fake-job-feed';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeMail } from '@/adapters/fakes/fake-mail';
 import { FakePayments } from '@/adapters/fakes/fake-payments';
+import { FakeWebResearch, type FakeWebPage } from '@/adapters/fakes/fake-web-research';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { LiveJobFeed } from '@/adapters/job-feed/live';
 import { GeminiLlm } from '@/adapters/llm/gemini';
+import { LiveWebResearch } from '@/adapters/web-research/live';
 import { getConfig, type Config } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
 import type { Ports } from './index';
@@ -22,6 +25,40 @@ function readFixtures(file: string | undefined): Record<string, unknown> {
     throw new Error('FAKE_LLM_FIXTURES must hold a JSON object keyed by task name.');
   }
   return parsed as Record<string, unknown>;
+}
+
+const webFixturesSchema = z.record(
+  z.string(),
+  z.strictObject({
+    title: z.string().nullable().optional(),
+    text: z.string(),
+    links: z.array(z.string()).optional(),
+    emails: z.array(z.string()).optional(),
+    url: z.string().optional(),
+  }),
+);
+
+/** Pages for the fake web reader: a JSON object keyed by address. */
+function readWebFixtures(file: string | undefined): Record<string, FakeWebPage> {
+  if (!file) return {};
+  const parsed = webFixturesSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
+  if (!parsed.success) {
+    throw new Error(
+      'FAKE_WEB_FIXTURES must hold a JSON object of pages ({ text, title?, links?, emails? }) keyed by address.',
+    );
+  }
+  return Object.fromEntries(
+    Object.entries(parsed.data).map(([url, page]) => [
+      url,
+      {
+        text: page.text,
+        ...(page.title !== undefined ? { title: page.title } : {}),
+        ...(page.links ? { links: page.links } : {}),
+        ...(page.emails ? { emails: page.emails } : {}),
+        ...(page.url ? { url: page.url } : {}),
+      },
+    ]),
+  );
 }
 
 /**
@@ -64,6 +101,18 @@ export function buildPorts(config: Config): Ports {
           throw new Error(`Unknown job feed adapter: ${String(name satisfies never)}`);
       }
     })(adapters.jobFeed),
+    webResearch: ((name) => {
+      switch (name) {
+        case 'fake':
+          return new FakeWebResearch({ pages: readWebFixtures(config.fakeWebFixtures) });
+        case 'live':
+          return new LiveWebResearch();
+        case 'off':
+          return offPort<Ports['webResearch']>('web research');
+        default:
+          throw new Error(`Unknown web research adapter: ${String(name satisfies never)}`);
+      }
+    })(adapters.webResearch),
     mail: ((name) => {
       switch (name) {
         case 'fake':

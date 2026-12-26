@@ -145,3 +145,4 @@ export * from '@/modules/profile/schema';
 export * from '@/modules/companies/schema';
 export * from '@/modules/roles/schema';
 export * from '@/modules/matching/schema';
+export * from '@/modules/research/schema';

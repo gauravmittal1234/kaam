@@ -1,0 +1,130 @@
+import https from 'node:https';
+import type { LookupFunction } from 'node:net';
+import { WebResearchError } from '@/ports/web-research';
+
+/**
+ * One https GET with every bound the research reader needs: the connection goes to the
+ * address that was checked (never a fresh DNS answer), there is one deadline for the
+ * whole exchange, and reading stops the moment the body passes the size limit.
+ * Redirects are not followed here; the caller checks each one.
+ */
+
+export interface TransportOptions {
+  /** The already-checked address to connect to. The URL's host is used for TLS and Host only. */
+  address: string;
+  family: 4 | 6;
+  headers: Record<string, string>;
+  signal?: AbortSignal;
+  maxBytes: number;
+  timeoutMs: number;
+}
+
+export interface TransportResponse {
+  status: number;
+  /** Lower-cased header names. */
+  headers: Record<string, string | undefined>;
+  /** The body as text. Empty unless the status is 2xx. */
+  body: string;
+}
+
+export type Transport = (url: string, options: TransportOptions) => Promise<TransportResponse>;
+
+export interface HttpsTransportSettings {
+  /** Tests only: trust this certificate authority (a self-signed local server). */
+  ca?: string | Buffer;
+}
+
+const first = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
+
+export function createHttpsTransport(settings: HttpsTransportSettings = {}): Transport {
+  return (url, options) =>
+    new Promise<TransportResponse>((resolve, reject) => {
+      const { address, family, maxBytes, timeoutMs, signal } = options;
+      if (signal?.aborted) {
+        reject(new WebResearchError('timeout', 'Reading the page was stopped.'));
+        return;
+      }
+      // Whatever name is asked for, the answer is the address that passed the checks.
+      const lookup: LookupFunction = (_hostname, lookupOptions, callback) => {
+        if (lookupOptions.all) callback(null, [{ address, family }]);
+        else callback(null, address, family);
+      };
+
+      let settled = false;
+      const finish = (error: WebResearchError | null, response?: TransportResponse) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+        request.destroy();
+        if (error) reject(error);
+        else resolve(response as TransportResponse);
+      };
+      const onAbort = () =>
+        finish(new WebResearchError('timeout', 'Reading the page was stopped.'));
+
+      const request = https.request(url, {
+        method: 'GET',
+        headers: options.headers,
+        lookup,
+        // No connection reuse: every request is checked and pinned on its own.
+        agent: false,
+        ...(settings.ca ? { ca: settings.ca } : {}),
+      });
+      const timer = setTimeout(
+        () =>
+          finish(
+            new WebResearchError(
+              'timeout',
+              `The site did not answer in ${Math.round(timeoutMs / 1000)} s.`,
+            ),
+          ),
+        timeoutMs,
+      );
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      request.on('error', () =>
+        finish(new WebResearchError('unreachable', 'The site could not be reached.')),
+      );
+      request.on('response', (response) => {
+        const status = response.statusCode ?? 0;
+        const headers: Record<string, string | undefined> = {};
+        for (const [name, value] of Object.entries(response.headers)) {
+          headers[name.toLowerCase()] = first(value);
+        }
+        if (status < 200 || status > 299) {
+          finish(null, { status, headers, body: '' });
+          return;
+        }
+        const declared = Number(headers['content-length'] ?? '0');
+        if (Number.isFinite(declared) && declared > maxBytes) {
+          finish(new WebResearchError('too_large', 'The page is too large to read.'));
+          return;
+        }
+        const chunks: Buffer[] = [];
+        let received = 0;
+        response.on('data', (chunk: Buffer) => {
+          received += chunk.length;
+          if (received > maxBytes) {
+            finish(new WebResearchError('too_large', 'The page is too large to read.'));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('end', () =>
+          finish(null, { status, headers, body: Buffer.concat(chunks).toString('utf8') }),
+        );
+        response.on('error', () =>
+          finish(new WebResearchError('unreachable', 'The site stopped answering.')),
+        );
+        response.on('aborted', () =>
+          finish(new WebResearchError('unreachable', 'The site stopped answering.')),
+        );
+      });
+      request.end();
+    });
+}
+
+/** The real transport. */
+export const httpsTransport: Transport = createHttpsTransport();

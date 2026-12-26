@@ -34,6 +34,7 @@ describe('loadConfig', () => {
     expect(config.adapters).toEqual({
       llm: 'fake',
       jobFeed: 'fake',
+      webResearch: 'fake',
       mail: 'fake',
       emailFinder: 'fake',
       payments: 'fake',
@@ -172,6 +173,30 @@ describe('loadConfig: AI provider', () => {
       }),
     ).toThrow(/FAKE_LLM_FIXTURES/);
   });
+
+  it('reads a fake-web fixtures path, and refuses it in production', () => {
+    const config = loadConfig({
+      env: { NODE_ENV: 'development', FAKE_WEB_FIXTURES: './e2e/fixtures/web.json' },
+      envFiles: [],
+      cwd: '/srv/app',
+    });
+    expect(config.fakeWebFixtures).toBe('/srv/app/e2e/fixtures/web.json');
+    expect(loadConfig({ env: { NODE_ENV: 'development' }, envFiles: [] }).fakeWebFixtures).toBe(
+      undefined,
+    );
+    expect(() =>
+      loadConfig({
+        env: { ...PRODUCTION_ENV, FAKE_WEB_FIXTURES: './w.json' },
+        envFiles: [],
+      }),
+    ).toThrow(/FAKE_WEB_FIXTURES/);
+  });
+
+  it('rejects an unknown web reader name', () => {
+    expect(() =>
+      loadConfig({ env: { NODE_ENV: 'development', WEB_RESEARCH_ADAPTER: 'curl' }, envFiles: [] }),
+    ).toThrow(/WEB_RESEARCH_ADAPTER/);
+  });
 });
 
 describe('loadConfig: production', () => {
@@ -194,6 +219,7 @@ describe('loadConfig: production', () => {
     expect(config.adapters).toEqual({
       llm: 'off',
       jobFeed: 'off',
+      webResearch: 'off',
       mail: 'off',
       emailFinder: 'off',
       payments: 'off',
@@ -218,6 +244,7 @@ describe('loadConfig: production', () => {
   it.each([
     'LLM_ADAPTER',
     'JOB_FEED_ADAPTER',
+    'WEB_RESEARCH_ADAPTER',
     'MAIL_ADAPTER',
     'EMAIL_FINDER_ADAPTER',
     'PAYMENTS_ADAPTER',
@@ -229,6 +256,11 @@ describe('loadConfig: production', () => {
 
   it('accepts the real job boards', () => {
     expect(production({ JOB_FEED_ADAPTER: 'live' }).adapters.jobFeed).toBe('live');
+  });
+
+  it('accepts the real web reader, and switches it off on request', () => {
+    expect(production({ WEB_RESEARCH_ADAPTER: 'live' }).adapters.webResearch).toBe('live');
+    expect(production({ WEB_RESEARCH_ADAPTER: 'off' }).adapters.webResearch).toBe('off');
   });
 
   it('accepts the real AI adapter', () => {

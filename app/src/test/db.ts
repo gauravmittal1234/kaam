@@ -19,6 +19,8 @@ const TABLES = [
   'role_locations',
   'roles',
   'company_fact_sources',
+  'company_research_pages',
+  'company_research_runs',
   'voice_intros',
   'candidate_private_pay',
   'candidate_preference_items',

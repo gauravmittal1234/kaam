@@ -40,6 +40,10 @@ const schema = z.object({
   LLM_ADAPTER: z.enum(['fake', 'gemini', 'off']).optional(),
   // "live" reads the public Greenhouse, Lever and Ashby job boards. No key is needed.
   JOB_FEED_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
+  // "live" reads a company's own public web pages over https. No key is needed.
+  WEB_RESEARCH_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
+  // A JSON file of pages keyed by address for the fake web reader. Never in production.
+  FAKE_WEB_FIXTURES: optionalString,
   MAIL_ADAPTER: z.enum(['fake', 'off']).optional(),
   EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
   PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
@@ -77,9 +81,12 @@ export interface Config {
   gemini: { fastModel: string; qualityModel: string; timeoutMs: number };
   /** Absolute path of the fake AI's canned answers, if any. */
   fakeLlmFixtures: string | undefined;
+  /** Absolute path of the fake web reader's pages, if any. */
+  fakeWebFixtures: string | undefined;
   adapters: {
     llm: 'fake' | 'gemini' | 'off';
     jobFeed: 'fake' | 'live' | 'off';
+    webResearch: 'fake' | 'live' | 'off';
     mail: 'fake' | 'off';
     emailFinder: 'fake' | 'off';
     payments: 'fake' | 'off';
@@ -152,6 +159,7 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
     [
       ['LLM_ADAPTER', 'gemini or off'],
       ['JOB_FEED_ADAPTER', 'live or off'],
+      ['WEB_RESEARCH_ADAPTER', 'live or off'],
       ['MAIL_ADAPTER', 'off'],
       ['EMAIL_FINDER_ADAPTER', 'off'],
       ['PAYMENTS_ADAPTER', 'off'],
@@ -161,6 +169,7 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
     problems.push(`${name}=fake is a test stand-in. Use ${allowed}, or leave it unset for off.`);
   }
   if (values.FAKE_LLM_FIXTURES) problems.push('FAKE_LLM_FIXTURES must not be set.');
+  if (values.FAKE_WEB_FIXTURES) problems.push('FAKE_WEB_FIXTURES must not be set.');
   if (values.DEV_TOOLS === '1') {
     problems.push('DEV_TOOLS must not be on: it exposes development-only pages.');
   }
@@ -240,9 +249,13 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     fakeLlmFixtures: values.FAKE_LLM_FIXTURES
       ? path.resolve(cwd, values.FAKE_LLM_FIXTURES)
       : undefined,
+    fakeWebFixtures: values.FAKE_WEB_FIXTURES
+      ? path.resolve(cwd, values.FAKE_WEB_FIXTURES)
+      : undefined,
     adapters: {
       llm: standIn(values.LLM_ADAPTER, 'fake'),
       jobFeed: standIn(values.JOB_FEED_ADAPTER, 'fake'),
+      webResearch: standIn(values.WEB_RESEARCH_ADAPTER, 'fake'),
       mail: standIn(values.MAIL_ADAPTER, 'fake'),
       emailFinder: standIn(values.EMAIL_FINDER_ADAPTER, 'fake'),
       payments: standIn(values.PAYMENTS_ADAPTER, 'fake'),

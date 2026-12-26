@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
+import { FakeWebResearch } from '@/adapters/fakes/fake-web-research';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { LocalStorage } from '@/adapters/storage/local-storage';
+import { LiveWebResearch } from '@/adapters/web-research/live';
 import { loadConfig } from '@/lib/config';
 import { PRODUCTION_ENV } from '@/test/config';
 import { buildPorts, getPorts, overridePorts, resetPorts } from './registry';
@@ -19,7 +21,16 @@ describe('ports registry', () => {
     expect(ports.notify).toBeInstanceOf(DevMailboxNotify);
     expect(ports.storage).toBeInstanceOf(LocalStorage);
     expect(Object.keys(ports).sort()).toEqual(
-      ['emailFinder', 'jobFeed', 'llm', 'mail', 'notify', 'payments', 'storage'].sort(),
+      [
+        'emailFinder',
+        'jobFeed',
+        'llm',
+        'mail',
+        'notify',
+        'payments',
+        'storage',
+        'webResearch',
+      ].sort(),
     );
   });
 
@@ -42,6 +53,48 @@ describe('ports registry', () => {
       loadConfig({ env: { NODE_ENV: 'test', FAKE_LLM_FIXTURES: file }, envFiles: [] }),
     );
     expect(await ports.llm.generateText({ task: 'greet', prompt: 'p' })).toBe('hello');
+  });
+
+  it('builds the web reader: fake by default, live when asked, off in production', async () => {
+    const fake = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
+    expect(fake.webResearch).toBeInstanceOf(FakeWebResearch);
+    const live = buildPorts(
+      loadConfig({ env: { NODE_ENV: 'test', WEB_RESEARCH_ADAPTER: 'live' }, envFiles: [] }),
+    );
+    expect(live.webResearch).toBeInstanceOf(LiveWebResearch);
+    const off = buildPorts(loadConfig({ env: PRODUCTION_ENV, envFiles: [] }));
+    await expect(
+      off.webResearch.fetchPage({
+        url: 'https://lantern.example/',
+        allowedDomain: 'lantern.example',
+      }),
+    ).rejects.toThrow(/switched off/);
+  });
+
+  it('gives the fake web reader its pages from the fixtures file', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'kaam-web-'));
+    const file = path.join(dir, 'web.json');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        'https://lantern.example/': { title: 'Lantern', text: 'Home', links: [], emails: [] },
+      }),
+    );
+    const ports = buildPorts(
+      loadConfig({ env: { NODE_ENV: 'test', FAKE_WEB_FIXTURES: file }, envFiles: [] }),
+    );
+    await expect(
+      ports.webResearch.fetchPage({
+        url: 'https://lantern.example/',
+        allowedDomain: 'lantern.example',
+      }),
+    ).resolves.toMatchObject({ title: 'Lantern', text: 'Home' });
+
+    const bad = path.join(dir, 'bad.json');
+    writeFileSync(bad, JSON.stringify({ 'https://lantern.example/': { title: 'No text' } }));
+    expect(() =>
+      buildPorts(loadConfig({ env: { NODE_ENV: 'test', FAKE_WEB_FIXTURES: bad }, envFiles: [] })),
+    ).toThrow(/FAKE_WEB_FIXTURES/);
   });
 
   it('builds switched-off ports that refuse every call, and the webhook notifier', async () => {
