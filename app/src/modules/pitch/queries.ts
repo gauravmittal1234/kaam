@@ -1,0 +1,460 @@
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { getDb, type DbOrTx } from '@/lib/db';
+import { companies, roles } from '@/lib/db/schema';
+import {
+  doNotContactEntries,
+  pitchClaims,
+  pitchDocumentVersions,
+  pitchRecipients,
+  pitchRuns,
+  pitches,
+  type ApprovedSlot,
+  type DocAuthor,
+  type DocKind,
+  type EmailSource,
+  type NameSource,
+  type RecipientType,
+  type RunKind,
+  type RunStatus,
+} from './schema';
+import { uncheckedSchema, type CheckedClaim, type PitchSummary } from './types';
+
+/**
+ * All database access for pitches. Reads that serve a person take that person's user id
+ * and return nothing for anyone else's pitch. Reads by pitch id alone are for background
+ * jobs, which act on a pitch its owner already asked for.
+ */
+
+export type PitchRow = typeof pitches.$inferSelect;
+export type RunRow = typeof pitchRuns.$inferSelect;
+export type RecipientRow = typeof pitchRecipients.$inferSelect;
+export type ClaimRow = typeof pitchClaims.$inferSelect;
+export interface VersionRow extends Omit<
+  typeof pitchDocumentVersions.$inferSelect,
+  'uncheckedSentences'
+> {
+  uncheckedSentences: string[];
+}
+
+export function inTransaction<T>(work: (tx: DbOrTx) => Promise<T>): Promise<T> {
+  return getDb().transaction(work);
+}
+
+/** Serialise work on one thing (a user's limits, a recipient address) until the transaction ends. */
+export async function lockKey(tx: DbOrTx, key: string): Promise<void> {
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+}
+
+// --- pitches -----------------------------------------------------------------
+
+export async function loadOwnPitch(
+  userId: number,
+  pitchId: number,
+  tx: DbOrTx = getDb(),
+): Promise<PitchRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitches)
+    .where(and(eq(pitches.id, pitchId), eq(pitches.userId, userId), isNull(pitches.deletedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Row lock for a change to one of the caller's own pitches. */
+export async function lockOwnPitch(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+): Promise<PitchRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitches)
+    .where(and(eq(pitches.id, pitchId), eq(pitches.userId, userId), isNull(pitches.deletedAt)))
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+/** For background jobs only. */
+export async function loadPitchById(
+  pitchId: number,
+  tx: DbOrTx = getDb(),
+): Promise<PitchRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitches)
+    .where(and(eq(pitches.id, pitchId), isNull(pitches.deletedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function findPitchForRole(
+  userId: number,
+  roleId: number,
+  tx: DbOrTx = getDb(),
+): Promise<PitchRow | null> {
+  const [row] = await tx
+    .select()
+    .from(pitches)
+    .where(and(eq(pitches.userId, userId), eq(pitches.roleId, roleId), isNull(pitches.deletedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function insertPitch(
+  tx: DbOrTx,
+  values: { userId: number; roleId: number; companyId: number },
+): Promise<PitchRow> {
+  const [row] = await tx.insert(pitches).values(values).returning();
+  return row as PitchRow;
+}
+
+export async function updatePitch(
+  tx: DbOrTx,
+  pitchId: number,
+  patch: Partial<Omit<PitchRow, 'id' | 'userId' | 'roleId' | 'companyId' | 'createdAt'>>,
+): Promise<void> {
+  await tx
+    .update(pitches)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(pitches.id, pitchId));
+}
+
+export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
+  return getDb()
+    .select({
+      id: pitches.id,
+      roleId: pitches.roleId,
+      roleTitle: roles.title,
+      companyName: companies.name,
+      status: pitches.status,
+      stage: pitches.stage,
+      updatedAt: pitches.updatedAt,
+      approvedAt: pitches.approvedAt,
+    })
+    .from(pitches)
+    .innerJoin(roles, eq(roles.id, pitches.roleId))
+    .innerJoin(companies, eq(companies.id, pitches.companyId))
+    .where(and(eq(pitches.userId, userId), isNull(pitches.deletedAt)))
+    .orderBy(desc(pitches.updatedAt), desc(pitches.id))
+    .limit(200);
+}
+
+/** The caller's pitch for each of these roles, for "Start pitch" or "Open pitch" on a list. */
+export async function loadOwnPitchIdsByRole(
+  userId: number,
+  roleIds: number[],
+): Promise<Map<number, number>> {
+  if (roleIds.length === 0) return new Map();
+  const rows = await getDb()
+    .select({ id: pitches.id, roleId: pitches.roleId })
+    .from(pitches)
+    .where(
+      and(eq(pitches.userId, userId), inArray(pitches.roleId, roleIds), isNull(pitches.deletedAt)),
+    );
+  return new Map(rows.map((row) => [row.roleId, row.id]));
+}
+
+// --- runs --------------------------------------------------------------------
+
+export async function insertRun(
+  tx: DbOrTx,
+  values: { pitchId: number; userId: number; kind: RunKind; createdAt: Date },
+): Promise<number> {
+  const [row] = await tx
+    .insert(pitchRuns)
+    .values({ ...values, updatedAt: values.createdAt })
+    .returning({ id: pitchRuns.id });
+  return (row as { id: number }).id;
+}
+
+export async function loadRun(runId: number): Promise<RunRow | null> {
+  const [row] = await getDb().select().from(pitchRuns).where(eq(pitchRuns.id, runId)).limit(1);
+  return row ?? null;
+}
+
+export async function updateRun(
+  tx: DbOrTx,
+  runId: number,
+  patch: { status: RunStatus; finishedAt?: Date; error?: string | null },
+): Promise<void> {
+  await tx
+    .update(pitchRuns)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(pitchRuns.id, runId));
+}
+
+export async function countRunsSince(
+  tx: DbOrTx,
+  userId: number,
+  kind: RunKind,
+  since: Date,
+): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(pitchRuns)
+    .where(
+      and(eq(pitchRuns.userId, userId), eq(pitchRuns.kind, kind), gt(pitchRuns.createdAt, since)),
+    );
+  return row?.n ?? 0;
+}
+
+// --- document versions -----------------------------------------------------------
+
+const asVersion = (row: typeof pitchDocumentVersions.$inferSelect): VersionRow => ({
+  ...row,
+  uncheckedSentences: uncheckedSchema.parse(row.uncheckedSentences),
+});
+
+/** Every version of every document of a pitch, oldest first. */
+export async function loadVersions(pitchId: number, tx: DbOrTx = getDb()): Promise<VersionRow[]> {
+  const rows = await tx
+    .select()
+    .from(pitchDocumentVersions)
+    .where(eq(pitchDocumentVersions.pitchId, pitchId))
+    .orderBy(pitchDocumentVersions.kind, pitchDocumentVersions.versionNo);
+  return rows.map(asVersion);
+}
+
+export function currentVersions(versions: VersionRow[]): Partial<Record<DocKind, VersionRow>> {
+  const current: Partial<Record<DocKind, VersionRow>> = {};
+  for (const version of versions) {
+    const held = current[version.kind];
+    if (!held || version.versionNo > held.versionNo) current[version.kind] = version;
+  }
+  return current;
+}
+
+export async function insertVersion(
+  tx: DbOrTx,
+  values: {
+    pitchId: number;
+    kind: DocKind;
+    versionNo: number;
+    author: DocAuthor;
+    restoredFromVersion?: number | null;
+    title: string | null;
+    body: string;
+    uncheckedSentences: string[];
+    checkedAt: Date | null;
+    createdAt: Date;
+  },
+): Promise<number> {
+  const [row] = await tx
+    .insert(pitchDocumentVersions)
+    .values({ ...values, updatedAt: values.createdAt })
+    .returning({ id: pitchDocumentVersions.id });
+  return (row as { id: number }).id;
+}
+
+export async function markVersionChecked(
+  tx: DbOrTx,
+  versionId: number,
+  uncheckedSentences: string[],
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(pitchDocumentVersions)
+    .set({ uncheckedSentences, checkedAt: now, updatedAt: now })
+    .where(eq(pitchDocumentVersions.id, versionId));
+}
+
+// --- claims ------------------------------------------------------------------
+
+export async function loadClaims(versionIds: number[], tx: DbOrTx = getDb()): Promise<ClaimRow[]> {
+  if (versionIds.length === 0) return [];
+  return tx
+    .select()
+    .from(pitchClaims)
+    .where(and(inArray(pitchClaims.documentVersionId, versionIds), isNull(pitchClaims.deletedAt)))
+    .orderBy(pitchClaims.id);
+}
+
+export async function insertClaims(
+  tx: DbOrTx,
+  pitchId: number,
+  documentVersionId: number,
+  claims: Omit<CheckedClaim, 'doc'>[],
+  now: Date,
+): Promise<void> {
+  if (claims.length === 0) return;
+  await tx.insert(pitchClaims).values(
+    claims.map((claim) => ({
+      pitchId,
+      documentVersionId,
+      sentence: claim.sentence,
+      claim: claim.claim,
+      sourceKind: claim.sourceKind,
+      sourceLabel: claim.sourceLabel?.slice(0, 200) ?? null,
+      sourceUrl: claim.sourceUrl,
+      sourceFetchedAt: claim.sourceFetchedAt,
+      quote: claim.quote,
+      status: claim.status,
+      createdAt: now,
+      updatedAt: now,
+    })),
+  );
+}
+
+/** A re-check replaces a version's claims. The old ones are kept, marked as replaced. */
+export async function retireClaims(tx: DbOrTx, versionIds: number[], now: Date): Promise<void> {
+  if (versionIds.length === 0) return;
+  await tx
+    .update(pitchClaims)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(and(inArray(pitchClaims.documentVersionId, versionIds), isNull(pitchClaims.deletedAt)));
+}
+
+// --- recipients ----------------------------------------------------------------
+
+export async function loadRecipients(
+  pitchId: number,
+  tx: DbOrTx = getDb(),
+): Promise<RecipientRow[]> {
+  return tx
+    .select()
+    .from(pitchRecipients)
+    .where(and(eq(pitchRecipients.pitchId, pitchId), isNull(pitchRecipients.deletedAt)))
+    .orderBy(pitchRecipients.id);
+}
+
+export interface NewRecipient {
+  type: RecipientType;
+  fullName: string | null;
+  email: string | null;
+  nameSource: NameSource | null;
+  emailSource: EmailSource | null;
+  emailConfidence?: 'high' | 'medium' | 'low' | null;
+  isEmailVerified?: boolean;
+}
+
+/** Put a recipient in its type's place; whoever held that place is kept, marked as replaced. */
+export async function replaceRecipient(
+  tx: DbOrTx,
+  pitchId: number,
+  recipient: NewRecipient,
+  now: Date,
+): Promise<number> {
+  await tx
+    .update(pitchRecipients)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(pitchRecipients.pitchId, pitchId),
+        eq(pitchRecipients.type, recipient.type),
+        isNull(pitchRecipients.deletedAt),
+      ),
+    );
+  const [row] = await tx
+    .insert(pitchRecipients)
+    .values({ pitchId, ...recipient, createdAt: now, updatedAt: now })
+    .returning({ id: pitchRecipients.id });
+  return (row as { id: number }).id;
+}
+
+export async function retireRecipient(
+  tx: DbOrTx,
+  pitchId: number,
+  recipientId: number,
+  now: Date,
+): Promise<boolean> {
+  const rows = await tx
+    .update(pitchRecipients)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(pitchRecipients.id, recipientId),
+        eq(pitchRecipients.pitchId, pitchId),
+        isNull(pitchRecipients.deletedAt),
+      ),
+    )
+    .returning({ id: pitchRecipients.id });
+  return rows.length > 0;
+}
+
+export async function setApprovedSlots(
+  tx: DbOrTx,
+  pitchId: number,
+  slots: { recipientId: number; slot: ApprovedSlot }[],
+  now: Date,
+): Promise<void> {
+  await clearApprovedSlots(tx, pitchId, now);
+  for (const { recipientId, slot } of slots) {
+    await tx
+      .update(pitchRecipients)
+      .set({ approvedSlot: slot, updatedAt: now })
+      .where(and(eq(pitchRecipients.id, recipientId), eq(pitchRecipients.pitchId, pitchId)));
+  }
+}
+
+export async function clearApprovedSlots(tx: DbOrTx, pitchId: number, now: Date): Promise<void> {
+  await tx
+    .update(pitchRecipients)
+    .set({ approvedSlot: null, updatedAt: now })
+    .where(and(eq(pitchRecipients.pitchId, pitchId), isNotNull(pitchRecipients.approvedSlot)));
+}
+
+/**
+ * When another pitch (anyone's) was last approved with this address as its main recipient
+ * or copy, if that was after `since`. Says nothing about whose pitch it was.
+ */
+export async function lastApprovedThreadTo(
+  tx: DbOrTx,
+  email: string,
+  since: Date,
+  exceptPitchId: number,
+): Promise<Date | null> {
+  const [row] = await tx
+    .select({ approvedAt: pitches.approvedAt })
+    .from(pitchRecipients)
+    .innerJoin(pitches, eq(pitches.id, pitchRecipients.pitchId))
+    .where(
+      and(
+        eq(pitchRecipients.email, email),
+        isNull(pitchRecipients.deletedAt),
+        inArray(pitchRecipients.approvedSlot, ['to', 'cc']),
+        ne(pitches.id, exceptPitchId),
+        eq(pitches.status, 'approved'),
+        isNull(pitches.deletedAt),
+        gt(pitches.approvedAt, since),
+      ),
+    )
+    .orderBy(desc(pitches.approvedAt))
+    .limit(1);
+  return row?.approvedAt ?? null;
+}
+
+// --- do not contact --------------------------------------------------------------
+
+/** The live entries that cover this address: the address itself, its domain or a parent domain. */
+export async function findDoNotContact(
+  email: string,
+  tx: DbOrTx = getDb(),
+): Promise<{ kind: 'address' | 'domain'; value: string } | null> {
+  const address = email.trim().toLowerCase();
+  const host = address.slice(address.lastIndexOf('@') + 1);
+  const labels = host.split('.');
+  const domains = labels.slice(0, -1).map((_label, index) => labels.slice(index).join('.'));
+  const [row] = await tx
+    .select({ kind: doNotContactEntries.kind, value: doNotContactEntries.value })
+    .from(doNotContactEntries)
+    .where(
+      and(
+        isNull(doNotContactEntries.deletedAt),
+        sql`((${doNotContactEntries.kind} = 'address' AND ${doNotContactEntries.value} = ${address})
+          OR (${doNotContactEntries.kind} = 'domain' AND ${inArray(doNotContactEntries.value, domains.length > 0 ? domains : [host])}))`,
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+export async function upsertDoNotContact(
+  entry: { kind: 'address' | 'domain'; value: string; reason: string },
+  now: Date,
+): Promise<void> {
+  await getDb()
+    .insert(doNotContactEntries)
+    .values({ ...entry, createdAt: now, updatedAt: now })
+    .onConflictDoNothing();
+}

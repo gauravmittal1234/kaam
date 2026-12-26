@@ -1,0 +1,143 @@
+import {
+  boolean,
+  char,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+/** Drizzle definitions for pitches. The SQL in `drizzle/` is the source of truth. */
+
+const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+export const PITCH_STATUSES = ['drafting', 'needs_review', 'approved', 'failed'] as const;
+export type PitchStatus = (typeof PITCH_STATUSES)[number];
+
+export const PITCH_STAGES = ['queued', 'research', 'writing', 'checking', 'done'] as const;
+export type PitchStage = (typeof PITCH_STAGES)[number];
+
+export const CHECK_STATUSES = ['idle', 'running', 'failed'] as const;
+export type CheckStatus = (typeof CHECK_STATUSES)[number];
+
+export const SIZE_TIERS = ['small', 'mid', 'large'] as const;
+export type SizeTier = (typeof SIZE_TIERS)[number];
+
+export const DOC_KINDS = ['email', 'case_study', 'resume'] as const;
+export type DocKind = (typeof DOC_KINDS)[number];
+
+export const DOC_AUTHORS = ['ai', 'candidate'] as const;
+export type DocAuthor = (typeof DOC_AUTHORS)[number];
+
+export const CLAIM_STATUSES = ['supported', 'not_supported', 'no_evidence'] as const;
+export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
+
+export const SOURCE_KINDS = ['profile', 'job_post', 'company_facts', 'web_page'] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+
+export const RECIPIENT_TYPES = ['hiring_manager', 'recruiter', 'founder', 'careers_inbox'] as const;
+export type RecipientType = (typeof RECIPIENT_TYPES)[number];
+
+export type NameSource = 'job_post' | 'candidate';
+export type EmailSource = 'job_post' | 'company_site' | 'candidate' | 'finder';
+export type ApprovedSlot = 'to' | 'cc' | 'follow_up';
+export type RunKind = 'generate' | 'recheck';
+export type RunStatus = 'queued' | 'running' | 'done' | 'failed';
+
+export const pitches = pgTable('pitches', {
+  id: id(),
+  userId: integer('user_id').notNull(),
+  roleId: integer('role_id').notNull(),
+  companyId: integer('company_id').notNull(),
+  status: varchar('status', { length: 12 }).$type<PitchStatus>().notNull().default('drafting'),
+  stage: varchar('stage', { length: 10 }).$type<PitchStage>().notNull().default('queued'),
+  failure: varchar('failure', { length: 300 }),
+  checkStatus: varchar('check_status', { length: 8 })
+    .$type<CheckStatus>()
+    .notNull()
+    .default('idle'),
+  sizeTier: varchar('size_tier', { length: 6 }).$type<SizeTier>(),
+  sizeTierSource: varchar('size_tier_source', { length: 10 }).$type<'company' | 'candidate'>(),
+  isVoiceIntroIncluded: boolean('is_voice_intro_included').notNull().default(false),
+  approvedAt: ts('approved_at'),
+  approvedHash: char('approved_hash', { length: 64 }),
+  approvalVoidedAt: ts('approval_voided_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const pitchRuns = pgTable('pitch_runs', {
+  id: id(),
+  pitchId: integer('pitch_id').notNull(),
+  userId: integer('user_id').notNull(),
+  kind: varchar('kind', { length: 10 }).$type<RunKind>().notNull(),
+  status: varchar('status', { length: 8 }).$type<RunStatus>().notNull().default('queued'),
+  finishedAt: ts('finished_at'),
+  error: varchar('error', { length: 300 }),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const pitchDocumentVersions = pgTable('pitch_document_versions', {
+  id: id(),
+  pitchId: integer('pitch_id').notNull(),
+  kind: varchar('kind', { length: 10 }).$type<DocKind>().notNull(),
+  versionNo: smallint('version_no').notNull(),
+  author: varchar('author', { length: 10 }).$type<DocAuthor>().notNull(),
+  restoredFromVersion: smallint('restored_from_version'),
+  title: varchar('title', { length: 200 }),
+  body: text('body').notNull(),
+  /** Always read through `uncheckedSchema`. */
+  uncheckedSentences: jsonb('unchecked_sentences').$type<unknown>().notNull().default([]),
+  checkedAt: ts('checked_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const pitchClaims = pgTable('pitch_claims', {
+  id: id(),
+  pitchId: integer('pitch_id').notNull(),
+  documentVersionId: integer('document_version_id').notNull(),
+  sentence: text('sentence').notNull(),
+  claim: varchar('claim', { length: 600 }).notNull(),
+  sourceKind: varchar('source_kind', { length: 14 }).$type<SourceKind>(),
+  sourceLabel: varchar('source_label', { length: 200 }),
+  sourceUrl: varchar('source_url', { length: 500 }),
+  sourceFetchedAt: ts('source_fetched_at'),
+  quote: varchar('quote', { length: 1000 }),
+  status: varchar('status', { length: 14 }).$type<ClaimStatus>().notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const pitchRecipients = pgTable('pitch_recipients', {
+  id: id(),
+  pitchId: integer('pitch_id').notNull(),
+  type: varchar('type', { length: 16 }).$type<RecipientType>().notNull(),
+  fullName: varchar('full_name', { length: 120 }),
+  email: varchar('email', { length: 255 }),
+  nameSource: varchar('name_source', { length: 12 }).$type<NameSource>(),
+  emailSource: varchar('email_source', { length: 12 }).$type<EmailSource>(),
+  emailConfidence: varchar('email_confidence', { length: 6 }).$type<'high' | 'medium' | 'low'>(),
+  isEmailVerified: boolean('is_email_verified').notNull().default(false),
+  approvedSlot: varchar('approved_slot', { length: 10 }).$type<ApprovedSlot>(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  deletedAt: ts('deleted_at'),
+});
+
+export const doNotContactEntries = pgTable('do_not_contact_entries', {
+  id: id(),
+  kind: varchar('kind', { length: 8 }).$type<'address' | 'domain'>().notNull(),
+  value: varchar('value', { length: 255 }).notNull(),
+  reason: varchar('reason', { length: 200 }).notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  deletedAt: ts('deleted_at'),
+});

@@ -1,0 +1,505 @@
+/**
+ * Pitches: an email, a one-page case study and a tailored resume for one role, in which
+ * every factual statement is tied to quoted evidence; the people it would go to; and the
+ * candidate's approval of the exact content. Nothing here sends anything.
+ * Other modules import from here only.
+ */
+import { z } from 'zod';
+import { recordAudit } from '@/lib/audit';
+import { getConfig } from '@/lib/config';
+import { errors } from '@/lib/errors';
+import { enqueue } from '@/lib/jobs/queue';
+import { getMatchForRole } from '@/modules/matching';
+import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
+import { getRole } from '@/modules/roles';
+import { approvalHash, type ApprovalContent } from './approval';
+import { loadContext } from './context';
+import { lockEditablePitch, voidApproval } from './documents';
+import { findWorkEmail, recipientInputSchema } from './people';
+import {
+  countRunsSince,
+  currentVersions,
+  findDoNotContact,
+  findPitchForRole,
+  insertPitch,
+  insertRun,
+  inTransaction,
+  lastApprovedThreadTo,
+  listOwnPitches,
+  loadClaims,
+  loadOwnPitch,
+  loadOwnPitchIdsByRole,
+  loadRecipients,
+  loadVersions,
+  lockKey,
+  lockOwnPitch,
+  replaceRecipient,
+  retireRecipient,
+  setApprovedSlots,
+  updatePitch,
+  type PitchRow,
+} from './queries';
+import { RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
+import {
+  SIZE_TIERS,
+  type ApprovedSlot,
+  type CheckStatus,
+  type PitchStage,
+  type PitchStatus,
+} from './schema';
+import {
+  PITCH_GENERATIONS_PER_DAY,
+  PITCH_RECHECKS_PER_DAY,
+  type PitchSummary,
+  type PitchView,
+} from './types';
+import { approvalState, buildPitchView, type Loaded } from './view';
+
+export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
+export { restoreDocumentVersion, saveDocument } from './documents';
+export { addDoNotContact, isDoNotContact } from './people';
+export { runPitchGeneration, runPitchRecheck } from './pipeline';
+export {
+  FOLLOW_UP_GAP_DAYS,
+  LARGE_COMPANY_MIN_PEOPLE,
+  RECIPIENT_LABELS,
+  RECIPIENT_ORDER,
+  RECIPIENT_WEEKLY_CAP_DAYS,
+  SIZE_TIER_LABELS,
+  SMALL_COMPANY_MAX_PEOPLE,
+  planRecipients,
+  tierForSizeBand,
+} from './recipients';
+export { guardResumeText } from './resume';
+export {
+  DOC_KINDS,
+  PITCH_STATUSES,
+  RECIPIENT_TYPES,
+  SIZE_TIERS,
+  type ClaimStatus,
+  type DocKind,
+  type PitchStage,
+  type PitchStatus,
+  type RecipientType,
+  type SizeTier,
+} from './schema';
+export {
+  DOC_LABELS,
+  DOC_LIMITS,
+  PITCH_GENERATIONS_PER_DAY,
+  PITCH_RECHECKS_PER_DAY,
+  type ClaimView,
+  type DocumentView,
+  type PitchSummary,
+  type PitchView,
+  type PlanView,
+  type RecipientView,
+  type UnitView,
+} from './types';
+
+/** Job kinds. The handlers are registered in ./jobs.ts. */
+export const PITCH_GENERATE_JOB = 'pitch.generate';
+export const PITCH_RECHECK_JOB = 'pitch.recheck';
+
+const NOT_FOUND = 'That pitch was not found.';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Drafting needs the AI. When it is switched off the screens say so instead of failing. */
+export function isPitchDraftingOn(): boolean {
+  return getConfig().adapters.llm !== 'off';
+}
+
+async function assertUnderDailyLimit(
+  tx: Parameters<typeof countRunsSince>[0],
+  userId: number,
+  kind: 'generate' | 'recheck',
+  now: Date,
+): Promise<void> {
+  // One at a time per person, so two requests at once cannot both slip under the limit.
+  await lockKey(tx, `pitch-runs:${userId}`);
+  const limit = kind === 'generate' ? PITCH_GENERATIONS_PER_DAY : PITCH_RECHECKS_PER_DAY;
+  const used = await countRunsSince(tx, userId, kind, new Date(now.getTime() - DAY_MS));
+  if (used >= limit) {
+    throw errors.rateLimited(
+      kind === 'generate'
+        ? `You have drafted ${limit} pitches in the last 24 hours, which is the limit. Try again tomorrow.`
+        : `You have asked for ${limit} re-checks in the last 24 hours, which is the limit. Try again tomorrow.`,
+    );
+  }
+}
+
+/**
+ * Start a pitch for a role in the caller's matches, or return the one they already have.
+ * Drafting happens in the background.
+ */
+export async function startPitch(
+  userId: number,
+  roleId: number,
+  options: { now?: Date } = {},
+): Promise<{ pitchId: number; created: boolean }> {
+  const existing = await findPitchForRole(userId, roleId);
+  if (existing) return { pitchId: existing.id, created: false };
+  // A pitch starts only from a role the caller has a match for.
+  const match = await getMatchForRole(userId, roleId);
+  const role = match ? await getRole(roleId) : null;
+  if (!match || !role) throw errors.notFound('That role is not in your matches.');
+  if (!role.isOpen)
+    throw errors.conflict('This role is no longer listed, so a pitch cannot be started.');
+  if (!(await getConfirmedProfile(userId))) {
+    throw errors.validation(
+      'Confirm your profile first. A pitch is written only from what you confirmed.',
+    );
+  }
+  if (!isPitchDraftingOn()) throw errors.conflict('Drafting pitches is switched off right now.');
+
+  const now = options.now ?? new Date();
+  const started = await inTransaction(async (tx) => {
+    await assertUnderDailyLimit(tx, userId, 'generate', now);
+    const again = await findPitchForRole(userId, roleId, tx);
+    if (again) return { pitchId: again.id, runId: null };
+    const pitch = await insertPitch(tx, { userId, roleId, companyId: role.companyId });
+    const runId = await insertRun(tx, {
+      pitchId: pitch.id,
+      userId,
+      kind: 'generate',
+      createdAt: now,
+    });
+    await recordAudit(
+      { actorUserId: userId, action: 'pitch.started', subjectType: 'pitch', subjectId: pitch.id },
+      tx,
+    );
+    return { pitchId: pitch.id, runId };
+  });
+  if (started.runId === null) return { pitchId: started.pitchId, created: false };
+  await enqueue(
+    PITCH_GENERATE_JOB,
+    { pitchId: started.pitchId, runId: started.runId },
+    { maxAttempts: 2 },
+  );
+  return { pitchId: started.pitchId, created: true };
+}
+
+/** Try drafting again after a failure. Counts towards the daily limit. */
+export async function retryPitch(
+  userId: number,
+  pitchId: number,
+  options: { now?: Date } = {},
+): Promise<void> {
+  if (!isPitchDraftingOn()) throw errors.conflict('Drafting pitches is switched off right now.');
+  const now = options.now ?? new Date();
+  const runId = await inTransaction(async (tx) => {
+    const pitch = await lockOwnPitch(tx, userId, pitchId);
+    if (!pitch) throw errors.notFound(NOT_FOUND);
+    if (pitch.status !== 'failed') throw errors.conflict('This pitch does not need another try.');
+    await assertUnderDailyLimit(tx, userId, 'generate', now);
+    await updatePitch(tx, pitchId, { status: 'drafting', stage: 'queued', failure: null });
+    return insertRun(tx, { pitchId, userId, kind: 'generate', createdAt: now });
+  });
+  await enqueue(PITCH_GENERATE_JOB, { pitchId, runId }, { maxAttempts: 2 });
+}
+
+/** Ask for the claims check to be run again on the current text. Counts towards its own daily limit. */
+export async function requestRecheck(
+  userId: number,
+  pitchId: number,
+  options: { now?: Date } = {},
+): Promise<void> {
+  if (!isPitchDraftingOn()) throw errors.conflict('Checking is switched off right now.');
+  const now = options.now ?? new Date();
+  const runId = await inTransaction(async (tx) => {
+    await lockEditablePitch(tx, userId, pitchId);
+    await assertUnderDailyLimit(tx, userId, 'recheck', now);
+    await updatePitch(tx, pitchId, { checkStatus: 'running' });
+    return insertRun(tx, { pitchId, userId, kind: 'recheck', createdAt: now });
+  });
+  await enqueue(PITCH_RECHECK_JOB, { pitchId, runId }, { maxAttempts: 2 });
+}
+
+async function load(pitch: PitchRow): Promise<Loaded> {
+  const versions = await loadVersions(pitch.id);
+  const held = currentVersions(versions);
+  const ids = Object.values(held).map((version) => version.id);
+  const [claims, recipients] = await Promise.all([loadClaims(ids), loadRecipients(pitch.id)]);
+  return { pitch, versions, claims, recipients };
+}
+
+/** One of the caller's own pitches, as the review screen shows it. Null for anyone else's. */
+export async function getPitch(userId: number, pitchId: number): Promise<PitchView | null> {
+  const pitch = await loadOwnPitch(userId, pitchId);
+  if (!pitch) return null;
+  const context = await loadContext(pitch);
+  if (!context) return null;
+  return buildPitchView(await load(pitch), context);
+}
+
+/** What the progress display polls: where one of the caller's own pitches has got to. */
+export async function getPitchStatus(
+  userId: number,
+  pitchId: number,
+): Promise<{ status: PitchStatus; stage: PitchStage; checkStatus: CheckStatus } | null> {
+  const pitch = await loadOwnPitch(userId, pitchId);
+  return pitch
+    ? { status: pitch.status, stage: pitch.stage, checkStatus: pitch.checkStatus }
+    : null;
+}
+
+export async function listPitches(userId: number): Promise<PitchSummary[]> {
+  return listOwnPitches(userId);
+}
+
+/** The caller's pitch id for each of these roles, where they have one. */
+export async function getPitchIdsForRoles(
+  userId: number,
+  roleIds: number[],
+): Promise<Map<number, number>> {
+  return loadOwnPitchIdsByRole(userId, roleIds);
+}
+
+/** The candidate says how big the company is. Only asked when the stored fact does not settle it. */
+export async function setSizeTier(userId: number, pitchId: number, tier: unknown): Promise<void> {
+  const parsed = z.enum(SIZE_TIERS).safeParse(tier);
+  if (!parsed.success) throw errors.validation('Choose one of the three sizes.');
+  const now = new Date();
+  await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    if (pitch.sizeTierSource === 'company') {
+      throw errors.conflict('The company’s size is already on file for this pitch.');
+    }
+    if (pitch.sizeTier === parsed.data) return;
+    await updatePitch(tx, pitchId, { sizeTier: parsed.data, sizeTierSource: 'candidate' });
+    await voidApproval(tx, pitch, now);
+  });
+}
+
+/**
+ * The candidate names a person. With no address given, the email finder is asked; what it
+ * returns is labelled as found and not verified. Returns whether an address is now held.
+ */
+export async function addRecipient(
+  userId: number,
+  pitchId: number,
+  input: unknown,
+): Promise<{ hasEmail: boolean }> {
+  const parsed = recipientInputSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw errors.validation(
+      issue?.path[0] === 'email'
+        ? 'Enter a full email address, or leave it empty.'
+        : issue?.path[0] === 'type'
+          ? 'Choose hiring manager, recruiter or founder.'
+          : (issue?.message ?? 'Check what you entered.'),
+    );
+  }
+  const own = await loadOwnPitch(userId, pitchId);
+  if (!own) throw errors.notFound(NOT_FOUND);
+  const { type, fullName } = parsed.data;
+  let found: Awaited<ReturnType<typeof findWorkEmail>> = null;
+  if (parsed.data.email) {
+    found = {
+      email: parsed.data.email,
+      emailSource: 'candidate',
+      emailConfidence: null,
+      isEmailVerified: false,
+    };
+  } else {
+    const context = await loadContext(own);
+    found = await findWorkEmail(fullName, context?.company?.websiteDomain ?? null);
+  }
+  if (found?.email && (await findDoNotContact(found.email))) {
+    throw errors.conflict(
+      'That address is on the do-not-contact list, so Kaam will not write to it. Choose someone else.',
+    );
+  }
+  const now = new Date();
+  await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    await replaceRecipient(
+      tx,
+      pitchId,
+      {
+        type,
+        fullName,
+        nameSource: 'candidate',
+        email: found?.email ?? null,
+        emailSource: found?.emailSource ?? null,
+        emailConfidence: found?.emailConfidence ?? null,
+        isEmailVerified: found?.isEmailVerified ?? false,
+      },
+      now,
+    );
+    await voidApproval(tx, pitch, now);
+    await updatePitch(tx, pitchId, {});
+  });
+  return { hasEmail: Boolean(found?.email) };
+}
+
+export async function removeRecipient(
+  userId: number,
+  pitchId: number,
+  recipientId: unknown,
+): Promise<void> {
+  const id = z.number().int().positive().max(2_147_483_647).safeParse(recipientId);
+  if (!id.success) throw errors.notFound('That recipient was not found.');
+  const now = new Date();
+  await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    if (!(await retireRecipient(tx, pitchId, id.data, now))) {
+      throw errors.notFound('That recipient was not found.');
+    }
+    await voidApproval(tx, pitch, now);
+    await updatePitch(tx, pitchId, {});
+  });
+}
+
+/** Include or leave out the candidate's saved voice intro. It is only referenced, never published here. */
+export async function setVoiceIntroIncluded(
+  userId: number,
+  pitchId: number,
+  include: unknown,
+): Promise<void> {
+  const parsed = z.boolean().safeParse(include);
+  if (!parsed.success)
+    throw errors.validation('Choose to include the voice intro or leave it out.');
+  if (parsed.data && !(await getVoiceIntro(userId))) {
+    throw errors.validation(
+      'You have not saved a voice intro yet. Record one on your profile first.',
+    );
+  }
+  const now = new Date();
+  await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    if (pitch.isVoiceIntroIncluded === parsed.data) return;
+    await updatePitch(tx, pitchId, { isVoiceIntroIncluded: parsed.data });
+    await voidApproval(tx, pitch, now);
+  });
+}
+
+const dayText = (date: Date) =>
+  new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
+
+/**
+ * Approve exactly what the pitch holds now: subject, body, attachments, recipients. The
+ * fingerprint of that content is stored; any later change voids the approval. Checked
+ * here, before anything is recorded: the do-not-contact list, and that neither the main
+ * recipient nor the copy has had a new pitch through Kaam this week from anyone.
+ */
+export async function approvePitch(
+  userId: number,
+  pitchId: number,
+  options: { now?: Date } = {},
+): Promise<{ approvedAt: Date; hash: string }> {
+  const now = options.now ?? new Date();
+  return inTransaction(async (tx) => {
+    const pitch = await lockOwnPitch(tx, userId, pitchId);
+    if (!pitch) throw errors.notFound(NOT_FOUND);
+    if (pitch.status === 'approved' && pitch.approvedAt && pitch.approvedHash) {
+      return { approvedAt: pitch.approvedAt, hash: pitch.approvedHash };
+    }
+    if (pitch.status !== 'needs_review')
+      throw errors.conflict('This pitch is not ready to approve.');
+    const context = await loadContext(pitch);
+    if (!context) throw errors.conflict('This role or your profile is no longer available.');
+    const versions = await loadVersions(pitchId, tx);
+    const recipients = await loadRecipients(pitchId, tx);
+    const state = await approvalState({ pitch, versions, claims: [], recipients }, context);
+    if (state.blockers.length > 0 || !state.content || !state.plan?.to) {
+      throw errors.conflict(state.blockers[0] ?? 'This pitch is not ready to approve.');
+    }
+
+    const first = [state.plan.to, state.plan.cc].filter((item) => item !== null);
+    const since = new Date(now.getTime() - RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
+    // Locks are taken in a fixed order so two approvals cannot wait on each other.
+    for (const email of first.map((item) => item.email as string).sort()) {
+      await lockKey(tx, `pitch-recipient:${email}`);
+      const last = await lastApprovedThreadTo(tx, email, since, pitchId);
+      if (last) {
+        const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
+        throw errors.conflict(
+          `${email} has already had a new pitch through Kaam this week, and we hold to one a week per person. You can approve this from ${dayText(free)}, or choose someone else.`,
+        );
+      }
+    }
+
+    const hash = approvalHash(state.content);
+    const slots: { recipientId: number; slot: ApprovedSlot }[] = [
+      { recipientId: state.plan.to.id, slot: 'to' },
+      ...(state.plan.cc ? [{ recipientId: state.plan.cc.id, slot: 'cc' as const }] : []),
+      ...state.plan.followUps.map((item) => ({
+        recipientId: item.recipient.id,
+        slot: 'follow_up' as const,
+      })),
+    ];
+    await setApprovedSlots(tx, pitchId, slots, now);
+    await updatePitch(tx, pitchId, {
+      status: 'approved',
+      approvedAt: now,
+      approvedHash: hash,
+      approvalVoidedAt: null,
+    });
+    await recordAudit(
+      {
+        actorUserId: userId,
+        action: 'pitch.approved',
+        subjectType: 'pitch',
+        subjectId: pitchId,
+        detail: { fingerprint: hash.slice(0, 12), recipients: slots.length },
+      },
+      tx,
+    );
+    return { approvedAt: now, hash };
+  });
+}
+
+export interface ApprovedPitch {
+  pitchId: number;
+  approvedAt: Date;
+  hash: string;
+  content: ApprovalContent;
+}
+
+/**
+ * The approved content of one of the caller's pitches, for sending (Phase 4). Returns it
+ * only if what is stored now still has the approved fingerprint. If anything differs
+ * (a re-recorded voice intro, a changed recipient), the approval is voided and null comes back.
+ */
+export async function getApprovedPitch(
+  userId: number,
+  pitchId: number,
+): Promise<ApprovedPitch | null> {
+  return inTransaction(async (tx) => {
+    const pitch = await lockOwnPitch(tx, userId, pitchId);
+    if (!pitch || pitch.status !== 'approved' || !pitch.approvedAt || !pitch.approvedHash)
+      return null;
+    const context = await loadContext(pitch);
+    const state = context
+      ? await approvalState(
+          {
+            pitch,
+            versions: await loadVersions(pitchId, tx),
+            claims: [],
+            recipients: await loadRecipients(pitchId, tx),
+          },
+          context,
+        )
+      : null;
+    if (
+      !state?.content ||
+      state.blockers.length > 0 ||
+      approvalHash(state.content) !== pitch.approvedHash
+    ) {
+      await voidApproval(tx, pitch, new Date());
+      return null;
+    }
+    return {
+      pitchId,
+      approvedAt: pitch.approvedAt,
+      hash: pitch.approvedHash,
+      content: state.content,
+    };
+  });
+}

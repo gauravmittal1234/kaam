@@ -83,6 +83,8 @@ describe('FakeJobFeed and FakeEmailFinder', () => {
     expect(await finder.findWorkEmail({ fullName: 'A B', companyDomain: 'example.test' })).toEqual({
       email: 'ab@example.test',
       confidence: 'high',
+      // Nothing is called verified unless a test says the finder verified it.
+      isVerified: false,
     });
   });
 });

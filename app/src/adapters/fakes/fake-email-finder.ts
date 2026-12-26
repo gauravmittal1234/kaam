@@ -9,8 +9,9 @@ export class FakeEmailFinder implements EmailFinderPort {
     fullName: string,
     email: string,
     confidence: FoundEmail['confidence'] = 'high',
+    isVerified = false,
   ): void {
-    this.known.set(this.key({ companyDomain, fullName }), { email, confidence });
+    this.known.set(this.key({ companyDomain, fullName }), { email, confidence, isVerified });
   }
 
   async findWorkEmail(query: EmailFinderQuery): Promise<FoundEmail | null> {

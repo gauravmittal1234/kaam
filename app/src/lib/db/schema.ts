@@ -146,3 +146,4 @@ export * from '@/modules/companies/schema';
 export * from '@/modules/roles/schema';
 export * from '@/modules/matching/schema';
 export * from '@/modules/research/schema';
+export * from '@/modules/pitch/schema';

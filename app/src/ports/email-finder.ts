@@ -6,6 +6,8 @@ export interface EmailFinderQuery {
 export interface FoundEmail {
   email: string;
   confidence: 'high' | 'medium' | 'low';
+  /** True only when the finder itself confirmed the mailbox exists. Absent means not verified. */
+  isVerified?: boolean;
 }
 
 export interface EmailFinderPort {

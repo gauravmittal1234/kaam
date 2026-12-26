@@ -16,6 +16,9 @@ type Recorded = {
   data?: { label: string; text: string }[];
 };
 
+/** An answer worked out from the request. */
+export type Responder = (request: LlmTextRequest) => unknown;
+
 class ScriptedError {
   constructor(readonly error: Error) {}
 }
@@ -44,23 +47,27 @@ export class FakeLlm implements LlmPort {
     this.queue.push(new ScriptedError(error));
   }
 
+  /**
+   * Queue answers for the next calls, in order. An answer may be a function of the
+   * request, for tests whose answer depends on what was asked.
+   */
   script(...responses: unknown[]): void {
     this.queue.push(...responses);
   }
 
   async generateText(request: LlmTextRequest): Promise<string> {
     this.record('text', request);
-    return String(this.next(request.task));
+    return String(this.next(request));
   }
 
   async generateStructured<T>(request: LlmStructuredRequest<T>): Promise<T> {
     this.record('structured', request);
-    return this.checked(request, this.next(request.task));
+    return this.checked(request, this.next(request));
   }
 
   async readPdf<T>(request: LlmPdfRequest<T>): Promise<T> {
     this.record('pdf', request);
-    return this.checked(request, this.next(request.task));
+    return this.checked(request, this.next(request));
   }
 
   async transcribeAudio(_request: LlmAudioRequest): Promise<LlmTranscript> {
@@ -87,11 +94,12 @@ export class FakeLlm implements LlmPort {
     });
   }
 
-  private next(task?: string): unknown {
+  private next(request?: LlmTextRequest): unknown {
+    const task = request?.task;
     if (this.queue.length > 0) {
       const item = this.queue.shift();
       if (item instanceof ScriptedError) throw item.error;
-      return item;
+      return typeof item === 'function' && request ? (item as Responder)(request) : item;
     }
     if (task !== undefined && Object.hasOwn(this.fixtures, task)) return this.fixtures[task];
     throw new Error('FakeLlm: nothing scripted. No AI provider is configured for this call.');

@@ -2,6 +2,7 @@
  * Job handlers are registered here, one import per module that has background work.
  */
 import '@/modules/matching/jobs';
+import '@/modules/pitch/jobs';
 import '@/modules/profile/jobs';
 import '@/modules/roles/jobs';
 

@@ -1,0 +1,64 @@
+import { getCompany, type CompanyRecord } from '@/modules/companies';
+import { getConfirmedProfile, type ConfirmedProfile } from '@/modules/profile';
+import { getCompanyResearch, type CompanyResearch } from '@/modules/research';
+import { getRole, type RoleDetail } from '@/modules/roles';
+import type { PitchRow } from './queries';
+import { resumeCheckLines } from './resume';
+import type { DocKind } from './schema';
+import { buildSources } from './sources';
+import { documentUnits } from './text';
+import type { EvidenceSource } from './types';
+
+/** What a pitch is written from and checked against, loaded once per piece of work. */
+export interface PitchContext {
+  profile: ConfirmedProfile;
+  role: RoleDetail;
+  company: CompanyRecord | null;
+  research: CompanyResearch | null;
+  sources: EvidenceSource[];
+}
+
+/** Null when the profile or the role is gone. `research` defaults to what is stored. */
+export async function loadContext(
+  pitch: Pick<PitchRow, 'userId' | 'roleId' | 'companyId'>,
+  research?: CompanyResearch | null,
+): Promise<PitchContext | null> {
+  const [profile, role, company] = await Promise.all([
+    getConfirmedProfile(pitch.userId),
+    getRole(pitch.roleId),
+    getCompany(pitch.companyId),
+  ]);
+  if (!profile || !role) return null;
+  const pages = research === undefined ? await getCompanyResearch(pitch.companyId) : research;
+  return {
+    profile,
+    role,
+    company,
+    research: pages,
+    sources: buildSources({ profile, role, company, research: pages }),
+  };
+}
+
+const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+const GREETING = /^(hi|hello|dear|namaste)\b[^.!?]{0,80}[,:]?$/i;
+
+/**
+ * Lines that hold no claim and are never sent to the AI: the greeting and the sign-off
+ * with the candidate's name.
+ */
+export function isExemptUnit(text: string, profile: ConfirmedProfile): boolean {
+  const folded = fold(text).replace(/[,.]$/, '');
+  if (folded === fold(profile.fullName)) return true;
+  if (folded === fold(profile.fullName.split(/\s+/)[0] ?? '')) return true;
+  return GREETING.test(text.trim());
+}
+
+/** The units of a document that the claims check covers, in reading order. */
+export function trackedUnits(
+  kind: DocKind,
+  document: { title: string | null; body: string },
+  profile: ConfirmedProfile,
+): string[] {
+  if (kind === 'resume') return resumeCheckLines(document.body);
+  return documentUnits(kind, document).filter((unit) => !isExemptUnit(unit, profile));
+}

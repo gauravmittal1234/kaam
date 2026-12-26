@@ -1,0 +1,357 @@
+import { getConfig } from '@/lib/config';
+import { getDb } from '@/lib/db';
+import { getLogger } from '@/lib/logger';
+import { getCompanyResearch, researchCompany, type CompanyResearch } from '@/modules/research';
+import { LlmError } from '@/ports/llm';
+import { checkUnits } from './claims';
+import { loadContext, trackedUnits, type PitchContext } from './context';
+import { writeDraft, type PitchDraft } from './generate';
+import { discoverRecipients } from './people';
+import {
+  currentVersions,
+  insertClaims,
+  insertVersion,
+  inTransaction,
+  loadPitchById,
+  loadRecipients,
+  loadRun,
+  loadVersions,
+  markVersionChecked,
+  replaceRecipient,
+  retireClaims,
+  updatePitch,
+  updateRun,
+  type NewRecipient,
+} from './queries';
+import { planRecipients, tierForSizeBand } from './recipients';
+import { buildTailoredResume, guardResumeText } from './resume';
+import { DOC_KINDS, type DocKind, type PitchStage, type SizeTier } from './schema';
+import { joinParagraphs, removeSentences } from './text';
+import {
+  MAX_FIX_ROUNDS,
+  MIN_CASE_STUDY_SENTENCES,
+  MIN_EMAIL_SENTENCES,
+  type CheckedClaim,
+  type UnitRef,
+} from './types';
+
+/**
+ * The background work behind a pitch: research, drafting, the claims check with its
+ * remove-and-check-again loop, and the re-check a candidate asks for after editing.
+ *
+ * The rule this file exists to keep: an AI draft becomes "needs review" only when every
+ * sentence has been reported on and every claim found in it is supported by a quote that
+ * literally exists in a source we hold.
+ */
+
+/** A failure with a sentence that is safe to show the candidate. */
+export class PitchFailure extends Error {
+  constructor(readonly publicMessage: string) {
+    super(publicMessage);
+    this.name = 'PitchFailure';
+  }
+}
+
+export const FAILURE_MESSAGES = {
+  unsupported:
+    'We could not write a pitch in which every claim is backed by your profile or a source we hold. Nothing unchecked was kept. Try again.',
+  tooShort:
+    'After removing what could not be backed by evidence, too little was left to be worth sending. Try again.',
+  aiDown: 'The AI service did not answer. Try again in a few minutes.',
+  aiOff: 'Drafting is switched off right now.',
+  badDraft: 'The AI’s draft could not be used. Try again.',
+  gone: 'This role or your profile is no longer available, so the pitch could not be drafted.',
+  generic: 'Drafting did not work. Try again.',
+  recheck: 'The re-check did not finish. Your text is unchanged. Try again.',
+} as const;
+
+function publicMessage(error: unknown, fallback: string): string {
+  if (error instanceof PitchFailure) return error.publicMessage;
+  if (error instanceof LlmError) {
+    if (error.kind === 'not_supported') return FAILURE_MESSAGES.aiOff;
+    if (error.kind === 'invalid_output') return FAILURE_MESSAGES.badDraft;
+    return FAILURE_MESSAGES.aiDown;
+  }
+  return fallback;
+}
+
+type Docs = Record<DocKind, { title: string | null; body: string }>;
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+function composeDocs(draft: PitchDraft, context: PitchContext, greeting: string): Docs {
+  const { profile } = context;
+  return {
+    email: {
+      title: oneLine(draft.email.subject),
+      body: joinParagraphs([greeting, ...draft.email.paragraphs.map(oneLine), profile.fullName]),
+    },
+    case_study: {
+      title: oneLine(draft.caseStudy.title),
+      body: joinParagraphs(
+        draft.caseStudy.sections.flatMap((section) => [
+          oneLine(section.heading),
+          ...section.paragraphs.map(oneLine),
+        ]),
+      ),
+    },
+    resume: { title: null, body: buildTailoredResume(draft.resume, profile).text },
+  };
+}
+
+/** Titles written here from stored facts when the AI's own title could not be backed. */
+function fallbackTitle(kind: DocKind, roleTitle: string): string {
+  const title = oneLine(roleTitle).slice(0, 110);
+  return kind === 'email' ? `About the ${title} role` : `An idea for the ${title} role`;
+}
+
+function unitsOf(docs: Docs, context: PitchContext, skip: Set<string>): UnitRef[] {
+  return DOC_KINDS.flatMap((doc) =>
+    trackedUnits(doc, docs[doc], context.profile)
+      .filter((text) => !skip.has(text))
+      .map((text) => ({ doc, text })),
+  );
+}
+
+/**
+ * Check the draft; remove every sentence with a claim that is not supported, or that the
+ * check did not report on; check what is left again. Returns the clean text and its claims,
+ * or throws when something unsupported survives the last round.
+ */
+async function checkAndFix(
+  docs: Docs,
+  context: PitchContext,
+): Promise<{ docs: Docs; claims: CheckedClaim[] }> {
+  let current = docs;
+  const ourTitles = new Set<string>();
+  for (let round = 0; ; round += 1) {
+    const result = await checkUnits(unitsOf(current, context, ourTitles), context.sources);
+    const bad: UnitRef[] = [
+      ...result.claims
+        .filter((claim) => claim.status !== 'supported')
+        .map(({ doc, sentence }) => ({ doc, text: sentence })),
+      ...result.uncovered,
+    ];
+    if (bad.length === 0) return { docs: current, claims: result.claims };
+    if (round >= MAX_FIX_ROUNDS) throw new PitchFailure(FAILURE_MESSAGES.unsupported);
+
+    const next = { ...current };
+    for (const kind of DOC_KINDS) {
+      const remove = bad.filter((unit) => unit.doc === kind).map((unit) => unit.text);
+      if (remove.length === 0) continue;
+      let { title } = current[kind];
+      if (title !== null && remove.includes(title)) {
+        title = fallbackTitle(kind, context.role.title);
+        ourTitles.add(title);
+      }
+      next[kind] = { title, body: removeSentences(kind, current[kind].body, remove) };
+    }
+    current = next;
+  }
+}
+
+function assertWorthSending(docs: Docs, context: PitchContext): void {
+  const count = (kind: DocKind) =>
+    trackedUnits(kind, { title: null, body: docs[kind].body }, context.profile).length;
+  if (count('email') < MIN_EMAIL_SENTENCES || count('case_study') < MIN_CASE_STUDY_SENTENCES) {
+    throw new PitchFailure(FAILURE_MESSAGES.tooShort);
+  }
+  if (guardResumeText(docs.resume.body, context.profile).length > 0) {
+    throw new PitchFailure(FAILURE_MESSAGES.unsupported);
+  }
+}
+
+async function readResearch(
+  companyId: number,
+  signal: AbortSignal | undefined,
+): Promise<CompanyResearch | null> {
+  if (getConfig().adapters.webResearch === 'off') return getCompanyResearch(companyId);
+  try {
+    return await researchCompany(companyId, { signal });
+  } catch (error) {
+    // The pitch can still be written from the job post and the profile.
+    getLogger().warn('pitch.research_failed', { companyId, err: error });
+    return getCompanyResearch(companyId);
+  }
+}
+
+function greetingFor(tier: SizeTier | null, recipients: NewRecipient[]): string {
+  if (!tier) return 'Hello,';
+  const plan = planRecipients(
+    tier,
+    recipients.map((recipient, index) => ({ ...recipient, id: index })),
+  );
+  const first = plan.to?.fullName?.trim().split(/\s+/)[0];
+  return first ? `Hi ${first},` : 'Hello,';
+}
+
+export interface RunOptions {
+  now?: Date;
+  signal?: AbortSignal;
+}
+
+/**
+ * Draft a pitch the candidate asked for. Safe to run twice: it only acts on a pitch that
+ * is still "drafting", and ends in "needs review" or "failed", never anything in between.
+ */
+export async function runPitchGeneration(
+  pitchId: number,
+  runId: number,
+  options: RunOptions = {},
+): Promise<void> {
+  const log = getLogger().child({ pitchId, runId });
+  const [pitch, run] = await Promise.all([loadPitchById(pitchId), loadRun(runId)]);
+  if (!pitch || !run || run.pitchId !== pitchId || run.kind !== 'generate') return;
+  if (pitch.status !== 'drafting' || run.status === 'done' || run.status === 'failed') return;
+
+  const db = getDb();
+  const stage = (value: PitchStage) => updatePitch(db, pitchId, { stage: value });
+  try {
+    await updateRun(db, runId, { status: 'running' });
+    await stage('research');
+    const research = await readResearch(pitch.companyId, options.signal);
+    const context = await loadContext(pitch, research);
+    if (!context) throw new PitchFailure(FAILURE_MESSAGES.gone);
+
+    const existing = await loadRecipients(pitchId);
+    const discovered =
+      existing.length === 0
+        ? await discoverRecipients(context.role, context.company, context.research)
+        : [];
+    const tier = pitch.sizeTier ?? tierForSizeBand(context.company?.facts.sizeBand.value ?? null);
+
+    await stage('writing');
+    const draft = await writeDraft(context.profile, context.sources);
+    const docs = composeDocs(
+      draft,
+      context,
+      greetingFor(tier, existing.length > 0 ? existing : discovered),
+    );
+
+    await stage('checking');
+    const checked = await checkAndFix(docs, context);
+    assertWorthSending(checked.docs, context);
+
+    const now = options.now ?? new Date();
+    await inTransaction(async (tx) => {
+      const fresh = await loadPitchById(pitchId, tx);
+      if (!fresh || fresh.status !== 'drafting') return;
+      const held = currentVersions(await loadVersions(pitchId, tx));
+      for (const kind of DOC_KINDS) {
+        const versionId = await insertVersion(tx, {
+          pitchId,
+          kind,
+          versionNo: (held[kind]?.versionNo ?? 0) + 1,
+          author: 'ai',
+          title: checked.docs[kind].title,
+          body: checked.docs[kind].body,
+          uncheckedSentences: [],
+          checkedAt: now,
+          createdAt: now,
+        });
+        await insertClaims(
+          tx,
+          pitchId,
+          versionId,
+          checked.claims.filter((claim) => claim.doc === kind),
+          now,
+        );
+      }
+      for (const recipient of discovered) await replaceRecipient(tx, pitchId, recipient, now);
+      await updatePitch(tx, pitchId, {
+        status: 'needs_review',
+        stage: 'done',
+        failure: null,
+        ...(fresh.sizeTier === null && tier ? { sizeTier: tier, sizeTierSource: 'company' } : {}),
+      });
+      await updateRun(tx, runId, { status: 'done', finishedAt: now });
+    });
+    log.info('pitch.generated', { claims: checked.claims.length });
+  } catch (error) {
+    const message = publicMessage(error, FAILURE_MESSAGES.generic);
+    if (!(error instanceof PitchFailure) && !(error instanceof LlmError)) {
+      log.error('pitch.generation_failed', { err: error });
+    } else {
+      log.warn('pitch.generation_failed', {
+        reason: error instanceof LlmError ? error.kind : 'unsupported',
+      });
+    }
+    await inTransaction(async (tx) => {
+      const fresh = await loadPitchById(pitchId, tx);
+      if (fresh?.status === 'drafting') {
+        await updatePitch(tx, pitchId, { status: 'failed', failure: message });
+      }
+      await updateRun(tx, runId, { status: 'failed', finishedAt: new Date(), error: message });
+    });
+  }
+}
+
+/**
+ * Run the claims check again on the current text of every document, after the candidate
+ * edited. Nothing is removed or re-written: their words stay, each claim gets its verdict,
+ * and sentences the check did not report on stay "not checked".
+ */
+export async function runPitchRecheck(
+  pitchId: number,
+  runId: number,
+  options: RunOptions = {},
+): Promise<void> {
+  const log = getLogger().child({ pitchId, runId });
+  const [pitch, run] = await Promise.all([loadPitchById(pitchId), loadRun(runId)]);
+  if (!pitch || !run || run.pitchId !== pitchId || run.kind !== 'recheck') return;
+  if (pitch.checkStatus !== 'running' || run.status === 'done' || run.status === 'failed') return;
+
+  const db = getDb();
+  try {
+    await updateRun(db, runId, { status: 'running' });
+    const context = await loadContext(pitch);
+    if (!context) throw new PitchFailure(FAILURE_MESSAGES.gone);
+    const held = currentVersions(await loadVersions(pitchId));
+    const versions = DOC_KINDS.flatMap((kind) => (held[kind] ? [held[kind]] : []));
+    const units: UnitRef[] = versions.flatMap((version) =>
+      trackedUnits(version.kind, version, context.profile).map((text) => ({
+        doc: version.kind,
+        text,
+      })),
+    );
+    const result = await checkUnits(units, context.sources);
+
+    const now = options.now ?? new Date();
+    await inTransaction(async (tx) => {
+      // An edit made while the check ran is newer than what was checked: leave it be.
+      const latest = currentVersions(await loadVersions(pitchId, tx));
+      const same = versions.filter((version) => latest[version.kind]?.id === version.id);
+      await retireClaims(
+        tx,
+        same.map((version) => version.id),
+        now,
+      );
+      for (const version of same) {
+        await insertClaims(
+          tx,
+          pitchId,
+          version.id,
+          result.claims.filter((claim) => claim.doc === version.kind),
+          now,
+        );
+        await markVersionChecked(
+          tx,
+          version.id,
+          result.uncovered.filter((unit) => unit.doc === version.kind).map((unit) => unit.text),
+          now,
+        );
+      }
+      await updatePitch(tx, pitchId, { checkStatus: 'idle' });
+      await updateRun(tx, runId, { status: 'done', finishedAt: now });
+    });
+  } catch (error) {
+    const message = publicMessage(error, FAILURE_MESSAGES.recheck);
+    if (!(error instanceof PitchFailure) && !(error instanceof LlmError)) {
+      log.error('pitch.recheck_failed', { err: error });
+    }
+    await inTransaction(async (tx) => {
+      await updatePitch(tx, pitchId, { checkStatus: 'failed' });
+      await updateRun(tx, runId, { status: 'failed', finishedAt: new Date(), error: message });
+    });
+  }
+}
