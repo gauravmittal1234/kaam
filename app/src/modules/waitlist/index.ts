@@ -5,7 +5,7 @@
  * What the person is told is `notice.json`, a DRAFT. How the site calls this:
  * `src/app/api/waitlist`. The mails are sent by the worker (`./jobs.ts`).
  */
-export { currentNotice, WAITLIST_MAIL_JOB, WAITLIST_UPKEEP_JOB } from './constants';
+export { currentNotice, KIND_LABEL, WAITLIST_MAIL_JOB, WAITLIST_UPKEEP_JOB } from './constants';
 export { askToLeave, joinWaitlist, sendWaitlistMail } from './join';
 export {
   confirmEntry,

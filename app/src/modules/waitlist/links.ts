@@ -1,7 +1,14 @@
 import { recordAudit } from '@/lib/audit';
 import { getLogger } from '@/lib/logger';
 import { KEEP_MS, REQUESTS_KEPT_MS } from './constants';
-import { confirm, deleteEntry, deleteOld, hasLeaveHash, loadByConfirmHash } from './queries';
+import {
+  confirm,
+  deleteEntry,
+  deleteOld,
+  hasLeaveHash,
+  loadByConfirmHash,
+  type WaitlistKind,
+} from './queries';
 import { hashFromLink } from './tokens';
 
 /**
@@ -9,17 +16,25 @@ import { hashFromLink } from './tokens';
  * button on the page does the work.
  */
 
-export type ConfirmLink = 'ready' | 'confirmed' | 'dead';
+/**
+ * What was typed goes with a link that is ready: whoever typed the address may not be its
+ * owner, who has to see what they confirm. Newer details make the older link stop working,
+ * so the details shown are the ones the button confirms.
+ */
+export type ConfirmLink =
+  | { state: 'ready'; name: string; kind: WaitlistKind; wanted: string | null }
+  | { state: 'confirmed' }
+  | { state: 'dead' };
 
 export async function readConfirmLink(
   token: string,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<ConfirmLink> {
   const hash = hashFromLink(token);
-  const entry = hash && (await loadByConfirmHash(hash));
-  if (!entry) return 'dead';
-  if (entry.confirmedAt) return 'confirmed';
-  return entry.expiresAt > now ? 'ready' : 'dead';
+  const entry = hash ? await loadByConfirmHash(hash) : null;
+  if (entry?.confirmedAt) return { state: 'confirmed' };
+  if (!entry || entry.expiresAt <= now) return { state: 'dead' };
+  return { state: 'ready', name: entry.name, kind: entry.kind, wanted: entry.wanted };
 }
 
 /** True when the place is confirmed, by this press or an earlier one. */

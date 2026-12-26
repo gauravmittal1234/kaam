@@ -20,6 +20,8 @@ const LABEL: Record<string, string> = {
   'insider_report.close': 'Closed an insider report',
   'insider.suspend': 'Suspended an insider',
   'insider.lift_suspension': 'Let a suspended insider back',
+  'insider_reports.open': 'Opened the insider reports',
+  'waitlist.open': 'Opened the waitlist',
   'waitlist.export': 'Exported the waitlist',
   'waitlist.delete': 'Deleted a waitlist entry',
 };

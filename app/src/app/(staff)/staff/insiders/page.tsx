@@ -3,6 +3,7 @@ import { Badge, Button, ButtonLink, Card, CardBody, CardHeader, Field } from '@/
 import { requireStaff } from '@/lib/auth/staff-request';
 import { listInsiderReports } from '@/modules/insiders';
 import { PAYMENTS_NOT_LIVE, REPORT_CATEGORY_LABEL } from '@/modules/insiders/constants';
+import { recordOpened } from '@/modules/staff';
 import {
   closeInsiderReportAction,
   liftSuspensionAction,
@@ -14,10 +15,12 @@ import { Facts, Quote } from '../../parts';
 import styles from '../../staff.module.css';
 
 export default async function StaffInsidersPage({ searchParams }: PageProps<'/staff/insiders'>) {
-  await requireStaff();
+  const staff = await requireStaff();
   const wanted = (await searchParams).session;
   const sessionId = parsePageId(wanted);
   if (sessionId !== null) redirect(`/staff/insiders/sessions/${sessionId}`);
+  // Private words of both sides: who read them is on the record.
+  await recordOpened(staff, { action: 'insider_reports.open' });
   const reports = await listInsiderReports();
   return (
     <>

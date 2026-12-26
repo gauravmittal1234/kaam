@@ -1,4 +1,7 @@
+import { createElement, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui';
 import { createSession } from '@/lib/auth/sessions';
 import { addStaff, createStaffSession, removeStaff, type StaffMember } from '@/lib/auth/staff';
 import { closeDb, getPool } from '@/lib/db';
@@ -286,6 +289,50 @@ describe('insider sessions', () => {
   });
 });
 
+describe('a page that shows personal details', () => {
+  const shown = (page: ReactNode) => renderToStaticMarkup(createElement(ToastProvider, null, page));
+  const opened = async (action: string) =>
+    (await listStaffActions({ limit: 50 })).filter((row) => row.action === action);
+
+  it('of the waitlist gives only a number for those who did not confirm, and is on the record', async () => {
+    for (const [email, name] of [
+      ['meera@example.test', 'Meera Sample'],
+      ['stranger@example.test', 'Typed Bysomeone'],
+    ] as const) {
+      await joinWaitlist(
+        { as: 'hiring', name, email, agree: 'yes', notice: currentNotice().version },
+        { ip: null },
+      );
+    }
+    await getPool().query(
+      "UPDATE waitlist_entries SET confirmed_at = now() WHERE email = 'meera@example.test'",
+    );
+    const { default: Page } = await import('./staff/waitlist/page');
+    const html = shown(await Page());
+    expect(html).toContain('meera@example.test');
+    expect(html).toContain('1 not confirmed yet');
+    expect(html).not.toMatch(/stranger@|Bysomeone/);
+    await Page();
+    expect(await opened('waitlist.open')).toMatchObject([
+      { staffName: 'Desk One', subjectId: null, detail: {}, outcome: 'done' },
+    ]);
+  });
+
+  it('of the insider reports is on the record', async () => {
+    const { default: Page } = await import('./staff/insiders/page');
+    const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
+    shown(await Page(props));
+    expect(await opened('insider_reports.open')).toHaveLength(1);
+  });
+
+  it('is on nobody’s record when it was refused', async () => {
+    jar.clear();
+    const { default: Page } = await import('./staff/waitlist/page');
+    await expect(Page()).rejects.toThrow('NOT_FOUND');
+    expect(await listStaffActions()).toEqual([]);
+  });
+});
+
 describe('the waitlist', () => {
   const join = (email: string) =>
     joinWaitlist(
@@ -315,6 +362,7 @@ describe('the waitlist', () => {
   it('entries are deleted by number and by address, and the record holds no address', async () => {
     await join('meera@example.test');
     await join('ben@example.test');
+    await getPool().query('UPDATE waitlist_entries SET confirmed_at = now()');
     const { entries } = await listWaitlist();
     const entryId = entries[0]!.id;
     expect((await act(actions.deleteWaitlistEntryAction, { entryId })).error).toMatch(/confirm/i);

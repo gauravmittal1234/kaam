@@ -64,12 +64,26 @@ function assertOpen(): void {
 /** Hidden from people, so only a program fills it in. */
 const isRobot = (input: object) => 'website' in input && Boolean(input.website);
 
-/** Count the request against the limits. Answers whether it may cause an email. */
-async function admit(tx: Sql, address: string, { ip, now }: Required<Caller>): Promise<boolean> {
+interface Admitted {
+  /** Within what one address may be sent. */
+  hasMail: boolean;
+  /** Set for a request to leave that came after far too many: keep nothing about a stranger. */
+  isFlooded: boolean;
+  record: () => Promise<void>;
+}
+
+/** Hold the request against the limits for its kind. */
+async function admit(
+  tx: Sql,
+  address: string,
+  { ip, now }: Required<Caller>,
+  isLeaving: boolean,
+): Promise<Admitted> {
   const { authSecret } = getConfig();
   const who = {
     emailHash: hashEmail(authSecret, address),
     ipHash: ip ? hashIp(authSecret, ip) : null,
+    isLeaving,
   };
   // One at a time, so that many at once cannot all find room under a limit.
   await lockKey(tx, 'waitlist:requests');
@@ -77,19 +91,27 @@ async function admit(tx: Sql, address: string, { ip, now }: Required<Caller>): P
     day: new Date(now.getTime() - DAY_MS),
     hour: new Date(now.getTime() - LIMITS.hourMs),
   });
-  if (counts.fromAll >= LIMITS.allPerHour) {
-    getLogger().warn('waitlist.too_many_requests');
+  const isFull = isLeaving
+    ? counts.fromAll >= LIMITS.leavesRecordedPerHour
+    : counts.fromAll >= LIMITS.joinsPerHour ||
+      (!who.ipHash && counts.fromNetwork >= LIMITS.joinsFromUnknownPerHour);
+  if (isFull) getLogger().warn('waitlist.too_many_requests', { isLeaving });
+  // Leaving is never refused because of what others do.
+  if (isFull && !isLeaving) {
     throw errors.rateLimited('Too many people are joining right now. Try again in an hour.');
   }
   if (who.ipHash && counts.fromNetwork >= LIMITS.perNetworkPerHour) {
-    throw errors.rateLimited('Too many requests from your network. Try again in an hour.');
+    throw errors.rateLimited(
+      isLeaving
+        ? 'Too many requests to leave from your network. Use the link in any email we sent you, or try again in an hour.'
+        : 'Too many requests from your network. Try again in an hour.',
+    );
   }
   // Said to nobody: the answer must not tell a stranger that this address was typed before.
   const hasMail =
     counts.mailsToAddress < LIMITS.mailsPerAddressPerDay &&
     (!counts.lastMailAt || now.getTime() - counts.lastMailAt.getTime() >= LIMITS.mailGapMs);
-  await insertRequest(tx, { ...who, hasMail, now });
-  return hasMail;
+  return { hasMail, isFlooded: isFull, record: () => insertRequest(tx, { ...who, hasMail, now }) };
 }
 
 /**
@@ -111,7 +133,9 @@ export async function joinWaitlist(input: object, caller: Caller): Promise<Asked
     throw errors.validation('This page is out of date. Reload it, read the notice and try again.');
   }
   const id = await inSqlTransaction(async (tx) => {
-    if (!(await admit(tx, entry.email, { ip: caller.ip, now }))) return null;
+    const { hasMail, record } = await admit(tx, entry.email, { ip: caller.ip, now }, false);
+    await record();
+    if (!hasMail) return null;
     await saveUnconfirmed(tx, {
       email: entry.email,
       name: entry.name,
@@ -128,16 +152,24 @@ export async function joinWaitlist(input: object, caller: Caller): Promise<Asked
   return { asked: true };
 }
 
-/** From the site's "Leave the list" page: send the link to the address, if it is here. */
+/**
+ * From the site's "Leave the list" page: send the link to the address, if it is here. No
+ * number of requests by others stops it. What is sent stays small all the same: only an
+ * address on the list gets mail, and at most three a day.
+ */
 export async function askToLeave(input: object, caller: Caller): Promise<Asked> {
   const now = caller.now ?? new Date();
   if (isRobot(input)) return { asked: true };
   const parsed = z.object({ email }).safeParse(input);
   if (!parsed.success) throw errors.validation('Enter an email like name@company.com.');
   const id = await inSqlTransaction(async (tx) => {
-    if (!(await admit(tx, parsed.data.email, { ip: caller.ip, now }))) return null;
+    const address = parsed.data.email;
+    const { hasMail, isFlooded, record } = await admit(tx, address, { ip: caller.ip, now }, true);
+    const entryId = await findEntryId(tx, address);
+    if (isFlooded && !(entryId && hasMail)) return null;
+    await record();
     // 0 is nobody: the same work is done for an address that is not here.
-    return (await findEntryId(tx, parsed.data.email)) ?? 0;
+    return hasMail ? (entryId ?? 0) : null;
   });
   if (id !== null) await enqueue(WAITLIST_MAIL_JOB, { entryId: id, about: 'leave' });
   return { asked: true };

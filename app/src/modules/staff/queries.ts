@@ -40,16 +40,16 @@ export async function insertAction(entry: {
 
 export async function insertOpened(
   staffMemberId: number,
-  opened: { action: string; type: string; id: number },
+  opened: { action: string; type?: string; id?: number },
 ): Promise<void> {
   await sqlPool().query(
     `INSERT INTO staff_actions
        (staff_member_id, action, subject_type, subject_id, outcome, finished_at)
-     SELECT $1, $2::varchar, $3, $4, 'done', now()
+     SELECT $1, $2::varchar, $3::varchar, $4::int, 'done', now()
      WHERE NOT EXISTS (SELECT 1 FROM staff_actions
-       WHERE staff_member_id = $1 AND action = $2 AND subject_id = $4
+       WHERE staff_member_id = $1 AND action = $2 AND subject_id IS NOT DISTINCT FROM $4::int
          AND created_at > now() - interval '1 hour')`,
-    [staffMemberId, opened.action, opened.type, opened.id],
+    [staffMemberId, opened.action, opened.type ?? null, opened.id ?? null],
   );
 }
 

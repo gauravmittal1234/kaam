@@ -16,6 +16,7 @@ export function LinkCard({
   token,
   isDead,
   ask,
+  details,
   button,
   done,
   dead,
@@ -25,6 +26,8 @@ export function LinkCard({
   /** Nothing goes with the link now. What a press has just done is said all the same. */
   isDead: boolean;
   ask: Said;
+  /** Shown between the question and the button. */
+  details?: ReactNode;
   button: string;
   done: Said;
   dead: Said;
@@ -38,6 +41,7 @@ export function LinkCard({
       <CardBody>
         <div className={styles.stack} role={state.result ? 'status' : undefined}>
           <p>{shown.body}</p>
+          {isOver ? null : details}
           {isOver ? null : (
             <form action={send}>
               <input type="hidden" name="token" value={token} />
