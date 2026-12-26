@@ -165,19 +165,25 @@ export async function findLivePage(token: string): Promise<OutreachRow | null> {
   return row ?? null;
 }
 
-/** For the background look for replies: sent pitches that are still open. */
-export async function listPitchesToWatch(since: Date, limit: number): Promise<number[]> {
-  const rows = await getDb()
-    .select({ pitchId: pitchOutreach.pitchId })
+/**
+ * For the background look for replies: the sent pitches that are still open, those checked
+ * longest ago first (never checked before any). Each one taken is stamped, so the next call
+ * takes the ones after it and every open pitch is reached in turn.
+ */
+export async function takePitchesToWatch(since: Date, limit: number, now: Date): Promise<number[]> {
+  const stages: OutreachStage[] = ['sent', 'replied', 'interview', 'offer'];
+  const next = getDb()
+    .select({ id: pitchOutreach.id })
     .from(pitchOutreach)
-    .where(
-      and(
-        gt(pitchOutreach.pagePublishedAt, since),
-        inArray(pitchOutreach.stage, ['sent', 'replied', 'interview', 'offer'] as OutreachStage[]),
-      ),
-    )
-    .orderBy(asc(pitchOutreach.id))
-    .limit(limit);
+    .where(and(gt(pitchOutreach.pagePublishedAt, since), inArray(pitchOutreach.stage, stages)))
+    .orderBy(sql`${pitchOutreach.lastCheckedAt} ASC NULLS FIRST`, asc(pitchOutreach.id))
+    .limit(limit)
+    .for('update', { skipLocked: true });
+  const rows = await getDb()
+    .update(pitchOutreach)
+    .set({ lastCheckedAt: now })
+    .where(inArray(pitchOutreach.id, next))
+    .returning({ pitchId: pitchOutreach.pitchId });
   return rows.map((row) => row.pitchId);
 }
 

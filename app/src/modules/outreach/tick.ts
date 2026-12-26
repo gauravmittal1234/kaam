@@ -1,6 +1,6 @@
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { DRAFT_ATTEMPTS, OUTREACH_DRAFT_JOB } from './drafts';
-import { findPitchByThread, listDueFollowUps, listPitchesToWatch } from './queries';
+import { findPitchByThread, listDueFollowUps, takePitchesToWatch } from './queries';
 import { REPLY_WATCH_DAYS } from './types';
 
 export const OUTREACH_TICK_JOB = 'outreach.tick';
@@ -21,7 +21,7 @@ export async function runTick(
     await enqueueUnique(OUTREACH_DRAFT_JOB, { messageId }, { maxAttempts: DRAFT_ATTEMPTS });
   }
   const since = new Date(now.getTime() - REPLY_WATCH_DAYS * 24 * 60 * 60 * 1000);
-  const watch = await listPitchesToWatch(since, BATCH);
+  const watch = await takePitchesToWatch(since, BATCH, now);
   for (const pitchId of watch)
     await enqueueUnique(OUTREACH_CHECK_JOB, { pitchId }, { maxAttempts: 3 });
   return { drafts: due.length, checks: watch.length };

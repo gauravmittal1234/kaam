@@ -43,6 +43,8 @@ export const pitchOutreach = pgTable('pitch_outreach', {
   pageCaseStudyTitle: varchar('page_case_study_title', { length: 200 }),
   pageCaseStudyBody: text('page_case_study_body').notNull(),
   voiceIntroId: integer('voice_intro_id'),
+  /** When a look for replies was last queued. Null: never. */
+  lastCheckedAt: ts('last_checked_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
