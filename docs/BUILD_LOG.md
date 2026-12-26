@@ -42,3 +42,57 @@ Plan: `docs/plans/00-foundation.md`.
 - Do not add a `loading.tsx` above a layout or page that redirects or calls `notFound()`: once the loading state has been sent, the status is fixed at 200 and the redirect happens in the browser instead. The two signed-in route groups have their own `loading.tsx` below their auth check.
 - Inline `style` attributes are blocked by the Content-Security-Policy in production. Use CSS modules.
 - Top bar: add section links in `src/components/shell/TopBar.tsx` only when the section exists.
+
+## Phase 1: Candidate profile (25 to 26 Dec 2026)
+
+Plan: `docs/plans/01-candidate-profile.md`. Decisions 16 to 24 in `docs/DECISIONS.md`.
+
+### Built
+
+- **Gemini adapter** (`src/adapters/llm/gemini.ts`): text, schema-constrained JSON and PDF input through Google's Interactions API. The key goes only in the `x-goog-api-key` header. 60 s timeout, two retries on 429, 5xx and network errors with backoff, none on timeouts or 4xx. Logs task, model, sizes, attempts and duration only. Outside text is fenced in data sections with a per-call random marker and a standing rule not to follow instructions inside it; output is schema-checked. Models and timeout are settings (`GEMINI_MODEL_FAST`, `GEMINI_MODEL_QUALITY`, `GEMINI_TIMEOUT_MS`). The fake stays the default; it can answer by task from a fixtures file (`FAKE_LLM_FIXTURES`, refused in production).
+- **Tables** (four migrations): `resume_files`, `candidate_profiles`, `experience_entries`, `experience_highlights`, `education_entries`, `candidate_skills`, `candidate_preferences`, `candidate_preference_items`, `candidate_private_pay`, `voice_intros`.
+- **Private pay**: minimum and current pay live in `candidate_private_pay`, which only `src/modules/profile/private-pay.ts` can name. It is not in the shared schema, not exported from the module, and `getPreferences` / `getConfirmedProfile` never carry it.
+- **Onboarding** (`/onboarding`, `/onboarding/manual`): upload a PDF (5 MB, type checked by content) or paste text, a background job reads it into a draft, the page polls and moves on by itself, the candidate checks every section with the resume line behind each item, edits and confirms. Unreadable and failed states offer retry and typing it in. Nothing from a draft is readable elsewhere until confirmed.
+- **Profile** (`/profile`, `/profile/edit`) and **Preferences** (`/preferences`).
+- **Voice intro**: MediaRecorder with format detection, 20 to 60 seconds, preview, record again, save, delete with a confirm step; a plain message where the browser cannot record or the microphone is refused.
+- **Files**: `/api/profile/resume/[id]` and `/api/profile/voice-intro/[id]` serve only the owner (404 for anyone else, 401 signed out, 403 for hiring members), with `Cache-Control: private, no-store`; audio supports byte ranges (206, 416).
+- **Navigation**: Home, Profile and Preferences in the candidate top bar (bottom bar on a phone).
+- **Seed**: Asha Sample (fictional) gets a complete confirmed profile, preferences and private pay.
+- Also: `Icon`, `TextAreaField`, `SelectField` UI primitives; `src/lib/http/range.ts` and `api.ts`; `MemoryStorage` fake; the `.gitignore` rule that hid `src/adapters/storage/` from git was narrowed (review finding 1 of `docs/reviews/00-foundation.md`; the other findings were left alone as instructed).
+
+### Verified, and how
+
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` all pass (counts in the phase report). `next build` succeeds.
+- **Against the real Gemini service**, once, with `LIVE_LLM=1` (5 of 5 passed, 25 Dec 2026): text on the fast model (2.1 s) and the quality model (3.2 s); structured output where a data section saying "ignore your instructions" was not obeyed (2.6 s); the fictional resume as text (7.6 s, all 9 quoted lines found in the resume); the fictional resume as a PDF generated locally (17.2 s, 1,343 bytes, 2 jobs and 3 skills read); a PDF with no text reported as unreadable (2.3 s).
+- **Against fakes**: everything else. The browser tests run the real worker process with the fake AI answering from `e2e/fixtures/llm.json`, local disk storage and the test database.
+- Browser tests at 1440 and 375 wide: onboarding by pasted text through to a confirmed profile and saved preferences; editing preferences and profile with a reload to prove they persist; a PDF that cannot be read; recording a voice intro with Chromium's fake microphone, playing it back, range request, delete; a second candidate gets 404 and a signed-out visitor 401 for the first candidate's resume and recording. No sideways scroll on any new screen.
+- Privacy tests pin that no pay figure appears in `getPreferences`, `getConfirmedProfile` or the module's exports, and a source scan fails if any file outside `private-pay.ts` names the pay table or if pay identifiers appear outside the profile module and the candidate's own screens.
+- "Another user's record" tests for every route handler and server action.
+- Screens looked at in screenshots at both widths: onboarding start, reading, review, preferences, profile.
+- Tests were written first and seen to fail, except the server-action tests (`src/app/actions/profile.test.ts`), which were added after the actions and passed first time; the services under them were test-first.
+
+### Left out or not verified
+
+- The whole flow has not been run in a browser against real Gemini, only the adapter and the parsing step. Local development uses the fake AI unless `LLM_ADAPTER=gemini` is set.
+- No audio transcription (`transcribeAudio` says "not supported"). Voice length is trusted from the browser within 20 to 60 seconds.
+- Resume and voice intro are not shared with hiring teams; that belongs with pitches.
+- Word documents, and OCR for scanned PDFs beyond what Gemini reads itself.
+- The pay table is protected by code structure and tests, not by a separate database role.
+- No deletion schedule for old resume files; replaced voice recordings and discarded unconfirmed resumes are removed from storage, but an earlier confirmed resume stays after a newer one is confirmed.
+- The recorder was exercised in Chromium only. Safari records MP4, which the server accepts, but this was not run.
+- Page-level redirects (`/profile/edit` with no profile, `/onboarding/manual` with one) sit under the Phase 0 `(candidate)/loading.tsx`, so they happen in the browser rather than as HTTP redirects. The auth redirect is in the layout and is unaffected.
+
+### Notes for later phases
+
+Import from `@/modules/profile` only:
+
+- `getConfirmedProfile(userId): Promise<ConfirmedProfile | null>`: the only source of facts for matching and pitches. Items carry `origin: 'resume' | 'candidate'` and `sourceQuote`.
+- `getConfirmedResumeText(userId): Promise<string | null>`
+- `getPreferences(userId): Promise<Preferences>` (`isSaved`, `roleTitles`, `locations`, `isOpenToRemote`, `industries`, `fundingStages`, `companySizes`, `noticePeriodDays`); never pay.
+- `getOwnPay(userId): Promise<OwnPay>`: only for serving that candidate, or for a server-side filter whose result does not reveal the figure. Never in a hiring-side response; extend the allow-list in `preferences.test.ts` deliberately if a new file must use it.
+- `saveProfile(userId, input: unknown, { fromResumeFileId? })`, `savePreferences(userId, input: unknown)`, `getVoiceIntro(userId)`, `readVoiceIntro(userId, id)`, `readResumeFile(userId, id)`, `getOnboardingState(userId)`.
+- Constants `FUNDING_STAGES`, `COMPANY_SIZE_BANDS`, `INDUSTRIES`, `NOTICE_PERIOD_DAYS`, `LIMITS`.
+- LLM calls: `getPorts().llm.generateStructured({ task, quality?: 'fast' | 'quality', system, prompt, data, schema })`; failures are `LlmError` with a `kind`. Give each call a `task` name and add its answer to `e2e/fixtures/llm.json` for browser tests.
+- New background work: register in `src/modules/<name>/jobs.ts` and import it in `src/worker/handlers.ts`. Playwright already starts the worker.
+- Route handlers: `src/lib/http/api.ts` (`assertSameOrigin`, `errorResponse`, `parseId`, `readUpload`) and `fileResponse` in `range.ts`.
+- Add new tables to `src/test/db.ts` and `e2e/global-setup.ts`.

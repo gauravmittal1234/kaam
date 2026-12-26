@@ -24,7 +24,7 @@ cd app
 npm install
 npx playwright install chromium   # browser for the end-to-end tests
 npm run db:migrate                # create the tables in kaam_dev
-npm run db:seed                   # optional: a few fictional users and one fictional company
+npm run db:seed                   # optional: fictional users, one fictional company, one finished candidate profile
 ```
 
 ### Configuration
@@ -38,8 +38,10 @@ Secrets (for example `GEMINI_API_KEY`) go in the root `.env` only. Never commit 
 ```sh
 cd app
 npm run dev      # http://localhost:3100
-npm run worker   # background jobs, in a second terminal (nothing is queued yet in Phase 0)
+npm run worker   # background jobs, in a second terminal; resumes are read here
 ```
+
+Reading resumes with AI is off by default (`LLM_ADAPTER=fake`): an uploaded resume ends in "did not work" and you type the profile in. To read resumes with Gemini, put `LLM_ADAPTER=gemini` in `app/.env.local`; `GEMINI_API_KEY` is taken from the root `.env`. This sends the resume to Google. `LIVE_LLM=1 npx vitest run src/adapters/llm/gemini.live.test.ts` runs the opt-in live check.
 
 To sign in locally:
 
