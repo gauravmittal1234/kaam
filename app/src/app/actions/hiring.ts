@@ -1,0 +1,168 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { clientAddress } from '@/lib/auth';
+import { errors } from '@/lib/errors';
+import {
+  addNote,
+  confirmWorkEmailCode,
+  leaveCompany,
+  markHiringThreadSeen,
+  moveStage,
+  postRole,
+  requestWorkEmailCode,
+  saveHiringProfile,
+  sendHiringMessage,
+  setRoleOpen,
+  updatePostedRole,
+} from '@/modules/hiring';
+import type { ActionResult } from './as-candidate';
+import { asHiringUser, asVerifiedHiring } from './as-hiring';
+
+/**
+ * Server actions for the hiring side. The session decides who is acting and for which
+ * company; an id from the browser only picks one of that company's records. Another
+ * company's record, a missing one and a malformed id all get the same answer.
+ */
+
+const idSchema = z.number().int().positive().max(2_147_483_647);
+
+function idOf(value: unknown, message: string): number {
+  const id = idSchema.safeParse(value);
+  if (!id.success) throw errors.notFound(message);
+  return id.data;
+}
+const roleIdOf = (value: unknown) => idOf(value, 'That role was not found.');
+const applicationIdOf = (value: unknown) => idOf(value, 'That application was not found.');
+
+function parse<T>(schema: z.ZodType<T>, value: unknown, message: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw errors.validation(parsed.error.issues[0]?.message ?? message);
+  return parsed.data;
+}
+
+const requestInput = z.object({
+  fullName: z.string().max(200),
+  jobTitle: z.string().max(200),
+  email: z.string().max(320),
+  companyName: z.string().max(200).optional(),
+});
+
+function refresh(paths: string[] = []): void {
+  for (const path of ['/hiring', '/hiring/roles', '/hiring/team', ...paths]) revalidatePath(path);
+}
+
+// --- account and work email --------------------------------------------------
+
+export async function saveHiringProfileAction(input: unknown): Promise<ActionResult> {
+  return asHiringUser('hiring.profile_failed', async (user) => {
+    await saveHiringProfile(user, input);
+    refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
+/** Email a one-time code to a work address. The code only ever goes to that address. */
+export async function requestWorkEmailCodeAction(
+  input: unknown,
+): Promise<
+  ActionResult<{ status: 'sent'; email: string } | { status: 'needs_company'; domain: string }>
+> {
+  return asHiringUser('hiring.code_request_failed', async (user) =>
+    requestWorkEmailCode(user, parse(requestInput, input, 'Check the form.'), {
+      ip: await clientAddress(),
+    }),
+  );
+}
+
+export async function confirmWorkEmailCodeAction(
+  code: unknown,
+): Promise<ActionResult<{ companyName: string; created: boolean }>> {
+  return asHiringUser('hiring.code_confirm_failed', async (user) => {
+    const text = parse(z.string().max(40), code, 'Enter the 8-digit code.');
+    const { companyName, created } = await confirmWorkEmailCode(user, text);
+    refresh(['/hiring/verify']);
+    return { companyName, created };
+  });
+}
+
+export async function leaveCompanyAction(): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.leave_failed', async (actor) => {
+    await leaveCompany(actor);
+    refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
+// --- roles -------------------------------------------------------------------
+
+export async function postRoleAction(input: unknown): Promise<ActionResult<{ roleId: number }>> {
+  return asVerifiedHiring('hiring.role_post_failed', async (actor) => {
+    const { roleId } = await postRole(actor, input);
+    refresh();
+    return { roleId };
+  });
+}
+
+export async function updateRoleAction(roleId: unknown, input: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.role_edit_failed', async (actor) => {
+    const id = roleIdOf(roleId);
+    await updatePostedRole(actor, id, input);
+    refresh([`/hiring/roles/${id}`]);
+    return {};
+  });
+}
+
+export async function setRoleOpenAction(roleId: unknown, isOpen: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.role_open_failed', async (actor) => {
+    const id = roleIdOf(roleId);
+    await setRoleOpen(actor, id, parse(z.boolean(), isOpen, 'Choose open or closed.'));
+    refresh([`/hiring/roles/${id}`]);
+    return {};
+  });
+}
+
+// --- applications ------------------------------------------------------------
+
+export async function moveStageAction(
+  applicationId: unknown,
+  stage: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.stage_failed', async (actor) => {
+    const id = applicationIdOf(applicationId);
+    await moveStage(actor, id, stage);
+    refresh([`/hiring/applications/${id}`]);
+    return {};
+  });
+}
+
+export async function addNoteAction(applicationId: unknown, body: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.note_failed', async (actor) => {
+    const id = applicationIdOf(applicationId);
+    await addNote(actor, id, body);
+    refresh([`/hiring/applications/${id}`]);
+    return {};
+  });
+}
+
+export async function sendHiringMessageAction(
+  applicationId: unknown,
+  body: unknown,
+): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.message_failed', async (actor) => {
+    const id = applicationIdOf(applicationId);
+    await sendHiringMessage(actor, id, body);
+    refresh([`/hiring/applications/${id}`]);
+    return {};
+  });
+}
+
+export async function markHiringThreadSeenAction(applicationId: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.seen_failed', async (actor) => {
+    const id = applicationIdOf(applicationId);
+    await markHiringThreadSeen(actor, id);
+    refresh([`/hiring/applications/${id}`]);
+    return {};
+  });
+}

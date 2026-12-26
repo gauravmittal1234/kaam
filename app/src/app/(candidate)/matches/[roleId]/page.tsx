@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompany, type Fact } from '@/modules/companies';
+import { getApplyPreview, getPostedRoleInfo } from '@/modules/hiring';
+import { ApplyThroughKaamCard } from '@/modules/hiring/components';
 import { getMatchForRole, type MatchReason } from '@/modules/matching';
 import {
   MatchActionsProvider,
@@ -48,6 +50,10 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   }
   const company = await getCompany(role.companyId);
   const pitchId = (await getPitchIdsForRoles(user.id, [role.id])).get(role.id) ?? null;
+  // A role posted on Kaam that takes applications here has no outside posting to open.
+  const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
+  const appliesHere = posted?.applyMethod === 'kaam';
+  const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
   const places = [
     ...role.locations.map((place) => place.name),
     ...role.otherPostings.flatMap((posting) => posting.locations),
@@ -69,6 +75,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
               <div className={styles.roleHead}>
                 <div className={styles.roleBadges}>
                   {!role.isOpen ? <Badge tone="red">No longer listed</Badge> : null}
+                  {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Kaam</Badge> : null}
                   {match.isOutsidePreferences ? (
                     <Badge tone="amber">Outside your preferences</Badge>
                   ) : (
@@ -85,8 +92,9 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   <p className={styles.notice}>
                     <Icon name="alert" size="sm" />
                     <span>
-                      This role was not on the company’s job board the last two times we looked. It
-                      was last seen on {formatDay(role.lastSeenAt)}.
+                      {role.provider === 'kaam'
+                        ? 'The company closed this role.'
+                        : `This role was not on the company’s job board the last two times we looked. It was last seen on ${formatDay(role.lastSeenAt)}.`}
                     </span>
                   </p>
                 ) : null}
@@ -100,17 +108,19 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                       variant="primary"
                     />
                   ) : null}
-                  <ButtonLink
-                    href={role.applyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="outline"
-                    prefetch={false}
-                  >
-                    View original posting
-                    <Icon name="external" size="sm" />
-                    <span className="visually-hidden"> (opens in a new tab)</span>
-                  </ButtonLink>
+                  {appliesHere ? null : (
+                    <ButtonLink
+                      href={role.applyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="outline"
+                      prefetch={false}
+                    >
+                      {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
+                      <Icon name="external" size="sm" />
+                      <span className="visually-hidden"> (opens in a new tab)</span>
+                    </ButtonLink>
+                  )}
                   <MatchButtons roleId={role.id} title={role.title} state={match.state} />
                 </div>
                 {role.otherPostings.length > 0 ? (
@@ -132,6 +142,15 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 ) : null}
               </div>
             </Card>
+
+            {appliesHere && role.isOpen ? (
+              <ApplyThroughKaamCard
+                pitchId={pitchId}
+                isDrafted={preview !== null}
+                applied={(preview?.applicationId ?? null) !== null}
+                canPitch={isPitchDraftingOn()}
+              />
+            ) : null}
 
             <Card>
               <CardHeader
@@ -249,7 +268,9 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                       <span className={styles.factSource}>
                         {role.provider === 'manual'
                           ? 'A sample role. It is not read from a job board.'
-                          : 'The last time we saw it on the company’s job board.'}
+                          : role.provider === 'kaam'
+                            ? 'Posted on Kaam by someone whose work email at this company was checked.'
+                            : 'The last time we saw it on the company’s job board.'}
                       </span>
                     </dd>
                   </div>

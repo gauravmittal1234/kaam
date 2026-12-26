@@ -14,6 +14,8 @@ export interface NavLink {
   badge?: number;
   /** What the number counts, for a screen reader: "new replies". */
   badgeLabel?: string;
+  /** Current only on exactly this address, for a home link whose address starts the others. */
+  exact?: boolean;
 }
 
 /** Section links: across the top bar on a wide screen, along the bottom on a phone. */
@@ -30,7 +32,8 @@ export function NavTabs({ links }: { links: NavLink[] }) {
   return (
     <nav className={styles.tabs} aria-label="Main" ref={nav}>
       {links.map((link) => {
-        const current = pathname === link.href || pathname.startsWith(`${link.href}/`);
+        const current =
+          pathname === link.href || (!link.exact && pathname.startsWith(`${link.href}/`));
         return (
           <Link key={link.href} href={link.href} aria-current={current ? 'page' : undefined}>
             <Icon name={link.icon} />

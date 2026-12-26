@@ -21,3 +21,13 @@ export async function requireVerifiedHiringPage(): Promise<{ user: User; actor: 
   if (!user.isWorkEmailVerified || user.companyId === null) redirect(VERIFY_PATH);
   return { user, actor: assertVerifiedHiring(user) };
 }
+
+/**
+ * For hiring pages that explain themselves to an unverified user instead of redirecting:
+ * `actor` is null until the work email is checked.
+ */
+export async function getHiringPageActor(): Promise<{ user: User; actor: HiringActor | null }> {
+  const user = await requirePageUser('hiring');
+  const verified = user.isWorkEmailVerified && user.companyId !== null;
+  return { user, actor: verified ? assertVerifiedHiring(user) : null };
+}

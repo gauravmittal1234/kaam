@@ -12,26 +12,25 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' 
 const createdAt = () => ts('created_at').notNull().defaultNow();
 const updatedAt = () => ts('updated_at').notNull().defaultNow();
 
-export const WORK_MODES = ['remote', 'hybrid', 'onsite'] as const;
-export type WorkMode = (typeof WORK_MODES)[number];
+import type {
+  ApplicationSource,
+  ApplicationStage,
+  ApplyMethod,
+  MessageSide,
+  WorkMode,
+} from './constants';
 
-export const APPLY_METHODS = ['kaam', 'link'] as const;
-export type ApplyMethod = (typeof APPLY_METHODS)[number];
-
-export const APPLICATION_STAGES = [
-  'new',
-  'shortlisted',
-  'interview',
-  'offer',
-  'hired',
-  'not_moving_forward',
-] as const;
-export type ApplicationStage = (typeof APPLICATION_STAGES)[number];
-
-export const APPLICATION_SOURCES = ['pitch_email', 'kaam_apply'] as const;
-export type ApplicationSource = (typeof APPLICATION_SOURCES)[number];
-
-export type MessageSide = 'hiring' | 'candidate';
+export {
+  APPLICATION_SOURCES,
+  APPLICATION_STAGES,
+  APPLY_METHODS,
+  WORK_MODES,
+  type ApplicationSource,
+  type ApplicationStage,
+  type ApplyMethod,
+  type MessageSide,
+  type WorkMode,
+} from './constants';
 
 export const hiringProfiles = pgTable('hiring_profiles', {
   id: id(),

@@ -10,7 +10,12 @@
  *   hiring side is given what the candidate sent, and that is all.
  */
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
-export { requireVerifiedHiring, requireVerifiedHiringPage, VERIFY_PATH } from './session';
+export {
+  getHiringPageActor,
+  requireVerifiedHiring,
+  requireVerifiedHiringPage,
+  VERIFY_PATH,
+} from './session';
 export {
   confirmWorkEmailCode,
   getHiringAccount,

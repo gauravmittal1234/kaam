@@ -1,28 +1,14 @@
 import type { Metadata } from 'next';
-import { Card, CardHeader, EmptyState } from '@/components/ui';
-import { requirePageUser } from '@/lib/auth';
-import { getCompanyById } from '@/modules/accounts';
+import { getHiringAccount, getHiringHome, getHiringPageActor } from '@/modules/hiring';
+import { HiringHomeView, VerifyFirst } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Hiring' };
+export const dynamic = 'force-dynamic';
 
 export default async function HiringHomePage() {
-  const user = await requirePageUser('hiring');
+  const { user, actor } = await getHiringPageActor();
+  if (!actor) return <VerifyFirst title="Hiring" />;
   // A hiring member only ever sees their own company.
-  const company = user.companyId ? await getCompanyById(user.companyId) : null;
-  return (
-    <Card>
-      <CardHeader level={1} title={company ? company.name : 'Hiring'} />
-      {company ? (
-        <EmptyState title="No roles posted yet" tall>
-          Posting a role is not part of this build yet. When it is, your roles and the people who
-          pitch for them will appear here.
-        </EmptyState>
-      ) : (
-        <EmptyState title="Your company isn't set up yet" tall>
-          Confirming your work email and adding your company are not part of this build yet. When
-          they are, you will do both here before posting a role.
-        </EmptyState>
-      )}
-    </Card>
-  );
+  const [account, home] = await Promise.all([getHiringAccount(user), getHiringHome(actor)]);
+  return <HiringHomeView companyName={account.company?.name ?? 'Hiring'} home={home} />;
 }

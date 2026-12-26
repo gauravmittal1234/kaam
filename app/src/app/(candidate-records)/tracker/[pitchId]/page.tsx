@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
+import { getOwnApplicationForPitch } from '@/modules/hiring';
+import { OwnApplicationCard } from '@/modules/hiring/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { TrackerDetail } from '@/modules/outreach/components';
 
@@ -17,6 +19,13 @@ export default async function TrackerPitchPage({
   const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
   // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
   const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
-  if (!view) notFound();
-  return <TrackerDetail view={view} mail={mailState()} />;
+  if (!view || !pitchId) notFound();
+  // Where the company's hiring team on Kaam has moved it, if the pitch reached them.
+  const application = await getOwnApplicationForPitch(user.id, pitchId);
+  return (
+    <>
+      <TrackerDetail view={view} mail={mailState()} />
+      {application ? <OwnApplicationCard application={application} /> : null}
+    </>
+  );
 }

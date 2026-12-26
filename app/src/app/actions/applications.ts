@@ -1,0 +1,72 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { errors } from '@/lib/errors';
+import { applyThroughKaam, markThreadSeen, sendCandidateMessage } from '@/modules/hiring';
+import { asCandidate, type ActionResult } from './as-candidate';
+
+/**
+ * Server actions for a candidate's own applications on Kaam. The session decides whose
+ * records are touched; someone else's, a missing one and a malformed id get one answer.
+ */
+
+const idSchema = z.number().int().positive().max(2_147_483_647);
+
+function idOf(value: unknown, message: string): number {
+  const id = idSchema.safeParse(value);
+  if (!id.success) throw errors.notFound(message);
+  return id.data;
+}
+const threadIdOf = (value: unknown) => idOf(value, 'That conversation was not found.');
+
+function refresh(applicationId?: number): void {
+  for (const path of ['/tracker', '/messages', '/home']) revalidatePath(path);
+  if (applicationId) revalidatePath(`/messages/hiring/${applicationId}`);
+}
+
+/**
+ * Apply through Kaam with one of the caller's pitches. `fingerprint` names the exact
+ * content they were shown; if the pitch differs now, nothing is sent anywhere.
+ */
+export async function applyThroughKaamAction(
+  pitchId: unknown,
+  fingerprint: unknown,
+): Promise<ActionResult<{ applicationId: number }>> {
+  return asCandidate('applications.apply_failed', async (user) => {
+    const id = idOf(pitchId, 'That pitch was not found.');
+    const mark = z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .safeParse(fingerprint);
+    if (!mark.success) throw errors.validation('Read the pitch again, then apply.');
+    const { applicationId } = await applyThroughKaam(user.id, id, mark.data);
+    refresh();
+    revalidatePath(`/apply/${id}`);
+    revalidatePath(`/tracker/${id}`);
+    return { applicationId };
+  });
+}
+
+export async function sendApplicationMessageAction(
+  applicationId: unknown,
+  body: unknown,
+): Promise<ActionResult> {
+  return asCandidate('applications.message_failed', async (user) => {
+    const id = threadIdOf(applicationId);
+    await sendCandidateMessage(user.id, id, body);
+    refresh(id);
+    return {};
+  });
+}
+
+export async function markApplicationThreadSeenAction(
+  applicationId: unknown,
+): Promise<ActionResult> {
+  return asCandidate('applications.seen_failed', async (user) => {
+    const id = threadIdOf(applicationId);
+    await markThreadSeen(user.id, id);
+    refresh(id);
+    return {};
+  });
+}

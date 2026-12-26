@@ -1,15 +1,15 @@
-import { APPLICATION_STAGES, type ApplicationStage, type WorkMode } from './schema';
+import { APPLICATION_STAGES, type ApplicationStage, type WorkMode } from './constants';
 
 /** Words, limits and shapes for the hiring side. Safe to import from client components. */
 
-export { APPLICATION_STAGES, APPLY_METHODS, WORK_MODES } from './schema';
+export { APPLICATION_STAGES, APPLY_METHODS, WORK_MODES } from './constants';
 export type {
   ApplicationSource,
   ApplicationStage,
   ApplyMethod,
   MessageSide,
   WorkMode,
-} from './schema';
+} from './constants';
 
 export const STAGE_LABEL: Record<ApplicationStage, string> = {
   new: 'New',

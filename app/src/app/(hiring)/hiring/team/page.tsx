@@ -1,0 +1,13 @@
+import type { Metadata } from 'next';
+import { getHiringAccount, getHiringPageActor, listTeam } from '@/modules/hiring';
+import { TeamView, VerifyFirst } from '@/modules/hiring/components';
+
+export const metadata: Metadata = { title: 'Team' };
+export const dynamic = 'force-dynamic';
+
+export default async function TeamPage() {
+  const { user, actor } = await getHiringPageActor();
+  if (!actor) return <VerifyFirst title="Team" />;
+  const [account, team] = await Promise.all([getHiringAccount(user), listTeam(actor)]);
+  return <TeamView companyName={account.company?.name ?? 'your company'} team={team} />;
+}
