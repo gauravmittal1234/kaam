@@ -10,6 +10,7 @@ import {
   type ProfileInput,
 } from '@/modules/profile';
 import { recomputeMatchesForUser } from '@/modules/matching';
+import { seedSampleInsiders } from './sample-insiders';
 import { seedSampleRoles } from './sample-roles';
 
 /**
@@ -37,6 +38,24 @@ export const SEED_USERS: {
   {
     email: 'ravi.placeholder@candidates.example',
     displayName: 'Ravi Placeholder',
+    kind: 'candidate',
+    atCompany: false,
+  },
+  {
+    email: 'leela.sample@candidates.example',
+    displayName: 'Leela Sample',
+    kind: 'candidate',
+    atCompany: false,
+  },
+  {
+    email: 'farhan.placeholder@candidates.example',
+    displayName: 'Farhan Placeholder',
+    kind: 'candidate',
+    atCompany: false,
+  },
+  {
+    email: 'tenzin.example@candidates.example',
+    displayName: 'Tenzin Example',
     kind: 'candidate',
     atCompany: false,
   },
@@ -135,6 +154,7 @@ export async function seed(): Promise<{
   const base = await seedAccounts();
   const profilesCreated = await seedProfile();
   await seedSampleRoles();
+  await seedSampleInsiders();
   const candidate = await sampleCandidateId();
   // Worked out here so the Matches screen has something to show without a worker
   // running. The optional AI notes are left out: sample data never calls the AI.

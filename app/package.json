@@ -20,6 +20,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "sync:roles": "tsx scripts/sync-roles.ts",
     "review:companies": "tsx scripts/review-companies.ts",
+    "review:insiders": "tsx scripts/review-insiders.ts",
     "worker": "NODE_ENV=${NODE_ENV:-development} tsx src/worker/main.ts"
   },
   "dependencies": {

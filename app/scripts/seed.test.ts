@@ -5,6 +5,8 @@ import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profil
 import { resetPorts } from '@/ports/registry';
 import { useTestPorts } from '@/test/ports';
 import { getMatchReadiness, listMatches } from '@/modules/matching';
+import { getPayoutBalance, listInsiders } from '@/modules/insiders';
+import { SAMPLE_INSIDERS } from './sample-insiders';
 import { SAMPLE_COMPANIES } from './sample-roles';
 import { SEED_COMPANY, SEED_PROFILE, SEED_USERS, seed } from './seed-data';
 
@@ -117,5 +119,25 @@ describe('seed', () => {
       'SELECT id FROM role_matches WHERE ai_note IS NOT NULL',
     );
     expect(notes).toEqual([]);
+  });
+
+  it('has fictional insiders the sample candidate can find, at the sample companies', async () => {
+    await seed();
+    await seed();
+    const { rows } = await getPool().query<{ id: number }>(
+      'SELECT id FROM users WHERE email = $1',
+      [SEED_PROFILE.email],
+    );
+    const { insiders } = await listInsiders(rows[0]!.id, {});
+    expect(insiders.map((insider) => insider.firstName).sort()).toEqual(
+      SAMPLE_INSIDERS.map((sample) => sample.profile.firstName).sort(),
+    );
+    for (const insider of insiders) expect(insider.companyName).toMatch(/\(fictional\)/);
+    expect(insiders.some((insider) => insider.isAtYourCompany)).toBe(true);
+    // No made-up earnings.
+    const { rows: people } = await getPool().query<{ id: number }>(
+      'SELECT user_id AS id FROM insider_profiles',
+    );
+    for (const { id } of people) expect((await getPayoutBalance(id)).lines).toEqual([]);
   });
 });
