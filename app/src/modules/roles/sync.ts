@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
+import { isPlainHttpsLink } from '@/lib/web-link';
 import { getCompany } from '@/modules/companies';
 import { JobFeedError, type FeedRole } from '@/ports/job-feed';
 import { getPorts } from '@/ports/registry';
@@ -55,7 +56,7 @@ const storableSchema = z.object({
   title: plain(300).min(1),
   department: plain(200).nullable(),
   employmentType: plain(40).nullable(),
-  applyUrl: plain(1000).regex(/^https:\/\/\S+$/),
+  applyUrl: plain(1000).refine(isPlainHttpsLink),
   locations: z
     .array(plain(200).min(1))
     .max(50)
