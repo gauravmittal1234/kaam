@@ -33,12 +33,6 @@ export function assertSameOrigin(request: Request): void {
   if (!originHost || !host || originHost !== host) throw errors.forbidden();
 }
 
-/** Refuse a body the sender says is larger than `maxBytes`, before reading any of it. */
-export function assertBodyWithin(request: Request, maxBytes: number, message: string): void {
-  const declared = Number(request.headers.get('content-length') ?? '0');
-  if (Number.isFinite(declared) && declared > maxBytes) throw errors.validation(message);
-}
-
 const idSchema = z.string().regex(/^[1-9]\d{0,9}$/);
 
 /** A positive whole-number id from a route segment, or null if it is anything else. */
@@ -49,14 +43,62 @@ export function parseId(value: string): number | null {
   return id <= 2_147_483_647 ? id : null;
 }
 
-/** An uploaded file from a multipart form, or null when the field is missing or is text. */
+export interface UploadLimit {
+  /** The most bytes the whole request body may hold (the file plus the form around it). */
+  maxBytes: number;
+  /** What to tell the sender when it is larger. */
+  tooBig: string;
+}
+
+/**
+ * Read a request body into memory, but never more than `maxBytes` of it. A declared
+ * length over the limit is refused before anything is read. A body with no declared
+ * length (a chunked upload) is read piece by piece and dropped the moment it passes the
+ * limit, so nobody can fill the server's memory by leaving the length out.
+ */
+async function readBodyWithin(request: Request, limit: UploadLimit): Promise<Uint8Array> {
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > limit.maxBytes) {
+    throw errors.validation(limit.tooBig);
+  }
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit.maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw errors.validation(limit.tooBig);
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+/**
+ * An uploaded file from a multipart form, or null when the field is missing or is text.
+ * The body is held to `limit` while it is read, whatever length the sender declared.
+ */
 export async function readUpload(
   request: Request,
   field: string,
+  limit: UploadLimit,
 ): Promise<{ form: FormData; file: File | null }> {
+  const bytes = await readBodyWithin(request, limit);
   let form: FormData;
   try {
-    form = await request.formData();
+    form = await new Response(bytes as Uint8Array<ArrayBuffer>, {
+      headers: { 'Content-Type': request.headers.get('content-type') ?? '' },
+    }).formData();
   } catch {
     throw errors.validation('The upload could not be read. Try again.');
   }

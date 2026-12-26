@@ -1,13 +1,7 @@
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { errors } from '@/lib/errors';
-import {
-  assertBodyWithin,
-  assertSameOrigin,
-  errorResponse,
-  json,
-  readUpload,
-} from '@/lib/http/api';
+import { assertSameOrigin, errorResponse, json, readUpload } from '@/lib/http/api';
 import { LIMITS, saveVoiceIntro } from '@/modules/profile';
 
 const TOO_BIG = 'That recording is too large. Record a shorter one.';
@@ -21,8 +15,11 @@ export async function POST(request: Request): Promise<Response> {
   try {
     assertSameOrigin(request);
     const user = await requireRole('candidate');
-    assertBodyWithin(request, LIMITS.voiceBytes + 64 * 1024, TOO_BIG);
-    const { form, file } = await readUpload(request, 'audio');
+    const { form, file } = await readUpload(request, 'audio', {
+      // Room for the multipart wrapping around a file of the largest allowed size.
+      maxBytes: LIMITS.voiceBytes + 64 * 1024,
+      tooBig: TOO_BIG,
+    });
     const duration = durationSchema.safeParse(form.get('durationSeconds'));
     if (!file || !duration.success) {
       throw errors.validation('That recording could not be used. Record it again.');

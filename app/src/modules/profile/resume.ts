@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
+import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
@@ -16,6 +17,7 @@ import {
   getResumeFile,
   hasConfirmedProfile,
   insertResumeFile,
+  lockForUser,
   updateResumeParse,
 } from './queries';
 import type { ResumeSource } from './schema';
@@ -91,22 +93,43 @@ async function submit(
     );
   }
   const since = new Date(Date.now() - DAY_MS);
-  if ((await countResumeFilesSince(userId, since)) >= LIMITS.resumesPerDay) {
-    throw errors.rateLimited('You have added a lot of resumes today. Try again tomorrow.');
-  }
-  await removeFiles(await discardPendingResumeFiles(userId));
+  const overLimit = () =>
+    errors.rateLimited('You have added a lot of resumes today. Try again tomorrow.');
+  // A first look, to turn most extra requests away before storing anything.
+  if ((await countResumeFilesSince(userId, since)) >= LIMITS.resumesPerDay) throw overLimit();
 
   const storageKey = newKey(userId, source === 'pdf' ? 'pdf' : 'txt');
   await getPorts().storage.put(storageKey, bytes, {
     contentType: source === 'pdf' ? 'application/pdf' : 'text/plain; charset=utf-8',
   });
-  const resumeFileId = await insertResumeFile({
-    userId,
-    source,
-    storageKey,
-    textStorageKey: source === 'text' ? storageKey : null,
-    byteSize: bytes.length,
-  });
+  let resumeFileId: number;
+  let replacedKeys: string[];
+  try {
+    // The count that decides, the replacing of the waiting resume and the new row happen
+    // together under a per-candidate lock, so requests arriving at once cannot all pass.
+    ({ resumeFileId, replacedKeys } = await getDb().transaction(async (tx) => {
+      await lockForUser(tx, 'resume', userId);
+      if ((await countResumeFilesSince(userId, since, tx)) >= LIMITS.resumesPerDay) {
+        throw overLimit();
+      }
+      const replaced = await discardPendingResumeFiles(userId, tx);
+      const id = await insertResumeFile(
+        {
+          userId,
+          source,
+          storageKey,
+          textStorageKey: source === 'text' ? storageKey : null,
+          byteSize: bytes.length,
+        },
+        tx,
+      );
+      return { resumeFileId: id, replacedKeys: replaced };
+    }));
+  } catch (error) {
+    await removeFiles([storageKey]);
+    throw error;
+  }
+  await removeFiles(replacedKeys);
   // The job carries only the id: resume content never sits in the queue.
   await enqueue(PARSE_RESUME_JOB, { resumeFileId }, { maxAttempts: 2 });
   await recordAudit({

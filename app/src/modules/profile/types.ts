@@ -16,6 +16,7 @@ export const LIMITS = {
   voiceMinSeconds: 20,
   voiceMaxSeconds: 60,
   voiceBytes: 5 * 1024 * 1024,
+  voiceSavesPerDay: 20,
   preferenceValues: 10,
 } as const;
 

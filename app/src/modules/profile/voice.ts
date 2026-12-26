@@ -80,12 +80,20 @@ export async function saveVoiceIntro(
   await getPorts().storage.put(storageKey, input.bytes, { contentType: kind.contentType });
   let retiredKeys: string[];
   try {
-    ({ retiredKeys } = await replaceVoiceIntro(userId, {
-      storageKey,
-      contentType: kind.contentType,
-      byteSize: input.bytes.length,
-      durationSeconds: seconds,
-    }));
+    const replaced = await replaceVoiceIntro(
+      userId,
+      {
+        storageKey,
+        contentType: kind.contentType,
+        byteSize: input.bytes.length,
+        durationSeconds: seconds,
+      },
+      { maxPerDay: LIMITS.voiceSavesPerDay },
+    );
+    if (replaced === 'over_daily_limit') {
+      throw errors.rateLimited('You have saved a lot of recordings today. Try again tomorrow.');
+    }
+    ({ retiredKeys } = replaced);
   } catch (error) {
     await removeAudio([storageKey]);
     throw error;
@@ -119,7 +127,8 @@ export async function readVoiceIntro(
 }
 
 export async function deleteVoiceIntro(userId: number): Promise<void> {
-  const { retiredKeys } = await replaceVoiceIntro(userId, null);
+  const replaced = await replaceVoiceIntro(userId, null);
+  const retiredKeys = replaced === 'over_daily_limit' ? [] : replaced.retiredKeys;
   if (retiredKeys.length === 0) return;
   await removeAudio(retiredKeys);
   await recordAudit({

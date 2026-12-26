@@ -115,8 +115,27 @@ export async function getPendingResumeFile(userId: number): Promise<ResumeFileRo
 }
 
 /** Submissions since a time, including ones since discarded: this is a spending limit. */
-export async function countResumeFilesSince(userId: number, since: Date): Promise<number> {
-  const [row] = await getDb()
+/**
+ * One writer at a time per candidate and kind of record, until the transaction ends.
+ * Used where a limit is counted and then a row is added: without it, requests arriving
+ * together would all count the same total and all get through.
+ */
+export async function lockForUser(
+  tx: DbOrTx,
+  scope: 'resume' | 'voice',
+  userId: number,
+): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${scope}:user:${userId}`}, 0))`,
+  );
+}
+
+export async function countResumeFilesSince(
+  userId: number,
+  since: Date,
+  tx: DbOrTx = getDb(),
+): Promise<number> {
+  const [row] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(resumeFiles)
     .where(and(eq(resumeFiles.userId, userId), gt(resumeFiles.createdAt, since)));
@@ -627,9 +646,23 @@ export async function replaceVoiceIntro(
     byteSize: number;
     durationSeconds: number;
   } | null,
-): Promise<{ retiredKeys: string[]; id: number | null }> {
+  options: { maxPerDay?: number } = {},
+): Promise<{ retiredKeys: string[]; id: number | null } | 'over_daily_limit'> {
   const now = new Date();
   return getDb().transaction(async (tx) => {
+    await lockForUser(tx, 'voice', userId);
+    if (next && options.maxPerDay !== undefined) {
+      const [row] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(voiceIntros)
+        .where(
+          and(
+            eq(voiceIntros.userId, userId),
+            gt(voiceIntros.createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000)),
+          ),
+        );
+      if ((row?.n ?? 0) >= options.maxPerDay) return 'over_daily_limit' as const;
+    }
     const retired = await tx
       .update(voiceIntros)
       .set({ deletedAt: now, updatedAt: now })

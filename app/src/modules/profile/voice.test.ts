@@ -6,6 +6,7 @@ import { fakeAudio } from '@/test/audio';
 import { resetDatabase } from '@/test/db';
 import { useTestPorts } from '@/test/ports';
 import { createTestUser } from '@/test/users';
+import { LIMITS } from './types';
 import { deleteVoiceIntro, getVoiceIntro, readVoiceIntro, saveVoiceIntro } from './voice';
 
 const pool = getPool();
@@ -140,5 +141,27 @@ describe('who can hear a voice intro', () => {
     expect(storage.files.size).toBe(0);
     // Deleting again is harmless.
     await deleteVoiceIntro(userId);
+  });
+});
+
+describe('saving many voice intros', () => {
+  const save = () =>
+    saveVoiceIntro(userId, { bytes: webm, contentType: 'audio/webm', durationSeconds: 30 });
+
+  it('limits how many recordings one person can save in a day', async () => {
+    for (let i = 0; i < LIMITS.voiceSavesPerDay; i += 1) await save();
+    await expect(save()).rejects.toMatchObject({ code: 'rate_limited' });
+    // The refused recording was not kept.
+    expect(storage.files.size).toBe(1);
+    await pool.query("UPDATE voice_intros SET created_at = now() - interval '25 hours'");
+    await expect(save()).resolves.toBeTruthy();
+  });
+
+  it('keeps exactly one recording when several are saved at the same moment', async () => {
+    const results = await Promise.allSettled(Array.from({ length: 6 }, save));
+    expect(results.every((result) => result.status === 'fulfilled')).toBe(true);
+    const live = await pool.query('SELECT id FROM voice_intros WHERE deleted_at IS NULL');
+    expect(live.rows).toHaveLength(1);
+    expect(storage.files.size).toBe(1);
   });
 });

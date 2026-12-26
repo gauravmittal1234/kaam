@@ -13,6 +13,7 @@ import { makePdf } from '@/test/pdf';
 import { useTestPorts } from '@/test/ports';
 import { createTestUser } from '@/test/users';
 import './jobs';
+import { LIMITS } from './types';
 import {
   PARSE_RESUME_JOB,
   discardPendingResume,
@@ -259,6 +260,29 @@ describe('reading a resume with the AI', () => {
     });
     expect(outcome).toBe('done');
     expect(await row(resumeFileId)).toMatchObject({ parse_status: 'parsed' });
+  });
+});
+
+describe('many submissions at the same moment', () => {
+  it('holds the daily limit and leaves exactly one resume waiting', async () => {
+    const results = await Promise.allSettled(
+      Array.from({ length: LIMITS.resumesPerDay + 4 }, () =>
+        submitResumeText(userId, FICTIONAL_RESUME_TEXT),
+      ),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(
+      LIMITS.resumesPerDay,
+    );
+    for (const result of results) {
+      if (result.status === 'rejected')
+        expect(result.reason).toMatchObject({ code: 'rate_limited' });
+    }
+    const waiting = await pool.query(
+      'SELECT storage_key FROM resume_files WHERE deleted_at IS NULL AND confirmed_at IS NULL',
+    );
+    expect(waiting.rows).toHaveLength(1);
+    // Only the waiting resume's file is kept; refused and replaced ones are removed.
+    expect([...storage.files.keys()]).toEqual([waiting.rows[0].storage_key]);
   });
 });
 
