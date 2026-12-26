@@ -259,6 +259,46 @@ describe('sending an approved pitch', () => {
     expect(row.failure).not.toMatch(/other@|Asha/);
   });
 
+  it('does not let a "+tag" get an address past the do-not-contact list or the one-a-week rule', async () => {
+    const { addDoNotContact, isDoNotContact } = await import('@/modules/pitch');
+    await addDoNotContact({ kind: 'address', value: 'farah@elsewhere.example', reason: 'asked' });
+    expect(await isDoNotContact('farah+1@elsewhere.example')).toBe(true);
+    expect(await isDoNotContact('Farah+jobs@Elsewhere.example')).toBe(true);
+    expect(await isDoNotContact('farahh@elsewhere.example')).toBe(false);
+
+    // Someone else's pitch reached "priya+x@" two days ago: the same person.
+    const other = await addCandidate('other');
+    const otherPitch = await draftedPitch(world, other);
+    await getPool().query(
+      `INSERT INTO outreach_messages (pitch_id, user_id, kind, step, status, to_email, subject, body,
+         approved_at, approved_hash, sent_at, provider_message_id, provider_thread_id)
+       VALUES ($1, $2, 'first', 0, 'sent', $3, 's', 'b', $4, repeat('a', 64), $4, 'm', 't')`,
+      [otherPitch, other, PRIYA.replace('@', '+x@'), new Date(NOW.getTime() - 2 * DAY)],
+    );
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(/this week/);
+  });
+
+  it('treats an address it cannot read as one it may not write to', async () => {
+    const { addDoNotContact, isDoNotContact } = await import('@/modules/pitch');
+    await addDoNotContact({ kind: 'domain', value: 'elsewhere.example', reason: 'asked' });
+    // The list is asked about the domain even when the name part is unusual.
+    expect(await isDoNotContact("o'brien@elsewhere.example")).toBe(true);
+    expect(await isDoNotContact('someone@mail.elsewhere.example')).toBe(true);
+    // No domain to check at all: refused rather than waved through.
+    for (const bad of [
+      '',
+      'not an address',
+      'name@',
+      '@',
+      'a@b',
+      'x@elsewhere.example\nBcc: y@z.example',
+    ]) {
+      expect(await isDoNotContact(bad), bad).toBe(true);
+    }
+    expect(await isDoNotContact("o'brien@fine.example")).toBe(false);
+  });
+
   it('holds each candidate to a daily number of sends', async () => {
     await getPool().query(
       `INSERT INTO outreach_messages (pitch_id, user_id, kind, status, to_email, subject, body,

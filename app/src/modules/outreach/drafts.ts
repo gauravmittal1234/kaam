@@ -7,6 +7,7 @@ import { getLogger } from '@/lib/logger';
 import {
   draftFailureMessage,
   isDoNotContact,
+  isSendableAddress,
   PitchFailure,
   writeCheckedParagraphs,
 } from '@/modules/pitch';
@@ -23,6 +24,7 @@ import {
   listReplies,
   loadOutreach,
   loadOwnOutreach,
+  lockOwnOutreach,
   loadStepMessage,
   lockKey,
   lockMessage,
@@ -32,6 +34,7 @@ import {
 } from './queries';
 import { assertMailReady, assertMaySend, linkLine, OUTREACH_SEND_JOB } from './send';
 import {
+  DRAFT_MAX_TRIES,
   DRAFT_RETRY_HOURS,
   evidenceSchema,
   isRealReply,
@@ -55,6 +58,8 @@ export const DRAFT_ATTEMPTS = 3;
 const NOT_FOUND = 'That message was not found.';
 const HOUR_MS = 60 * 60 * 1000;
 const NEEDS_APPROVAL = 'Approve this message before sending. If you changed it, approve it again.';
+const GAVE_UP =
+  'We tried to draft this follow-up a few times and could not. You can write it yourself, or ask for a draft again.';
 const AI_DOWN = 'The AI could not draft this just now. You can write it yourself, or try again.';
 
 const draftSchema = z.object({
@@ -153,8 +158,10 @@ export async function requestDraft(
       target = message.id;
     } else {
       const reply = await replyTarget(tx, userId, options.replyForPitchId ?? 0);
+      const open = openReplyDraft(await listMessages(reply.pitchId, tx));
+      if (open) await updateMessage(tx, open.id, retarget(open, reply));
       target =
-        openReplyDraft(await listMessages(reply.pitchId, tx))?.id ??
+        open?.id ??
         (
           await insertMessage(tx, {
             pitchId: reply.pitchId,
@@ -204,13 +211,21 @@ export async function requestDraft(
 
 /** Who a new reply on this pitch goes to: the latest person who wrote back. */
 async function replyTarget(tx: DbOrTx, userId: number, pitchId: number) {
-  const outreach = await loadOwnOutreach(userId, pitchId, tx);
+  // The pitch's outreach row is locked: two drafts started at once take turns here.
+  const outreach = await lockOwnOutreach(tx, userId, pitchId);
   if (!outreach) throw errors.notFound('That conversation was not found.');
   const latest = (await listReplies(pitchId, tx))
     .filter((reply) => isRealReply(reply.category))
     .at(-1);
   if (!latest) {
     throw errors.conflict('Nobody has replied on this pitch yet, so there is nothing to answer.');
+  }
+  // The address comes from a message someone else wrote. It is used only if it has the
+  // one form every check here reads the same way.
+  if (!isSendableAddress(latest.fromAddress)) {
+    throw errors.conflict(
+      'This reply came from an address Kaam cannot write to. Answer it from your own mailbox.',
+    );
   }
   const first = await loadStepMessage(pitchId, 0, tx);
   const subject = first?.subject ?? '';
@@ -222,6 +237,18 @@ async function replyTarget(tx: DbOrTx, userId: number, pitchId: number) {
     subject: (/^re:/i.test(subject) ? subject : `Re: ${subject}`).slice(0, 300),
   };
 }
+
+/**
+ * An open reply draft goes to the latest person who wrote back. If someone else has
+ * written since it was started, it is pointed at them; the caller clears any approval.
+ */
+const retarget = (
+  open: MessageRow,
+  target: { replyId: number; toEmail: string; toName: string | null },
+) =>
+  open.replyToReplyId === target.replyId
+    ? {}
+    : { toEmail: target.toEmail, toName: target.toName, replyToReplyId: target.replyId };
 
 /**
  * The drafting job, for a follow-up that came due or a draft the candidate asked for.
@@ -249,11 +276,16 @@ export async function runDraft(
     await inTransaction(async (tx) => {
       const row = await lockMessage(tx, messageId);
       if (!row || row.status !== 'drafting') return;
+      const tries = row.draftTries + 1;
+      // A follow-up is tried again a day later, a few times. After that it is left for
+      // the candidate: it stays planned, with no date, until they write it or ask again.
+      const isLeft = row.kind === 'follow_up' && tries >= DRAFT_MAX_TRIES;
       await updateMessage(tx, messageId, {
         status: 'planned',
-        draftFailure: reason.slice(0, 300),
+        draftTries: tries,
+        draftFailure: (isLeft ? GAVE_UP : reason).slice(0, 300),
         ...(row.kind === 'follow_up'
-          ? { dueAt: new Date(now.getTime() + DRAFT_RETRY_HOURS * HOUR_MS) }
+          ? { dueAt: isLeft ? null : new Date(now.getTime() + DRAFT_RETRY_HOURS * HOUR_MS) }
           : {}),
       });
     });
@@ -408,6 +440,7 @@ export async function saveReplyDraft(
       await lockMessage(tx, open.id);
       await updateMessage(tx, open.id, {
         ...values,
+        ...retarget(open, target),
         evidence: [],
         draftFailure: null,
         failure: null,

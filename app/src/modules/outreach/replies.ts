@@ -62,7 +62,11 @@ const AUTOMATED_SENDER = /^(mailer-daemon|postmaster)@/i;
 async function classify(
   reply: ThreadReply,
   body: string,
-): Promise<{ category: ReplyCategory; source: CategorySource }> {
+): Promise<{
+  category: ReplyCategory;
+  source: CategorySource;
+  suspected?: 'auto_reply' | 'bounce';
+}> {
   if (reply.isBounce || AUTOMATED_SENDER.test(reply.from))
     return { category: 'bounce', source: 'rule' };
   if (reply.isAutoSubmitted) return { category: 'auto_reply', source: 'rule' };
@@ -75,6 +79,12 @@ async function classify(
       schema: classifySchema,
       maxOutputTokens: 200,
     });
+    // "Automatic" and "bounce" silence a reply: no notice, follow-ups carry on, and a
+    // bounce blocks the address. Only the mail system's own marks may say so. If the AI
+    // thinks so, the reply is still kept as one from a person, with the thought noted.
+    if (category === 'auto_reply' || category === 'bounce') {
+      return { category: 'other', source: 'ai', suspected: category };
+    }
     return { category, source: 'ai' };
   } catch (error) {
     // Unsorted is still a reply from a person: the candidate can set the category.
@@ -170,7 +180,7 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
       known.add(reply.messageId);
       const body = tidy(reply.bodyText, MAX_REPLY_CHARS);
       const fromAddress = tidy(reply.from, 320).toLowerCase();
-      const { category, source } = await classify(reply, body);
+      const { category, source, suspected } = await classify(reply, body);
       const isNew = await inTransaction(async (tx) => {
         const row = await insertReply(tx, {
           pitchId,
@@ -203,7 +213,13 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
           await insertEvent(tx, {
             ...event,
             kind: 'reply_received',
-            detail: `From ${fromAddress}`,
+            detail: `From ${fromAddress}${
+              suspected === 'auto_reply'
+                ? '. This may be an automatic reply: set its category if it is.'
+                : suspected === 'bounce'
+                  ? '. This may be a delivery failure: set its category if it is.'
+                  : ''
+            }`.slice(0, 300),
           });
           await applyReplyState(tx, pitchId, outreach.userId, now);
         }

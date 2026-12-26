@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, roles } from '@/lib/db/schema';
 import {
@@ -397,33 +397,37 @@ export async function clearApprovedSlots(tx: DbOrTx, pitchId: number, now: Date)
 }
 
 /**
- * When another pitch (anyone's) was last approved with this address as its main recipient
- * or copy, if that was after `since`. Says nothing about whose pitch it was.
+ * When another pitch (anyone's) last went, or started to go, to this address as its main
+ * recipient or copy, if that was after `since`. A pitch that was approved and not sent has
+ * reached nobody and does not count. Says nothing about whose pitch it was.
  */
-export async function lastApprovedThreadTo(
+export async function lastSentThreadTo(
   tx: DbOrTx,
   email: string,
   since: Date,
   exceptPitchId: number,
 ): Promise<Date | null> {
+  const at = sql<Date>`COALESCE(${pitches.sentAt}, ${pitches.sendLockedAt})`;
   const [row] = await tx
-    .select({ approvedAt: pitches.approvedAt })
+    .select({ at })
     .from(pitchRecipients)
     .innerJoin(pitches, eq(pitches.id, pitchRecipients.pitchId))
     .where(
       and(
-        eq(pitchRecipients.email, email),
+        sql`regexp_replace(${pitchRecipients.email}, '\\+[^@]*@', '@') = ${email
+          .trim()
+          .toLowerCase()
+          .replace(/\+[^@]*@/, '@')}`,
         isNull(pitchRecipients.deletedAt),
         inArray(pitchRecipients.approvedSlot, ['to', 'cc']),
         ne(pitches.id, exceptPitchId),
-        eq(pitches.status, 'approved'),
         isNull(pitches.deletedAt),
-        gt(pitches.approvedAt, since),
+        or(gt(pitches.sentAt, since), gt(pitches.sendLockedAt, since)),
       ),
     )
-    .orderBy(desc(pitches.approvedAt))
+    .orderBy(desc(at))
     .limit(1);
-  return row?.approvedAt ?? null;
+  return row?.at ? new Date(row.at) : null;
 }
 
 // --- do not contact --------------------------------------------------------------
@@ -433,7 +437,11 @@ export async function findDoNotContact(
   email: string,
   tx: DbOrTx = getDb(),
 ): Promise<{ kind: 'address' | 'domain'; value: string } | null> {
-  const address = email.trim().toLowerCase();
+  // Compared without any "+tag": one mailbox, however it is written.
+  const address = email
+    .trim()
+    .toLowerCase()
+    .replace(/\+[^@]*@/, '@');
   const host = address.slice(address.lastIndexOf('@') + 1);
   const labels = host.split('.');
   const domains = labels.slice(0, -1).map((_label, index) => labels.slice(index).join('.'));
@@ -443,7 +451,7 @@ export async function findDoNotContact(
     .where(
       and(
         isNull(doNotContactEntries.deletedAt),
-        sql`((${doNotContactEntries.kind} = 'address' AND ${doNotContactEntries.value} = ${address})
+        sql`((${doNotContactEntries.kind} = 'address' AND regexp_replace(${doNotContactEntries.value}, '\\+[^@]*@', '@') = ${address})
           OR (${doNotContactEntries.kind} = 'domain' AND ${inArray(doNotContactEntries.value, domains.length > 0 ? domains : [host])}))`,
       ),
     )

@@ -148,6 +148,34 @@ describe('replies', () => {
     expect(await getAttention(world.asha)).toEqual({ unreadReplies: 0, draftsToApprove: 0 });
   });
 
+  it('does not let the AI file a person’s reply as automatic or as a bounce: only the mail system’s own marks do that', async () => {
+    await receive(
+      'I’m travelling this week. Automatic reply aside: yes, let’s talk Monday.',
+      'auto_reply',
+    );
+    const [reply] = await replies();
+    // Kept as a reply from a person; what the AI thought is on the timeline, not acted on.
+    expect(reply).toMatchObject({ category: 'other', categorySource: 'ai' });
+    expect(await stage()).toBe('replied');
+    expect(await statuses()).toEqual(['sent', 'cancelled', 'cancelled']);
+    expect(world.notices).toHaveLength(1);
+    expect(await getAttention(world.asha)).toMatchObject({ unreadReplies: 1 });
+    const { rows } = await getPool().query<{ detail: string }>(
+      `SELECT detail FROM outreach_events WHERE pitch_id = $1 AND kind = 'reply_received'`,
+      [world.pitchId],
+    );
+    expect(rows[0]!.detail).toMatch(/may be an automatic reply/i);
+  });
+
+  it('does not block an address because the AI called a reply a bounce', async () => {
+    await receive('Sorry, wrong person. Try Ravi.', 'bounce');
+    expect((await replies())[0]).toMatchObject({ category: 'other', categorySource: 'ai' });
+    const view = (await getTrackerPitch(world.asha, world.pitchId))!;
+    expect(view.first!.hasBounced).toBe(false);
+    expect(await eventKinds(world.pitchId)).not.toContain('bounced');
+    expect(await stage()).toBe('replied');
+  });
+
   it('treats a bounce as a failed address, not a reply', async () => {
     await receive('Address not found.', null, {
       isBounce: true,
@@ -385,5 +413,56 @@ describe('messages', () => {
     await expect(approveDraft(world.asha, messageId, { now: LATER })).rejects.toThrow(
       /do-not-contact/,
     );
+  });
+
+  it('will not start a reply to an address it cannot check or write to', async () => {
+    const { addDoNotContact } = await import('@/modules/pitch');
+    await addDoNotContact({ kind: 'domain', value: 'elsewhere.example', reason: 'asked' });
+    await receive('Yes, write to me here.', 'interested', { from: "o'brien@elsewhere.example" });
+    await expect(saveReplyDraft(world.asha, world.pitchId, { body: 'Hello.' })).rejects.toThrow(
+      /cannot write to/i,
+    );
+    await expect(
+      requestDraft(world.asha, null, { replyForPitchId: world.pitchId }),
+    ).rejects.toThrow(/cannot write to/i);
+    expect((await getConversation(world.asha, world.pitchId))!.draft).toBeNull();
+  });
+
+  it('points an open reply draft at the latest person who wrote back, and asks for approval again', async () => {
+    await receive('Thanks, tell me more.', 'interested');
+    const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Gladly.' });
+    await approveDraft(world.asha, messageId, { now: LATER });
+    // Someone else answers on the thread after that.
+    world.mail.simulateReply(threadId, {
+      from: 'ravi@tidewater.example',
+      fromName: 'Ravi Example',
+      bodyText: 'Taking this over from Priya.',
+      receivedAt: new Date(LATER.getTime() + 60_000),
+    });
+    world.llm.script({ category: 'interested' });
+    await checkReplies(world.pitchId, { now: new Date(LATER.getTime() + 60_000) });
+    const again = await saveReplyDraft(world.asha, world.pitchId, { body: 'Gladly, Ravi.' });
+    expect(again.messageId).toBe(messageId);
+    const { draft } = (await getConversation(world.asha, world.pitchId))!;
+    expect(draft).toMatchObject({ toEmail: 'ravi@tidewater.example', status: 'needs_approval' });
+    // The AI draft path re-targets too: put the draft back on Priya's reply first.
+    await getPool().query(
+      `UPDATE outreach_messages SET to_email = $2, reply_to_reply_id =
+         (SELECT min(id) FROM outreach_replies WHERE pitch_id = $3) WHERE id = $1`,
+      [messageId, PRIYA, world.pitchId],
+    );
+    await requestDraft(world.asha, null, { replyForPitchId: world.pitchId });
+    expect((await messagesOf(world.pitchId)).find((row) => row.id === messageId)!.to_email).toBe(
+      'ravi@tidewater.example',
+    );
+  });
+
+  it('makes one reply draft when two are started at the same moment', async () => {
+    await receive('Thanks, tell me more.', 'interested');
+    await Promise.all([
+      saveReplyDraft(world.asha, world.pitchId, { body: 'One.' }),
+      saveReplyDraft(world.asha, world.pitchId, { body: 'Two.' }),
+    ]);
+    expect((await messagesOf(world.pitchId)).filter((row) => row.kind === 'reply')).toHaveLength(1);
   });
 });

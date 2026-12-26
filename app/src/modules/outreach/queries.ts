@@ -14,6 +14,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import { mailboxOf } from '@/modules/pitch';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { auditLogs, users } from '@/lib/db/schema';
 import {
@@ -205,6 +206,10 @@ export type NewMessage = Pick<MessageRow, 'pitchId' | 'userId' | 'kind' | 'statu
       | 'approvedAt'
       | 'approvedHash'
       | 'queuedAt'
+      | 'draftTries'
+      | 'toEmail'
+      | 'toName'
+      | 'replyToReplyId'
       | 'replyToReplyId'
     >
   >;
@@ -360,7 +365,11 @@ export async function lastSentTo(
     .from(outreachMessages)
     .where(
       and(
-        or(eq(outreachMessages.toEmail, email), eq(outreachMessages.ccEmail, email)),
+        // One mailbox, whatever "+tag" it was written with.
+        or(
+          sql`regexp_replace(${outreachMessages.toEmail}, '\\+[^@]*@', '@') = ${mailboxOf(email)}`,
+          sql`regexp_replace(${outreachMessages.ccEmail}, '\\+[^@]*@', '@') = ${mailboxOf(email)}`,
+        ),
         or(
           gt(outreachMessages.sentAt, since),
           and(eq(outreachMessages.status, 'sending'), gt(outreachMessages.sendStartedAt, since)),
@@ -410,7 +419,7 @@ export async function hasBouncedFor(tx: DbOrTx, userId: number, email: string): 
     .where(
       and(
         eq(outreachMessages.userId, userId),
-        eq(outreachMessages.toEmail, email),
+        sql`regexp_replace(${outreachMessages.toEmail}, '\\+[^@]*@', '@') = ${mailboxOf(email)}`,
         isNotNull(outreachMessages.bouncedAt),
       ),
     )

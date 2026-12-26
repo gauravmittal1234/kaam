@@ -25,7 +25,7 @@ import {
   insertPitch,
   insertRun,
   inTransaction,
-  lastApprovedThreadTo,
+  lastSentThreadTo,
   listOwnPitches,
   loadClaims,
   loadOwnPitch,
@@ -59,7 +59,7 @@ import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { getPitchDocuments, listRecentlySentPitches, type PitchDocuments } from './application';
 export { restoreDocumentVersion, saveDocument } from './documents';
-export { addDoNotContact, isDoNotContact } from './people';
+export { addDoNotContact, isDoNotContact, isSendableAddress, mailboxOf } from './people';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
   PitchFailure,
@@ -424,7 +424,7 @@ export async function approvePitch(
     // Locks are taken in a fixed order so two approvals cannot wait on each other.
     for (const email of first.map((item) => item.email as string).sort()) {
       await lockKey(tx, `pitch-recipient:${email}`);
-      const last = await lastApprovedThreadTo(tx, email, since, pitchId);
+      const last = await lastSentThreadTo(tx, email, since, pitchId);
       if (last) {
         const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
         throw errors.conflict(

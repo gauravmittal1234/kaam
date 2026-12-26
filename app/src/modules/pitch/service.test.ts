@@ -714,10 +714,12 @@ describe('approval', () => {
     expect((await row()).status).toBe('needs_review');
   });
 
-  it('allows one new pitch per recipient address per week, across all candidates', async () => {
+  it('allows one new pitch per recipient address per week, across all candidates, counting pitches that went', async () => {
     await readyToApprove();
     const now = new Date('2026-12-28T06:00:00Z');
     await approvePitch(world.asha, pitchId, { now });
+    // The first candidate's pitch goes out.
+    await getPool().query('UPDATE pitches SET sent_at = $2 WHERE id = $1', [pitchId, now]);
 
     const ravi = await addCandidate('ravi');
     const other = await draftedPitch(world, ravi);
@@ -740,9 +742,10 @@ describe('approval', () => {
     expect((await approvePitch(ravi, other, { now: eightDays })).hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('frees the recipient when the first approval is voided', async () => {
+  it('does not hold a recipient for a pitch that was approved and never sent', async () => {
     await readyToApprove();
-    await approvePitch(world.asha, pitchId);
+    const now = new Date('2026-12-28T06:00:00Z');
+    await approvePitch(world.asha, pitchId, { now });
     const ravi = await addCandidate('ravi');
     const other = await draftedPitch(world, ravi);
     await setSizeTier(ravi, other, 'mid');
@@ -751,11 +754,20 @@ describe('approval', () => {
       fullName: 'Priya Example',
       email: 'priya@tidewater.example',
     });
-    await expect(approvePitch(ravi, other)).rejects.toMatchObject({ code: 'conflict' });
+    // Nothing has reached Priya: saying she "has already had a pitch" would be untrue.
+    const later = new Date(now.getTime() + 60_000);
+    expect((await approvePitch(ravi, other, { now: later })).hash).toMatch(/^[0-9a-f]{64}$/);
+    // Approving again and again reserves nobody either.
     await setSizeTier(world.asha, pitchId, 'large');
-    await approvePitch(ravi, other);
-    // Now the first candidate is the one who has to wait or pick someone else.
-    await expect(approvePitch(world.asha, pitchId)).rejects.toMatchObject({ code: 'conflict' });
+    await setSizeTier(world.asha, pitchId, 'mid');
+    await approvePitch(world.asha, pitchId, { now: later });
+    // A pitch that is with the mailbox right now does count.
+    await getPool().query('UPDATE pitches SET send_locked_at = $2 WHERE id = $1', [other, later]);
+    await setSizeTier(world.asha, pitchId, 'large');
+    await setSizeTier(world.asha, pitchId, 'mid');
+    await expect(approvePitch(world.asha, pitchId, { now: later })).rejects.toMatchObject({
+      code: 'conflict',
+    });
   });
 
   it('allows approval with a sentence that is not checked, and shows it as such', async () => {

@@ -29,11 +29,33 @@ const domainSchema = z
   .max(255)
   .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/);
 
-/** Whether this address, or its domain, is on the do-not-contact list. */
+/** Whether Kaam can write to this address at all: the one strict form every check agrees on. */
+export function isSendableAddress(email: string): boolean {
+  return emailSchema.safeParse(email).success;
+}
+
+/**
+ * An address as the same mailbox is known under any "+tag": lower case, tag removed.
+ * `farah+jobs@x.example` and `farah@x.example` reach one person.
+ */
+export function mailboxOf(email: string): string {
+  return email
+    .trim()
+    .toLowerCase()
+    .replace(/\+[^@]*@/, '@');
+}
+
+/**
+ * Whether this address, or its domain, is on the do-not-contact list. An address that
+ * cannot be read is treated as listed: the domain is still looked up when there is one, and
+ * with no domain to look up the answer is "do not write".
+ */
 export async function isDoNotContact(email: string): Promise<boolean> {
-  const parsed = emailSchema.safeParse(email);
-  if (!parsed.success) return false;
-  return (await findDoNotContact(parsed.data)) !== null;
+  const address = email.trim().toLowerCase();
+  const at = address.lastIndexOf('@');
+  const host = at > 0 ? address.slice(at + 1) : '';
+  if (!domainSchema.safeParse(host).success || /[\s<>,;]/.test(address)) return true;
+  return (await findDoNotContact(address)) !== null;
 }
 
 /** Add an address or a whole domain to the do-not-contact list. Adding it twice is harmless. */

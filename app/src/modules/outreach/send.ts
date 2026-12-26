@@ -11,7 +11,9 @@ import {
   getPitch,
   getPitchDocuments,
   isDoNotContact,
+  isSendableAddress,
   lockPitchForSend,
+  mailboxOf,
   markPitchSent,
   RECIPIENT_WEEKLY_CAP_DAYS,
   releasePitchSendLock,
@@ -164,9 +166,16 @@ export async function assertMaySend(
   const addresses = [message.toEmail, message.ccEmail].filter((item): item is string => !!item);
   await lockKey(tx, `outreach-sends:${message.userId}`);
   // A fixed order, so two sends to the same people cannot wait on each other.
-  for (const email of [...addresses].sort()) await lockKey(tx, `outreach-recipient:${email}`);
+  for (const email of [...new Set(addresses.map(mailboxOf))].sort()) {
+    await lockKey(tx, `outreach-recipient:${email}`);
+  }
 
   for (const email of addresses) {
+    if (!isSendableAddress(email)) {
+      throw errors.conflict(
+        'This address is not one Kaam can write to, so nothing was sent. Check the address.',
+      );
+    }
     if (await isDoNotContact(email)) {
       throw errors.conflict(
         `${email} is on the do-not-contact list, so Kaam will not write to it. Nothing was sent.`,

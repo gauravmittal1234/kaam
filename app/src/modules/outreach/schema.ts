@@ -70,6 +70,8 @@ export const outreachMessages = pgTable('outreach_messages', {
   approvedAt: ts('approved_at'),
   approvedHash: char('approved_hash', { length: 64 }),
   replyToReplyId: integer('reply_to_reply_id'),
+  /** Failed tries at drafting this follow-up. After a few the system stops trying by itself. */
+  draftTries: smallint('draft_tries').notNull().default(0),
   /** When the candidate pressed Send. */
   queuedAt: ts('queued_at'),
   /** The key the mailbox is given; it holds a fingerprint of the exact mail. */

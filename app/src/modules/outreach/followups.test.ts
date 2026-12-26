@@ -41,6 +41,9 @@ const jobs = async () =>
     )
   ).rows;
 
+const draftJobs = async () =>
+  (await jobs()).filter((job) => job.kind === 'outreach.draft').map((job) => job.payload.messageId);
+
 const scriptDraft = () =>
   world.llm.script({ paragraphs: [`${S.result} ${S.ask}`] }, claimsFrom(), verdictsFrom());
 
@@ -145,6 +148,35 @@ describe('follow-ups', () => {
     expect(row.draft_failure).toBeTruthy();
     expect(row.due_at!.getTime()).toBeGreaterThan(DUE.getTime());
     expect(world.notices).toHaveLength(0);
+  });
+
+  it('stops drafting a follow-up by itself after three failed tries, and leaves it for the candidate to write', async () => {
+    const invented = 'I won a national product award in 2024.';
+    let at = DUE;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      await runTick({ now: at });
+      expect(await draftJobs()).toEqual([followUpId]);
+      await getPool().query('DELETE FROM jobs');
+      world.llm.script(
+        { paragraphs: [invented] },
+        claimsFrom({ [invented]: 'won a national product award' }),
+      );
+      await runDraft(followUpId, { now: at });
+      at = new Date(at.getTime() + 25 * 60 * 60 * 1000);
+    }
+    const row = await messageRow(followUpId);
+    expect(row.status).toBe('planned');
+    expect(row.due_at).toBeNull();
+    expect(row.draft_failure).toMatch(/write it yourself/i);
+    // No more automatic tries, however long it waits.
+    await runTick({ now: new Date(at.getTime() + 30 * DAY) });
+    // (The pitch's other follow-up comes due in that time; this one is not tried again.)
+    expect(await draftJobs()).not.toContain(followUpId);
+    // The candidate can still ask for a draft, or write it.
+    scriptDraft();
+    await requestDraft(world.asha, followUpId);
+    await runDraft(followUpId, { now: at });
+    expect((await messageRow(followUpId)).status).toBe('needs_approval');
   });
 
   it('retries an AI outage, and on the last try leaves the follow-up planned with a reason', async () => {

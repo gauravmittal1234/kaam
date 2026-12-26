@@ -30,6 +30,8 @@ export const MAX_REPLY_CHARS_FOR_AI = 6000;
 export const MESSAGE_BODY_LIMIT = 4000;
 /** After a draft fails, the system tries again after this long. */
 export const DRAFT_RETRY_HOURS = 24;
+/** Failed tries at drafting a follow-up before the system leaves it to the candidate. */
+export const DRAFT_MAX_TRIES = 3;
 /** A sent pitch is checked for replies for this long. */
 export const REPLY_WATCH_DAYS = 90;
 /** How many times a send is tried before it is given up on. */
