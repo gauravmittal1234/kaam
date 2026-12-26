@@ -1,0 +1,11 @@
+Notes:
+"When exporting your connection data, you may notice that some of the email addresses are missing. You will only see email addresses for connections who have allowed their connections to see or download their email address, using this setting."
+
+First Name,Last Name,URL,Email Address,Company,Position,Connected On
+Farah,Qureshi,https://www.linkedin.com/in/farah-qureshi-fictional,,Tidewater Pay (fictional),Senior Recruiter,12 Jan 2024
+Dev,Malhotra,https://www.linkedin.com/in/dev-malhotra-fictional,dev.malhotra@example.org,"Tidewater Pay (fictional)","Staff Engineer, Payments",03 Mar 2021
+Meera,Pillai,https://www.linkedin.com/in/meera-pillai-fictional,,Harbourline Freight Pvt. Ltd.,Product Manager,28 Feb 2023
+Kabir,Sen,https://www.linkedin.com/in/kabir-sen-fictional,,"Quill & Lantern, Inc.","Co-founder
+and CEO",01 Dec 2019
+Ila,Bose,https://www.linkedin.com/in/ila-bose-fictional,,,,15 Aug 2022
+Noor,Ahmed,https://www.linkedin.com/in/noor-ahmed-fictional,,"=HYPERLINK(""https://kaam.example"",""Click"")",+Design Lead,07 Jul 2020

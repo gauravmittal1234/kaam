@@ -13,6 +13,18 @@ export async function assertTestDatabase(pool: Pool = getPool()): Promise<void> 
 }
 
 const TABLES = [
+  'group_blocks',
+  'group_takedowns',
+  'group_reports',
+  'group_comments',
+  'group_posts',
+  'group_invites',
+  'group_members',
+  'groups',
+  'group_profiles',
+  'connection_sort_runs',
+  'connections',
+  'connection_imports',
   'application_messages',
   'application_notes',
   'application_events',
