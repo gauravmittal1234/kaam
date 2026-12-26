@@ -95,6 +95,7 @@ export async function explainTopMatches(
           adjustment: answer.adjustment,
         },
         options.now,
+        match.aiKey,
       );
       written += 1;
     } catch (error) {

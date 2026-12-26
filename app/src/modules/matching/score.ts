@@ -140,16 +140,34 @@ function coreTokens(title: string): string[] {
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/**
+ * One pattern per term, built once. Scoring asks the same eighty or so questions of every
+ * role, and building a pattern costs far more than using it.
+ */
+const PATTERNS = new Map<string, RegExp>();
+const PATTERNS_MAX = 5000;
+
+function patternFor(term: string, exact: boolean): RegExp {
+  const key = `${exact ? 'x' : 'i'}:${term}`;
+  let pattern = PATTERNS.get(key);
+  if (!pattern) {
+    pattern = exact
+      ? new RegExp(`(?<![A-Za-z0-9+#.-])${escape(term)}(?![A-Za-z0-9+#-])`)
+      : new RegExp(`(?<![a-z0-9+#])${escape(term.toLowerCase())}(?![a-z0-9+#])`);
+    // Candidates' own skill names end up here too: the store is kept to a fixed size.
+    if (PATTERNS.size >= PATTERNS_MAX) PATTERNS.clear();
+    PATTERNS.set(key, pattern);
+  }
+  return pattern;
+}
+
 /** Whole-word search. Very short names ("Go", "R", "C") must match exactly, letter case included. */
 function mentions(haystack: string, haystackLower: string, term: string): boolean {
   const cleaned = term.trim();
   if (!cleaned) return false;
-  if (cleaned.length <= 2) {
-    return new RegExp(`(?<![A-Za-z0-9+#.-])${escape(cleaned)}(?![A-Za-z0-9+#-])`).test(haystack);
-  }
-  return new RegExp(`(?<![a-z0-9+#])${escape(cleaned.toLowerCase())}(?![a-z0-9+#])`).test(
-    haystackLower,
-  );
+  return cleaned.length <= 2
+    ? patternFor(cleaned, true).test(haystack)
+    : patternFor(cleaned, false).test(haystackLower);
 }
 
 /** Common skills a posting may name. Used only to point out what the profile lacks. */
@@ -440,6 +458,14 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       );
     } else if (top * perYear >= input.minimumPayInr) {
       add('pay', 1, 'fit', 'The posted pay range reaches your minimum.');
+    } else if (pay.max === null) {
+      // "From ₹18L": a starting figure says nothing about where the range ends.
+      add(
+        'pay',
+        null,
+        'note',
+        'The posting gives only a starting figure for pay, so it was not compared with your minimum.',
+      );
     } else {
       add('pay', 0, 'outside', 'The top of the posted pay range is below your minimum.');
     }

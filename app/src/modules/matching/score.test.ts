@@ -204,6 +204,32 @@ describe('scoreRole', () => {
     expect(unknown.score).toBe(none.score);
   });
 
+  it('pay: "from ₹18L" with no upper figure is not the top of a range', () => {
+    const from = (min: number) =>
+      scoreRole(
+        input({ role: role({ pay: { min, max: null, currency: 'INR', interval: 'year' } }) }),
+      );
+    // The starting figure is under the minimum, but nothing says where the range ends.
+    const low = from(1_800_000);
+    expect(low.isOutsidePreferences).toBe(false);
+    expect(texts(low, 'outside')).toEqual([]);
+    expect(texts(low, 'note')).toContain(
+      'The posting gives only a starting figure for pay, so it was not compared with your minimum.',
+    );
+    expect(low.score).toBe(scoreRole(input()).score);
+    // A starting figure that already reaches the minimum is a fit.
+    expect(texts(from(4_500_000), 'fit')).toContain('The posted pay range reaches your minimum.');
+  });
+
+  it('scores a few thousand long postings in a few seconds: patterns are built once', () => {
+    const long = `${'Own the checkout roadmap with SQL, Figma and Python. '.repeat(120)}`;
+    const started = performance.now();
+    for (let index = 0; index < 3000; index += 1) {
+      scoreRole(input({ role: role({ id: index, descriptionText: `${long} ${index}` }) }));
+    }
+    expect(performance.now() - started).toBeLessThan(6000);
+  });
+
   it('pay: compares only rupee pay with the minimum, and never states the minimum', () => {
     const above = scoreRole(
       input({

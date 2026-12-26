@@ -27,9 +27,20 @@ export interface ComputedMatch {
   aiKey: string;
 }
 
+/** One recompute at a time for a candidate. Held until the transaction ends. */
+export async function lockCandidateMatches(tx: DbOrTx, userId: number): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`matching:candidate:${userId}`}, 0))`,
+  );
+}
+
 /**
  * Write one recompute's results. Saved and dismissed are never touched. An AI note is
  * kept only while the match it describes is unchanged.
+ *
+ * A match that came out the same as it is stored is not written at all, and a role that
+ * is no longer considered has its one row marked: a recompute costs writes in proportion
+ * to what changed, not to how many roles there are.
  */
 export async function writeMatches(
   tx: DbOrTx,
@@ -64,6 +75,7 @@ export async function writeMatches(
           reasons: sql`excluded.reasons`,
           computedAt: sql`excluded.computed_at`,
           updatedAt: sql`excluded.updated_at`,
+          isCurrent: true,
           aiNote: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key THEN ${roleMatches.aiNote} END`,
           aiAdjustment: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key THEN ${roleMatches.aiAdjustment} ELSE 0 END`,
           rankScore: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key
@@ -71,8 +83,28 @@ export async function writeMatches(
             ELSE excluded.score END`,
           aiKey: sql`excluded.ai_key`,
         },
+        // The key covers the posting and the reasons; the rest is compared outright.
+        setWhere: sql`${roleMatches.aiKey} IS DISTINCT FROM excluded.ai_key
+          OR ${roleMatches.score} <> excluded.score
+          OR ${roleMatches.isOutsidePreferences} <> excluded.is_outside_preferences
+          OR ${roleMatches.reasons} <> excluded.reasons
+          OR NOT ${roleMatches.isCurrent}`,
       });
   }
+  // Roles this recompute did not consider: no longer the candidate's current matches.
+  const considered = matches.map((match) => match.roleId);
+  await tx
+    .update(roleMatches)
+    .set({ isCurrent: false, updatedAt: now })
+    .where(
+      and(
+        eq(roleMatches.userId, userId),
+        eq(roleMatches.isCurrent, true),
+        considered.length > 0
+          ? sql`${roleMatches.roleId} <> ALL(${sql.param(considered)}::int[])`
+          : undefined,
+      ),
+    );
   await tx
     .insert(candidateMatchSummaries)
     .values({ userId, computedAt: now, consideredCount: matches.length, updatedAt: now })
@@ -97,17 +129,15 @@ export async function loadSummary(
 }
 
 /**
- * The rows a list may show: this candidate's, from the latest recompute, for a role that
+ * The rows a list may show: this candidate's, still current, for a role that
  * is still open and is the shown posting of its group.
  */
 const LIVE = (userId: number) => sql`
   FROM role_matches m
-  INNER JOIN candidate_match_summaries s
-    ON s.user_id = m.user_id AND m.computed_at >= s.computed_at
   INNER JOIN roles r
     ON r.id = m.role_id AND r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
   INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
-  WHERE m.user_id = ${userId}`;
+  WHERE m.user_id = ${userId} AND m.is_current`;
 
 /** Postings in the same group as `r`: itself and the open ones folded under it. */
 const GROUP = sql`(g.id = r.id OR g.duplicate_of_role_id = r.id) AND g.closed_at IS NULL`;
@@ -270,29 +300,40 @@ export async function updateMatchState(
 export async function loadTopFitsWithoutNote(
   userId: number,
   limit: number,
-): Promise<{ roleId: number; score: number; reasons: MatchReason[] }[]> {
+): Promise<{ roleId: number; score: number; reasons: MatchReason[]; aiKey: string | null }[]> {
   const result = await getDb().execute<{
     role_id: number;
     score: number;
     reasons: unknown;
     ai_note: string | null;
+    ai_key: string | null;
   }>(sql`
-    SELECT m.role_id, m.score, m.reasons, m.ai_note
+    SELECT m.role_id, m.score, m.reasons, m.ai_note, m.ai_key
     ${LIVE(userId)} AND ${VIEW.fits}
     ORDER BY m.score DESC, r.posted_at DESC NULLS LAST, r.id
     LIMIT ${limit}`);
   return result.rows
     .filter((row) => row.ai_note === null)
-    .map((row) => ({ roleId: row.role_id, score: row.score, reasons: readReasons(row.reasons) }));
+    .map((row) => ({
+      roleId: row.role_id,
+      score: row.score,
+      reasons: readReasons(row.reasons),
+      aiKey: row.ai_key,
+    }));
 }
 
-/** Attach an AI note, unless the match changed while the AI was being asked. */
+/**
+ * Attach an AI note to the match it was written for. `aiKey` is the key the match had
+ * when the AI was asked: if the match has changed since, nothing is written.
+ */
 export async function writeAiNote(
   userId: number,
   roleId: number,
   note: { text: string; adjustment: number },
   now: Date,
+  aiKey: string | null,
 ): Promise<void> {
+  if (aiKey === null) return;
   await getDb()
     .update(roleMatches)
     .set({
@@ -301,5 +342,11 @@ export async function writeAiNote(
       rankScore: sql`LEAST(100, GREATEST(0, ${roleMatches.score} + ${note.adjustment}))`,
       updatedAt: now,
     })
-    .where(and(eq(roleMatches.userId, userId), eq(roleMatches.roleId, roleId)));
+    .where(
+      and(
+        eq(roleMatches.userId, userId),
+        eq(roleMatches.roleId, roleId),
+        eq(roleMatches.aiKey, aiKey),
+      ),
+    );
 }

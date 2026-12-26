@@ -31,7 +31,10 @@ export const roleMatches = pgTable('role_matches', {
   aiNote: varchar('ai_note', { length: 600 }),
   aiAdjustment: smallint('ai_adjustment').notNull().default(0),
   aiKey: char('ai_key', { length: 64 }),
+  /** When this match last changed. A recompute that finds it unchanged leaves the row alone. */
   computedAt: ts('computed_at').notNull(),
+  /** False once the candidate's latest recompute no longer considered this role. */
+  isCurrent: boolean('is_current').notNull().default(true),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });

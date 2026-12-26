@@ -17,6 +17,7 @@ import {
   recomputeMatchesForUser,
   setMatchState,
 } from './index';
+import { loadTopFitsWithoutNote, writeAiNote } from './queries';
 
 const PREFERENCES = {
   roleTitles: ['Senior Product Manager'],
@@ -471,5 +472,129 @@ describe('the optional AI note', () => {
     llm.scriptError(new LlmError('unavailable', 'down'));
     await recompute();
     expect((await getMatchForRole(asha, await roleId('pm-blr')))?.aiNote).toBeNull();
+  });
+});
+
+describe('recomputes that overlap or change nothing', () => {
+  beforeEach(async () => {
+    await ready();
+    await seedRoles();
+  });
+  const stamps = async () =>
+    (
+      await getPool().query<{ role_id: number; updated_at: Date; computed_at: Date; xmin: string }>(
+        'SELECT role_id, updated_at, computed_at, xmin::text FROM role_matches WHERE user_id = $1 ORDER BY role_id',
+        [asha],
+      )
+    ).rows;
+
+  it('writes a note only onto the match it was written for', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const role = await roleId('pm-blr');
+    const [pending] = await loadTopFitsWithoutNote(asha, 10);
+    expect(pending).toMatchObject({ roleId: role });
+    const key = pending!.aiKey;
+
+    // The candidate changes skills while the AI is being asked: the match is a new one.
+    await saveProfile(asha, { ...PROFILE, skills: [{ name: 'SQL' }] }, {});
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    await writeAiNote(asha, role, { text: 'About the old match.', adjustment: 9 }, NOW, key);
+    const after = await getPool().query<{
+      ai_note: string | null;
+      score: number;
+      rank_score: number;
+    }>('SELECT ai_note, score, rank_score FROM role_matches WHERE user_id = $1 AND role_id = $2', [
+      asha,
+      role,
+    ]);
+    expect(after.rows[0]).toMatchObject({ ai_note: null });
+    expect(after.rows[0]!.rank_score).toBe(after.rows[0]!.score);
+
+    // A note for the match as it now stands is written.
+    const [fresh] = await loadTopFitsWithoutNote(asha, 10);
+    await writeAiNote(asha, role, { text: 'About this match.', adjustment: 2 }, NOW, fresh!.aiKey);
+    expect((await getMatchForRole(asha, role))?.aiNote).toBe('About this match.');
+  });
+
+  it('waits for another recompute for the same candidate, and not for another candidate’s', async () => {
+    const client = await getPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+        `matching:candidate:${asha}`,
+      ]);
+      let done = false;
+      const running = recomputeMatchesForUser(asha, { now: NOW, explain: false }).then((result) => {
+        done = true;
+        return result;
+      });
+      await ready(ravi);
+      expect(await recomputeMatchesForUser(ravi, { now: NOW, explain: false })).toMatchObject({
+        status: 'done',
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(done).toBe(false);
+      expect(await stamps()).toHaveLength(0);
+      await client.query('COMMIT');
+      expect(await running).toMatchObject({ status: 'done', considered: 4 });
+    } finally {
+      await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
+  });
+
+  it('rewrites no row when nothing about a match changed', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const before = await stamps();
+    const later = new Date(NOW.getTime() + 6 * 60 * 60 * 1000);
+    await recomputeMatchesForUser(asha, { now: later, explain: false });
+    expect(await stamps()).toEqual(before);
+    // The candidate still sees when matches were last worked out, and the same list.
+    expect(await getMatchReadiness(asha)).toMatchObject({ status: 'ready', computedAt: later });
+    expect((await listMatches(asha, {})).total).toBe(2);
+  });
+
+  it('rewrites only the row of the role that changed', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const before = await stamps();
+    const changed = await roleId('pm-chennai');
+    await getPool().query(
+      `UPDATE roles SET description_text = 'Own lending. SQL and pricing.', content_hash = 'changed' WHERE id = $1`,
+      [changed],
+    );
+    const later = new Date(NOW.getTime() + 1000);
+    await recomputeMatchesForUser(asha, { now: later, explain: false });
+    const after = await stamps();
+    expect(
+      after.filter((row, index) => row.xmin !== before[index]!.xmin).map((row) => row.role_id),
+    ).toEqual([changed]);
+  });
+
+  it('takes a role off the list when it is no longer one to consider, and keeps what was saved on it', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const role = await roleId('pm-blr');
+    await setMatchState(asha, role, 'saved');
+    expect((await listMatches(asha, { view: 'saved' })).total).toBe(1);
+
+    // The posting moves abroad: still open, no longer a role in India.
+    await getPool().query(`UPDATE roles SET india_fit = 'elsewhere' WHERE id = $1`, [role]);
+    const before = await stamps();
+    await recomputeMatchesForUser(asha, { now: new Date(NOW.getTime() + 1000), explain: false });
+    expect((await listMatches(asha, {})).items.map((item) => item.title)).toEqual([
+      'Product Manager, Growth',
+    ]);
+    expect((await listMatches(asha, { view: 'saved' })).total).toBe(0);
+    // Only that one row was touched.
+    const after = await stamps();
+    expect(
+      after.filter((row, index) => row.xmin !== before[index]!.xmin).map((row) => row.role_id),
+    ).toEqual([role]);
+
+    // It comes back: the row is live again, still saved.
+    await getPool().query(`UPDATE roles SET india_fit = 'india' WHERE id = $1`, [role]);
+    await recomputeMatchesForUser(asha, { now: new Date(NOW.getTime() + 2000), explain: false });
+    expect((await listMatches(asha, { view: 'saved' })).items.map((item) => item.roleId)).toEqual([
+      role,
+    ]);
   });
 });
