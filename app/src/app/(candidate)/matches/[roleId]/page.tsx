@@ -236,6 +236,9 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                     <small>
                       Written by AI from the posting and your profile. It can be wrong, and it does
                       not change the reasons above.
+                      {match.aiAdjustment !== 0
+                        ? ` It moved the score ${match.aiAdjustment > 0 ? 'up' : 'down'} by ${Math.abs(match.aiAdjustment)}.`
+                        : null}
                     </small>
                   </div>
                 </section>

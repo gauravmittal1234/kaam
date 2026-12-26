@@ -112,7 +112,10 @@ export interface MatchList {
 }
 
 export interface MatchDetail {
+  /** With the AI note's nudge, as the list shows it. */
   score: number;
+  /** How far the AI note moved the score, or 0. */
+  aiAdjustment: number;
   isOutsidePreferences: boolean;
   state: MatchState;
   reasons: MatchReason[];

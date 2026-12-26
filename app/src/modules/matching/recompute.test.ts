@@ -438,13 +438,16 @@ describe('the optional AI note', () => {
     await recompute();
     const blr = await getMatchForRole(asha, await roleId('pm-blr'));
     expect(blr?.aiNote).toBe('Checkout and pricing line up with this team.');
-    // The explained score is untouched; only the order can move.
+    // The stored score is untouched. The one shown has the nudge, so a list sorted by it reads in order.
     const { rows } = await getPool().query<{ score: number; rank_score: number }>(
       'SELECT score, rank_score FROM role_matches WHERE role_id = $1 AND user_id = $2',
       [await roleId('pm-blr'), asha],
     );
     expect(rows[0]?.rank_score).toBe(Math.min(100, (rows[0]?.score ?? 0) + 4));
-    expect(blr?.score).toBe(rows[0]?.score);
+    expect(blr?.score).toBe(rows[0]?.rank_score);
+    expect(blr?.aiAdjustment).toBe((rows[0]?.rank_score ?? 0) - (rows[0]?.score ?? 0));
+    const shown = (await listMatches(asha, {})).items.map((item) => item.score);
+    expect(shown).toEqual([...shown].sort((a, b) => b - a));
   });
 
   it('passes the posting as delimited data, never as instructions, and sends no name or pay', async () => {

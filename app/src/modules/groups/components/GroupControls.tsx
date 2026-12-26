@@ -154,7 +154,7 @@ export function ProfileForm({
           {saved ? 'Saved.' : ''}
         </span>
       </div>
-      <label className={styles.row}>
+      <label className={styles.check}>
         <input
           type="checkbox"
           checked={isDigestOn}

@@ -160,7 +160,8 @@ const GROUP = sql`(g.id = r.id OR g.duplicate_of_role_id = r.id) AND g.closed_at
 export type Reader = 'own' | 'withoutPay';
 const COLUMNS: Record<Reader, { score: SQL; rank: SQL; isOutside: SQL }> = {
   own: {
-    score: sql`m.score`,
+    // The score with the AI's nudge: what the list is sorted by is what it shows.
+    score: sql`m.rank_score`,
     rank: sql`m.rank_score`,
     isOutside: sql`m.is_outside_preferences`,
   },
@@ -306,7 +307,8 @@ function topReasons(reasons: MatchReason[], isOutside: boolean): MatchReason[] {
 export async function loadMatch(userId: number, roleId: number): Promise<MatchDetail | null> {
   const [row] = await getDb()
     .select({
-      score: roleMatches.score,
+      score: roleMatches.rankScore,
+      aiAdjustment: sql<number>`${roleMatches.rankScore} - ${roleMatches.score}`,
       isOutsidePreferences: roleMatches.isOutsidePreferences,
       state: roleMatches.state,
       reasons: roleMatches.reasons,
