@@ -8,7 +8,14 @@ import styles from './SignIn.module.css';
 
 const initialState: SignInState = { step: 'email', email: '', accountKind: 'candidate' };
 
-export function SignInForm({ showDevMailboxLink }: { showDevMailboxLink: boolean }) {
+export function SignInForm({
+  showDevMailboxLink,
+  returnTo,
+}: {
+  showDevMailboxLink: boolean;
+  /** Set when signing in to connect an app, which is for candidates only. */
+  returnTo?: string;
+}) {
   const [state, action, pending] = useActionState(signInAction, initialState);
 
   if (state.step === 'email') {
@@ -28,29 +35,33 @@ export function SignInForm({ showDevMailboxLink }: { showDevMailboxLink: boolean
           required
           autoFocus
         />
-        <fieldset className={styles.kinds}>
-          <legend>If this is your first time, you are</legend>
-          <div className={styles.seg}>
-            <label>
-              <input
-                type="radio"
-                name="accountKind"
-                value="candidate"
-                defaultChecked={state.accountKind === 'candidate'}
-              />
-              Looking for work
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="accountKind"
-                value="hiring"
-                defaultChecked={state.accountKind === 'hiring'}
-              />
-              Hiring
-            </label>
-          </div>
-        </fieldset>
+        {returnTo ? (
+          <input type="hidden" name="accountKind" value="candidate" />
+        ) : (
+          <fieldset className={styles.kinds}>
+            <legend>If this is your first time, you are</legend>
+            <div className={styles.seg}>
+              <label>
+                <input
+                  type="radio"
+                  name="accountKind"
+                  value="candidate"
+                  defaultChecked={state.accountKind === 'candidate'}
+                />
+                Looking for work
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="accountKind"
+                  value="hiring"
+                  defaultChecked={state.accountKind === 'hiring'}
+                />
+                Hiring
+              </label>
+            </div>
+          </fieldset>
+        )}
         <Button type="submit" variant="primary" block busy={pending}>
           Send code
         </Button>
@@ -65,6 +76,7 @@ export function SignInForm({ showDevMailboxLink }: { showDevMailboxLink: boolean
       </p>
       <form action={action} className={styles.form} noValidate>
         <input type="hidden" name="intent" value="verify" />
+        {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
         <Field

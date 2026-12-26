@@ -26,6 +26,13 @@ export function proxy(request: NextRequest): NextResponse {
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('Cache-Control', 'private, no-store');
   }
+  // Where an app is connected: some apps open it in a window and wait to hear back from it.
+  // Its address names the app's request, so it is not passed on or kept.
+  if (request.nextUrl.pathname === '/oauth/authorize') {
+    response.headers.set('Cross-Origin-Opener-Policy', 'unsafe-none');
+    response.headers.set('Referrer-Policy', 'same-origin');
+    response.headers.set('Cache-Control', 'private, no-store');
+  }
   return response;
 }
 

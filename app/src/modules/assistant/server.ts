@@ -78,6 +78,7 @@ const handler = createMcpHandler(
   },
   {
     onerror: log,
+    logger: { warn: (message: string) => getLogger().debug('assistant.sdk_note', { message }) },
     responseMode: 'json',
     maxRequestBodySize: MAX_BODY_BYTES,
     // Nothing here changes while an app is connected, so there is nothing to wait for.
@@ -90,6 +91,10 @@ const refuse = (status: number, message: string) =>
 
 export const SWITCHED_OFF = 'Connecting an AI assistant to Rolish is switched off right now.';
 
+/** Whether this Rolish runs on someone's own computer, where only their own apps reach it. */
+export const isOnThisComputer = () =>
+  ['localhost', '127.0.0.1', '[::1]'].includes(new URL(getConfig().appUrl).hostname);
+
 /**
  * Against DNS rebinding: a page on another site must not reach this through the browser of
  * someone on the same computer or network. Apps that are not browsers send no Origin.
@@ -99,8 +104,7 @@ function isFromElsewhere(request: Request): boolean {
   const origin = request.headers.get('origin');
   if (origin !== null && origin !== own.origin) return true;
   // Behind a proxy the Host header is the proxy's business. On this computer it is ours.
-  const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(own.hostname);
-  return isLocal && request.headers.get('host') !== own.host;
+  return isOnThisComputer() && request.headers.get('host') !== own.host;
 }
 
 /** Note that a connection was used, at most once a minute. */

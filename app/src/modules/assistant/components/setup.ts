@@ -1,0 +1,72 @@
+/**
+ * How to connect each assistant. Every step below was read in the maker's public
+ * documentation in December 2026; docs/MCP_TEST.md says what has been tried for real.
+ * Plain values: safe to import from client components.
+ */
+export interface Setup {
+  key: 'claude' | 'claude-code' | 'codex' | 'chatgpt';
+  name: string;
+  /** Runs on the maker's servers, so it can only reach a public https address. */
+  needsPublicAddress: boolean;
+  steps: string[];
+  command?: (address: string) => string;
+  /** The step after the command. */
+  then?: string[];
+  plan: string;
+}
+
+export const SETUPS: Setup[] = [
+  {
+    key: 'claude',
+    name: 'Claude',
+    needsPublicAddress: true,
+    steps: [
+      'In Claude on the web or in the desktop app, open the Connectors page, press Add and choose Add custom connector.',
+      'Paste the server address above and press Continue. Check that the sign-in method is OAuth, then press Add.',
+      'Press Connect. Claude opens a Rolish page where you approve what it may do.',
+      'In a conversation, press + and switch Rolish on under Connectors.',
+    ],
+    plan: 'Works on every Claude plan. The Free plan allows one custom connector. On Team and Enterprise plans, an owner adds it first.',
+  },
+  {
+    key: 'claude-code',
+    name: 'Claude Code',
+    needsPublicAddress: false,
+    steps: ['In a terminal, run this command:'],
+    command: (address) => `claude mcp add --transport http rolish ${address}`,
+    then: [
+      'Start Claude Code, type /mcp, choose rolish and sign in. Your browser opens a Rolish page where you approve what it may do.',
+    ],
+    plan: 'Needs Claude Code on your computer.',
+  },
+  {
+    key: 'codex',
+    name: 'Codex',
+    needsPublicAddress: false,
+    steps: ['In a terminal, run this command:'],
+    command: (address) => `codex mcp add rolish --url ${address}`,
+    then: [
+      'Then run “codex mcp login rolish”. Your browser opens a Rolish page where you approve what it may do.',
+      'Start Codex and type /mcp to see that Rolish is connected.',
+    ],
+    plan: 'Needs the Codex command-line tool on your computer.',
+  },
+  {
+    key: 'chatgpt',
+    name: 'ChatGPT',
+    needsPublicAddress: true,
+    steps: [
+      'In ChatGPT on the web, open Plugins, press + and choose Add custom MCP server.',
+      'Give it the name Rolish, paste the server address above and choose OAuth.',
+      'Confirm that you understand, then press Create as a plugin and install it. ChatGPT opens a Rolish page where you approve what it may do.',
+      'In a chat, type @ and pick Rolish.',
+    ],
+    plan: 'Needs a paid work plan: ChatGPT’s documentation describes this for Business (admins and owners), Enterprise and Edu. We could not confirm it for Free, Go, Plus or Pro.',
+  },
+];
+
+export const TRY_ASKING = [
+  'Which of my Rolish matches fit me best, and why?',
+  'Which of my pitches have had no reply, and which follow-ups are due?',
+  'Start a pitch on Rolish for my best match, then give me the link to review it.',
+];

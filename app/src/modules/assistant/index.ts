@@ -20,4 +20,4 @@ export {
   readRequest,
   type ConnectRequest,
 } from './oauth';
-export { handleMcp, SWITCHED_OFF } from './server';
+export { handleMcp, isOnThisComputer, SWITCHED_OFF } from './server';
