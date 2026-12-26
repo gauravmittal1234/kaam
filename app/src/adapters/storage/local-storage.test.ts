@@ -1,4 +1,12 @@
-import { mkdtempSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -72,5 +80,40 @@ describe('LocalStorage', () => {
     await expect(storage.get('link/secret.txt')).rejects.toThrow(/outside/i);
     await expect(storage.put('link/new.txt', bytes('x'))).rejects.toThrow(/outside/i);
     expect(readdirSync(outside)).toEqual(['secret.txt']);
+  });
+
+  it('replaces a symlink at the final path instead of writing through it', async () => {
+    const outside = path.join(base, 'victim.txt');
+    writeFileSync(outside, 'untouched');
+    mkdirSync(path.join(root, 'a'), { recursive: true });
+    symlinkSync(outside, path.join(root, 'a', 'b.txt'));
+    await storage.put('a/b.txt', bytes('new'), { overwrite: true });
+    expect(readFileSync(outside, 'utf8')).toBe('untouched');
+    expect(lstatSync(path.join(root, 'a', 'b.txt')).isSymbolicLink()).toBe(false);
+    expect(new TextDecoder().decode((await storage.get('a/b.txt')) ?? undefined)).toBe('new');
+  });
+
+  it('refuses to write over an existing key unless asked to', async () => {
+    await storage.put('a/b.txt', bytes('first'));
+    await expect(storage.put('a/b.txt', bytes('second'))).rejects.toThrow(/already/i);
+    expect(new TextDecoder().decode((await storage.get('a/b.txt')) ?? undefined)).toBe('first');
+    await storage.put('a/b.txt', bytes('third'), { overwrite: true });
+    expect(new TextDecoder().decode((await storage.get('a/b.txt')) ?? undefined)).toBe('third');
+  });
+
+  it('leaves no temporary files behind, also when the write is refused', async () => {
+    await storage.put('a/b.txt', bytes('first'));
+    await storage.put('a/b.txt', bytes('second')).catch(() => undefined);
+    await storage.put('a/c.txt', bytes('x'), { contentType: 'text/plain' });
+    await storage.remove('a/c.txt');
+    expect(readdirSync(path.join(root, 'a'))).toEqual(['b.txt']);
+  });
+
+  it('keeps the content type and size it was given', async () => {
+    await storage.put('a/b.pdf', bytes('hello'), { contentType: 'application/pdf' });
+    expect(await storage.head('a/b.pdf')).toEqual({ size: 5, contentType: 'application/pdf' });
+    await storage.put('a/plain', bytes('x'));
+    expect(await storage.head('a/plain')).toEqual({ size: 1, contentType: null });
+    expect(await storage.head('a/none')).toBeNull();
   });
 });

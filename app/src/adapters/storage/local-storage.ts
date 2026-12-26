@@ -1,6 +1,12 @@
-import { mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { link, lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { StoragePort } from '@/ports/storage';
+import {
+  StorageConflictError,
+  type StoragePort,
+  type StoragePutOptions,
+  type StoredFileInfo,
+} from '@/ports/storage';
 
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 const MAX_KEY_LENGTH = 512;
@@ -31,11 +37,62 @@ export class LocalStorage implements StoragePort {
     this.root = path.resolve(root);
   }
 
-  async put(key: string, bytes: Uint8Array, _options?: { contentType?: string }): Promise<void> {
+  /**
+   * Written to a temporary file first and then moved into place, so a reader never
+   * sees half a file and a symlink planted at the final path is replaced, not followed.
+   * Temporary and side files start with a dot, which no key may do.
+   */
+  async put(key: string, bytes: Uint8Array, options: StoragePutOptions = {}): Promise<void> {
     const file = this.resolve(key);
-    await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-    await this.assertInside(path.dirname(file));
-    await writeFile(file, bytes, { mode: 0o600 });
+    const dir = path.dirname(file);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    await this.assertInside(dir);
+    const temp = path.join(dir, `.tmp-${randomBytes(12).toString('hex')}`);
+    try {
+      // 'wx' fails if the name exists, so this never writes through a planted link either.
+      await writeFile(temp, bytes, { mode: 0o600, flag: 'wx' });
+      if (options.overwrite) {
+        await rename(temp, file);
+      } else {
+        try {
+          // Unlike rename, a hard link fails when the target name is taken.
+          await link(temp, file);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new StorageConflictError();
+          throw error;
+        }
+      }
+      const meta = this.metaPath(file);
+      if (options.contentType) {
+        const metaTemp = `${temp}-meta`;
+        await writeFile(metaTemp, JSON.stringify({ contentType: options.contentType }), {
+          mode: 0o600,
+          flag: 'wx',
+        });
+        await rename(metaTemp, meta);
+      } else {
+        await rm(meta, { force: true });
+      }
+    } finally {
+      await rm(temp, { force: true });
+      await rm(`${temp}-meta`, { force: true });
+    }
+  }
+
+  async head(key: string): Promise<StoredFileInfo | null> {
+    const file = this.resolve(key);
+    if (!(await this.isFile(file))) return null;
+    await this.assertInside(file);
+    const { size } = await lstat(file);
+    let contentType: string | null = null;
+    try {
+      const meta: unknown = JSON.parse(await readFile(this.metaPath(file), 'utf8'));
+      const value = (meta as { contentType?: unknown } | null)?.contentType;
+      if (typeof value === 'string') contentType = value;
+    } catch {
+      contentType = null;
+    }
+    return { size, contentType };
   }
 
   async get(key: string): Promise<Uint8Array | null> {
@@ -57,6 +114,7 @@ export class LocalStorage implements StoragePort {
     if (!(await this.isFile(file))) return;
     await this.assertInside(file);
     await rm(file, { force: true });
+    await rm(this.metaPath(file), { force: true });
   }
 
   /** Key to absolute path. The key check alone keeps the path inside the root. */
@@ -65,6 +123,10 @@ export class LocalStorage implements StoragePort {
     const file = path.resolve(this.root, key);
     if (!file.startsWith(this.root + path.sep)) throw new StorageKeyError('it leaves the storage folder');
     return file;
+  }
+
+  private metaPath(file: string): string {
+    return path.join(path.dirname(file), `.${path.basename(file)}.meta`);
   }
 
   /** Second line of defence: follow symlinks and check where the path really is. */
@@ -77,7 +139,8 @@ export class LocalStorage implements StoragePort {
 
   private async isFile(file: string): Promise<boolean> {
     try {
-      return (await stat(file)).isFile();
+      // lstat: a symlink is never a stored file, wherever it points.
+      return (await lstat(file)).isFile();
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
       if ((error as NodeJS.ErrnoException).code === 'ENOTDIR') return false;
