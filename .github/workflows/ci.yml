@@ -83,7 +83,13 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Browser tests against the development server
+        run: npm run test:e2e:dev
+      # Builds the app (next build) and runs it as production on its own port:
+      # sign-in under the production Content-Security-Policy, /dev/mailbox answering 404,
+      # and a refusal to start with development adapters.
+      - name: Production build smoke test
+        run: npm run test:e2e:prod
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
