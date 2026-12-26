@@ -49,13 +49,12 @@ export async function savePostedRole(
 export async function getPostedRoleRef(
   companyId: number,
   roleId: number,
+  tx?: DbOrTx,
 ): Promise<{ externalId: string; isOpen: boolean; postedAt: Date | null } | null> {
-  return getDb().transaction(async (tx) => {
-    const row = await findRoleOfProvider(tx, companyId, KAAM_PROVIDER, roleId);
-    return row
-      ? { externalId: row.externalId, isOpen: row.closedAt === null, postedAt: row.postedAt }
-      : null;
-  });
+  const row = await findRoleOfProvider(tx ?? getDb(), companyId, KAAM_PROVIDER, roleId);
+  return row
+    ? { externalId: row.externalId, isOpen: row.closedAt === null, postedAt: row.postedAt }
+    : null;
 }
 
 /**
@@ -66,10 +65,10 @@ export async function setPostedRoleOpen(
   companyId: number,
   roleId: number,
   isOpen: boolean,
-  options: { now?: Date } = {},
+  options: { now?: Date; tx?: DbOrTx } = {},
 ): Promise<boolean> {
   const now = options.now ?? new Date();
-  return getDb().transaction(async (tx) => {
+  const work = async (tx: DbOrTx) => {
     await lockCompanyRoles(tx, companyId);
     const row = await findRoleOfProvider(tx, companyId, KAAM_PROVIDER, roleId);
     if (!row) return false;
@@ -77,5 +76,6 @@ export async function setPostedRoleOpen(
       await setRoleClosedAt(tx, companyId, roleId, isOpen ? null : now, now);
     }
     return true;
-  });
+  };
+  return options.tx ? work(options.tx) : getDb().transaction(work);
 }

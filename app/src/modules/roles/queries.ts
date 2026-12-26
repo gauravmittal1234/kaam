@@ -266,12 +266,14 @@ export async function applyPostings(
 
 /**
  * Open postings of one company with the same title (ignoring case) and the same text
- * are one role posted several times. The earliest is shown; the rest point at it.
+ * are one role posted several times. The earliest is shown; the rest point at it. That is
+ * a habit of job boards: roles posted on Kaam are left as the company posted them.
  */
 async function regroupDuplicates(tx: DbOrTx, companyId: number, now: Date): Promise<void> {
   await tx.execute(sql`
     WITH grouped AS (
-      SELECT id, min(id) OVER (PARTITION BY lower(title), md5(description_text)) AS keep
+      SELECT id, min(id) OVER (PARTITION BY lower(title), md5(description_text),
+        CASE WHEN provider = 'kaam' THEN id ELSE 0 END) AS keep
       FROM roles
       WHERE company_id = ${companyId} AND closed_at IS NULL
     )

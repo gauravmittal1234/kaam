@@ -8,6 +8,7 @@ import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 export { INDIA_CITIES, indiaCityOf, type PlacedLocation } from './location';
 export { INDIA_FITS, type IndiaFit, type RoleProvider } from './schema';
 export { importManualRoles, syncCompanyRoles } from './sync';
+export { lockCompanyRoles } from './queries';
 export { KAAM_PROVIDER, getPostedRoleRef, savePostedRole, setPostedRoleOpen } from './posted';
 export type { MatchableRole, RoleDetail, SyncResult, SyncRun, SyncSummary } from './types';
 
