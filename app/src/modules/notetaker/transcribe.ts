@@ -74,12 +74,20 @@ async function take(sessionId: number, now: Date): Promise<Taken | null> {
   });
 }
 
-const giveUp = async (chunk: ClaimedChunk) => {
-  await inSqlTransaction((tx) => failChunk(tx, chunk.id, 'unreadable'));
+const giveUp = async (chunk: ClaimedChunk, isTry = false) => {
+  await inSqlTransaction(async (tx) => {
+    await releaseChunk(chunk.id, isTry, tx);
+    await failChunk(tx, chunk.id, 'unreadable');
+  });
   if (chunk.storageKey) await dropFile(chunk.id, chunk.storageKey);
 };
 
-async function writeUp(sessionId: number, { chunk, usageId }: Taken): Promise<void> {
+/** `stop` ends the run. It is called before a piece is let go, so no lane takes it up again. */
+async function writeUp(
+  sessionId: number,
+  { chunk, usageId }: Taken,
+  stop: (error: unknown) => void,
+): Promise<void> {
   const key = chunk.storageKey as string;
   if (usageId === null) return dropFile(chunk.id, key);
   const { llm, storage } = getPorts();
@@ -87,9 +95,10 @@ async function writeUp(sessionId: number, { chunk, usageId }: Taken): Promise<vo
   try {
     bytes = await storage.get(key);
   } catch (error) {
+    stop(error);
     await returnUsage(usageId);
     await releaseChunk(chunk.id, false);
-    throw error;
+    return;
   }
   if (!bytes || !WEBM_MARK.every((value, index) => bytes[index] === value)) {
     // Gone, or not a recording at all: nothing the AI should be asked about.
@@ -110,16 +119,19 @@ async function writeUp(sessionId: number, { chunk, usageId }: Taken): Promise<vo
     );
   } catch (error) {
     const kind = error instanceof LlmError ? error.kind : null;
-    if (kind === 'rejected_input') return giveUp(chunk);
-    if (kind === 'invalid_output' || kind === 'timeout') {
-      if ((await releaseChunk(chunk.id, true)) >= CHUNK_ATTEMPTS) return giveUp(chunk);
-      // A slow service gets a rest before the next try; a bad answer is asked for again now.
-      if (kind === 'invalid_output') return;
-      throw error;
+    if (kind === 'invalid_output' || kind === 'timeout' || kind === 'rejected_input') {
+      // A bad answer is asked for again now. A slow or refusing service gets a rest first: a
+      // refusal can be our mistake or theirs, and the audio is not thrown away for one.
+      const isLast = chunk.attemptCount + 1 >= CHUNK_ATTEMPTS;
+      if (kind !== 'invalid_output' && !isLast) stop(error);
+      if (isLast) await giveUp(chunk, true);
+      else await releaseChunk(chunk.id, true);
+      return;
     }
+    stop(error);
     await returnUsage(usageId);
     await releaseChunk(chunk.id, false);
-    throw error;
+    return;
   }
   const isSaved = await inSqlTransaction(async (tx) => {
     // Deleted or timed out while the AI was listening: then these words are not kept.
@@ -174,7 +186,12 @@ export async function runTranscription(
       }
       const taken = await take(sessionId, options.now ?? new Date());
       if (!taken) return;
-      await writeUp(sessionId, taken);
+      if (failures.length > 0 && taken.usageId !== null) {
+        await returnUsage(taken.usageId);
+        await releaseChunk(taken.chunk.id, false);
+        return;
+      }
+      await writeUp(sessionId, taken, (error) => void failures.push(error));
     }
   };
   await Promise.all(

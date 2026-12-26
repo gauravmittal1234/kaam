@@ -544,17 +544,14 @@ export async function claimChunk(
   );
 }
 
-/** Let go of a piece. `isTry` counts it as one of its tries. Returns its tries so far. */
-export async function releaseChunk(id: number, isTry: boolean): Promise<number> {
-  const row = first(
-    await sqlPool().query<{ n: number }>(
-      `UPDATE notetaker_chunks SET claimed_at = NULL, updated_at = now(),
-              attempt_count = attempt_count + $2
-       WHERE id = $1 AND status = 'stored' RETURNING attempt_count AS n`,
-      [id, isTry ? 1 : 0],
-    ),
+/** Let go of a piece. `isTry` counts it as one of its tries. */
+export async function releaseChunk(id: number, isTry: boolean, tx: Sql = sqlPool()): Promise<void> {
+  await tx.query(
+    `UPDATE notetaker_chunks SET claimed_at = NULL, updated_at = now(),
+            attempt_count = attempt_count + $2
+     WHERE id = $1 AND status = 'stored'`,
+    [id, isTry ? 1 : 0],
   );
-  return row?.n ?? 0;
 }
 
 export async function failChunk(tx: Sql, id: number, failure: ChunkFailure): Promise<void> {

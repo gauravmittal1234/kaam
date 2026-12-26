@@ -128,6 +128,35 @@ test('no insider session can be booked in production, and the screens say so', a
   expect(problems).toEqual([]);
 });
 
+test('without an AI no browser can be connected for interview notes, and the screen says so', async ({
+  page,
+  request,
+}) => {
+  const problems = await watchForProblems(page);
+  const email = fictionalEmail('prod.notes');
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code').fill(await readCodeFromRelay(email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto('/notetaker/connect');
+  await expect(page.getByText('Interview notes are not switched on')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get a code' })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  expect(problems).toEqual([]);
+
+  // The signed-in session is no key to the extension's API, and nothing there is cached.
+  const answer = await page.request.get('/api/notetaker/v1/interviews');
+  expect(answer.status()).toBe(401);
+  expect(answer.headers()['cache-control']).toContain('no-store');
+  expect(await answer.json()).toMatchObject({ error: { code: 'unauthorised' } });
+  const wrong = await request.post('/api/notetaker/v1/pair', {
+    data: { code: 'ABCDEFGH', deviceLabel: 'Chrome' },
+  });
+  expect(wrong.status()).toBe(400);
+});
+
 test('the development mailbox does not exist in production', async ({ page }) => {
   const response = await page.goto('/dev/mailbox');
   expect(response?.status()).toBe(404);

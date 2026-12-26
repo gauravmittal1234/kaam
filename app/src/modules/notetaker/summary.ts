@@ -19,17 +19,18 @@ import {
  */
 
 const point = z.object({ text: z.string(), quote: z.string() });
+/** No limits in here: Google refuses a schema with long arrays in it. `MOST` cuts the lists. */
 export const aiNotesSchema = z.object({
-  questions: z
-    .array(z.object({ question: z.string(), quote: z.string(), answer: point.nullable() }))
-    .max(60),
-  answers: z.array(point).max(40),
-  role: z.array(point).max(20),
-  team: z.array(point).max(20),
-  nextSteps: z.array(point).max(20),
-  followUps: z.array(point).max(20),
-  practice: z.array(point).max(10),
-  thankYou: z.array(point).max(5),
+  questions: z.array(
+    z.object({ question: z.string(), quote: z.string(), answer: point.nullable() }),
+  ),
+  answers: z.array(point),
+  role: z.array(point),
+  team: z.array(point),
+  nextSteps: z.array(point),
+  followUps: z.array(point),
+  practice: z.array(point),
+  thankYou: z.array(point),
 });
 export type AiNotes = z.infer<typeof aiNotesSchema>;
 

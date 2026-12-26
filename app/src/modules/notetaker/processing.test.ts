@@ -3,7 +3,7 @@ import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
 import { notesFrom } from '@/adapters/fakes/notetaker-responders';
 import { closeDb, getPool } from '@/lib/db';
-import { LlmError } from '@/ports/llm';
+import { LlmError, type LlmErrorKind } from '@/ports/llm';
 import { resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { micOnly } from '@/test/notetaker';
@@ -30,7 +30,7 @@ afterEach(() => resetPorts());
 afterAll(() => closeDb());
 
 const heard = () => llm.requests.filter((request) => request.kind === 'audio').length;
-const outage = (kind: 'unavailable' | 'rate_limited' | 'not_authorised' = 'unavailable') =>
+const outage = (kind: LlmErrorKind = 'unavailable') =>
   vi.spyOn(llm, 'transcribeAudio').mockRejectedValue(new LlmError(kind, 'down'));
 
 describe('transcription', () => {
@@ -106,6 +106,21 @@ describe('transcription', () => {
       { type: 'gap', whose: 'Others', reason: 'unreadable', atMs: 30_000, endMs: 60_000 },
     ]);
   });
+
+  it.each(['rejected_input', 'timeout'] as const)(
+    'gives a piece three tries in three separate runs when the AI says %s',
+    async (kind) => {
+      const id = await recordAndFinish(asha, { mic: [['0|2|Hello there.']] }, micOnly());
+      const spy = outage(kind);
+      await expect(runTranscription(id)).rejects.toThrow();
+      await expect(runTranscription(id)).rejects.toThrow();
+      expect(storage.files.size).toBe(1);
+      expect((await chunkRows(id))[0]).toMatchObject({ status: 'stored', attempt_count: 2 });
+      await runTranscription(id);
+      expect(spy).toHaveBeenCalledTimes(3);
+      expect((await chunkRows(id))[0]).toMatchObject({ status: 'failed', storage_key: null });
+    },
+  );
 
   it('marks pieces that never arrived', async () => {
     const id = await recordAndFinish(asha, { ...TALK, mic: [TALK.mic![0]!, null] });

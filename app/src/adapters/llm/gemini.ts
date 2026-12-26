@@ -72,16 +72,11 @@ const TRANSCRIBE_PROMPT = [
   'Leave out what cannot be made out. If there is no speech, give an empty list of segments: never guess at words.',
 ].join(' ');
 
+/** No limits in here: Google refuses a schema with long arrays or number ranges in it. */
 const audioSchema = z.object({
-  segments: z
-    .array(
-      z.object({
-        startSeconds: z.number().min(0),
-        endSeconds: z.number().min(0),
-        text: z.string(),
-      }),
-    )
-    .max(2000),
+  segments: z.array(
+    z.object({ startSeconds: z.number(), endSeconds: z.number(), text: z.string() }),
+  ),
 });
 
 const responseSchema = z.object({
