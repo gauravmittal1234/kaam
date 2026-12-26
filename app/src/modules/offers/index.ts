@@ -207,6 +207,17 @@ export async function answerOffer(
   // The answer stands either way. The offer page says so when it reached nobody.
   if (isTold) await inTransaction((tx) => updateOffer(tx, offerId, { teamToldAt: now }, now));
 }
+
+/** Where an offer stands inside a caller's transaction that has locked its application. */
+export async function loadOfferStatus(
+  tx: DbOrTx,
+  applicationId: number,
+  offerId: number,
+): Promise<OwnOffer['status']> {
+  const offer = await lockOffer(tx, applicationId, offerId);
+  if (!offer) throw errors.notFound('That offer was not found.');
+  return offer.status;
+}
 const CLOSED_FOR_CANDIDATE: Record<Exclude<OfferStatus, 'open'>, string> = {
   accepted: 'You have already accepted this offer. Write to the hiring team if that has changed.',
   declined: 'You have already declined this offer. Write to the hiring team if that has changed.',

@@ -13,6 +13,7 @@ describe('figures in a draft', () => {
     'Could we move fixed pay from ₹48 lakh to ₹52 lakh a year?',
     'Could we move fixed pay from 48 to 52 lakh?',
     'Could we make it ₹52L, or 52 LPA?',
+    'Could we make it ₹52-lakh a year?',
     'Rs. 52,00,000 a year and INR 3,00,000 on joining.',
     'Similar roles state ₹45-62 lakh a year.',
     'I have spent 6 years in payments, and 12 postings say so.',

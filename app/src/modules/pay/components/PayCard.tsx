@@ -92,6 +92,11 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
           <p className={styles.small}>
             A fee for one project depends on the work, so it is not compared with other roles.
           </p>
+        ) : noRange?.reason === 'other_work' ? (
+          <p className={styles.small}>
+            This posting and your offer are not for the same kind of work, so similar postings would
+            not be a fair comparison.
+          </p>
         ) : (
           <p className={styles.small}>
             The posting does not say enough about the kind of work, level or place to compare it

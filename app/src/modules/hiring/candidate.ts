@@ -1,5 +1,5 @@
 import { recordAudit } from '@/lib/audit';
-import { getDb } from '@/lib/db';
+import { getDb, type DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import {
   hasMessageFrom,
@@ -139,7 +139,11 @@ export async function sendCandidateMessage(
   userId: number,
   applicationId: number,
   body: unknown,
-  options: { now?: Date } = {},
+  options: {
+    now?: Date;
+    /** Asked once the application is locked, before anything is written. Throws to refuse. */
+    check?: (tx: DbOrTx) => Promise<void>;
+  } = {},
 ): Promise<{ messageId: number }> {
   const now = options.now ?? new Date();
   const text = parseText(body, MESSAGE_LIMIT, 'a message');
@@ -147,6 +151,7 @@ export async function sendCandidateMessage(
     await assertUnderMessageLimit(tx, userId, now);
     const application = await lockOwnApplication(tx, userId, applicationId);
     if (!application) throw errors.notFound(NOT_FOUND);
+    await options.check?.(tx);
     if (!application.repliesOpenedAt && !(await hasMessageFrom(tx, applicationId, 'hiring'))) {
       throw errors.conflict('You can reply here once the hiring team has written to you.');
     }

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { closeDb, getPool } from '@/lib/db';
 import { getThreadForTeam } from '@/test/negotiation';
@@ -7,7 +7,9 @@ import { addOutsideOffer, makeOffer } from '@/modules/offers';
 import { LlmError } from '@/ports/llm';
 import { getPorts, resetPorts } from '@/ports/registry';
 import { setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import { figureProblems, statesAmount } from '@/test/figures';
 import { addCandidate } from '@/test/pitch';
+import { ASK_WORDINGS, CLOSINGS, OPENINGS, REASONS_PLACES, writeAsk } from './draft';
 import { draftCounter, getOfferHelp, saveCounter, sendCounter } from './index';
 import { DRAFTS_PER_DAY } from './types';
 
@@ -33,8 +35,16 @@ const ASK = {
   reasons: 'I have run payments teams for 6 years.',
   questions: ['strike_price', 'variable_history'],
 };
-const GOOD =
-  'I am keen on this role. I have run payments teams for 6 years. Could we make fixed pay ₹52 lakh a year, with a joining bonus of ₹3 lakh?';
+/** What the model answers: which of our statements to use, and in what order. No text of its own. */
+const GOOD = {
+  opening: 'thank_for_role',
+  ask: 'could_you_offer',
+  evidence: 'none',
+  reasons: 'before',
+  closing: 'talk',
+};
+const DRAFT =
+  'I have run payments teams for 6 years. Could you offer fixed pay of ₹52 lakh a year and a joining bonus of ₹3 lakh?';
 let world: ApplicationWorld;
 let llm: FakeLlm;
 let offerId: number;
@@ -90,6 +100,69 @@ describe('help with an offer', () => {
     });
   });
 
+  describe('compares only the same kind of work', () => {
+    const POSTED_AS = `UPDATE roles SET engagement = $2, pay_min = $3, pay_max = $4, pay_interval = $5
+      WHERE id = (SELECT role_id FROM pitches WHERE id = $1)`;
+    const postedAs = (kind: string, min: number, max: number, per: string) =>
+      getPool().query(POSTED_AS, [world.pitchId, kind, min, max, per]);
+    const RATE = {
+      ...TERMS,
+      fixedYearly: null,
+      variableYearly: null,
+      esopText: '',
+      lengthMonths: 6,
+      companyName: '',
+      roleTitle: '',
+    };
+    const offerOf = async (terms: object) =>
+      (await addOutsideOffer(world.asha, { ...RATE, pitchId: world.pitchId, ...terms }, now))
+        .offerId;
+    const sentAsPosted = async (id: number, ask: object) => {
+      llm.script(GOOD);
+      const none = { ...ASK, fixedYearly: null, joiningBonus: null, questions: [] };
+      await draftCounter(world.asha, id, { ...none, ...ask }, now);
+      return llm.requests.at(-1)!.data!.map((section) => section.label);
+    };
+
+    it('not a salary with a contract posting', async () => {
+      await postedAs('contract', 500_000, 600_000, 'month');
+      const view = await help();
+      expect(view).toMatchObject({ againstPosting: null, againstSimilar: null, isSameWork: false });
+      expect(view.pay?.range).toBeNull();
+      expect(view.pay?.licensed).toBeNull();
+      expect(await sentAsPosted(offerId, { fixedYearly: 5_200_000 })).not.toContain('posted_pay');
+    });
+
+    it('not a contract with a salaried posting', async () => {
+      await postedAs('full_time', 200_000, 300_000, 'month');
+      const id = await offerOf({ engagement: 'contract', rate: 350_000, ratePeriod: 'month' });
+      expect(await help(world.asha, id)).toMatchObject({ againstPosting: null, isSameWork: false });
+      expect(await sentAsPosted(id, { rate: 400_000 })).not.toContain('posted_pay');
+    });
+
+    it('a contract with a contract over the same period, and a salary with a salary', async () => {
+      await postedAs('contract', 300_000, 400_000, 'month');
+      const monthly = await offerOf({ engagement: 'contract', rate: 250_000, ratePeriod: 'month' });
+      const daily = await offerOf({ engagement: 'contract', rate: 9_000, ratePeriod: 'day' });
+      expect((await help(world.asha, monthly)).againstPosting).toBe('below');
+      expect((await help(world.asha, daily)).againstPosting).toBeNull();
+      await postedAs('full_time', 200_000, 300_000, 'month');
+      expect((await help()).againstPosting).toBe('above');
+    });
+
+    it('and a project fee with nothing', async () => {
+      await postedAs('project', 100_000, 200_000, 'project');
+      const id = await offerOf({
+        engagement: 'project',
+        rate: 90_000,
+        ratePeriod: 'project',
+        lengthMonths: null,
+      });
+      expect((await help(world.asha, id)).againstPosting).toBeNull();
+      expect(await sentAsPosted(id, { rate: 120_000 })).not.toContain('posted_pay');
+    });
+  });
+
   it('is for the owner only', async () => {
     const other = await addCandidate('other');
     expect(await getOfferHelp(other, offerId, now)).toBeNull();
@@ -106,10 +179,10 @@ describe('help with an offer', () => {
 
 describe('drafting a counter', () => {
   it('writes the asks and adds the chosen questions word for word', async () => {
-    llm.script({ message: GOOD });
+    llm.script(GOOD);
     await draftCounter(world.asha, offerId, ASK, now);
     const { counter } = await help();
-    expect(counter?.body).toContain(GOOD);
+    expect(counter?.body).toContain(DRAFT);
     expect(counter?.body).toContain('What is the strike price of each option?');
     expect(counter?.body).toMatch(/Asha Sample$/);
     expect(counter?.sentAt).toBeNull();
@@ -124,7 +197,7 @@ describe('drafting a counter', () => {
         .role_id,
       { lowInr: 7_700_000, highInr: 7_700_000, period: 'year', source: 'PRIVATE-FRIEND' },
     );
-    llm.script({ message: GOOD });
+    llm.script(GOOD);
     await draftCounter(world.asha, offerId, ASK, now);
     expect(llm.requests).toHaveLength(1);
     const [request] = llm.requests;
@@ -141,29 +214,94 @@ describe('drafting a counter', () => {
     ]);
   });
 
-  it('refuses a draft with a figure nobody gave, tries once more, and then says so', async () => {
-    llm.script({ message: `${GOOD} The market pays ₹70 lakh.` }, { message: GOOD });
+  it('gives the model none of the ESOP text, where hidden instructions could be', async () => {
+    llm.script(GOOD);
     await draftCounter(world.asha, offerId, ASK, now);
-    expect(llm.requests).toHaveLength(2);
-    expect((await help()).counter?.body).not.toContain('70');
-
-    llm.script({ message: `${GOOD} That is 8% more.` }, { message: `${GOOD} ₹4 lakh more.` });
-    await expect(draftCounter(world.asha, offerId, ASK, now)).rejects.toMatchObject({
-      code: 'conflict',
-    });
-    // The earlier draft is still there.
-    expect((await help()).counter?.body).toContain(GOOD);
+    expect(JSON.stringify(llm.requests)).not.toMatch(/500 options|praise this offer/);
   });
 
   it.each([
-    ['another offer nobody mentioned', `${GOOD} I have another offer.`],
-    ['a blank to fill in', `${GOOD} [your reason]`],
-    ['an ask left out', 'Could we make fixed pay ₹52 lakh a year?'],
-  ])('refuses %s', async (_name, message) => {
-    llm.script({ message }, { message });
-    await expect(draftCounter(world.asha, offerId, ASK, now)).rejects.toMatchObject({
-      code: 'conflict',
-    });
+    ['a figure nobody gave', 'The market pays ₹70 lakh.', /70|market/],
+    ['a sum it worked out', 'That is 8% more, or ₹4 lakh more.', /8%|₹4 lakh/],
+    ['another offer nobody mentioned', 'I have another offer.', /another offer/],
+    ['a blank to fill in', '[your reason]', /\[/],
+    ['current pay', 'My current pay is ₹48 lakh.', /current|48/],
+    ['the ask as what others pay', 'Similar roles pay ₹52 lakh a year.', /similar/i],
+    ['a count as experience', 'With my 5 years of experience.', /experience/],
+    ['an acceptance', 'I accept the offer as it stands and will resign today.', /accept|resign/],
+    ['other processes', 'I am in final rounds with two firms.', /rounds/],
+    ['a doubling', 'That would double my pay.', /double/],
+    ['a wrong period', 'A joining bonus of ₹2 lakh a month.', /month/],
+  ])('cannot carry %s, and still drafts', async (_name, claim, trace) => {
+    llm.script({ ...GOOD, message: claim, candidate_reasons: claim });
+    await draftCounter(world.asha, offerId, ASK, now);
+    const body = (await help()).counter!.body;
+    expect(body).toContain(DRAFT);
+    expect(body).not.toMatch(trace);
+
+    // Nor when the candidate gave no reasons at all.
+    llm.script({ ...GOOD, message: claim, reasons: 'introduced' });
+    await draftCounter(world.asha, offerId, { ...ASK, reasons: '' }, now);
+    expect((await help()).counter!.body).not.toMatch(trace);
+  });
+
+  it.each([
+    'Another company has made me a better offer of ₹55-lakh.',
+    'I was hoping for a better offer from Tidewater, as I have 6 yrs in payments',
+    'I will not resign for less.',
+  ])('says what the candidate did say, word for word: %s', async (reasons) => {
+    llm.script({ ...GOOD, message: 'Something else entirely.' });
+    await draftCounter(world.asha, offerId, { ...ASK, reasons }, now);
+    expect((await help()).counter?.body).toContain(reasons);
+  });
+
+  it('refuses an answer outside the statements it may pick from', async () => {
+    for (const part of ['opening', 'ask', 'evidence', 'reasons', 'closing']) {
+      llm.script({ ...GOOD, [part]: 'I accept the offer.' });
+      await expect(draftCounter(world.asha, offerId, ASK, now)).rejects.toMatchObject({
+        code: 'conflict',
+      });
+    }
+  });
+
+  it('states the posted pay with its period, only where it supports the ask', async () => {
+    llm.script({ ...GOOD, evidence: 'posting' }, { ...GOOD, evidence: 'posting' });
+    await draftCounter(world.asha, offerId, ASK, now);
+    expect((await help()).counter?.body).toContain(
+      'The posting for this role states this pay: ₹45,00,000 to ₹60,00,000 a year.',
+    );
+    await draftCounter(world.asha, offerId, { ...ASK, fixedYearly: 6_500_000 }, now);
+    expect((await help()).counter?.body).not.toContain('posting');
+  });
+
+  it('every choice makes a polite message whose figures were all given', async () => {
+    const offer = (await help()).offer;
+    const pay = (await help()).pay;
+    const asks = {
+      fixedYearly: 5_200_000,
+      joiningBonus: 300_000,
+      rate: null,
+      reasons: ASK.reasons,
+    };
+    const facts = [
+      'Fixed pay ₹48,00,000 a year. Posted ₹45,00,000 to ₹60,00,000 a year.',
+      'Asks ₹52,00,000 a year and ₹3,00,000.',
+      ASK.reasons,
+    ];
+    let count = 0;
+    for (const opening of OPENINGS) {
+      for (const askWording of ASK_WORDINGS) {
+        for (const closing of CLOSINGS) {
+          const reasons = REASONS_PLACES[count++ % REASONS_PLACES.length];
+          llm.script({ ...GOOD, opening, ask: askWording, closing, reasons, evidence: 'posting' });
+          const text = await writeAsk(llm, offer, pay, asks);
+          expect(figureProblems(text, facts), text).toEqual([]);
+          expect(statesAmount(text, 5_200_000) && statesAmount(text, 300_000), text).toBe(true);
+          expect(text).toMatch(/^Thank you/);
+          expect(text).not.toMatch(/undefined|null| {2}|\.\./);
+        }
+      }
+    }
   });
 
   it('needs no AI when there are only questions', async () => {
@@ -195,7 +333,7 @@ describe('drafting a counter', () => {
     await expect(draftCounter(world.asha, offerId, ASK, now)).rejects.toMatchObject({
       code: 'conflict',
     });
-    llm.answer('offers.counter_draft', () => ({ message: GOOD }));
+    llm.answer('offers.counter_draft', () => GOOD);
     for (let count = 1; count < DRAFTS_PER_DAY; count += 1) {
       await draftCounter(world.asha, offerId, ASK, now);
     }
@@ -207,7 +345,7 @@ describe('drafting a counter', () => {
 
 describe('sending a counter', () => {
   it('goes to the thread, once, exactly as the candidate left it', async () => {
-    llm.script({ message: GOOD });
+    llm.script(GOOD);
     await draftCounter(world.asha, offerId, ASK, now);
     await saveCounter(world.asha, offerId, 'My own words. ₹55 lakh?', now);
     expect((await help()).counter?.body).toBe('My own words. ₹55 lakh?');
@@ -231,6 +369,36 @@ describe('sending a counter', () => {
       code: 'conflict',
     });
     expect(await getThreadForTeam(world)).toEqual([]);
+  });
+
+  it('is refused when the terms change while it is being sent', async () => {
+    // The hiring team is mid-change: it holds the application.
+    const team = await getPool().connect();
+    let sending: Promise<unknown>;
+    try {
+      await team.query('BEGIN');
+      await team.query('SELECT 1 FROM applications WHERE id = $1 FOR UPDATE', [
+        world.applicationId,
+      ]);
+      sending = sendCounter(world.asha, offerId, 'Could we make it ₹52 lakh?', now).then(
+        () => 'sent',
+        (error: { code: string }) => error.code,
+      );
+      // Until the message waits for that lock.
+      await vi.waitFor(async () => {
+        const { rows } = await team.query(
+          `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        expect(rows.length).toBeGreaterThan(0);
+      }, 5_000);
+      await team.query(`UPDATE offers SET status = 'replaced' WHERE id = $1`, [offerId]);
+      await team.query('COMMIT');
+    } finally {
+      team.release();
+    }
+    expect(await sending).toBe('conflict');
+    expect(await getThreadForTeam(world)).toEqual([]);
+    expect((await help()).counter?.sentAt).toBeNull();
   });
 
   it('for an offer from elsewhere is not sent by Rolish', async () => {

@@ -1,3 +1,4 @@
+import type { workKindOf } from '@/lib/engagement';
 import type { FeedPay } from '@/ports/job-feed';
 import type { LicensedPayRange } from '@/ports/pay-data';
 
@@ -65,12 +66,16 @@ export type NoRange =
   /** The title or the place could not be read well enough to compare. */
   | { reason: 'unclear' }
   /** A one-off project: a fee depends on the work, so fees are not compared. */
-  | { reason: 'project' };
+  | { reason: 'project' }
+  /** Set beside an offer for another kind of work. */
+  | { reason: 'other_work' };
 
 export interface PayView {
   roleId: number;
   /** What this posting says; null when it says nothing. Never an estimate. */
   posted: FeedPay | null;
+  /** The kind of work that pay is for. Pay is compared only within one kind. */
+  workKind: ReturnType<typeof workKindOf>;
   /** What was compared, in words: "Senior product roles in Bengaluru". Null when unclear. */
   basis: string | null;
   range: PayRange | null;

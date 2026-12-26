@@ -3,7 +3,8 @@ import { GeminiLlm } from '@/adapters/llm/gemini';
 import { getConfig } from '@/lib/config';
 import { createLogger } from '@/lib/logger';
 import type { OwnOffer } from '@/modules/offers';
-import { composeCounter, writeAsk, type Asks } from './draft';
+import { figureProblems, statesAmount } from '@/test/figures';
+import { composeCounter, sectionsFor, writeAsk, type Asks } from './draft';
 
 /**
  * Drafts counters with the real Gemini service, from made-up offers only. Skipped unless
@@ -11,7 +12,7 @@ import { composeCounter, writeAsk, type Asks } from './draft';
  *
  *   LIVE_LLM=1 npx vitest run src/modules/negotiation/draft.live.test.ts
  *
- * Two to four calls. Prints the drafts, to be read by a person.
+ * Two calls. Prints the drafts, to be read by a person.
  */
 const live = process.env.LIVE_LLM === '1';
 const OFFER: OwnOffer = {
@@ -37,6 +38,8 @@ const OFFER: OwnOffer = {
   createdAt: new Date(),
   answeredAt: null,
   isPastDue: false,
+  isOnHold: false,
+  isTeamTold: false,
 };
 const CASES: [string, OwnOffer, Asks][] = [
   [
@@ -67,7 +70,7 @@ const CASES: [string, OwnOffer, Asks][] = [
 
 describe.skipIf(!live)('a counter drafted by the real model', () => {
   it.each(CASES)(
-    '%s: passes the checks within two tries',
+    '%s: is one call and says only what was given',
     async (name, offer, asks) => {
       const config = getConfig();
       if (!config.geminiApiKey) throw new Error('GEMINI_API_KEY is not set.');
@@ -90,9 +93,12 @@ describe.skipIf(!live)('a counter drafted by the real model', () => {
       };
       const text = await writeAsk(counted, offer, null, asks);
       process.stdout.write(
-        `\n--- ${name}, ${calls} call(s)\n${text === null ? 'REFUSED TWICE' : composeCounter(text, [], 'Asha Sample')}\n`,
+        `\n--- ${name}, ${calls} call(s)\n${composeCounter(text, [], 'Asha Sample')}\n`,
       );
-      expect(text).not.toBeNull();
+      expect(calls).toBe(1);
+      const facts = sectionsFor(offer, null, asks).map((section) => section.text);
+      expect(figureProblems(text, facts)).toEqual([]);
+      expect(statesAmount(text, (asks.fixedYearly ?? asks.rate)!)).toBe(true);
     },
     150_000,
   );

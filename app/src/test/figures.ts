@@ -1,8 +1,8 @@
 /**
- * Every figure in a drafted counter must be one the candidate, the offer or the postings
- * gave. This reads figures the way people here write money (₹48,00,000, 48 lakh, 48L,
- * 48 LPA, 1.2 crore, 5%) and refuses the rest, including sums the model worked out
- * itself and figures written in words.
+ * For tests. Every figure in a drafted counter must be one the candidate, the offer or the
+ * postings gave. Drafts are built so that this holds, and this checks it from outside. It
+ * reads figures the way people here write money (₹48,00,000, 48 lakh, 48L, 48 LPA,
+ * 1.2 crore, 5%) and reports the rest, including sums nobody gave and figures in words.
  */
 
 type Period = 'year' | 'month' | 'day';
@@ -21,7 +21,7 @@ const UNITS: [RegExp, number][] = [
 ];
 const UNIT = '(?:lakhs?|lacs?|lpa|l|crores?|cr|thousand|k|million|mn|m)(?![a-z])';
 const NUMBER = '\\d[\\d,]*(?:\\.\\d+)?';
-const FIGURE = new RegExp(`(${NUMBER})(?:\\s*(%|percent|per cent|${UNIT}))?`, 'gi');
+const FIGURE = new RegExp(`(${NUMBER})(?:[\\s-]*(%|percent|per cent|${UNIT}))?`, 'gi');
 /** "45 to 62 lakh": the first figure takes the unit of the second. */
 const RANGE_TAIL = new RegExp(
   `^\\s*(?:to|and|-|–|—|or)\\s*(?:₹|rs\\.?|inr)?\\s*${NUMBER}\\s*(%|percent|per cent|${UNIT})`,

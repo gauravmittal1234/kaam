@@ -9,11 +9,12 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { readInput, typedText } from '@/lib/typed-text';
 import { sendCandidateMessage } from '@/modules/hiring';
-import { getOwnOffer, type OwnOffer } from '@/modules/offers';
+import { getOwnOffer, loadOfferStatus, type OwnOffer } from '@/modules/offers';
 import { getPayView, type PayView } from '@/modules/pay';
 import { compareWithOwnMinimum, getConfirmedProfile } from '@/modules/profile';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
+import { isSameWork, payForOffer, postedTimes } from './compare';
 import { composeCounter, writeAsk } from './draft';
 import {
   countDraftsSince,
@@ -48,7 +49,7 @@ async function ownOffer(userId: number, offerId: number, now: Date): Promise<Own
   if (!offer) throw errors.notFound(NOT_FOUND);
   return offer;
 }
-function assertOpen(offer: OwnOffer): void {
+function assertOpen(offer: Pick<OwnOffer, 'status'>): void {
   if (offer.status === 'open') return;
   throw errors.conflict(
     offer.status === 'replaced'
@@ -57,9 +58,10 @@ function assertOpen(offer: OwnOffer): void {
   );
 }
 
-async function payFor(userId: number, offer: OwnOffer): Promise<PayView | null> {
+async function payFor(userId: number, offer: OwnOffer, now: Date): Promise<PayView | null> {
   const roleId = offer.pitchId === null ? null : await loadRoleOfPitch(userId, offer.pitchId);
-  return roleId === null ? null : getPayView(userId, roleId);
+  const pay = roleId === null ? null : await getPayView(userId, roleId, { now });
+  return pay && payForOffer(offer, pay);
 }
 
 const questionsFor = (offer: OwnOffer): OfferQuestion[] => [
@@ -82,24 +84,21 @@ export async function getOfferHelp(
 ): Promise<OfferHelp | null> {
   const offer = await getOwnOffer(userId, offerId, { now });
   if (!offer) return null;
-  const [pay, counter] = await Promise.all([payFor(userId, offer), loadCounter(userId, offerId)]);
+  const [pay, counter] = await Promise.all([
+    payFor(userId, offer, now),
+    loadCounter(userId, offerId),
+  ]);
   // A rate is only ever set against the same kind of rate, and a year's pay against a year's.
   const isFullTime = offer.engagement === 'full_time';
   const amount = isFullTime ? offer.fixedYearly : offer.rate;
   const period = isFullTime ? 'year' : offer.ratePeriod;
   const posted = pay?.posted;
-  const times =
-    posted?.currency !== 'INR'
-      ? null
-      : posted.interval === period
-        ? 1
-        : isFullTime && posted.interval === 'month'
-          ? 12
-          : null;
+  const times = postedTimes(offer, pay);
   const scaled = (figure: number | null) => (figure === null ? null : figure * (times ?? 1));
   return {
     offer,
     pay,
+    isSameWork: pay === null || isSameWork(offer, pay),
     againstPosting:
       amount !== null && posted && times !== null
         ? against(amount, scaled(posted.min), scaled(posted.max))
@@ -143,7 +142,7 @@ const askSchema = z.strictObject(
 
 /**
  * Draft a counter from what the candidate chose. Nothing is sent. When the AI is away or
- * its draft fails the checks twice, this says so and any earlier draft stays.
+ * its answer cannot be read, this says so and any earlier draft stays.
  */
 export async function draftCounter(
   userId: number,
@@ -206,20 +205,14 @@ export async function draftCounter(
     }
     return insertCounter(tx, { userId, offerId, isAiDraft: true, createdAt: now, updatedAt: now });
   });
-  let sentences: string | null;
+  let sentences: string;
   try {
-    sentences = await writeAsk(getPorts().llm, offer, await payFor(userId, offer), asks);
+    sentences = await writeAsk(getPorts().llm, offer, await payFor(userId, offer, now), asks);
   } catch (error) {
     if (!(error instanceof LlmError)) throw error;
     getLogger().warn('offers.counter_not_drafted', { userId, offerId, kind: error.kind });
     throw errors.conflict(
       'The AI could not write a draft just now. Try again in a minute, or write it yourself.',
-    );
-  }
-  if (sentences === null) {
-    getLogger().warn('offers.counter_not_drafted', { userId, offerId, kind: 'failed_checks' });
-    throw errors.conflict(
-      'The draft had something you did not say, so we did not keep it. Try again, or write it yourself.',
     );
   }
   const body = composeCounter(sentences, questions, name).slice(0, COUNTER_LIMIT);
@@ -293,7 +286,13 @@ export async function sendCounter(
     });
   });
   try {
-    await sendCandidateMessage(userId, offer.applicationId, body, { now });
+    const { applicationId } = offer;
+    await sendCandidateMessage(userId, applicationId, body, {
+      now,
+      // Asked again once the application is locked: the team may have changed the terms.
+      check: async (tx) =>
+        assertOpen({ status: await loadOfferStatus(tx, applicationId, offerId) }),
+    });
   } catch (error) {
     await inTransaction((tx) => updateCounter(tx, counterId, { sentAt: null }, now));
     throw error;

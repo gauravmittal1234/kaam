@@ -18,7 +18,7 @@ const GOAL: Record<AgainstGoal, { text: string; tone: BadgeTone }> = {
 
 /** Where the offer stands. Only comparisons of like with like; the rest says why there is none. */
 export function CompareCard({ help }: { help: OfferHelp }) {
-  const { offer, pay, againstPosting, againstSimilar, goal } = help;
+  const { offer, pay, isSameWork, againstPosting, againstSimilar, goal } = help;
   const what = offer.engagement === 'full_time' ? 'Fixed pay' : 'The rate';
   return (
     <Card data-testid="compare-card">
@@ -31,9 +31,11 @@ export function CompareCard({ help }: { help: OfferHelp }) {
           </div>
         ) : (
           <p className={styles.small}>
-            {pay?.posted
-              ? 'The posting states pay in a way that can’t be compared with this offer.'
-              : 'The posting does not state pay.'}
+            {pay?.posted && !isSameWork
+              ? 'The posting and this offer are not for the same kind of work, so their pay can’t be compared.'
+              : pay?.posted
+                ? 'The posting states pay in a way that can’t be compared with this offer.'
+                : 'The posting does not state pay.'}
           </p>
         )}
       </section>
@@ -112,8 +114,8 @@ export function CounterCard({ help }: { help: OfferHelp }) {
       <section className={styles.section}>
         {counter?.isAiDraft && !isSent ? (
           <p className={styles.small}>
-            Drafted by AI from what you chose. Every figure in the draft came from you, the offer or
-            a posting.
+            Put together by AI from set sentences. The figures you asked for and your reasons are as
+            you typed them. Any other pay in it is what a posting states.
           </p>
         ) : null}
         <CounterEditor

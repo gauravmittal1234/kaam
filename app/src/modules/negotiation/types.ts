@@ -127,6 +127,8 @@ export interface OfferHelp {
   offer: OwnOffer;
   /** Pay in postings, when the offer belongs to a role on Rolish. */
   pay: PayView | null;
+  /** False when the posting is for another kind of work, or does not say: then nothing is compared. */
+  isSameWork: boolean;
   againstPosting: AgainstRange | null;
   againstSimilar: AgainstRange | null;
   /** Fixed pay against the minimum in their preferences. Null when there is none, or for a rate. */

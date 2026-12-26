@@ -131,22 +131,23 @@ export async function getPayView(
 ): Promise<PayView | null> {
   const role = await getRole(roleId);
   if (!role) return null;
+  const kind = workKindOf({ ...role, payInterval: role.pay?.interval ?? null });
   const view: PayView = {
     roleId,
     posted: role.pay,
+    workKind: kind,
     basis: null,
     range: null,
     noRange: { reason: 'unclear' },
     licensed: null,
     notes: await loadPayNotes(userId, roleId),
   };
-  if (role.engagement === 'project') return { ...view, noRange: { reason: 'project' } };
+  if (kind === 'project') return { ...view, noRange: { reason: 'project' } };
   const family = roleFamilyOf(role.title);
   const cities = [
     ...new Set(role.locations.flatMap((place) => (place.indiaCity ? [place.indiaCity] : []))),
   ];
   if (!family || (cities.length === 0 && role.indiaFit !== 'remote_india')) return view;
-  const kind = workKindOf({ ...role, payInterval: role.pay?.interval ?? null });
   if (kind !== 'contract' && kind !== 'full_time') return view;
   const isContract = kind === 'contract';
 
