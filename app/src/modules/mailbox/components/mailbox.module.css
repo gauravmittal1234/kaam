@@ -1,5 +1,11 @@
 /* The mailbox card on Preferences, and the panel that leads to connecting. */
 
+.stack > [data-testid='mailbox-card'] {
+  /* As wide as the preferences form under it. */
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
 .stack {
   display: grid;
   gap: 16px;
@@ -82,4 +88,10 @@
   font-size: 13px;
   line-height: 18px;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding: 14px 16px;
+  }
 }

@@ -28,20 +28,21 @@ export default async function PreferencesPage({
     mailState(user.id),
     getMailbox(user.id),
   ]);
+  const firstRun = !preferences.isSaved && profile !== null;
+  const note = MAILBOX_NOTES.find((item) => item === gmail) ?? null;
   return (
     <div className={mailboxStyles.stack}>
-      <MailboxCard
-        state={mail.state}
-        address={mail.address}
-        connectedOn={mailbox ? formatDay(mailbox.connectedAt) : null}
-        note={MAILBOX_NOTES.find((note) => note === gmail) ?? null}
-        back={safeReturnPath(back)}
-      />
-      <PreferencesForm
-        initial={preferences}
-        pay={pay}
-        firstRun={!preferences.isSaved && profile !== null}
-      />
+      {/* Not a step of the first run: connecting is asked for when there is a pitch to send. */}
+      {firstRun && !note ? null : (
+        <MailboxCard
+          state={mail.state}
+          address={mail.address}
+          connectedOn={mailbox ? formatDay(mailbox.connectedAt) : null}
+          note={note}
+          back={safeReturnPath(back)}
+        />
+      )}
+      <PreferencesForm initial={preferences} pay={pay} firstRun={firstRun} />
     </div>
   );
 }

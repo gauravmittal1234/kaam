@@ -41,6 +41,8 @@ A production process (`next start`, or the worker with `NODE_ENV=production`) ch
 - `NOTIFY_ADAPTER=webhook` with `NOTIFY_WEBHOOK_URL` and `NOTIFY_WEBHOOK_SECRET`: sign-in codes are posted to that address for delivery. The development mailbox is refused, because it keeps codes readable in the database.
 - `TRUSTED_PROXY_HOPS`: how many of your own proxies sit in front of the app (0 if none). Sign-in limits per network address rely on it.
 
+To send from candidates' own Gmail, set `MAIL_ADAPTER=gmail` with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` and an `https` `APP_URL`. To try it on this machine, see `docs/GMAIL_TEST.md`.
+
 Test stand-ins (`fake` adapters, `FAKE_LLM_FIXTURES`, `DEV_TOOLS=1`) are refused. A service with no real adapter chosen is "off" and the screens that need it say so; for AI, set `LLM_ADAPTER=gemini` to turn resume reading on.
 
 ## Run

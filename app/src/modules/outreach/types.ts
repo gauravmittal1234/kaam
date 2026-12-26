@@ -275,4 +275,4 @@ export const UNREADABLE_REPLY =
   'This reply has no plain text that Rolish could read. Open it in your mailbox to see it.';
 /** Shown in place of a reply whose mailbox has been disconnected. */
 export const DELETED_REPLY =
-  'The text of this reply was deleted when you disconnected your Gmail. It is still in your mailbox.';
+  'The text of this reply was deleted when you disconnected your Gmail. Rolish did not touch the email itself.';

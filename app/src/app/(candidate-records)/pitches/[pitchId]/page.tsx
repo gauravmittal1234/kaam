@@ -33,7 +33,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
     <div className={networkStyles.stack}>
       <PitchReview
         pitch={pitch}
-        fromEmail={mail.address ?? user.email}
+        fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
         now={new Date()}
         sendSlot={
           outreach ? (

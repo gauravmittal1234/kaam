@@ -89,6 +89,10 @@
   line-height: 18px;
   overflow-wrap: anywhere;
 }
+.anchor {
+  /* Stays clear of the bar at the top when a link leads here. */
+  scroll-margin-top: 80px;
+}
 .points {
   margin: 0;
   padding-left: 18px;

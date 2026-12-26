@@ -56,7 +56,7 @@ Every outside service sits behind an interface, with a fake adapter that is the 
 |---|---|---|
 | `LlmPort` (text, structured output, PDF, audio) | Google Gemini (key in `.env`) | Real, verified |
 | `JobFeedPort` | Greenhouse, Lever, Ashby public job-board feeds | Real, verified (no key needed) |
-| `MailPort` (send, list thread replies) | Gmail API | Written, NOT verified: needs a Google Cloud project. Default is the dev mailbox (stored in the database, with a simulated-reply tool) |
+| `MailPort` (send, list thread replies) | Gmail API | Built with a Connect Gmail screen, NOT yet tried with Google (`docs/GMAIL_TEST.md`). Default is the dev mailbox (stored in the database, with a simulated-reply tool) |
 | `EmailFinderPort` | Anymail Finder | Written, NOT verified: needs a key. Default fake |
 | `PaymentsPort` | none | Fake ledger only; real gateway waits on company registration and the lawyer |
 | `StoragePort` | local disk (`storage/`) | Real for dev; S3-compatible later |

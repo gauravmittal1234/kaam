@@ -203,7 +203,9 @@ export function SendCard({
           <span>{first.failure}</span>
         </p>
       ) : null}
-      <h3 id="send">When you press Send</h3>
+      <h3 id="send" className={styles.anchor}>
+        When you press Send
+      </h3>
       <ul className={styles.points}>
         <li>
           {isDevMailbox
