@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { insertBookedSession } from '@/modules/insiders/testing';
+import { recomputeMatchesForUser, setMatchState } from '@/modules/matching';
 import {
   approveDraft,
   checkReplies,
@@ -10,6 +11,7 @@ import {
   saveDraft,
   saveReplyDraft,
 } from '@/modules/outreach';
+import { savePreferences } from '@/modules/profile';
 import { resetPorts } from '@/ports/registry';
 import { untilSomeoneWaits } from '@/test/locks';
 import {
@@ -282,7 +284,6 @@ describe('the private minimum', () => {
     await getPool().query(
       `UPDATE roles SET pay_min = 1000000, pay_max = 1200000, pay_currency = 'INR', pay_interval = 'year'`,
     );
-    const { recomputeMatchesForUser } = await import('@/modules/matching');
     await recomputeMatchesForUser(world.asha, { explain: false });
     const answers = [
       await ok('get_my_profile'),
@@ -299,6 +300,83 @@ describe('the private minimum', () => {
     }
     expect(text).not.toMatch(/your minimum/i);
     expect(answers[2].matches).toEqual([]);
+    // It is listed like any other, not left out: a gap in the list would say as much.
+    expect(answers[1].matches).toHaveLength(1);
+  });
+
+  /** Everything the reading tools say to one candidate, on a fresh database each time. */
+  async function everythingSaid(pay: { minimumPayInr: number; currentPayInr: number | null }) {
+    world = await setUpOutreachWorld();
+    asha = await accessFor(world.asha);
+    await sentWithReply();
+    // Forty-four more roles that differ in pay: below, at and above any minimum, by the
+    // month, in dollars, with only a starting figure, or with none.
+    await getPool().query(
+      `INSERT INTO roles (company_id, provider, external_id, title, description_text, content_hash,
+         apply_url, india_fit, first_seen_at, last_seen_at, posted_at, pay_min, pay_max, pay_currency, pay_interval)
+       SELECT company_id, provider, external_id || n, title || ' ' || n, description_text,
+         md5(n::text) || md5(n::text), apply_url, india_fit, first_seen_at, last_seen_at,
+         timestamptz '2026-12-01' + n * interval '1 hour',
+         CASE WHEN n % 11 = 0 THEN NULL WHEN n % 7 = 0 THEN 50000 ELSE 900000 END,
+         CASE WHEN n % 11 = 0 OR n % 5 = 0 THEN NULL WHEN n % 7 = 0 THEN 10000 * n ELSE 900000 + n * 150000 END,
+         CASE WHEN n % 11 = 0 THEN NULL WHEN n % 9 = 0 THEN 'USD' ELSE 'INR' END,
+         CASE WHEN n % 11 = 0 THEN NULL WHEN n % 7 = 0 THEN 'month' ELSE 'year' END
+         FROM roles, generate_series(1, 44) n`,
+    );
+    await getPool().query(
+      `INSERT INTO role_locations (role_id, name, india_city, is_india, position)
+       SELECT r.id, l.name, CASE WHEN r.id % 4 = 0 THEN 'Pune' ELSE l.india_city END, l.is_india, l.position
+         FROM roles r, role_locations l
+        WHERE NOT EXISTS (SELECT 1 FROM role_locations x WHERE x.role_id = r.id)`,
+    );
+    await savePreferences(world.asha, { ...PITCH_PREFERENCES, ...pay });
+    await recomputeMatchesForUser(world.asha, { explain: false });
+    const { rows: roles } = await getPool().query<{ id: number }>(
+      'SELECT id FROM roles ORDER BY id',
+    );
+    for (const { id } of roles.slice(3, 40)) await setMatchState(world.asha, id, 'saved');
+    await insertBookedSession({ candidateId: world.asha, companyId: world.companyId });
+
+    const pages = [1, 2, 3, 4];
+    const pitch = { pitch_id: world.pitchId };
+    const asked: Record<string, object[]> = {
+      get_my_profile: [{}],
+      list_matches: ['fits', 'saved', 'outside'].flatMap((view) =>
+        ['best', 'newest'].flatMap((sort) => pages.map((page) => ({ view, sort, page }))),
+      ),
+      get_role: [...roles.map(({ id }) => ({ role_id: id })), { role_id: 999_999 }],
+      compare_posted_pay: pages.map((page) => ({ page })),
+      list_pitches: [{}],
+      get_pitch: [pitch],
+      get_tracker: [{}],
+      list_follow_ups: [{}],
+      list_conversations: [{}],
+      get_conversation: [pitch],
+      list_insider_sessions: [{}],
+    };
+    expect(Object.keys(asked)).toEqual(
+      TOOLS.filter((tool) => tool.level === 'read').map((tool) => tool.name),
+    );
+    process.env.MCP_CALLS_PER_MINUTE = '1000';
+    resetConfig();
+    const said: Record<string, string> = {};
+    for (const [name, inputs] of Object.entries(asked)) {
+      for (const input of inputs) {
+        const { text, isError } = await call(name, input);
+        // The clock ran on between the two; nothing else may differ.
+        said[`${name} ${JSON.stringify(input)}`] =
+          `${isError} ${text.replace(/\d{4}-\d\d-\d\dT[\d:]+\+05:30/g, 'TIME')}`;
+      }
+    }
+    return said;
+  }
+
+  it('changes no answer of any reading tool: score, list, order, count, page or error', async () => {
+    const one = await everythingSaid({ minimumPayInr: 4_200_000, currentPayInr: 3_600_000 });
+    const two = await everythingSaid({ minimumPayInr: 1_000_000, currentPayInr: null });
+    expect(two).toEqual(one);
+    const list = JSON.parse(one['list_matches {"view":"fits","sort":"best","page":1}']!.slice(6));
+    expect(list.total).toBeGreaterThan(30);
   });
 });
 
@@ -717,7 +795,6 @@ it('answers stay small enough for an assistant to read, however much there is', 
      SELECT r.id, l.name, l.india_city, l.is_india, l.position FROM roles r, role_locations l
       WHERE NOT EXISTS (SELECT 1 FROM role_locations x WHERE x.role_id = r.id)`,
   );
-  const { recomputeMatchesForUser } = await import('@/modules/matching');
   await recomputeMatchesForUser(userId, { explain: false });
   expect((await ok('list_matches', {}, ravi)).matches).toHaveLength(20);
   for (const [name, args] of [

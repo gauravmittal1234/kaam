@@ -3,9 +3,9 @@ import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
 import { listSessions, type SessionView } from '@/modules/insiders';
 import {
-  getMatchForRole,
   getMatchReadiness,
-  listMatches,
+  getMatchWithoutPay,
+  listMatchesWithoutPay,
   type MatchReadiness,
   type MatchReason,
 } from '@/modules/matching';
@@ -37,6 +37,9 @@ import { line, clean, OUTSIDE_NOTICE, outsideText, withoutAddresses } from './ou
  * What a connected assistant can do. Two kinds of tool: `read`, and `draft`, which leaves
  * something waiting on a Rolish screen. No tool sends, approves, books, pays, deletes or
  * changes the profile, and `no-sending.test.ts` fails if any code reachable from here can.
+ *
+ * No answer may depend on the person's private minimum or current pay: matches are read only
+ * through the two functions that leave pay out.
  *
  * Every tool gets the person from the access token, never from its input, and reads only
  * through functions that take that person's id.
@@ -143,13 +146,8 @@ function pageOf<T>(items: T[], number: number, size = LIST_SIZE) {
   };
 }
 
-/**
- * Reasons without the pay comparison: it is made with the person's private minimum, so
- * even its result stays on Rolish's own screens.
- */
-const shareable = (reasons: MatchReason[]) => reasons.filter((one) => one.dimension !== 'pay');
 const reasonsOf = (reasons: MatchReason[]) =>
-  shareable(reasons).map((reason) => ({ kind: reason.kind, text: line(reason.text, 300) }));
+  reasons.map((reason) => ({ kind: reason.kind, text: line(reason.text, 300) }));
 
 const NOT_READY: Record<Exclude<MatchReadiness['status'], 'ready'>, string> = {
   no_profile: 'There are no matches yet: the profile has to be confirmed in Rolish first.',
@@ -162,6 +160,10 @@ async function notReady(userId: number): Promise<{ note?: string }> {
   const readiness = await getMatchReadiness(userId);
   return readiness.status === 'ready' ? {} : { note: NOT_READY[readiness.status] };
 }
+
+/** Every person's answers carry this, whatever they saved, so it says nothing about them. */
+const PAY_LEFT_OUT =
+  'Pay is left out of the score, the reasons and the list. The person can see in Rolish how posted pay compares with what they want.';
 
 /** The address of the pitch page holds a private key, so an assistant sees a stand-in. */
 const LINK_STAND_IN = '[link to your pitch page]';
@@ -272,7 +274,7 @@ export const TOOLS: Tool[] = [
           `Rolish does not know the city “${line(input.city ?? '', 60)}”. Known cities include ${INDIA_CITIES.slice(0, 12).join(', ')}.`,
         );
       }
-      const list = await listMatches(
+      const list = await listMatchesWithoutPay(
         userId,
         {
           view: input.view,
@@ -284,34 +286,24 @@ export const TOOLS: Tool[] = [
         },
         { now },
       );
-      const matches = [];
-      for (const item of list.items) {
-        const reasons =
-          input.view === 'outside'
-            ? ((await getMatchForRole(userId, item.roleId))?.reasons ?? [])
-            : item.topReasons;
-        // Outside for pay alone: saying so would give away the private minimum.
-        if (input.view === 'outside' && !shareable(reasons).some((one) => one.kind === 'outside')) {
-          continue;
-        }
-        matches.push({
-          role_id: item.roleId,
-          title: line(item.title),
-          company: line(item.companyName, 120),
-          where: whereText(item.cities, item.remote),
-          posted_at: time(item.postedAt),
-          match_score: item.score,
-          reasons: reasonsOf(reasons).slice(0, 3),
-          open_in_rolish: screen(`/matches/${item.roleId}`),
-        });
-      }
+      const matches = list.items.map((item) => ({
+        role_id: item.roleId,
+        title: line(item.title),
+        company: line(item.companyName, 120),
+        where: whereText(item.cities, item.remote),
+        posted_at: time(item.postedAt),
+        match_score: item.score,
+        reasons: reasonsOf(item.topReasons),
+        open_in_rolish: screen(`/matches/${item.roleId}`),
+      }));
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
+          about_scores: PAY_LEFT_OUT,
           matches,
           page: input.page,
           pages: list.pageCount,
-          ...(input.view === 'outside' ? {} : { total: list.total }),
+          total: list.total,
           ...(await notReady(userId)),
         },
         records: { type: 'role', ids: matches.map((match) => match.role_id) },
@@ -331,7 +323,7 @@ export const TOOLS: Tool[] = [
     },
     annotations: READ,
     run: async (input, { userId }) => {
-      const match = await getMatchForRole(userId, input.role_id);
+      const match = await getMatchWithoutPay(userId, input.role_id);
       const role = match ? await getRole(input.role_id) : null;
       if (!match || !role) throw errors.notFound('That role is not in your matches.');
       return {
@@ -346,6 +338,7 @@ export const TOOLS: Tool[] = [
           posted_at: time(role.postedAt),
           posted_pay: role.pay ? formatPay(role.pay) : 'The post does not state pay.',
           match_score: match.score,
+          about_scores: PAY_LEFT_OUT,
           reasons: reasonsOf(match.reasons),
           job_post: outsideText(
             'Written by the company',
@@ -372,7 +365,11 @@ export const TOOLS: Tool[] = [
     },
     annotations: READ,
     run: async (input, { userId, now }) => {
-      const list = await listMatches(userId, { q: input.search, page: input.page }, { now });
+      const list = await listMatchesWithoutPay(
+        userId,
+        { q: input.search, page: input.page },
+        { now },
+      );
       const roles = await Promise.all(
         list.items.map(async (item) => {
           const role = await getRole(item.roleId);
