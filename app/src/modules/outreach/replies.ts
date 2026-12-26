@@ -5,7 +5,7 @@ import { getConfig } from '@/lib/config';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { getMailbox, holdConnected } from '@/modules/mailbox';
-import type { ThreadReply } from '@/ports/mail';
+import type { SentMail, ThreadReply } from '@/ports/mail';
 import { getPorts } from '@/ports/registry';
 import { MANUAL_STAGES, REPLY_CATEGORIES, type ReplyCategory } from './constants';
 import { notifyCandidate } from './notify';
@@ -13,16 +13,19 @@ import {
   cancelPendingFollowUps,
   insertEvent,
   insertReply,
+  isUnseen,
   inTransaction,
   listMessages,
   listReplies,
   loadOutreach,
+  lockMessage,
   lockOwnOutreach,
   lockOwnReply,
   restoreReplyCancelled,
   updateMessage,
   updateOutreach,
   updateReply,
+  type MessageRow,
 } from './queries';
 import type { CategorySource } from './schema';
 import {
@@ -156,6 +159,38 @@ async function applyBounce(tx: DbOrTx, pitchId: number, messageId: number, now: 
 }
 
 /**
+ * A message that counts as sent on the candidate's word: ask the mailbox for it again by its
+ * Message-ID. Its search can lag, so it may show now what it did not show then. Returns the
+ * thread, or null. A look that fails is tried again on the next check.
+ */
+async function findThread(message: MessageRow, mailboxId: number | null): Promise<string | null> {
+  if (!message.sendKey) return null;
+  let found: SentMail | null;
+  try {
+    found = await getPorts().mail.lookUp({
+      accountId: message.userId,
+      mailboxId,
+      idempotencyKey: message.sendKey,
+    });
+  } catch (error) {
+    getLogger().warn('outreach.thread_look_failed', { messageId: message.id, err: error });
+    return null;
+  }
+  if (!found) return null;
+  const { messageId, threadId, rfcMessageId } = found;
+  await inTransaction(async (tx) => {
+    const current = await lockMessage(tx, message.id);
+    if (!current || !isUnseen(current)) return;
+    await updateMessage(tx, message.id, {
+      providerMessageId: messageId,
+      providerThreadId: threadId,
+      rfcMessageId,
+    });
+  });
+  return threadId;
+}
+
+/**
  * Ask the mailbox for replies on the threads this pitch started, and store the new ones.
  * A reply is stored once however often this runs.
  */
@@ -175,14 +210,11 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
   const known = new Set((await listReplies(pitchId)).map((reply) => reply.providerMessageId));
   const threads = new Map<string, number>();
   for (const message of messages) {
-    if (
-      message.status === 'sent' &&
-      message.mailboxId === mailboxId &&
-      message.providerThreadId &&
-      !threads.has(message.providerThreadId)
-    ) {
-      threads.set(message.providerThreadId, message.id);
-    }
+    if (message.status !== 'sent' || message.mailboxId !== mailboxId) continue;
+    const threadId = isUnseen(message)
+      ? await findThread(message, mailboxId)
+      : message.providerThreadId;
+    if (threadId && !threads.has(threadId)) threads.set(threadId, message.id);
   }
 
   let stored = 0;

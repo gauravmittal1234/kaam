@@ -6,6 +6,7 @@ import { releasePitchSendLock } from '@/modules/pitch';
 import { MailNotConnectedError, type SentMail } from '@/ports/mail';
 import { getPorts } from '@/ports/registry';
 import {
+  eraseIfOrphaned,
   insertEvent,
   inTransaction,
   loadMessage,
@@ -109,6 +110,7 @@ export async function settleSend(
         sendRound: message.sendRound + 1,
       });
       if (message.kind === 'first') await releasePitchSendLock(userId, message.pitchId, tx);
+      await eraseIfOrphaned(tx, message);
       await insertEvent(tx, {
         pitchId: message.pitchId,
         userId,
