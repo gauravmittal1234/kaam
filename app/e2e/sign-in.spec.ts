@@ -56,7 +56,8 @@ test('a new hiring member lands on the hiring home', async ({ page, browser, bas
   await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL as string, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/hiring$/);
-  await expect(page.getByRole('heading', { name: "Your company isn't set up yet" })).toBeVisible();
+  // Phase 5 replaced the placeholder: an unverified hiring member is told what to do first.
+  await expect(page.getByRole('heading', { name: 'Check your work email first' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

@@ -497,6 +497,24 @@ describe('messages', () => {
   });
 });
 
+describe('the list for a role', () => {
+  it('counts each application’s own notes and unread messages', async () => {
+    const id = await sentApplication();
+    await addNote(priya.actor, id, 'First note');
+    await addNote(ravi.actor, id, 'Second note');
+    await sendHiringMessage(priya.actor, id, 'Could you talk on Tuesday?');
+    await sendCandidateMessage(world.asha, id, 'Yes.');
+    await sendCandidateMessage(world.asha, id, 'Any time after 2.');
+    expect(await listRoleApplications(priya.actor, world.roleId)).toEqual([
+      expect.objectContaining({ applicationId: id, noteCount: 2, unreadFromCandidate: 2 }),
+    ]);
+    await markHiringThreadSeen(ravi.actor, id);
+    expect(await listRoleApplications(priya.actor, world.roleId)).toEqual([
+      expect.objectContaining({ noteCount: 2, unreadFromCandidate: 0 }),
+    ]);
+  });
+});
+
 describe('hiring home', () => {
   it('counts applications by stage, per role, from what is really there', async () => {
     const empty = await getHiringHome(priya.actor);

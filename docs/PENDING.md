@@ -43,8 +43,15 @@ Things the build cannot do without you. Add to this list during the build; do no
 - [ ] Privacy Policy must say that resumes are read by Google's Gemini and how long resume files and voice recordings are kept; there is no deletion schedule yet.
 - [ ] Privacy Policy, Terms, Refund and Cancellation, Grievance Officer name and contact.
 - [ ] Quotes for the yearly Gmail security assessment.
+- [ ] Hiring: read decision 88 and 89 with the lawyer's advice on pitches: a pitch sent by email is also shown, inside Kaam, to everyone at that company whose work email is checked. The candidate is told before Send. Decide whether that should instead be a choice the candidate makes per pitch.
+- [ ] Hiring: the work-email check uses a short hand-kept list of free-mail, disposable and two-part domain endings. Replace with the full public-suffix list and a maintained disposable-domain list before launch.
+- [ ] Hiring: there is no admin screen. A company added by a hiring user stays "Not reviewed" until someone runs `markCompanyReviewed`. Decide who reviews, and what review means.
+- [ ] Hiring: a work email is checked once and never again. Decide how often it must be re-checked, and what happens to a person who has left the company.
+- [ ] Hiring: anyone with an address at a company's domain can post roles and read every application to that company. Decide whether the first verified person should approve later ones.
+- [ ] Privacy Policy must say that an application (name, pitch email, case study, tailored resume, voice intro) is copied to the company's verified hiring users and how long it is kept; there is no deletion or withdrawal yet.
 
 ## Product decisions to confirm
+From hiring: decision 83 (which addresses count as a work email), 84 (companies added by hiring users are "not reviewed"), 88 and 89 (a sent pitch also appears for the company's hiring team on Kaam, and the candidate is told first), 90 (apply through Kaam needs a drafted pitch), 93 (what the candidate is told about stages), 95 (the hiring team writes first).
 From outreach: decision 63 (a link line is added to the email), 65 (20 messages a day), 70 (what cancels follow-ups), 75 (what counts as a view).
 From the pitch work, these three most need your eye: decision 50 (a pitch can be approved with your own unchecked sentences), decision 52 (a pitch may go to the careers inbox alone when nobody is named), decision 54 (one pitch per recipient per week).
 See `docs/DECISIONS.md`, second table. Each was taken on your behalf so the build could continue.

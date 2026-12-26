@@ -121,10 +121,11 @@ export async function loadRoleApplications(companyId: number, roleId: number) {
       source: applications.source,
       receivedAt: applications.createdAt,
       stageChangedAt: applications.stageChangedAt,
+      // The outer table is named in full: a bare "id" would mean the inner table's own.
       noteCount: sql<number>`(SELECT count(*)::int FROM application_notes n
-        WHERE n.application_id = ${applications.id} AND n.deleted_at IS NULL)`,
+        WHERE n.application_id = "applications"."id" AND n.deleted_at IS NULL)`,
       unreadFromCandidate: sql<number>`(SELECT count(*)::int FROM application_messages m
-        WHERE m.application_id = ${applications.id} AND m.sender_side = 'candidate'
+        WHERE m.application_id = "applications"."id" AND m.sender_side = 'candidate'
           AND m.seen_at IS NULL)`,
     })
     .from(applications)
@@ -337,7 +338,7 @@ export async function loadAttention(companyId: number) {
         eq(applicationMessages.senderSide, 'candidate'),
         // The newest message of its thread.
         sql`${applicationMessages.id} = (SELECT max(m.id) FROM application_messages m
-          WHERE m.application_id = ${applications.id})`,
+          WHERE m.application_id = "applications"."id")`,
       ),
     )
     .orderBy(desc(applicationMessages.createdAt), desc(applicationMessages.id))

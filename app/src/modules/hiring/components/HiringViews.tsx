@@ -633,6 +633,31 @@ export function TeamView({ companyName, team }: { companyName: string; team: Tea
 
 // --- candidate side ----------------------------------------------------------------------
 
+/** Shown to the candidate before they press Send, when the company's hiring team is on Kaam. */
+export function AlsoOnKaamNotice({
+  companyName,
+  hasVoiceIntro,
+}: {
+  companyName: string;
+  hasVoiceIntro: boolean;
+}) {
+  return (
+    <Card data-testid="also-on-kaam">
+      <div className={styles.section}>
+        <p className={styles.notice}>
+          <Icon name="info" size="sm" />
+          <span>
+            People at {companyName} whose work email is checked use Kaam. When you send this pitch,
+            they also see it on Kaam: your name, this email, the case study and the tailored resume
+            {hasVoiceIntro ? ', and your voice intro' : ''}. They see nothing else about you, and
+            never your pay.
+          </span>
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 /** Exactly what the hiring team would receive, for the candidate to approve. */
 export function ApplyPreviewView({ preview }: { preview: ApplyPreview }) {
   return (
