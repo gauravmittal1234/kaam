@@ -25,7 +25,8 @@ const PAGE = 500;
 
 export async function recomputeMatchesForUser(
   userId: number,
-  options: { now?: Date; signal?: AbortSignal } = {},
+  /** `explain: false` leaves out the optional AI notes (sample data, scripts). */
+  options: { now?: Date; signal?: AbortSignal; explain?: boolean } = {},
 ): Promise<RecomputeResult> {
   const now = options.now ?? new Date();
   const [profile, preferences] = await Promise.all([
@@ -78,6 +79,7 @@ export async function recomputeMatchesForUser(
   await getDb().transaction((tx) => writeMatches(tx, userId, matches, now));
   getLogger().info('matching.recomputed', { userId, considered: matches.length });
 
+  if (options.explain === false) return { status: 'done', considered: matches.length };
   try {
     await explainTopMatches(
       userId,

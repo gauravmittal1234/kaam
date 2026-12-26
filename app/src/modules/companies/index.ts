@@ -3,8 +3,13 @@
  * job board roles are read from. Other modules import from here only.
  */
 import { errors } from '@/lib/errors';
-import { loadBoardCompanies, loadCompany, writeBoardCompany } from './queries';
-import { boardCompanyInputSchema, type BoardCompanyRef, type CompanyRecord } from './types';
+import { loadBoardCompanies, loadCompany, writeBoardCompany, writeSampleCompany } from './queries';
+import {
+  boardCompanyInputSchema,
+  sampleCompanyInputSchema,
+  type BoardCompanyRef,
+  type CompanyRecord,
+} from './types';
 
 export { COMPANY_SEED_LIST } from './seed-list';
 export { FACT_FIELDS, type FactField } from './schema';
@@ -27,6 +32,20 @@ export async function upsertBoardCompany(
     throw errors.validation(parsed.error.issues[0]?.message ?? 'Check the company details.');
   }
   return writeBoardCompany(parsed.data);
+}
+
+/**
+ * Add or update a made-up company for sample data. It has no job board, so nothing is
+ * ever fetched for it, and its name must contain "(fictional)".
+ */
+export async function upsertSampleCompany(
+  input: unknown,
+): Promise<{ id: number; created: boolean }> {
+  const parsed = sampleCompanyInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw errors.validation(parsed.error.issues[0]?.message ?? 'Check the company details.');
+  }
+  return writeSampleCompany(parsed.data);
 }
 
 export async function getCompany(id: number): Promise<CompanyRecord | null> {

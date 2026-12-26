@@ -33,7 +33,7 @@ const domain = z
   .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'Enter a domain such as example.com');
 
 /** Facts that may be null, and the source each one needs when it is not. */
-const SOURCED: [keyof BoardCompanyData, FactField][] = [
+const SOURCED: [Exclude<keyof BoardCompanyData, 'board'>, FactField][] = [
   ['industry', 'industry'],
   ['fundingStage', 'funding_stage'],
   ['sizeBand', 'size_band'],
@@ -71,10 +71,7 @@ const baseSchema = z.object({
 });
 type BoardCompanyData = z.output<typeof baseSchema>;
 
-export const boardCompanyInputSchema = baseSchema.superRefine((value, context) => {
-  if (!value.sources.board) {
-    context.addIssue({ code: 'custom', message: 'Say where the job board was found.' });
-  }
+function needSources(value: Omit<BoardCompanyData, 'board'>, context: z.core.$RefinementCtx): void {
   for (const [key, field] of SOURCED) {
     if (value[key] !== null && !value.sources[field]) {
       context.addIssue({
@@ -83,7 +80,29 @@ export const boardCompanyInputSchema = baseSchema.superRefine((value, context) =
       });
     }
   }
+}
+
+export const boardCompanyInputSchema = baseSchema.superRefine((value, context) => {
+  if (!value.sources.board) {
+    context.addIssue({ code: 'custom', message: 'Say where the job board was found.' });
+  }
+  needSources(value, context);
 });
+
+/** A made-up company for sample data: no job board, and a name that says it is fictional. */
+export const sampleCompanyInputSchema = baseSchema
+  .omit({ board: true })
+  .extend({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/\(fictional\)/i, 'A sample company must have "(fictional)" in its name.'),
+  })
+  .superRefine(needSources);
+export type SampleCompany = z.output<typeof sampleCompanyInputSchema>;
+
 export type BoardCompanyInput = z.input<typeof boardCompanyInputSchema>;
 export type BoardCompany = z.output<typeof boardCompanyInputSchema>;
 

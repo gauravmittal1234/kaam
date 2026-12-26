@@ -137,4 +137,27 @@ describe('profile actions', () => {
     const bad = await actions.savePreferencesAction({ ...PREFERENCES, minimumPayInr: -5 });
     expect(bad.ok).toBe(false);
   });
+
+  it('ask for matches to be worked out again after the profile or preferences change', async () => {
+    const { getPool } = await import('@/lib/db');
+    const queued = async () =>
+      (
+        await getPool().query<{ kind: string; payload: unknown }>(
+          `SELECT kind, payload FROM jobs WHERE kind = 'matching.recompute_user' AND status = 'queued'`,
+        )
+      ).rows;
+    await actions.saveProfileAction({ fullName: 'Asha Sample' }, null);
+    expect(await queued()).toEqual([
+      { kind: 'matching.recompute_user', payload: { userId: asha } },
+    ]);
+    await getPool().query(`DELETE FROM jobs`);
+    await actions.savePreferencesAction(PREFERENCES);
+    expect(await queued()).toEqual([
+      { kind: 'matching.recompute_user', payload: { userId: asha } },
+    ]);
+    // A save that fails asks for nothing.
+    await getPool().query(`DELETE FROM jobs`);
+    await actions.savePreferencesAction({ ...PREFERENCES, minimumPayInr: -5 });
+    expect(await queued()).toEqual([]);
+  });
 });

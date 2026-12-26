@@ -1,0 +1,138 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeFeedRole } from '@/adapters/fakes/fake-job-feed';
+import { closeDb, getPool } from '@/lib/db';
+import type { User } from '@/lib/db/schema';
+import { errors } from '@/lib/errors';
+import { upsertSampleCompany } from '@/modules/companies';
+import { getMatchForRole, recomputeMatchesForUser } from '@/modules/matching';
+import { savePreferences, saveProfile } from '@/modules/profile';
+import { importManualRoles } from '@/modules/roles';
+import { resetPorts } from '@/ports/registry';
+import { resetDatabase } from '@/test/db';
+import { useTestPorts } from '@/test/ports';
+import { createTestUser } from '@/test/users';
+
+let signedIn: Pick<User, 'id' | 'kind'> | null = null;
+vi.mock('@/lib/auth', () => ({
+  requireRole: async (kind: string) => {
+    if (!signedIn) throw errors.unauthenticated();
+    if (signedIn.kind !== kind) throw errors.forbidden();
+    return signedIn;
+  },
+}));
+vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
+
+const actions = await import('./matches');
+
+let asha: number;
+let ravi: number;
+let roleId: number;
+
+async function ready(userId: number) {
+  await saveProfile(userId, { fullName: 'Sample Person', skills: [{ name: 'SQL' }] }, {});
+  await savePreferences(userId, {
+    roleTitles: ['Product Manager'],
+    locations: ['Bengaluru'],
+    isOpenToRemote: false,
+    industries: [],
+    fundingStages: [],
+    companySizes: [],
+    noticePeriodDays: null,
+    minimumPayInr: 3_000_000,
+    currentPayInr: null,
+  });
+  await recomputeMatchesForUser(userId, { explain: false });
+}
+
+beforeEach(async () => {
+  await resetDatabase();
+  useTestPorts();
+  asha = await createTestUser('asha');
+  ravi = await createTestUser('ravi');
+  const { id } = await upsertSampleCompany({
+    name: 'Quillstack (fictional)',
+    websiteDomain: null,
+    industry: null,
+    fundingStage: null,
+    sizeBand: null,
+    hqLocation: null,
+    hasIndiaPresence: null,
+    sources: {},
+  });
+  await importManualRoles(id, [fakeFeedRole()]);
+  const { rows } = await getPool().query<{ id: number }>('SELECT id FROM roles');
+  roleId = rows[0]!.id;
+  signedIn = { id: asha, kind: 'candidate' };
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+describe('setMatchStateAction', () => {
+  it('saves, dismisses and puts back the caller’s own match', async () => {
+    await ready(asha);
+    expect(await actions.setMatchStateAction(roleId, 'saved')).toEqual({
+      ok: true,
+      previous: 'new',
+    });
+    expect(await actions.setMatchStateAction(roleId, 'dismissed')).toEqual({
+      ok: true,
+      previous: 'saved',
+    });
+    expect(await actions.setMatchStateAction(roleId, 'saved')).toEqual({
+      ok: true,
+      previous: 'dismissed',
+    });
+    expect((await getMatchForRole(asha, roleId))?.state).toBe('saved');
+  });
+
+  it('refuses someone who is signed out, and a hiring user', async () => {
+    await ready(asha);
+    signedIn = null;
+    expect(await actions.setMatchStateAction(roleId, 'saved')).toEqual({
+      ok: false,
+      error: 'Sign in to continue.',
+    });
+    const hiring = await createTestUser('hira', 'hiring');
+    signedIn = { id: hiring, kind: 'hiring' };
+    expect(await actions.setMatchStateAction(roleId, 'saved')).toEqual({
+      ok: false,
+      error: 'You do not have access to this.',
+    });
+    expect((await getMatchForRole(asha, roleId))?.state).toBe('new');
+  });
+
+  it('never touches another candidate’s match', async () => {
+    await ready(asha);
+    await ready(ravi);
+    signedIn = { id: ravi, kind: 'candidate' };
+    expect(await actions.setMatchStateAction(roleId, 'dismissed')).toMatchObject({ ok: true });
+    expect((await getMatchForRole(asha, roleId))?.state).toBe('new');
+    expect((await getMatchForRole(ravi, roleId))?.state).toBe('dismissed');
+  });
+
+  it('says not found for a role the caller has no match for, even when someone else does', async () => {
+    await ready(asha);
+    signedIn = { id: ravi, kind: 'candidate' };
+    expect(await actions.setMatchStateAction(roleId, 'saved')).toEqual({
+      ok: false,
+      error: 'That role is not in your matches.',
+    });
+    expect((await getMatchForRole(asha, roleId))?.state).toBe('new');
+  });
+
+  it('answers bad input with a plain message', async () => {
+    await ready(asha);
+    for (const [id, state] of [
+      ['1; DROP TABLE roles', 'saved'],
+      [-1, 'saved'],
+      [1.5, 'saved'],
+      [null, 'saved'],
+      [roleId, 'starred'],
+      [roleId, { $ne: null }],
+    ] as const) {
+      const result = await actions.setMatchStateAction(id, state);
+      expect(result.ok).toBe(false);
+    }
+    expect((await getMatchForRole(asha, roleId))?.state).toBe('new');
+  });
+});

@@ -448,6 +448,15 @@ describe('the optional AI note', () => {
     expect((await listMatches(asha, {})).items).toHaveLength(2);
   });
 
+  it('can be told to leave the AI out', async () => {
+    llm.script({ note: 'Unused.', adjustment: 0 });
+    expect(await recomputeMatchesForUser(asha, { now: NOW, explain: false })).toEqual({
+      status: 'done',
+      considered: 4,
+    });
+    expect(llm.requests).toHaveLength(0);
+  });
+
   it('asks only for the top fits, once: an unchanged match keeps its note', async () => {
     llm.script({ note: 'One.', adjustment: 1 }, { note: 'Two.', adjustment: 0 });
     await recompute();

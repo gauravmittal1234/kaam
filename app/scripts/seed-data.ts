@@ -9,6 +9,8 @@ import {
   type PreferencesInput,
   type ProfileInput,
 } from '@/modules/profile';
+import { recomputeMatchesForUser } from '@/modules/matching';
+import { seedSampleRoles } from './sample-roles';
 
 /**
  * Sample data for local development. Everyone here is made up, and every address is
@@ -131,7 +133,22 @@ export async function seed(): Promise<{
   profilesCreated: number;
 }> {
   const base = await seedAccounts();
-  return { ...base, profilesCreated: await seedProfile() };
+  const profilesCreated = await seedProfile();
+  await seedSampleRoles();
+  const candidate = await sampleCandidateId();
+  // Worked out here so the Matches screen has something to show without a worker
+  // running. The optional AI notes are left out: sample data never calls the AI.
+  if (candidate) await recomputeMatchesForUser(candidate, { explain: false });
+  return { ...base, profilesCreated };
+}
+
+async function sampleCandidateId(): Promise<number | null> {
+  const [user] = await getDb()
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.email, SEED_PROFILE.email), isNull(users.deletedAt)))
+    .limit(1);
+  return user?.id ?? null;
 }
 
 /** Give the sample candidate their profile and preferences, unless they already have them. */

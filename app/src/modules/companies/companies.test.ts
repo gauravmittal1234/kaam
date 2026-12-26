@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
-import { getCompany, listBoardCompanies, upsertBoardCompany } from './index';
+import { getCompany, listBoardCompanies, upsertBoardCompany, upsertSampleCompany } from './index';
 import { COMPANY_SEED_LIST } from './seed-list';
 import { boardCompanyInputSchema } from './types';
 
@@ -119,5 +119,48 @@ describe('the curated company list', () => {
       expect(company.sources.board?.url, company.name).toMatch(/^https:\/\//);
       expect(company.sources.has_india_presence?.checkedOn, company.name).toBeTruthy();
     }
+  });
+});
+
+describe('sample companies', () => {
+  const SAMPLE = {
+    name: 'Paperboat Systems (fictional)',
+    websiteDomain: 'paperboat.example',
+    industry: 'Software and SaaS',
+    fundingStage: 'Series A',
+    sizeBand: '51-200',
+    hqLocation: 'Pune, India',
+    hasIndiaPresence: true,
+    sources: {
+      industry: { text: 'Sample data' },
+      funding_stage: { text: 'Sample data' },
+      size_band: { text: 'Sample data' },
+      hq_location: { text: 'Sample data' },
+      has_india_presence: { text: 'Sample data' },
+    },
+  };
+
+  it('stores a made-up company with no job board, once, by name', async () => {
+    const first = await upsertSampleCompany(SAMPLE);
+    const again = await upsertSampleCompany({ ...SAMPLE, hqLocation: 'Mumbai, India' });
+    expect(again).toEqual({ id: first.id, created: false });
+    const company = await getCompany(first.id);
+    expect(company?.board).toBeNull();
+    expect(company?.facts.hqLocation.value).toBe('Mumbai, India');
+    expect(company?.facts.sizeBand).toEqual({
+      value: '51-200',
+      source: { text: 'Sample data', url: null, checkedOn: null },
+    });
+    // No board: the sync never tries to read one for it.
+    expect(await listBoardCompanies()).toEqual([]);
+  });
+
+  it('refuses a name that is not marked as fictional, and a fact with no source', async () => {
+    await expect(
+      upsertSampleCompany({ ...SAMPLE, name: 'Paperboat Systems' }),
+    ).rejects.toMatchObject({ code: 'validation' });
+    await expect(upsertSampleCompany({ ...SAMPLE, sources: {} })).rejects.toMatchObject({
+      code: 'validation',
+    });
   });
 });

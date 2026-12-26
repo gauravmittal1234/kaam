@@ -4,6 +4,8 @@ import { resetDatabase } from '@/test/db';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
 import { resetPorts } from '@/ports/registry';
 import { useTestPorts } from '@/test/ports';
+import { getMatchReadiness, listMatches } from '@/modules/matching';
+import { SAMPLE_COMPANIES } from './sample-roles';
 import { SEED_COMPANY, SEED_PROFILE, SEED_USERS, seed } from './seed-data';
 
 beforeEach(async () => {
@@ -16,9 +18,19 @@ afterAll(() => closeDb());
 describe('seed', () => {
   it('creates one fictional company and its users, on reserved test domains only', async () => {
     await seed();
-    const { rows: companies } = await getPool().query('SELECT name FROM companies');
-    expect(companies).toEqual([{ name: SEED_COMPANY.name }]);
-    expect(SEED_COMPANY.name).toMatch(/fictional/i);
+    const { rows: companies } = await getPool().query<{ name: string; board_token: string | null }>(
+      'SELECT name, board_token FROM companies ORDER BY id',
+    );
+    // The hiring team's company, then the sample companies that have open roles.
+    expect(companies.map((company) => company.name)).toEqual([
+      SEED_COMPANY.name,
+      ...SAMPLE_COMPANIES.map((company) => company.name),
+    ]);
+    for (const company of companies) {
+      expect(company.name).toMatch(/\(fictional\)/);
+      // No job board: nothing is ever fetched from the internet for a made-up company.
+      expect(company.board_token).toBeNull();
+    }
     const { rows: users } = await getPool().query<{
       email: string;
       kind: string;
@@ -37,7 +49,7 @@ describe('seed', () => {
     const { rows } = await getPool().query<{ users: number; companies: number }>(
       'SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM companies) AS companies',
     );
-    expect(rows[0]).toEqual({ users: SEED_USERS.length, companies: 1 });
+    expect(rows[0]).toEqual({ users: SEED_USERS.length, companies: 1 + SAMPLE_COMPANIES.length });
   });
 
   it('gives one fictional candidate a complete confirmed profile, preferences and private pay', async () => {
@@ -73,5 +85,37 @@ describe('seed', () => {
       'SELECT (SELECT count(*)::int FROM candidate_profiles) AS profiles, (SELECT count(*)::int FROM jobs) AS jobs',
     );
     expect(counts[0]).toEqual({ profiles: 1, jobs: 0 });
+  });
+
+  it('gives the sample candidate fictional roles to look at, already matched', async () => {
+    await seed();
+    await seed();
+    const pool = getPool();
+    const { rows: roles } = await pool.query<{
+      provider: string;
+      apply_url: string;
+      total: number;
+    }>(`SELECT provider, apply_url, count(*) OVER ()::int AS total FROM roles`);
+    expect(roles[0]?.total).toBe(SAMPLE_COMPANIES.flatMap((company) => company.roles).length);
+    for (const role of roles) {
+      expect(role.provider).toBe('manual');
+      // Reserved for examples: the "apply" link of a made-up role leads nowhere real.
+      expect(new URL(role.apply_url).hostname).toMatch(/\.example$/);
+    }
+
+    const { rows } = await pool.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [
+      SEED_PROFILE.email,
+    ]);
+    const userId = rows[0]!.id;
+    expect((await getMatchReadiness(userId)).status).toBe('ready');
+    const fits = await listMatches(userId, {});
+    expect(fits.items.length).toBeGreaterThanOrEqual(5);
+    expect(fits.counts.outside).toBeGreaterThanOrEqual(3);
+    expect(fits.items[0]?.topReasons.length).toBeGreaterThan(0);
+    // Sample data never calls the AI.
+    const { rows: notes } = await pool.query(
+      'SELECT id FROM role_matches WHERE ai_note IS NOT NULL',
+    );
+    expect(notes).toEqual([]);
   });
 });

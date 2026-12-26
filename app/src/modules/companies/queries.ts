@@ -1,8 +1,14 @@
-import { and, asc, eq, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, notInArray, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
 import { companyFactSources, type FactField } from './schema';
-import type { BoardCompany, BoardCompanyRef, CompanyRecord, FactSource } from './types';
+import type {
+  BoardCompany,
+  BoardCompanyRef,
+  CompanyRecord,
+  FactSource,
+  SampleCompany,
+} from './types';
 
 /** All database access for companies. Removed companies are left out of every read. */
 
@@ -17,20 +23,39 @@ const FACT_COLUMNS: Record<string, FactField> = {
 export async function writeBoardCompany(
   input: BoardCompany,
 ): Promise<{ id: number; created: boolean }> {
+  // One writer per board, so two syncs cannot both insert it.
+  return writeCompany(
+    input,
+    `company:board:${input.board.provider}:${input.board.token.toLowerCase()}`,
+    and(
+      eq(companies.boardProvider, input.board.provider),
+      sql`lower(${companies.boardToken}) = ${input.board.token.toLowerCase()}`,
+    ),
+  );
+}
+
+/** A made-up company for sample data. It has no board and is found again by its name. */
+export async function writeSampleCompany(
+  input: SampleCompany,
+): Promise<{ id: number; created: boolean }> {
+  return writeCompany(
+    { ...input, board: null },
+    `company:sample:${input.name.toLowerCase()}`,
+    and(eq(companies.name, input.name), isNull(companies.boardProvider)),
+  );
+}
+
+async function writeCompany(
+  input: Omit<BoardCompany, 'board'> & { board: BoardCompany['board'] | null },
+  lockKey: string,
+  same: SQL | undefined,
+): Promise<{ id: number; created: boolean }> {
   return getDb().transaction(async (tx) => {
-    // One writer per board, so two syncs cannot both insert it.
-    const boardKey = `company:board:${input.board.provider}:${input.board.token.toLowerCase()}`;
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${boardKey}, 0))`);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const [existing] = await tx
       .select({ id: companies.id })
       .from(companies)
-      .where(
-        and(
-          eq(companies.boardProvider, input.board.provider),
-          sql`lower(${companies.boardToken}) = ${input.board.token.toLowerCase()}`,
-          isNull(companies.deletedAt),
-        ),
-      )
+      .where(and(same, isNull(companies.deletedAt)))
       .limit(1);
     const values = {
       name: input.name,
@@ -40,8 +65,8 @@ export async function writeBoardCompany(
       sizeBand: input.sizeBand,
       hqLocation: input.hqLocation,
       hasIndiaPresence: input.hasIndiaPresence,
-      boardProvider: input.board.provider,
-      boardToken: input.board.token,
+      boardProvider: input.board?.provider ?? null,
+      boardToken: input.board?.token ?? null,
     };
     let id: number;
     if (existing) {

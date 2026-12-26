@@ -2,10 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { requireRole } from '@/lib/auth';
-import type { User } from '@/lib/db/schema';
-import { isAppError, toPublicError } from '@/lib/errors';
-import { getLogger } from '@/lib/logger';
+import { requestMatchRecompute } from '@/modules/matching';
 import {
   deleteVoiceIntro,
   discardPendingResume,
@@ -14,27 +11,15 @@ import {
   saveProfile,
   submitResumeText,
 } from '@/modules/profile';
+import { asCandidate, type ActionResult } from './as-candidate';
+
+export type { ActionResult };
 
 /**
  * Server actions for the candidate's own profile. Each one checks the session, works
  * only on the signed-in candidate's own records (the user id never comes from the
  * browser), and validates its input with Zod, here or in the service it calls.
  */
-
-export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
-
-async function asCandidate<T extends object>(
-  event: string,
-  work: (user: User) => Promise<T>,
-): Promise<ActionResult<T>> {
-  try {
-    const user = await requireRole('candidate');
-    return { ok: true, ...(await work(user)) };
-  } catch (error) {
-    if (!isAppError(error) || error.code === 'internal') getLogger().error(event, { err: error });
-    return { ok: false, error: toPublicError(error).message };
-  }
-}
 
 const textSchema = z.string().max(200_000);
 
@@ -71,6 +56,7 @@ export async function saveProfileAction(
       fromResumeFileId: resumeId.success ? (resumeId.data ?? undefined) : undefined,
     });
     const preferences = await getPreferences(user.id);
+    await requestMatchRecompute(user.id);
     revalidatePath('/', 'layout');
     return { next: preferences.isSaved ? ('/profile' as const) : ('/preferences' as const) };
   });
@@ -79,6 +65,7 @@ export async function saveProfileAction(
 export async function savePreferencesAction(input: unknown): Promise<ActionResult> {
   return asCandidate('preferences.save_failed', async (user) => {
     await savePreferences(user.id, input);
+    await requestMatchRecompute(user.id);
     revalidatePath('/', 'layout');
     return {};
   });
