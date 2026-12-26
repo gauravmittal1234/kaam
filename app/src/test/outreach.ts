@@ -1,6 +1,8 @@
 import { FakeMail } from '@/adapters/fakes/fake-mail';
 import { getPool } from '@/lib/db';
-import { requestSend, runSend } from '@/modules/outreach';
+import { approveDraft, requestSend, runSend } from '@/modules/outreach';
+import { messageHash } from '@/modules/outreach/hash';
+import { loadMessage } from '@/modules/outreach/queries';
 import { addRecipient, approvePitch, setSizeTier } from '@/modules/pitch';
 import type { Notice } from '@/ports/notify';
 import { overridePorts } from '@/ports/registry';
@@ -76,6 +78,16 @@ export async function messageRow(id: number) {
     is_edited: boolean;
   }>('SELECT * FROM outreach_messages WHERE id = $1', [id]);
   return rows[0]!;
+}
+
+/** Approve a follow-up or reply exactly as it is stored now, as a fresh page would. */
+export async function approveAsShown(
+  userId: number,
+  messageId: number,
+  options: { now?: Date } = {},
+): Promise<void> {
+  const row = await loadMessage(messageId);
+  await approveDraft(userId, messageId, { ...options, seen: row ? messageHash(row) : 'none' });
 }
 
 export async function messagesOf(pitchId: number) {

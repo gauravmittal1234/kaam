@@ -12,25 +12,18 @@ import { MailDeliveryUnknownError, type MailPort, type OutboundMail } from '@/po
 import { overridePorts, resetPorts } from '@/ports/registry';
 import {
   addRecipients,
+  approveAsShown,
   eventKinds,
   messageRow,
   messagesOf,
+  type OutreachWorld,
   PRIYA,
   RAVI,
   sendPitch,
   setUpOutreachWorld,
-  type OutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, claimsFrom, draftedPitch, S, verdictsFrom } from '@/test/pitch';
-import {
-  approveDraft,
-  getTrackerPitch,
-  requestSend,
-  runDraft,
-  runSend,
-  runTick,
-  sendDraft,
-} from './index';
+import { getTrackerPitch, requestSend, runDraft, runSend, runTick, sendDraft } from './index';
 import { inTransaction } from './queries';
 
 let world: OutreachWorld;
@@ -380,7 +373,7 @@ describe('a follow-up that is about to go', () => {
     const [first, followUp] = await messagesOf(world.pitchId);
     world.llm.script({ paragraphs: [`${S.result} ${S.ask}`] }, claimsFrom(), verdictsFrom());
     await runDraft(followUp!.id, { now: DUE });
-    await approveDraft(world.asha, followUp!.id, { now: DUE });
+    await approveAsShown(world.asha, followUp!.id, { now: DUE });
     await sendDraft(world.asha, followUp!.id, { now: DUE });
 
     world.mail.simulateReply(first!.provider_thread_id!, {

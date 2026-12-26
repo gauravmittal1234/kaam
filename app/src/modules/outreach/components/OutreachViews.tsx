@@ -400,7 +400,7 @@ function FollowUp({
               <ActionButton
                 action="approveDraft"
                 id={message.id}
-                seenBody={message.body}
+                seen={message.fingerprint}
                 variant="primary"
                 testId="approve-follow-up"
               >
@@ -672,6 +672,13 @@ export function ConversationView({
   assistantDrafts?: Record<number, string>;
 }) {
   const { draft, replyTo } = conversation;
+  // The heading names the person the letter below it goes to. Before there is a letter,
+  // that is the latest person who wrote back.
+  const isWritten = draft !== null && !(draft.status === 'planned' && !draft.body);
+  const latest =
+    replyTo && (replyTo.name ? `${replyTo.name} (${replyTo.address})` : replyTo.address);
+  const addressee = isWritten ? who(draft) : latest;
+  const hasNewerReply = isWritten && replyTo !== null && replyTo.address !== draft.toEmail;
   const hasUnread = conversation.entries.some(
     (entry) => entry.type === 'reply' && entry.reply.isUnread,
   );
@@ -750,9 +757,9 @@ export function ConversationView({
         <CardHeader
           title="Reply"
           subtitle={
-            replyTo
-              ? `To ${replyTo.name ? `${replyTo.name} (${replyTo.address})` : replyTo.address}, on the same thread.`
-              : undefined
+            replyTo ? (
+              <span data-testid="reply-to">{`To ${addressee}, on the same thread.`}</span>
+            ) : undefined
           }
         />
         {!replyTo ? (
@@ -771,6 +778,14 @@ export function ConversationView({
         ) : (
           <div className={styles.section}>
             <MailNotice mail={mail} returnTo={`/messages/${conversation.pitchId}`} />
+            {hasNewerReply ? (
+              <p className={`${styles.notice} ${styles.info}`} data-testid="newer-reply">
+                <Icon name="info" size="sm" />
+                <span>
+                  {`${latest} wrote after this was started. This one still goes to ${addressee}.`}
+                </span>
+              </p>
+            ) : null}
             {!draft || (draft.status === 'planned' && !draft.body) ? (
               <>
                 {draft?.draftFailure ? (
@@ -818,7 +833,7 @@ export function ConversationView({
                     <ActionButton
                       action="approveDraft"
                       id={draft.id}
-                      seenBody={draft.body}
+                      seen={draft.fingerprint}
                       variant="primary"
                       testId="approve-reply"
                     >

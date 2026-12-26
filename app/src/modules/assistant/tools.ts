@@ -191,14 +191,6 @@ const NOTHING_SENT =
 
 const isWaiting = (message: MessageView) => PENDING_STATUSES.includes(message.status);
 
-function assertMayReplace(message: MessageView | null | undefined, next: string, agreed: boolean) {
-  if (message && isWaiting(message) && message.body && message.body !== next && !agreed) {
-    throw errors.conflict(
-      'There is already a draft here, which this would replace. Show it to the person, and call again with replace_existing set to true only if they agree.',
-    );
-  }
-}
-
 const PITCH_NOT_FOUND = 'That pitch was not found.';
 const CONVERSATION_NOT_FOUND = 'That conversation was not found. It starts once a pitch is sent.';
 
@@ -760,12 +752,15 @@ export const TOOLS: Tool[] = [
       const message = view.followUps.find((one) => one.id === input.follow_up_id);
       if (!message) throw errors.notFound('That follow-up was not found.');
       const next = restoreLink(clean(input.body), view.page?.url);
-      assertMayReplace(message, next, input.replace_existing);
-      await saveDraft(userId, message.id, {
-        subject: message.subject ?? view.first?.subject ?? view.roleTitle.slice(0, 150),
-        body: next,
-      });
-      const saved = await getTrackerPitch(userId, input.pitch_id);
+      const saved = await saveDraft(
+        userId,
+        message.id,
+        {
+          subject: message.subject ?? view.first?.subject ?? view.roleTitle.slice(0, 150),
+          body: next,
+        },
+        { replacing: input.replace_existing ? message.fingerprint : null },
+      );
       return {
         data: {
           follow_up_id: message.id,
@@ -774,10 +769,7 @@ export const TOOLS: Tool[] = [
           review_in_rolish: screen(`/tracker/${input.pitch_id}`),
         },
         records: { type: 'tracker', ids: [input.pitch_id] },
-        wrote: {
-          messageId: message.id,
-          body: saved?.followUps.find((one) => one.id === message.id)?.body ?? next,
-        },
+        wrote: { messageId: message.id, body: saved.body },
       };
     },
   }),
@@ -800,9 +792,12 @@ export const TOOLS: Tool[] = [
       if (!conversation) throw errors.notFound(CONVERSATION_NOT_FOUND);
       const url = (await getTrackerPitch(userId, input.pitch_id))?.page?.url;
       const next = restoreLink(clean(input.body), url);
-      assertMayReplace(conversation.draft, next, input.replace_existing);
-      const { messageId } = await saveReplyDraft(userId, input.pitch_id, { body: next });
-      const saved = await getConversation(userId, input.pitch_id);
+      const wrote = await saveReplyDraft(
+        userId,
+        input.pitch_id,
+        { body: next },
+        { replacing: input.replace_existing ? (conversation.draft?.fingerprint ?? null) : null },
+      );
       return {
         data: {
           pitch_id: input.pitch_id,
@@ -811,10 +806,7 @@ export const TOOLS: Tool[] = [
           review_in_rolish: screen(`/messages/${input.pitch_id}`),
         },
         records: { type: 'conversation', ids: [input.pitch_id] },
-        wrote: {
-          messageId,
-          body: saved?.draft?.id === messageId ? (saved.draft.body ?? next) : next,
-        },
+        wrote,
       };
     },
   }),

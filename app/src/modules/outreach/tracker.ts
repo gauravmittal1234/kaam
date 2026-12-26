@@ -18,6 +18,7 @@ import {
   type ReplyRow,
 } from './queries';
 import { openReplyDraft } from './drafts';
+import { messageHash } from './hash';
 import { pageUrl } from './send';
 import {
   evidenceSchema,
@@ -61,6 +62,7 @@ function messageView(row: MessageRow, now = new Date()): MessageView {
     ccEmail: row.ccEmail,
     subject: row.subject,
     body: row.body,
+    fingerprint: messageHash(row),
     evidence: evidenceSchema.parse(row.evidence),
     isEdited: row.isEdited,
     draftFailure: row.draftFailure,

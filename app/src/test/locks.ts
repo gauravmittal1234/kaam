@@ -23,14 +23,14 @@ export async function whileHolding<T>(
   }
 }
 
-/** Resolves once another connection is waiting for a lock, or after a second without one. */
-export async function untilSomeoneWaits(): Promise<void> {
+/** Resolves once this many connections are waiting for a lock, or after a second without. */
+export async function untilSomeoneWaits(waiters = 1): Promise<void> {
   for (let n = 0; n < 50; n += 1) {
     const { rows } = await getPool().query<{ n: number }>(
       `SELECT count(*)::int AS n FROM pg_stat_activity
        WHERE datname = current_database() AND wait_event_type = 'Lock'`,
     );
-    if ((rows[0]?.n ?? 0) > 0) return;
+    if ((rows[0]?.n ?? 0) >= waiters) return;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }

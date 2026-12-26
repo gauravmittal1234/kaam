@@ -7,17 +7,17 @@ import { buildPorts, overridePorts } from '@/ports/registry';
 import type { FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
 import {
+  approveAsShown,
   eventKinds,
   messageRow,
   messagesOf,
+  type OutreachWorld,
   PRIYA,
   sendPitch,
   setUpOutreachWorld,
-  type OutreachWorld,
 } from '@/test/outreach';
 import { createTestUser } from '@/test/users';
 import {
-  approveDraft,
   checkReplies,
   disconnectOwnMailbox,
   getConversation,
@@ -126,7 +126,7 @@ describe('which mailbox a message goes from', () => {
     await sendPitch(world, NOW);
     const followUp = (await messagesOf(world.pitchId)).find((row) => row.kind === 'follow_up')!;
     await saveDraft(world.asha, followUp.id, { subject: 'Hello', body: 'A short note.' });
-    await approveDraft(world.asha, followUp.id, { now: NOW });
+    await approveAsShown(world.asha, followUp.id, { now: NOW });
     await disconnectOwnMailbox(world.asha);
     await connect(OTHER);
     await expect(sendDraft(world.asha, followUp.id, { now: NOW })).rejects.toThrow(

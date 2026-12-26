@@ -119,16 +119,16 @@ export async function saveReplyDraftAction(
 }
 
 /**
- * Approve the exact text of a follow-up or reply: `seenBody`, the text the screen showed.
- * Sends nothing.
+ * Approve a follow-up or reply exactly as shown: `seen` is the fingerprint the screen was
+ * given with the recipient, CC, subject and text. Sends nothing.
  */
 export async function approveDraftAction(
   messageId: unknown,
-  seenBody?: unknown,
+  seen?: unknown,
 ): Promise<ActionResult> {
   return asCandidate('outreach.approve_draft_failed', async (user) => {
-    const seen = parse(z.string().max(20_000).optional(), seenBody, 'Reload the page.');
-    await approveDraft(user.id, idOf(messageId), { seenBody: seen });
+    const shown = parse(z.string().length(64), seen, 'Reload the page, then approve again.');
+    await approveDraft(user.id, idOf(messageId), { seen: shown });
     refresh();
     return {};
   });
