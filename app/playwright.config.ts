@@ -6,7 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  * development server with DEV_TOOLS=1, which is why this does not use a production
  * build; `playwright.prod.config.ts` covers the production build.
  */
-const PORT = 3110;
+/** `E2E_PORT` lets two checkouts run their browser tests at the same time. */
+const PORT = Number(process.env.E2E_PORT ?? 3110);
 /** Chromium plays a test tone as the microphone and does not ask for permission. */
 const FAKE_MICROPHONE = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';

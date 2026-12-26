@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { TEST_WORKERS } from './src/test/worker-databases';
 
 export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
@@ -8,8 +9,9 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     globalSetup: ['src/test/global-setup.ts'],
     setupFiles: ['src/test/setup.ts'],
-    // Integration tests share one database, so files run one at a time.
-    fileParallelism: false,
+    // Files run side by side; each worker has its own database (src/test/worker-databases.ts).
+    pool: 'forks',
+    maxWorkers: TEST_WORKERS,
     css: { modules: { classNameStrategy: 'non-scoped' } },
   },
 });

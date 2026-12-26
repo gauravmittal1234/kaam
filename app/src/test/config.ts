@@ -2,7 +2,7 @@
 export const PRODUCTION_ENV: Record<string, string> = {
   NODE_ENV: 'production',
   AUTH_SECRET: 'p'.repeat(40),
-  APP_URL: 'https://kaam.example.test',
+  APP_URL: 'https://rolish.example.test',
   TRUSTED_PROXY_HOPS: '1',
   NOTIFY_ADAPTER: 'webhook',
   NOTIFY_WEBHOOK_URL: 'https://relay.example.test/notices',

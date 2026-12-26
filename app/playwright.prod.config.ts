@@ -9,8 +9,8 @@ import { defineConfig, devices } from '@playwright/test';
  * the real webhook adapter to a small receiver on this machine (e2e-prod/notice-sink.ts).
  * Every value below is a throwaway for this run.
  */
-const PORT = 3120;
-const SINK_PORT = 3191;
+const PORT = Number(process.env.E2E_PROD_PORT ?? 3120);
+const SINK_PORT = Number(process.env.E2E_SINK_PORT ?? 3191);
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
 
 export const SINK_URL = `http://127.0.0.1:${SINK_PORT}`;
