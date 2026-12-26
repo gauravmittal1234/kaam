@@ -22,7 +22,7 @@ export function ReportForm(subject: { insiderId: number } | { sessionId: number 
   if (!isOpen) {
     return (
       <div>
-        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+        <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
           Report a problem
         </Button>
       </div>

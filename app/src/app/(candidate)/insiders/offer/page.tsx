@@ -52,10 +52,14 @@ export default async function OfferPage() {
           level={1}
           title="Be an insider"
           subtitle="Talk to candidates about where you work, at times you choose. Rolish sells the session and owes you a payout for it."
-          actions={state ? <Badge tone={state[1]}>{state[0]}</Badge> : null}
         />
         <div className={styles.section}>
-          {state ? <p>{state[2]}</p> : null}
+          {state ? (
+            <div className={styles.row}>
+              <Badge tone={state[1]}>{state[0]}</Badge>
+              <span>{state[2]}</span>
+            </div>
+          ) : null}
           <p className={styles.notice}>
             <Icon name="shield" size="sm" />
             <span>

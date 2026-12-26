@@ -5,7 +5,7 @@ import type { SessionView } from '../sessions';
 import styles from './insiders.module.css';
 
 const TABS = [
-  { href: '/network', label: 'Your connections' },
+  { href: '/network', label: 'Connections' },
   { href: '/insiders', label: 'Insiders' },
   { href: '/insiders/sessions', label: 'My sessions' },
   { href: '/insiders/offer', label: 'Be an insider' },

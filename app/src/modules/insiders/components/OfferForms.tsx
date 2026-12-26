@@ -238,7 +238,7 @@ export function WorkEmailForm({ isCodePending }: { isCodePending: boolean }) {
         required
         autoComplete="off"
         error={ask.error}
-        hint="We send one code there. The message does not say what it is for, but your employer’s mail system can see that Rolish wrote to you. We do not keep the address."
+        hint="We send one code there. The message does not say what it is for, but your employer’s mail system can see that Rolish wrote to you. We delete the address within about a day and keep only a scrambled form of it, to notice if it is used twice."
       />
       <div>
         <Button type="submit" variant="primary" busy={ask.pending}>
