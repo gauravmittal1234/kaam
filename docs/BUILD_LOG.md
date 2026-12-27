@@ -932,3 +932,16 @@ Plan: `docs/plans/09a-review-08-fixes.md`. Decisions 320 to 329; 229 to 231, 234
 - `NoticeInDoubt` in `@/ports/notify`: thrown when nobody can say whether a notice went out. `sendReportReceipt(reportId, staff)` returns `{ isSent }`.
 - `recordOpened(staff, { action, type?, id? })` without an `id` for a page that shows a whole list.
 - `childEnv(env)` in `@/test/child-env` for a test that starts a program.
+
+## Walking the whole product with the real AI (27 Dec 2026, night)
+
+Every main flow was done by hand on a copy of the development database, with real Gemini, made-up people and the development mailbox. What the automated tests could not show, and what changed:
+
+- **AI answers came back empty** for short requests: the model's thinking used up the length allowance. The Gemini adapter now adds room for it.
+- **Pitches failed at 60 seconds.** Writing one takes 45 to 75. The writer now has 180 seconds and every other call 120.
+- **Case studies lost their plans** and kept empty headings, because the claims check read "In days 30 to 60, I would…" as an unproven figure (decisions 351 and 352). Two later drafts kept all their sections, with 16 and 19 claims backed.
+- **The review screen** had the approval below all the evidence, and greeted a named person with "Hello," (decision 353).
+- **Matches** were sorted by a score that was not the one shown (decision 350).
+- **Phone screens** squeezed some titles into a column one word wide.
+
+Worked as built: a two-column PDF resume read correctly in 17 seconds and 342 real roles matched a few seconds later; reply sorting; the AI reply; work-email check; application, interview, offer and counter message. Not walked by hand: interview notes on a real call, a real assistant, real Gmail.

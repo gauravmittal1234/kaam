@@ -11,7 +11,7 @@ A two-sided hiring platform. Until 27 Dec 2026 it was called "Kaam"; that word s
 | `docs/` | Build strategy, per-phase plans, decisions, pending items and the build log |
 | `research_notes/`, `reports/` | Research behind the product |
 
-Start with `docs/STRATEGY.md`. What has been built so far is in `docs/BUILD_LOG.md`.
+To try the product, follow `docs/TEST_GUIDE.md`. To work on it, start with `docs/STRATEGY.md`. What has been built so far is in `docs/BUILD_LOG.md`.
 
 ## Set up
 

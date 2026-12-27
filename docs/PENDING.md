@@ -2,6 +2,15 @@
 
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
+## Start here
+1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
+2. Approve the first real Gmail test (`docs/GMAIL_TEST.md`).
+3. Give the company's registered name and a contact mailbox. The waitlist, the policies and the Gmail review all wait for them.
+4. Choose hosting with a database, and an email-sending service. Nothing can go online without both.
+5. Book a lawyer. The questions are under "Company and legal" below.
+
+Everything else here can wait until after those.
+
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
 - [ ] Trial keys for two email finders (Anymail Finder first) to test accuracy on about 50 live Indian roles.
@@ -97,8 +106,7 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] Insider sessions: a way to pay insiders out. Balances only grow today. Decide whether the work email must be checked again before a payout.
 - [ ] Insider sessions: someone must read the reports. They are at `/staff/insiders`, and staff are emailed; `npm run review:insiders` still works. An open report holds the payout of its session.
 
-- [ ] Insider sessions: someone must read the reports. Run `npm run review:insiders` in `app/`; there is no alert. An open report holds the payout of its session.
-- [ ] Insider sessions, please confirm: 284 and 285. When an insider asked to move and got no answer, or gave no meeting link, the money waits for the candidate's word or a decision of yours. The same command lists these sessions under "Sessions waiting for a decision"; there is no alert.
+- [ ] Insider sessions, please confirm: 284 and 285. When an insider asked to move and got no answer, or gave no meeting link, the money waits for the candidate's word or a decision of yours. They are listed at `/staff/insiders`, and staff are emailed.
 - [ ] Insider sessions: the worker must run, or holds do not expire on time, reminders are not sent, sessions do not settle and refunds are not handed over.
 - [ ] Connect-your-AI: try it once with your own Claude Code, following `docs/MCP_TEST.md`. No real assistant has been connected yet.
 - [ ] Connect-your-AI: Claude on the web and ChatGPT need Rolish on a public https address. Check their steps on the screen again when it is there.

@@ -1,0 +1,109 @@
+# Test Rolish end to end
+
+For the founder. About 45 minutes for steps 1 to 8. Nothing here sends a real email, costs a customer anything, or leaves this computer, except what the AI reads: that goes to Google.
+
+Use made-up people where you can. If you upload your own resume, its text goes to Google's Gemini.
+
+## Start it
+
+Two terminals, both left running:
+
+```sh
+cd /Users/macbook/code/Project_Hiring/app && npm run dev
+```
+
+```sh
+cd /Users/macbook/code/Project_Hiring/app && npm run worker
+```
+
+Open **http://localhost:3100** (not `127.0.0.1`). Pages are slow the first time each one opens, because this is the development build.
+
+**Signing in:** type any email address. No email is sent: the 8-digit code is at http://localhost:3100/dev/mailbox. For two people at once (candidate and hiring), use a normal window for one and a private window for the other.
+
+| Who | Address |
+|---|---|
+| Candidate with a finished profile | `asha.sample@candidates.example` |
+| Hiring | `meera.demo@lanternlabs.example` |
+| Rolish staff | `desk@rolish.example`, then open `/staff` |
+| New candidate or hiring user | any address you like |
+
+## 1. Join as a new candidate (5 minutes)
+
+1. Sign in with a new address. Press **Set up your profile** and upload a PDF resume. Reading takes 15 to 30 seconds.
+2. Check every line. Each one shows the words it came from. Confirm.
+3. Set the roles, places and minimum pay you want. Your minimum is never shown to a hiring team.
+
+**Look for:** anything read wrongly or left out.
+
+## 2. Matches (5 minutes)
+
+Open **Matches**. These are real open jobs read from about 39 companies' job boards. Companies marked "(fictional)" are samples.
+
+**Look for:** are the first ten sensible for this person? Do the reasons make sense? Does **View original posting** open the real advert?
+
+## 3. A pitch (10 minutes)
+
+1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. Drafting takes one to three minutes.
+2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
+3. Edit a sentence and add something untrue. It is marked "not checked", and a re-check says it is not backed. Put it back.
+4. Under **Who it goes to**, choose the company size and add a made-up person at `tidewater.example`.
+5. Approve, then **Send**. It goes to the pretend mailbox, never to a person.
+
+**Look for:** would you send this email in your own name? This is the most important question in the whole test.
+
+## 4. A reply (5 minutes)
+
+1. At `/dev/mailbox`, find the sent pitch and press the button to simulate a reply. Write what a recruiter might write.
+2. Open **Messages**. The reply is there within a minute, sorted by AI.
+3. Press **Draft with AI**, then approve and send.
+4. Open **Tracker**: the stage moved and the follow-ups were cancelled.
+
+## 5. The hiring side (10 minutes)
+
+Do this in a private window, **before** sending the pitch in step 3 if you want that pitch to appear here.
+
+1. Sign in with a new address and choose **Hiring**.
+2. Press **Check my work email** and use a made-up address at `tidewater.example`. The code is in `/dev/mailbox`.
+3. Post a role. Then open the application a candidate sent. An emailed pitch appears here within about two minutes.
+4. Propose interview times. As the candidate, accept one.
+5. Make an offer. As the candidate, open it and use **Ask for more** to draft a counter.
+
+## 6. Network, groups and insiders (5 minutes)
+
+- **Network:** upload a LinkedIn connections export if you have one.
+- **Groups:** create one and post in it.
+- **Insiders:** open one and book a session. Payments are pretend.
+
+## 7. The staff desk (3 minutes)
+
+Sign in as `desk@rolish.example` and open `/staff`: new companies, reports, the waitlist, and a log of everything staff do.
+
+## 8. The website (3 minutes)
+
+In a third terminal:
+
+```sh
+cd /Users/macbook/code/Project_Hiring/app && npm run site
+```
+
+Open http://localhost:3105 and join the waitlist. The confirmation is in `/dev/mailbox`.
+
+## Separate tests, each with its own guide
+
+| Test | Time | Guide |
+|---|---|---|
+| Real Gmail: one real email to an address you own | 15 minutes | [GMAIL_TEST.md](GMAIL_TEST.md) |
+| Rolish from your own Claude Code | 10 minutes | [MCP_TEST.md](MCP_TEST.md) |
+| Interview notes on a real call, with a second person | 45 minutes | [MANUAL_TEST.md](../extension/MANUAL_TEST.md) |
+
+## What is not real yet
+
+- **Email:** the pretend mailbox, until you do the Gmail test.
+- **Payments:** pretend.
+- **Finding a hiring manager's address:** you type it. A paid finder service is not connected.
+- **LinkedIn and WhatsApp:** Rolish writes the message and opens the app. You press send there.
+- **Not built:** deleting an account, removing a colleague who has left, and the policy pages.
+
+## When something is wrong
+
+Write down the page address, what you pressed and what you expected. A screenshot helps. If a draft or a resume never finishes, check that the `npm run worker` terminal is still running.
