@@ -43,7 +43,7 @@ export function Feed({
 
   return (
     <>
-      <ul className={styles.list} aria-label="Posts">
+      <ul className={styles.feed} aria-label="Posts">
         {posts.map((post) => (
           <li key={post.postId}>
             <PostCard
@@ -56,9 +56,9 @@ export function Feed({
         ))}
       </ul>
       {cursor !== null ? (
-        <div className={styles.section}>
-          <div className={styles.row}>
-            <Button variant="quiet" busy={pending} onClick={more}>
+        <div className={styles.older}>
+          <div>
+            <Button busy={pending} onClick={more}>
               Show older posts
             </Button>
           </div>

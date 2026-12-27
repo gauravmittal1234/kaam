@@ -71,20 +71,10 @@ export function ConnectionNote({
   return (
     <div className={styles.composer} data-testid="connection-note">
       <div className={styles.row} role="group" aria-label="What the note asks for">
-        <Button
-          size="sm"
-          variant={kind === 'advice' ? 'primary' : 'quiet'}
-          aria-pressed={kind === 'advice'}
-          onClick={() => choose('advice')}
-        >
+        <Button size="sm" aria-pressed={kind === 'advice'} onClick={() => choose('advice')}>
           Ask for advice
         </Button>
-        <Button
-          size="sm"
-          variant={kind === 'referral' ? 'primary' : 'quiet'}
-          aria-pressed={kind === 'referral'}
-          onClick={() => choose('referral')}
-        >
+        <Button size="sm" aria-pressed={kind === 'referral'} onClick={() => choose('referral')}>
           Ask for a referral
         </Button>
       </div>
@@ -100,6 +90,7 @@ export function ConnectionNote({
       <div className={styles.row}>
         <Button
           size="sm"
+          variant="primary"
           onClick={copyAndOpen}
           disabled={!text.trim()}
           data-testid="copy-open-linkedin"

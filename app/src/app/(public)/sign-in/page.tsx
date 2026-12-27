@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Shell } from '@/components/shell/Shell';
-import { TopBar } from '@/components/shell/TopBar';
-import { Card, CardBody, CardHeader } from '@/components/ui';
+import { Brand } from '@/components/shell/TopBar';
 import { getCurrentUser, homePathFor } from '@/lib/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
+import { LetterSlot } from './LetterSlot';
 import { SignInForm } from './SignInForm';
+import styles from './SignIn.module.css';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
@@ -16,24 +16,31 @@ export default async function SignInPage() {
   if (await getCurrentStaff()) redirect('/staff');
   const config = getConfig();
   return (
-    <>
-      <TopBar appName={config.appName} homeHref="/sign-in" />
-      <Shell narrow>
-        <Card>
-          <CardHeader
-            level={1}
-            title="Sign in"
-            subtitle={
-              config.invitedEmails
-                ? `${config.appName} is private for now. Codes go only to invited email addresses.`
-                : 'We email you a one-time code. There is no password.'
-            }
-          />
-          <CardBody>
-            <SignInForm showDevMailboxLink={config.devToolsEnabled} />
-          </CardBody>
-        </Card>
-      </Shell>
-    </>
+    <div className={styles.split}>
+      <header className={styles.brand}>
+        <Brand appName={config.appName} href="/sign-in" />
+      </header>
+      <main id="main" tabIndex={-1} className={styles.main}>
+        <SignInForm
+          heading={{
+            title: 'Sign in or join',
+            text: config.invitedEmails
+              ? `${config.appName} is private for now. Codes go only to invited email addresses.`
+              : 'We email you a one-time code. There is no password.',
+          }}
+          showDevMailboxLink={config.devToolsEnabled}
+        />
+      </main>
+      <aside className={styles.panel} aria-label={`About ${config.appName}`}>
+        <LetterSlot />
+        <div className={styles.say}>
+          <p className={styles.line}>Send one pitch, written for the job.</p>
+          <p className={styles.under}>
+            Find open roles that fit you, and write to each with facts from your own profile.
+            Nothing goes out until you approve it.
+          </p>
+        </div>
+      </aside>
+    </div>
   );
 }

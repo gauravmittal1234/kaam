@@ -32,6 +32,7 @@ import { SIZE_TIER_LABELS } from '../recipients';
 import { SIZE_TIERS, type DocKind, type PitchStage, type SizeTier } from '../schema';
 import { DOC_LABELS, DOC_LIMITS } from '../types';
 import styles from './pitch.module.css';
+import { useWorkspace } from './Workspace';
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -199,7 +200,7 @@ export function PitchProgress({
         <p className={styles.small}>
           {slow
             ? 'This is taking longer than usual. It is still running; you can leave this page and come back.'
-            : 'This usually takes a minute or two. You can leave this page; the draft will be under Pitches when it is ready.'}
+            : 'This usually takes a minute or two. You can leave this page; the draft will be under Applications when it is ready.'}
         </p>
       </div>
     </Card>
@@ -242,12 +243,7 @@ export function RecheckButton({ pitchId, label }: { pitchId: number; label: stri
   const { pending, error, run } = useRun();
   return (
     <>
-      <Button
-        size="sm"
-        variant="primary"
-        busy={pending}
-        onClick={() => run(() => recheckPitchAction(pitchId))}
-      >
+      <Button size="sm" busy={pending} onClick={() => run(() => recheckPitchAction(pitchId))}>
         {label}
       </Button>
       <Problem error={error} />
@@ -273,10 +269,10 @@ const BODY_LABEL: Record<DocKind, string> = {
 };
 
 /**
- * A document of the pitch as a card: the read view (made on the server) with an Edit
+ * A document of the pitch under its tab: the read view (made on the server) with an Edit
  * button, the editor, and the version history with restore.
  */
-export function DocumentCard({
+export function DocumentPanel({
   pitchId,
   kind,
   title,
@@ -297,7 +293,12 @@ export function DocumentCard({
   children: ReactNode;
 }) {
   const { pending, error, run, setError } = useRun();
-  const [editing, setEditing] = useState(false);
+  const workspace = useWorkspace();
+  const [editing, setIsEditing] = useState(false);
+  const setEditing = (value: boolean) => {
+    setIsEditing(value);
+    workspace.setEditing(kind, value);
+  };
   const [draftTitle, setDraftTitle] = useState(title ?? '');
   const [draftBody, setDraftBody] = useState(body);
   const label = DOC_LABELS[kind];
@@ -320,19 +321,23 @@ export function DocumentCard({
     );
 
   return (
-    <Card data-testid={`doc-${kind}`} aria-label={label} role="region">
-      <CardHeader
-        title={label}
-        subtitle={subtitle}
-        actions={
-          !editing && canEdit ? (
-            <Button size="sm" variant="quiet" onClick={open}>
-              <Icon name="edit" size="sm" />
-              Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
-            </Button>
-          ) : null
-        }
-      />
+    <div
+      role="tabpanel"
+      id={`panel-${kind}`}
+      aria-labelledby={`tab-${kind}`}
+      hidden={workspace.open !== kind}
+      data-testid={`doc-${kind}`}
+    >
+      <div className={styles.docBar}>
+        <h2 className="visually-hidden">{label}</h2>
+        <p className={styles.small}>{subtitle}</p>
+        {!editing && canEdit ? (
+          <Button size="sm" onClick={open}>
+            <Icon name="edit" size="sm" />
+            Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
+          </Button>
+        ) : null}
+      </div>
       {editing ? (
         <form
           className={styles.editor}
@@ -414,7 +419,7 @@ export function DocumentCard({
           </div>
         </>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -437,6 +442,8 @@ export function SizePicker({
   const [error, setError] = useState<string | null>(null);
   // Shows the choice at once; goes back to what is saved if the server refuses it.
   const [chosen, setChosen] = useState(tier);
+  // Asked until it is answered; after that one line, unless this visit is where it was asked.
+  const [isOpen, setIsOpen] = useState(tier === null);
   const choose = (value: SizeTier) => {
     setChosen(value);
     setError(null);
@@ -450,6 +457,16 @@ export function SizePicker({
       router.refresh();
     });
   };
+  if (!isOpen && chosen) {
+    return (
+      <p className={styles.sizeLine}>
+        <span>{SIZE_TIER_LABELS[chosen]}</span>
+        <Button size="sm" variant="ghost" disabled={disabled} onClick={() => setIsOpen(true)}>
+          Change<span className="visually-hidden"> the company’s size</span>
+        </Button>
+      </p>
+    );
+  }
   return (
     <fieldset className={styles.sizes} disabled={disabled} aria-busy={pending || undefined}>
       <legend>How many people work at this company?</legend>
@@ -466,8 +483,7 @@ export function SizePicker({
         </label>
       ))}
       <p className={styles.small}>
-        We could not tell from the company’s facts, and we do not guess. Who gets the first email
-        depends on this.
+        We could not tell, and we do not guess. It decides who gets the first email.
       </p>
       <Problem error={error} />
     </fieldset>
@@ -480,15 +496,36 @@ const PERSON_TYPES = [
   ['founder', 'Founder'],
 ] as const;
 
-export function AddRecipientForm({ pitchId, disabled }: { pitchId: number; disabled: boolean }) {
+export function AddRecipientForm({
+  pitchId,
+  disabled,
+  startOpen,
+}: {
+  pitchId: number;
+  disabled: boolean;
+  /** Open at first: nobody has been named yet. It then stays as the person leaves it. */
+  startOpen: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(startOpen);
   const { pending, error, run } = useRun();
   const toast = useToast();
   const [type, setType] = useState<string>('hiring_manager');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  if (!isOpen) {
+    return (
+      <div>
+        <Button size="sm" disabled={disabled} onClick={() => setIsOpen(true)}>
+          <Icon name="plus" size="sm" />
+          Add someone
+        </Button>
+      </div>
+    );
+  }
   return (
     <form
       className={styles.addForm}
+      aria-label="Add someone to write to"
       onSubmit={(event) => {
         event.preventDefault();
         run(async () => {
@@ -536,7 +573,7 @@ export function AddRecipientForm({ pitchId, disabled }: { pitchId: number; disab
         disabled={disabled}
         autoComplete="off"
         onChange={(event) => setEmail(event.target.value)}
-        hint="Leave this empty and we will look for a published work address. We never make one up."
+        hint="Leave it empty and we look for a published one. We never make one up."
       />
       <Problem error={error} />
       <div className={styles.row}>
@@ -565,11 +602,14 @@ export function RemoveRecipientButton({
       <Button
         size="sm"
         variant="ghost"
+        iconOnly
         busy={pending}
         disabled={disabled}
+        aria-label={`Remove ${name}`}
+        title="Remove"
         onClick={() => run(() => removePitchRecipientAction(pitchId, recipientId))}
       >
-        Remove<span className="visually-hidden"> {name}</span>
+        {pending ? null : <Icon name="x" size="sm" />}
       </Button>
       <Problem error={error} />
     </>
@@ -604,8 +644,7 @@ export function VoiceIntroToggle({
         <span>
           Include my voice intro ({lengthText})
           <span className={styles.small}>
-            <br />
-            The recording you saved on your profile. It is only attached; nothing is published.
+            The recording on your profile. It plays on the page your email links to.
           </span>
         </span>
       </label>
@@ -616,18 +655,19 @@ export function VoiceIntroToggle({
 
 export function ApproveButton({ pitchId, disabled }: { pitchId: number; disabled: boolean }) {
   const { pending, error, run } = useRun();
+  const isEditing = useWorkspace().editing.length > 0;
   return (
-    <>
+    <div className={styles.approve}>
       <Button
         variant="primary"
-        block
         busy={pending}
-        disabled={disabled}
+        disabled={disabled || isEditing}
         onClick={() => run(() => approvePitchAction(pitchId))}
       >
         Approve this pitch
       </Button>
+      {isEditing ? <p className={styles.small}>Save or cancel your edit first.</p> : null}
       <Problem error={error} />
-    </>
+    </div>
   );
 }

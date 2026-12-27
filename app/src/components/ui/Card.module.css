@@ -38,6 +38,10 @@
   align-items: center;
   gap: 8px;
 }
+/* A plain text button lines up by its words, not by its invisible box. */
+.actions > [data-variant='ghost']:last-child {
+  margin: -4px -12px -4px 0;
+}
 .body {
   padding: 20px var(--pad) var(--pad);
 }

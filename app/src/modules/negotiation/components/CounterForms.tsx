@@ -103,12 +103,15 @@ export function CounterEditor({
   initial,
   sendsTo,
   pitchId,
+  isMain,
 }: {
   offerId: number;
   initial: string;
   sendsTo: 'thread' | null;
   /** For an outside offer: the pitch whose conversation the message can be put in. */
   pitchId: number | null;
+  /** False while the offer can be accepted: that is then the one solid button. */
+  isMain: boolean;
 }) {
   const [text, setText] = useState(initial);
   const [note, setNote] = useState<string | null>(null);
@@ -128,7 +131,7 @@ export function CounterEditor({
       <TextAreaField
         label="Your message"
         name="message"
-        rows={12}
+        rows={initial ? 12 : 5}
         maxLength={COUNTER_LIMIT}
         value={text}
         onChange={(event) => {
@@ -142,7 +145,7 @@ export function CounterEditor({
         {sendsTo === 'thread' && !isEmpty ? (
           <ConfirmButton
             label="Send to the hiring team"
-            variant="primary"
+            variant={isMain ? 'primary' : 'outline'}
             question="Send this message as it stands? The hiring team reads it in your thread on Rolish. It does not accept or decline the offer."
             confirmLabel="Yes, send it"
             action={() => sendCounterAction(offerId, text)}

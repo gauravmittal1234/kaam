@@ -1,18 +1,52 @@
-/* Pay card on a role and a pitch. Same parts as the match screens, with the shared tokens. */
+/* The pay card, beside a job, a pitch or an offer. */
+.posted {
+  padding: 0 var(--pad) var(--sp-4);
+  display: grid;
+  gap: var(--sp-1);
+}
 .section {
-  padding: 16px var(--pad);
+  padding: var(--sp-4) var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 8px;
+  gap: var(--sp-1);
   min-width: 0;
 }
 .section h3 {
-  font: 600 13px/18px var(--body);
+  font: var(--t-meta);
   color: var(--mute);
 }
-.figure {
-  font: 700 20px/26px var(--disp);
+.figure,
+.none {
+  font: 600 17px/24px var(--body);
   overflow-wrap: anywhere;
+}
+.none {
+  font: var(--t-row);
+}
+.range {
+  font: var(--t-row);
+}
+.notes {
+  padding: var(--sp-2) var(--pad);
+  border-top: 1px solid var(--line);
+}
+/* The text of the quiet buttons lines up with the text above. */
+.notes > button,
+.notesOpen > button {
+  margin-left: calc(-1 * var(--sp-3));
+}
+.notesOpen {
+  padding: var(--sp-2) 0;
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+.notesOpen > ul,
+.notesOpen > form {
+  width: 100%;
+}
+.notesOpen li button {
+  margin-left: calc(-1 * var(--sp-3));
 }
 .small {
   font-size: 13px;
@@ -22,10 +56,19 @@
 }
 .more summary {
   cursor: pointer;
-  font-size: 13px;
-  line-height: 24px;
-  font-weight: 600;
+  padding: var(--sp-1) 0;
+  font: var(--t-meta);
+  font-weight: 500;
   color: var(--ind);
+}
+.more summary::marker {
+  content: '';
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary:hover {
+  text-decoration: underline;
 }
 .postings {
   list-style: none;

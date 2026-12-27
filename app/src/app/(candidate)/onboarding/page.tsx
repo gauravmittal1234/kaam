@@ -4,6 +4,7 @@ import {
   draftSources,
   draftToInput,
   getOnboardingState,
+  getPreferences,
   isResumeReadingOn,
 } from '@/modules/profile';
 import {
@@ -20,16 +21,21 @@ export const dynamic = 'force-dynamic';
 /** Resume in, profile out: start, reading, check and confirm, or what went wrong. */
 export default async function OnboardingPage() {
   const user = await requirePageUser('candidate');
-  const state = await getOnboardingState(user.id);
+  const [state, preferences] = await Promise.all([
+    getOnboardingState(user.id),
+    getPreferences(user.id),
+  ]);
+  // Preferences are the step after this one, until they have been saved once.
+  const isSetup = !state.hasProfile && !preferences.isSaved;
   switch (state.stage) {
     case 'start':
       return isResumeReadingOn() ? (
-        <ResumeIntake hasProfile={state.hasProfile} />
+        <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} />
       ) : (
         <ResumeReadingOff hasProfile={state.hasProfile} />
       );
     case 'reading':
-      return <ReadingProgress sinceMs={state.since.getTime()} />;
+      return <ReadingProgress sinceMs={state.since.getTime()} isSetup={isSetup} />;
     case 'review':
       return (
         <ProfileForm
@@ -39,6 +45,7 @@ export default async function OnboardingPage() {
           initial={draftToInput(state.draft)}
           sources={draftSources(state.draft)}
           resumeFileId={state.resumeFileId}
+          isSetup={isSetup}
         />
       );
     case 'unreadable':

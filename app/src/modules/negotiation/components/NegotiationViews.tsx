@@ -101,6 +101,7 @@ export function CounterCard({ help }: { help: OfferHelp }) {
         </section>
       ) : null}
       <section className={styles.section}>
+        <h3>1. Say what you want</h3>
         <AskForm
           offerId={offer.id}
           asksFor={offer.engagement === 'full_time' ? 'year' : 'rate'}
@@ -112,6 +113,7 @@ export function CounterCard({ help }: { help: OfferHelp }) {
         </p>
       </section>
       <section className={styles.section}>
+        <h3>2. Check the message and send it</h3>
         {counter?.isAiDraft && !isSent ? (
           <p className={styles.small}>
             Put together by AI from set sentences. The figures you asked for and your reasons are as
@@ -124,6 +126,7 @@ export function CounterCard({ help }: { help: OfferHelp }) {
           initial={isSent ? '' : (counter?.body ?? '')}
           sendsTo={help.sendsTo}
           pitchId={offer.pitchId}
+          isMain={offer.source === 'outside' || offer.isPastDue || offer.isOnHold}
         />
       </section>
     </Card>

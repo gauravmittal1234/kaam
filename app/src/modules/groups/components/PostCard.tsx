@@ -10,10 +10,11 @@ import {
   removeCommentAction,
   removePostAction,
 } from '@/app/actions/groups';
-import { Button } from '@/components/ui';
+import { Avatar, Button, CompanyMark, Icon } from '@/components/ui';
 import { formatDayTime } from '../format';
 import type { CommentView, PostView } from '../posts';
 import { Composer } from './Composer';
+import { MoreMenu, type MenuItem } from './MoreMenu';
 import { PostText } from './PostText';
 import { ReportForm } from './ReportForm';
 import styles from './groups.module.css';
@@ -56,10 +57,10 @@ function Confirm({
     <div className={styles.panel}>
       <span className={styles.small}>{question}</span>
       <div className={styles.row}>
-        <Button size="sm" className={styles.danger} busy={pending} onClick={onYes}>
+        <Button size="sm" variant="danger" busy={pending} onClick={onYes}>
           {yes}
         </Button>
-        <Button size="sm" variant="quiet" onClick={onNo}>
+        <Button size="sm" onClick={onNo}>
           Keep it
         </Button>
       </div>
@@ -67,29 +68,79 @@ function Confirm({
   );
 }
 
-/** Hide, or show again, everything this person writes. It works after they have left the group. */
-function BlockButton({
+interface Author {
+  authorMemberId: number | null;
+  authorName: string;
+  isHidden: boolean;
+  isYours: boolean;
+}
+
+/** What a member may do about a post or a comment. Blocking works after its author has left. */
+function menuFor(
+  groupId: number,
+  author: Author,
+  {
+    act,
+    open,
+    canModerate,
+    canEdit,
+  }: {
+    act: (work: () => Promise<{ ok: boolean; error?: string }>) => void;
+    open: (panel: Panel) => void;
+    canModerate: boolean;
+    canEdit: boolean;
+  },
+): MenuItem[] {
+  if (author.isYours) {
+    return [
+      ...(canEdit ? [{ label: 'Edit', onPick: () => open('edit') }] : []),
+      { label: 'Delete', onPick: () => open('delete'), isDanger: true },
+    ];
+  }
+  return [
+    { label: 'Report', onPick: () => open('report') },
+    ...(author.authorMemberId === null || author.isHidden
+      ? []
+      : [
+          {
+            label: `Block ${author.authorName}`,
+            onPick: () => act(() => blockMemberAction(groupId, author.authorMemberId, true)),
+          },
+        ]),
+    ...(canModerate
+      ? [{ label: 'Remove from the group', onPick: () => open('remove'), isDanger: true }]
+      : []),
+  ];
+}
+
+/** What stands where the words of someone you blocked would be. */
+function Hidden({
+  what,
   groupId,
   author,
   pending,
   act,
 }: {
+  what: 'post' | 'comment';
   groupId: number;
-  author: { authorMemberId: number | null; authorName: string; isHidden: boolean };
+  author: Author;
   pending: boolean;
   act: (work: () => Promise<{ ok: boolean; error?: string }>) => void;
 }) {
-  if (author.authorMemberId === null) return null;
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      busy={pending}
-      onClick={() => act(() => blockMemberAction(groupId, author.authorMemberId, !author.isHidden))}
-    >
-      {author.isHidden ? 'Unblock' : 'Block'}
-      <span className="visually-hidden"> {author.authorName}</span>
-    </Button>
+    <div className={styles.hidden}>
+      <p>You blocked this member, so their {what} is hidden.</p>
+      {author.authorMemberId === null ? null : (
+        <Button
+          size="sm"
+          variant="ghost"
+          busy={pending}
+          onClick={() => act(() => blockMemberAction(groupId, author.authorMemberId, false))}
+        >
+          Unblock<span className="visually-hidden"> {author.authorName}</span>
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -121,19 +172,39 @@ export function PostCard({
 
   return (
     <article className={styles.post} data-testid="group-post">
-      <div className={styles.byline}>
-        <strong>{post.authorName}</strong>
-        {post.isYours ? <span>(you)</span> : null}
-        {showGroup ? (
-          <span>
-            in <Link href={`/groups/${post.groupId}`}>{post.groupName}</Link>
-          </span>
-        ) : null}
-        <span>{formatDayTime(post.createdAt)}</span>
-        {post.editedAt ? <span>· edited</span> : null}
+      <div className={styles.postHead}>
+        <Avatar name={post.authorName} />
+        <div className={styles.byline}>
+          <p>
+            <strong>{post.authorName}</strong>
+            {post.isYours ? ' (you)' : ''}
+          </p>
+          <p>
+            {showGroup ? (
+              <>
+                <Link href={`/groups/${post.groupId}`}>{post.groupName}</Link> ·{' '}
+              </>
+            ) : null}
+            <time dateTime={new Date(post.createdAt).toISOString()}>
+              {formatDayTime(post.createdAt)}
+            </time>
+            {post.editedAt ? ' · edited' : ''}
+          </p>
+        </div>
+        {panel === 'edit' ? null : (
+          <MoreMenu
+            about={`the post by ${post.isYours ? 'you' : post.authorName}`}
+            items={menuFor(post.groupId, post, {
+              act,
+              open: setPanel,
+              canModerate,
+              canEdit: true,
+            })}
+          />
+        )}
       </div>
       {post.isHidden ? (
-        <p className={styles.hidden}>You blocked this member, so their post is hidden.</p>
+        <Hidden what="post" groupId={post.groupId} author={post} pending={pending} act={act} />
       ) : panel === 'edit' ? (
         <Composer
           target={{ kind: 'edit', postId: post.postId, initial: post.body ?? '' }}
@@ -145,63 +216,45 @@ export function PostCard({
           {post.body ? <PostText text={post.body} /> : null}
           {post.sharedRole ? (
             <div className={styles.shared} data-testid="shared-role">
-              <span>Shared a role</span>
-              <Link href={`/matches/${post.sharedRole.roleId}`}>{post.sharedRole.title}</Link>
-              <span>
-                {post.sharedRole.companyName}
-                {post.sharedRole.isOpen ? '' : ' · no longer open'}
-              </span>
-              <span>
-                It opens only if the role is in your own matches.
-                {post.sharedRole.postingUrl ? (
-                  <>
-                    {' '}
-                    <a
-                      href={post.sharedRole.postingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow ugc"
-                      referrerPolicy="no-referrer"
-                    >
-                      See the company’s posting
-                      <span className="visually-hidden"> (opens in a new tab)</span>
-                    </a>
-                  </>
-                ) : null}
-              </span>
+              <CompanyMark name={post.sharedRole.companyName} />
+              <div>
+                <Link className={styles.sharedTitle} href={`/matches/${post.sharedRole.roleId}`}>
+                  {post.sharedRole.title}
+                </Link>
+                <p>
+                  {post.sharedRole.companyName}
+                  {post.sharedRole.isOpen ? '' : ' · no longer open'}
+                </p>
+                <p className={styles.small}>
+                  Opens if the role is in your own matches.
+                  {post.sharedRole.postingUrl ? (
+                    <>
+                      {' '}
+                      <a
+                        href={post.sharedRole.postingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow ugc"
+                        referrerPolicy="no-referrer"
+                      >
+                        See the company’s posting
+                        <span className="visually-hidden"> (opens in a new tab)</span>
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              </div>
             </div>
           ) : null}
         </>
       )}
-      <div className={styles.actions}>
-        {linkToPost ? (
-          <Link className={styles.small} href={href} data-testid="open-post">
+      {linkToPost ? (
+        <div className={styles.postFoot}>
+          <Link href={href} data-testid="open-post">
+            <Icon name="chat" size="sm" />
             {comments}
           </Link>
-        ) : null}
-        {post.isYours && panel !== 'edit' ? (
-          <>
-            <Button size="sm" variant="ghost" onClick={() => setPanel('edit')}>
-              Edit
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setPanel('delete')}>
-              Delete
-            </Button>
-          </>
-        ) : null}
-        {!post.isYours ? (
-          <Button size="sm" variant="ghost" onClick={() => setPanel('report')}>
-            Report
-          </Button>
-        ) : null}
-        {!post.isYours ? (
-          <BlockButton groupId={post.groupId} author={post} pending={pending} act={act} />
-        ) : null}
-        {canModerate && !post.isYours ? (
-          <Button size="sm" variant="ghost" onClick={() => setPanel('remove')}>
-            Remove
-          </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {panel === 'report' ? (
         <ReportForm kind="post" id={post.postId} onClose={() => setPanel(null)} />
       ) : null}
@@ -240,62 +293,65 @@ export function CommentItem({
   const [panel, setPanel] = useState<Panel>(null);
   const { act, error, pending } = useAct(() => setPanel(null));
   return (
-    <div className={styles.post} data-testid="group-comment">
-      <div className={styles.byline}>
-        <strong>{comment.authorName}</strong>
-        {comment.isYours ? <span>(you)</span> : null}
-        <span>{formatDayTime(comment.createdAt)}</span>
-      </div>
-      {comment.isHidden || comment.body === null ? (
-        <p className={styles.hidden}>You blocked this member, so their comment is hidden.</p>
-      ) : (
-        <PostText text={comment.body} />
-      )}
-      <div className={styles.actions}>
-        {comment.isYours ? (
-          <Button size="sm" variant="ghost" onClick={() => setPanel('delete')}>
-            Delete
-          </Button>
+    <div className={styles.comment} data-testid="group-comment">
+      <Avatar name={comment.authorName} size="sm" />
+      <div className={styles.commentBody}>
+        <div className={styles.postHead}>
+          <div className={styles.byline}>
+            <p>
+              <strong>{comment.authorName}</strong>
+              {comment.isYours ? ' (you)' : ''} ·{' '}
+              <time dateTime={new Date(comment.createdAt).toISOString()}>
+                {formatDayTime(comment.createdAt)}
+              </time>
+            </p>
+          </div>
+          <MoreMenu
+            about={`the comment by ${comment.isYours ? 'you' : comment.authorName}`}
+            items={menuFor(comment.groupId, comment, {
+              act,
+              open: setPanel,
+              canModerate,
+              canEdit: false,
+            })}
+          />
+        </div>
+        {comment.isHidden || comment.body === null ? (
+          <Hidden
+            what="comment"
+            groupId={comment.groupId}
+            author={comment}
+            pending={pending}
+            act={act}
+          />
         ) : (
-          <Button size="sm" variant="ghost" onClick={() => setPanel('report')}>
-            Report
-            <span className="visually-hidden"> this comment</span>
-          </Button>
+          <PostText text={comment.body} />
         )}
-        {!comment.isYours ? (
-          <BlockButton groupId={comment.groupId} author={comment} pending={pending} act={act} />
+        {panel === 'report' ? (
+          <ReportForm kind="comment" id={comment.commentId} onClose={() => setPanel(null)} />
         ) : null}
-        {canModerate && !comment.isYours ? (
-          <Button size="sm" variant="ghost" onClick={() => setPanel('remove')}>
-            Remove
-            <span className="visually-hidden"> this comment</span>
-          </Button>
+        {panel === 'delete' ? (
+          <Confirm
+            question="Delete your comment? This cannot be undone."
+            yes="Yes, delete"
+            pending={pending}
+            onYes={() => act(() => deleteCommentAction(comment.commentId))}
+            onNo={() => setPanel(null)}
+          />
         ) : null}
+        {panel === 'remove' ? (
+          <Confirm
+            question="Remove this comment from the group?"
+            yes="Yes, remove"
+            pending={pending}
+            onYes={() => act(() => removeCommentAction(comment.commentId))}
+            onNo={() => setPanel(null)}
+          />
+        ) : null}
+        <p role="alert" className={styles.formError} hidden={!error}>
+          {error}
+        </p>
       </div>
-      {panel === 'report' ? (
-        <ReportForm kind="comment" id={comment.commentId} onClose={() => setPanel(null)} />
-      ) : null}
-      {panel === 'delete' ? (
-        <Confirm
-          question="Delete your comment? This cannot be undone."
-          yes="Yes, delete"
-          pending={pending}
-          onYes={() => act(() => deleteCommentAction(comment.commentId))}
-          onNo={() => setPanel(null)}
-        />
-      ) : null}
-      {panel === 'remove' ? (
-        <Confirm
-          question="Remove this comment from the group?"
-          yes="Yes, remove"
-          pending={pending}
-          onYes={() => act(() => removeCommentAction(comment.commentId))}
-          onNo={() => setPanel(null)}
-        />
-      ) : null}
-      <p role="alert" className={styles.formError} hidden={!error}>
-        {error}
-      </p>
     </div>
   );
 }

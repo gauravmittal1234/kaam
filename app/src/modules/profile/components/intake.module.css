@@ -1,0 +1,249 @@
+/* Giving Rolish a resume, waiting for it to be read, and what to do when it cannot be. */
+
+.top {
+  display: grid;
+  gap: 8px;
+}
+.quiet {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.error {
+  font: var(--t-meta);
+  font-weight: 500;
+  color: var(--red);
+}
+.why {
+  font-weight: 600;
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- the file ---- */
+.upload {
+  padding: var(--pad);
+  display: grid;
+  gap: 16px;
+}
+.drop {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 248px;
+  padding: 24px 16px;
+  border: 2px dashed var(--control);
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast);
+}
+.drop:hover,
+.drop[data-over] {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.drop[data-chosen] {
+  border-style: solid;
+  border-color: var(--ind);
+  background: var(--surface);
+}
+.drop:focus-within {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.drop b {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+/* Nobody drops a file on a phone. */
+.withTouch {
+  display: none;
+}
+@media (max-width: 640px) {
+  .withTouch {
+    display: inline;
+  }
+  .withMouse {
+    display: none;
+  }
+}
+.dropIcon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 12px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.drop:hover .dropIcon,
+.drop[data-over] .dropIcon {
+  background: var(--surface);
+}
+.dropIcon svg {
+  width: 28px;
+  height: 28px;
+}
+.browse {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ctl);
+  padding: 0 16px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font: var(--t-label);
+}
+.drop:hover .browse {
+  border-color: var(--ink2);
+}
+.paste {
+  padding: 20px var(--pad) var(--pad);
+  border-top: 1px solid var(--line);
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.paste > div {
+  width: 100%;
+}
+.paste textarea {
+  max-height: 320px;
+  overflow: auto;
+}
+.manual {
+  text-align: center;
+  color: var(--mute);
+}
+.manual a {
+  display: inline-block;
+  padding: 10px 4px;
+  font-weight: 600;
+  color: var(--ind);
+}
+.manual a:hover {
+  text-decoration: underline;
+}
+
+/* ---- reading ---- */
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  padding: 48px var(--pad);
+}
+.sheet {
+  position: relative;
+  flex: none;
+  width: 136px;
+  height: 176px;
+  padding: 20px 16px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.sheet i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.sheet i:first-child {
+  width: 64%;
+  height: 10px;
+  margin-bottom: 8px;
+  background: var(--line2);
+}
+.sheet i:nth-child(3n) {
+  width: 78%;
+}
+/* The line being read. */
+.sheet b {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
+  border-bottom: 2px solid var(--ind);
+  background: var(--ind-soft);
+  mix-blend-mode: multiply;
+  animation: read 2.4s ease-in-out infinite alternate;
+}
+@keyframes read {
+  to {
+    transform: translateY(142px);
+  }
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--mute);
+}
+.steps li[data-state='done'] {
+  color: var(--ink2);
+}
+.steps li[data-state='now'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.stepDot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--line2);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+li[data-state='done'] .stepDot {
+  background: var(--green);
+  border-color: var(--green);
+}
+li[data-state='now'] .stepDot {
+  border-top-color: var(--ind);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.instead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 640px) {
+  .drop {
+    min-height: 208px;
+  }
+  .reading {
+    flex-direction: column;
+    gap: 32px;
+    padding: 32px var(--pad);
+  }
+}

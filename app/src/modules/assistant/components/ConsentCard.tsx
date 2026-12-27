@@ -130,12 +130,7 @@ export function ConsentCard(props: ConsentProps) {
           </p>
         ) : null}
         <div className={styles.buttons}>
-          <Button
-            variant="quiet"
-            busy={doing === 'deny'}
-            disabled={doing !== null}
-            onClick={() => answer('deny')}
-          >
+          <Button busy={doing === 'deny'} disabled={doing !== null} onClick={() => answer('deny')}>
             Cancel
           </Button>
           <Button

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
-import { getOwnThread } from '@/modules/hiring';
+import { getOwnThread, listOwnApplications } from '@/modules/hiring';
 import { OwnThreadView } from '@/modules/hiring/components';
+import { listConversations } from '@/modules/outreach';
+import { HiringThreadPane, MessagesFrame } from '@/modules/outreach/components';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -27,5 +29,19 @@ export default async function HiringThreadPage({
     ? await getOwnThread(user.id, applicationId, { messagesBefore })
     : null;
   if (!thread) notFound();
-  return <OwnThreadView thread={thread} />;
+  const [conversations, applications] = await Promise.all([
+    listConversations(user.id),
+    listOwnApplications(user.id),
+  ]);
+  return (
+    <MessagesFrame
+      conversations={conversations}
+      threads={applications.filter((item) => item.messageCount > 0)}
+      current={`/messages/hiring/${thread.applicationId}`}
+    >
+      <HiringThreadPane>
+        <OwnThreadView thread={thread} />
+      </HiringThreadPane>
+    </MessagesFrame>
+  );
 }

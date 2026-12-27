@@ -70,6 +70,8 @@ const APPLICANT_DATA: Record<string, () => Promise<unknown>> = {
   markHiringThreadSeen: () =>
     hiring.markHiringThreadSeen(world.priya.actor, world.applicationId, now),
   readApplicationVoice: () => hiring.readApplicationVoice(world.priya.actor, world.applicationId),
+  listApplicants: () => hiring.listApplicants(world.priya.actor),
+  listConversations: () => hiring.listConversations(world.priya.actor),
   withCompanyApplication: () =>
     hiring.withCompanyApplication(world.priya.actor, world.applicationId, async () => 'done'),
   proposeInterview: () =>
@@ -95,6 +97,10 @@ const ANSWERS_EMPTY: Record<string, () => Promise<unknown>> = {
     interviews.getCalendarFile({ kind: 'hiring', actor: world.priya.actor }, interviewId),
   listOffersForApplication: () =>
     offers.listOffersForApplication(world.priya.actor, world.applicationId, now),
+};
+/** Counts for the badges, which every hiring screen asks for. */
+const COUNTS: Record<string, () => Promise<unknown>> = {
+  countHiringWaiting: () => hiring.countHiringWaiting(world.priya.actor),
 };
 /** Reads of the company's own roles, whose counts come from applications. */
 const ROLES: Record<string, () => Promise<unknown>> = {
@@ -125,6 +131,7 @@ describe('a company on hold', () => {
       [
         ...Object.keys(APPLICANT_DATA),
         ...Object.keys(ANSWERS_EMPTY),
+        ...Object.keys(COUNTS),
         ...Object.keys(ROLES),
         ...NOT_ABOUT_APPLICANTS,
       ].sort(),
@@ -142,6 +149,13 @@ describe('a company on hold', () => {
   it.each(Object.keys(ANSWERS_EMPTY))('%s answers with nothing', async (name) => {
     await hold();
     expect((await ANSWERS_EMPTY[name]!()) ?? []).toEqual([]);
+  });
+
+  it.each(Object.keys(COUNTS))('%s counts nothing', async (name) => {
+    await hiring.sendCandidateMessage(world.asha, world.applicationId, 'My reply', now);
+    expect(await COUNTS[name]!()).toMatchObject({ messages: 1 });
+    await hold();
+    expect(await COUNTS[name]!()).toEqual({ applicants: 0, messages: 0 });
   });
 
   it.each(Object.keys(ROLES))('%s counts and names no applicant', async (name) => {

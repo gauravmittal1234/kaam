@@ -27,23 +27,21 @@
   border-radius: var(--r-md);
 }
 .panel h3 {
-  font: 700 16px/22px var(--disp);
+  font: var(--t-row);
   color: var(--ink);
 }
 .text {
-  font-size: 14px;
-  line-height: 20px;
+  font: var(--t-body);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
 .address {
-  font: 600 16px/22px var(--body);
+  font: var(--t-row);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .small {
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--t-meta);
   color: var(--mute);
   overflow-wrap: anywhere;
 }
@@ -52,8 +50,7 @@
   padding-left: 18px;
   display: grid;
   gap: 6px;
-  font-size: 14px;
-  line-height: 20px;
+  font: var(--t-body);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
@@ -67,12 +64,11 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--r-md);
   background: var(--mar-soft);
   color: var(--mar-text);
-  font-size: 14px;
-  line-height: 20px;
+  font: var(--t-body);
   overflow-wrap: anywhere;
 }
 .notice svg {
@@ -85,8 +81,7 @@
 }
 .formError {
   color: var(--red);
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--t-meta);
   overflow-wrap: anywhere;
 }
 

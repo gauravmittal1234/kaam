@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { panelStyles as styles } from '@/components/forms';
-import { Card, CardHeader, EmptyState } from '@/components/ui';
+import { ButtonLink, Card, CardHeader, EmptyState, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
-import { isPrepOn } from '@/modules/prep';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
+import { AddElsewhere } from '@/modules/outreach/components';
+import { isPrepOn } from '@/modules/prep';
 
 export const metadata: Metadata = { title: 'Interviews and offers' };
 export const dynamic = 'force-dynamic';
@@ -19,51 +18,51 @@ export default async function OffersPage() {
     listOwnOffers(user.id),
     listOwnInterviews(user.id),
   ]);
+  const isAhead = (item: (typeof interviews)[number]) =>
+    item.status !== 'cancelled' && !item.hasStarted;
+  const ahead = interviews.filter(isAhead);
+  const earlier = interviews.filter((item) => !isAhead(item));
   return (
-    <div className={styles.stack}>
-      <Link href="/tracker" className={styles.back}>
-        ← Tracker
-      </Link>
-      <Card>
-        <CardHeader
-          level={1}
-          title="Interviews and offers"
-          subtitle="Everything that follows a good reply, in one place."
-        />
-      </Card>
-      <Card data-testid="offers-list">
-        <CardHeader
-          title="Offers"
-          subtitle="What hiring teams offered you on Rolish, and offers you add yourself."
-        />
-        {offers.length > 0 ? (
+    <Frame kind="single">
+      <PageHeader
+        back={{ href: '/tracker', label: 'Applications' }}
+        title="Interviews and offers"
+        subtitle={
+          offers.length + interviews.length > 0
+            ? 'Everything that follows a good reply. Times are in India time.'
+            : undefined
+        }
+      />
+      {offers.length === 0 && interviews.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="Nothing booked or offered yet"
+            icon="calendar"
+            action={<ButtonLink href="/tracker">See your applications</ButtonLink>}
+          >
+            When a hiring team on Rolish proposes times or makes you an offer, you answer it here.
+          </EmptyState>
+        </Card>
+      ) : null}
+      {offers.length > 0 ? (
+        <Card data-testid="offers-list">
+          <CardHeader title="Offers" />
           <OwnOfferList offers={offers} withTitle />
-        ) : (
-          <EmptyState title="No offers yet">
-            Add one you received elsewhere to see what in it is fixed and what is not.
-          </EmptyState>
-        )}
-        <div className={styles.section}>
-          <AddOutsideOffer />
-        </div>
-      </Card>
-      <Card data-testid="interviews-list">
-        <CardHeader
-          title="Interviews"
-          subtitle="Times hiring teams proposed on Rolish, and interviews you add yourself. India time."
-        />
-        {interviews.length > 0 ? (
-          <OwnInterviewList interviews={interviews} withTitle canPrepare={isPrepOn()} />
-        ) : (
-          <EmptyState title="No interviews yet">
-            When a hiring team proposes times, they appear here. Add ones you arranged elsewhere to
-            keep them together.
-          </EmptyState>
-        )}
-        <div className={styles.section}>
-          <AddOutsideInterview />
-        </div>
-      </Card>
-    </div>
+        </Card>
+      ) : null}
+      {ahead.length > 0 ? (
+        <Card data-testid="interviews-list">
+          <CardHeader title="Interviews" />
+          <OwnInterviewList interviews={ahead} withTitle canPrepare={isPrepOn()} />
+        </Card>
+      ) : null}
+      <AddElsewhere interview={<AddOutsideInterview />} offer={<AddOutsideOffer />} />
+      {earlier.length > 0 ? (
+        <Card>
+          <CardHeader title="Past and cancelled interviews" />
+          <OwnInterviewList interviews={earlier} withTitle />
+        </Card>
+      ) : null}
+    </Frame>
   );
 }

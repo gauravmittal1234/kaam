@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, ButtonLink, Card, CardHeader } from '@/components/ui';
+import { Avatar, Button, ButtonLink, Card, CardHeader } from '@/components/ui';
 import { ConnectionNote } from './ConnectionNote';
 import styles from './network.module.css';
 
@@ -26,6 +26,7 @@ export function KnownPeopleCard({
   role,
 }: {
   companyId: number;
+  /** As the company is written on Rolish. */
   companyName: string;
   total: number;
   people: KnownPerson[];
@@ -37,32 +38,28 @@ export function KnownPeopleCard({
     <Card data-testid="known-people">
       <CardHeader
         title={`You know ${total.toLocaleString('en-IN')} ${total === 1 ? 'person' : 'people'} at this company`}
-        subtitle={`From your own connections: people whose company is ${companyName}. Only you can see this.`}
+        subtitle="From your own connections. Only you can see this."
       />
       <ul className={styles.list} aria-label={`People you know at ${companyName}`}>
         {people.map((person) => (
           <li key={person.id} data-testid="known-person">
-            <div className={styles.person}>
+            <div className={styles.known}>
+              <Avatar name={person.name} />
               <div className={styles.personMain}>
-                <span className={styles.personName}>{person.name}</span>
-                <p>{person.position ?? 'Job title not known'}</p>
+                <p className={styles.personName}>{person.name}</p>
+                <p className={styles.small}>{person.position ?? 'Job title not known'}</p>
                 {!person.isInLatestExport ? (
-                  <div className={styles.badges}>
-                    <Badge tone="amber">No longer in your export</Badge>
-                  </div>
+                  <p className={styles.small}>No longer in your export</p>
                 ) : null}
               </div>
-              <div className={styles.personSide}>
-                <Button
-                  size="sm"
-                  variant="quiet"
-                  aria-expanded={open === person.id}
-                  onClick={() => setOpen(open === person.id ? null : person.id)}
-                >
-                  Write a note
-                  <span className="visually-hidden"> to {person.name}</span>
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                aria-expanded={open === person.id}
+                onClick={() => setOpen(open === person.id ? null : person.id)}
+              >
+                Write a note
+                <span className="visually-hidden"> to {person.name}</span>
+              </Button>
             </div>
             {open === person.id ? <ConnectionNote target={person} role={role} /> : null}
           </li>
@@ -73,7 +70,7 @@ export function KnownPeopleCard({
           <span className={styles.small}>
             Showing {people.length} of {total.toLocaleString('en-IN')}.
           </span>
-          <ButtonLink href={`/network?companyId=${companyId}`} size="sm" variant="quiet">
+          <ButtonLink href={`/network?companyId=${companyId}`} size="sm">
             See all in Network
           </ButtonLink>
         </div>

@@ -1,30 +1,69 @@
 /* Insider sessions: a list of people, a page to pick a time, and a page per session. */
 
-.stack {
+.cardStack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  min-width: 0;
 }
 .tabs {
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
+  gap: 24px;
   border-bottom: 1px solid var(--line2);
 }
 .tabs a {
-  flex: none;
-  padding: 10px 12px;
-  font: 600 14px/20px var(--body);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font: 500 14px/20px var(--body);
   color: var(--mute);
-  text-decoration: none;
-  border-bottom: 3px solid transparent;
 }
 .tabs a:hover {
   color: var(--ink);
 }
 .tabs a[aria-current] {
   color: var(--ink);
-  border-bottom-color: var(--ind);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+.tabs small {
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-small);
+  line-height: 20px;
+  color: var(--ink2);
+}
+/* Said before anything else on every insiders screen. */
+.notOpen {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  overflow-wrap: anywhere;
+}
+.notOpen svg {
+  flex: none;
+  margin-top: 2px;
+}
+.notOpen strong {
+  font: var(--t-row);
+}
+.filterForm {
+  padding: 20px var(--pad);
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+/* A button with no edge lines up with the text above it. */
+.flush {
+  margin-left: -12px;
 }
 .section {
   padding: 16px var(--pad);
@@ -33,13 +72,13 @@
   gap: 12px;
   min-width: 0;
 }
-.section h3 {
-  font: 600 15px/20px var(--body);
+.section h2,
+.hours h3 {
+  font: var(--t-row);
   color: var(--ink);
 }
 .small {
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--t-meta);
   color: var(--mute);
   overflow-wrap: anywhere;
 }
@@ -61,27 +100,17 @@
   font-size: 14px;
   line-height: 20px;
 }
-.notice,
-.testMoney {
+.notice {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--r-md);
-  font-size: 14px;
-  line-height: 20px;
+  background: var(--tint);
+  color: var(--ink2);
   overflow-wrap: anywhere;
 }
-.notice {
-  background: var(--ind-soft);
-  color: var(--ink2);
-}
-.testMoney {
-  background: var(--mar-soft);
-  color: var(--mar-text);
-}
-.notice svg,
-.testMoney svg {
+.notice svg {
   flex: none;
   margin-top: 2px;
 }
@@ -91,31 +120,96 @@
   padding: 0;
 }
 .list > li {
-  padding: 16px var(--pad);
+  position: relative;
+  padding: 20px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 4px 14px;
+  gap: 4px 16px;
   align-items: start;
+}
+.list > li:first-child {
+  border-top: 0;
+}
+.list > li:hover {
+  background: var(--tint);
+}
+.list > li > :nth-child(3) {
+  position: relative;
+  z-index: 1;
 }
 .who {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
-.who > a {
-  font: 600 16px/22px var(--body);
+.who a {
+  font: var(--t-row);
   color: var(--ink);
-  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.who > a:hover {
-  text-decoration: underline;
+/* The whole row opens the person or the session. */
+.who a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.who a:focus-visible {
+  outline: 0;
+}
+.who a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
+.who .badges {
+  margin-top: 4px;
+}
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.entries li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.entries a {
+  font: var(--t-label);
+  color: var(--ind);
+}
+.how summary {
+  cursor: pointer;
+  min-height: var(--ctl-sm);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-label);
+  color: var(--ind);
+  list-style: none;
+}
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.how .policy {
+  margin-top: 8px;
 }
 .badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+/* An opened question takes the whole line. */
+.choices > .panel {
+  flex: 1 0 100%;
+  min-width: 0;
 }
 .row {
   display: flex;
@@ -159,15 +253,10 @@
   min-width: 0;
 }
 .group legend {
-  font: 600 13px/18px var(--body);
-  color: var(--ink2);
+  font: var(--t-label);
+  color: var(--ink);
   padding: 0;
   margin-bottom: 8px;
-}
-.columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 8px 16px;
 }
 .chips {
   display: flex;
@@ -214,7 +303,8 @@
 }
 .form {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
   max-width: 640px;
   min-width: 0;
 }
@@ -228,27 +318,25 @@
   min-width: 0;
 }
 .facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
   margin: 0;
-  font-size: 15px;
-  line-height: 22px;
 }
 .facts dt {
+  font: var(--t-meta);
   color: var(--mute);
 }
 .facts dd {
   margin: 0;
+  font: var(--t-row);
   overflow-wrap: anywhere;
 }
 .policy {
   margin: 0;
   padding-left: 18px;
   display: grid;
-  gap: 4px;
-  font-size: 14px;
-  line-height: 20px;
+  gap: 8px;
   color: var(--ink2);
 }
 .hours {
@@ -269,21 +357,24 @@
   align-items: end;
 }
 .balance {
-  font: 600 28px/34px var(--disp);
+  font: var(--t-page);
   color: var(--ink);
 }
+@media (max-width: 960px) {
+  .chip span {
+    min-height: 40px;
+  }
+}
 @media (max-width: 767px) {
-  /* All four stay on the screen: a label that does not fit takes a second line. */
+  /* All stay on the screen: a label that does not fit takes a second line. */
   .tabs {
     gap: 0;
-    align-items: stretch;
+    justify-content: space-between;
   }
   .tabs a {
-    flex: 0 1 auto;
-    display: flex;
-    align-items: flex-end;
-    padding: 10px 7px;
+    padding: 0 4px;
     font-size: 13px;
+    text-align: center;
   }
   .hoursRow > :last-child,
   .changeRow > :last-child {

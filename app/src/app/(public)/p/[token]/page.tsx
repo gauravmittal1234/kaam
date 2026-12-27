@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { Card } from '@/components/ui';
+import { Avatar } from '@/components/ui';
 import { getCurrentUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { getPublicPage, recordPageView } from '@/modules/outreach';
-import { outreachStyles as styles } from '@/modules/outreach/components';
+import { isHeadingLine, paragraphsOf } from '@/modules/pitch/text';
+import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,27 +41,42 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
   });
 
   return (
-    <main className={styles.public}>
-      <header className={styles.publicHead}>
-        <p className={styles.small}>Case study</p>
-        <h1>{page.caseStudyTitle ?? `For the ${page.roleTitle} role`}</h1>
-        <p className={styles.publicBy}>
-          By {page.candidateName}, for the {page.roleTitle} role at {page.companyName}
-        </p>
-      </header>
-      <Card>
-        {/* Rendered as text, with its line breaks. Never as markup. */}
-        <div className={styles.publicBody} data-testid="public-case-study">
-          {page.caseStudyBody}
-        </div>
-        {page.hasVoiceIntro ? (
-          <div className={styles.publicAudio}>
-            <p className={styles.small}>A short voice introduction from {page.candidateName}</p>
-            <audio controls preload="none" src={`/p/${token}/voice`} data-testid="public-voice" />
+    <main className={styles.page}>
+      <article className={styles.paper}>
+        <header className={styles.head}>
+          <h1>{page.caseStudyTitle ?? `For the ${page.roleTitle} role`}</h1>
+          <div className={styles.by}>
+            <Avatar name={page.candidateName} size="lg" />
+            <p>
+              <strong>{page.candidateName}</strong>
+              Case study for the {page.roleTitle} role at {page.companyName}
+            </p>
           </div>
-        ) : null}
-      </Card>
-      <p className={styles.publicFoot}>
+          {page.hasVoiceIntro ? (
+            <div className={styles.voice}>
+              <p id="voice-label">A short voice introduction</p>
+              <audio
+                controls
+                preload="none"
+                src={`/p/${token}/voice`}
+                aria-labelledby="voice-label"
+                data-testid="public-voice"
+              />
+            </div>
+          ) : null}
+        </header>
+        {/* Rendered as text, paragraph by paragraph. Never as markup. */}
+        <div className={styles.body} data-testid="public-case-study">
+          {paragraphsOf(page.caseStudyBody).map((paragraph, index) =>
+            isHeadingLine(paragraph) ? (
+              <h2 key={index}>{paragraph}</h2>
+            ) : (
+              <p key={index}>{paragraph}</p>
+            ),
+          )}
+        </div>
+      </article>
+      <p className={styles.foot}>
         Shared privately through {getConfig().appName} by {page.candidateName}. This page is not
         listed in search engines, and its author can take it down at any time.
       </p>

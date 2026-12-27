@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { panelStyles as panel } from '@/components/forms';
-import { Badge, Card, CardHeader, type BadgeTone } from '@/components/ui';
+import { Badge, ButtonLink, Card, Icon, PageHeader, Stack, type BadgeTone } from '@/components/ui';
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import { hostOfLink, isPlainHttpsLink } from '@/lib/web-link';
 import { PARTS, type Part } from '../parts';
@@ -22,11 +22,12 @@ import type {
   QuestionKind,
   Round,
 } from '../types';
+import { PartsNav } from './PartsNav';
 import { PrepProgress, PrepUpkeep, RetryPrepButton } from './PrepControls';
 import styles from './prep.module.css';
 
 /**
- * One pack, read a part at a time. Every statement about the company carries the numbers of
+ * One pack, read a part at a time, as a page to read and not a pile of cards. Every statement about the company carries the numbers of
  * its sources, and every line written for the candidate says what in their CV, the job or the
  * company it rests on. All of it is outside or AI text, so it is only ever shown as text.
  */
@@ -71,84 +72,210 @@ const LISTING_LABEL: Record<CompanyBrief['listing'], string | null> = {
 
 export function PrepReader({ prep, part }: { prep: PrepView; part: Part }) {
   const isWorking = prep.status === 'researching' || prep.status === 'writing';
+  const { ready } = prep;
+  const upkeep = isWorking ? null : (
+    <PrepUpkeep
+      prepId={prep.id}
+      canAddJob={prep.roleId === null}
+      aboutInterview={prep.aboutInterview}
+    />
+  );
   return (
-    <div className={panel.stack}>
-      <Link href="/prep" className={panel.back}>
-        ← Interview prep
-      </Link>
-      <Card>
-        <CardHeader
-          level={1}
-          title={prep.roleTitle}
-          subtitle={
-            <>
-              {prep.companyName}
-              {prep.startsAt ? ` · Interview on ${writeMoment(prep.startsAt)}, India time` : null}
-              {prep.ready
-                ? ` · Company researched on ${writeDay(indiaDate(prep.ready.researchedAt))}`
-                : null}
-            </>
-          }
-        />
-        {isWorking ? <PrepProgress prepId={prep.id} status={prep.status} /> : null}
-        {prep.status === 'failed' ? (
-          <div className={panel.section}>
-            <p className={panel.warn} role="alert" data-testid="prep-failure">
-              {prep.failure ?? 'Preparing this did not work.'}
-            </p>
-            {prep.ready ? <p className={panel.small}>What you had before is still below.</p> : null}
-            <RetryPrepButton prepId={prep.id} />
+    <Stack>
+      <PageHeader
+        back={{ href: '/prep', label: 'Interview prep' }}
+        title={prep.roleTitle}
+        subtitle={
+          <>
+            {prep.companyName}
+            {prep.startsAt ? ` · Interview on ${writeMoment(prep.startsAt)}, India time` : null}
+          </>
+        }
+      />
+      {isWorking || prep.status === 'failed' ? (
+        <Card>
+          {isWorking ? <PrepProgress prepId={prep.id} status={prep.status} /> : null}
+          {prep.status === 'failed' ? (
+            <div className={styles.failed}>
+              <p className={styles.alert} role="alert" data-testid="prep-failure">
+                <Icon name="alert" size="sm" />
+                <span>{prep.failure ?? 'Preparing this did not work.'}</span>
+              </p>
+              {ready ? <p className={panel.small}>What you had before is still below.</p> : null}
+              <RetryPrepButton prepId={prep.id} />
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
+      {ready ? (
+        <Reader prep={prep} ready={ready} part={part}>
+          {upkeep}
+        </Reader>
+      ) : (
+        upkeep
+      )}
+    </Stack>
+  );
+}
+
+const slug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+/** The parts at the left, the text in the middle, and what is in this part at the right. */
+function Reader({
+  prep,
+  ready,
+  part,
+  children,
+}: {
+  prep: PrepView;
+  ready: Ready;
+  part: Part;
+  children: ReactNode;
+}) {
+  const cite = { prepId: prep.id, sources: ready.sources };
+  const blocks = blocksOf(part, ready, cite).filter((block) => !block.props.isEmpty);
+  const at = PARTS.findIndex((each) => each.id === part);
+  const next = PARTS[at + 1];
+  const count: Partial<Record<Part, number>> = {
+    questions: ready.pack.questions.length,
+    ask: ready.pack.ask.length,
+    practice: ready.pack.practice.guesstimates.length + ready.pack.practice.cases.length,
+    sources: ready.sources.length,
+  };
+  return (
+    <div className={styles.reader}>
+      <PartsNav key={part} className={styles.parts}>
+        {PARTS.map((each) => (
+          <Link
+            key={each.id}
+            href={`/prep/${prep.id}?part=${each.id}`}
+            aria-current={each.id === part ? 'page' : undefined}
+          >
+            {each.label}{' '}
+            {count[each.id] ? <span className={styles.count}>{count[each.id]}</span> : null}
+          </Link>
+        ))}
+      </PartsNav>
+      <div className={styles.text}>
+        {ready.brief.isRightCompany ? null : (
+          <p className={styles.alert} role="status">
+            <Icon name="alert" size="sm" />
+            <span>
+              We are not sure these sources are about the right company. Check the first few before
+              you rely on them.
+            </span>
+          </p>
+        )}
+        {part === 'start' && ready.pack.start.oneThing ? (
+          <div className={styles.lead}>
+            <p className={styles.leadLabel}>If they remember one thing about you</p>
+            <p className={styles.leadText}>{ready.pack.start.oneThing}</p>
           </div>
         ) : null}
-        {prep.ready ? (
+        <Card>{blocks}</Card>
+        {part === 'sources' ? null : (
+          <CitedHere numbers={numbersIn(part, ready)} sources={ready.sources} />
+        )}
+        {next ? (
+          <div className={styles.onward}>
+            <ButtonLink href={`/prep/${prep.id}?part=${next.id}`} variant="primary">
+              Next: {next.label}
+              <Icon name="next" size="sm" />
+            </ButtonLink>
+          </div>
+        ) : null}
+        {children}
+      </div>
+      <aside className={styles.aside} aria-label="In this part">
+        {blocks.length > 1 ? (
           <>
-            {prep.ready.brief.isRightCompany ? null : (
-              <div className={panel.section}>
-                <p className={panel.warn} role="status">
-                  We are not sure these sources are about the right company. Check the first few
-                  before you rely on them.
-                </p>
-              </div>
-            )}
-            <nav className={styles.parts} aria-label="Parts of your preparation">
-              {PARTS.map((each) => (
-                <Link
-                  key={each.id}
-                  href={`/prep/${prep.id}?part=${each.id}`}
-                  aria-current={each.id === part ? 'page' : undefined}
-                  scroll={false}
-                >
-                  {each.label}
-                </Link>
+            <p className={styles.asideTitle}>In this part</p>
+            <ul>
+              {blocks.map((block) => (
+                <li key={block.props.title}>
+                  <a href={`#${slug(block.props.title)}`}>{block.props.title}</a>
+                </li>
               ))}
-            </nav>
+            </ul>
           </>
         ) : null}
-      </Card>
-      {prep.ready ? <PartBody prepId={prep.id} part={part} ready={prep.ready} /> : null}
-      {isWorking ? null : (
-        <Card>
-          <div className={panel.section}>
-            <PrepUpkeep
-              prepId={prep.id}
-              canAddJob={prep.roleId === null}
-              aboutInterview={prep.aboutInterview}
-            />
-          </div>
-        </Card>
-      )}
+        <p className={panel.small}>
+          Company researched on {writeDay(indiaDate(ready.researchedAt))}.
+        </p>
+      </aside>
     </div>
   );
 }
 
-function PartBody({ prepId, part, ready }: { prepId: number; part: Part; ready: Ready }) {
-  const cite = { prepId, sources: ready.sources };
-  if (part === 'company') return <Company brief={ready.brief} cite={cite} />;
-  if (part === 'questions') return <Questions questions={ready.pack.questions} cite={cite} />;
-  if (part === 'ask') return <Ask ask={ready.pack.ask} cite={cite} />;
-  if (part === 'practice') return <PracticePart practice={ready.pack.practice} cite={cite} />;
-  if (part === 'sources') return <Sources sources={ready.sources} />;
-  return <Start pack={ready.pack} cite={cite} />;
+function blocksOf(part: Part, ready: Ready, cite: Cite): Block[] {
+  if (part === 'company') return companyBlocks(ready.brief, cite);
+  if (part === 'questions') return questionBlocks(ready.pack.questions, cite);
+  if (part === 'ask') return askBlocks(ready.pack.ask, cite);
+  if (part === 'practice') return practiceBlocks(ready.pack.practice, cite);
+  if (part === 'sources') return sourceBlocks(ready.sources);
+  return startBlocks(ready.pack, cite);
+}
+
+/** The numbers of every source a part cites, in order. */
+function numbersIn(part: Part, ready: Ready): number[] {
+  const { pack, brief } = ready;
+  const content = {
+    start: pack.start,
+    company: brief,
+    questions: pack.questions,
+    ask: pack.ask,
+    practice: pack.practice,
+    sources: null,
+  }[part];
+  const found = new Set<number>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (value === null || typeof value !== 'object') return;
+    for (const [key, item] of Object.entries(value)) {
+      if (key === 'sources' && Array.isArray(item)) {
+        for (const number of item) if (typeof number === 'number') found.add(number);
+      } else walk(item);
+    }
+  };
+  walk(content);
+  return [...found].sort((a, b) => a - b);
+}
+
+/** At the end of a part: the pages behind its numbers. */
+function CitedHere({ numbers, sources }: { numbers: number[]; sources: PrepSource[] }) {
+  const known = numbers.flatMap((number) => {
+    const source = sources[number - 1];
+    return source && isPlainHttpsLink(source.url) ? [{ number, source }] : [];
+  });
+  if (known.length === 0) return null;
+  return (
+    <details className={styles.cited}>
+      <summary>Sources for this part ({known.length})</summary>
+      <ol>
+        {known.map(({ number, source }) => (
+          <li key={number} value={number}>
+            <SourceLink source={source} />
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function SourceLink({ source }: { source: PrepSource }) {
+  return (
+    <>
+      {isPlainHttpsLink(source.url) ? (
+        <a href={source.url} target="_blank" rel="noopener noreferrer">
+          {source.title || hostOfLink(source.url)}
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        source.title
+      )}
+      <span className={styles.from}>{hostOfLink(source.url)}</span>
+    </>
+  );
 }
 
 // --- shared pieces -----------------------------------------------------------------
@@ -218,124 +345,112 @@ function Points({ points, cite }: { points: Point[]; cite: Cite }) {
   );
 }
 
-/** A card of a part. Nothing is drawn when there is nothing in it. */
-function Block({
-  title,
-  subtitle,
-  isEmpty = false,
-  children,
-}: {
+interface BlockProps {
   title: string;
   subtitle?: ReactNode;
+  /** Nothing is drawn, and it is not in the list at the side. */
   isEmpty?: boolean;
+  testId?: string;
   children: ReactNode;
-}) {
+}
+type Block = ReactElement<BlockProps>;
+
+/** One titled piece of a part. */
+function Block({ title, subtitle, isEmpty = false, testId, children }: BlockProps) {
   if (isEmpty) return null;
   return (
-    <Card>
-      <CardHeader title={title} subtitle={subtitle} />
+    <section className={styles.block} id={slug(title)} data-testid={testId}>
+      <h2>{title}</h2>
+      {subtitle ? <p className={styles.blockSub}>{subtitle}</p> : null}
       {children}
-    </Card>
+    </section>
   );
 }
 
 const Section = ({ children }: { children: ReactNode }) => (
-  <section className={panel.section}>{children}</section>
-);
-
-const NotEnough = ({ children }: { children: ReactNode }) => (
-  <Card>
-    <Section>
-      <p className={panel.small}>{children}</p>
-    </Section>
-  </Card>
+  <div className={styles.item}>{children}</div>
 );
 
 // --- read this first ---------------------------------------------------------------
 
-function Start({ pack, cite }: { pack: PrepPack; cite: Cite }) {
+function startBlocks(pack: PrepPack, cite: Cite): Block[] {
   const { start } = pack;
   const part = (id: Part, label: string) => (
     <Link href={`/prep/${cite.prepId}?part=${id}`}>{label}</Link>
   );
-  return (
-    <>
-      {start.oneThing ? (
-        <Card className={styles.lead}>
-          <p className={styles.leadLabel}>If they remember one thing about you</p>
-          <p className={styles.leadText}>{start.oneThing}</p>
-        </Card>
-      ) : null}
-      <Block title="Know these before you walk in" isEmpty={start.essentials.length === 0}>
-        <Section>
-          <Points points={start.essentials} cite={cite} />
+  return [
+    <Block key="1" title="Know these before you walk in" isEmpty={start.essentials.length === 0}>
+      <Section>
+        <Points points={start.essentials} cite={cite} />
+      </Section>
+    </Block>,
+    <Block
+      key="2"
+      title="Tell me about yourself"
+      subtitle="The points to make, in order. Say them in your own words."
+      isEmpty={start.intro.length === 0}
+    >
+      <Section>
+        <Points points={start.intro} cite={cite} />
+      </Section>
+    </Block>,
+    <Block
+      key="3"
+      title="Why this company, and why you"
+      isEmpty={start.whyCompany.length + start.whyYou.length === 0}
+    >
+      <Section>
+        <h3>Why this company</h3>
+        <Points points={start.whyCompany} cite={cite} />
+        <h3>Why you</h3>
+        <Points points={start.whyYou} cite={cite} />
+      </Section>
+    </Block>,
+    <Block
+      key="4"
+      title="Where they may doubt you"
+      subtitle="Better that you raise it well than that they find it."
+      isEmpty={start.gaps.length === 0}
+    >
+      {start.gaps.map((gap, index) => (
+        <Section key={index}>
+          <p className={styles.strong}>{gap.gap}</p>
+          <Basis anchor={gap.anchor} cite={cite} />
+          <p className={styles.body}>{gap.howToHandle}</p>
         </Section>
-      </Block>
-      <Block
-        title="Tell me about yourself"
-        subtitle="The points to make, in order. Say them in your own words."
-        isEmpty={start.intro.length === 0}
-      >
-        <Section>
-          <Points points={start.intro} cite={cite} />
+      ))}
+    </Block>,
+    <Block key="5" title="What each interviewer looks for" isEmpty={start.rounds.length === 0}>
+      {start.rounds.map((round, index) => (
+        <Section key={index}>
+          <p className={styles.strong}>{ROUND_LABEL[round.round]}</p>
+          <p className={styles.body}>{round.looksFor}</p>
+          <Points points={round.howToShowIt} cite={cite} />
         </Section>
-      </Block>
-      <Block
-        title="Why this company, and why you"
-        isEmpty={start.whyCompany.length + start.whyYou.length === 0}
-      >
-        <Section>
-          <h3>Why this company</h3>
-          <Points points={start.whyCompany} cite={cite} />
-          <h3>Why you</h3>
-          <Points points={start.whyYou} cite={cite} />
-        </Section>
-      </Block>
-      <Block
-        title="Where they may doubt you"
-        subtitle="Better that you raise it well than that they find it."
-        isEmpty={start.gaps.length === 0}
-      >
-        {start.gaps.map((gap, index) => (
-          <Section key={index}>
-            <p className={styles.strong}>{gap.gap}</p>
-            <Basis anchor={gap.anchor} cite={cite} />
-            <p className={styles.body}>{gap.howToHandle}</p>
-          </Section>
-        ))}
-      </Block>
-      <Block title="What each interviewer looks for" isEmpty={start.rounds.length === 0}>
-        {start.rounds.map((round, index) => (
-          <Section key={index}>
-            <p className={styles.strong}>{ROUND_LABEL[round.round]}</p>
-            <p className={styles.body}>{round.looksFor}</p>
-            <Points points={round.howToShowIt} cite={cite} />
-          </Section>
-        ))}
-      </Block>
-      <Block title="How to use the time you have">
-        <Section>
-          <dl className={styles.plan}>
-            <dt>30 minutes</dt>
-            <dd>
-              This page, then say your introduction aloud twice. Pick two{' '}
-              {part('ask', 'questions to ask')}.
-            </dd>
-            <dt>2 hours</dt>
-            <dd>
-              Also read {part('company', 'the company')} and answer five of the{' '}
-              {part('questions', 'questions to expect')} aloud before you open their answers.
-            </dd>
-            <dt>A day or more</dt>
-            <dd>
-              Also work through {part('practice', 'the estimates and cases')} on paper, and open the{' '}
-              {part('sources', 'sources')} behind anything you plan to quote.
-            </dd>
-          </dl>
-        </Section>
-      </Block>
-    </>
-  );
+      ))}
+    </Block>,
+    <Block key="6" title="How to use the time you have">
+      <Section>
+        <dl className={styles.plan}>
+          <dt>30 minutes</dt>
+          <dd>
+            This page, then say your introduction aloud twice. Pick two{' '}
+            {part('ask', 'questions to ask')}.
+          </dd>
+          <dt>2 hours</dt>
+          <dd>
+            Also read {part('company', 'the company')} and answer five of the{' '}
+            {part('questions', 'questions to expect')} aloud before you open their answers.
+          </dd>
+          <dt>A day or more</dt>
+          <dd>
+            Also work through {part('practice', 'the estimates and cases')} on paper, and open the{' '}
+            {part('sources', 'sources')} behind anything you plan to quote.
+          </dd>
+        </dl>
+      </Section>
+    </Block>,
+  ];
 }
 
 // --- the company -------------------------------------------------------------------
@@ -393,121 +508,126 @@ function MoneyTable({ table, cite }: { table: CompanyBrief['moneyTable']; cite: 
   );
 }
 
-function Company({ brief, cite }: { brief: CompanyBrief; cite: Cite }) {
+function companyBlocks(brief: CompanyBrief, cite: Cite): Block[] {
   const listing = LISTING_LABEL[brief.listing];
-  return (
-    <>
-      <Block title="In short" subtitle={listing}>
-        <Section>
+  return [
+    <Block key="1" title="In short" subtitle={listing}>
+      <Section>
+        <p className={styles.body}>
+          {brief.summary.text} <Cites numbers={brief.summary.sources} cite={cite} />
+        </p>
+        <h3>What to make of it</h3>
+        <p className={styles.body}>
+          {brief.thesis.text} <Cites numbers={brief.thesis.sources} cite={cite} />
+        </p>
+      </Section>
+    </Block>,
+    <Block key="2" title="How it makes money" isEmpty={brief.business.length === 0}>
+      <Section>
+        <Facts facts={brief.business} cite={cite} />
+      </Section>
+    </Block>,
+    <Block
+      key="3"
+      title="The numbers"
+      subtitle="“Reported” is from filings or results. Say which when you quote one."
+      isEmpty={brief.money.length + brief.moneyTable.rows.length === 0}
+    >
+      <Section>
+        <MoneyTable table={brief.moneyTable} cite={cite} />
+        <Facts facts={brief.money} cite={cite} />
+      </Section>
+    </Block>,
+    <Block key="4" title="In the news" isEmpty={brief.news.length === 0}>
+      {brief.news.map((item, index) => (
+        <Section key={index}>
+          {item.date ? <p className={styles.meta}>{item.date}</p> : null}
           <p className={styles.body}>
-            {brief.summary.text} <Cites numbers={brief.summary.sources} cite={cite} />
+            {item.text} <Cites numbers={item.sources} cite={cite} />
           </p>
-          <h3>What to make of it</h3>
+          <p className={styles.why}>
+            <strong>Why it matters to you: </strong>
+            {item.whyItMatters}
+          </p>
+        </Section>
+      ))}
+    </Block>,
+    <Block key="5" title="Projects, now and coming" isEmpty={brief.projects.length === 0}>
+      {brief.projects.map((project, index) => (
+        <Section key={index}>
+          <div className={panel.between}>
+            <p className={styles.strong}>{project.name}</p>
+            <Badge tone={STATE_LABEL[project.state].tone}>{STATE_LABEL[project.state].text}</Badge>
+          </div>
           <p className={styles.body}>
-            {brief.thesis.text} <Cites numbers={brief.thesis.sources} cite={cite} />
+            {project.detail} <Cites numbers={project.sources} cite={cite} />
           </p>
         </Section>
-      </Block>
-      <Block title="How it makes money" isEmpty={brief.business.length === 0}>
-        <Section>
-          <Facts facts={brief.business} cite={cite} />
-        </Section>
-      </Block>
-      <Block
-        title="The numbers"
-        subtitle="“Reported” is from filings or results. Say which when you quote one."
-        isEmpty={brief.money.length + brief.moneyTable.rows.length === 0}
-      >
-        <Section>
-          <MoneyTable table={brief.moneyTable} cite={cite} />
-          <Facts facts={brief.money} cite={cite} />
-        </Section>
-      </Block>
-      <Block title="In the news" isEmpty={brief.news.length === 0}>
-        {brief.news.map((item, index) => (
-          <Section key={index}>
-            {item.date ? <p className={styles.meta}>{item.date}</p> : null}
-            <p className={styles.body}>
-              {item.text} <Cites numbers={item.sources} cite={cite} />
+      ))}
+    </Block>,
+    <Block key="6" title="Founders and leaders" isEmpty={brief.people.length === 0}>
+      {brief.people.map((person, index) => (
+        <Section key={index}>
+          <p className={styles.strong}>
+            {person.name} <span className={panel.small}>{person.role}</span>
+          </p>
+          <p className={styles.body}>
+            {person.background} <Cites numbers={person.sources} cite={cite} />
+          </p>
+          {person.caresAbout ? (
+            <p className={styles.why}>
+              <strong>What they talk about: </strong>
+              {person.caresAbout}
             </p>
-            <p className={styles.why}>Why it matters to you: {item.whyItMatters}</p>
-          </Section>
-        ))}
-      </Block>
-      <Block title="Projects, now and coming" isEmpty={brief.projects.length === 0}>
-        {brief.projects.map((project, index) => (
-          <Section key={index}>
-            <div className={panel.between}>
-              <p className={styles.strong}>{project.name}</p>
-              <Badge tone={STATE_LABEL[project.state].tone}>
-                {STATE_LABEL[project.state].text}
-              </Badge>
-            </div>
-            <p className={styles.body}>
-              {project.detail} <Cites numbers={project.sources} cite={cite} />
-            </p>
-          </Section>
-        ))}
-      </Block>
-      <Block title="Founders and leaders" isEmpty={brief.people.length === 0}>
-        {brief.people.map((person, index) => (
-          <Section key={index}>
-            <p className={styles.strong}>
-              {person.name} <span className={panel.small}>{person.role}</span>
-            </p>
-            <p className={styles.body}>
-              {person.background} <Cites numbers={person.sources} cite={cite} />
-            </p>
-            {person.caresAbout ? (
-              <p className={styles.why}>What they talk about: {person.caresAbout}</p>
-            ) : null}
-          </Section>
-        ))}
-      </Block>
-      <Block title="Who they compete with" isEmpty={brief.competitors.length === 0}>
-        {brief.competitors.map((competitor, index) => (
-          <Section key={index}>
-            <p className={styles.strong}>{competitor.name}</p>
-            <p className={styles.body}>
-              {competitor.difference} <Cites numbers={competitor.sources} cite={cite} />
-            </p>
-          </Section>
-        ))}
-      </Block>
-      <Block title="Risks and open questions" isEmpty={brief.risks.length === 0}>
-        <Section>
-          <Facts facts={brief.risks} cite={cite} />
+          ) : null}
         </Section>
-      </Block>
-      <Block
-        title="What people say about interviewing here"
-        subtitle="Posted by candidates, so take it as a hint."
-        isEmpty={brief.interviewReports.length === 0}
-      >
-        <Section>
-          <Facts facts={brief.interviewReports} cite={cite} />
+      ))}
+    </Block>,
+    <Block key="7" title="Who they compete with" isEmpty={brief.competitors.length === 0}>
+      {brief.competitors.map((competitor, index) => (
+        <Section key={index}>
+          <p className={styles.strong}>{competitor.name}</p>
+          <p className={styles.body}>
+            {competitor.difference} <Cites numbers={competitor.sources} cite={cite} />
+          </p>
         </Section>
-      </Block>
-      <Block
-        title="What we could not find"
-        subtitle="Do not guess at these in the room. Some make good questions."
-        isEmpty={brief.gaps.length === 0}
-      >
-        <Section>
-          <ul className={styles.points}>
-            {brief.gaps.map((gap, index) => (
-              <li key={index}>{gap}</li>
-            ))}
-          </ul>
-        </Section>
-      </Block>
-    </>
-  );
+      ))}
+    </Block>,
+    <Block key="8" title="Risks and open questions" isEmpty={brief.risks.length === 0}>
+      <Section>
+        <Facts facts={brief.risks} cite={cite} />
+      </Section>
+    </Block>,
+    <Block
+      key="9"
+      title="What people say about interviewing here"
+      subtitle="Posted by candidates, so take it as a hint."
+      isEmpty={brief.interviewReports.length === 0}
+    >
+      <Section>
+        <Facts facts={brief.interviewReports} cite={cite} />
+      </Section>
+    </Block>,
+    <Block
+      key="10"
+      title="What we could not find"
+      subtitle="Do not guess at these in the room. Some make good questions."
+      isEmpty={brief.gaps.length === 0}
+    >
+      <Section>
+        <ul className={styles.points}>
+          {brief.gaps.map((gap, index) => (
+            <li key={index}>{gap}</li>
+          ))}
+        </ul>
+      </Section>
+    </Block>,
+  ];
 }
 
 // --- questions ---------------------------------------------------------------------
 
-function Questions({ questions, cite }: { questions: PrepQuestion[]; cite: Cite }) {
+function questionBlocks(questions: PrepQuestion[], cite: Cite): Block[] {
   const kinds = (Object.keys(KIND_LABEL) as QuestionKind[]).filter((kind) =>
     questions.some((question) => question.kind === kind),
   );
@@ -517,7 +637,10 @@ function Questions({ questions, cite }: { questions: PrepQuestion[]; cite: Cite 
         .filter((question) => question.kind === kind)
         .map((question, index) => (
           <details key={index} className={styles.question} data-testid="prep-question">
-            <summary>{question.question}</summary>
+            <summary>
+              <span>{question.question}</span>
+              <Icon name="down" size="sm" />
+            </summary>
             <div className={styles.answer}>
               <Basis anchor={question.anchor} cite={cite} />
               <p className={styles.body}>
@@ -541,9 +664,15 @@ function Questions({ questions, cite }: { questions: PrepQuestion[]; cite: Cite 
   ));
 }
 
-function Ask({ ask, cite }: { ask: AskQuestion[]; cite: Cite }) {
+function askBlocks(ask: AskQuestion[], cite: Cite): Block[] {
   if (ask.length === 0) {
-    return <NotEnough>No question here could be backed by a source, so none is shown.</NotEnough>;
+    return [
+      <Block key="none" title="Nothing to ask yet">
+        <p className={styles.body}>
+          No question here could be backed by a source, so none is shown.
+        </p>
+      </Block>,
+    ];
   }
   const rounds = (Object.keys(ROUND_LABEL) as Round[]).filter((round) =>
     ask.some((question) => question.to === round),
@@ -581,143 +710,133 @@ function Estimate({ estimate, cite }: { estimate: Guesstimate; cite: Cite }) {
     ...estimate.steps.map((step) => [step.id, step.label] as const),
   ]);
   return (
-    <Card data-testid="prep-estimate">
-      <CardHeader title={estimate.question} subtitle={estimate.whyThisOne} />
-      <Section>
-        <Basis anchor={estimate.anchor} cite={cite} />
-        <details className={styles.working}>
-          <summary>See one way to work it out</summary>
-          <h3>Start from</h3>
-          <ul className={styles.inputs}>
-            {estimate.inputs.map((input) => (
-              <li key={input.id}>
-                <span>
-                  {input.label}
-                  <span className={styles.from}>
-                    {input.basis === 'assumption' ? 'Assumed: ' : ''}
-                    {input.reason} <Cites numbers={input.sources} cite={cite} />
-                  </span>
-                </span>
-                <strong>{writeAmount(input.value, input.unit)}</strong>
-              </li>
-            ))}
-          </ul>
-          <h3>Then</h3>
-          <ol className={styles.inputs}>
-            {estimate.steps.map((step, index) => (
-              <li key={step.id}>
-                <span>
-                  {step.label}
-                  <span className={styles.from}>
-                    {label.get(step.left)} {SIGN[step.operation]} {label.get(step.right)}
-                  </span>
-                </span>
-                <strong>{writeAmount(estimate.results[index] ?? 0, step.unit)}</strong>
-              </li>
-            ))}
-          </ol>
-          {estimate.soundness ? (
-            <p className={styles.body}>
-              <strong>Does it make sense? </strong>
-              {estimate.soundness}
-            </p>
-          ) : null}
-          {estimate.goDeeper ? (
-            <p className={styles.body}>
-              <strong>If they push further: </strong>
-              {estimate.goDeeper}
-            </p>
-          ) : null}
-        </details>
-      </Section>
-    </Card>
-  );
-}
-
-function CaseCard({ item, cite }: { item: PrepCase; cite: Cite }) {
-  return (
-    <Card data-testid="prep-case">
-      <CardHeader title={item.title} />
-      <Section>
-        <p className={styles.body}>{item.prompt}</p>
-        <Basis anchor={item.anchor} cite={cite} />
-        <h3>What you already know</h3>
-        <Points points={item.known} cite={cite} />
-        <details className={styles.working}>
-          <summary>See how to work through it</summary>
-          <ol className={styles.approach}>
-            {item.approach.map((step, index) => (
-              <li key={index}>
-                <strong>{step.step}</strong>
-                <span className={styles.body}>{step.detail}</span>
-              </li>
-            ))}
-          </ol>
-          <h3>What a strong answer lands on</h3>
-          <p className={styles.body}>{item.strongAnswer}</p>
-          <h3>How they may push back</h3>
-          <ul className={styles.points}>
-            {item.pushback.map((line, index) => (
-              <li key={index}>{line}</li>
-            ))}
-          </ul>
-        </details>
-      </Section>
-    </Card>
-  );
-}
-
-function PracticePart({ practice, cite }: { practice: PrepPack['practice']; cite: Cite }) {
-  if (practice.guesstimates.length + practice.cases.length === 0) {
-    return (
-      <NotEnough>
-        No estimate or case could be built from this job and company without making things up. Add
-        the job description, if you have it, and write this again.
-      </NotEnough>
-    );
-  }
-  return (
     <>
-      {practice.likelihood ? (
-        <Card>
-          <CardHeader title="Will they give you one?" />
-          <Section>
-            <p className={styles.body}>{practice.likelihood}</p>
-          </Section>
-        </Card>
-      ) : null}
-      {practice.guesstimates.map((estimate, index) => (
-        <Estimate key={index} estimate={estimate} cite={cite} />
-      ))}
-      {practice.cases.map((item, index) => (
-        <CaseCard key={index} item={item} cite={cite} />
-      ))}
+      <Basis anchor={estimate.anchor} cite={cite} />
+      <details className={styles.working}>
+        <summary>See one way to work it out</summary>
+        <h3>Start from</h3>
+        <ul className={styles.inputs}>
+          {estimate.inputs.map((input) => (
+            <li key={input.id}>
+              <span>
+                {input.label}
+                <span className={styles.from}>
+                  {input.basis === 'assumption' ? 'Assumed: ' : ''}
+                  {input.reason} <Cites numbers={input.sources} cite={cite} />
+                </span>
+              </span>
+              <strong>{writeAmount(input.value, input.unit)}</strong>
+            </li>
+          ))}
+        </ul>
+        <h3>Then</h3>
+        <ol className={styles.inputs}>
+          {estimate.steps.map((step, index) => (
+            <li key={step.id}>
+              <span>
+                {step.label}
+                <span className={styles.from}>
+                  {label.get(step.left)} {SIGN[step.operation]} {label.get(step.right)}
+                </span>
+              </span>
+              <strong>{writeAmount(estimate.results[index] ?? 0, step.unit)}</strong>
+            </li>
+          ))}
+        </ol>
+        {estimate.soundness ? (
+          <p className={styles.body}>
+            <strong>Does it make sense? </strong>
+            {estimate.soundness}
+          </p>
+        ) : null}
+        {estimate.goDeeper ? (
+          <p className={styles.body}>
+            <strong>If they push further: </strong>
+            {estimate.goDeeper}
+          </p>
+        ) : null}
+      </details>
     </>
   );
 }
 
-function Sources({ sources }: { sources: PrepSource[] }) {
+function Case({ item, cite }: { item: PrepCase; cite: Cite }) {
   return (
-    <Block
-      title="Sources"
-      subtitle="The numbers beside each statement point here. Open the ones you mean to quote."
-    >
-      <Section>
-        <ol className={styles.sources}>
-          {sources.map((source, index) => (
+    <>
+      <p className={styles.body}>{item.prompt}</p>
+      <Basis anchor={item.anchor} cite={cite} />
+      <h3>What you already know</h3>
+      <Points points={item.known} cite={cite} />
+      <details className={styles.working}>
+        <summary>See how to work through it</summary>
+        <ol className={styles.approach}>
+          {item.approach.map((step, index) => (
             <li key={index}>
-              {isPlainHttpsLink(source.url) ? (
-                <a href={source.url} target="_blank" rel="noopener noreferrer">
-                  {source.title || hostOfLink(source.url)}
-                </a>
-              ) : (
-                source.title
-              )}
-              <span className={styles.from}>{hostOfLink(source.url)}</span>
+              <strong>{step.step}</strong>
+              <span className={styles.body}>{step.detail}</span>
             </li>
           ))}
         </ol>
-      </Section>
-    </Block>
+        <h3>What a strong answer lands on</h3>
+        <p className={styles.body}>{item.strongAnswer}</p>
+        <h3>How they may push back</h3>
+        <ul className={styles.points}>
+          {item.pushback.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ul>
+      </details>
+    </>
   );
+}
+
+function practiceBlocks(practice: PrepPack['practice'], cite: Cite): Block[] {
+  if (practice.guesstimates.length + practice.cases.length === 0) {
+    return [
+      <Block key="none" title="No estimate or case yet">
+        <p className={styles.body}>
+          None could be built from this job and company without making things up. Add the job
+          description, if you have it, and write this again.
+        </p>
+      </Block>,
+    ];
+  }
+  return [
+    <Block key="likelihood" title="Will they give you one?" isEmpty={!practice.likelihood}>
+      <p className={styles.body}>{practice.likelihood}</p>
+    </Block>,
+    ...practice.guesstimates.map((estimate, index) => (
+      <Block
+        key={`estimate-${index}`}
+        title={estimate.question}
+        subtitle={estimate.whyThisOne}
+        testId="prep-estimate"
+      >
+        <Estimate estimate={estimate} cite={cite} />
+      </Block>
+    )),
+    ...practice.cases.map((item, index) => (
+      <Block key={`case-${index}`} title={item.title} testId="prep-case">
+        <Case item={item} cite={cite} />
+      </Block>
+    )),
+  ];
+}
+
+function sourceBlocks(sources: PrepSource[]): Block[] {
+  return [
+    <Block
+      key="sources"
+      title="Sources"
+      subtitle="The numbers beside each statement point here. Open the ones you mean to quote."
+    >
+      <ol className={styles.sources}>
+        {sources.map((source, index) => (
+          <li key={index}>
+            <SourceLink source={source} />
+          </li>
+        ))}
+      </ol>
+    </Block>,
+  ];
 }

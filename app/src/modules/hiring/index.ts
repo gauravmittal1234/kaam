@@ -79,7 +79,6 @@ export {
 export {
   addNote,
   getApplication,
-  getHiringHome,
   listRoleApplications,
   markHiringThreadSeen,
   moveStage,
@@ -87,11 +86,21 @@ export {
   sendHiringMessage,
   type ApplicationDetail,
   type ApplicationSummary,
-  type AttentionItem,
-  type HiringHome,
   type NoteView,
   type ThreadMessage,
 } from './applications';
+export {
+  countHiringWaiting,
+  getHiringHome,
+  listApplicants,
+  listConversations,
+  type Applicant,
+  type ApplicantList,
+  type AttentionItem,
+  type Conversation,
+  type HiringHome,
+  type Need,
+} from './inbox';
 export {
   getHiringAttention,
   getOwnApplicationForPitch,

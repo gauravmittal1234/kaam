@@ -1,9 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Avatar, ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import {
+  Avatar,
+  ButtonLink,
+  Card,
+  CardHeader,
+  EmptyState,
+  PageHeader,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { listSessions, type SessionView } from '@/modules/insiders';
-import { insiderStyles as styles, NetworkTabs, StatusBadge } from '@/modules/insiders/components';
+import { isBookingOn, listSessions, type SessionView } from '@/modules/insiders';
+import {
+  insiderStyles as styles,
+  NetworkTabs,
+  NotOpenYet,
+  StatusBadge,
+} from '@/modules/insiders/components';
 import { formatWhen } from '@/modules/insiders/schedule';
 
 export const metadata: Metadata = { title: 'My sessions', robots: { index: false, follow: false } };
@@ -16,9 +29,11 @@ function Sessions({ label, sessions }: { label: string; sessions: SessionView[] 
         <li key={session.sessionId}>
           <Avatar name={session.otherName} />
           <div className={styles.who}>
-            <Link href={`/insiders/sessions/${session.sessionId}`}>
-              {formatWhen(session.startsAt)} IST
-            </Link>
+            <h3>
+              <Link href={`/insiders/sessions/${session.sessionId}`}>
+                {formatWhen(session.startsAt)} IST
+              </Link>
+            </h3>
             <span>
               {session.minutes} minutes with {session.otherName}
               {session.side === 'candidate' ? `, ${session.roleTitle}, ${session.companyName}` : ''}
@@ -37,24 +52,31 @@ function Sessions({ label, sessions }: { label: string; sessions: SessionView[] 
 export default async function SessionsPage() {
   const user = await requirePageUser('candidate');
   const { upcoming, past } = await listSessions(user.id);
+  const isOn = isBookingOn();
   return (
-    <div className={styles.stack}>
-      <NetworkTabs current="/insiders/sessions" />
+    <Stack>
+      <PageHeader
+        title="My sessions"
+        subtitle="Conversations you booked, and ones booked with you."
+      />
+      <NetworkTabs current="/insiders/sessions" isBookingOn={isOn} />
+      <NotOpenYet isBookingOn={isOn} />
       <Card>
-        <CardHeader
-          level={1}
-          title="My sessions"
-          subtitle="Conversations you booked, and ones booked with you."
-        />
         {upcoming.length === 0 ? (
           <EmptyState
             title="Nothing coming up"
-            action={<ButtonLink href="/insiders">Find an insider</ButtonLink>}
+            icon="calendar"
+            action={<ButtonLink href="/insiders">See insiders</ButtonLink>}
           >
-            A session appears here as soon as it is booked.
+            {isOn
+              ? 'A session appears here as soon as it is booked.'
+              : 'Sessions will appear here once booking opens.'}
           </EmptyState>
         ) : (
-          <Sessions label="Coming up" sessions={upcoming} />
+          <>
+            <CardHeader title="Coming up" />
+            <Sessions label="Coming up" sessions={upcoming} />
+          </>
         )}
       </Card>
       {past.length > 0 ? (
@@ -63,6 +85,6 @@ export default async function SessionsPage() {
           <Sessions label="Over" sessions={past} />
         </Card>
       ) : null}
-    </div>
+    </Stack>
   );
 }

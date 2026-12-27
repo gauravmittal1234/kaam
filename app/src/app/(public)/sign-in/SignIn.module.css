@@ -1,16 +1,104 @@
+/* ---- the page: the form at one side, what Rolish is for at the other ---- */
+.split {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'brand panel'
+    'main panel';
+  background: var(--surface);
+}
+.brand {
+  grid-area: brand;
+  padding: 24px 40px;
+  justify-self: start;
+}
+.main {
+  grid-area: main;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 40px 120px;
+}
+.main:focus {
+  outline: 0;
+}
+.panel {
+  grid-area: panel;
+  background: var(--ind-deep);
+  color: #fff;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 48px 40px;
+  overflow: hidden;
+}
+.art {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  overflow: visible;
+}
+.say {
+  width: 100%;
+  max-width: 416px;
+}
+/* The one line in the app larger than a page title. */
+.line {
+  font: 700 36px/42px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.under {
+  margin-top: 12px;
+  font: var(--t-read);
+  color: var(--ind-band);
+  text-wrap: pretty;
+}
+.slip {
+  animation: post 700ms var(--ease) backwards;
+  transition: transform 600ms var(--ease);
+}
+@keyframes post {
+  from {
+    transform: translateY(-72px);
+  }
+}
+/* Once the code is on its way, the slip goes further in. */
+.split:has([data-step='code']) .slip {
+  transform: translateY(84px);
+}
+
+/* ---- the form ---- */
+.head h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+}
+.head p {
+  margin-top: 4px;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.head b {
+  color: var(--ink);
+  font-weight: 600;
+}
 .form {
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  min-width: 0;
 }
-.lead {
-  color: var(--ink2);
-  font-size: 15px;
-  line-height: 22px;
+.whole {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  max-width: 400px;
 }
-.lead b {
-  font-weight: 600;
-  color: var(--ink);
-  overflow-wrap: anywhere;
+.main .whole {
+  max-width: none;
 }
 .kinds {
   border: 0;
@@ -18,84 +106,141 @@
   min-width: 0;
 }
 .kinds legend {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--mute);
-  margin-bottom: 6px;
+  font: var(--t-label);
+  margin-bottom: 8px;
   padding: 0;
 }
-.seg {
+.cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 8px;
 }
-.seg label {
+.cards label {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 12px;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px;
   border-radius: var(--r-md);
-  border: 1px solid var(--line2);
-  font-weight: 500;
-  font-size: 13px;
-  text-align: center;
+  border: 1px solid var(--control);
   cursor: pointer;
-  transition: background 0.12s;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
 }
-.seg label:hover {
+.cards label > svg {
+  margin-bottom: 6px;
+  color: var(--mute);
+}
+.cards label:hover {
+  border-color: var(--ink2);
   background: var(--tint);
 }
-.seg input {
+/* The whole card is the label: a press on any of it reaches the choice. */
+.cards input {
   position: absolute;
-  opacity: 0;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
 }
-.seg label:has(input:checked) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
+.cards label:has(input:checked) {
+  background: var(--ind-soft);
+  border-color: var(--ind);
+  box-shadow: inset 0 0 0 1px var(--ind);
 }
-.seg label:has(input:focus-visible) {
+.cards label:has(input:checked) > svg {
+  color: var(--ind);
+}
+.cards label:has(input:focus-visible) {
   outline: 2px solid var(--ind);
   outline-offset: 2px;
 }
+.kindName {
+  font: var(--t-label);
+}
+.kindText {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
 .codeField input {
-  font-size: 20px !important;
-  letter-spacing: 0.3em;
+  min-height: 56px;
+  font-size: 24px !important;
+  line-height: 32px;
+  letter-spacing: 0.28em;
   font-variant-numeric: tabular-nums;
 }
 .notice {
   color: var(--green);
+  font: var(--t-meta);
   font-weight: 500;
-  font-size: 13px;
 }
 .links {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  margin: 0 -10px;
+  margin: -8px -12px 0;
 }
 .dev {
-  margin-top: 4px;
-  padding: 10px 12px;
+  padding: 12px;
   border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 13px;
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-meta);
 }
 .dev a {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-@media (max-width: 960px) {
-  .seg label {
-    min-height: 44px;
+
+@media (max-width: 1100px) {
+  .brand {
+    padding: 24px 32px;
+  }
+  .main {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+  .panel {
+    padding: 40px 32px;
+  }
+  .line {
+    font-size: 30px;
+    line-height: 36px;
+  }
+}
+/* A phone or a narrow tablet: the panel is a band between the brand and the form. */
+@media (max-width: 800px) {
+  .split {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas:
+      'brand'
+      'panel'
+      'main';
+  }
+  .brand {
+    padding: 12px 16px;
+  }
+  .panel {
+    grid-template-columns: minmax(0, 1fr) 132px;
+    align-items: center;
+    gap: 8px;
+    height: 112px;
+    padding: 0 12px 0 16px;
+  }
+  .say {
+    grid-row: 1;
+  }
+  .line {
+    font-size: 20px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+  }
+  .under {
+    display: none;
+  }
+  .main {
+    align-self: start;
+    padding: 24px 16px 48px;
   }
 }

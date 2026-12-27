@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition, type KeyboardEvent } from 'react';
 import { removeConnectionAction } from '@/app/actions/assistant';
 import { Button, Icon, useToast } from '@/components/ui';
 import styles from './assistant.module.css';
@@ -35,7 +35,6 @@ export function CopyLine({
       <code data-testid={`copy-${look}`}>{value}</code>
       <Button
         size="sm"
-        variant="quiet"
         aria-label={`Copy the ${what.toLowerCase()}`}
         onClick={() => copy(value, what)}
       >
@@ -59,6 +58,7 @@ export function Prompt({ text }: { text: string }) {
 
 /** Pick an assistant and see its own steps. */
 export function SetupSteps({ address, isLocal }: { address: string; isLocal: boolean }) {
+  const id = useId();
   const [key, setKey] = useState(isLocal ? 'claude-code' : 'claude');
   const setup = SETUPS.find((one) => one.key === key) ?? SETUPS[0]!;
   const steps = (list: string[], start = 1) => (
@@ -73,45 +73,61 @@ export function SetupSteps({ address, isLocal }: { address: string; isLocal: boo
       ))}
     </ol>
   );
+  // Left and right move between tabs, as in any tab list.
+  const move = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const at = SETUPS.findIndex((one) => one.key === key);
+    const next = SETUPS[(at + step + SETUPS.length) % SETUPS.length]!;
+    setKey(next.key);
+    document.getElementById(`${id}-${next.key}`)?.focus();
+  };
   return (
     <>
-      <div className={styles.field}>
-        <span className={styles.label} id="assistant-label">
-          Your assistant
-        </span>
-        <div className={styles.seg} role="group" aria-labelledby="assistant-label">
-          {SETUPS.map((one) => (
-            <button
-              key={one.key}
-              type="button"
-              aria-pressed={one.key === key}
-              onClick={() => setKey(one.key)}
-            >
-              {one.name}
-            </button>
-          ))}
-        </div>
+      <div className={styles.tabs} role="tablist" aria-label="Your assistant" onKeyDown={move}>
+        {SETUPS.map((one) => (
+          <button
+            key={one.key}
+            type="button"
+            role="tab"
+            id={`${id}-${one.key}`}
+            aria-selected={one.key === key}
+            aria-controls={`${id}-steps`}
+            tabIndex={one.key === key ? 0 : -1}
+            onClick={() => setKey(one.key)}
+          >
+            {one.name}
+          </button>
+        ))}
       </div>
-      {isLocal && setup.needsPublicAddress ? (
-        <p className={styles.warn} role="status">
-          <Icon name="alert" size="sm" />
-          <span>
-            {setup.name} runs on its maker’s servers, so it cannot reach the address above, which is
-            on this computer. These steps work once Rolish is on a public https address.
-          </span>
-        </p>
-      ) : null}
-      <div className={styles.field} data-testid="setup-steps">
-        {steps(setup.steps)}
-        {setup.command ? (
-          <CopyLine value={setup.command(address)} what="Command" look="command" />
+      <div
+        className={styles.setup}
+        role="tabpanel"
+        id={`${id}-steps`}
+        aria-labelledby={`${id}-${key}`}
+      >
+        {isLocal && setup.needsPublicAddress ? (
+          <p className={styles.warn} role="status">
+            <Icon name="alert" size="sm" />
+            <span>
+              {setup.name} runs on its maker’s servers, so it cannot reach the address above, which
+              is on this computer. These steps work once Rolish is on a public https address.
+            </span>
+          </p>
         ) : null}
-        {setup.then ? steps(setup.then, setup.steps.length + 1) : null}
+        <div className={styles.field} data-testid="setup-steps">
+          {steps(setup.steps)}
+          {setup.command ? (
+            <CopyLine value={setup.command(address)} what="Command" look="command" />
+          ) : null}
+          {setup.then ? steps(setup.then, setup.steps.length + 1) : null}
+        </div>
+        <p className={styles.small}>
+          {setup.plan} Steps read in {setup.name}’s public documentation in December 2026; its menus
+          may have changed since.
+        </p>
       </div>
-      <p className={styles.small}>
-        {setup.plan} Steps read in {setup.name}’s public documentation in December 2026; its menus
-        may have changed since.
-      </p>
     </>
   );
 }
@@ -124,13 +140,8 @@ export function RemoveConnection({ connectionId, name }: { connectionId: number;
   const [pending, start] = useTransition();
   if (!isAsking) {
     return (
-      <Button
-        size="sm"
-        variant="quiet"
-        aria-label={`Remove ${name}`}
-        onClick={() => setAsking(true)}
-      >
-        Remove
+      <Button size="sm" aria-label={`Disconnect ${name}`} onClick={() => setAsking(true)}>
+        Disconnect
       </Button>
     );
   }
@@ -142,11 +153,11 @@ export function RemoveConnection({ connectionId, name }: { connectionId: number;
         error: 'That did not reach Rolish. Check your connection and try again.',
       }));
       if (!result.ok) return setError(result.error);
-      toast(`${name} removed. Its drafts stay in Rolish.`);
+      toast(`${name} disconnected. Its drafts stay in Rolish.`);
       router.refresh();
     });
   return (
-    <div className={styles.confirm} role="group" aria-label={`Remove ${name}?`}>
+    <div className={styles.confirm} role="group" aria-label={`Disconnect ${name}?`}>
       <p className={styles.small}>
         It stops working at once. Drafts it saved stay. To use it again you connect again.
       </p>
@@ -156,11 +167,11 @@ export function RemoveConnection({ connectionId, name }: { connectionId: number;
         </p>
       ) : null}
       <div className={styles.buttons}>
-        <Button size="sm" variant="quiet" disabled={pending} onClick={() => setAsking(false)}>
+        <Button size="sm" disabled={pending} onClick={() => setAsking(false)}>
           Keep
         </Button>
-        <Button size="sm" variant="primary" busy={pending} onClick={remove} autoFocus>
-          Remove now
+        <Button size="sm" variant="danger" busy={pending} onClick={remove} autoFocus>
+          Disconnect now
         </Button>
       </div>
     </div>

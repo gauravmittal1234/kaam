@@ -1,0 +1,29 @@
+import type { Metadata } from 'next';
+import { getApplication, getHiringPageActor, listConversations } from '@/modules/hiring';
+import { CompanyOnHold, MessagesView, VerifyFirst } from '@/modules/hiring/components';
+
+export const metadata: Metadata = { title: 'Messages' };
+export const dynamic = 'force-dynamic';
+
+const idOf = (raw: string | string[] | undefined): number | undefined =>
+  typeof raw === 'string' && /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : undefined;
+
+export default async function HiringMessagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { actor, isOnHold } = await getHiringPageActor();
+  if (!actor) return <VerifyFirst title="Messages" />;
+  if (isOnHold) return <CompanyOnHold title="Messages" />;
+  const query = await searchParams;
+  const applicationId = idOf(query.application);
+  // Another company's application is the same as none: the list is shown with nothing open.
+  const [conversations, open] = await Promise.all([
+    listConversations(actor),
+    applicationId
+      ? getApplication(actor, applicationId, { messagesBefore: idOf(query.messagesBefore) })
+      : null,
+  ]);
+  return <MessagesView conversations={conversations} open={open} />;
+}

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { panelStyles } from '@/components/forms';
 import { getHiringAccount, getHiringHome, getHiringPageActor } from '@/modules/hiring';
 import { CompanyOnHold, HiringHomeView, VerifyFirst } from '@/modules/hiring/components';
 import { listUpcomingForCompany } from '@/modules/interviews';
@@ -19,9 +18,10 @@ export default async function HiringHomePage() {
     listUpcomingForCompany(actor),
   ]);
   return (
-    <div className={panelStyles.stack}>
-      <HiringHomeView account={account} home={home} />
-      <UpcomingInterviewsCard interviews={interviews} />
-    </div>
+    <HiringHomeView
+      account={account}
+      home={home}
+      aside={<UpcomingInterviewsCard interviews={interviews} />}
+    />
   );
 }

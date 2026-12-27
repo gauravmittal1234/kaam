@@ -14,7 +14,7 @@ export default function WaitlistLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <TopBar appName={getConfig().appName} homeHref="/" />
-      <Shell narrow>{children}</Shell>
+      <Shell>{children}</Shell>
     </>
   );
 }

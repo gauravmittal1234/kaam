@@ -52,7 +52,7 @@ export function BookingForm({
               />
               <span>
                 {kind.minutes} minutes
-                <small>{formatPaise(kind.pricePaise)}</small>
+                <small>{formatPaise(kind.pricePaise)} (test)</small>
               </span>
             </label>
           ))}
@@ -75,10 +75,10 @@ export function BookingForm({
       ) : null}
       <div className={styles.row}>
         <Button type="submit" variant="primary" busy={pending} disabled={!slot}>
-          Continue to payment
+          Continue to payment (test)
         </Button>
         <span className={styles.small}>
-          Your time is kept for {HOLD_MINUTES} minutes while you pay.
+          No money is taken. The time is kept for {HOLD_MINUTES} minutes.
         </span>
       </div>
     </form>

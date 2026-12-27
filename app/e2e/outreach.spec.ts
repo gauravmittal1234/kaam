@@ -151,7 +151,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
 
   // The tracker: sent, two follow-ups planned, one page view.
   await page.goto('/tracker');
-  await expect(page.getByRole('heading', { level: 1, name: 'Tracker' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Applications' })).toBeVisible();
   await expect(page.getByTestId('tracker-row')).toHaveAttribute('data-stage', 'sent');
   await expect(page.getByTestId('funnel-sent')).toContainText('1');
   await expect(page.getByTestId('tracker-row')).toContainText('2 follow-ups planned');
@@ -185,7 +185,8 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     });
   });
   await expect(page.getByTestId('funnel-replied')).toContainText('1');
-  await expect(page.getByTestId('funnel-sent')).toContainText('0');
+  // A stage with nothing in it has no tab.
+  await expect(page.getByTestId('funnel-sent')).toHaveCount(0);
   await expect(page.getByTestId('tracker-row')).toContainText('1 reply');
   await page.goto(`/tracker/${pitchId}`);
   await expect(page.getByTestId('tracker-stage')).toHaveText('Replied');
@@ -272,11 +273,14 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   expect(requests.join('\n')).not.toMatch(/0000000000|00000 00000/);
 
   // The candidate sets a later stage by hand.
+  await page.getByTestId('open-stage').click();
   await page.getByLabel('Where does this stand now?').selectOption({ label: 'Interview' });
   await page.getByTestId('set-stage').click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   await page.goto('/home');
-  await expect(page.getByTestId('home-funnel').getByTestId('funnel-interview')).toContainText('1');
+  await expect(
+    page.getByTestId('home-funnel').getByRole('link', { name: /^Interview/ }),
+  ).toContainText('1');
   await expectNoSidewaysScroll(page);
 
   // Another person sees none of it: real 404s.
@@ -289,7 +293,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     expect((await other.goto(`/messages/${pitchId}`))?.status()).toBe(404);
     await expect(other.getByText('Thanks Asha')).toHaveCount(0);
     await other.goto('/tracker');
-    await expect(other.getByText('Nothing to track yet')).toBeVisible();
+    await expect(other.getByText('No applications yet')).toBeVisible();
     await other.goto('/messages');
     await expect(other.getByText('No conversations yet')).toBeVisible();
     await expectNoSidewaysScroll(other);

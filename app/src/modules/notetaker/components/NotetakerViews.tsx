@@ -1,5 +1,13 @@
 import Link from 'next/link';
-import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  CompanyMark,
+  Icon,
+  type BadgeTone,
+} from '@/components/ui';
 import {
   formatClock,
   type GapReason,
@@ -44,7 +52,14 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
   return (
     <ul className={styles.list} aria-label={label}>
       {items.map((notes) => (
-        <li key={notes.id} data-testid="notes-row">
+        <li key={notes.id} className={styles.opens} data-testid="notes-row">
+          {notes.companyName ? (
+            <CompanyMark name={notes.companyName} />
+          ) : (
+            <span className={styles.noMark} aria-hidden="true">
+              <Icon name="mic" />
+            </span>
+          )}
           <div className={styles.who}>
             <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
             <p className={styles.small}>
@@ -67,7 +82,7 @@ export function TrackerNotesCard({ items }: { items: NotesSummary[] }) {
         title="Interview notes"
         subtitle="Only you can see these. The company cannot."
         actions={
-          <ButtonLink href="/notetaker" size="sm" variant="quiet">
+          <ButtonLink href="/notetaker" size="sm" variant="ghost">
             All notes
           </ButtonLink>
         }
@@ -247,12 +262,10 @@ export function StateNotice({ notes }: { notes: NotesView }) {
   if (finish) lines.push(finish);
   if (lines.length === 0) return null;
   return (
-    <div className={styles.section}>
-      <p className={styles.notice} data-testid="notes-state">
-        <Icon name="info" size="sm" />
-        <span>{lines.join(' ')}</span>
-      </p>
-    </div>
+    <p className={styles.notice} data-testid="notes-state">
+      <Icon name="info" size="sm" />
+      <span>{lines.join(' ')}</span>
+    </p>
   );
 }
 
@@ -306,5 +319,38 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
         that it exists.
       </p>
     </>
+  );
+}
+
+/** What the extension does with a call. Every promise about the audio is here. */
+export function HowItWorks() {
+  return (
+    <Card>
+      <CardHeader title="What it does" />
+      <ul className={styles.promises}>
+        <li>
+          <Icon name="mic" />
+          <span>
+            It records only after you press Start, and only once you have told the others. If you
+            wear headphones you can choose “My voice only” instead.
+          </span>
+        </li>
+        <li>
+          <Icon name="shield" />
+          <span>
+            The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted from
+            Rolish as soon as its words are saved, and never kept past 72 hours. The notes are made
+            from those words by Claude, Anthropic’s AI.
+          </span>
+        </li>
+        <li>
+          <Icon name="info" />
+          <span>
+            It hears calls in a browser tab. It cannot hear the Zoom or Teams desktop apps, or a
+            phone.
+          </span>
+        </li>
+      </ul>
+    </Card>
   );
 }

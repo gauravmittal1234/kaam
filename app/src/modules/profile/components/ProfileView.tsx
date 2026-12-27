@@ -1,35 +1,37 @@
-import { Avatar, Badge, ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
+import Link from 'next/link';
+import {
+  Avatar,
+  Badge,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  CompanyMark,
+  Frame,
+  Icon,
+} from '@/components/ui';
+import { ENGAGEMENT_LABEL, type Engagement } from '@/lib/engagement';
 import type { ConfirmedProfile, Preferences, Provenance, VoiceIntroSummary } from '../types';
+import { Quotes } from './FormParts';
+import { lengthOf, period, when } from './review';
 import { VoiceIntro } from './VoiceIntro';
 import styles from './profile.module.css';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const when = (year: number | null, month: number | null) =>
-  year === null ? null : month ? `${MONTHS[month - 1]} ${year}` : String(year);
-
-/** "Mar 2022 to now", "2014 to 2018", or null when no dates are known. */
-export function period(
-  start: string | null,
-  end: string | null,
-  isCurrent: boolean,
-): string | null {
-  const finish = isCurrent ? 'now' : end;
-  if (start && finish) return `${start} to ${finish}`;
-  if (start) return `From ${start}`;
-  if (finish) return isCurrent ? 'Current' : `Until ${finish}`;
-  return null;
-}
-
-/** Where a line came from: the resume quote behind a disclosure, or "added by you". */
-function Origin({ item }: { item: Provenance }) {
-  if (item.origin === 'candidate') return <span className={styles.own}>Added by you</span>;
-  if (!item.sourceQuote) return <span className={styles.own}>From your resume</span>;
+/**
+ * Where an entry and its lines came from. Said only when some of the profile was read from a
+ * resume: in one typed by hand, all of it is the person's own.
+ */
+function Origins({ items, isMixed }: { items: Provenance[]; isMixed: boolean }) {
+  if (!isMixed) return null;
+  const read = items.filter((item) => item.origin !== 'candidate');
+  const own = items.length - read.length;
+  if (read.length === 0) return <p className={styles.origin}>Added by you</p>;
+  const quotes = read.flatMap((item) => (item.sourceQuote ? [item.sourceQuote] : []));
   return (
-    <details className={styles.quote}>
-      <summary>From your resume</summary>
-      <p className={styles.source}>“{item.sourceQuote}”</p>
-    </details>
+    <div className={styles.origin}>
+      {quotes.length > 0 ? <Quotes quotes={quotes} /> : <p>From your resume</p>}
+      {own > 0 ? <p>{own === 1 ? 'One line' : `${own} lines`} added by you</p> : null}
+    </div>
   );
 }
 
@@ -39,6 +41,7 @@ export interface ProfileViewProps {
   voiceIntro: VoiceIntroSummary | null;
   /** A newer resume has been read and is waiting to be checked. */
   hasPendingResume: boolean;
+  now: Date;
 }
 
 /** The candidate's own confirmed profile. Never rendered for anyone else in this phase. */
@@ -47,216 +50,270 @@ export function ProfileView({
   preferences,
   voiceIntro,
   hasPendingResume,
+  now,
 }: ProfileViewProps) {
+  const isMixed = [
+    ...profile.experience.flatMap((entry) => [entry, ...entry.highlights]),
+    ...profile.education,
+    ...profile.skills,
+  ].some((item) => item.origin !== 'candidate');
   return (
-    <div className={styles.twoCol}>
-      <div className={styles.stack}>
-        {hasPendingResume ? (
-          <div className={styles.notice}>
-            <Icon name="file" />
-            <div>
-              <b>A new resume is waiting for you to check.</b>
-              Your profile stays as it is until you confirm it.{' '}
-              <a href="/onboarding" className="b">
-                Check it now
-              </a>
-            </div>
-          </div>
-        ) : null}
-        <Card>
-          <div className={styles.hero}>
-            <Avatar name={profile.fullName} size="lg" />
-            <div className={styles.heroText}>
-              <h1>{profile.fullName}</h1>
-              {profile.headline ? <p>{profile.headline}</p> : null}
-              {profile.location ? <p className="mute">{profile.location}</p> : null}
-              {profile.summary ? <p className={styles.summary}>{profile.summary}</p> : null}
-            </div>
-            <ButtonLink href="/profile/edit" variant="quiet" size="sm">
-              <Icon name="edit" size="sm" />
-              Edit
-            </ButtonLink>
-          </div>
-        </Card>
+    <Frame
+      kind="rail"
+      right={
+        <>
+          <Wanted preferences={preferences} />
+          <Card>
+            <CardHeader title="Voice introduction" />
+            <CardBody>
+              <VoiceIntro
+                saved={
+                  voiceIntro
+                    ? { id: voiceIntro.id, durationSeconds: voiceIntro.durationSeconds }
+                    : null
+                }
+              />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Resume" />
+            <CardBody className={styles.resume}>
+              {profile.resumeFileId ? (
+                <a
+                  className={styles.file}
+                  href={`/api/profile/resume/${profile.resumeFileId}`}
+                  download
+                >
+                  <Icon name="file" />
+                  <span>
+                    <b>Your resume</b>
+                    <span className={styles.quiet}>The file this profile was read from</span>
+                  </span>
+                  <Icon name="download" size="sm" />
+                </a>
+              ) : (
+                <p className={styles.quiet}>
+                  You typed this profile in. There is no resume on file.
+                </p>
+              )}
+              <ButtonLink href="/onboarding" size="sm">
+                <Icon name="upload" size="sm" />
+                {profile.resumeFileId ? 'Replace resume' : 'Add a resume'}
+              </ButtonLink>
+            </CardBody>
+          </Card>
+        </>
+      }
+    >
+      {hasPendingResume ? (
+        <div className={styles.waiting}>
+          <Icon name="file" />
+          <p>
+            <b>A new resume is waiting for you to check.</b> Your profile stays as it is until you
+            confirm it.
+          </p>
+          <ButtonLink href="/onboarding" variant="primary" size="sm">
+            Check it now
+          </ButtonLink>
+        </div>
+      ) : null}
 
+      <Card className={styles.head}>
+        <div className={styles.cover} aria-hidden="true" />
+        <div className={styles.face}>
+          <Avatar name={profile.fullName} size="xl" />
+        </div>
+        <ButtonLink href="/profile/edit" className={styles.edit}>
+          <Icon name="edit" size="sm" />
+          Edit
+        </ButtonLink>
+        <div className={styles.who}>
+          <h1>{profile.fullName}</h1>
+          {profile.headline ? <p className={styles.headline}>{profile.headline}</p> : null}
+          {profile.location ? (
+            <p className={styles.place}>
+              <Icon name="pin" size="sm" />
+              {profile.location}
+            </p>
+          ) : null}
+        </div>
+      </Card>
+
+      {profile.summary ? (
         <Card>
-          <CardHeader title="Experience" />
-          <div className={styles.section}>
-            {profile.experience.length === 0 ? (
-              <p className={styles.small}>
-                No jobs added yet. <a href="/profile/edit">Add your experience</a>
-              </p>
-            ) : (
-              profile.experience.map((entry) => {
+          <CardHeader title="About" />
+          <CardBody>
+            <p className={styles.summary}>{profile.summary}</p>
+          </CardBody>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader title="Experience" />
+        <CardBody>
+          {profile.experience.length === 0 ? (
+            <Nothing text="No jobs yet. Pitches draw on what you add here." />
+          ) : (
+            <ol className={styles.timeline}>
+              {profile.experience.map((entry) => {
                 const dates = period(
                   when(entry.startYear, entry.startMonth),
                   when(entry.endYear, entry.endMonth),
                   entry.isCurrent,
                 );
                 return (
-                  <article key={entry.id} className={styles.item}>
-                    <h3 className={styles.itemTitle}>
-                      {entry.title} · {entry.company}
-                      {entry.isCurrent ? <Badge tone="green">Current</Badge> : null}
-                    </h3>
-                    <p className={styles.itemMeta}>
-                      {[dates, entry.location].filter(Boolean).join(' · ')}
-                    </p>
-                    <Origin item={entry} />
-                    {entry.highlights.length > 0 ? (
-                      <ul className={styles.bullets}>
-                        {entry.highlights.map((highlight) => (
-                          <li key={highlight.id}>
-                            {highlight.text}
-                            <Origin item={highlight} />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </article>
+                  <li key={entry.id}>
+                    <CompanyMark name={entry.company} size="lg" />
+                    <article className={styles.item}>
+                      <h3>
+                        {entry.title}
+                        {entry.isCurrent ? <Badge tone="green">Current</Badge> : null}
+                      </h3>
+                      <p className={styles.at}>{entry.company}</p>
+                      <p className={styles.quiet}>
+                        {[dates, lengthOf(entry, now), entry.location].filter(Boolean).join(' · ')}
+                      </p>
+                      {entry.highlights.length > 0 ? (
+                        <ul className={styles.bullets}>
+                          {entry.highlights.map((highlight) => (
+                            <li key={highlight.id}>{highlight.text}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <Origins items={[entry, ...entry.highlights]} isMixed={isMixed} />
+                    </article>
+                  </li>
                 );
-              })
-            )}
-          </div>
-        </Card>
+              })}
+            </ol>
+          )}
+        </CardBody>
+      </Card>
 
-        <Card>
-          <CardHeader title="Education" />
-          <div className={styles.section}>
-            {profile.education.length === 0 ? (
-              <p className={styles.small}>
-                No education added yet. <a href="/profile/edit">Add it</a>
-              </p>
-            ) : (
-              profile.education.map((entry) => (
-                <article key={entry.id} className={styles.item}>
-                  <h3 className={styles.itemTitle}>{entry.institution}</h3>
-                  <p className={styles.itemMeta}>
-                    {[
-                      [entry.degree, entry.fieldOfStudy].filter(Boolean).join(', '),
-                      period(
+      <Card>
+        <CardHeader title="Skills" />
+        <CardBody>
+          {profile.skills.length === 0 ? (
+            <Nothing text="No skills yet. Jobs are matched on them." />
+          ) : (
+            <ul className={styles.chips} role="list">
+              {profile.skills.map((skill) => (
+                <li key={skill.id}>{skill.name}</li>
+              ))}
+            </ul>
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Education" />
+        <CardBody>
+          {profile.education.length === 0 ? (
+            <Nothing text="No education yet." />
+          ) : (
+            <ul className={styles.schools}>
+              {profile.education.map((entry) => (
+                <li key={entry.id}>
+                  <CompanyMark name={entry.institution} size="lg" />
+                  <article className={styles.item}>
+                    <h3>{entry.institution}</h3>
+                    <p className={styles.at}>
+                      {[entry.degree, entry.fieldOfStudy].filter(Boolean).join(', ')}
+                    </p>
+                    <p className={styles.quiet}>
+                      {period(
                         entry.startYear === null ? null : String(entry.startYear),
                         entry.endYear === null ? null : String(entry.endYear),
                         false,
-                      ),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                  <Origin item={entry} />
-                </article>
-              ))
-            )}
-          </div>
-        </Card>
+                      )}
+                    </p>
+                    <Origins items={[entry]} isMixed={isMixed} />
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardBody>
+      </Card>
+    </Frame>
+  );
+}
 
-        <Card>
-          <CardHeader title="Skills" />
-          <div className={styles.section}>
-            {profile.skills.length === 0 ? (
-              <p className={styles.small}>
-                No skills added yet. <a href="/profile/edit">Add some</a>
-              </p>
-            ) : (
-              <ul className={styles.chips} role="list">
-                {profile.skills.map((skill) => (
-                  <li key={skill.id} className={styles.staticTag}>
-                    {skill.name}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Card>
-      </div>
+function Nothing({ text }: { text: string }) {
+  return (
+    <p className={styles.nothing}>
+      {text} <Link href="/profile/edit">Add</Link>
+    </p>
+  );
+}
 
-      <div className={styles.stack}>
-        <Card>
-          <CardHeader title="Voice intro" />
-          <div className={styles.section}>
-            <VoiceIntro
-              saved={
-                voiceIntro
-                  ? { id: voiceIntro.id, durationSeconds: voiceIntro.durationSeconds }
-                  : null
-              }
-            />
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader title="Resume" />
-          <div className={styles.section}>
-            {profile.resumeFileId ? (
-              <a
-                className={styles.fileRow}
-                href={`/api/profile/resume/${profile.resumeFileId}`}
-                download
-              >
-                <span className={styles.fileIcon} aria-hidden="true">
-                  CV
-                </span>
-                <span className={styles.fileText}>
-                  <span className="b">Your resume</span>
-                  <span className={styles.small}>Download the file this profile was read from</span>
-                </span>
-              </a>
-            ) : (
-              <p className={styles.small}>You typed this profile in. There is no resume on file.</p>
-            )}
-            <div>
-              <ButtonLink href="/onboarding" variant="quiet" size="sm">
-                <Icon name="upload" size="sm" />
-                {profile.resumeFileId ? 'Replace resume' : 'Add a resume'}
-              </ButtonLink>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="What you want"
-            actions={
-              <ButtonLink href="/preferences" variant="ghost" size="sm">
-                {preferences.isSaved ? 'Edit' : 'Set'}
-              </ButtonLink>
-            }
-          />
-          <div className={styles.section}>
-            {preferences.isSaved ? (
-              <div>
-                <div className={styles.kv}>
-                  <span>Roles</span>
-                  <span>{preferences.roleTitles.join(', ')}</span>
-                </div>
-                <div className={styles.kv}>
-                  <span>Where</span>
-                  <span>
-                    {[...preferences.locations, preferences.isOpenToRemote ? 'Remote' : null]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </span>
-                </div>
-                {preferences.noticePeriodDays !== null ? (
-                  <div className={styles.kv}>
-                    <span>Notice</span>
-                    <span>
-                      {preferences.noticePeriodDays === 0
-                        ? 'Can join immediately'
-                        : `${preferences.noticePeriodDays} days`}
-                    </span>
-                  </div>
-                ) : null}
+/** What the person is looking for, in short. Their pay figures stay on Preferences. */
+function Wanted({ preferences }: { preferences: Preferences }) {
+  const facts: [string, string][] = [
+    ['Roles', preferences.roleTitles.join(', ')],
+    [
+      'Where',
+      [...preferences.locations, preferences.isOpenToRemote ? 'Remote' : null]
+        .filter(Boolean)
+        .join(', '),
+    ],
+    [
+      'Kind of work',
+      preferences.engagements.map((kind) => ENGAGEMENT_LABEL[kind as Engagement]).join(', '),
+    ],
+    [
+      'Notice period',
+      preferences.noticePeriodDays === null
+        ? ''
+        : preferences.noticePeriodDays === 0
+          ? 'Can join immediately'
+          : `${preferences.noticePeriodDays} days`,
+    ],
+  ];
+  if (!preferences.isSaved) {
+    return (
+      <Card>
+        <CardHeader title="What you want" />
+        <CardBody className={styles.resume}>
+          <p className={styles.quiet}>
+            Tell us the roles, places and pay you would consider, so we only show you roles worth
+            your time.
+          </p>
+          <ButtonLink href="/preferences" variant="primary">
+            Set your preferences
+          </ButtonLink>
+        </CardBody>
+      </Card>
+    );
+  }
+  return (
+    <Card>
+      <CardHeader
+        title="What you want"
+        actions={
+          <ButtonLink
+            href="/preferences"
+            variant="ghost"
+            size="sm"
+            className={styles.editWanted}
+            aria-label="Edit preferences"
+          >
+            Edit
+          </ButtonLink>
+        }
+      />
+      <CardBody>
+        <dl className={styles.facts}>
+          {facts
+            .filter(([, value]) => value)
+            .map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
               </div>
-            ) : (
-              <p className={styles.small}>
-                Tell us the roles, places and pay you would consider, so we only show you roles
-                worth your time.
-              </p>
-            )}
-          </div>
-        </Card>
-      </div>
-    </div>
+            ))}
+        </dl>
+      </CardBody>
+    </Card>
   );
 }

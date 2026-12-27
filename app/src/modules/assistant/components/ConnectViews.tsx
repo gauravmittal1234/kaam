@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import {
   Badge,
   Card,
@@ -24,7 +23,7 @@ import styles from './assistant.module.css';
 import { CopyLine, Prompt, RemoveConnection, SetupSteps } from './ConnectControls';
 import { TRY_ASKING } from './setup';
 
-/** The Connect your AI screen, ported from the demo's screen of the same name. */
+/** The Connect your AI screen: the steps, the apps that are connected, and what they may do. */
 
 export function SetupCard({
   address,
@@ -41,10 +40,8 @@ export function SetupCard({
   return (
     <Card>
       <CardHeader
-        level={1}
-        title="Use Rolish from your own AI assistant"
-        subtitle="Rolish has a connector (an MCP server) that lets your assistant read and draft for you. Connect it once, then ask about your job hunt in plain words."
-        actions={isConnected ? <Badge tone="green">Connected</Badge> : undefined}
+        title={isConnected ? 'Connect another app' : 'Connect your assistant'}
+        subtitle="Rolish has a connector (an MCP server). Give your assistant this address once."
       />
       {offMessage ? (
         <CardBody>
@@ -79,64 +76,67 @@ function Level({
   icon,
   title,
   text,
+  more,
   items,
-  extra,
-  isFixed,
 }: {
   icon: IconName;
   title: string;
   text: string;
+  /** What opens the full list. */
+  more?: string;
   items?: readonly string[];
-  extra?: ReactNode;
-  isFixed?: boolean;
 }) {
   return (
-    <div className={[styles.level, isFixed && styles.fixed].filter(Boolean).join(' ')}>
-      <span className={styles.tile}>
-        <Icon name={icon} />
-      </span>
+    <li>
+      <Icon name={icon} />
       <div className={styles.levelText}>
         <h3>{title}</h3>
         <p>{text}</p>
         {items ? (
-          <ul className={styles.items}>
-            {items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          <details className={styles.how}>
+            <summary>
+              {more}
+              <Icon name="down" size="sm" />
+            </summary>
+            <ul className={styles.items}>
+              {items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </details>
         ) : null}
       </div>
-      {extra}
-    </div>
+    </li>
   );
 }
 
 export function LevelsCard() {
   return (
     <Card>
-      <CardHeader
-        title="What your assistant can do"
-        subtitle="You choose the first two when you connect. The third is fixed."
-      />
-      <Level
-        icon="eye"
-        title="Read"
-        text="Look things up. Nothing in Rolish changes."
-        items={CAN_READ}
-      />
-      <Level
-        icon="edit"
-        title="Prepare"
-        text="Write drafts. Each one waits for you in Rolish."
-        items={CAN_DRAFT}
-      />
-      <Level
-        icon="lock"
-        title="Send"
-        text="Never from the assistant. Sending, booking and paying happen only on Rolish’s own screens, when you press the button."
-        extra={<Badge>Always asks you</Badge>}
-        isFixed
-      />
+      <CardHeader title="What your assistant can do" />
+      <CardBody>
+        <ul className={styles.levels}>
+          <Level
+            icon="eye"
+            title="Read, if you allow it"
+            text="Look things up. Nothing in Rolish changes."
+            more="See what it can read"
+            items={CAN_READ}
+          />
+          <Level
+            icon="edit"
+            title="Prepare, if you allow it"
+            text="Write drafts. Each one waits for you in Rolish."
+            more="See what it can draft"
+            items={CAN_DRAFT}
+          />
+          <Level
+            icon="lock"
+            title="Never send"
+            text="Sending, booking and paying happen only on Rolish’s own screens, when you press the button."
+          />
+        </ul>
+      </CardBody>
     </Card>
   );
 }
@@ -146,8 +146,8 @@ export function ConnectedApps({ connections }: { connections: ConnectionView[] }
     <Card data-testid="connected-apps">
       <CardHeader title="Connected apps" />
       {connections.length === 0 ? (
-        <EmptyState title="No app is connected">
-          Apps you approve appear here, and you can remove them.
+        <EmptyState title="No app is connected" icon="plug">
+          Apps you approve appear here, with what they may do. You can disconnect them at any time.
         </EmptyState>
       ) : (
         <ul className={styles.apps}>
@@ -159,13 +159,29 @@ export function ConnectedApps({ connections }: { connections: ConnectionView[] }
               <div className={styles.levelText}>
                 <h3>{one.name}</h3>
                 <p className={styles.small}>
-                  {one.canDraft ? 'Can read and draft' : 'Can only read'} · signs in through{' '}
-                  {one.returnsTo}
-                </p>
-                <p className={styles.small}>
                   Connected {formatDay(one.connectedAt)} ·{' '}
-                  {one.lastUsedAt ? `last used ${formatDayTime(one.lastUsedAt)}` : 'not used yet'}
+                  {one.lastUsedAt ? `last used ${formatDayTime(one.lastUsedAt)}` : 'not used yet'} ·
+                  signs in through {one.returnsTo}
                 </p>
+                <ul
+                  className={styles.may}
+                  aria-label={one.canDraft ? 'Can read and draft' : 'Can only read'}
+                >
+                  <li>
+                    <Icon name="check" size="sm" />
+                    {one.canDraft ? 'Can read' : 'Can only read'}
+                  </li>
+                  {one.canDraft ? (
+                    <li>
+                      <Icon name="check" size="sm" />
+                      Can prepare drafts
+                    </li>
+                  ) : null}
+                  <li data-never="">
+                    <Icon name="lock" size="sm" />
+                    Can never send
+                  </li>
+                </ul>
               </div>
               <RemoveConnection connectionId={one.connectionId} name={one.name} />
             </li>
@@ -191,7 +207,7 @@ export function ActivityCard({ activity }: { activity: ActivityView[] }) {
         subtitle={`The last ${ACTIVITY_SHOWN} things your assistants did here. Rolish notes what was opened, not what was said.`}
       />
       {activity.length === 0 ? (
-        <EmptyState title="Nothing yet">
+        <EmptyState title="Nothing yet" icon="clock">
           Ask your assistant something about your job hunt and it shows here.
         </EmptyState>
       ) : (
@@ -216,48 +232,53 @@ export function ActivityCard({ activity }: { activity: ActivityView[] }) {
   );
 }
 
+export function TryCard() {
+  return (
+    <Card>
+      <CardHeader title="Try asking" />
+      <CardBody className={styles.prompts}>
+        {TRY_ASKING.map((text) => (
+          <Prompt key={text} text={text} />
+        ))}
+        <p className={styles.small}>
+          A click copies the question. Connect first, then paste it into your assistant.
+        </p>
+      </CardBody>
+    </Card>
+  );
+}
+
 export function RulesCard() {
   return (
-    <>
-      <Card>
-        <CardHeader title="Try asking" />
-        <CardBody className={styles.prompts}>
-          {TRY_ASKING.map((text) => (
-            <Prompt key={text} text={text} />
-          ))}
-          <p className={styles.small}>
-            A click copies the question. Connect first, then paste it into your assistant.
-          </p>
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title="The rule that does not change" />
-        <CardBody>
-          <ul className={styles.rules}>
-            <li>
-              <Icon name="shield" size="sm" />
-              <span>Nothing is ever sent without your approval, whoever wrote the draft.</span>
-            </li>
-            <li>
-              <Icon name="check" size="sm" />
-              <span>
-                Drafts from your assistant are marked, so you always know what you are reviewing.
-              </span>
-            </li>
-            <li>
-              <Icon name="info" size="sm" />
-              <span>
-                What your assistant reads goes to the company that runs it, under your agreement
-                with them.
-              </span>
-            </li>
-            <li>
-              <Icon name="check" size="sm" />
-              <span>Remove an app here at any time. Drafts already in Rolish stay as drafts.</span>
-            </li>
-          </ul>
-        </CardBody>
-      </Card>
-    </>
+    <Card>
+      <CardHeader title="The rule that does not change" />
+      <CardBody>
+        <ul className={styles.rules}>
+          <li>
+            <Icon name="shield" size="sm" />
+            <span>Nothing is ever sent without your approval, whoever wrote the draft.</span>
+          </li>
+          <li>
+            <Icon name="check" size="sm" />
+            <span>
+              Drafts from your assistant are marked, so you always know what you are reviewing.
+            </span>
+          </li>
+          <li>
+            <Icon name="info" size="sm" />
+            <span>
+              What your assistant reads goes to the company that runs it, under your agreement with
+              them.
+            </span>
+          </li>
+          <li>
+            <Icon name="check" size="sm" />
+            <span>
+              Disconnect an app here at any time. Drafts already in Rolish stay as drafts.
+            </span>
+          </li>
+        </ul>
+      </CardBody>
+    </Card>
   );
 }
