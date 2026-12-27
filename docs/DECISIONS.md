@@ -497,3 +497,4 @@
 | 511 | A payment counts only when Razorpay's own record says so. The return of the browser and the webhook each lead to a look at that record. | Either can be lost, repeated or forged. | Yes |
 | 512 | One order for each session, kept before Razorpay is asked. Money that comes after the time was let go is refunded whole. | Nobody pays twice, or for a time they do not have. | Yes |
 | 513 | Real keys are refused unless `PAYMENTS_LIVE=yes` is set and a webhook secret is there. | Real money must not start by pasting a key. | Yes |
+| 514 | An email carries the approved words twice: as plain text and as simple HTML made from the same words, with no styles, images or tracking. | Gmail cut the plain text into short lines, so the first real pitch filled half the window. | Yes |

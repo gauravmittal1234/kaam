@@ -150,8 +150,12 @@ describe('GmailMail.send', () => {
     expect(header(mime, 'Subject')).toBe('Backend engineer at Tidewater');
     expect(header(mime, 'Message-ID')).toBe(rfcId);
     expect(header(mime, 'From')).toBeUndefined();
-    expect(mime.toLowerCase()).not.toContain('text/html');
-    const text = Buffer.from(mime.slice(mime.indexOf('\r\n\r\n') + 4), 'base64').toString('utf8');
+    const parts = [...mime.matchAll(/base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/g)].map((part) =>
+      Buffer.from(part[1] ?? '', 'base64').toString('utf8'),
+    );
+    expect(parts).toHaveLength(2);
+    const [text, html] = parts;
+    expect(html).not.toMatch(/<img|<style|<script|style=/i);
     expect(text).toBe(MAIL.bodyText);
   });
 
