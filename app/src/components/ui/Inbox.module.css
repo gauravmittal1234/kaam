@@ -1,0 +1,269 @@
+.inbox {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+/* ---- the list ---- */
+.side {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  height: calc(100dvh - var(--nav-h) - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.title {
+  padding: 20px 20px 16px;
+}
+.title :is(h1, p) {
+  font: var(--t-section);
+}
+.title a {
+  color: var(--ink);
+}
+.title > span {
+  display: block;
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.group h2 {
+  padding: 8px 20px;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--mute);
+}
+.group + .group h2 {
+  padding-top: 16px;
+}
+.group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  transition: background-color var(--fast);
+}
+.row:hover {
+  background: var(--tint);
+}
+.row[data-current] {
+  background: var(--ind-soft);
+  box-shadow: inset 3px 0 0 var(--ind);
+}
+.row > div {
+  min-width: 0;
+}
+.row a {
+  display: block;
+  color: var(--ink2);
+}
+.row a:hover {
+  text-decoration: none;
+}
+/* The whole row opens the conversation. */
+.row a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.row a:focus-visible {
+  outline: 0;
+}
+.row a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
+.row a > b {
+  display: block;
+  /* The date stands at the end of this line. */
+  padding-right: 92px;
+  font: var(--t-label);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row a > span {
+  display: block;
+  font: var(--t-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row time {
+  position: absolute;
+  top: 17px;
+  right: 20px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.last {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+  margin-top: 2px;
+}
+.last p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.row[data-unread] .last p {
+  color: var(--ink);
+  font-weight: 600;
+}
+.unread {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: 600 12px/20px var(--body);
+  text-align: center;
+}
+.toAnswer {
+  flex: none;
+  color: var(--mar-text);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+
+/* ---- one conversation ---- */
+.pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.back {
+  display: none;
+}
+.pane > :last-child {
+  min-height: calc(100dvh - var(--nav-h) - 48px);
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+}
+.head {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px var(--pad);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.head > div {
+  flex: 1;
+  min-width: 0;
+}
+.head h1 {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+.head p {
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.head > :last-child {
+  flex-shrink: 0;
+}
+.badge {
+  flex: none;
+}
+.reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: auto;
+  padding: 16px var(--pad) 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.reply h2 {
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.reply[data-sticky] {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1200px) {
+  .inbox {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    position: static;
+    height: auto;
+  }
+  .side > :last-child ul {
+    border-bottom: 0;
+  }
+  .inbox[data-open] .side,
+  .inbox:not([data-open]) .pane {
+    display: none;
+  }
+  .pane > :last-child {
+    min-height: 0;
+  }
+  .back {
+    display: block;
+  }
+  .reply[data-sticky] {
+    /* Above the sections along the bottom of a phone. */
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 640px) {
+  .title {
+    padding: 16px;
+  }
+  .title h1 {
+    font: var(--t-page);
+  }
+  .group h2 {
+    padding-inline: 16px;
+  }
+  .row {
+    padding: 16px;
+  }
+  .row time {
+    right: 16px;
+  }
+  .badge {
+    display: none;
+  }
+}
