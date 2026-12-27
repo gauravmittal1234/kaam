@@ -517,3 +517,4 @@
 | 531 | For a hiring member with a checked work email, the account is part of the Company page. Before the check it is a page of its own, so they can still leave. | Two thin pages said half each. | Yes |
 | 532 | The figure shown large beside an applicant's idea is cut from a sentence they sent and their resume backs. With no such figure there is none. | It must never be a number made by Rolish. | Yes |
 | 533 | Staff see how many applied for each role of a company, and nothing about who did. | Enough to decide about a company. | Yes |
+| 534 | Applications are counted by the stage each row shows, also when that comes from an interview or offer that waits. | A number must be how many rows it opens. | Yes |
