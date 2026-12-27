@@ -6,6 +6,7 @@ import {
   CompanyMark,
   EmptyState,
   Icon,
+  InboxAbout,
   InboxReply,
   InboxThread,
 } from '@/components/ui';
@@ -114,9 +115,27 @@ export function OwnThreadView({
       title={thread.roleTitle}
       about={`${thread.companyName}, hiring team on Rolish`}
       action={
-        <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm">
-          Application<span className="visually-hidden">: {thread.roleTitle}</span>
-        </ButtonLink>
+        <div className={styles.besideAbout}>
+          <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm" variant="ghost">
+            Application<span className="visually-hidden">: {thread.roleTitle}</span>
+          </ButtonLink>
+        </div>
+      }
+      startAtEnd={!isOlder}
+      reply={
+        thread.canReply ? (
+          <InboxReply>
+            {needsAnswer ? <NoAnswerNeeded applicationId={thread.applicationId} /> : null}
+            <CandidateMessageForm applicationId={thread.applicationId} />
+          </InboxReply>
+        ) : thread.isOnHold ? (
+          <InboxReply>
+            <p className={`${styles.notice} ${styles.warn}`} data-testid="thread-on-hold">
+              <Icon name="alert" size="sm" />
+              <span>{THREAD_ON_HOLD}</span>
+            </p>
+          </InboxReply>
+        ) : null
       }
     >
       {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
@@ -133,20 +152,31 @@ export function OwnThreadView({
           isOlder={isOlder}
         />
       )}
-      {thread.canReply ? (
-        <InboxReply>
-          {needsAnswer ? <NoAnswerNeeded applicationId={thread.applicationId} /> : null}
-          <CandidateMessageForm applicationId={thread.applicationId} />
-        </InboxReply>
-      ) : thread.isOnHold ? (
-        <InboxReply>
-          <p className={`${styles.notice} ${styles.warn}`} data-testid="thread-on-hold">
-            <Icon name="alert" size="sm" />
-            <span>{THREAD_ON_HOLD}</span>
-          </p>
-        </InboxReply>
-      ) : null}
     </InboxThread>
+  );
+}
+
+/** What the open thread is about, beside it on a wide screen. */
+export function OwnThreadAbout({
+  thread,
+  stage,
+  logo,
+}: {
+  thread: OwnThread;
+  stage: OwnApplication['stage'];
+  logo?: string | null;
+}) {
+  return (
+    <InboxAbout
+      mark={<CompanyMark name={thread.companyName} logo={logo} size="xl" />}
+      title={thread.roleTitle}
+      about={thread.companyName}
+      facts={stage ? [{ label: 'Stage', value: STAGE_LABEL[stage] }] : undefined}
+    >
+      <ButtonLink href={`/tracker/${thread.pitchId}`} block>
+        Open application
+      </ButtonLink>
+    </InboxAbout>
   );
 }
 

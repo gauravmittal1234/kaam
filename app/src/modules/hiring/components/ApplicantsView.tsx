@@ -1,0 +1,405 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import {
+  Avatar,
+  Board,
+  BoardCard,
+  ButtonLink,
+  Card,
+  DotLine,
+  DrawerButton,
+  EmptyState,
+  Icon,
+  PageHeader,
+  RecordList,
+  RecordRow,
+  Segmented,
+  shortWhen,
+  SplitList,
+  SplitPane,
+  SplitView,
+  Stack,
+  Tabs,
+} from '@/components/ui';
+import type { ApplicationDetail } from '../applications';
+import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
+import { formatDay, SOURCE_TEXT } from '../format';
+import type { Applicant, ApplicantList } from '../inbox';
+import { nextMove, type NextMove } from '../next-move';
+import { backedClaims, headlineOf, ideaOf, openingOf } from '../sent-text';
+import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
+import styles from './applicants.module.css';
+import { MoveButton, PassButton, RoleFilter } from './HiringControls';
+import { NEED } from './needs';
+import { OnlyNewest } from './parts';
+
+export interface ApplicantsPlace {
+  roleId: number | null;
+  stage: ApplicationStage | null;
+  view: 'list' | 'board';
+}
+
+/** The address of the list, with one person open beside it. */
+function hrefOf({ roleId, stage, view }: ApplicantsPlace, open?: number): string {
+  const query = new URLSearchParams();
+  if (roleId) query.set('role', String(roleId));
+  if (stage && view === 'list') query.set('stage', stage);
+  if (view === 'board') query.set('view', view);
+  if (open) query.set('open', String(open));
+  return query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants';
+}
+
+/** Everyone who applied: a list with the chosen person beside it, or a board by stage. */
+export function ApplicantsView({
+  list,
+  place,
+  open,
+  isOpen,
+  isReviewed,
+  interviews,
+}: {
+  list: ApplicantList;
+  place: ApplicantsPlace;
+  /** The person shown beside the list. */
+  open: ApplicationDetail | null;
+  /** The address names them. On a phone the list shows until it does. */
+  isOpen: boolean;
+  isReviewed: boolean;
+  /** Coming interviews, from their own module. Null when there are none. */
+  interviews: ReactNode;
+}) {
+  if (list.roles.length === 0 && place.roleId === null && place.stage === null) {
+    return (
+      <Stack>
+        <PageHeader title="Applicants" />
+        <Card>
+          <EmptyState
+            art="hiring"
+            icon="people"
+            title="Nobody has applied yet"
+            tall
+            action={
+              <ButtonLink href="/hiring/roles" variant="primary">
+                See your roles
+              </ButtonLink>
+            }
+          >
+            {isReviewed
+              ? 'When a candidate applies to one of your roles, they appear here with what they chose to send.'
+              : 'Applications start once Rolish has reviewed your company. Candidates can already see your roles.'}
+          </EmptyState>
+        </Card>
+      </Stack>
+    );
+  }
+  const toolbar = (
+    <>
+      <div className={styles.bar}>
+        <h1>Applicants</h1>
+        <div className={styles.tools}>
+          {list.roles.length > 1 || place.roleId !== null ? (
+            <RoleFilter roles={list.roles} {...place} />
+          ) : null}
+          {interviews ? (
+            <DrawerButton size="sm" variant="ghost" title="Upcoming interviews" label="Interviews">
+              {interviews}
+            </DrawerButton>
+          ) : null}
+          <div className={styles.views}>
+            <Segmented
+              isBlock
+              label="Show as"
+              current={place.view}
+              options={[
+                { value: 'list', label: 'List', href: hrefOf({ ...place, view: 'list' }) },
+                { value: 'board', label: 'Board', href: hrefOf({ ...place, view: 'board' }) },
+              ]}
+            />
+          </div>
+        </div>
+      </div>
+      {place.view === 'list' ? <StageTabs list={list} place={place} /> : null}
+    </>
+  );
+  if (place.view === 'board') {
+    return (
+      <div className={styles.boardPage}>
+        {toolbar}
+        <ApplicantsBoard list={list} />
+        <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
+      </div>
+    );
+  }
+  return (
+    <SplitView
+      isOpen={isOpen && open !== null}
+      toolbar={toolbar}
+      list={
+        <SplitList>
+          <h2 className="visually-hidden">
+            {place.stage ? STAGE_LABEL[place.stage] : 'Everyone who applied'}
+          </h2>
+          <ApplicantRows list={list} place={place} openId={open?.applicationId ?? null} />
+          <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
+        </SplitList>
+      }
+    >
+      {open ? (
+        <ApplicantPane application={open} backHref={hrefOf(place)} />
+      ) : (
+        <EmptyState art="hiring" title="Nobody to show" tall headingLevel={2}>
+          Choose another stage or role.
+        </EmptyState>
+      )}
+    </SplitView>
+  );
+}
+
+function StageTabs({ list, place }: { list: ApplicantList; place: ApplicantsPlace }) {
+  const stages = APPLICATION_STAGES.filter((item) => list.counts[item] > 0 || item === place.stage);
+  return (
+    <Tabs
+      label="Stage"
+      data-testid="stage-tabs"
+      current={place.stage ?? 'all'}
+      options={[
+        { value: 'all', label: 'All', href: hrefOf({ ...place, stage: null }), count: list.total },
+        ...stages.map((item) => ({
+          value: item,
+          label: STAGE_LABEL[item],
+          href: hrefOf({ ...place, stage: item }),
+          count: list.counts[item],
+        })),
+      ]}
+    />
+  );
+}
+
+function ApplicantRows({
+  list,
+  place,
+  openId,
+}: {
+  list: ApplicantList;
+  place: ApplicantsPlace;
+  openId: number | null;
+}) {
+  if (list.items.length === 0) {
+    return (
+      <EmptyState
+        icon="people"
+        title="Nobody here right now"
+        headingLevel={3}
+        action={<ButtonLink href="/hiring/applicants">Show everyone</ButtonLink>}
+      >
+        {place.stage
+          ? `Nobody is at “${STAGE_LABEL[place.stage]}”${place.roleId ? ' for this role' : ''}.`
+          : 'Nobody has applied for this role.'}
+      </EmptyState>
+    );
+  }
+  const row = (applicant: Applicant) => {
+    const [need] = applicant.needs;
+    return (
+      <RecordRow
+        key={applicant.applicationId}
+        data-testid="applicant-row"
+        data-stage={applicant.stage}
+        href={hrefOf(place, applicant.applicationId)}
+        picture={<Avatar name={applicant.candidateName} />}
+        title={applicant.candidateName}
+        hiddenTitle={`for ${applicant.roleTitle}`}
+        detail={applicant.idea}
+        value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
+        valueTone={need ? 'needs' : 'quiet'}
+        isCurrent={applicant.applicationId === openId}
+        isInPlace
+      />
+    );
+  };
+  const waiting = list.items.filter((item) => item.needs.length > 0);
+  const others = list.items.filter((item) => item.needs.length === 0);
+  return (
+    <div data-testid="applicants-list">
+      {waiting.length > 0 ? (
+        <RecordList title="Waiting for you">{waiting.map(row)}</RecordList>
+      ) : null}
+      {others.length > 0 ? (
+        <RecordList
+          title={waiting.length > 0 ? 'Everyone else' : undefined}
+          label="Everyone who applied"
+        >
+          {others.map(row)}
+        </RecordList>
+      ) : null}
+    </div>
+  );
+}
+
+function ApplicantsBoard({ list }: { list: ApplicantList }) {
+  return (
+    <Board
+      label="Applicants by stage"
+      data-testid="applicants-board"
+      columns={APPLICATION_STAGES.map((stage) => {
+        const people = list.items.filter((item) => item.stage === stage);
+        return {
+          key: stage,
+          title: STAGE_LABEL[stage],
+          count: list.counts[stage],
+          isYours: people.some((item) => item.needs.length > 0),
+          children: people.map((item) => {
+            const [need] = item.needs;
+            return (
+              <BoardCard
+                key={item.applicationId}
+                data-testid="applicant-card"
+                picture={<Avatar name={item.candidateName} size="sm" />}
+                title={
+                  <Link href={`/hiring/applications/${item.applicationId}`}>
+                    {item.candidateName}
+                  </Link>
+                }
+                detail={item.idea}
+                foot={
+                  <>
+                    {need ? <strong>{NEED[need.kind].short}</strong> : <span />}
+                    <time dateTime={item.receivedAt.toISOString()}>
+                      {shortWhen(item.receivedAt)}
+                    </time>
+                  </>
+                }
+              />
+            );
+          }),
+        };
+      })}
+    />
+  );
+}
+
+/**
+ * One applicant, to decide on without leaving the list: their idea, how their case study opens,
+ * and what their resume says too. Quotes only: nothing here is written by Rolish.
+ */
+function ApplicantPane({
+  application,
+  backHref,
+}: {
+  application: ApplicationDetail;
+  backHref: string;
+}) {
+  const { applicationId, candidateName, stage } = application;
+  const full = `/hiring/applications/${applicationId}`;
+  const move = nextMove(application.state);
+  const headline = headlineOf(application.resumeBody, candidateName);
+  const opening = openingOf(application.caseStudyBody);
+  const claims = backedClaims(application).slice(0, 3);
+  /** The main button already leads to the conversation. */
+  const isReply = move.action && 'href' in move.action && move.action.href === '#messages';
+  const isClosed = stage === 'hired' || stage === 'not_moving_forward';
+  return (
+    <SplitPane
+      key={applicationId}
+      label={`What ${candidateName} sent`}
+      data-testid="applicant-pane"
+      back={{ href: backHref, label: 'Applicants' }}
+      head={
+        <>
+          <Avatar name={candidateName} size="lg" />
+          <div className={styles.person}>
+            <h2>{candidateName}</h2>
+            <p>{headline ?? application.roleTitle}</p>
+          </div>
+          <ButtonLink href={full} size="sm" variant="ghost">
+            <span className={styles.wide}>Full application</span>
+            <span className={styles.phone}>Open</span>
+          </ButtonLink>
+        </>
+      }
+      foot={
+        <div className={styles.foot}>
+          <p className={styles.next} data-yours={move.isYours || undefined}>
+            {move.text}
+          </p>
+          <div className={styles.actions}>
+            {move.action ? (
+              <PaneAction applicationId={applicationId} action={move.action} full={full} />
+            ) : null}
+            {isReply ? null : (
+              <ButtonLink href={`/hiring/messages?application=${applicationId}`} variant="quiet">
+                Message
+              </ButtonLink>
+            )}
+            {isClosed ? null : (
+              <PassButton applicationId={applicationId} candidateName={candidateName} />
+            )}
+          </div>
+        </div>
+      }
+    >
+      <div className={styles.read}>
+        <DotLine
+          className={styles.facts}
+          items={[
+            application.roleTitle,
+            STAGE_LABEL[stage],
+            `${SOURCE_TEXT[application.source]}, ${formatDay(application.receivedAt)}`,
+          ]}
+        />
+        <h3>{ideaOf(application)}</h3>
+        {opening ? <p className={styles.opening}>{opening}</p> : null}
+        <Link href={`${full}#sent`} className={styles.more}>
+          Read the whole case study
+          <Icon name="next" size="sm" />
+        </Link>
+        {claims.length > 0 ? (
+          <section className={styles.proof}>
+            <h4>Their words, and their resume</h4>
+            <ul>
+              {claims.map(({ claim, evidence, where }) => (
+                <li key={evidence}>
+                  <p>{claim}</p>
+                  <p>
+                    “{evidence}”{where ? <span> {where}</span> : null}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </SplitPane>
+  );
+}
+
+/** The next thing to do: a stage to move to here, or its place on the full application. */
+function PaneAction({
+  applicationId,
+  action,
+  full,
+}: {
+  applicationId: number;
+  action: NonNullable<NextMove['action']>;
+  full: string;
+}) {
+  if ('stage' in action) {
+    return (
+      <div>
+        <MoveButton applicationId={applicationId} to={action.stage} label={action.label} />
+      </div>
+    );
+  }
+  return (
+    <ButtonLink
+      variant="primary"
+      href={
+        action.href === '#messages'
+          ? `/hiring/messages?application=${applicationId}`
+          : `${full}${action.href}`
+      }
+    >
+      {action.label}
+    </ButtonLink>
+  );
+}

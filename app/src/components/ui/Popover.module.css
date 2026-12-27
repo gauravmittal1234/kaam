@@ -1,0 +1,108 @@
+.root {
+  display: inline-flex;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  margin-inline: -8px;
+  border-radius: var(--r-sm);
+  font: 500 13px/18px var(--body);
+  color: var(--ink2);
+  white-space: nowrap;
+  transition: background-color var(--fast);
+}
+.link:hover,
+.root:has(.pop:popover-open) .link {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.link[data-icon-only] {
+  width: 32px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-full);
+}
+.pop {
+  margin: 8px 0;
+  inset: auto;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  max-height: min(420px, 70dvh);
+  overflow-y: auto;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink2);
+  font: var(--t-body);
+  text-align: start;
+  white-space: normal;
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transform: translateY(-4px);
+  /* Beside the link that opened it, on whichever side there is room. */
+  position-area: block-end span-inline-end;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+  transition:
+    opacity var(--menu) var(--ease),
+    transform var(--menu) var(--ease),
+    overlay var(--menu) allow-discrete,
+    display var(--menu) allow-discrete;
+}
+.pop:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .pop:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.title {
+  margin-bottom: 4px;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.words {
+  display: grid;
+  gap: 8px;
+}
+.words :is(ul, ol) {
+  padding-left: 18px;
+}
+/* A browser that cannot place it beside its link shows it in the middle. */
+@supports not (position-area: block-end) {
+  .pop {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+  }
+}
+@media (max-width: 960px) {
+  .link {
+    min-height: 40px;
+  }
+  .link[data-icon-only] {
+    width: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .pop {
+    position-area: none;
+    inset: auto 12px calc(12px + env(safe-area-inset-bottom));
+    margin: 0;
+    width: auto;
+    max-width: none;
+    padding: 20px;
+    transform: translateY(12px);
+    box-shadow: var(--shadow-over);
+  }
+}

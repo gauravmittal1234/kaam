@@ -1,8 +1,10 @@
-export { ApplicantsView, ApplicationView, MessagesView } from './ApplicantViews';
+export { ApplicantsView, type ApplicantsPlace } from './ApplicantsView';
+export { ApplicationView, MessagesView } from './ApplicantViews';
 export {
   AlsoOnRolishNotice,
   ApplyThroughRolishCard,
   OwnApplicationCard,
+  OwnThreadAbout,
   OwnThreadView,
 } from './CandidateViews';
 export {

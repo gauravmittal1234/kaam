@@ -1,16 +1,9 @@
-.ask {
-  padding-top: var(--pad);
-  display: grid;
-  gap: 20px;
-  color: var(--ink2);
-}
-.ask > p {
-  max-width: 64ch;
-}
 .details {
-  margin: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  margin: 20px 0 0;
+  border-radius: 14px;
+  background: var(--surface);
+  font: var(--t-body);
+  text-align: left;
 }
 .details > div {
   display: grid;
@@ -31,6 +24,7 @@
   overflow-wrap: anywhere;
 }
 .not {
+  margin-top: 12px;
   font: var(--t-meta);
   color: var(--mute);
 }

@@ -27,6 +27,11 @@ body {
   overflow-x: hidden;
 }
 
+/* The page behind a dialog stays where it is. */
+body:has(dialog:modal) {
+  overflow: hidden;
+}
+
 button,
 input,
 select,
@@ -197,7 +202,10 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
     animation: none !important;
     transition: none !important;
   }

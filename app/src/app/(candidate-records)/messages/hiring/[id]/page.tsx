@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnThread, listOwnApplications } from '@/modules/hiring';
-import { OwnThreadView } from '@/modules/hiring/components';
+import { OwnThreadAbout, OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
 
@@ -39,23 +39,17 @@ export default async function HiringThreadPage({
     (item) => item.messageCount > 0 || item.applicationId === thread.applicationId,
   );
   const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
+  const own = applications.find((item) => item.applicationId === thread.applicationId);
+  const logo = own ? logos.get(own.companyId) : undefined;
   return (
     <MessagesFrame
       conversations={conversations}
       threads={threads}
       current={`/messages/hiring/${thread.applicationId}`}
       logos={logos}
+      aside={<OwnThreadAbout thread={thread} stage={own?.stage ?? null} logo={logo} />}
     >
-      <OwnThreadView
-        thread={thread}
-        logo={logos.get(
-          threads.find((item) => item.applicationId === thread.applicationId)?.companyId ?? 0,
-        )}
-        needsAnswer={
-          applications.find((item) => item.applicationId === thread.applicationId)?.needsAnswer ??
-          false
-        }
-      />
+      <OwnThreadView thread={thread} logo={logo} needsAnswer={own?.needsAnswer ?? false} />
     </MessagesFrame>
   );
 }

@@ -1,0 +1,57 @@
+.bar {
+  position: sticky;
+  bottom: calc(var(--foot-h) + 16px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 12px 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.note {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+/* A field that takes the keyboard is never left under the bar. */
+:global(html):has(.bar) {
+  scroll-padding-bottom: 140px;
+}
+@media (min-width: 961px) {
+  .bar[data-phone-only] {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .bar {
+    bottom: var(--foot-h);
+    flex-wrap: wrap;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 12px var(--gutter);
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: 0 -4px 16px rgba(18, 20, 43, 0.06);
+  }
+  .note {
+    flex: 1 1 100%;
+    font: var(--t-meta);
+  }
+  .buttons {
+    width: 100%;
+    margin: 0;
+  }
+  .buttons > [data-variant='primary'],
+  .buttons > :only-child {
+    flex: 1;
+  }
+}

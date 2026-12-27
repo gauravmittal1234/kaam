@@ -348,12 +348,12 @@
 }
 
 /* Throwing a pitch away is not a next step: it is said in red, at the end. */
-.discard button {
+.discard > button {
   /* The words, not the button's own padding, stand on the edge. */
   margin-left: -12px;
   color: var(--red);
 }
-.discard button:hover {
+.discard > button:hover {
   background: var(--red-soft);
 }
 

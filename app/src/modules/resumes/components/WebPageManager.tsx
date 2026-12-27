@@ -235,8 +235,10 @@ export function WebPageManager({
                 <CardBody className={styles.down}>
                   <ConfirmButton
                     label="Take it down"
+                    title="Take your page down?"
                     question="The page and its PDF stop working at once. You can publish again later."
                     confirmLabel="Yes, take it down"
+                    isDestructive
                     action={takeDownWebPageAction}
                   />
                 </CardBody>

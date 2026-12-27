@@ -1,0 +1,118 @@
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(228px, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding-bottom: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.column {
+  min-height: 240px;
+  padding: 4px 8px 8px;
+  border-radius: 14px;
+  background: var(--sunken);
+  scroll-snap-align: start;
+}
+.column h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px;
+  font: var(--t-label);
+}
+.column h2 span {
+  font: 500 13px/18px var(--body);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.column h2[data-yours]::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mar);
+}
+.column ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.empty {
+  padding: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(18, 20, 43, 0.08);
+  transition:
+    box-shadow var(--menu),
+    transform var(--menu) var(--ease);
+}
+.card:hover {
+  box-shadow: 0 6px 16px rgba(18, 20, 43, 0.12);
+  transform: translateY(-1px);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.who h3 {
+  min-width: 0;
+  font: var(--t-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.who h3 a:focus-visible {
+  outline: 0;
+}
+.who h3 a:focus-visible::after {
+  outline: 2px solid var(--ind);
+}
+.detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+@media (max-width: 640px) {
+  .board {
+    grid-auto-columns: calc(100vw - var(--gutter) * 2 - 28px);
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+}

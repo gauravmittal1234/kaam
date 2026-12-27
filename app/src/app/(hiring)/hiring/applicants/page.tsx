@@ -1,14 +1,20 @@
 import type { Metadata } from 'next';
 import {
   APPLICATION_STAGES,
+  getApplication,
   getHiringAccount,
   getHiringPageActor,
   listApplicants,
   type ApplicationStage,
 } from '@/modules/hiring';
-import { ApplicantsView, CompanyOnHold, VerifyFirst } from '@/modules/hiring/components';
+import {
+  ApplicantsView,
+  CompanyOnHold,
+  VerifyFirst,
+  type ApplicantsPlace,
+} from '@/modules/hiring/components';
 import { listUpcomingForCompany } from '@/modules/interviews';
-import { UpcomingInterviewsCard } from '@/modules/interviews/components';
+import { UpcomingInterviewsList } from '@/modules/interviews/components';
 
 export const metadata: Metadata = { title: 'Applicants' };
 export const dynamic = 'force-dynamic';
@@ -24,25 +30,39 @@ export default async function ApplicantsPage({
   if (!actor) return <VerifyFirst title="Applicants" />;
   if (isOnHold) return <CompanyOnHold title="Applicants" isDeclined={isDeclined} />;
   const query = await searchParams;
-  const rawRole = one(query.role);
+  const idOf = (raw: string | undefined) =>
+    raw && /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : null;
   const rawStage = one(query.stage);
-  const roleId = rawRole && /^[1-9]\d{0,8}$/.test(rawRole) ? Number(rawRole) : null;
-  const stage = (APPLICATION_STAGES as readonly string[]).includes(rawStage ?? '')
-    ? (rawStage as ApplicationStage)
-    : null;
+  const place: ApplicantsPlace = {
+    roleId: idOf(one(query.role)),
+    stage: (APPLICATION_STAGES as readonly string[]).includes(rawStage ?? '')
+      ? (rawStage as ApplicationStage)
+      : null,
+    view: one(query.view) === 'board' ? 'board' : 'list',
+  };
   // Only people who applied to the caller's own company, whatever the address says.
   const [account, list, interviews] = await Promise.all([
     getHiringAccount(user),
-    listApplicants(actor, { roleId: roleId ?? undefined, stage: stage ?? undefined }),
+    listApplicants(actor, {
+      roleId: place.roleId ?? undefined,
+      // The board is every stage.
+      stage: place.view === 'list' ? (place.stage ?? undefined) : undefined,
+    }),
     listUpcomingForCompany(actor),
   ]);
+  const asked = idOf(one(query.open));
+  // Somebody who has left this list, by a move to another stage, makes room for the next one.
+  const isListed = list.items.some((item) => item.applicationId === asked);
+  const openId = isListed ? asked : (list.items[0]?.applicationId ?? null);
+  const open = openId && place.view === 'list' ? await getApplication(actor, openId) : null;
   return (
     <ApplicantsView
       list={list}
-      roleId={roleId}
-      stage={stage}
+      place={place}
+      open={open}
+      isOpen={isListed}
       isReviewed={account.company?.isReviewed ?? false}
-      aside={<UpcomingInterviewsCard interviews={interviews} />}
+      interviews={interviews.length > 0 ? <UpcomingInterviewsList interviews={interviews} /> : null}
     />
   );
 }

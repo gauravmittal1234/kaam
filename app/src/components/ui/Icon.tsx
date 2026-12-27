@@ -52,7 +52,40 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 'md' }: { name: IconName; size?: 'sm' | 'md' }) {
+/** The sections of the bars, filled, for the one the person is in: a shape and lines cut out. */
+const SOLID: Partial<Record<IconName, { fill: string; cut?: string }>> = {
+  home: { fill: 'M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6h-6v6H5a1 1 0 01-1-1v-8z' },
+  briefcase: {
+    fill: 'M4 8a1 1 0 011-1h14a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V8z',
+    cut: 'M4.500 13h15',
+  },
+  send: { fill: 'M4 12l16-8-6 16-3-7-7-1z', cut: 'M11.500 12.500L17 7' },
+  chat: {
+    fill: 'M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1h-7l-4 4v-4H5a1 1 0 01-1-1V6a1 1 0 011-1z',
+    cut: 'M8 9h8M8 12h5',
+  },
+  file: {
+    fill: 'M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z',
+    cut: 'M9.500 13h5M9.500 17h5M14 3.500V8h4.500',
+  },
+  people: {
+    fill: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c.6-3 3-4.5 6-4.5s5.4 1.5 6 4.5zM16 5.500a3 3 0 010 5.500M17.500 14.700c2 .5 3.200 2 3.500 4.300h-2z',
+  },
+  flag: { fill: 'M5 4h11l-2 4 2 4H5z' },
+  user: { fill: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4.500-5.500 8-5.500s7 1.500 8 5.500z' },
+};
+
+export function Icon({
+  name,
+  size = 'md',
+  isSolid,
+}: {
+  name: IconName;
+  size?: 'sm' | 'md';
+  /** Filled, for the current section. Icons without a filled form stay as they are. */
+  isSolid?: boolean;
+}) {
+  const solid = isSolid ? SOLID[name] : undefined;
   return (
     <svg
       className={[styles.icon, size === 'sm' && styles.sm].filter(Boolean).join(' ')}
@@ -61,6 +94,8 @@ export function Icon({ name, size = 'md' }: { name: IconName; size?: 'sm' | 'md'
       focusable="false"
     >
       <path d={PATHS[name]} />
+      {solid ? <path d={solid.fill} className={styles.solid} /> : null}
+      {solid?.cut ? <path d={solid.cut} className={styles.cut} /> : null}
     </svg>
   );
 }

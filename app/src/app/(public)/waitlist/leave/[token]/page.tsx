@@ -17,7 +17,7 @@ export default async function LeavePage({ params }: PageProps<'/waitlist/leave/[
       isDead={!(await readLeaveLink(token))}
       ask={{
         title: 'Leave the list',
-        body: 'Press the button to leave the early-access list. We then delete your name, your email and everything else you gave us in the form.',
+        body: 'We then delete your name, your email and everything else you gave us in the form.',
       }}
       button="Leave and delete my details"
       done={{ title: 'You have left the list', body: 'Your entry is deleted.' }}

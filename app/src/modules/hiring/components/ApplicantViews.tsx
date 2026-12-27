@@ -10,7 +10,6 @@ import {
   CardHeader,
   DotLine,
   EmptyState,
-  Frame,
   Icon,
   Inbox,
   InboxList,
@@ -19,83 +18,24 @@ import {
   InboxThread,
   PageHeader,
   Stack,
-  type IconName,
 } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
-import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
-import { formatDay, formatDayTime, plural, SOURCE_TEXT, STAGE_TONE } from '../format';
-import type { Applicant, ApplicantList, Conversation, Need } from '../inbox';
+import { formatDay, formatDayTime, SOURCE_TEXT, STAGE_TONE } from '../format';
+import type { Applicant, Conversation } from '../inbox';
 import { nextMove, type NextMove } from '../next-move';
 import { backedClaims, headlineOf, ideaOf, openingOf } from '../sent-text';
-import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
+import { STAGE_LABEL } from '../types';
 import styles from './company.module.css';
 import { Documents, type SentDocument } from './Documents';
 import {
   HiringMessageForm,
   MoveButton,
   NoteForm,
-  RoleFilter,
   StageMover,
   ThreadSeenMarker,
 } from './HiringControls';
-import { OnlyNewest, Pages, Thread } from './parts';
-
-// --- what waits, in words -----------------------------------------------------------
-
-/** Each thing that waits: what happened, what the button says, and where it leads. */
-export const NEED: Record<
-  Need['kind'],
-  { title: string; action: string; icon: IconName; href: (applicationId: number) => string }
-> = {
-  times_asked: {
-    title: 'Asked for other interview times',
-    action: 'Offer times',
-    icon: 'calendar',
-    href: (id) => `/hiring/applications/${id}#interviews`,
-  },
-  offer_accepted: {
-    title: 'Accepted your offer',
-    action: 'Open offer',
-    icon: 'check',
-    href: (id) => `/hiring/applications/${id}#offer`,
-  },
-  offer_declined: {
-    title: 'Declined your offer',
-    action: 'Open offer',
-    icon: 'x',
-    href: (id) => `/hiring/applications/${id}#offer`,
-  },
-  unanswered_message: {
-    title: 'Message to answer',
-    action: 'Reply',
-    icon: 'chat',
-    href: (id) => `/hiring/messages?application=${id}`,
-  },
-  interview_over: {
-    title: 'Interview is over',
-    action: 'Decide',
-    icon: 'calendar',
-    href: (id) => `/hiring/applications/${id}`,
-  },
-  offer_to_make: {
-    title: 'No offer with them yet',
-    action: 'Make an offer',
-    icon: 'file',
-    href: (id) => `/hiring/applications/${id}#offer`,
-  },
-  interview_to_plan: {
-    title: 'No interview planned',
-    action: 'Plan interview',
-    icon: 'calendar',
-    href: (id) => `/hiring/applications/${id}#interviews`,
-  },
-  new_application: {
-    title: 'New application',
-    action: 'Review',
-    icon: 'user',
-    href: (id) => `/hiring/applications/${id}`,
-  },
-};
+import { NEED } from './needs';
+import { Pages, Thread } from './parts';
 
 /** A moment in words. It never breaks across lines. */
 export function When({ at, text }: { at: Date; text: string }) {
@@ -167,155 +107,6 @@ export function ApplicantRow({
   );
 }
 
-const applicantsHref = (filter: { roleId: number | null; stage: ApplicationStage | null }) => {
-  const query = new URLSearchParams();
-  if (filter.roleId) query.set('role', String(filter.roleId));
-  if (filter.stage) query.set('stage', filter.stage);
-  return query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants';
-};
-
-export function ApplicantsView({
-  list,
-  roleId,
-  stage,
-  isReviewed,
-  aside,
-}: {
-  list: ApplicantList;
-  roleId: number | null;
-  stage: ApplicationStage | null;
-  isReviewed: boolean;
-  /** Cards for the side from other modules: coming interviews. */
-  aside?: ReactNode;
-}) {
-  const waiting = list.items.filter(
-    // Messages have a count of their own, on Messages.
-    (item) => item.needs.some((need) => need.kind !== 'unanswered_message'),
-  ).length;
-  const stages = APPLICATION_STAGES.filter((item) => list.counts[item] > 0 || item === stage);
-  const isFiltered = roleId !== null || stage !== null;
-  const everyone = list.roles.reduce((sum, role) => sum + role.total, 0);
-  const page = (
-    <>
-      <PageHeader
-        title="Applicants"
-        subtitle={
-          list.roles.length > 0 && waiting > 0
-            ? `${plural(waiting, 'application')} here ${waiting === 1 ? 'needs' : 'need'} something from you.`
-            : undefined
-        }
-        actions={
-          list.roles.length > 1 || roleId !== null ? (
-            <div className={styles.narrowOnly}>
-              <RoleFilter roles={list.roles} roleId={roleId} stage={stage} />
-            </div>
-          ) : undefined
-        }
-      />
-      <Card>
-        {list.roles.length === 0 && !isFiltered ? (
-          <EmptyState
-            art="hiring"
-            icon="people"
-            title="Nobody has applied yet"
-            tall
-            action={
-              <ButtonLink href="/hiring/roles" variant="primary">
-                See your roles
-              </ButtonLink>
-            }
-          >
-            {isReviewed
-              ? 'When a candidate pitches or applies for one of your roles, they appear here with exactly what they chose to send.'
-              : 'Applications start once Rolish has reviewed your company. Your roles can already be seen by candidates.'}
-          </EmptyState>
-        ) : (
-          <>
-            <nav className={styles.stageTabs} aria-label="Stage" data-testid="stage-tabs">
-              <Link
-                href={applicantsHref({ roleId, stage: null })}
-                aria-current={stage === null ? 'page' : undefined}
-              >
-                All<span>{list.total.toLocaleString('en-IN')}</span>
-              </Link>
-              {stages.map((item) => (
-                <Link
-                  key={item}
-                  href={applicantsHref({ roleId, stage: item })}
-                  aria-current={stage === item ? 'page' : undefined}
-                >
-                  {STAGE_LABEL[item]}
-                  <span>{list.counts[item].toLocaleString('en-IN')}</span>
-                </Link>
-              ))}
-            </nav>
-            <h2 className="visually-hidden">
-              {stage ? STAGE_LABEL[stage] : 'Everyone who applied'}
-            </h2>
-            {list.items.length === 0 ? (
-              <EmptyState
-                icon="people"
-                title="Nobody here right now"
-                headingLevel={3}
-                action={<ButtonLink href="/hiring/applicants">Show everyone</ButtonLink>}
-              >
-                {stage
-                  ? `Nobody is at “${STAGE_LABEL[stage]}”${roleId ? ' for this role' : ''}.`
-                  : 'Nobody has applied for this role.'}
-              </EmptyState>
-            ) : (
-              <ul className={`${styles.rows} ${styles.rowsNarrow}`} data-testid="applicants-list">
-                {list.items.map((applicant) => (
-                  <ApplicantRow key={applicant.applicationId} applicant={applicant} />
-                ))}
-              </ul>
-            )}
-            <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
-          </>
-        )}
-      </Card>
-    </>
-  );
-  if (list.roles.length === 0) return <Stack>{page}</Stack>;
-  return (
-    <Frame
-      kind="rail"
-      right={
-        <>
-          <Card className={styles.wideOnly} data-testid="roles-beside">
-            <CardHeader title="By role" />
-            <nav className={styles.facets} aria-label="Role">
-              <Link
-                href={applicantsHref({ roleId: null, stage })}
-                aria-current={roleId === null ? 'page' : undefined}
-              >
-                <span>All roles</span>
-                <b>{everyone.toLocaleString('en-IN')}</b>
-              </Link>
-              {list.roles.map((role) => (
-                <Link
-                  key={role.roleId}
-                  href={applicantsHref({ roleId: role.roleId, stage })}
-                  aria-current={roleId === role.roleId ? 'page' : undefined}
-                >
-                  <span>
-                    {role.title}
-                    {role.isOpen ? null : <small>Closed role</small>}
-                  </span>
-                  <b>{role.total.toLocaleString('en-IN')}</b>
-                </Link>
-              ))}
-            </nav>
-          </Card>
-          {aside}
-        </>
-      }
-    >
-      {page}
-    </Frame>
-  );
-}
-
 // --- conversations --------------------------------------------------------------------------
 
 export function MessagesView({
@@ -362,11 +153,10 @@ export function MessagesView({
                 key={item.applicationId}
                 testId="conversation-row"
                 href={`/hiring/messages?application=${item.applicationId}`}
-                mark={<Avatar name={item.candidateName} />}
+                mark={<Avatar name={item.candidateName} size="lg" />}
                 name={item.candidateName}
                 about={item.roleTitle}
                 at={item.lastAt}
-                day={formatDay(item.lastAt)}
                 last={item.lastBody}
                 isLastMine={item.lastSide === 'hiring'}
                 unread={item.unread}
@@ -381,19 +171,17 @@ export function MessagesView({
       {open ? (
         <OpenConversation application={open} />
       ) : (
-        <Card>
-          <EmptyState
-            art="messages"
-            tall
-            title={
-              conversations.some((item) => item.unread > 0)
-                ? 'You have something new to read'
-                : 'Choose a conversation'
-            }
-          >
-            To write to someone new, open them from Applicants.
-          </EmptyState>
-        </Card>
+        <EmptyState
+          art="messages"
+          tall
+          title={
+            conversations.some((item) => item.unread > 0)
+              ? 'You have something new to read'
+              : 'Choose a conversation'
+          }
+        >
+          To write to someone new, open them from Applicants.
+        </EmptyState>
       )}
     </Inbox>
   );
@@ -416,6 +204,12 @@ function OpenConversation({ application }: { application: ApplicationDetail }) {
           Application<span className="visually-hidden">: {candidateName}</span>
         </ButtonLink>
       }
+      startAtEnd={!isOlder}
+      reply={
+        <InboxReply>
+          <HiringMessageForm applicationId={applicationId} />
+        </InboxReply>
+      }
     >
       {isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null}
       {messages.length > 0 || isOlder ? (
@@ -430,9 +224,6 @@ function OpenConversation({ application }: { application: ApplicationDetail }) {
       ) : (
         <p className={styles.pad}>Nobody has written yet.</p>
       )}
-      <InboxReply>
-        <HiringMessageForm applicationId={applicationId} isMain />
-      </InboxReply>
     </InboxThread>
   );
 }

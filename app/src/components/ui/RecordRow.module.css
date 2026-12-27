@@ -1,0 +1,204 @@
+/* The one row of the product. No boxes and no rule down the whole width: rows are told apart
+   by their pictures, and the one under the pointer lifts out of the list. */
+.part {
+  min-width: 0;
+}
+.partTitle {
+  padding: 16px 20px 4px;
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  transition: background-color var(--fast);
+}
+.row[data-link]:hover {
+  background: var(--tint);
+}
+.row[data-link]:active {
+  background: var(--sunken);
+}
+.row[data-current],
+.row[data-current]:hover {
+  background: var(--ind-soft);
+}
+.picture {
+  flex: none;
+  display: grid;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 15px/22px var(--body);
+  color: var(--ink);
+}
+.row[data-unread] .title {
+  font-weight: 700;
+}
+/* The whole row opens it. */
+a.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+a.title:focus-visible {
+  outline: 0;
+}
+a.title:focus-visible::after {
+  border-radius: 10px;
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
+.detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 14px/20px var(--body);
+  color: var(--mute);
+}
+.row[data-unread] .detail {
+  color: var(--ink);
+  font-weight: 500;
+}
+.row[data-current] .detail {
+  color: var(--ink2);
+}
+.value {
+  flex: none;
+  max-width: 60%;
+  font: var(--t-meta);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.value[data-tone='strong'] {
+  font: 600 15px/22px var(--body);
+  color: var(--ink);
+}
+.value[data-tone='needs'] {
+  font-weight: 600;
+  color: var(--mar-text);
+}
+/* A marigold point beside the words, so that it is found without reading. */
+.value[data-tone='needs']::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--mar);
+}
+.count {
+  flex: none;
+  align-self: center;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: 700 12px/20px var(--body);
+  text-align: center;
+}
+.action {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+}
+.date {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--ink);
+}
+.date b {
+  font: 700 18px/20px var(--disp);
+}
+.date span {
+  font: 600 11px/14px var(--body);
+  color: var(--ink2);
+}
+
+.ghost > i {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.ghost .text {
+  gap: 8px;
+}
+.ghost b {
+  width: 38%;
+  height: 14px;
+}
+.ghost span {
+  width: 68%;
+  height: 12px;
+}
+.ghost :is(i, b, span) {
+  display: block;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+.ghost > i {
+  border-radius: 50%;
+}
+.ghost:nth-child(2n) b {
+  width: 52%;
+}
+.ghost:nth-child(3n) span {
+  width: 46%;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 640px) {
+  .partTitle {
+    padding-inline: 16px;
+  }
+  .list {
+    padding: 4px;
+  }
+}

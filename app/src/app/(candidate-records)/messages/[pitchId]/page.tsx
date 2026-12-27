@@ -5,7 +5,7 @@ import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications } from '@/modules/hiring';
 import { getConversation, listConversations, mailState } from '@/modules/outreach';
-import { ConversationView, MessagesFrame } from '@/modules/outreach/components';
+import { ConversationAbout, ConversationView, MessagesFrame } from '@/modules/outreach/components';
 import { isPitchDraftingOn } from '@/modules/pitch';
 
 export const metadata: Metadata = { title: 'Messages' };
@@ -38,6 +38,9 @@ export default async function ConversationPage({
       threads={threads}
       current={`/messages/${conversation.pitchId}`}
       logos={logos}
+      aside={
+        <ConversationAbout conversation={conversation} logo={logos.get(conversation.companyId)} />
+      }
     >
       <ConversationView
         conversation={conversation}
