@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backedClaims, blocksOf, headlineOf } from './sent-text';
+import { backedClaims, blocksOf, headlineOf, ideaOf, planOf } from './sent-text';
 
 const RESUME = [
   'Asha Sample',
@@ -16,6 +16,46 @@ const RESUME = [
   'Skills',
   'Payments, SQL',
 ].join('\n');
+
+describe('the idea a candidate leads with', () => {
+  it('is the title of the case study, or the subject of the email without one', () => {
+    const emailSubject = 'One idea for your checkout';
+    expect(ideaOf({ caseStudyTitle: 'Fix the third step first', emailSubject })).toBe(
+      'Fix the third step first',
+    );
+    expect(ideaOf({ caseStudyTitle: null, emailSubject })).toBe(emailSubject);
+    expect(ideaOf({ caseStudyTitle: '  ', emailSubject })).toBe(emailSubject);
+  });
+
+  it('shows the first lines of what they would do, word for word', () => {
+    const body = [
+      'What I noticed',
+      'Merchants drop off.',
+      'What I would do in the first 90 days',
+      'I would measure where they stop. I would then run one test.',
+      'I would share it every two weeks. And more.',
+      'What I have done before',
+      'I ran a test.',
+    ].join('\n\n');
+    expect(planOf(body)).toEqual({
+      heading: 'What I would do in the first 90 days',
+      lines: [
+        'I would measure where they stop.',
+        'I would then run one test.',
+        'I would share it every two weeks.',
+      ],
+    });
+  });
+
+  it('takes the opening lines when no part says what they would do, and copes with none', () => {
+    expect(planOf('What I noticed\n\n• One\n• Two\n\nLast words.')).toEqual({
+      heading: 'What I noticed',
+      lines: ['One', 'Two', 'Last words.'],
+    });
+    expect(planOf('Only one line.')).toEqual({ heading: null, lines: ['Only one line.'] });
+    expect(planOf('')).toEqual({ heading: null, lines: [] });
+  });
+});
 
 describe('what a candidate sent, as it is shown', () => {
   it('finds the headings of a report and never one in a letter', () => {

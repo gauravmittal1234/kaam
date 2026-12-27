@@ -11,9 +11,10 @@ import { answerOffer, makeOffer } from '@/modules/offers';
 import { resetPorts } from '@/ports/registry';
 import { setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
 import { expectNoCandidatePay } from '@/test/hiring';
-import { markHiringThreadSeen, moveStage, sendHiringMessage } from './applications';
+import { getApplication, markHiringThreadSeen, moveStage, sendHiringMessage } from './applications';
 import { sendCandidateMessage } from './candidate';
 import { countHiringWaiting, getHiringHome, listApplicants, listConversations } from './inbox';
+import { needsOf, nextMove } from './next-move';
 
 /** What waits for a company, across its roles, and that no other company is told any of it. */
 
@@ -47,9 +48,28 @@ beforeEach(async () => {
 afterEach(() => resetPorts());
 afterAll(() => closeDb());
 
-const kinds = async (hiring = world.priya) =>
-  (await getHiringHome(hiring.actor)).attention.map((item) => item.kind);
-const badges = (hiring = world.priya) => countHiringWaiting(hiring.actor);
+/** Late on the day of the tests: before any interview they book. */
+const LATE = at('12:00');
+/**
+ * What the home lists. Each time it also checks that the application's own page, the list and
+ * the badge agree with the home about whose turn it is.
+ */
+const kinds = async (hiring = world.priya, options = LATE) => {
+  const { attention } = await getHiringHome(hiring.actor, options);
+  const found = attention.map((item) => item.kind);
+  const application = await getApplication(hiring.actor, world.applicationId, {}, options);
+  if (application) {
+    expect(nextMove(application.state).isYours).toBe(found.length > 0);
+    expect(needsOf(application.state)).toEqual(found);
+    const [listed] = (await listApplicants(hiring.actor, {}, options)).items;
+    expect(listed?.needs.map((need) => need.kind)).toEqual(found);
+    expect((await countHiringWaiting(hiring.actor, options)).applicants).toBe(
+      found.some((kind) => kind !== 'unanswered_message') ? 1 : 0,
+    );
+  }
+  return found;
+};
+const badges = (hiring = world.priya) => countHiringWaiting(hiring.actor, LATE);
 
 async function askedForOtherTimes(): Promise<number> {
   const { interviewId } = await proposeInterview(
@@ -74,8 +94,49 @@ describe('what waits for a company', () => {
     expect(await kinds()).toEqual(['new_application']);
     expect(await badges()).toEqual({ applicants: 1, messages: 0 });
     await moveStage(world.priya.actor, world.applicationId, 'shortlisted', at('07:00'));
+    expect(await kinds()).toEqual(['interview_to_plan']);
+    expect(await badges()).toEqual({ applicants: 1, messages: 0 });
+    await moveStage(world.priya.actor, world.applicationId, 'offer', at('07:10'));
+    expect(await kinds()).toEqual(['offer_to_make']);
+    await moveStage(world.priya.actor, world.applicationId, 'not_moving_forward', at('07:20'));
     expect(await kinds()).toEqual([]);
     expect(await badges()).toEqual({ applicants: 0, messages: 0 });
+  });
+
+  it('waits while they choose a time and until the interview has ended, then asks again', async () => {
+    const { interviewId } = await proposeInterview(
+      world.priya.actor,
+      world.applicationId,
+      PROPOSAL,
+      at('07:00'),
+    );
+    expect(await kinds()).toEqual([]);
+    const [slot] = (await listOwnInterviews(world.asha, at('07:05')))[0]!.slots;
+    await acceptSlot(world.asha, interviewId, slot!.id, at('07:10'));
+    expect(await kinds()).toEqual([]);
+    // 10:30 to 11:15 in India on 28 December.
+    const during = { now: new Date('2026-12-28T05:30:00Z') };
+    const over = { now: new Date('2026-12-28T05:46:00Z') };
+    expect(await kinds(world.priya, during)).toEqual([]);
+    expect(await kinds(world.priya, over)).toEqual(['interview_over']);
+    expect((await getHiringHome(world.priya.actor, over)).attention[0]!.at).toEqual(
+      new Date('2026-12-28T05:45:00Z'),
+    );
+  });
+
+  it('waits while an offer is with them', async () => {
+    await makeOffer(world.priya.actor, world.applicationId, OFFER, at('08:00'));
+    expect(await kinds()).toEqual([]);
+  });
+
+  it('asks nothing about a message once the application is closed', async () => {
+    await sendHiringMessage(world.priya.actor, world.applicationId, 'Hello', at('07:30'));
+    await sendCandidateMessage(world.asha, world.applicationId, 'Hello back', at('07:40'));
+    expect(await kinds()).toEqual(['unanswered_message', 'new_application']);
+    await moveStage(world.priya.actor, world.applicationId, 'not_moving_forward', at('07:50'));
+    expect(await kinds()).toEqual([]);
+    // It can still be read: Messages counts it until someone opens it.
+    expect(await badges()).toEqual({ applicants: 0, messages: 1 });
   });
 
   it('says when the candidate asked for other interview times, until new ones are offered', async () => {
@@ -144,6 +205,7 @@ describe('applicants across roles', () => {
       'applicationId',
       'candidateName',
       'headline',
+      'idea',
       'needs',
       'receivedAt',
       'roleId',
@@ -151,6 +213,7 @@ describe('applicants across roles', () => {
       'source',
       'stage',
     ]);
+    expect(list.items[0]!.idea).toBe('A first 90 days for checkout');
     expectNoCandidatePay(list);
     expect(JSON.stringify(list)).not.toMatch(/@|candidateUserId|pitchId/);
   });
@@ -182,7 +245,7 @@ describe('applicants across roles', () => {
         stage, created_at)
       SELECT a.role_id, a.company_id, pitch.user_id, pitch.id, a.source, 'Later Example',
         a.email_subject, a.email_body, a.case_study_body, a.resume_body, a.content_hash,
-        'shortlisted', a.created_at + interval '1 hour' FROM applications a, pitch`);
+        'hired', a.created_at + interval '1 hour' FROM applications a, pitch`);
     const { items } = await listApplicants(world.priya.actor);
     expect(items.map((item) => item.candidateName)).toEqual(['Asha Sample', 'Later Example']);
   });

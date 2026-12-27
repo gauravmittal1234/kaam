@@ -3,7 +3,8 @@ import { countWaiting, loadApplicants, loadCompanyThreads } from './application-
 import { emptyStageCounts, APPLICANTS_SHOWN, CONVERSATIONS_SHOWN } from './types';
 import { listCompanyRoles, type CompanyRoleSummary } from './roles';
 import type { ApplicationSource, ApplicationStage, MessageSide } from './schema';
-import { headlineOf } from './sent-text';
+import { needsOf, NEED_KINDS, type NeedKind } from './next-move';
+import { headlineOf, ideaOf } from './sent-text';
 import { mayReadApplicants } from './standing';
 
 /**
@@ -13,19 +14,18 @@ import { mayReadApplicants } from './standing';
  * there is nothing here.
  */
 
-/** Why an application needs the company, most pressing first. */
+/** One thing an application needs from the company, and since when. */
 export type Need =
   | { kind: 'times_asked'; at: Date; /** Typed by the candidate: text only. */ note: string }
-  | {
-      kind: 'offer_accepted' | 'offer_declined' | 'unanswered_message' | 'new_application';
-      at: Date;
-    };
+  | { kind: Exclude<NeedKind, 'times_asked'>; at: Date };
 
 export interface Applicant {
   applicationId: number;
   candidateName: string;
   /** What they say they do, from the top of the resume they sent. */
   headline: string | null;
+  /** Their idea for the team, in one line: the title of the case study they sent. */
+  idea: string;
   roleId: number;
   roleTitle: string;
   stage: ApplicationStage;
@@ -45,42 +45,46 @@ export interface ApplicantList {
 
 type Row = Awaited<ReturnType<typeof loadApplicants>>[number];
 
-function needsOf(row: Row): Need[] {
-  const needs: Need[] = [];
-  if (row.timesAskedAt) {
-    needs.push({ kind: 'times_asked', at: row.timesAskedAt, note: row.timesAskedNote ?? '' });
-  }
-  if (row.offerAnswer) {
-    needs.push({
-      kind: row.offerAnswer === 'accepted' ? 'offer_accepted' : 'offer_declined',
-      at: row.offerAnsweredAt ?? row.receivedAt,
-    });
-  }
-  if (row.unansweredAt) needs.push({ kind: 'unanswered_message', at: row.unansweredAt });
-  if (row.stage === 'new') needs.push({ kind: 'new_application', at: row.receivedAt });
-  return needs;
-}
+const SINCE: Record<NeedKind, (row: Row) => Date | null> = {
+  times_asked: (row) => row.timesAskedAt,
+  offer_accepted: (row) => row.offerAnsweredAt,
+  offer_declined: (row) => row.offerAnsweredAt,
+  unanswered_message: (row) => row.unansweredAt,
+  interview_over: (row) => row.interviewEndedAt,
+  new_application: (row) => row.receivedAt,
+  offer_to_make: (row) => row.stageChangedAt,
+  interview_to_plan: (row) => row.stageChangedAt,
+};
+
+/** What `needsOf` finds, with the moment each began. */
+const needsWithTimes = (row: Row): Need[] =>
+  needsOf(row).map((kind) => {
+    const at = SINCE[kind](row) ?? row.receivedAt;
+    return kind === 'times_asked' ? { kind, at, note: row.timesAskedNote ?? '' } : { kind, at };
+  });
 
 const toApplicant = (row: Row): Applicant => ({
   applicationId: row.applicationId,
   candidateName: row.candidateName,
   headline: headlineOf(row.resumeTop, row.candidateName),
+  idea: ideaOf(row),
   roleId: row.roleId,
   roleTitle: row.roleTitle,
   stage: row.stage,
   source: row.source,
   receivedAt: row.receivedAt,
-  needs: needsOf(row),
+  needs: needsWithTimes(row),
 });
 
 /** Everyone who applied to the caller's company, whoever needs something first. */
 export async function listApplicants(
   actor: HiringActor,
   filter: { roleId?: number; stage?: ApplicationStage } = {},
+  { now = new Date() }: { now?: Date } = {},
 ): Promise<ApplicantList> {
   const mayRead = await mayReadApplicants(actor);
   const [rows, roles] = await Promise.all([
-    mayRead ? loadApplicants(actor.companyId, { ...filter, limit: APPLICANTS_SHOWN }) : [],
+    mayRead ? loadApplicants(actor.companyId, { ...filter, limit: APPLICANTS_SHOWN, now }) : [],
     listCompanyRoles(actor),
   ]);
   const counted = filter.roleId ? roles.filter((role) => role.roleId === filter.roleId) : roles;
@@ -122,8 +126,9 @@ export async function listConversations(actor: HiringActor): Promise<Conversatio
 /** For the badges in the navigation. Counts only, and none while the company is on hold. */
 export async function countHiringWaiting(
   actor: HiringActor,
+  { now = new Date() }: { now?: Date } = {},
 ): Promise<{ applicants: number; messages: number }> {
-  return countWaiting(actor.companyId);
+  return countWaiting(actor.companyId, now);
 }
 
 export type AttentionItem = Need & {
@@ -137,28 +142,22 @@ export interface HiringHome {
   /** The company's roles, open first, each with real counts by stage. */
   roles: CompanyRoleSummary[];
   /**
-   * What waits for the company: other interview times asked for, answers to offers, threads
-   * where the candidate wrote last, then applications nobody has moved yet. Newest first in each.
+   * Everything that is the company's turn, in the order of `NEED_KINDS`. Newest first in each.
    */
   attention: AttentionItem[];
 }
 
-const ORDER: Need['kind'][] = [
-  'times_asked',
-  'offer_accepted',
-  'offer_declined',
-  'unanswered_message',
-  'new_application',
-];
-
-export async function getHiringHome(actor: HiringActor): Promise<HiringHome> {
+export async function getHiringHome(
+  actor: HiringActor,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<HiringHome> {
   const [roles, rows] = await Promise.all([
     listCompanyRoles(actor),
-    loadApplicants(actor.companyId, { isWaiting: true, limit: APPLICANTS_SHOWN }),
+    loadApplicants(actor.companyId, { isWaiting: true, limit: APPLICANTS_SHOWN, now }),
   ]);
   const attention = rows
     .flatMap((row) =>
-      needsOf(row).map((need) => ({
+      needsWithTimes(row).map((need) => ({
         ...need,
         applicationId: row.applicationId,
         candidateName: row.candidateName,
@@ -168,7 +167,7 @@ export async function getHiringHome(actor: HiringActor): Promise<HiringHome> {
     )
     .sort(
       (a, b) =>
-        ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) ||
+        NEED_KINDS.indexOf(a.kind) - NEED_KINDS.indexOf(b.kind) ||
         b.at.getTime() - a.at.getTime() ||
         b.applicationId - a.applicationId,
     );

@@ -1,4 +1,4 @@
-export { ApplicantsView, ApplicationView, MessagesView, type Progress } from './ApplicantViews';
+export { ApplicantsView, ApplicationView, MessagesView } from './ApplicantViews';
 export {
   AlsoOnRolishNotice,
   ApplyThroughRolishCard,

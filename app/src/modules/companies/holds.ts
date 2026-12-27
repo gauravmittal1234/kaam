@@ -18,6 +18,8 @@ import { enqueueIn } from '@/lib/jobs/queue';
 export const COMPANY_HELD_OUTREACH_JOB = 'outreach.company_held';
 /** Cancels and refunds booked sessions with its insiders. Handled by the module that sells them. */
 export const COMPANY_HELD_INSIDERS_JOB = 'insiders.company_held';
+/** Tells the people of a company that still waited for review. Handled in `@/modules/hiring`. */
+export const COMPANY_HELD_HIRING_JOB = 'hiring.company_held';
 
 const NOT_FOUND = 'That company does not exist.';
 const holdSchema = z.object({
@@ -57,7 +59,11 @@ export async function holdCompany(
       { action: 'company.held', subjectType: 'company', subjectId: id, detail: { reason, by } },
       tx,
     );
-    for (const kind of [COMPANY_HELD_OUTREACH_JOB, COMPANY_HELD_INSIDERS_JOB]) {
+    for (const kind of [
+      COMPANY_HELD_OUTREACH_JOB,
+      COMPANY_HELD_INSIDERS_JOB,
+      COMPANY_HELD_HIRING_JOB,
+    ]) {
       await enqueueIn(tx, kind, { companyId: id });
     }
   });

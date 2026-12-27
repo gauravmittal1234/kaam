@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, interviews, offers, pitches, roles, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
@@ -11,6 +11,7 @@ import {
   type ApplicationStage,
   type MessageSide,
 } from './schema';
+import { ALL_STATES, needsOf, stateKey, type ApplicationState } from './next-move';
 import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 
 /**
@@ -130,9 +131,10 @@ const hiringColumns = {
     WHERE v.id = "applications"."voice_intro_id" AND v.deleted_at IS NULL)`,
 };
 
-export async function loadCompanyApplication(companyId: number, applicationId: number) {
+export async function loadCompanyApplication(companyId: number, applicationId: number, now: Date) {
+  const { isUnanswered, interview, offer } = stateColumns(now);
   const [row] = await getDb()
-    .select(hiringColumns)
+    .select({ ...hiringColumns, isUnanswered, interview, offer })
     .from(applications)
     .innerJoin(roles, eq(roles.id, applications.roleId))
     .where(and(eq(applications.id, applicationId), eq(applications.companyId, companyId)))
@@ -404,42 +406,54 @@ const UNANSWERED_AT = sql<Date | null>`(SELECT CASE WHEN m.sender_side = 'candid
   applicationMessages.createdAt,
 );
 
-/** The interview the candidate asked to have at another time, while the application is open. */
+const ITS_INTERVIEWS = sql.raw(`FROM interviews i
+  WHERE i.application_id = "applications"."id" AND i.company_id = "applications"."company_id"
+    AND i.deleted_at IS NULL`);
+const interviewState = (now: Date) => sql<ApplicationState['interview']>`(SELECT CASE
+    WHEN bool_or(i.status = 'change_asked') THEN 'times_asked'
+    WHEN bool_or(i.status = 'proposed') THEN 'offered'
+    WHEN bool_or(i.status = 'booked' AND i.ends_at > ${now}) THEN 'booked'
+    WHEN bool_or(i.status = 'booked') THEN 'past'
+    ELSE 'none' END ${ITS_INTERVIEWS})`;
+/** The interview the candidate asked to have at another time. */
 const askedForTimes = (column: 'updated_at' | 'change_note') =>
-  sql`(SELECT i.${sql.raw(column)} FROM interviews i
-    WHERE i.application_id = "applications"."id" AND i.company_id = "applications"."company_id"
-      AND i.status = 'change_asked' AND i.deleted_at IS NULL
-      AND "applications"."stage" NOT IN ('hired', 'not_moving_forward')
+  sql`(SELECT i.${sql.raw(column)} ${ITS_INTERVIEWS} AND i.status = 'change_asked'
     ORDER BY i.id DESC LIMIT 1)`;
-const TIMES_ASKED_AT = sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(
-  interviews.updatedAt,
-);
+
+/** The offer that stands, else the newest. A declined one is settled once the team writes back. */
+const itsOffer = (what: SQL) => sql`(SELECT ${what} FROM offers o
+  WHERE o.application_id = "applications"."id" AND o.company_id = "applications"."company_id"
+    AND o.deleted_at IS NULL
+  ORDER BY o.status IN ('open', 'accepted') DESC, o.id DESC LIMIT 1)`;
+const OFFER_STATE = sql<ApplicationState['offer']>`coalesce(${itsOffer(sql`CASE
+    WHEN o.status IN ('open', 'accepted') THEN o.status
+    WHEN o.status = 'declined' AND EXISTS (SELECT 1 FROM application_messages m
+      WHERE m.application_id = o.application_id AND m.sender_side = 'hiring'
+        AND m.created_at > o.answered_at) THEN 'settled'
+    WHEN o.status = 'declined' THEN 'declined'
+    ELSE 'none' END`)}, 'none')`;
+
+/** What the rule in `next-move.ts` looks at. */
+const stateColumns = (now: Date) => ({
+  stage: applications.stage,
+  isUnanswered: sql<boolean>`${UNANSWERED_AT} IS NOT NULL`,
+  interview: interviewState(now),
+  offer: OFFER_STATE,
+});
 
 /**
- * The newest offer, once the candidate has answered it. An accepted one waits until the
- * application is closed. A declined one waits until then, or until the team writes back.
+ * Whether the rule finds something for the company to do. The rule is asked about every state
+ * there can be, and the database only compares: so a count, an order and a screen always agree.
  */
-const answeredOffer = (column: 'status' | 'answered_at') =>
-  sql`(SELECT o.${sql.raw(column)} FROM offers o
-    WHERE o.application_id = "applications"."id" AND o.company_id = "applications"."company_id"
-      AND o.status IN ('accepted', 'declined') AND o.deleted_at IS NULL
-      AND "applications"."stage" NOT IN ('hired', 'not_moving_forward')
-      AND NOT EXISTS (SELECT 1 FROM offers later
-        WHERE later.application_id = o.application_id AND later.id > o.id
-          AND later.deleted_at IS NULL)
-      AND (o.status = 'accepted' OR NOT EXISTS (SELECT 1 FROM application_messages m
-        WHERE m.application_id = o.application_id AND m.sender_side = 'hiring'
-          AND m.created_at > o.answered_at))
-    ORDER BY o.id DESC LIMIT 1)`;
-const OFFER_ANSWER = sql<'accepted' | 'declined' | null>`${answeredOffer('status')}`;
-const OFFER_ANSWERED_AT = sql<Date | null>`${answeredOffer('answered_at')}`.mapWith(
-  offers.answeredAt,
+const isIn = (states: ApplicationState[], now: Date) =>
+  sql<boolean>`(concat_ws(':', "applications"."stage", ${interviewState(now)}, ${OFFER_STATE},
+    CASE WHEN ${UNANSWERED_AT} IS NULL THEN 'false' ELSE 'true' END)
+    = ANY(${sql.param(states.map(stateKey))}::text[]))`;
+const WAITING = ALL_STATES.filter((state) => needsOf(state).length > 0);
+/** Something other than a reply to a message: those have a badge of their own. */
+const WAITING_FOR_A_DECISION = WAITING.filter((state) =>
+  needsOf(state).some((need) => need !== 'unanswered_message'),
 );
-
-/** Waiting on the company for something other than a reply to a message. */
-const NEEDS_DECISION = sql<boolean>`("applications"."stage" = 'new'
-  OR ${askedForTimes('updated_at')} IS NOT NULL OR ${answeredOffer('status')} IS NOT NULL)`;
-const NEEDS_ANYTHING = sql<boolean>`(${NEEDS_DECISION} OR ${UNANSWERED_AT} IS NOT NULL)`;
 
 const UNREAD_FROM_CANDIDATE = sql<number>`(SELECT count(*)::int FROM application_messages m
   WHERE m.application_id = "applications"."id" AND m.sender_side = 'candidate'
@@ -452,23 +466,34 @@ const UNREAD_FROM_CANDIDATE = sql<number>`(SELECT count(*)::int FROM application
  */
 export async function loadApplicants(
   companyId: number,
-  filter: { roleId?: number; stage?: ApplicationStage; isWaiting?: boolean; limit: number },
+  filter: {
+    roleId?: number;
+    stage?: ApplicationStage;
+    isWaiting?: boolean;
+    limit: number;
+    now: Date;
+  },
 ) {
+  const isWaiting = isIn(WAITING, filter.now);
   return getDb()
     .select({
       applicationId: applications.id,
       candidateName: applications.candidateName,
       roleId: applications.roleId,
       roleTitle: roles.title,
-      stage: applications.stage,
+      ...stateColumns(filter.now),
+      stageChangedAt: applications.stageChangedAt,
       source: applications.source,
       receivedAt: applications.createdAt,
+      emailSubject: applications.emailSubject,
+      caseStudyTitle: applications.caseStudyTitle,
       resumeTop: sql<string>`left(${applications.resumeBody}, 600)`,
       unansweredAt: UNANSWERED_AT,
-      timesAskedAt: TIMES_ASKED_AT,
+      timesAskedAt: sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(interviews.updatedAt),
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
-      offerAnswer: OFFER_ANSWER,
-      offerAnsweredAt: OFFER_ANSWERED_AT,
+      interviewEndedAt: sql<Date | null>`(SELECT max(i.ends_at) ${ITS_INTERVIEWS}
+        AND i.status = 'booked')`.mapWith(interviews.endsAt),
+      offerAnsweredAt: sql<Date | null>`${itsOffer(sql`o.answered_at`)}`.mapWith(offers.answeredAt),
     })
     .from(applications)
     .innerJoin(roles, eq(roles.id, applications.roleId))
@@ -479,10 +504,10 @@ export async function loadApplicants(
         COMPANY_IS_REVIEWED,
         filter.roleId ? eq(applications.roleId, filter.roleId) : undefined,
         filter.stage ? eq(applications.stage, filter.stage) : undefined,
-        filter.isWaiting ? NEEDS_ANYTHING : undefined,
+        filter.isWaiting ? isWaiting : undefined,
       ),
     )
-    .orderBy(desc(NEEDS_ANYTHING), desc(applications.createdAt), desc(applications.id))
+    .orderBy(desc(isWaiting), desc(applications.createdAt), desc(applications.id))
     .limit(filter.limit);
 }
 
@@ -523,10 +548,11 @@ export async function loadCompanyThreads(companyId: number, limit: number) {
 /** For the badges: applicants waiting for a decision, and threads with something unread. */
 export async function countWaiting(
   companyId: number,
+  now: Date,
 ): Promise<{ applicants: number; messages: number }> {
   const [row] = await getDb()
     .select({
-      applicants: sql<number>`(count(*) FILTER (WHERE ${NEEDS_DECISION}))::int`,
+      applicants: sql<number>`(count(*) FILTER (WHERE ${isIn(WAITING_FOR_A_DECISION, now)}))::int`,
       messages: sql<number>`(count(*) FILTER (WHERE ${UNREAD_FROM_CANDIDATE} > 0))::int`,
     })
     .from(applications)

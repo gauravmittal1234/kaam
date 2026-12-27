@@ -2,6 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
 import { loadCompanyStanding, type CompanyStanding } from '@/modules/companies';
 import type { StaffQueue } from '@/modules/staff';
+import { tellHeldDecision } from './decision-notices';
 import { isPersonalOrDisposable, registrableDomain } from './domains';
 import {
   findCompanyByDomains,
@@ -48,7 +49,7 @@ export type HeldDecision = (typeof HELD_DECISIONS)[number];
  * Settle a held company. attached: it is the company already here, and this is its email
  * domain. created: a different, real company with the same name, added as reviewed.
  * refused: neither. The person who asked then checks their work email again; nobody is
- * put into a company by this.
+ * put into a company by this. They are told by email that it is settled.
  */
 export async function resolveHeldCompany(
   heldId: number,
@@ -82,6 +83,7 @@ export async function resolveHeldCompany(
       });
       companyId = company.id;
     }
+    await tellHeldDecision(tx, held.emailDomain, decision);
     await settleHeldCompanies(tx, held.emailDomain, decision, now);
     await recordAudit(
       {

@@ -21,6 +21,7 @@ import {
 export { COMPANY_SEED_LIST } from './seed-list';
 export { HOLD_REASONS, type HoldReason } from '@/lib/db/schema';
 export {
+  COMPANY_HELD_HIRING_JOB,
   COMPANY_HELD_INSIDERS_JOB,
   COMPANY_HELD_OUTREACH_JOB,
   holdCompany,
