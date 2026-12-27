@@ -10,6 +10,7 @@ import { addressFromName, addressProblem } from './address';
 import { buildResume } from './build';
 import { fileNameFor } from './files';
 import { resumePdf } from './pdf';
+import { publicDocument, publicSettings } from './public-copy';
 import {
   countAddresses,
   DOWN,
@@ -43,21 +44,6 @@ import {
 export const MAX_ADDRESSES = 8;
 const TAKEN = 'That address is taken. Choose another.';
 
-/** The contact lines a page may show, and no other. */
-function publicSettings(settings: ResumeSettings, chosen: PageContact, location: string | null) {
-  const { contact } = settings;
-  return {
-    ...settings,
-    contact: {
-      email: chosen.email ? contact.email : '',
-      phone: chosen.phone ? contact.phone : '',
-      // An empty city, not null: null would fall back to the place on the profile.
-      city: chosen.city ? (contact.city ?? location ?? '') : '',
-      links: chosen.links ? contact.links : [],
-    },
-  };
-}
-
 export interface PublicCopy {
   /** The page itself, in one order whatever the format of the file is. */
   page: ResumeDocument;
@@ -73,7 +59,7 @@ export function publicCopyOf(
   chosen: PageContact,
 ): PublicCopy {
   const open = publicSettings(settings, chosen, source.location);
-  const page = buildResume(source, open, 'classic');
+  const page = publicDocument(source, settings, chosen);
   const file = buildResume(source, open);
   const look = { format: settings.format, accent: settings.accent };
   return {

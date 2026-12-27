@@ -23,6 +23,19 @@ describe('the page that connects an app', () => {
   });
 });
 
+describe('a resume on the web', () => {
+  it('is never stored, passes no address on, and speaks for itself to search engines', () => {
+    for (const path of ['/r/asha-sample', '/r/asha-sample/resume.pdf']) {
+      const headers = headersOf(path);
+      expect(headers.get('cache-control'), path).toBe('private, no-store');
+      expect(headers.get('referrer-policy'), path).toBe('no-referrer');
+      // One set here would win over the page's own.
+      expect(headers.has('x-robots-tag'), path).toBe(false);
+      expect(headers.get('content-security-policy'), path).toContain("frame-ancestors 'none'");
+    }
+  });
+});
+
 describe('requests a browser makes ahead of time', () => {
   const AHEAD = [
     { 'next-router-prefetch': '1' },

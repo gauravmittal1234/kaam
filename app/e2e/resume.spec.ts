@@ -1,0 +1,232 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { listZip, writeZip } from '../src/lib/zip';
+import {
+  expectNoSidewaysScroll,
+  fictionalEmail,
+  readSignInCode,
+  requestCode,
+  signInAsNew,
+} from './helpers';
+
+function runScript(...args: string[]): void {
+  execFileSync('npx', ['tsx', ...args], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+const saved = (page: Page) => expect(page.getByTestId('resume-status')).toHaveText('Saved');
+const preview = (page: Page) => page.getByTestId('resume-preview');
+
+async function downloaded(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer }> {
+  const waiting = page.waitForEvent('download');
+  await button.click();
+  const file = await waiting;
+  return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+}
+
+test('a resume is set up, downloaded, and put on the web and taken down', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const email = await signInAsNew(page, browser, baseURL!, 'resume');
+
+  // Nothing to show yet: one way forward.
+  await page.goto('/resume');
+  await expect(page.getByRole('heading', { name: 'Bring your resume in first' })).toBeVisible();
+  runScript('scripts/e2e-seed-matches.ts', email);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Resume' })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  // A format is seen at once, and stays after a reload.
+  await expect(preview(page)).toContainText('Cut checkout drop-off from 31% to 22%');
+  await expect(preview(page)).not.toContainText('Key results');
+  await page.getByText('Impact', { exact: true }).click();
+  await expect(preview(page)).toContainText('Key results');
+  await page.getByTitle('Green').click();
+
+  // What to improve links to where it is fixed, and goes once it is.
+  const improve = page.getByTestId('resume-improve');
+  await expect(improve).toContainText('Add an email or phone number');
+  await improve.getByRole('link', { name: /Add it/ }).click();
+  await page.getByLabel('Email').fill('not an address');
+  await expect(page.getByText('Check the email address.')).toBeVisible();
+  await expect(page.getByTestId('resume-status')).toContainText('Not saved');
+  await page.getByLabel('Email').fill('asha.reach@example.test');
+  await expect(preview(page)).toContainText('asha.reach@example.test');
+  await expect(improve).toHaveCount(0);
+
+  // A line is left out of the resume, not of the profile.
+  await page.getByText('3 of 3 lines').click();
+  await page
+    .getByRole('checkbox', { name: 'Led a team of 6 across design and engineering.' })
+    .uncheck();
+  await expect(preview(page)).not.toContainText('Led a team of 6');
+  await page.getByText('Change the order').click();
+  await page.getByRole('button', { name: 'Move Experiment design up' }).click();
+  await expect(preview(page)).toContainText('Experiment design, SQL');
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Impact' })).toBeChecked();
+  await expect(preview(page)).not.toContainText('Led a team of 6');
+  await expect(preview(page)).toContainText('Experiment design, SQL');
+
+  // The three files, under the person's name, with what is on screen. A change made just
+  // before the press is in them.
+  await page.getByLabel('Phone').fill('+91 98765 43210');
+  const text = await downloaded(page, page.getByRole('button', { name: 'Plain text' }));
+  expect(text.name).toBe('Asha Sample - Resume.txt');
+  expect(text.bytes.toString()).toContain('+91 98765 43210');
+  expect(text.bytes.toString()).not.toContain('Led a team of 6');
+  const pdf = await downloaded(page, page.getByRole('button', { name: 'Download PDF' }));
+  expect(pdf.name).toBe('Asha Sample - Resume.pdf');
+  expect(pdf.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  const word = await downloaded(page, page.getByRole('button', { name: 'Word' }));
+  expect(word.name).toBe('Asha Sample - Resume.docx');
+  expect(listZip(word.bytes)?.map((file) => file.name)).toContain('word/document.xml');
+
+  // On the web: what will be public is shown first, with no contact line that was not chosen.
+  await page.getByRole('link', { name: 'Set it up' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Web resume' })).toBeVisible();
+  const web = page.getByTestId('web-preview');
+  await expect(web).toContainText('Asha Sample');
+  await expect(web).not.toContainText('asha.reach@example.test');
+  await page.getByLabel('Address').fill('admin');
+  await expect(page.getByText('That address is kept for Rolish.')).toBeVisible();
+  const address = `asha-${Date.now()}`;
+  await page.getByLabel('Address').fill(address);
+  await page.getByRole('checkbox', { name: /^Email/ }).check();
+  await expect(web).toContainText('asha.reach@example.test');
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
+
+  // Anybody can read it, on a phone too, and search engines are kept out.
+  const visitor = await browser.newContext({ baseURL, viewport: { width: 375, height: 812 } });
+  const outside = await visitor.newPage();
+  const response = await outside.goto(`/r/${address}`);
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()['x-robots-tag']).toContain('noindex');
+  expect(response?.headers()['referrer-policy']).toBe('no-referrer');
+  await expect(outside.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
+  await expect(outside.getByRole('link', { name: 'asha.reach@example.test' })).toBeVisible();
+  await expect(outside.locator('body')).not.toContainText('98765');
+  await expect(outside.locator('body')).not.toContainText('Led a team of 6');
+  expect(await outside.locator('script').count()).toBe(0);
+  expect(await visitor.cookies()).toEqual([]);
+  await expectNoSidewaysScroll(outside);
+  const file = await downloaded(outside, outside.getByRole('link', { name: 'Download PDF' }));
+  expect(file.name).toBe('Asha Sample - Resume.pdf');
+
+  // A later change waits until the page is updated.
+  await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
+  await page.getByRole('checkbox', { name: 'Summary' }).uncheck();
+  await saved(page);
+  await outside.reload();
+  await expect(outside.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  await page.goto('/resume/web');
+  await expect(page.getByText('Your profile has changed: update the page.')).toBeVisible();
+  await page.getByRole('button', { name: 'Update the page' }).click();
+  await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
+  await outside.reload();
+  await expect(outside.getByRole('heading', { name: 'Summary' })).toHaveCount(0);
+
+  // Down at once, and then like an address nobody ever had.
+  await page.getByRole('button', { name: 'Take it down' }).click();
+  await page.getByRole('button', { name: 'Yes, take it down' }).click();
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+  const gone = await outside.goto(`/r/${address}`);
+  expect(gone?.status()).toBe(404);
+  const words = await outside.locator('body').innerText();
+  expect((await outside.goto('/r/nobody-has-this'))?.status()).toBe(404);
+  expect(await outside.locator('body').innerText()).toBe(words);
+  await visitor.close();
+});
+
+test('staff take a page down, and its owner is told and cannot put it back', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const email = await signInAsNew(page, browser, baseURL!, 'resume-staff');
+  runScript('scripts/e2e-seed-matches.ts', email);
+  await page.goto('/resume/web');
+  const address = `asha-s${Date.now()}`;
+  await page.getByLabel('Address').fill(address);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByTestId('web-link')).toBeVisible();
+
+  const context = await browser.newContext({ baseURL });
+  const desk = await context.newPage();
+  const staff = fictionalEmail('desk');
+  runScript('scripts/staff.ts', 'add', staff, 'Desk', 'Sample');
+  await requestCode(desk, staff);
+  await desk.getByLabel('Code').fill(await readSignInCode(browser, baseURL!, staff));
+  await desk.getByRole('button', { name: 'Sign in' }).click();
+  await expect(desk).toHaveURL(/\/staff$/);
+  await desk.goto('/staff/pages');
+  await desk.getByLabel('Address or link').fill(`${baseURL}/r/${address}`);
+  await desk.getByRole('button', { name: 'Find' }).click();
+  const row = desk.getByTestId('staff-web-page').filter({ hasText: address }).first();
+  await row.getByText('Take it down…').click();
+  await row.getByLabel('Reason').selectOption('other_people');
+  await row.getByRole('button', { name: /Yes, take it down/ }).click();
+  await expect(row.getByText('Down', { exact: true })).toBeVisible();
+
+  expect((await desk.request.get(`/r/${address}`)).status()).toBe(404);
+  await page.reload();
+  await expect(page.getByTestId('web-blocked')).toContainText('private details of other people');
+  await expect(page.getByRole('button', { name: 'Publish' })).toHaveCount(0);
+
+  await row.getByRole('button', { name: /Allow again/ }).click();
+  await expect(row.getByText('Not published')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+  await context.close();
+});
+
+test('a LinkedIn export becomes a draft to check', async ({ page, browser, baseURL }) => {
+  await signInAsNew(page, browser, baseURL!, 'resume-linkedin');
+  await page.goto('/onboarding');
+  const input = page.getByTestId('linkedin-file');
+  await input.setInputFiles({
+    name: 'x.zip',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('nope'),
+  });
+  await expect(page.getByText(/no profile in that file/)).toBeVisible();
+  await input.setInputFiles({
+    name: 'export.zip',
+    mimeType: 'application/zip',
+    buffer: writeZip([
+      {
+        name: 'Profile.csv',
+        content:
+          'First Name,Last Name,Headline,Summary,Geo Location\nAsha,Sample,Product manager,Eight years in payments,Bengaluru',
+      },
+      {
+        name: 'Positions.csv',
+        content:
+          'Company Name,Title,Description,Location,Started On,Finished On\nLantern Labs,Product Manager,Cut drop-off by 9%,Bengaluru,Mar 2022,',
+      },
+    ]),
+  });
+  await expect(page.getByRole('heading', { name: 'Check your profile' })).toBeVisible();
+  await expect(page.locator('input[value="Lantern Labs"]')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

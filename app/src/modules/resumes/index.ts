@@ -6,6 +6,7 @@
  */
 export { addressProblem } from './address';
 export { buildResume } from './build';
+export { downloadOf } from './file-response';
 export { dispositionFor, fileNameFor } from './files';
 export { listImprovements, type Improvement } from './improve';
 export {
