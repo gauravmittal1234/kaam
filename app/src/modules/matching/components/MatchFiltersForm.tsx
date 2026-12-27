@@ -178,13 +178,13 @@ function FiltersForm({
           ))}
         </Pill>
         <Pill label="Company stage" name="stage" value={filters.fundingStage} onPick={apply}>
-          <option value="">Any company stage</option>
+          <option value="">Any stage</option>
           {choices.fundingStages.map((stage) => (
             <option key={stage}>{stage}</option>
           ))}
         </Pill>
         <Pill label="Company size" name="size" value={filters.companySize} onPick={apply}>
-          <option value="">Any company size</option>
+          <option value="">Any size</option>
           {choices.companySizes.map((size) => (
             <option key={size} value={size}>
               {size} people

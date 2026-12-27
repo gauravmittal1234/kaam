@@ -1,15 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  ButtonLink,
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  Frame,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { Suspense } from 'react';
+import { ButtonLink, Card, EmptyState, PageHeader, Skeleton, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   DEFAULT_FILTERS,
@@ -32,6 +24,7 @@ import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
+import { RoleDetail } from './RoleDetail';
 
 export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
@@ -124,79 +117,53 @@ export default async function MatchesPage({
   const wants = await getPreferences(user.id);
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
 
+  // On a wide screen one job is open beside the list: the one picked, or else the first.
+  const asked = Number(raw.role);
+  const picked = (list.items.find((item) => item.roleId === asked) ?? list.items[0])?.roleId;
+  const query = filtersToQuery(shown);
+  const paneHref = (roleId: number) => `/matches${query}${query ? '&' : '?'}role=${roleId}`;
+
   return (
     <MatchActionsProvider>
       <Stack>
         <PageHeader
           title="Jobs"
-          subtitle={`${readiness.consideredCount.toLocaleString('en-IN')} open roles compared with your profile`}
-        />
-        <Frame
-          kind="rail"
-          right={
+          subtitle={
             <>
-              <Card>
-                <CardHeader
-                  title="What you asked for"
-                  actions={
-                    <ButtonLink href="/preferences" variant="ghost" size="sm">
-                      Edit
-                    </ButtonLink>
-                  }
-                />
-                <CardBody>
-                  <dl className={styles.wants}>
-                    <div>
-                      <dt>Roles</dt>
-                      <dd>{wants.roleTitles.join(', ') || 'Any role'}</dd>
-                    </div>
-                    <div>
-                      <dt>Places</dt>
-                      <dd>{places.join(', ') || 'Anywhere in India'}</dd>
-                    </div>
-                  </dl>
-                </CardBody>
-              </Card>
-              <Card>
-                <CardHeader title="About the fit score" />
-                <CardBody>
-                  <p className={styles.small}>
-                    Fixed rules compare each role with your profile and preferences: the kind of
-                    role, skills, level and place, and pay and company where they are known. Open a
-                    role to see every reason.
-                  </p>
-                  <p className={styles.small}>
-                    {readiness.lastSyncAt
-                      ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-                      : 'These are sample roles: no company job board has been read yet.'}
-                  </p>
-                </CardBody>
-              </Card>
+              {readiness.consideredCount.toLocaleString('en-IN')} open roles compared with what you
+              asked for: {wants.roleTitles.join(', ') || 'any role'} in{' '}
+              {places.join(', ') || 'India'}.{' '}
+              <Link href="/preferences" className={styles.change}>
+                Change
+              </Link>
             </>
           }
-        >
+        />
+        <Card>
+          <nav className={styles.views} aria-label="Which matches to show">
+            {MATCH_VIEWS.map((view) => (
+              <Link
+                key={view}
+                href={`/matches${filtersToQuery(shown, { view, page: 1 })}`}
+                aria-current={view === filters.view ? 'page' : undefined}
+              >
+                {VIEW_LABEL[view]}
+                <span>{list.counts[view]}</span>
+              </Link>
+            ))}
+          </nav>
+          <MatchFiltersForm
+            filters={filters}
+            choices={{
+              cities: INDIA_CITIES,
+              fundingStages: FUNDING_STAGES,
+              companySizes: COMPANY_SIZE_BANDS,
+              industries: INDUSTRIES,
+            }}
+          />
+        </Card>
+        <div className={styles.split} data-pane={picked !== undefined || undefined}>
           <Card>
-            <nav className={styles.views} aria-label="Which matches to show">
-              {MATCH_VIEWS.map((view) => (
-                <Link
-                  key={view}
-                  href={`/matches${filtersToQuery(shown, { view, page: 1 })}`}
-                  aria-current={view === filters.view ? 'page' : undefined}
-                >
-                  {VIEW_LABEL[view]}
-                  <span>{list.counts[view]}</span>
-                </Link>
-              ))}
-            </nav>
-            <MatchFiltersForm
-              filters={filters}
-              choices={{
-                cities: INDIA_CITIES,
-                fundingStages: FUNDING_STAGES,
-                companySizes: COMPANY_SIZE_BANDS,
-                industries: INDUSTRIES,
-              }}
-            />
             {list.items.length > 0 ? (
               <ol className={styles.list} aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}>
                 {list.items.map((item) => (
@@ -204,6 +171,10 @@ export default async function MatchesPage({
                     key={item.roleId}
                     item={item}
                     now={now}
+                    pane={{
+                      href: paneHref(item.roleId),
+                      isPicked: item.roleId === picked,
+                    }}
                     action={
                       pitchIds.has(item.roleId) ||
                       (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
@@ -246,9 +217,33 @@ export default async function MatchesPage({
               </nav>
             ) : null}
           </Card>
-        </Frame>
+          {picked === undefined ? null : (
+            // The key: another job starts at its top.
+            <aside key={picked} className={styles.pane} aria-label="The job" tabIndex={0}>
+              <Suspense fallback={<PaneLoading />}>
+                <RoleDetail userId={user.id} roleId={picked} inPane />
+              </Suspense>
+            </aside>
+          )}
+        </div>
+        <p className={styles.small}>
+          The fit score compares the kind of role, skills, level, place, pay and company by fixed
+          rules.{' '}
+          {readiness.lastSyncAt
+            ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
+            : 'These are sample roles: no company job board has been read yet.'}
+        </p>
       </Stack>
     </MatchActionsProvider>
+  );
+}
+
+function PaneLoading() {
+  return (
+    <div className={styles.paneLoading} role="status">
+      <span className="visually-hidden">Loading the job</span>
+      <Skeleton />
+    </div>
   );
 }
 

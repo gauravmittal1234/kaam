@@ -192,6 +192,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   );
 
   // Name a hiring manager. No address is known for them, and none is made up.
+  await recipients(page).getByRole('button', { name: 'Add someone' }).click();
   await recipients(page).getByLabel('Their name').fill('Priya Example');
   await recipients(page).getByRole('button', { name: 'Add this person' }).click();
   const manager = recipients(page).getByTestId('recipient').filter({ hasText: 'Priya Example' });

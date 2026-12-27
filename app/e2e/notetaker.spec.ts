@@ -48,6 +48,7 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
   await people.getByLabel('About 50 to 500 people').check();
   // Two people of this test's own, so the shared careers inbox is not copied: an address
   // may have one new pitch a week.
+  await people.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Priya Example', to],
     ['recruiter', 'Ravi Example', to.replace('priya', 'ravi')],

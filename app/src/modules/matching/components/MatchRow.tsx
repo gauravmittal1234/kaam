@@ -5,6 +5,7 @@ import { engagementText } from '@/lib/engagement';
 import { isOldPosting, postedAgo, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { NotForMeButton, SaveButton } from './MatchActions';
+import { PickLink } from './PickLink';
 import { ReasonList } from './Reasons';
 import styles from './matches.module.css';
 
@@ -14,12 +15,15 @@ export function MatchRow({
   now,
   action,
   brief,
+  pane,
 }: {
   item: MatchListItem;
   now: Date;
   /** The next step for this role. On a phone it is on the page of the role only. */
   action?: ReactNode;
   brief?: boolean;
+  /** In the list with a job open beside it: where a click goes, and whether this is the one. */
+  pane?: { href: string; isPicked: boolean };
 }) {
   const where = [
     whereText(item.cities, item.remote),
@@ -34,12 +38,23 @@ export function MatchRow({
       className={styles.row}
       data-brief={brief || undefined}
       data-scored={!item.isOutsidePreferences || undefined}
+      data-picked={pane?.isPicked || undefined}
       data-testid="match-row"
     >
       <CompanyMark name={item.companyName} size={brief ? 'md' : 'lg'} />
       <div className={styles.rowMain}>
         <h2 className={styles.rowTitle}>
-          <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
+          {pane ? (
+            <PickLink
+              href={`/matches/${item.roleId}`}
+              paneHref={pane.href}
+              isPicked={pane.isPicked}
+            >
+              {item.title}
+            </PickLink>
+          ) : (
+            <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
+          )}
         </h2>
         <p className={styles.rowCompany}>
           {item.unreviewedDomain

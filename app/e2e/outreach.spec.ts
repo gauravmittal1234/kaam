@@ -46,6 +46,9 @@ function people(): People {
 }
 
 async function addPerson(page: Page, type: string, name: string, email: string): Promise<void> {
+  // Closed until it is asked for; it then stays open.
+  const add = recipients(page).getByRole('button', { name: 'Add someone' });
+  if (await add.isVisible()) await add.click();
   await recipients(page).getByLabel('Who is this?').selectOption(type);
   await recipients(page).getByLabel('Their name').fill(name);
   await recipients(page)

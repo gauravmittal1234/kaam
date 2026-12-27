@@ -123,23 +123,25 @@ export function PitchReview({
         <Head pitch={pitch} appliedAt={appliedAt} />
         <Frame
           kind="work"
-          right={
+          after={
             <>
-              {isApproved || isSent ? <SendPanel pitch={pitch} sendSlot={sendSlot} /> : null}
-              {pitch.documents ? (
-                <>
-                  {/* Who Rolish would have written to says nothing about one they sent themself. */}
-                  {isSelfSent ? null : (
-                    <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} known={known} />
-                  )}
-                  {ownWay}
-                  <EvidenceCard pitch={pitch} isLocked={isLocked} />
-                </>
-              ) : (
-                ownWay
-              )}
+              {pitch.documents ? <EvidenceCard pitch={pitch} isLocked={isLocked} /> : null}
+              {below}
               {aside}
+              {ownWay}
             </>
+          }
+          // Only who gets it, and sending. What the words rest on goes under the words.
+          right={
+            pitch.documents ? (
+              <>
+                {isApproved || isSent ? <SendPanel pitch={pitch} sendSlot={sendSlot} /> : null}
+                {/* Who Rolish would have written to says nothing about one they sent themself. */}
+                {isSelfSent ? null : (
+                  <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} known={known} />
+                )}
+              </>
+            ) : null
           }
         >
           {pitch.status === 'drafting' ? (
@@ -159,7 +161,6 @@ export function PitchReview({
               isLocked={isLocked}
             />
           ) : null}
-          {below}
         </Frame>
         {pitch.documents && !isLocked ? (
           isApproved ? (
@@ -523,7 +524,6 @@ function RecipientsCard({
               pitchId={pitch.id}
               disabled={isChecking}
               isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
-              startOpen={!pitch.recipients.some((recipient) => recipient.fullName)}
             />
             {plan && plan.missing.length > 0 ? (
               <p className={styles.small} data-testid="recipients-missing">
@@ -715,7 +715,7 @@ function ClaimList({ kind, claims }: { kind: DocKind; claims: ClaimView[] }) {
       </div>
     );
   }
-  return claimGroups(claims).map((group) => (
+  const groups = claimGroups(claims).map((group) => (
     <section key={group.title} aria-label={`${group.title}, in the ${DOC_NAME[kind]}`}>
       <h3 className={styles.groupHead}>{group.title}</h3>
       <ol className={styles.claims}>
@@ -725,6 +725,7 @@ function ClaimList({ kind, claims }: { kind: DocKind; claims: ClaimView[] }) {
       </ol>
     </section>
   ));
+  return <div className={styles.groups}>{groups}</div>;
 }
 
 function ClaimRow({ claim }: { claim: ClaimView }) {

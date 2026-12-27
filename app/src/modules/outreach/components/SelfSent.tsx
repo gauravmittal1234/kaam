@@ -88,44 +88,41 @@ export function OwnWayCard({
   flagged: number;
 }) {
   const unchecked = uncheckedText(notChecked, flagged);
+  const discard = (
+    <ConfirmButton
+      variant="ghost"
+      label={
+        <>
+          <Icon name="trash" size="sm" />
+          Discard this pitch
+        </>
+      }
+      question="Discard this pitch? It leaves your applications and you cannot get it back. You can start a new one for this job."
+      confirmLabel="Discard it"
+      keepLabel="Keep it"
+      action={() => discardPitchAction(pitchId)}
+    />
+  );
+  // Nothing written yet: throwing it away is all there is, and no reason for a card.
+  if (!canMark) return <div data-testid="own-way">{discard}</div>;
   return (
     <Card data-testid="own-way">
-      {canMark ? (
-        <>
-          <CardHeader
-            title="Sent it yourself?"
-            subtitle="On the company’s page, LinkedIn, WhatsApp or from your own email. Mark it here to keep track of it."
-          />
-          <div className={styles.section}>
-            <details className={styles.editor}>
-              <summary>I sent it myself</summary>
-              {unchecked ? (
-                <p className={styles.notice} data-testid="self-sent-unchecked">
-                  <Icon name="alert" size="sm" />
-                  <span>{unchecked} You can still mark it as sent.</span>
-                </p>
-              ) : null}
-              <SelfSentForm pitchId={pitchId} today={today} />
-            </details>
-          </div>
-        </>
-      ) : null}
-      <div className={styles.section}>
-        <div>
-          <ConfirmButton
-            variant="ghost"
-            label={
-              <>
-                <Icon name="trash" size="sm" />
-                Discard this pitch
-              </>
-            }
-            question="Discard this pitch? It leaves your applications and you cannot get it back. You can start a new one for this job."
-            confirmLabel="Discard it"
-            keepLabel="Keep it"
-            action={() => discardPitchAction(pitchId)}
-          />
-        </div>
+      <CardHeader
+        title="Sent it yourself?"
+        subtitle="On the company’s page, LinkedIn, WhatsApp or from your own email. Mark it here to keep track of it."
+      />
+      <div className={styles.ownWay}>
+        <details className={styles.editor}>
+          <summary>I sent it myself</summary>
+          {unchecked ? (
+            <p className={styles.notice} data-testid="self-sent-unchecked">
+              <Icon name="alert" size="sm" />
+              <span>{unchecked} You can still mark it as sent.</span>
+            </p>
+          ) : null}
+          <SelfSentForm pitchId={pitchId} today={today} />
+        </details>
+        {discard}
       </div>
     </Card>
   );

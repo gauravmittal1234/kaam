@@ -472,18 +472,21 @@ export function SizePicker({
   return (
     <fieldset className={styles.sizes} disabled={disabled} aria-busy={pending || undefined}>
       <legend>How many people work at this company?</legend>
-      {SIZE_TIERS.map((value) => (
-        <label key={value} className={styles.sizeChoice}>
-          <input
-            type="radio"
-            name="size-tier"
-            value={value}
-            checked={chosen === value}
-            onChange={() => choose(value)}
-          />
-          {SIZE_TIER_LABELS[value]}
-        </label>
-      ))}
+      <div className={styles.sizeRow}>
+        {SIZE_TIERS.map((value) => (
+          <label key={value} className={styles.sizeChoice}>
+            <input
+              type="radio"
+              name="size-tier"
+              value={value}
+              checked={chosen === value}
+              onChange={() => choose(value)}
+            />
+            <span className="visually-hidden">{SIZE_TIER_LABELS[value]}</span>
+            <span aria-hidden="true">{SIZE_SHORT[value]}</span>
+          </label>
+        ))}
+      </div>
       <p className={styles.small}>
         We could not tell, and we do not guess. It decides who gets the first email.
       </p>
@@ -491,6 +494,12 @@ export function SizePicker({
     </fieldset>
   );
 }
+
+const SIZE_SHORT: Record<SizeTier, string> = {
+  small: 'Under 50',
+  mid: '50 to 500',
+  large: 'Over 500',
+};
 
 const PERSON_TYPES = [
   ['hiring_manager', 'Hiring manager'],
@@ -501,17 +510,14 @@ const PERSON_TYPES = [
 export function AddRecipientForm({
   pitchId,
   disabled,
-  startOpen,
   isFinderOff,
 }: {
   pitchId: number;
   disabled: boolean;
   /** No address can be looked up, so none is promised. */
   isFinderOff: boolean;
-  /** Open at first: nobody has been named yet. It then stays as the person leaves it. */
-  startOpen: boolean;
 }) {
-  const [isOpen, setIsOpen] = useState(startOpen);
+  const [isOpen, setIsOpen] = useState(false);
   const { pending, error, run } = useRun();
   const toast = useToast();
   const [type, setType] = useState<string>('hiring_manager');

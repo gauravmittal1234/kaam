@@ -74,6 +74,7 @@ async function approvedPitch(page: Page, browser: Browser, baseURL: string, labe
   const recipients = page.getByTestId('recipients');
   await recipients.getByLabel('About 50 to 500 people').check();
   // All three, so that the shared careers inbox is not used: it may have one pitch a week.
+  await recipients.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Priya Example', to],
     ['recruiter', 'Ravi Example', `ravi.${id}@tidewater.example`],

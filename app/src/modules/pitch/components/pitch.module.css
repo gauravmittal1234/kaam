@@ -446,10 +446,18 @@
 }
 .groupHead {
   padding: var(--sp-4) var(--pad) var(--sp-1);
-  border-top: 1px solid var(--line);
   font: var(--t-label);
   font-size: 13px;
   color: var(--ink2);
+}
+/* What is said about the candidate beside what is said about the company. */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  border-top: 1px solid var(--line);
+}
+.groups > section + section {
+  border-left: 1px solid var(--line);
 }
 .claims {
   list-style: none;
@@ -532,31 +540,55 @@
   padding: 0;
   margin-bottom: var(--sp-2);
 }
-.sizeChoice {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: var(--ctl);
-  margin: 0 -8px;
-  padding: 0 8px;
+.sizeRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--control);
   border-radius: var(--r-md);
+  margin-bottom: var(--sp-1);
+}
+.sizeChoice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--ctl);
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ink2);
   cursor: pointer;
+  transition: background-color var(--fast);
+}
+.sizeChoice + .sizeChoice {
+  border-left: 1px solid var(--control);
+}
+.sizeChoice:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.sizeChoice:last-child {
+  border-radius: 0 7px 7px 0;
 }
 .sizeChoice:hover {
   background: var(--tint);
 }
 .sizeChoice:has(input:checked) {
   background: var(--ind-soft);
-  font-weight: 600;
+  color: var(--ind-press);
+  box-shadow: inset 0 0 0 1px var(--ind);
 }
 .sizeChoice:has(input:focus-visible) {
   outline: 2px solid var(--ind);
+  outline-offset: 2px;
+  z-index: 1;
 }
+/* Covers its part of the control, so that pressing anywhere on it chooses. */
 .sizeChoice input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--ind);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .sizeLine {
   display: flex;
@@ -746,6 +778,12 @@
     padding: var(--sp-1) 0;
     color: var(--ind);
     font-weight: 600;
+  }
+}
+@media (max-width: 720px) {
+  .groups > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 640px) {

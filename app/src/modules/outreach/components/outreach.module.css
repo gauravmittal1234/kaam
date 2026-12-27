@@ -301,6 +301,27 @@
   font-weight: 600;
   color: var(--ind);
   width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl);
+  list-style: none;
+}
+.editor summary::-webkit-details-marker {
+  display: none;
+}
+.editor summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--fast);
+}
+.editor[open] summary::before {
+  transform: rotate(45deg);
 }
 .editorBody {
   display: grid;
@@ -346,4 +367,25 @@
   a.wideOnly {
     display: none;
   }
+}
+
+/* ---- sent another way, or thrown away: two quiet choices on one line ---- */
+.ownWay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-6);
+  padding: 0 var(--pad) var(--sp-4);
+}
+.ownWay details[open] {
+  flex: 1 1 100%;
+}
+/* Discarding is there to be found, not to be pressed by mistake. */
+.ownWay > :last-child button[data-variant='ghost'] {
+  margin-right: -12px;
+  color: var(--mute);
+}
+.ownWay > :last-child button[data-variant='ghost']:hover {
+  color: var(--red);
 }

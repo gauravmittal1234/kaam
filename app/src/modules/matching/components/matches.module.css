@@ -57,7 +57,6 @@
 /* ---- search, sort and filters ---- */
 .filters {
   padding: 16px var(--pad);
-  border-bottom: 1px solid var(--line);
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -95,6 +94,8 @@
   width: auto;
   flex: none;
   max-width: 200px;
+  /* As wide as what is chosen, not as the longest choice. */
+  field-sizing: content;
   min-height: 32px;
   padding: 0 32px 0 12px;
   border: 1px solid var(--control);
@@ -399,6 +400,86 @@ label.pill:focus-within {
   gap: 8px;
 }
 
+/* ---- the list with one job open beside it ---- */
+.change {
+  color: var(--ind);
+  font-weight: 600;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pane {
+  display: none;
+}
+.paneIn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.paneLoading {
+  padding: var(--pad);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+/* The same width as PANE_FROM in PickLink.tsx. */
+@media (min-width: 1100px) {
+  .split[data-pane] {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  }
+  /* Scrolls by itself, so that the list keeps its place while a job is read. */
+  .pane {
+    display: block;
+    position: sticky;
+    top: calc(var(--nav-h) + 16px);
+    max-height: calc(100dvh - var(--nav-h) - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--r-lg);
+    scrollbar-width: thin;
+  }
+  .split[data-pane] .row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    padding: 16px 16px 12px;
+    column-gap: 12px;
+  }
+  .split[data-pane] .rowMore {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+  /* Under the score, so that the title has the width of the row. */
+  .split[data-pane] .rowIcons {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: end;
+    margin: 0 -10px 0 0;
+  }
+  .split[data-pane] .score {
+    justify-self: end;
+  }
+  /* The reasons in full are in the open job. */
+  .split[data-pane] .reasonsBrief li > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The next step is in the open job, right beside it. */
+  .split[data-pane] .rowActions {
+    display: none;
+  }
+  .row[data-picked] {
+    background: var(--ind-soft);
+    box-shadow: inset 3px 0 0 var(--ind);
+  }
+  .row:first-child[data-picked] {
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+}
+
 /* ---- one role ---- */
 .roleHead {
   padding: var(--pad);
@@ -414,7 +495,7 @@ label.pill:focus-within {
   flex: 1;
   min-width: 0;
 }
-.roleTop h1 {
+.roleTop :is(h1, h2) {
   font: var(--t-page);
   letter-spacing: -0.01em;
   text-wrap: balance;

@@ -147,6 +147,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     const priya = `priya.${unique}@tidewater.example`;
     const recipients = page.getByTestId('recipients');
     await recipients.getByLabel('About 50 to 500 people').check();
+    await recipients.getByRole('button', { name: 'Add someone' }).click();
     for (const [type, name, address] of [
       ['hiring_manager', 'Priya Example', priya],
       ['recruiter', 'Ravi Example', `ravi.${unique}@tidewater.example`],
