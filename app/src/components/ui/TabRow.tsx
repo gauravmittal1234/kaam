@@ -9,7 +9,7 @@ export function useCurrentInView(row: RefObject<HTMLElement | null>, at: string)
     const current = nav?.querySelector<HTMLElement>('[aria-current]');
     if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
     const from = current.getBoundingClientRect().left - nav.getBoundingClientRect().left;
-    nav.scrollLeft += from - (nav.clientWidth - current.offsetWidth) / 2;
+    nav.scrollBy({ left: from - (nav.clientWidth - current.offsetWidth) / 2, behavior: 'instant' });
   }, [row, at]);
 }
 
