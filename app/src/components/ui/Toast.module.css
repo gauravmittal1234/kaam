@@ -39,16 +39,15 @@
 }
 @media (max-width: 960px) {
   .toast {
+    /* Above the bar at the bottom. */
     top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border-radius: 0;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
     min-height: 44px;
     padding: 0 4px 0 16px;
     transform: translateY(8px);
     max-width: none;
-    box-shadow: none;
     font-size: 13px;
     line-height: 17px;
   }
