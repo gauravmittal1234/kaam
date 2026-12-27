@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Get early access to Rolish</title>
-<meta name="description" content="Join Rolish early access as a candidate, a hiring team or an insider.">
-<meta property="og:title" content="Get early access to Rolish">
-<meta property="og:description" content="Join Rolish early access as a candidate, a hiring team or an insider.">
+<title>Rolish is in private testing</title>
+<meta name="description" content="Rolish is in private testing. It opens to everyone later.">
+<meta property="og:title" content="Rolish is in private testing">
+<meta property="og:description" content="Rolish is in private testing. It opens to everyone later.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#12142B">
 <meta property="og:site_name" content="Rolish">
@@ -19,47 +19,32 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav on-light">
+<header class="nav on-dark">
   <div class="nav-in">
     <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
-    <nav class="links" id="links" aria-label="Main"><a href="index.html">For candidates</a><a href="hiring.html">For hiring teams</a><a href="insiders.html">Insiders</a><a href="trust.html">How we work</a><a href="pricing.html">Pricing</a></nav>
-    <a class="btn small" href="start.html">Get early access</a>
+    <nav class="links" id="links" aria-label="Main"><a href="index.html">For candidates</a><a href="hiring.html">For hiring teams</a><a href="insiders.html">Insiders</a><a href="trust.html">How we work</a><a href="pricing.html">Pricing</a><span class="menu-b"><b>The next page is yours.</b><a class="btn ink" href="http://localhost:3100/sign-in">Invited? Sign in</a></span></nav>
+    <a class="btn small" href="http://localhost:3100/sign-in">Invited? Sign in</a>
     <button class="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="join"><div class="wrap">
-  <div>
-    <h1 id="joinH">Get early access.</h1>
-    <p class="lede" id="joinL">We are opening Rolish in small groups. Tell us who you are and we will write to you when your group opens.</p>
-    <form class="form" id="join" action="http://localhost:3100/api/waitlist" method="post" data-post>
-      <div class="field"><span class="lab" id="asL">I am</span><div class="pick" role="radiogroup" aria-labelledby="asL">
-        <span><input type="radio" name="as" id="as-candidate" value="candidate" checked><label for="as-candidate">Job seeker</label></span>
-        <span><input type="radio" name="as" id="as-hiring" value="hiring"><label for="as-hiring">Hiring</label></span>
-        <span><input type="radio" name="as" id="as-insider" value="insider"><label for="as-insider">Insider</label></span></div></div>
-      <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="120" required aria-describedby="nameE"><div class="err" id="nameE">Enter your name.</div></div>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="320" required aria-describedby="emailE"><div class="err" id="emailE">Enter an email like name@company.com.</div></div>
-      <div class="field"><label for="role"><span id="roleL">Role you want next, or your company</span> (optional)</label><input id="role" name="role" maxlength="120"></div>
-      <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <input type="hidden" name="notice" value="draft-2026-12-27.d7ec2080d153">
-      <section class="notice" aria-labelledby="noticeH"><h2 id="noticeH">What we do with your details</h2><dl><dt>Who we are</dt><dd>[company’s legal name: not set], which runs Rolish.</dd><dt>What we collect</dt><dd>Your name, your email, whether you are looking for a job, hiring or an insider, and the role or company you type, if you type one.</dd><dt>Why</dt><dd>To keep your place on the early-access list and to email you about that place. Nothing else. We do not sell your details or give them to anyone for their own use.</dd><dt>How long</dt><dd>If you do not confirm your email within 2 days, we delete what you sent. After that we delete it when you leave the list, or one year after you joined, whichever is first. To stop misuse of this form we also keep scrambled codes made from your email and network address, for up to 3 days.</dd><dt>Your choices</dt><dd>You can leave the list at any time with the link in every email we send, or on the page “Leave the list”. That deletes your entry. To see or correct what we hold, or to complain, write to [contact address: not set]. If you are not satisfied with our answer, you can complain to the Data Protection Board of India.</dd></dl><p class="fine">Draft wording. A lawyer has not reviewed it yet.</p></section>
-      <div class="field"><label class="tick"><input type="checkbox" name="agree" value="yes" required aria-describedby="agreeE"><span>I am 18 or older, and I agree to [company’s legal name: not set] using these details to manage my place on the list.</span></label><div class="err" id="agreeE">Tick the box to join.</div></div>
-      <p class="problem" id="problem" role="alert" hidden></p>
-      <button class="btn ink" type="submit" id="joinB"><span>Join early access</span></button>
-    </form>
-    <div class="done" id="sent" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1">Check your email.</h2><p class="lede">Look for our email to <b id="sentTo"></b>, open the link in it and press the button there. You are not on the list until you do, and we delete the request after 2 days.</p><p class="fine">Nothing after a few minutes? Look in spam, then ask for it again. One address gets at most three emails a day from this form.</p><p class="problem" id="againProblem" role="alert" hidden></p><div class="again"><button class="btn line" type="button" id="again">Send it again</button><button class="btn line" type="button" id="other">Use another address</button></div></div>
-  </div>
-  <div class="steps" id="steps"><h2>Once you are in</h2><ol><li><b>Upload your resume</b><span>Check what Rolish read from it</span></li><li><b>Say what you want</b><span>Role, place, company stage and minimum pay</span></li><li><b>Pick a role and read your first pitch</b><span>Edit it, skip it or send it</span></li></ol></div>
+<section class="next door in"><picture class="photo"><source media="(max-width: 760px)" srcset="img/door-tall-800.webp" width="800" height="898"><img src="img/door-1280.webp" srcset="img/door-1280.webp 1280w, img/door-1920.webp 1920w" sizes="100vw" width="1920" height="1072" alt="" fetchpriority="high"></picture><div class="wrap">
+    <h1 class="big">Invited?<br>Come in.</h1>
+    <p class="lede">Sign in with the email address you were invited at. We send a code to it, and there is no password.</p>
+    <div class="cta"><a class="btn mar" href="http://localhost:3100/sign-in">Sign in</a><a class="btn line" href="#testing">What is private testing?</a></div>
 </div></section>
+<div id="testing"><section class="checks "><div class="wrap"><ul><li><h2>It is by invitation.</h2><p>A few people we have invited are using Rolish before it opens to everyone.</p></li><li><h2>What you send is real.</h2><p>An email goes from your own Gmail to a real person. Nothing goes until you have read it, approved it and pressed Send.</p></li><li><h2>It is free.</h2><p>For candidates and for hiring teams. There are no paid plans.</p></li></ul></div></section></div>
+<section class="inside"><div class="wrap"><div><h2>Your first ten minutes.</h2></div><ol class="steps" id="steps"><li><b>Upload your resume</b><span>Check what Rolish read from it</span></li><li><b>Say what you want</b><span>Role, place, company stage and minimum pay</span></li><li><b>Pick a role and read your first pitch</b><span>Edit it, skip it or send it</span></li></ol></div></section>
+<section class="end ind"><div class="wrap"><h2 class="big">No invitation yet?</h2><p class="lede">There is no list to join today, and this website does not ask for your name or email. When sign-ups open, they open on this page.</p><div class="cta"><a class="btn mar" href="index.html">See how Rolish works</a></div></div></section>
 
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-g">
       <div class="foot-b"><a class="brand" href="index.html"><i></i>Rolish</a><p>Hiring that starts with an idea, not a form. Built in India.</p></div>
-      <div><h2>Candidates</h2><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
+      <div><h2>Candidates</h2><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Private testing</a></div>
       <div><h2>Hiring teams</h2><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
-      <div><h2>Rolish</h2><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a></div>
+      <div><h2>Rolish</h2><a href="trust.html">How we work</a></div>
     </div>
     <p class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are made up. The people in the pictures are not customers.</span></p>
   </div>
