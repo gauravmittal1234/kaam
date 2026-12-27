@@ -168,6 +168,8 @@ test.describe('Insider sessions', () => {
     // Moving it keeps the session and the payment.
     const before = await candidate.getByTestId('session-when').innerText();
     await candidate.getByRole('button', { name: 'Move to another time' }).click();
+    // Not the first day: after 4 pm, tomorrow's 4 pm is less than a day away and is not offered.
+    await candidate.getByLabel('Day').selectOption({ index: 2 });
     await candidate.getByRole('radio', { name: '4:00 pm', exact: true }).check();
     await candidate.getByRole('button', { name: 'Move the session' }).click();
     await expect(candidate.getByTestId('session-when')).not.toHaveText(before);
