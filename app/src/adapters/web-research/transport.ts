@@ -17,14 +17,18 @@ export interface TransportOptions {
   signal?: AbortSignal;
   maxBytes: number;
   timeoutMs: number;
+  /** Give the body back as bytes, not as text. */
+  binary?: boolean;
 }
 
 export interface TransportResponse {
   status: number;
   /** Lower-cased header names. */
   headers: Record<string, string | undefined>;
-  /** The body as text. Empty unless the status is 2xx. */
+  /** The body as text. Empty unless the status is 2xx, and when bytes were asked for. */
   body: string;
+  /** Set only when bytes were asked for and the status is 2xx. */
+  bytes?: Uint8Array;
 }
 
 export type Transport = (url: string, options: TransportOptions) => Promise<TransportResponse>;
@@ -40,7 +44,7 @@ const first = (value: string | string[] | undefined): string | undefined =>
 export function createHttpsTransport(settings: HttpsTransportSettings = {}): Transport {
   return (url, options) =>
     new Promise<TransportResponse>((resolve, reject) => {
-      const { address, family, maxBytes, timeoutMs, signal } = options;
+      const { address, family, maxBytes, timeoutMs, signal, binary } = options;
       if (signal?.aborted) {
         reject(new WebResearchError('timeout', 'Reading the page was stopped.'));
         return;
@@ -119,9 +123,15 @@ export function createHttpsTransport(settings: HttpsTransportSettings = {}): Tra
           }
           chunks.push(chunk);
         });
-        response.on('end', () =>
-          finish(null, { status, headers, body: Buffer.concat(chunks).toString('utf8') }),
-        );
+        response.on('end', () => {
+          const bytes = Buffer.concat(chunks);
+          finish(
+            null,
+            binary
+              ? { status, headers, body: '', bytes }
+              : { status, headers, body: bytes.toString('utf8') },
+          );
+        });
         response.on('error', () =>
           finish(new WebResearchError('unreachable', 'The site stopped answering.')),
         );

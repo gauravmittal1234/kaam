@@ -2,6 +2,9 @@ import { lookup } from 'node:dns/promises';
 import { decodeEntities, dropNonText, htmlToText } from '@/adapters/job-feed/html-to-text';
 import {
   WebResearchError,
+  type SiteIcon,
+  type SiteIcons,
+  type SiteImage,
   type WebPage,
   type WebPageRequest,
   type WebResearchPort,
@@ -29,6 +32,8 @@ export const RESEARCH_MAX_TEXT_CHARS = 20_000;
 export const RESEARCH_MAX_TITLE_CHARS = 300;
 export const RESEARCH_MAX_LINKS = 200;
 export const RESEARCH_MAX_EMAILS = 20;
+export const RESEARCH_MAX_ICONS = 30;
+export const RESEARCH_MAX_IMAGE_BYTES = 512 * 1024;
 
 /** How long a site's robots.txt answer is reused, and how long a failed read of it is. */
 const ROBOTS_TTL_MS = 6 * 60 * 60 * 1000;
@@ -173,6 +178,57 @@ export function readPage(
   };
 }
 
+/** One attribute of a tag, given the whole tag. */
+function attributeOf(tag: string, name: string): string | null {
+  const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(
+    tag,
+  );
+  if (!match) return null;
+  return decodeEntities(match[1] ?? match[2] ?? match[3] ?? '').trim() || null;
+}
+
+/** The icons a page names, in its order. One that is not on the company's own site is left out. */
+export function readIcons(html: string, options: { url: URL; allowedDomain: string }): SiteIcon[] {
+  const icons: SiteIcon[] = [];
+  // Whole tags only, as in hrefsOf, and none of a length no real one has.
+  const tags = html.slice(0, html.lastIndexOf('>') + 1).matchAll(/<link\b[^>]*>/gi);
+  for (const [tag] of tags) {
+    if (icons.length >= RESEARCH_MAX_ICONS) break;
+    if (tag.length > 2000) continue;
+    const rel = attributeOf(tag, 'rel')?.toLowerCase().split(/\s+/) ?? [];
+    const isApple = rel.some((word) => /^apple-touch-icon(-precomposed)?$/.test(word));
+    const href = attributeOf(tag, 'href');
+    if (!href || !(isApple || rel.includes('icon'))) continue;
+    try {
+      const target = checkUrl(new URL(href, options.url), options.allowedDomain);
+      target.hash = '';
+      icons.push({
+        url: target.href,
+        isApple,
+        type: attributeOf(tag, 'type')?.toLowerCase() ?? null,
+        sizes: attributeOf(tag, 'sizes')?.toLowerCase() ?? null,
+      });
+    } catch {
+      // Off the company's site, not https, or not an address at all: left out.
+    }
+  }
+  return icons;
+}
+
+const PAGE = { accept: 'text/html, text/plain;q=0.9', binary: false };
+const IMAGE = { accept: 'image/png, image/webp, image/*;q=0.5', binary: true };
+
+/** The media type of a good answer. Throws for any other answer. */
+function typeOf({ status, headers }: TransportResponse): string {
+  if (status === 404 || status === 410) {
+    throw new WebResearchError('not_found', 'The page was not found.');
+  }
+  if (status < 200 || status > 299) {
+    throw new WebResearchError('rejected', `The site answered ${status}.`);
+  }
+  return (headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+}
+
 // ---------------------------------------------------------------------------
 // The adapter
 // ---------------------------------------------------------------------------
@@ -199,24 +255,36 @@ export class LiveWebResearch implements WebResearchPort {
   }
 
   async fetchPage(request: WebPageRequest): Promise<WebPage> {
-    const allowedDomain = normaliseAllowedDomain(request.allowedDomain);
-    const { url, response } = await this.follow(
-      checkUrl(request.url, allowedDomain),
-      allowedDomain,
-      request.signal,
-      true,
-    );
-    if (response.status === 404 || response.status === 410) {
-      throw new WebResearchError('not_found', 'The page was not found.');
-    }
-    if (response.status < 200 || response.status > 299) {
-      throw new WebResearchError('rejected', `The site answered ${response.status}.`);
-    }
-    const type = (response.headers['content-type'] ?? '').split(';')[0]?.trim().toLowerCase();
+    const { url, allowedDomain, response } = await this.open(request, PAGE);
+    const type = typeOf(response);
     if (type !== 'text/html' && type !== 'text/plain') {
       throw new WebResearchError('not_text', 'The page is not text.');
     }
     return readPage(response.body, { url, allowedDomain, isHtml: type === 'text/html' });
+  }
+
+  async fetchIcons(request: WebPageRequest): Promise<SiteIcons> {
+    const { url, allowedDomain, response } = await this.open(request, PAGE);
+    if (typeOf(response) !== 'text/html') {
+      throw new WebResearchError('not_text', 'The page is not text.');
+    }
+    return { url: url.href, icons: readIcons(response.body, { url, allowedDomain }) };
+  }
+
+  async fetchImage(request: WebPageRequest): Promise<SiteImage> {
+    const { response } = await this.open(request, IMAGE);
+    const type = typeOf(response);
+    if (!type.startsWith('image/') || type.includes('svg') || !response.bytes) {
+      throw new WebResearchError('not_image', 'That is not a picture that is read.');
+    }
+    return { bytes: response.bytes };
+  }
+
+  private async open(request: WebPageRequest, want: typeof PAGE) {
+    const allowedDomain = normaliseAllowedDomain(request.allowedDomain);
+    const start = checkUrl(request.url, allowedDomain);
+    const found = await this.follow(start, allowedDomain, request.signal, true, want);
+    return { ...found, allowedDomain };
   }
 
   /**
@@ -228,11 +296,12 @@ export class LiveWebResearch implements WebResearchPort {
     allowedDomain: string,
     signal: AbortSignal | undefined,
     obeyRobots: boolean,
+    want = PAGE,
   ): Promise<{ url: URL; response: TransportResponse }> {
     let url = start;
     for (let redirects = 0; ; redirects += 1) {
       if (obeyRobots) await this.checkRobots(url, allowedDomain, signal);
-      const response = await this.get(url, signal);
+      const response = await this.get(url, signal, want);
       const location = response.headers.location;
       if (!REDIRECTS.has(response.status) || location === undefined) return { url, response };
       if (redirects >= RESEARCH_MAX_REDIRECTS) {
@@ -248,7 +317,11 @@ export class LiveWebResearch implements WebResearchPort {
     }
   }
 
-  private async get(url: URL, signal: AbortSignal | undefined): Promise<TransportResponse> {
+  private async get(
+    url: URL,
+    signal: AbortSignal | undefined,
+    want: typeof PAGE,
+  ): Promise<TransportResponse> {
     const address = await this.resolve(url.hostname, signal);
     const target = new URL(url);
     target.hash = '';
@@ -257,10 +330,11 @@ export class LiveWebResearch implements WebResearchPort {
       family: address.family,
       headers: {
         'User-Agent': RESEARCH_USER_AGENT,
-        Accept: 'text/html, text/plain;q=0.9',
+        Accept: want.accept,
         'Accept-Encoding': 'identity',
       },
-      maxBytes: this.maxBytes,
+      maxBytes: want.binary ? Math.min(this.maxBytes, RESEARCH_MAX_IMAGE_BYTES) : this.maxBytes,
+      ...(want.binary ? { binary: true } : {}),
       timeoutMs: this.timeoutMs,
       ...(signal ? { signal } : {}),
     });

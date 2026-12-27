@@ -1,6 +1,9 @@
 import { checkUrl } from '@/adapters/web-research/net';
 import {
   WebResearchError,
+  type SiteIcon,
+  type SiteIcons,
+  type SiteImage,
   type WebPage,
   type WebPageRequest,
   type WebResearchErrorKind,
@@ -15,6 +18,8 @@ export interface FakeWebPage {
   emails?: string[];
   /** The address the page "redirects" to. Defaults to the address asked for. */
   url?: string;
+  /** The icons its head names. */
+  icons?: SiteIcon[];
 }
 
 export interface FakeWebResearchOptions {
@@ -30,6 +35,7 @@ export interface FakeWebResearchOptions {
 export class FakeWebResearch implements WebResearchPort {
   readonly calls: { url: string; allowedDomain: string }[] = [];
   private readonly pages = new Map<string, FakeWebPage | WebResearchErrorKind>();
+  private readonly images = new Map<string, Uint8Array>();
 
   constructor(options: FakeWebResearchOptions = {}) {
     for (const [url, page] of Object.entries(options.pages ?? {})) this.set(url, page);
@@ -45,17 +51,46 @@ export class FakeWebResearch implements WebResearchPort {
     this.pages.set(this.key(url), page);
   }
 
+  setImage(url: string, bytes: Uint8Array): void {
+    this.images.set(this.key(url), bytes);
+  }
+
   fail(url: string, kind: WebResearchErrorKind): void {
     this.pages.set(this.key(url), kind);
   }
 
-  async fetchPage(request: WebPageRequest): Promise<WebPage> {
+  private open(request: WebPageRequest): URL {
     this.calls.push({ url: request.url, allowedDomain: request.allowedDomain });
     const url = checkUrl(request.url, request.allowedDomain);
     url.hash = '';
     const page = this.pages.get(url.href);
-    if (page === undefined) throw new WebResearchError('not_found', 'The page was not found.');
     if (typeof page === 'string') throw new WebResearchError(page, `Fake web: ${page}.`);
+    return url;
+  }
+
+  private page(url: URL): FakeWebPage {
+    const page = this.pages.get(url.href);
+    if (typeof page !== 'object') {
+      throw new WebResearchError('not_found', 'The page was not found.');
+    }
+    return page;
+  }
+
+  async fetchIcons(request: WebPageRequest): Promise<SiteIcons> {
+    const url = this.open(request);
+    const page = this.page(url);
+    return { url: page.url ?? url.href, icons: [...(page.icons ?? [])] };
+  }
+
+  async fetchImage(request: WebPageRequest): Promise<SiteImage> {
+    const bytes = this.images.get(this.open(request).href);
+    if (!bytes) throw new WebResearchError('not_found', 'The page was not found.');
+    return { bytes };
+  }
+
+  async fetchPage(request: WebPageRequest): Promise<WebPage> {
+    const url = this.open(request);
+    const page = this.page(url);
     return {
       url: page.url ?? url.href,
       title: page.title ?? null,
