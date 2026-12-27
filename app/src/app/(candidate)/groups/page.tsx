@@ -12,10 +12,17 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getGroupProfile, listMyGroups, listRecentPosts } from '@/modules/groups';
+import {
+  getGroupProfile,
+  listMyGroups,
+  listOpenGroups,
+  listRecentPosts,
+  TOPIC_LABEL,
+} from '@/modules/groups';
 import {
   Feed,
   GrievanceNote,
+  JoinButton,
   groupStyles as styles,
   PostToGroup,
   ProfileForm,
@@ -23,6 +30,8 @@ import {
 
 export const metadata: Metadata = { title: 'Groups', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
+
+const OPEN_SHOWN = 4;
 
 export default async function GroupsPage() {
   const user = await requirePageUser('candidate');
@@ -32,6 +41,10 @@ export default async function GroupsPage() {
     getGroupProfile(user.id),
   ]);
   const hasGroups = groups.length > 0;
+  // Somebody in no group sees which ones they could join, without another page.
+  const open = hasGroups
+    ? []
+    : (await listOpenGroups(user.id, { topic: null, page: 1 })).items.slice(0, OPEN_SHOWN);
   return (
     <Stack>
       <PageHeader
@@ -40,10 +53,12 @@ export default async function GroupsPage() {
         actions={
           <>
             {hasGroups ? <ButtonLink href="/groups/browse">Find open groups</ButtonLink> : null}
-            <ButtonLink href="/groups/new">
-              <Icon name="plus" size="sm" />
-              Create a group
-            </ButtonLink>
+            {hasGroups || open.length > 0 ? (
+              <ButtonLink href="/groups/new">
+                <Icon name="plus" size="sm" />
+                Create a group
+              </ButtonLink>
+            ) : null}
           </>
         }
       />
@@ -92,15 +107,42 @@ export default async function GroupsPage() {
                 art="groups"
                 icon="people"
                 title="You are not in any group yet"
-                tall
+                tall={open.length === 0}
                 action={
-                  <ButtonLink href="/groups/browse" variant="primary">
-                    Find open groups
-                  </ButtonLink>
+                  open.length === 0 ? (
+                    <ButtonLink href="/groups/new" variant="primary">
+                      Create the first group
+                    </ButtonLink>
+                  ) : undefined
                 }
               >
-                Join an open group, open an invite link someone sent you, or create your own.
+                {open.length > 0
+                  ? 'Join one below, open an invite link someone sent you, or create your own.'
+                  : 'There are no open groups yet. If someone sent you an invite link, open it to join.'}
               </EmptyState>
+              {open.length > 0 ? (
+                <>
+                  <CardHeader
+                    title="Groups you can join"
+                    actions={<Link href="/groups/browse">See all</Link>}
+                  />
+                  <ul className={styles.mine} aria-label="Groups you can join">
+                    {open.map((group) => (
+                      <li key={group.groupId}>
+                        <CompanyMark name={group.name} />
+                        <div>
+                          <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
+                          <p className={styles.small}>
+                            {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'} ·{' '}
+                            {group.topics.map((value) => TOPIC_LABEL[value] ?? value).join(', ')}
+                          </p>
+                        </div>
+                        <JoinButton groupId={group.groupId} name={group.name} inList />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
             </Card>
           ) : recent.posts.length === 0 ? (
             <Card>

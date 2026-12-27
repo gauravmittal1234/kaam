@@ -132,6 +132,10 @@
   outline-offset: -2px;
   border-radius: var(--r-md);
 }
+.mine button {
+  position: relative;
+  z-index: 1;
+}
 .unread {
   color: var(--ind);
   font-weight: 600;

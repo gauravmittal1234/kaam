@@ -171,7 +171,7 @@ export function PitchReview({
         </Frame>
         {pitch.documents && !isLocked ? (
           isApproved ? (
-            <SendBar to={pitch.plan?.to ? recipientName(pitch.plan.to) : null} />
+            <SendBar />
           ) : (
             <ApprovalBar pitch={pitch} />
           )

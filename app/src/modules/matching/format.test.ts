@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { descriptionBlocks, filtersToQuery, formatDay, postedAgo, whereText } from './format';
+import { descriptionBlocks } from '@/lib/description-blocks';
+import { filtersToQuery, formatDay, postedAgo, whereText } from './format';
 import { DEFAULT_FILTERS } from './types';
 
 describe('dates', () => {

@@ -38,7 +38,7 @@ export default async function OffersPage() {
       {offers.length === 0 && interviews.length === 0 ? (
         <Card>
           <EmptyState
-            art="interview"
+            art="offer"
             title="Nothing booked or offered yet"
             icon="calendar"
             action={<ButtonLink href="/tracker">See your applications</ButtonLink>}

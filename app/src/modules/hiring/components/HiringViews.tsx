@@ -1,3 +1,4 @@
+import { descriptionBlocks } from '@/lib/description-blocks';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -742,7 +743,7 @@ export function RoleDetailView({
             they chose to send.
           </EmptyState>
         ) : (
-          <ul className={styles.rows}>
+          <ul className={`${styles.rows} ${styles.rowsNarrow}`}>
             {applicants.map((applicant) => (
               <ApplicantRow
                 key={applicant.applicationId}
@@ -760,7 +761,17 @@ export function RoleDetailView({
         <CardBody>
           {/* Plain text from a job post: rendered as text, never as markup. */}
           <div className={styles.description} data-testid="role-description">
-            {role.descriptionText}
+            {descriptionBlocks(role.descriptionText).map((block, index) =>
+              block.kind === 'list' ? (
+                <ul key={index}>
+                  {block.items.map((item, itemIndex) => (
+                    <li key={itemIndex}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p key={index}>{block.text}</p>
+              ),
+            )}
           </div>
         </CardBody>
       </Card>

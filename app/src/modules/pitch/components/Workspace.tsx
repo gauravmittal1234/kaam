@@ -169,7 +169,7 @@ export function BringToSending({ stage }: { stage: 'review' | 'approved' | 'sent
 }
 
 /** The way to Send on a phone. It leaves once the card it leads to is on the screen. */
-export function SendBar({ to }: { to: string | null }) {
+export function SendBar() {
   const [isThere, setIsThere] = useState(false);
   useEffect(() => {
     const card = document.getElementById(SENDING_ID);
@@ -183,7 +183,7 @@ export function SendBar({ to }: { to: string | null }) {
     <div className={`${styles.bar} ${styles.phoneOnly}`} data-testid="send-bar">
       <p className={styles.barText}>Approved, not sent yet.</p>
       <ButtonLink href={`#${SENDING_ID}`} variant="primary">
-        {to ? `Send to ${to}` : 'Go to Send'}
+        Review and send
       </ButtonLink>
     </div>
   );

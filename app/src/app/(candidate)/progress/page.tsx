@@ -29,6 +29,7 @@ export default async function ProgressPage() {
   return (
     <Stack>
       <PageHeader
+        back={{ href: '/tracker', label: 'Applications' }}
         title="Your plan"
         subtitle="An offer comes from many applications moving at once. This is how yours are moving."
       />

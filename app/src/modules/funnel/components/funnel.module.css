@@ -559,3 +559,18 @@
     flex-direction: column;
   }
 }
+@media (max-width: 640px) {
+  .list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+  .reached {
+    grid-column: 2;
+    text-align: left;
+  }
+  .reached span {
+    display: inline;
+    margin-left: 8px;
+  }
+}

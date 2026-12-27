@@ -35,7 +35,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await expect(page.getByRole('heading', { level: 1, name: 'Groups' })).toBeVisible();
     await expect(page.getByTestId('grievance-officer')).toContainText('to be named');
     await expectNoSidewaysScroll(page);
-    await page.getByRole('link', { name: 'Create a group' }).click();
+    await page.getByRole('link', { name: /Create (a|the first) group/ }).click();
     await page.getByLabel('Group name').fill(groupName);
     await page.getByLabel('What is it for? (optional)').fill('Roles and interview notes.');
     await page.getByLabel('Product', { exact: true }).check();

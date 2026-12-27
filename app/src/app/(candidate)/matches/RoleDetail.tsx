@@ -22,7 +22,8 @@ import {
   SaveButton,
   Score,
 } from '@/modules/matching/components';
-import { descriptionBlocks, formatDay, isOldPosting, postedAgo } from '@/modules/matching/format';
+import { descriptionBlocks } from '@/lib/description-blocks';
+import { formatDay, isOldPosting, postedAgo } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getPayView } from '@/modules/pay';
