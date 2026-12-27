@@ -355,7 +355,7 @@
   }
 }
 @media (max-width: 767px) {
-  /* All four fit a 375px screen; on a narrower one the row scrolls. */
+  /* The row scrolls, with the current part in view. */
   .tabs {
     gap: 16px;
     overflow-x: auto;

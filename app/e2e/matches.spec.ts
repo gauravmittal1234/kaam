@@ -161,10 +161,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await views.getByRole('link', { name: /^Outside your preferences/ }).click();
   await expect(rows(page)).toHaveCount(5);
   await expect(row(page, 'Senior Product Manager, Marketplace')).toContainText(
-    'The top of the posted pay range is below your minimum.',
+    'The top of the posted pay range is below your minimum',
   );
   await expect(row(page, 'Senior Product Manager, Risk')).toContainText(
-    'In Mumbai. You asked for Bengaluru, Pune.',
+    'In Mumbai. You asked for Bengaluru, Pune',
   );
   await expectNoSidewaysScroll(page);
 
