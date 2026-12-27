@@ -19,7 +19,14 @@ import {
   setRoleOpenAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton } from '@/components/forms';
-import { Button, Field, SelectField, TextAreaField } from '@/components/ui';
+import {
+  Button,
+  Composer,
+  Field,
+  SelectField,
+  TextAreaField,
+  type ComposerProps,
+} from '@/components/ui';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { MESSAGE_LIMIT, NOTE_LIMIT, STAGE_LABEL } from '../types';
 import company from './company.module.css';
@@ -203,6 +210,7 @@ export function LeaveButton({ companyName }: { companyName: string }) {
       question={`Leave ${companyName}? You will stop seeing its roles and applications until you check a work email again.`}
       confirmLabel="Yes, leave"
       keepLabel="Stay"
+      isDestructive
       action={async () => {
         const result = await leaveCompanyAction();
         if (result.ok) router.push('/hiring/verify');
@@ -271,10 +279,34 @@ export function StageMover({
           question="Close this application? The candidate is told that you are not moving forward, without a reason, and any interview still to come is cancelled."
           confirmLabel="Yes, close it"
           keepLabel="Keep it open"
+          isDestructive
           action={() => moveStageAction(applicationId, 'not_moving_forward')}
         />
       )}
     </div>
+  );
+}
+
+/** Say no to an applicant from the list. It asks first: they are told, and interviews go. */
+export function PassButton({
+  applicationId,
+  candidateName,
+}: {
+  applicationId: number;
+  candidateName: string;
+}) {
+  return (
+    <ConfirmButton
+      label="Pass"
+      size="md"
+      variant="ghost"
+      title={`Pass on ${candidateName}?`}
+      question="They are told that you are not moving forward, without a reason. Any interview still to come is cancelled."
+      confirmLabel="Yes, close it"
+      keepLabel="Keep it open"
+      isDestructive
+      action={() => moveStageAction(applicationId, 'not_moving_forward')}
+    />
   );
 }
 
@@ -309,10 +341,12 @@ export function RoleFilter({
   roles,
   roleId,
   stage,
+  view,
 }: {
   roles: { roleId: number; title: string; isOpen: boolean; total: number }[];
   roleId: number | null;
   stage: ApplicationStage | null;
+  view: 'list' | 'board';
 }) {
   const router = useRouter();
   const isListed = roleId === null || roles.some((role) => role.roleId === roleId);
@@ -326,7 +360,8 @@ export function RoleFilter({
       onChange={(event) => {
         const query = new URLSearchParams();
         if (event.target.value) query.set('role', event.target.value);
-        if (stage) query.set('stage', stage);
+        if (stage && view === 'list') query.set('stage', stage);
+        if (view === 'board') query.set('view', view);
         router.push(query.size > 0 ? `/hiring/applicants?${query}` : '/hiring/applicants');
       }}
     >
@@ -348,7 +383,6 @@ function TextForm({
   limit,
   send,
   testId,
-  isMain = false,
 }: {
   label: string;
   hint: string;
@@ -356,8 +390,6 @@ function TextForm({
   limit: number;
   send: (body: string) => Promise<Result>;
   testId: string;
-  /** This is what the screen is for, so its button is the solid one. */
-  isMain?: boolean;
 }) {
   const { pending, error, run } = useRun();
   const [body, setBody] = useState('');
@@ -385,7 +417,7 @@ function TextForm({
       />
       <Problem error={error} />
       <div className={styles.row}>
-        <Button type="submit" variant={isMain ? 'primary' : 'outline'} size="sm" busy={pending}>
+        <Button type="submit" size="sm" busy={pending}>
           {button}
         </Button>
       </div>
@@ -406,20 +438,40 @@ export function NoteForm({ applicationId }: { applicationId: number }) {
   );
 }
 
-export function HiringMessageForm({
-  applicationId,
-  isMain,
-}: {
-  applicationId: number;
-  isMain?: boolean;
+/** A message inside Rolish. It goes at once: there is no draft to approve. */
+function MessageComposer({
+  send,
+  ...rest
+}: Pick<ComposerProps, 'label' | 'sendLabel' | 'note' | 'testId' | 'placeholder'> & {
+  send: (body: string) => Promise<Result>;
 }) {
+  const { pending, error, run } = useRun();
+  const [body, setBody] = useState('');
   return (
-    <TextForm
-      isMain={isMain}
-      label="Message the candidate"
-      hint="Stays inside Rolish. The candidate reads it in their Messages; no email is sent in your name."
-      button="Send message"
+    <Composer
+      {...rest}
+      value={body}
+      onChange={setBody}
       limit={MESSAGE_LIMIT}
+      isBusy={pending}
+      error={error}
+      onSend={() =>
+        run(
+          () => send(body),
+          () => setBody(''),
+        )
+      }
+    />
+  );
+}
+
+export function HiringMessageForm({ applicationId }: { applicationId: number }) {
+  return (
+    <MessageComposer
+      label="Message the candidate"
+      placeholder="Write to the candidate"
+      note="Stays on Rolish. No email is sent in your name."
+      sendLabel="Send message"
       testId="hiring-message-form"
       send={(body) => sendHiringMessageAction(applicationId, body)}
     />
@@ -428,12 +480,11 @@ export function HiringMessageForm({
 
 export function CandidateMessageForm({ applicationId }: { applicationId: number }) {
   return (
-    <TextForm
+    <MessageComposer
       label="Reply to the hiring team"
-      hint="Stays inside Rolish. The hiring team reads it on their side."
-      button="Send reply"
-      limit={MESSAGE_LIMIT}
-      isMain
+      placeholder="Write to the hiring team"
+      note="Stays on Rolish. The hiring team reads it on their side."
+      sendLabel="Send reply"
       testId="candidate-message-form"
       send={(body) => sendApplicationMessageAction(applicationId, body)}
     />

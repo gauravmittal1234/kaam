@@ -21,7 +21,9 @@ import {
 } from '@/app/actions/outreach';
 import {
   Button,
+  Composer,
   Field,
+  Icon,
   SelectField,
   TextAreaField,
   type ButtonSize,
@@ -260,7 +262,7 @@ export function DraftEditor({
   );
 }
 
-/** Write a reply on a conversation. Saving makes a draft; it sends nothing. */
+/** Write a reply on a conversation. It makes a draft to look over; it sends nothing. */
 export function ReplyBox({
   pitchId,
   body,
@@ -273,41 +275,34 @@ export function ReplyBox({
   const { pending, error, run } = useRun();
   const [text, setText] = useState(body);
   return (
-    <form
-      className={styles.editorBody}
-      onSubmit={(event) => {
-        event.preventDefault();
-        run(() => saveReplyDraftAction(pitchId, { body: text }));
-      }}
-    >
-      <TextAreaField
-        name="reply"
-        label="Your reply"
-        hideLabel
-        placeholder="Write your reply"
-        rows={3}
-        value={text}
-        maxLength={MESSAGE_BODY_LIMIT}
-        hint="Saving makes a draft. Nothing is sent until you approve the exact text and press Send."
-        onChange={(event) => setText(event.target.value)}
-      />
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" variant="primary" size="sm" busy={pending} data-testid="save-reply">
-          Save draft
-        </Button>
-        {canUseAi ? (
+    <Composer
+      label="Your reply"
+      placeholder="Write your reply"
+      name="reply"
+      value={text}
+      onChange={setText}
+      limit={MESSAGE_BODY_LIMIT}
+      onSend={() => run(() => saveReplyDraftAction(pitchId, { body: text }))}
+      sendLabel="Review reply"
+      sendTestId="save-reply"
+      isBusy={pending}
+      error={error}
+      note="Nothing is sent until you approve the exact text and press Send."
+      assist={
+        canUseAi ? (
           <Button
             size="sm"
+            variant="ghost"
             disabled={pending}
             data-testid="ai-reply"
             onClick={() => run(() => requestReplyDraftAction(pitchId))}
           >
-            Draft with AI
+            <Icon name="idea" size="sm" />
+            Draft for me
           </Button>
-        ) : null}
-      </div>
-    </form>
+        ) : null
+      }
+    />
   );
 }
 

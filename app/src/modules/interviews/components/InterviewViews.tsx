@@ -5,8 +5,11 @@ import {
   ButtonLink,
   Card,
   CardHeader,
+  DateMark,
   DotLine,
   Icon,
+  RecordList,
+  RecordRow,
   type BadgeTone,
 } from '@/components/ui';
 import { indiaClock, indiaDate, writeDay, writeMoment, writeTime } from '@/lib/india-time';
@@ -28,6 +31,12 @@ import {
   EditDetails,
   ProposeTimes,
 } from './InterviewForms';
+
+const SHORT_DAY = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+});
 
 type Side = 'hiring' | 'candidate';
 
@@ -425,6 +434,30 @@ export function TeamInterviewsCard({
 }
 
 /** On the hiring home: what is booked for the company, soonest first. */
+/** The same as rows, for a drawer that already says what they are. India time. */
+export function UpcomingInterviewsList({ interviews }: { interviews: TeamInterview[] }) {
+  return (
+    <RecordList label="Booked with your team, India time">
+      {interviews.map(({ id, applicationId, candidateName, roleTitle, format, ...interview }) => {
+        const startsAt = interview.startsAt as Date;
+        const [day = '', month = ''] = SHORT_DAY.format(startsAt).split(' ');
+        return (
+          <RecordRow
+            key={id}
+            href={`/hiring/applications/${applicationId}`}
+            picture={<DateMark day={day} month={month} />}
+            title={candidateName}
+            hiddenTitle={`${roleTitle}, ${writeDay(indiaDate(startsAt))}`}
+            detail={FORMAT_LABEL[format]}
+            value={writeTime(startsAt)}
+            valueTone="strong"
+          />
+        );
+      })}
+    </RecordList>
+  );
+}
+
 export function UpcomingInterviewsCard({ interviews }: { interviews: TeamInterview[] }) {
   if (interviews.length === 0) return null;
   return (

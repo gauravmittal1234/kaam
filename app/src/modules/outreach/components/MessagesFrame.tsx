@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { CompanyMark, Inbox, InboxList, InboxRow } from '@/components/ui';
+import { CompanyMark, Inbox, InboxList, InboxRow, Popover } from '@/components/ui';
 import type { CompanyLogos } from '@/modules/companies';
-import { formatDay } from '../format';
 import type { ConversationSummary } from '../types';
 
 export type ConversationItem = ConversationSummary;
@@ -24,6 +23,7 @@ export function MessagesFrame({
   threads,
   current,
   logos,
+  aside,
   children,
 }: {
   conversations: ConversationItem[];
@@ -31,29 +31,44 @@ export function MessagesFrame({
   /** The address of the conversation that is open. None on the list's own page. */
   current: string | null;
   logos?: CompanyLogos;
+  /** What the open conversation is about: an `InboxAbout`. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
+  const names = [...threads, ...conversations].map((item) => item.companyName);
+  /** Two conversations with one company: the role tells them apart. */
+  const isTwice = (name: string) => names.filter((other) => other === name).length > 1;
   return (
     <Inbox
       href="/messages"
-      note="Rolish reads replies only to emails you sent from here."
+      note={
+        <Popover title="Your messages" label="How messages work" isIconOnly>
+          <p>Rolish reads replies only to emails you sent from here.</p>
+          <p>Nothing goes out by email until you approve it and press Send.</p>
+        </Popover>
+      }
+      aside={aside}
       isOpen={current !== null}
       list={
         <>
           {threads.length > 0 ? (
-            <InboxList title="From hiring teams on Rolish" data-testid="hiring-threads">
+            <InboxList title="On Rolish" data-testid="hiring-threads">
               {threads.map((thread) => (
                 <InboxRow
                   key={thread.applicationId}
                   testId="hiring-thread-row"
                   mark={
-                    <CompanyMark name={thread.companyName} logo={logos?.get(thread.companyId)} />
+                    <CompanyMark
+                      name={thread.companyName}
+                      logo={logos?.get(thread.companyId)}
+                      size="lg"
+                    />
                   }
                   href={`/messages/hiring/${thread.applicationId}`}
                   name={thread.companyName}
                   about={thread.roleTitle}
+                  isAboutShown={isTwice(thread.companyName)}
                   at={thread.lastMessageAt}
-                  day={thread.lastMessageAt ? formatDay(thread.lastMessageAt) : ''}
                   last={thread.lastMessage?.text ?? 'No messages yet'}
                   isLastMine={thread.lastMessage?.side === 'candidate'}
                   needsAnswer={thread.needsAnswer}
@@ -69,14 +84,21 @@ export function MessagesFrame({
                 <InboxRow
                   key={item.pitchId}
                   testId="conversation-row"
-                  mark={<CompanyMark name={item.companyName} logo={logos?.get(item.companyId)} />}
+                  mark={
+                    <CompanyMark
+                      name={item.companyName}
+                      logo={logos?.get(item.companyId)}
+                      size="lg"
+                    />
+                  }
                   href={`/messages/${item.pitchId}`}
                   name={item.companyName}
                   about={item.roleTitle}
+                  isAboutShown={isTwice(item.companyName)}
                   at={item.lastAt}
-                  day={formatDay(item.lastAt)}
-                  last={item.lastReplyPreview ?? 'You wrote to them. No reply yet.'}
+                  last={item.lastReplyPreview ?? 'No reply yet'}
                   unread={item.unreadCount}
+                  needsAnswer={item.needsAnswer}
                   isCurrent={current === `/messages/${item.pitchId}`}
                 />
               ))}

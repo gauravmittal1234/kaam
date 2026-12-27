@@ -2,24 +2,77 @@
 .entries {
   list-style: none;
   margin: 0;
-  padding: var(--pad);
+  padding: 24px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 .entries > li {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   justify-self: start;
   width: fit-content;
-  max-width: min(100%, 600px);
-  scroll-margin-top: calc(var(--nav-h) + 96px);
+  max-width: min(94%, 600px);
+  scroll-margin-top: 16px;
 }
 .entries > li.mine {
   justify-self: end;
 }
-.mine > div:last-child {
-  background: var(--tint);
+.bubble {
+  padding: 12px 16px;
+  border-radius: 4px 16px 16px;
+  background: var(--sunken);
+  font: 400 15px/23px var(--body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mine > .bubble {
+  border-radius: 16px 4px 16px 16px;
+  background: var(--ind-soft);
+}
+.subject {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ind-band);
+  white-space: normal;
+}
+.subject strong {
+  font-weight: 600;
+}
+.subject span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.page {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  white-space: normal;
+  transition: box-shadow var(--fast);
+}
+.page:hover {
+  box-shadow: 0 2px 8px rgba(18, 20, 43, 0.12);
+}
+.page > svg {
+  color: var(--ind);
+}
+.page > span:not(:global(.visually-hidden)) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.page b {
+  font: var(--t-label);
+}
+.page span span {
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .meta {
   display: flex;
@@ -28,6 +81,9 @@
   font: var(--t-meta);
   color: var(--mute);
   overflow-wrap: anywhere;
+}
+.mine > .meta {
+  justify-content: flex-end;
 }
 .meta strong {
   font-weight: 600;
@@ -46,4 +102,15 @@
 }
 .sorted summary::-webkit-details-marker {
   display: none;
+}
+/* On a wide screen the column beside the conversation says this. */
+@media (min-width: 1200px) {
+  .besideAbout {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .entries {
+    padding: 16px;
+  }
 }

@@ -1,0 +1,192 @@
+.boardPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.bar h1 {
+  font: var(--t-page);
+  letter-spacing: -0.02em;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.views {
+  min-width: 152px;
+}
+.person {
+  flex: 1;
+  min-width: 0;
+}
+.person h2 {
+  font: 600 18px/26px var(--disp);
+}
+.person p {
+  font: var(--t-body);
+  color: var(--mute);
+}
+.person :is(h2, p) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.read {
+  max-width: 720px;
+  padding: 28px 32px 40px;
+}
+.facts {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.read h3 {
+  margin-top: 8px;
+  font: 600 26px/34px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.opening {
+  margin-top: 12px;
+  font: 400 16px/26px var(--body);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 4px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.more:hover {
+  text-decoration: underline;
+}
+.proof {
+  margin-top: 20px;
+}
+.proof h4 {
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+}
+.proof ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.proof li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+}
+.proof li + li {
+  border-top: 1px solid var(--line);
+}
+.proof li p {
+  overflow-wrap: anywhere;
+}
+.proof li p:first-child {
+  font: 500 15px/23px var(--body);
+}
+.proof li p + p {
+  font: var(--t-body);
+  color: var(--mute);
+}
+.proof li p span {
+  display: block;
+}
+.phone {
+  display: none;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.next {
+  min-width: 0;
+  color: var(--ink2);
+}
+.next[data-yours] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.actions {
+  flex: none;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  .foot {
+    flex-wrap: wrap;
+  }
+  .actions {
+    margin-left: auto;
+  }
+}
+@media (max-width: 960px) {
+  .read {
+    padding: 20px 16px 32px;
+  }
+  .read h3 {
+    font-size: 22px;
+    line-height: 29px;
+  }
+}
+@media (max-width: 640px) {
+  .wide {
+    display: none;
+  }
+  .phone {
+    display: inline;
+  }
+  .bar h1 {
+    flex: 1;
+  }
+  .tools {
+    display: contents;
+  }
+  /* The title and interviews, then the role and the way to look at it. */
+  .tools > :first-child:not(:last-child) {
+    flex: 1 1 0;
+    min-width: 0;
+    order: 2;
+  }
+  .views {
+    flex: 1 1 0;
+    min-width: 136px;
+    order: 3;
+  }
+  .bar::before {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+    height: 0;
+    margin-bottom: -12px;
+  }
+  .next {
+    font: var(--t-meta);
+  }
+  .next[data-yours] {
+    font-weight: 600;
+  }
+  .actions {
+    width: 100%;
+    margin: 0;
+  }
+  .actions > :first-child {
+    flex: 1;
+  }
+}
