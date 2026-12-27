@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Avatar, Icon, type IconName } from '@/components/ui';
 import styles from './Shell.module.css';
 
@@ -17,6 +17,16 @@ export interface AccountMenuProps {
   /** Groups of links, with a line between them. */
   groups?: MenuLink[][];
   signOut: () => Promise<void>;
+}
+
+/** An address breaks before its @ and after a dot, never inside a word that fits a line. */
+function EmailText({ email }: { email: string }) {
+  return (email.match(/@?[^@.]*\.?/g) ?? [email]).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
 }
 
 /**
@@ -76,16 +86,21 @@ export function AccountMenu({ user, groups = [], signOut }: AccountMenuProps) {
       </button>
       <div id="account-menu" className={styles.panel} hidden={!isOpen}>
         <div className={styles.person}>
-          <Avatar name={name} />
+          <Avatar name={name} size="lg" />
           <div>
-            <p className={styles.name}>{name}</p>
-            <p className={styles.role}>
-              {user.displayName ? `${user.roleLabel} · ${user.email}` : user.roleLabel}
+            <p className={styles.name}>{user.displayName ?? user.roleLabel}</p>
+            <p className={styles.email}>
+              <EmailText email={user.email} />
             </p>
           </div>
         </div>
-        {groups.map((links) => (
-          <ul key={links[0]?.href} className={styles.group}>
+        {groups.map((links, index) => (
+          <ul
+            key={links[0]?.href}
+            className={styles.group}
+            // The first of several groups is the tools: two by two, to be seen and not searched.
+            data-tiles={(index === 0 && groups.length > 1) || undefined}
+          >
             {links.map((link) => (
               <li key={link.href}>
                 <Link
