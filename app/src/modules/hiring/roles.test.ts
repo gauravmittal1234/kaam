@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fakeFeedRole } from '@/adapters/fakes/fake-job-feed';
 import { closeDb, getPool } from '@/lib/db';
+import { lakhOf } from '@/lib/rupees';
 import { listMatches, recomputeMatchesForUser } from '@/modules/matching';
 import { getRole, importManualRoles, listMatchableRoles, ROLES_CHANGED_JOB } from '@/modules/roles';
 import { resetPorts } from '@/ports/registry';
@@ -9,6 +10,7 @@ import { addVerifiedHiringUser, type VerifiedHiring } from '@/test/hiring';
 import { addCandidate } from '@/test/pitch';
 import { untilSomeoneWaits, whileHolding } from '@/test/locks';
 import { useTestPorts } from '@/test/ports';
+import { readPay } from './posted-pay';
 import {
   getCompanyRole,
   getPostedRoleInfo,
@@ -105,6 +107,12 @@ describe('posting a role', () => {
       [{ applyMethod: 'link', applyLink: null }, /link/i],
       [{ experienceMinYears: 9, experienceMaxYears: 3 }, /experience/i],
       [{ payMinInr: 5_000_000, payMaxInr: 4_000_000 }, /pay/i],
+      // Rupees typed where lakh are asked for, and figures that are none.
+      [{ payMinInr: null, payMaxInr: 4_200_000 * 100_000 }, /more than ₹10 crore a year.*in lakh/],
+      [{ payMinInr: Number.NaN }, /pay as a number/i],
+      [{ payMinInr: 0 }, /in lakh a year as a number/],
+      [{ payMinInr: 3_000_000.5 }, /in lakh a year as a number/],
+      [{ experienceMinYears: Number.NaN }, /whole number of years/],
       [{ workMode: 'moon' as never }, /./],
       [{ skills: Array.from({ length: 30 }, (_, i) => `skill ${i}`) }, /skills/i],
     ];
@@ -115,6 +123,20 @@ describe('posting a role', () => {
       });
     }
     expect((await getPool().query('SELECT id FROM roles')).rowCount).toBe(0);
+  });
+
+  it('keeps pay typed in lakh to the rupee, and gives the form back the same figure', async () => {
+    for (const typed of ['42', '42.5', '33.33333', '0.99999']) {
+      const rupees = readPay('year', typed);
+      const { roleId } = await postRole(meera.actor, {
+        ...ROLE,
+        payMinInr: rupees,
+        payMaxInr: null,
+      });
+      const pay = (await getCompanyRole(meera.actor, roleId))?.pay;
+      expect(pay).toMatchObject({ min: rupees, max: null, interval: 'year' });
+      expect(lakhOf(pay?.min as number)).toBe(typed);
+    }
   });
 
   it('posts contract and project work with its own length and pay period', async () => {

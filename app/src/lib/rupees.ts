@@ -114,3 +114,19 @@ export function parseRupees(text: string): number | null {
   if (!plain) return null;
   return /^\d{1,12}$/.test(plain) ? Number(plain) : Number.NaN;
 }
+
+/** Whole rupees as the lakh figure someone would type, to the rupee: 4250000 is "42.5". */
+export function lakhOf(rupees: number): string {
+  const rest = String(rupees % LAKH)
+    .padStart(5, '0')
+    .replace(/0+$/, '');
+  return `${Math.floor(rupees / LAKH)}${rest ? `.${rest}` : ''}`;
+}
+
+/** A figure typed in lakh, in whole rupees: "42.5" is 4250000. Null when empty, NaN when not a number. */
+export function parseLakh(text: string): number | null {
+  const plain = text.replace(/[₹,\s]/g, '').replace(/(?:lakhs?|lacs?)$/i, '');
+  if (!plain) return text.trim() ? Number.NaN : null;
+  // Five decimals of a lakh are single rupees.
+  return /^\d{1,9}(\.\d{1,5})?$/.test(plain) ? Math.round(Number(plain) * LAKH) : Number.NaN;
+}

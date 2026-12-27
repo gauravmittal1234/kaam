@@ -106,7 +106,7 @@ export function nextMove(state: ApplicationState): NextMove {
 
 function standing({ stage, interview, offer }: ApplicationState): string {
   if (stage === 'hired') return 'You hired them.';
-  if (stage === 'not_moving_forward') return 'You closed this application.';
+  if (stage === 'not_moving_forward') return 'You are not moving forward with them.';
   if (offer === 'open') return 'Your offer is with them.';
   if (interview === 'offered') return 'They are choosing an interview time.';
   if (interview === 'booked') return 'An interview is booked.';

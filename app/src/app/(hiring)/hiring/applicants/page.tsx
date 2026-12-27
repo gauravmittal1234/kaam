@@ -7,6 +7,8 @@ import {
   type ApplicationStage,
 } from '@/modules/hiring';
 import { ApplicantsView, CompanyOnHold, VerifyFirst } from '@/modules/hiring/components';
+import { listUpcomingForCompany } from '@/modules/interviews';
+import { UpcomingInterviewsCard } from '@/modules/interviews/components';
 
 export const metadata: Metadata = { title: 'Applicants' };
 export const dynamic = 'force-dynamic';
@@ -29,9 +31,10 @@ export default async function ApplicantsPage({
     ? (rawStage as ApplicationStage)
     : null;
   // Only people who applied to the caller's own company, whatever the address says.
-  const [account, list] = await Promise.all([
+  const [account, list, interviews] = await Promise.all([
     getHiringAccount(user),
     listApplicants(actor, { roleId: roleId ?? undefined, stage: stage ?? undefined }),
+    listUpcomingForCompany(actor),
   ]);
   return (
     <ApplicantsView
@@ -39,6 +42,7 @@ export default async function ApplicantsPage({
       roleId={roleId}
       stage={stage}
       isReviewed={account.company?.isReviewed ?? false}
+      aside={<UpcomingInterviewsCard interviews={interviews} />}
     />
   );
 }

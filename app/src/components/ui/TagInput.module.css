@@ -1,0 +1,128 @@
+/* A short list of values in one box. The profile form has the same field. */
+.tags {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.tags > label {
+  font: var(--t-label);
+}
+.addRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.addRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* The chosen ones and the place to type the next share one box. */
+.tagBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: var(--ctl);
+  padding: 5px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.tagBox:hover {
+  border-color: var(--ink2);
+}
+.tagBox:focus-within {
+  border-color: var(--ind);
+  box-shadow: inset 0 0 0 1px var(--ind);
+}
+.tagBox[data-invalid] {
+  border-color: var(--red);
+}
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 28px;
+  padding-left: 8px;
+  border-radius: var(--r-sm);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: 500 13px/20px var(--body);
+}
+.tag > span {
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tag button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+}
+.tag button:hover {
+  background: var(--ind-band);
+}
+.tags .tagBox input,
+.tags .tagBox input:focus {
+  flex: 1 1 140px;
+  width: auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hint {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.error {
+  font: var(--t-meta);
+  font-weight: 500;
+  color: var(--red);
+}
+.offered {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.offered button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
+  border: 1px dashed var(--control);
+  border-radius: var(--r-full);
+  font: 500 13px/20px var(--body);
+  color: var(--ink2);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.offered button:hover {
+  background: var(--tint);
+  border-color: var(--ink2);
+}
+@media (max-width: 960px) {
+  .tag button {
+    width: 44px;
+    height: 44px;
+  }
+  .offered button {
+    min-height: 44px;
+  }
+}

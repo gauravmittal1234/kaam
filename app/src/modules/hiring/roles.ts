@@ -20,6 +20,7 @@ import {
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
+import { payProblem } from './posted-pay';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
   countApplicationsByStage,
@@ -49,15 +50,21 @@ import { DESCRIPTION_LIMIT, MAX_SKILLS, ROLE_POSTS_PER_DAY, emptyStageCounts } f
 
 const NOT_FOUND = 'That role was not found.';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_INT = 2_147_483_647;
 
 const line = (min: number, max: number, message: string) =>
   z
     .string({ message })
     .transform((value) => value.replace(/\s+/g, ' ').trim())
     .pipe(z.string().min(min, message).max(max, message));
-const years = z.number().int().min(0).max(50).nullable();
-const rupees = z.number().int().min(1).max(MAX_INT).nullable();
+const YEARS_PROBLEM = 'Experience is a whole number of years, from 0 to 50.';
+const years = z
+  .number({ message: YEARS_PROBLEM })
+  .int(YEARS_PROBLEM)
+  .min(0, YEARS_PROBLEM)
+  .max(50, YEARS_PROBLEM)
+  .nullable();
+/** Whole rupees, whatever the form was typed in. `payProblem` says what is too much. */
+const rupees = z.number({ message: 'Enter pay as a number, or leave it empty.' }).nullable();
 
 const PAY_PERIOD_PROBLEM: Record<Engagement, string> = {
   full_time: 'Pay for a full-time role is by the year or the month.',
@@ -127,6 +134,9 @@ export const roleInputSchema = z
     if (!PAY_PERIODS_FOR[role.engagement].includes(role.payPeriod)) {
       issue(PAY_PERIOD_PROBLEM[role.engagement]);
     }
+    const wrongPay =
+      payProblem(role.payPeriod, role.payMinInr) ?? payProblem(role.payPeriod, role.payMaxInr);
+    if (wrongPay) issue(wrongPay);
     if (role.payMinInr !== null && role.payMaxInr !== null && role.payMinInr > role.payMaxInr) {
       issue('The pay range starts higher than it ends.');
     }

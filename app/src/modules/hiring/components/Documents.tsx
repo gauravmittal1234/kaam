@@ -9,15 +9,19 @@ export interface SentDocument {
   label: string;
   /** The subject or title the candidate gave it. */
   title: string | null;
+  /** The page says the title elsewhere: here it is for a screen reader only. */
+  isTitleSaid?: boolean;
   body: string;
   kind: 'letter' | 'report' | 'resume';
 }
 
 /** Text a person wrote, laid out for reading. Rendered as text, never as markup. */
-function Paper({ title, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
+function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
   return (
     <div className={styles.paper}>
-      {title ? <h3 className={styles.paperTitle}>{title}</h3> : null}
+      {title ? (
+        <h3 className={isTitleSaid ? 'visually-hidden' : styles.paperTitle}>{title}</h3>
+      ) : null}
       {blocksOf(body, kind).map((block, index) =>
         block.kind === 'heading' ? (
           <h4 key={index}>{block.text}</h4>
@@ -77,15 +81,15 @@ export function Documents({ documents }: { documents: SentDocument[] }) {
           </button>
         ))}
       </div>
-      {documents.map((item) => (
+      {documents.map(({ key, label: _label, ...paper }) => (
         <div
-          key={item.key}
+          key={key}
           role="tabpanel"
-          id={`${id}-${item.key}`}
-          aria-labelledby={`${id}-tab-${item.key}`}
-          hidden={item.key !== open}
+          id={`${id}-${key}`}
+          aria-labelledby={`${id}-tab-${key}`}
+          hidden={key !== open}
         >
-          <Paper title={item.title} body={item.body} kind={item.kind} />
+          <Paper {...paper} />
         </div>
       ))}
     </>

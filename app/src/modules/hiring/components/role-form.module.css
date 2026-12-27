@@ -1,0 +1,165 @@
+/* Posting a role: the form, and the role as candidates see it beside it. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-rows: auto 1fr;
+  gap: 16px 24px;
+  align-items: start;
+  min-width: 0;
+}
+.fields section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px var(--pad);
+}
+.fields section + section {
+  border-top: 1px solid var(--line);
+}
+.fields h2 {
+  font: var(--t-section);
+}
+.fields h2 + p {
+  margin-top: -12px;
+  color: var(--mute);
+}
+.fields textarea {
+  min-height: 200px;
+}
+.choices,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.half {
+  max-width: calc(50% - 8px);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px var(--pad);
+}
+.foot > p {
+  flex: 1 0 100%;
+  color: var(--red);
+  font: var(--t-meta);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---- how candidates see it ---- */
+.preview {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+/* The look of a row in the candidate's list of jobs. */
+.job {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 16px;
+  padding: 20px var(--pad);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.jobMain {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.jobTitle {
+  font: var(--t-row);
+}
+.jobCompany {
+  color: var(--ink2);
+}
+.jobMeta {
+  margin-top: 2px;
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.jobPay {
+  color: var(--ink);
+  font-weight: 600;
+}
+.jobBadge {
+  margin-top: 8px;
+}
+.preview [data-empty],
+.waiting {
+  color: var(--mute);
+}
+.opened {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px var(--pad) 20px;
+}
+.opened h3 {
+  font: var(--t-meta);
+  font-weight: 600;
+  color: var(--mute);
+}
+.opened ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.opened li {
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.lines {
+  display: grid;
+  gap: 4px;
+  color: var(--ink2);
+}
+.lines p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1200px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+@media (max-width: 960px) {
+  /* One column: what was made is looked over right before it is posted. */
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .preview {
+    position: static;
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@media (max-width: 640px) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pair {
+    gap: 12px;
+  }
+  .half {
+    max-width: none;
+  }
+}
