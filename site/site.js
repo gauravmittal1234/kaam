@@ -43,6 +43,8 @@ if (sheet && matchMedia('(prefers-reduced-motion: no-preference) and (scripting:
   const layer = (name, where) => { const i = new Image(); i.alt = ''; i.className = 'hold'; i.dataset.name = name; i.style.opacity = 0; where.append(i); return i; };
   /* his hands once the page is gone, laid over the photograph; and the fingers that are in front of the page */
   const empty = layer('empty', box), fingers = layer('hold', opening);
+  /* while the page is still small and blank it is drawn as a plain shape: a browser smooths the edges of a shape, not those of a large sheet shrunk to a tenth */
+  const blank = document.createElement('div'); blank.className = 'blank-page'; opening.append(blank);
   let running = [], range = [0, 1];
   const timed = 'ScrollTimeline' in window && 'rangeStart' in Animation.prototype;
   /* the matrix that puts a w by h sheet onto four corners */
@@ -51,7 +53,7 @@ if (sheet && matchMedia('(prefers-reduced-motion: no-preference) and (scripting:
     const g = (dx3 * dy2 - dx2 * dy3) / n, k = (dx1 * dy3 - dx3 * dy1) / n;
     return `matrix3d(${[(b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w, (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h, 0, 0, 1, 0, a[0], a[1], 0, 1].map(v => +v.toFixed(9)).join()})`;
   };
-  const ease = t => t * t * (3 - 2 * t);
+  const ease = t => t * t * (3 - 2 * t), SWAP = .26;
   const follow = () => { if (!timed) running.forEach(a => { a.currentTime = Math.min(1, Math.max(0, (scrollY - range[0]) / (range[1] - range[0]))) * 1000; }); };
   const build = () => {
     running.forEach(a => a.cancel()); running = [];
@@ -60,28 +62,38 @@ if (sheet && matchMedia('(prefers-reduced-motion: no-preference) and (scripting:
     /* the photograph is cropped from its bottom right corner */
     const x0 = p.right - W, y0 = p.bottom - H, [l, t, w, h] = shot.hands;
     [[empty, p], [fingers, o]].forEach(([i, from]) => { const src = `img/${i.dataset.name}-${kind}.webp`; if (i.getAttribute('src') !== src) i.src = src; Object.assign(i.style, { left: x0 + l * W - from.left + 'px', top: y0 + t * H - from.top + 'px', width: w * W + 'px', height: h * H + 'px' }); });
-    const held = shot.page.map(([x, y]) => [x0 + x * W - s.left, y0 + y * H - s.top]), flat = [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]];
+    const held = shot.page.map(([x, y]) => [x0 + x * W - s.left, y0 + y * H - s.top]), w1 = s.width, full = s.height;
+    /* a long narrow sheet flies as a page of ordinary shape, and lets down the rest of its length as it arrives */
+    const isLong = full > w1 * 1.4, page = isLong ? $('.source', sheet).getBoundingClientRect().top - s.top - 12 : full, tall = t => isLong ? page + (full - page) * ease(Math.min(1, Math.max(0, (t - .68) / .3))) : full;
     const top = s.top + scrollY, hand = y0 + shot.page[0][1] * H + scrollY;
     /* from the moment the hands are well in view, until the sheet stands under the menu */
     const end = top - nav.offsetHeight - 82, start = Math.max(4, Math.min(hand - innerHeight * .62, end - innerHeight * .45));
     range = [start, end];
     /* a frame for every pixel scrolled, each held until the next: between two perspectives a browser takes a crooked path */
-    const frames = [], N = Math.max(1, Math.round(end - start));
+    const frames = [], shapes = [], N = Math.max(1, Math.round(end - start));
     for (let n = 0; n <= N; n++) {
       const t = n / N, far = ease(Math.min(1, Math.max(0, (t - .03) / .97))), lift = Math.sin(Math.PI * Math.min(1, Math.max(0, t - .03) * 1.15)) * innerHeight * .1;
       /* the far edge of the page leads and the near edge follows: that is what turns it flat */
-      const at = held.map((c, i) => { const e = i < 2 ? far ** 1.12 : far ** .94; return [c[0] + (flat[i][0] - c[0]) * e, c[1] + (flat[i][1] - c[1]) * e - lift]; });
-      frames.push({ transform: n === N ? 'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)' : onto(s.width, s.height, at), offset: t, easing: 'steps(1, end)' });
+      const high = tall(t), flat = [[0, 0], [w1, 0], [w1, high], [0, high]], at = held.map((c, i) => { const e = i < 2 ? far ** 1.12 : far ** .94; return [c[0] + (flat[i][0] - c[0]) * e, c[1] + (flat[i][1] - c[1]) * e - lift]; });
+      const cut = isLong ? { clipPath: n === N ? 'inset(0 -200px -200px)' : `inset(0 ${-Math.round(200 * Math.max(0, t - .8) / .2)}px ${high < full ? full - high : -200}px)` } : {};
+      frames.push({ transform: n === N ? 'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)' : onto(w1, high, at), ...cut, offset: t, easing: 'steps(1, end)' });
+      if (t <= SWAP + .08) shapes.push(at);
     }
+    /* the plain shape is given its own box round every place it passes */
+    const xs = shapes.flat().map(c => c[0]), ys = shapes.flat().map(c => c[1]), left = Math.min(...xs) - 2, up = Math.min(...ys) - 2;
+    Object.assign(blank.style, { left: s.left - o.left + left + 'px', top: s.top - o.top + up + 'px', width: Math.max(...xs) - left + 2 + 'px', height: Math.max(...ys) - up + 2 + 'px' });
+    const drawn = shapes.map((at, n) => ({ clipPath: `polygon(${at.map(c => `${(c[0] - left).toFixed(2)}px ${(c[1] - up).toFixed(2)}px`).join()})`, offset: n / N }));
+    drawn.push({ ...drawn.at(-1), offset: 1 });
     const run = (el, keys) => { const a = el.animate(keys, timed ? { fill: 'both', timeline: new ScrollTimeline({ source: document.documentElement }), rangeStart: `${start}px`, rangeEnd: `${end}px` } : { fill: 'both', duration: 1000 }); if (!timed) a.pause(); running.push(a); };
     const show = (el, from, to) => run(el, [{ opacity: 0 }, { opacity: 0, offset: from }, { opacity: 1, offset: to }, { opacity: 1 }]);
-    run(sheet, frames); run(sheet, [{ opacity: 0 }, { opacity: 1, offset: .018 }, { opacity: 1 }]);
+    run(sheet, frames); run(sheet, [{ opacity: 0 }, { opacity: 0, offset: SWAP }, { opacity: 1, offset: SWAP + .05 }, { opacity: 1 }]);
+    run(blank, drawn); run(blank, [{ opacity: 0 }, { opacity: 1, offset: .018 }, { opacity: 1, offset: SWAP + .05 }, { opacity: 0, offset: SWAP + .07 }, { opacity: 0 }]);
     run(empty, [{ opacity: 0 }, { opacity: 0, offset: .015 }, { opacity: 1, offset: .028 }, { opacity: 1 }]);
-    run(fingers, [{ opacity: 0 }, { opacity: 1, offset: .015 }, { opacity: 1, offset: .055 }, { opacity: 0, offset: .1 }, { opacity: 0 }]);
+    run(fingers, [{ opacity: 0 }, { opacity: 1, offset: .015 }, { opacity: 1, offset: .04 }, { opacity: 0, offset: .065 }, { opacity: 0 }]);
     run($('.cap'), [{ opacity: 1 }, { opacity: 0, offset: .1 }, { opacity: 0 }]);
     show($('.sheet-h'), .84, .97);
     /* the words are printed on it from the top down as it opens */
-    [[$('header', sheet), .5, .72], [$('.paper-h', sheet), .42, .68], [$('.cols', sheet), .62, .88]].forEach(a => show(...a));
+    [[$('header', sheet), .36, .56], [$('.paper-h', sheet), .3, .5], [$('.cols', sheet), .46, .7]].forEach(a => show(...a));
     follow();
   };
   /* measured again when a width changes, not when a phone's address bar comes and goes */
@@ -91,6 +103,21 @@ if (sheet && matchMedia('(prefers-reduced-motion: no-preference) and (scripting:
   addEventListener('resize', () => { if (innerWidth !== wide) again(); });
   /* on paper there is no scrolling: the page is simply there */
   addEventListener('beforeprint', () => { running.forEach(a => a.cancel()); }); addEventListener('afterprint', build);
+  /* "Read the page" plays the whole movement at a pace the eye can follow. Any touch, wheel or key gives the scroll back */
+  $('.hero a[href="#how"]').addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const from = scrollY, to = $('#how').getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop), stop = new AbortController(), began = performance.now(), STEP = 1400;
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(k => addEventListener(k, () => stop.abort(), { passive: true, signal: stop.signal }));
+    const move = now => {
+      if (stop.signal.aborted) return;
+      const t = Math.min(1, Math.max(0, (now - began) / STEP));
+      scrollTo({ top: from + (to - from) * (.5 - Math.cos(Math.PI * t) / 2), behavior: 'instant' });
+      if (t < 1) return requestAnimationFrame(move);
+      stop.abort(); location.hash = 'how';
+    };
+    requestAnimationFrame(move);
+  });
   if (!timed) { let due = false; addEventListener('scroll', () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; follow(); }); }, { passive: true }); }
 }
 
@@ -153,18 +180,20 @@ if (floor) {
   /* the section keeps the height of its tallest state, so nothing below it moves with the slider */
   const deck = keep.parentNode, box = $('#outBox'), ideas = $('#ideas'), narrow = matchMedia('(max-width: 1000px)');
   /* on a narrow screen the idea opens right under the card that was pressed; on a wide one it has its own place */
-  const seat = () => { if (narrow.matches) $('.jc:has([aria-pressed=true])', deck)?.after(ideas); else if (ideas.parentNode !== deck.parentNode) deck.after(ideas); };
+  const seat = () => { ideas.classList.toggle('none', !$('.jc [aria-pressed=true]', deck)); if (narrow.matches) $('.jc:has([aria-pressed=true])', deck)?.after(ideas); else if (ideas.parentNode !== deck.parentNode) deck.after(ideas); };
   const sort = v => { const out = cards.filter(c => +c.dataset.hi < v).length; cards.forEach(c => (+c.dataset.hi < v ? aside : keep).append(c)); $('#outN').textContent = out; box.hidden = !out; seat(); };
+  /* a role that has just been set aside takes its idea with it: the best one still in the list is shown instead */
+  const choose = () => { const on = cards.find(c => $('[aria-pressed=true]', c)); if (!on || on.parentNode === aside) { const next = cards.find(c => c.parentNode === keep); pick(next && $('button', next)); } };
   const measure = () => { deck.style.minHeight = ''; const tall = [28, 42, 50, 54].map(v => { sort(v); return deck.offsetHeight; }); sort(+floor.value); deck.style.minHeight = Math.max(...tall) + 'px'; };
   /* pressing a card shows the idea its page could start with */
-  const pick = b => { cards.forEach(c => { const o = $('button', c); o.setAttribute('aria-pressed', o === b); }); $$('.idea').forEach(i => i.classList.toggle('on', i.dataset.for === b.dataset.idea)); seat(); };
+  const pick = b => { cards.forEach(c => { const o = $('button', c); o.setAttribute('aria-pressed', o === b); }); $$('.idea').forEach(i => i.classList.toggle('on', i.dataset.for === b?.dataset.idea)); seat(); };
   cards.forEach(c => $('button', c).addEventListener('click', e => pick(e.currentTarget))); pick($('button', cards[0]));
   const paint = () => {
     const v = +floor.value; fill(floor); $('#floorV').textContent = lakh(v);
     const moving = cards.filter(c => (+c.dataset.hi < v) !== (c.parentNode === aside));
     if (!moving.length) return;
     const from = new Map(cards.map(c => [c, c.getBoundingClientRect()]));
-    sort(v);
+    sort(v); choose();
     if (!still) cards.forEach(c => { const a = from.get(c), b = c.getBoundingClientRect(), y = a.top - b.top; if (y) c.animate([{ transform: `translateY(${y}px)`, zIndex: 1 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' }); });
   };
   floor.addEventListener('input', paint); paint(); measure(); document.fonts?.ready.then(measure); let was = innerWidth; addEventListener('resize', () => { if (innerWidth === was) return; was = innerWidth; measure(); });

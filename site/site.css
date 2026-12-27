@@ -605,3 +605,7 @@ html:not(.js) .ideas{display:none}
   .pane{padding:22px 28px 24px}.pane h3{font-size:clamp(19px,1.6vw,26px)}.pane dl{margin-top:14px}.pane dt,.pane dd{padding-top:10px}
 }
 @media (min-width:1001px) and (max-width:1240px){.ready{min-height:75vw}}
+.ideas.none{visibility:hidden}@media (max-width:1000px){.ideas.none{display:none}}
+.blank-page{position:absolute;z-index:2;background:var(--mar);opacity:0;pointer-events:none}
+@media print{.blank-page{display:none}}
+@media (min-width:1600px){.hero h1{font-size:clamp(108px,5.9vw,128px)}}
