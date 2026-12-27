@@ -11,7 +11,7 @@ place set these, and give the app the same values (SITE_URL is the address the s
 
 The app refuses a form whose notice is not word for word the one it would print itself.
 """
-import hashlib, html as html_escape, json, os, shutil
+import hashlib, html as html_escape, json, os, re, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = (os.environ.get('ROLISH_APP_URL') or 'http://localhost:3100').rstrip('/')
 LEGAL_NAME = os.environ.get('COMPANY_LEGAL_NAME', '').strip()
@@ -67,7 +67,7 @@ def meter(n, c=''): return '<span class="meter %s" aria-hidden="true">%s</span>'
 
 NAV = [('index.html', 'For candidates'), ('hiring.html', 'For hiring teams'), ('insiders.html', 'Insiders'), ('trust.html', 'How we work'), ('pricing.html', 'Pricing')]
 
-def page(file, title, desc, body, cta='start.html', cta_label='Get early access'):
+def page(file, title, desc, body, cta='start.html', cta_label='Get early access', head=''):
     cur = ' aria-current="page"'
     links = ''.join('<a href="%s"%s>%s</a>' % (h, cur if h == file else '', l) for h, l in NAV)
     # No address until a mailbox really exists: see PRIVACY_CONTACT_EMAIL above.
@@ -86,7 +86,7 @@ def page(file, title, desc, body, cta='start.html', cta_label='Get early access'
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css">{head}
 </head>
 <body>
 <header class="nav dark">
@@ -387,4 +387,34 @@ f'''<section class="light" style="padding:72px 0 112px"><div class="wrap">
     {sent_block('If <b id="sentTo"></b> is on the list, a link is on its way to it. Your entry is deleted when you open the link and press the button there.')}
 </div></section>
 ''')
+# ------------------------------------------------------------------ policy drafts
+# DRAFTS for a lawyer: site/policies/*.md. They are not legal text and nobody has approved them, so
+# they are built only for this machine, no page links to them, and each says what it is. Once
+# approved: fill in every [bracket], drop DRAFTS_ONLY_HERE and the banner, and link them in the footer.
+DRAFTS_ONLY_HERE = re.match(r'http://(localhost|127\.0\.0\.1)(:\d+)?$', API) is not None
+
+def inline(words):
+    words = esc(fill(words), quote=False)
+    words = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', words)
+    words = re.sub(r'\[([^\]]+)\]\((https://[^)\s]+|[a-z]+\.html)\)', r'<a href="\2">\1</a>', words)
+    return re.sub(r'(?<!\w)\[([^\]<]+)\](?!\()', r'<mark>[\1]</mark>', words)
+
+def policy(name):
+    with open(os.path.join(HERE, 'policies', name + '.md'), encoding='utf-8') as f:
+        blocks = [block.strip() for block in f.read().split('\n\n') if block.strip()]
+    title, parts = blocks[0].removeprefix('# '), []
+    for block in blocks[1:]:
+        if block.startswith('## '): parts.append(f'<h2>{inline(block[3:])}</h2>')
+        elif block.startswith('- '): parts.append('<ul>' + ''.join(f'<li>{inline(line[2:])}</li>' for line in block.split('\n')) + '</ul>')
+        else: parts.append(f'<p>{inline(block)}</p>')
+    page(name + '.html', f'{title} (draft) | Rolish', f'Draft of the Rolish {title.lower()}.', f'''<section class="light policy"><div class="wrap">
+    <p class="draft" role="note"><b>Draft, not in force.</b> A lawyer has not reviewed this. Marked parts are still to be decided.</p>
+    <h1>{esc(title)}</h1>
+    {"".join(parts)}
+</div></section>
+''', head='<meta name="robots" content="noindex, nofollow">')
+
+for name in ('privacy', 'terms', 'refunds', 'grievance'):
+    if DRAFTS_ONLY_HERE: policy(name)
+    elif os.path.exists(os.path.join(OUT, name + '.html')): os.remove(os.path.join(OUT, name + '.html'))
 print('built', [f for f in sorted(os.listdir(OUT)) if f.endswith('.html')])

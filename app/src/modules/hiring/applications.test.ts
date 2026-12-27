@@ -470,6 +470,10 @@ describe('what the hiring side sees', () => {
         'caseStudyTitle',
         'emailBody',
         'emailSubject',
+        // Only whether there are older notes and messages, and which page this is.
+        'hasOlderMessages',
+        'hasOlderNotes',
+        'paged',
         'hasVoiceIntro',
         'messages',
         'notes',
@@ -605,19 +609,19 @@ describe('the pipeline', () => {
     const id = await sentApplication();
     await getPool().query(
       `INSERT INTO application_notes (application_id, author_user_id, body)
-       SELECT $1, $2, 'note ' || n FROM generate_series(1, 502) n`,
+       SELECT $1, $2, 'note ' || n FROM generate_series(1, 102) n`,
       [id, priya.user.id],
     );
     await getPool().query(
       `INSERT INTO application_messages (application_id, sender_user_id, sender_side, body)
-       SELECT $1, $2, 'hiring', 'message ' || n FROM generate_series(1, 1002) n`,
+       SELECT $1, $2, 'hiring', 'message ' || n FROM generate_series(1, 102) n`,
       [id, priya.user.id],
     );
     const detail = await getApplication(priya.actor, id);
-    expect([detail?.notes.at(0)?.body, detail?.notes.at(-1)?.body]).toEqual(['note 3', 'note 502']);
+    expect([detail?.notes.at(0)?.body, detail?.notes.at(-1)?.body]).toEqual(['note 3', 'note 102']);
     expect([detail?.messages.at(0)?.body, detail?.messages.at(-1)?.body]).toEqual([
       'message 3',
-      'message 1002',
+      'message 102',
     ]);
   });
 
@@ -679,6 +683,43 @@ describe('messages', () => {
     expect(
       (await getApplication(priya.actor, id))?.messages.map((message) => message.side),
     ).toEqual(['hiring', 'candidate', 'hiring']);
+  });
+
+  it('goes back through a long thread and long notes, page by page, for both sides', async () => {
+    const id = await sentApplication();
+    for (const [table, author, side] of [
+      ['application_messages', 'sender_user_id', ', sender_side'],
+      ['application_notes', 'author_user_id', ''],
+    ] as const) {
+      await getPool().query(
+        `INSERT INTO ${table} (application_id, ${author}${side}, body)
+         SELECT $1, $2${side ? ", 'hiring'" : ''}, 'Line ' || n FROM generate_series(1, 230) n`,
+        [id, priya.actor.userId],
+      );
+    }
+    const newest = await getApplication(priya.actor, id);
+    expect(newest?.messages.map((message) => message.body)).toEqual(
+      Array.from({ length: 100 }, (_, index) => `Line ${index + 131}`),
+    );
+    expect(newest).toMatchObject({ hasOlderMessages: true, hasOlderNotes: true, paged: {} });
+
+    // Paging one list leaves the other at its newest.
+    const older = await getApplication(priya.actor, id, { notesBefore: newest?.notes[0]?.id });
+    expect(older?.notes[0]?.body).toBe('Line 31');
+    expect(older?.notes.at(-1)?.body).toBe('Line 130');
+    expect(older?.messages.at(-1)?.body).toBe('Line 230');
+    const oldest = await getApplication(priya.actor, id, { notesBefore: older?.notes[0]?.id });
+    expect(oldest?.notes).toHaveLength(30);
+    expect(oldest?.hasOlderNotes).toBe(false);
+
+    const thread = await getOwnThread(world.asha, id);
+    const back = await getOwnThread(world.asha, id, { messagesBefore: thread?.messages[0]?.id });
+    expect(back?.messages.at(-1)?.body).toBe('Line 130');
+    expect(back?.canReply).toBe(true);
+    // A number from the address bar reaches nobody else's thread.
+    const other = await addCandidate('other');
+    expect(await getOwnThread(other, id, { messagesBefore: 2_000_000_000 })).toBeNull();
+    expect(await getApplication(zed.actor, id, { messagesBefore: 2_000_000_000 })).toBeNull();
   });
 
   it('another candidate cannot read or write in the thread', async () => {

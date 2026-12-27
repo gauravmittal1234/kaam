@@ -113,6 +113,9 @@ export interface OwnThread {
   roleTitle: string;
   companyName: string;
   messages: ThreadMessage[];
+  hasOlder: boolean;
+  /** Set when older messages than the newest are shown. */
+  messagesBefore?: number;
   /** A candidate can write once the hiring team has written, proposed an interview or made an offer. */
   canReply: boolean;
   /** Rolish has the company on hold: neither side can write. */
@@ -123,16 +126,19 @@ export interface OwnThread {
 export async function getOwnThread(
   userId: number,
   applicationId: number,
+  { messagesBefore }: { messagesBefore?: number } = {},
 ): Promise<OwnThread | null> {
   const [row] = await loadOwnApplications(userId, { applicationId });
   if (!row) return null;
-  const messages = threadFor(await loadMessages(applicationId), 'candidate', 'You');
+  const { rows, hasOlder } = await loadMessages(applicationId, messagesBefore);
   return {
     applicationId,
     pitchId: row.pitchId,
     roleTitle: row.roleTitle,
     companyName: row.companyName,
-    messages,
+    messages: threadFor(rows, 'candidate', 'You'),
+    hasOlder,
+    messagesBefore,
     // Asked of the whole thread, not only the part that is shown.
     canReply:
       !row.isOnHold &&

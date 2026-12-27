@@ -15,12 +15,23 @@ const idOf = (raw: string): number | null => {
   return id && id <= 2_147_483_647 ? id : null;
 };
 
-export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ApplicationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { actor, isOnHold } = await requireVerifiedHiringPage();
   if (isOnHold) return <CompanyOnHold title="Application" />;
   const applicationId = idOf((await params).id);
+  const query = await searchParams;
+  const paged = {
+    notesBefore: idOf(String(query.notesBefore)) ?? undefined,
+    messagesBefore: idOf(String(query.messagesBefore)) ?? undefined,
+  };
   // Only an application to the caller's own company is ever loaded.
-  const application = applicationId ? await getApplication(actor, applicationId) : null;
+  const application = applicationId ? await getApplication(actor, applicationId, paged) : null;
   if (!application) notFound();
   const now = new Date();
   const [interviews, offers, role] = await Promise.all([

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, interviews, pitches, roles, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
@@ -275,8 +275,16 @@ export async function countNotesSince(tx: DbOrTx, userId: number, since: Date): 
   return row?.n ?? 0;
 }
 
-/** The newest notes of one application, oldest first. Call only after the company check: this takes no company id. */
-export async function loadNotes(applicationId: number) {
+/**
+ * One page of a list that was read newest first, one row more than is shown: turned round to
+ * read oldest first, with whether there is more before it.
+ */
+function page<T>(newestFirst: T[], size: number): { rows: T[]; hasOlder: boolean } {
+  return { rows: newestFirst.slice(0, size).reverse(), hasOlder: newestFirst.length > size };
+}
+
+/** The newest notes of one application, or those before one of them, oldest first. Call only after the company check: this takes no company id. */
+export async function loadNotes(applicationId: number, before?: number) {
   const newest = await getDb()
     .select({
       id: applicationNotes.id,
@@ -288,17 +296,21 @@ export async function loadNotes(applicationId: number) {
     .from(applicationNotes)
     .innerJoin(users, eq(users.id, applicationNotes.authorUserId))
     .where(
-      and(eq(applicationNotes.applicationId, applicationId), isNull(applicationNotes.deletedAt)),
+      and(
+        eq(applicationNotes.applicationId, applicationId),
+        isNull(applicationNotes.deletedAt),
+        before ? lt(applicationNotes.id, before) : undefined,
+      ),
     )
     .orderBy(desc(applicationNotes.id))
-    .limit(NOTES_SHOWN);
-  return newest.reverse();
+    .limit(NOTES_SHOWN + 1);
+  return page(newest, NOTES_SHOWN);
 }
 
 // --- message threads (both sides) --------------------------------------------
 
-/** The newest messages of one thread, oldest first. Call only after the caller's right to the application is checked. */
-export async function loadMessages(applicationId: number) {
+/** The newest messages of one thread, or those before one of them, oldest first. Call only after the caller's right to the application is checked. */
+export async function loadMessages(applicationId: number, before?: number) {
   const newest = await getDb()
     .select({
       id: applicationMessages.id,
@@ -312,10 +324,15 @@ export async function loadMessages(applicationId: number) {
     })
     .from(applicationMessages)
     .innerJoin(users, eq(users.id, applicationMessages.senderUserId))
-    .where(eq(applicationMessages.applicationId, applicationId))
+    .where(
+      and(
+        eq(applicationMessages.applicationId, applicationId),
+        before ? lt(applicationMessages.id, before) : undefined,
+      ),
+    )
     .orderBy(desc(applicationMessages.id))
-    .limit(MESSAGES_SHOWN);
-  return newest.reverse();
+    .limit(MESSAGES_SHOWN + 1);
+  return page(newest, MESSAGES_SHOWN);
 }
 
 export async function insertMessage(

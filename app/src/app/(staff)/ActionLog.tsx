@@ -29,6 +29,7 @@ const LABEL: Record<string, string> = {
   'insider.open_reports': 'Opened the insider reports',
   'waitlist.open': 'Opened the waitlist',
   'waitlist.export': 'Exported the waitlist',
+  'waitlist.invite': 'Invited people from the waitlist',
   'waitlist.delete': 'Deleted a waitlist entry',
 };
 const OUTCOME: Record<StaffActionRow['outcome'], [string, BadgeTone]> = {

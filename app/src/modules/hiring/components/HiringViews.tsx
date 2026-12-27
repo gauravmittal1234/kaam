@@ -13,14 +13,7 @@ import { APPLICATION_STAGES } from '../constants';
 import { formatDay, formatDayTime, plural, publishedPay, SOURCE_TEXT, STAGE_TONE } from '../format';
 import type { ApplyPreview } from '../intake';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
-import {
-  MESSAGES_SHOWN,
-  NOTES_SHOWN,
-  ROLE_APPLICATIONS_SHOWN,
-  STAGE_LABEL,
-  THREAD_ON_HOLD,
-  WORK_MODE_LABEL,
-} from '../types';
+import { ROLE_APPLICATIONS_SHOWN, STAGE_LABEL, THREAD_ON_HOLD, WORK_MODE_LABEL } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
 import {
   ApplyButton,
@@ -119,10 +112,30 @@ function RoleRow({ role }: { role: CompanyRoleSummary }) {
   );
 }
 
-function Thread({ messages, mine }: { messages: ThreadMessage[]; mine: 'hiring' | 'candidate' }) {
+function Thread({
+  messages,
+  mine,
+  path,
+  hasOlder,
+  isOlder,
+}: {
+  messages: ThreadMessage[];
+  mine: 'hiring' | 'candidate';
+  /** The page this thread is on. */
+  path: string;
+  hasOlder: boolean;
+  isOlder: boolean;
+}) {
   return (
     <>
-      <OnlyNewest count={messages.length} limit={MESSAGES_SHOWN} what="messages" />
+      <Pages
+        what="messages"
+        path={path}
+        param="messagesBefore"
+        first={messages[0]?.id}
+        hasOlder={hasOlder}
+        isOlder={isOlder}
+      />
       <ol className={styles.thread} data-testid="application-thread">
         {messages.map((message) => (
           <li
@@ -147,7 +160,42 @@ function Thread({ messages, mine }: { messages: ThreadMessage[]; mine: 'hiring' 
   );
 }
 
-/** Said wherever a list is cut: the newest are shown, and there may be older ones. */
+/** Above a list that is cut: the way to what came before, and back to the newest. */
+function Pages({
+  what,
+  path,
+  param,
+  first,
+  hasOlder,
+  isOlder,
+}: {
+  what: 'messages' | 'notes';
+  path: string;
+  param: 'messagesBefore' | 'notesBefore';
+  /** The oldest one on this page. */
+  first?: number;
+  hasOlder: boolean;
+  /** This page is not the newest one. */
+  isOlder: boolean;
+}) {
+  if (!hasOlder && !isOlder) return null;
+  return (
+    <nav className={styles.pages} aria-label={`Older and newer ${what}`}>
+      {hasOlder && first ? (
+        <ButtonLink href={`${path}?${param}=${first}`} size="sm">
+          Show older {what}
+        </ButtonLink>
+      ) : null}
+      {isOlder ? (
+        <ButtonLink href={path} size="sm" variant="ghost">
+          Back to the newest
+        </ButtonLink>
+      ) : null}
+    </nav>
+  );
+}
+
+/** Said where a list is cut: the newest are shown, and there may be older ones. */
 function OnlyNewest({ count, limit, what }: { count: number; limit: number; what: string }) {
   if (count < limit) return null;
   return (
@@ -611,7 +659,10 @@ export function ApplicationView({
   /** Cards for this application from other modules: interviews, offers. */
   children?: ReactNode;
 }) {
-  const unread = application.messages.some((message) => message.isUnread);
+  const path = `/hiring/applications/${application.applicationId}`;
+  const isOlder = application.paged.messagesBefore !== undefined;
+  // Only the newest page marks the thread as read: an older one does not show what is new.
+  const unread = !isOlder && application.messages.some((message) => message.isUnread);
   return (
     <div className={styles.stack}>
       {unread ? <ThreadSeenMarker applicationId={application.applicationId} side="hiring" /> : null}
@@ -694,7 +745,14 @@ export function ApplicationView({
               subtitle="For your company’s verified hiring team only."
             />
             <div className={styles.section}>
-              <OnlyNewest count={application.notes.length} limit={NOTES_SHOWN} what="notes" />
+              <Pages
+                what="notes"
+                path={path}
+                param="notesBefore"
+                first={application.notes[0]?.id}
+                hasOlder={application.hasOlderNotes}
+                isOlder={application.paged.notesBefore !== undefined}
+              />
               {application.notes.length > 0 ? (
                 <ul className={styles.notes}>
                   {application.notes.map((note) => (
@@ -716,8 +774,14 @@ export function ApplicationView({
               title="Messages"
               subtitle="Between your team and the candidate, inside Rolish."
             />
-            {application.messages.length > 0 ? (
-              <Thread messages={application.messages} mine="hiring" />
+            {application.messages.length > 0 || isOlder ? (
+              <Thread
+                messages={application.messages}
+                mine="hiring"
+                path={path}
+                hasOlder={application.hasOlderMessages}
+                isOlder={isOlder}
+              />
             ) : null}
             <div className={styles.section}>
               <HiringMessageForm applicationId={application.applicationId} />
@@ -981,7 +1045,8 @@ export function OwnThreadsCard({ applications }: { applications: OwnApplication[
 }
 
 export function OwnThreadView({ thread }: { thread: OwnThread }) {
-  const unread = thread.messages.some((message) => message.isUnread);
+  const isOlder = thread.messagesBefore !== undefined;
+  const unread = !isOlder && thread.messages.some((message) => message.isUnread);
   return (
     <div className={styles.stack}>
       {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
@@ -1004,12 +1069,18 @@ export function OwnThreadView({ thread }: { thread: OwnThread }) {
           title="Conversation"
           subtitle="Stored in Rolish. Nothing here is sent by email."
         />
-        {thread.messages.length === 0 ? (
+        {thread.messages.length === 0 && !isOlder ? (
           <EmptyState title="No messages yet">
             When the hiring team writes to you, it appears here and you can reply.
           </EmptyState>
         ) : (
-          <Thread messages={thread.messages} mine="candidate" />
+          <Thread
+            messages={thread.messages}
+            mine="candidate"
+            path={`/messages/hiring/${thread.applicationId}`}
+            hasOlder={thread.hasOlder}
+            isOlder={isOlder}
+          />
         )}
         {thread.canReply ? (
           <div className={styles.section}>

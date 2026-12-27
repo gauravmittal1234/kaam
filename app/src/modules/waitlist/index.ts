@@ -5,7 +5,13 @@
  * What the person is told is `notice.json`, a DRAFT. How the site calls this:
  * `src/app/api/waitlist`. The mails are sent by the worker (`./jobs.ts`).
  */
-export { currentNotice, KIND_LABEL, WAITLIST_MAIL_JOB, WAITLIST_UPKEEP_JOB } from './constants';
+export {
+  currentNotice,
+  KIND_LABEL,
+  MAX_INVITES,
+  WAITLIST_MAIL_JOB,
+  WAITLIST_UPKEEP_JOB,
+} from './constants';
 export { askToLeave, joinWaitlist, sendWaitlistMail } from './join';
 export {
   confirmEntry,
@@ -14,12 +20,14 @@ export {
   readLeaveLink,
   runWaitlistUpkeep,
 } from './links';
+export { WAITLIST_KINDS, type WaitlistKind } from './queries';
 export type { Notice } from './notice';
 // For the staff desk only. They check no user: see `staff.ts`.
 export {
   deleteWaitlistByEmail,
   deleteWaitlistEntry,
   exportWaitlist,
+  inviteFromWaitlist,
   listWaitlist,
   waitlistQueue,
   type WaitlistEntry,

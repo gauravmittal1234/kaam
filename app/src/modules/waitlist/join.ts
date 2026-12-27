@@ -175,7 +175,7 @@ export async function askToLeave(input: object, caller: Caller): Promise<Asked> 
   return { asked: true };
 }
 
-const jobSchema = z.object({ entryId: z.number().int(), about: z.enum(['join', 'leave']) });
+const jobSchema = z.object({ entryId: z.number().int(), about: z.enum(['join', 'leave', 'open']) });
 
 /**
  * Run by the worker. The tokens are made here, so they are never in the queue. A second
@@ -222,12 +222,20 @@ export async function sendWaitlistMail(
           'To leave the list and delete your details, open this page and press the button. You can join again afterwards with other details:',
           leaveLink,
         ]
-      : [
-          `Leave the ${appName} list`,
-          `Someone, we hope you, asked to take this address off the ${appName} early-access list. To leave it and delete your details, open this page and press the button:`,
-          leaveLink,
-          'If it was not you, do nothing.',
-        ];
+      : about === 'open'
+        ? [
+            `${appName} is open for you`,
+            `You asked for early access to ${appName}, and your place is ready. Open this page and sign in with this email address. There is no password: we send you a code.`,
+            `${appUrl}/sign-in`,
+            'We will not remind you. If you no longer want the place, open this page and press the button to delete your details:',
+            leaveLink,
+          ]
+        : [
+            `Leave the ${appName} list`,
+            `Someone, we hope you, asked to take this address off the ${appName} early-access list. To leave it and delete your details, open this page and press the button:`,
+            leaveLink,
+            'If it was not you, do nothing.',
+          ];
   await getPorts().notify.send({
     channel: 'email',
     to: mail.to,

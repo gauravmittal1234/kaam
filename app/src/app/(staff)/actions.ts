@@ -31,7 +31,13 @@ import {
   suspendInsider,
 } from '@/modules/insiders';
 import { formatPaise } from '@/modules/insiders/constants';
-import { deleteWaitlistByEmail, deleteWaitlistEntry } from '@/modules/waitlist';
+import {
+  deleteWaitlistByEmail,
+  deleteWaitlistEntry,
+  inviteFromWaitlist,
+  MAX_INVITES,
+  WAITLIST_KINDS,
+} from '@/modules/waitlist';
 import { runDecision, type StaffFormState } from './run';
 
 /**
@@ -411,6 +417,30 @@ export async function liftSuspensionAction(
 }
 
 // --- waitlist --------------------------------------------------------------------
+
+const invite = z.object({
+  kind: z.enum(WAITLIST_KINDS, 'Choose a group.'),
+  count: z.coerce
+    .number('Give a whole number.')
+    .int('Give a whole number.')
+    .min(1, 'Invite at least one person.')
+    .max(MAX_INVITES, `Invite up to ${MAX_INVITES} people at a time.`),
+});
+
+export async function inviteWaitlistAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(invite, formData, {
+    needsConfirmation: true,
+    entry: ({ kind, count }) => ({ action: 'waitlist.invite', detail: { kind, count } }),
+    work: async (input) => {
+      const told = await inviteFromWaitlist(input);
+      if (told === 0) return 'Nobody in that group is waiting. No email is sent.';
+      return `${told} ${told === 1 ? 'person is' : 'people are'} being told by email that ${told === 1 ? 'their place is' : 'their places are'} open.`;
+    },
+  });
+}
 
 export async function deleteWaitlistEntryAction(
   _previous: StaffFormState,

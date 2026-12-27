@@ -1,8 +1,12 @@
-import { Badge, Button, Card, CardBody, CardHeader, Field } from '@/components/ui';
+import { Badge, Button, Card, CardBody, CardHeader, Field, SelectField } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { recordOpened } from '@/modules/staff';
-import { KIND_LABEL, listWaitlist } from '@/modules/waitlist';
-import { deleteWaitlistByEmailAction, deleteWaitlistEntryAction } from '../../actions';
+import { KIND_LABEL, listWaitlist, MAX_INVITES, WAITLIST_KINDS } from '@/modules/waitlist';
+import {
+  deleteWaitlistByEmailAction,
+  deleteWaitlistEntryAction,
+  inviteWaitlistAction,
+} from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
 import { formatWhen } from '../../format';
 import { Facts } from '../../parts';
@@ -15,7 +19,7 @@ export default async function StaffWaitlistPage() {
   const staff = await requireStaff();
   // Names and addresses: who read them is on the record.
   await recordOpened(staff, { action: 'waitlist.open' });
-  const { confirmed, unconfirmed, entries } = await listWaitlist({ limit: LIMIT });
+  const { confirmed, unconfirmed, entries, toInvite } = await listWaitlist({ limit: LIMIT });
   return (
     <>
       <Card>
@@ -40,6 +44,7 @@ export default async function StaffWaitlistPage() {
                   {entry.name}
                   <Badge>{KIND_LABEL[entry.kind]}</Badge>
                   <Badge tone="green">Confirmed</Badge>
+                  {entry.invitedAt ? <Badge tone="indigo">Invited</Badge> : null}
                 </div>
                 <Facts>
                   <span>{entry.email}</span>
@@ -65,6 +70,41 @@ export default async function StaffWaitlistPage() {
             The newest {LIMIT} are shown. The export has everyone who confirmed.
           </div>
         ) : null}
+      </Card>
+      <Card>
+        <CardHeader
+          title="Let people in"
+          subtitle="Tells the next people in line, by email, that they can sign in. Each person is told once."
+        />
+        <CardBody>
+          <DecisionForm
+            action={inviteWaitlistAction}
+            values={{}}
+            submit="Yes, send the emails"
+            confirm={{
+              open: 'Invite…',
+              text: 'The emails go out at once and cannot be taken back.',
+            }}
+            about="to the people chosen"
+          >
+            <SelectField label="Group" name="kind" defaultValue="candidate">
+              {WAITLIST_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {`${KIND_LABEL[kind]}: ${toInvite[kind]} waiting`}
+                </option>
+              ))}
+            </SelectField>
+            <Field
+              label="How many people"
+              name="count"
+              type="number"
+              min={1}
+              max={MAX_INVITES}
+              hint="Those who confirmed first go first."
+              required
+            />
+          </DecisionForm>
+        </CardBody>
       </Card>
       <Card>
         <CardHeader

@@ -64,9 +64,10 @@ export const THREAD_MESSAGES_PER_DAY = 60;
 export const NOTES_PER_DAY = 200;
 /** Emails a candidate gets in 24 hours about stage moves of one application. The tracker shows every move. */
 export const STAGE_NOTICES_PER_DAY = 3;
-/** The newest this many are shown. The screens say so when a list is that long. */
-export const NOTES_SHOWN = 500;
-export const MESSAGES_SHOWN = 1000;
+/** This many on one page, the newest first. A link leads to the older ones. */
+export const NOTES_SHOWN = 100;
+export const MESSAGES_SHOWN = 100;
+/** The newest this many are shown. The screen says so when a list is that long. */
 export const ROLE_APPLICATIONS_SHOWN = 500;
 export const MESSAGE_LIMIT = 4000;
 export const NOTE_LIMIT = 4000;

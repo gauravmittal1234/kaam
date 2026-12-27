@@ -1,0 +1,69 @@
+# Privacy policy
+
+This policy says what Rolish knows about you, why, who else sees it, how long it is kept, and what you can do about it. Rolish is run by {legalName}, [registered address], India ("we").
+
+## What we collect, and why
+
+- **Your account.** Your email address, your name, and whether you are looking for work or hiring. We use it to sign you in with a code we send you. There is no password.
+- **Your resume and profile.** The file you upload, what is read from it, your voice intro if you record one, and what you tell us you want. We use it to find roles and to write drafts for you.
+- **What you earn now and the least you want.** Only you see these figures. They are stored apart from your profile and are never shown to a hiring team or given to an AI model.
+- **Pitches.** The drafts, what you approved, who you sent them to, and views of the page your pitch links to. We do not put tracking pixels in emails.
+- **People you write to.** The name and work email of a hiring manager or recruiter that you typed. We use it to send the message you approved, and to stop one person from being written to too often.
+- **Your LinkedIn connections, if you upload them.** Names, profile addresses, companies, job titles and dates from the file LinkedIn gives you. Email addresses in the file are dropped. We never sign in to LinkedIn.
+- **Interviews, offers and messages** that you or a hiring team put on Rolish.
+- **Interview notes, if you record a call.** The sound while it is being written down, the words, and the notes made from them. See "Recording a call" below.
+- **Groups.** What you post, the name you choose there, and reports.
+- **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date.
+- **Hiring teams.** Your work email, the company it belongs to and when it was last checked, the roles you post, and your notes and messages.
+- **Safety records.** What was done, by which account and when, and a scrambled form of network addresses to stop misuse of sign-in and forms.
+
+## Your Gmail
+
+You can connect Gmail so that pitches go from your own address. Google will say that Rolish can read all of your email, because Google offers no narrower permission for reading replies. Rolish opens only the threads it started for you.
+
+- Nothing is sent until you approve the text and press Send.
+- We read replies in those threads to show them to you and to draft an answer.
+- We do not sell this data, use it for advertising, or let people read it, unless you ask us to look at a message, or the law or a security problem requires it.
+- Rolish's use of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
+- We do not use Google Workspace data to develop, improve or train generalised AI or machine learning models.
+
+Disconnecting in Preferences ends our access and deletes the text of the replies we read.
+
+## Who else receives your data
+
+- **A company you apply to.** When you send a pitch or apply on Rolish, your name, pitch email, case study, tailored resume and voice intro are copied to that company. Everyone there whose work email is checked can read them. You are told before you send.
+- **Google (Gemini).** It reads your resume, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), sorts job titles in your connections if you ask it to, writes down recorded calls and makes notes from them. We ask Google not to store these requests. [Lawyer: confirm against the terms of the paid Gemini API that they are not used to train models, and name the terms.]
+- **An AI assistant you connect.** If you connect your own assistant, such as Claude or ChatGPT, it can read the parts of your Rolish account shown on the connect screen. What it reads goes to the company that runs it, under its terms. It cannot send anything for you.
+- **Our service providers** for hosting, email and payments. [Name each one, and the country it stores data in, once chosen.]
+- **Authorities**, when the law requires it.
+
+We do not sell your data.
+
+## Recording a call
+
+Recording is your choice for each call. The people you talk to have rights too: Rolish gives you words to tell them with, and keeps a record that you confirmed doing so. You must follow the law of the place where each person is, and your interviewer's rules.
+
+The sound is deleted as soon as its words are saved, at most 24 hours after the call in the ordinary case and never later than 72 hours. The words and notes stay until you delete them.
+
+## How long we keep it
+
+- **While you have an account:** your data stays until you delete it or your account. [Lawyer and founder: decide whether unused accounts, old applications and the assistant activity log need an end date. There is none today.]
+- **When you delete your account:** what is above is erased within about a day, including the copies companies received through Rolish. Emails you sent from your own Gmail are outside our reach.
+- **For 180 days after that:** your email address and name, kept apart, because the Information Technology Rules, 2021 ask for it. If we still owe you money, until it is paid.
+- **Removed group content:** blanked at once if nobody reported it; otherwise kept out of view for 180 days.
+- **Payment records:** kept without your name for as long as tax law requires. [Accountant: give the number of years.]
+- **The early-access list:** two days if you do not confirm, otherwise until you leave it or one year has passed.
+
+## Your rights
+
+You can see and correct your details in Rolish, take back a permission as easily as you gave it, and delete your account under "Your account". You can also ask us for a copy or a summary of your data, ask who received it, and name someone to act for you if you die or cannot act. Write to {contact} from the address on your account. We answer within [number, at most 90] days.
+
+If you are not satisfied, use the [grievance page](grievance.html). After that you can complain to the Data Protection Board of India.
+
+If you are in someone's connections file, pitch or recording and do not have an account, you have the same right to ask us what we hold and to have it removed. Write to {contact}.
+
+## Safety, children and changes
+
+Rolish is for people aged 18 or older. Connections are encrypted, access by our staff is logged, and Gmail access keys are encrypted in storage. If a breach affects you, we tell you and the Data Protection Board of India without delay.
+
+We tell you in Rolish before a change that matters takes effect. You can ask for this policy in Hindi or another language of the Eighth Schedule. [Translations are not ready.]

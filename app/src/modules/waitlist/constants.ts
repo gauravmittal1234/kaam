@@ -6,6 +6,9 @@ import type { WaitlistKind } from './queries';
 export const WAITLIST_MAIL_JOB = 'waitlist.mail';
 export const WAITLIST_UPKEEP_JOB = 'waitlist.upkeep';
 
+/** The most people one press can tell. */
+export const MAX_INVITES = 500;
+
 /** The words of the form. */
 export const KIND_LABEL: Record<WaitlistKind, string> = {
   candidate: 'Job seeker',

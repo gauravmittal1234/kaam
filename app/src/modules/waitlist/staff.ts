@@ -1,12 +1,18 @@
 import { normalizeEmail } from '@/lib/auth/codes';
+import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import { enqueueIn } from '@/lib/jobs/queue';
 import type { StaffQueue } from '@/modules/staff';
+import { WAITLIST_MAIL_JOB } from './constants';
 import {
   countEntries,
+  countToInvite,
   deleteEntry,
   loadConfirmed,
   loadConfirmedIds,
+  markInvited,
   type WaitlistEntry,
+  type WaitlistKind,
 } from './queries';
 
 export type { WaitlistEntry } from './queries';
@@ -26,12 +32,30 @@ export async function listWaitlist(options: { limit?: number } = {}): Promise<{
   unconfirmed: number;
   /** Newest first, only those who confirmed. Of the others staff get the number alone. */
   entries: WaitlistEntry[];
+  /** Confirmed, and not told yet that they can come in. */
+  toInvite: Record<WaitlistKind, number>;
 }> {
-  const [counts, entries] = await Promise.all([
+  const [counts, entries, toInvite] = await Promise.all([
     countEntries(),
     loadConfirmed(options.limit ?? 200),
+    countToInvite(),
   ]);
-  return { ...counts, entries };
+  return { ...counts, entries, toInvite };
+}
+
+/**
+ * Tell the next people in line that Rolish is open for them. One email each, ever: who was
+ * told is stored with the email's job, in one step. Answers how many.
+ */
+export async function inviteFromWaitlist(
+  { kind, count }: { kind: WaitlistKind; count: number },
+  { now = new Date() }: { now?: Date } = {},
+): Promise<number> {
+  return getDb().transaction(async (tx) => {
+    const ids = await markInvited(tx, kind, count, now);
+    for (const entryId of ids) await enqueueIn(tx, WAITLIST_MAIL_JOB, { entryId, about: 'open' });
+    return ids.length;
+  });
 }
 
 /** A spreadsheet runs a cell that starts with one of these; a leading ' makes it plain text. */
@@ -53,9 +77,10 @@ export async function exportWaitlist(): Promise<string> {
     entry.consentedAt.toISOString(),
     entry.confirmedAt.toISOString(),
     entry.noticeVersion,
+    entry.invitedAt?.toISOString() ?? null,
   ]);
   const head = ['id', 'kind', 'name', 'email', 'role_or_company', 'agreed_at', 'confirmed_at'];
-  return [[...head, 'notice_version'], ...rows]
+  return [[...head, 'notice_version', 'invited_at'], ...rows]
     .map((row) => `${row.map(cell).join(',')}\r\n`)
     .join('');
 }

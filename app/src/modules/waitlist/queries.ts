@@ -1,6 +1,9 @@
+import { sql } from 'drizzle-orm';
+import type { DbOrTx } from '@/lib/db';
 import { first, sqlPool, type Sql } from '@/lib/db/tx';
 
-export type WaitlistKind = 'candidate' | 'hiring' | 'insider';
+export const WAITLIST_KINDS = ['candidate', 'hiring', 'insider'] as const;
+export type WaitlistKind = (typeof WAITLIST_KINDS)[number];
 
 // --- requests, for the limits -------------------------------------------------------
 
@@ -204,10 +207,11 @@ export interface WaitlistEntry {
   noticeVersion: string;
   consentedAt: Date;
   confirmedAt: Date;
+  invitedAt: Date | null;
 }
 
 const ENTRY = `id, email, name, kind, wanted, notice_version AS "noticeVersion",
-  consented_at AS "consentedAt", confirmed_at AS "confirmedAt"`;
+  consented_at AS "consentedAt", confirmed_at AS "confirmedAt", invited_at AS "invitedAt"`;
 
 /** Only confirmed entries: a stranger may have typed the details of any other. */
 export async function loadConfirmed(limit: number): Promise<WaitlistEntry[]> {
@@ -217,6 +221,35 @@ export async function loadConfirmed(limit: number): Promise<WaitlistEntry[]> {
     [limit],
   );
   return rows;
+}
+
+/** Confirmed and not told yet, by who they are. */
+export async function countToInvite(): Promise<Record<WaitlistKind, number>> {
+  const { rows } = await sqlPool().query<{ kind: WaitlistKind; n: number }>(
+    `SELECT kind, count(*)::int AS n FROM waitlist_entries
+     WHERE confirmed_at IS NOT NULL AND invited_at IS NULL GROUP BY kind`,
+  );
+  const counts = { candidate: 0, hiring: 0, insider: 0 };
+  for (const { kind, n } of rows) counts[kind] = n;
+  return counts;
+}
+
+/** Take the next in line, first come first served. Two presses at once never take the same person. */
+export async function markInvited(
+  tx: DbOrTx,
+  kind: WaitlistKind,
+  count: number,
+  now: Date,
+): Promise<number[]> {
+  const { rows } = await tx.execute<{ id: number }>(
+    sql`UPDATE waitlist_entries SET invited_at = ${now.toISOString()}, updated_at = now()
+        WHERE id IN (
+          SELECT id FROM waitlist_entries
+          WHERE kind = ${kind} AND confirmed_at IS NOT NULL AND invited_at IS NULL
+          ORDER BY confirmed_at, id LIMIT ${count} FOR UPDATE SKIP LOCKED)
+        RETURNING id`,
+  );
+  return rows.map((row) => row.id);
 }
 
 export async function countEntries(): Promise<{ confirmed: number; unconfirmed: number }> {

@@ -429,6 +429,20 @@ describe('the waitlist', () => {
     expect((await exportRoute.POST(exportRequest('https://evil.example'))).status).toBe(403);
   });
 
+  it('people are invited after a confirm step, and only the group and the number are on the record', async () => {
+    await join('meera@example.test');
+    await getPool().query('UPDATE waitlist_entries SET confirmed_at = now()');
+    const form = { kind: 'candidate', count: 10 };
+    expect((await act(actions.inviteWaitlistAction, form)).error).toMatch(/confirm/i);
+    expect((await act(actions.inviteWaitlistAction, { ...form, count: 0, ...YES })).error).toMatch(
+      /at least one/,
+    );
+    expect((await act(actions.inviteWaitlistAction, { ...form, ...YES })).ok).toMatch(/^1 person/);
+    expect((await act(actions.inviteWaitlistAction, { ...form, ...YES })).ok).toMatch(/Nobody/);
+    expect(await lastAction()).toMatchObject({ action: 'waitlist.invite', outcome: 'done' });
+    expect(JSON.stringify(await listStaffActions())).not.toContain('example.test');
+  });
+
   it('entries are deleted by number and by address, and the record holds no address', async () => {
     await join('meera@example.test');
     await join('ben@example.test');

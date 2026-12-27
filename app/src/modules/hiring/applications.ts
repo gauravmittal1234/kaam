@@ -128,11 +128,21 @@ export interface ApplicationDetail {
   resumeBody: string;
   hasVoiceIntro: boolean;
   notes: NoteView[];
+  hasOlderNotes: boolean;
   messages: ThreadMessage[];
+  hasOlderMessages: boolean;
+  /** Set when older ones than the newest are shown. */
+  paged: OlderThan;
+}
+
+/** Where a longer list continues: show what came before this note or message. */
+export interface OlderThan {
+  notesBefore?: number;
+  messagesBefore?: number;
 }
 
 export function threadFor(
-  rows: Awaited<ReturnType<typeof loadMessages>>,
+  rows: Awaited<ReturnType<typeof loadMessages>>['rows'],
   reader: MessageSide,
   candidateName: string,
 ): ThreadMessage[] {
@@ -161,24 +171,28 @@ export async function listRoleApplications(
 export async function getApplication(
   actor: HiringActor,
   applicationId: number,
+  paged: OlderThan = {},
 ): Promise<ApplicationDetail | null> {
   if (!(await mayReadApplicants(actor))) return null;
   const row = await loadCompanyApplication(actor.companyId, applicationId);
   if (!row) return null;
   const [notes, messages] = await Promise.all([
-    loadNotes(applicationId),
-    loadMessages(applicationId),
+    loadNotes(applicationId, paged.notesBefore),
+    loadMessages(applicationId, paged.messagesBefore),
   ]);
   return {
     ...row,
-    notes: notes.map((note) => ({
+    notes: notes.rows.map((note) => ({
       id: note.id,
       authorName: note.authorName ?? 'A colleague',
       isYours: note.authorUserId === actor.userId,
       body: note.body,
       createdAt: note.createdAt,
     })),
-    messages: threadFor(messages, 'hiring', row.candidateName),
+    hasOlderNotes: notes.hasOlder,
+    messages: threadFor(messages.rows, 'hiring', row.candidateName),
+    hasOlderMessages: messages.hasOlder,
+    paged,
   };
 }
 

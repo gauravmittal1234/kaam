@@ -13,6 +13,7 @@ import {
   deleteWaitlistByEmail,
   deleteWaitlistEntry,
   exportWaitlist,
+  inviteFromWaitlist,
   joinWaitlist,
   leaveWaitlist,
   listWaitlist,
@@ -433,5 +434,40 @@ describe('for staff', () => {
     await deleteWaitlistByEmail(' Asha@example.test');
     expect(await refusal(deleteWaitlistByEmail('asha@example.test'))).toBe('not_found');
     expect(await rows()).toEqual([]);
+  });
+});
+
+describe('letting people in', () => {
+  it('tells the first who confirmed, once each, and nobody who did not confirm or is in another group', async () => {
+    await joinAndConfirm({ email: 'one@example.test' });
+    await joinAndConfirm({ email: 'two@example.test' }, 5);
+    await joinAndConfirm({ email: 'team@example.test', as: 'hiring' }, 10);
+    await join({ email: 'stranger@example.test' }, 15);
+    await deliver(15);
+    notices.length = 0;
+    expect((await listWaitlist()).toInvite).toEqual({ candidate: 2, hiring: 1, insider: 0 });
+
+    expect(await inviteFromWaitlist({ kind: 'candidate', count: 1 }, { now: at(20) })).toBe(1);
+    await deliver(20);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({ to: 'one@example.test', subject: 'Rolish is open for you' });
+    expect(notices[0]?.body).toContain(`${getConfig().appUrl}/sign-in`);
+    // The link in it still deletes the entry.
+    expect(await readLeaveLink(linkIn(notices[0], 'leave'))).toBe(true);
+
+    expect(await inviteFromWaitlist({ kind: 'candidate', count: 50 }, { now: at(21) })).toBe(1);
+    expect(await inviteFromWaitlist({ kind: 'candidate', count: 50 }, { now: at(22) })).toBe(0);
+    await deliver(22);
+    expect(notices.map((notice) => notice.to)).toEqual(['one@example.test', 'two@example.test']);
+    expect((await listWaitlist()).toInvite).toEqual({ candidate: 0, hiring: 1, insider: 0 });
+  });
+
+  it('sends nothing to someone who left before the email went out', async () => {
+    await joinAndConfirm();
+    notices.length = 0;
+    await inviteFromWaitlist({ kind: 'candidate', count: 5 }, { now: at(5) });
+    await deleteWaitlistByEmail('asha@example.test');
+    await deliver(6);
+    expect(notices).toEqual([]);
   });
 });
