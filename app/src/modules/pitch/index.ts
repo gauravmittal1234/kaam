@@ -14,7 +14,7 @@ import { getMatchForRole } from '@/modules/matching';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
-import { loadContext } from './context';
+import { greetingLine, loadContext, withGreeting } from './context';
 import { lockEditablePitch, voidApproval } from './documents';
 import { findWorkEmail, recipientInputSchema } from './people';
 import {
@@ -38,11 +38,13 @@ import {
   retireRecipient,
   setApprovedSlots,
   updatePitch,
+  updateVersionBody,
   type PitchRow,
 } from './queries';
-import { RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
+import { planRecipients, RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
 import {
   SIZE_TIERS,
+  type SizeTier,
   type ApprovedSlot,
   type CheckStatus,
   type PitchStage,
@@ -263,6 +265,18 @@ export async function getPitchIdsForRoles(
   return loadOwnPitchIdsByRole(userId, roleIds);
 }
 
+/**
+ * Keep the program's greeting in step with who the first email goes to. Called wherever
+ * that can change, which also voids the approval. An opening the candidate wrote stays.
+ */
+async function regreet(tx: DbOrTx, pitchId: number, tier: SizeTier | null, now: Date) {
+  const email = currentVersions(await loadVersions(pitchId, tx)).email;
+  if (!email) return;
+  const to = tier ? planRecipients(tier, await loadRecipients(pitchId, tx)).to : null;
+  const body = withGreeting(email.body, greetingLine(to?.fullName));
+  if (body !== null && body !== email.body) await updateVersionBody(tx, email.id, body, now);
+}
+
 /** The candidate says how big the company is. Only asked when the stored fact does not settle it. */
 export async function setSizeTier(userId: number, pitchId: number, tier: unknown): Promise<void> {
   const parsed = z.enum(SIZE_TIERS).safeParse(tier);
@@ -275,6 +289,7 @@ export async function setSizeTier(userId: number, pitchId: number, tier: unknown
     }
     if (pitch.sizeTier === parsed.data) return;
     await updatePitch(tx, pitchId, { sizeTier: parsed.data, sizeTierSource: 'candidate' });
+    await regreet(tx, pitchId, parsed.data, now);
     await voidApproval(tx, pitch, now);
   });
 }
@@ -336,6 +351,7 @@ export async function addRecipient(
       },
       now,
     );
+    await regreet(tx, pitchId, pitch.sizeTier, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });
@@ -355,6 +371,7 @@ export async function removeRecipient(
     if (!(await retireRecipient(tx, pitchId, id.data, now))) {
       throw errors.notFound('That recipient was not found.');
     }
+    await regreet(tx, pitchId, pitch.sizeTier, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });

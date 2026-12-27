@@ -60,6 +60,29 @@ async function readyToApprove() {
   });
 }
 
+describe('the greeting', () => {
+  beforeEach(async () => {
+    world = await setUpPitchWorld();
+    pitchId = await draftedPitch(world);
+  });
+
+  it('follows the person the first email goes to, and needs no new check', async () => {
+    expect(await emailBody()).toMatch(/^Hello,\n/);
+    await readyToApprove();
+    expect(await emailBody()).toMatch(/^Hi Priya,\n/);
+    expect((await view()).counts.notChecked).toBe(0);
+    await removeRecipient(world.asha, pitchId, (await view()).plan!.to!.id);
+    expect(await emailBody()).toMatch(/^Hello,\n/);
+  });
+
+  it('leaves an opening the candidate wrote', async () => {
+    const own = (await emailBody()).replace('Hello,', 'Dear hiring team,');
+    await saveDocument(world.asha, pitchId, 'email', { title: S.subject, body: own });
+    await readyToApprove();
+    expect(await emailBody()).toMatch(/^Dear hiring team,\n/);
+  });
+});
+
 describe('editing a pitch', () => {
   beforeEach(async () => {
     world = await setUpPitchWorld();

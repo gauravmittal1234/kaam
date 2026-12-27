@@ -249,6 +249,19 @@ export async function insertVersion(
   return (row as { id: number }).id;
 }
 
+/** Only for the greeting, which the program writes: no checked sentence changes. */
+export async function updateVersionBody(
+  tx: DbOrTx,
+  versionId: number,
+  body: string,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(pitchDocumentVersions)
+    .set({ body, updatedAt: now })
+    .where(eq(pitchDocumentVersions.id, versionId));
+}
+
 export async function markVersionChecked(
   tx: DbOrTx,
   versionId: number,

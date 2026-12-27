@@ -46,6 +46,18 @@ const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 /** Exactly the greeting the program writes: "Hello," or "Hi" and one first name. */
 const GREETING = /^(Hello|Hi [^\s,.:;!?]{1,40}),$/;
 
+/** The greeting for a person, by first name; "Hello," when there is no usable name. */
+export function greetingLine(fullName: string | null | undefined): string {
+  const line = `Hi ${fullName?.trim().split(/\s+/)[0] ?? ''},`;
+  return GREETING.test(line) ? line : 'Hello,';
+}
+
+/** The email with its greeting changed, or null when the candidate wrote their own opening. */
+export function withGreeting(body: string, greeting: string): string | null {
+  const [first = '', ...rest] = body.split('\n');
+  return GREETING.test(first.trim()) ? [greeting, ...rest].join('\n') : null;
+}
+
 /**
  * Lines that are never sent to the AI: the greeting, the sign-off with the candidate's name
  * and the line about the attachments, which the program itself writes.

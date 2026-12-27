@@ -7,6 +7,7 @@ import { checkUnits } from './claims';
 import {
   ATTACHMENT_LINE,
   checkedUnits,
+  greetingLine,
   loadContext,
   trackedUnits,
   type PitchContext,
@@ -208,8 +209,7 @@ function greetingFor(tier: SizeTier | null, recipients: NewRecipient[]): string 
     tier,
     recipients.map((recipient, index) => ({ ...recipient, id: index })),
   );
-  const first = plan.to?.fullName?.trim().split(/\s+/)[0];
-  return first ? `Hi ${first},` : 'Hello,';
+  return greetingLine(plan.to?.fullName);
 }
 
 export interface RunOptions {

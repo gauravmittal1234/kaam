@@ -136,7 +136,9 @@ function Review({
   const { email, caseStudy, resume } = pitch.documents!;
   const checking = pitch.checkStatus === 'running';
   const canEdit = !checking;
-  const { plan } = pitch;
+  const { plan, counts } = pitch;
+  const claimsNeedWork =
+    counts.flagged > 0 || counts.notChecked > 0 || pitch.checkStatus !== 'idle';
   return (
     <div className={styles.twoCol}>
       <div className={styles.stack}>
@@ -258,9 +260,11 @@ function Review({
       </div>
 
       <div className={styles.stack}>
-        <ClaimsCard pitch={pitch} />
+        {/* What is left to do comes first; proof that all is well can wait below. */}
+        {claimsNeedWork ? <ClaimsCard pitch={pitch} /> : null}
         <RecipientsCard pitch={pitch} now={now} />
         <ApprovalCard pitch={pitch} sendSlot={sendSlot} />
+        {claimsNeedWork ? null : <ClaimsCard pitch={pitch} />}
       </div>
     </div>
   );
