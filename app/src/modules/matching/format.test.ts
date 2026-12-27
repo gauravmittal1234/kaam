@@ -1,34 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  descriptionBlocks,
-  filtersToQuery,
-  formatDay,
-  formatPay,
-  postedAgo,
-  whereText,
-} from './format';
+import { descriptionBlocks, filtersToQuery, formatDay, postedAgo, whereText } from './format';
 import { DEFAULT_FILTERS } from './types';
-
-describe('formatPay', () => {
-  it('writes rupees the Indian way and says the period', () => {
-    expect(formatPay({ min: 4_500_000, max: 6_000_000, currency: 'INR', interval: 'year' })).toBe(
-      '₹45,00,000 to ₹60,00,000 a year',
-    );
-    expect(formatPay({ min: null, max: 400_000, currency: 'INR', interval: 'month' })).toBe(
-      'Up to ₹4,00,000 a month',
-    );
-    expect(formatPay({ min: 90_000, max: null, currency: 'USD', interval: 'year' })).toBe(
-      'From US$90,000 a year',
-    );
-    expect(formatPay({ min: 50, max: 50, currency: 'EUR', interval: 'hour' })).toBe('€50 an hour');
-  });
-
-  it('says so when the posting gives no period, instead of assuming a year', () => {
-    expect(formatPay({ min: 100_000, max: 150_000, currency: 'USD', interval: 'unstated' })).toBe(
-      'US$100,000 to US$150,000 (the posting does not say per what period)',
-    );
-  });
-});
 
 describe('dates', () => {
   const now = new Date('2026-12-26T06:00:00Z');

@@ -122,6 +122,19 @@ label.pill:focus-within {
   outline: 2px solid var(--ind);
   outline-offset: 2px;
 }
+/* Only on a phone: there the filters open from it. */
+.filtersButton {
+  display: none;
+}
+.setCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--ind);
+  color: #fff;
+  font: 600 12px/20px var(--body);
+  text-align: center;
+}
 .clear {
   font: var(--t-label);
   font-size: 13px;
@@ -142,7 +155,7 @@ label.pill:focus-within {
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: 48px minmax(0, 1fr) auto auto;
   align-items: start;
   gap: 0 16px;
   padding: 20px var(--pad);
@@ -218,18 +231,31 @@ label.pill:focus-within {
   gap: 8px;
   margin-top: 16px;
 }
-.buttons {
+/* Save and "not for me", at the top right, above the link that covers the row. */
+.rowIcons {
+  position: relative;
+  z-index: 1;
+  grid-column: 4;
+  grid-row: 1;
   display: flex;
-  gap: 4px;
-  align-items: center;
+  margin: -4px -8px 0 -8px;
 }
-
-.buttons .dismiss {
+.rowIcons .iconButton {
   color: var(--mute);
 }
-.buttons .dismiss:hover {
+.rowIcons .iconButton:hover {
   background: var(--sunken);
   color: var(--ink);
+}
+.iconButton[aria-pressed='true'],
+.rowIcons .iconButton[aria-pressed='true'] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ind);
+}
+.iconButton[aria-pressed='true'] svg,
+.save[aria-pressed='true'] svg {
+  fill: currentColor;
 }
 
 /* ---- fit score: a ring that fills ---- */
@@ -250,8 +276,14 @@ label.pill:focus-within {
   stroke: var(--sunken);
 }
 .score circle + circle {
-  stroke: var(--green);
+  stroke: var(--mute);
   stroke-linecap: round;
+}
+.score[data-band='strong'] circle + circle {
+  stroke: var(--green);
+}
+.score[data-band='good'] circle + circle {
+  stroke: var(--ind);
 }
 .score b {
   font: 700 14px/16px var(--body);
@@ -284,7 +316,7 @@ label.pill:focus-within {
   line-height: 20px;
   color: var(--ink2);
 }
-.reasonsCompact {
+.reasonsBrief {
   gap: 3px;
   margin-top: 8px;
   font-size: 13px;
@@ -305,7 +337,7 @@ label.pill:focus-within {
   margin-top: 2px;
   color: var(--mute);
 }
-.reasonsCompact svg {
+.reasonsBrief svg {
   margin-top: 1px;
 }
 .reasons li[data-kind='fit'] svg {
@@ -314,8 +346,12 @@ label.pill:focus-within {
 .reasons li[data-kind='outside'] svg {
   color: var(--mar-text);
 }
+/* A gap is something to know, not a mistake: amber, and a dash. */
 .reasons li[data-kind='gap'] svg {
-  color: var(--red);
+  color: var(--mar-text);
+  background: var(--mar-soft);
+  border-radius: 50%;
+  stroke-width: 2.5;
 }
 
 /* ---- undo bar ---- */
@@ -405,12 +441,56 @@ label.pill:focus-within {
   gap: 8px;
   align-items: center;
 }
-.roleMore {
-  display: flex;
-  flex-wrap: wrap;
+/* ---- "More": what is done less often ---- */
+.more {
+  position: relative;
+}
+.morePanel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+}
+.morePanel[hidden] {
+  display: none;
+}
+.morePanel :is(a, button) {
+  justify-content: flex-start;
+  width: 100%;
+  color: var(--ink2);
+}
+.apply .small {
+  overflow-wrap: anywhere;
+}
+/* Under the words of the link, past its icon. */
+.morePanel .apply .small {
+  padding: 0 12px 8px 36px;
+  margin-top: -8px;
+}
+.apply {
+  display: grid;
+  justify-items: start;
   gap: 4px;
-  margin: 0 -12px;
+}
+.knownLink {
+  display: inline-flex;
   align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 4px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.anchor {
+  scroll-margin-top: calc(var(--nav-h) + 16px);
 }
 .notice {
   display: flex;
@@ -472,33 +552,34 @@ label.pill:focus-within {
   display: grid;
   gap: 4px;
 }
-.facts {
+.facts,
+.wants {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
-.fact dt {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
+.fact dt,
+.wants dt {
+  font: var(--t-meta);
   color: var(--mute);
 }
-.fact dd {
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 600;
+.fact dd,
+.wants dd {
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .fact dd.unknown {
   font-weight: 400;
   color: var(--mute);
 }
-.factSource {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
+.factSources {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font: var(--t-meta);
   color: var(--mute);
-  margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 .small {
   font-size: 13px;
@@ -512,20 +593,6 @@ label.pill:focus-within {
   display: grid;
   gap: 4px;
   font-size: 14px;
-}
-
-/* ---- the side column of Jobs ---- */
-.wants dt {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.wants dd {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.wants {
-  display: grid;
-  gap: 12px;
 }
 
 @media (max-width: 960px) {
@@ -543,11 +610,52 @@ label.pill:focus-within {
   }
   .row {
     column-gap: 12px;
-    padding-top: 16px;
-    padding-bottom: 16px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  /* In the list of jobs the score takes the place of the company's mark. */
+  .row:not([data-brief]) {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .row[data-scored]:not([data-brief]) > :first-child {
+    display: none;
+  }
+  .row:not([data-brief]) .score {
+    grid-column: 1;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+  }
+  /* The words go under the icon buttons; only the title and the company make room for them. */
+  .row:not([data-brief]) .rowMain {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+  .row:not([data-brief]) :is(.rowTitle, .rowCompany) {
+    padding-right: 76px;
+  }
+  .rowIcons {
+    grid-column: 3;
+    align-self: start;
+    margin: -8px -12px 0 -8px;
   }
   .rowMore {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
+  }
+  .row:not([data-brief]) .rowTitle {
+    line-height: 20px;
+  }
+  /* The next step is on the page of the role, one tap away. */
+  .rowActions {
+    display: none;
+  }
+  .reasonsBrief {
+    margin-top: 6px;
+  }
+  .reasonsBrief li > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .roleTop {
     display: grid;
@@ -558,15 +666,39 @@ label.pill:focus-within {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  /* One line of filters that scrolls sideways, inside itself. */
-  .pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0 calc(-1 * var(--pad));
-    padding: 2px var(--pad);
-    scrollbar-width: none;
+  /* Under the whole line of buttons, so it cannot run off the side. */
+  .roleActions {
+    position: relative;
   }
-  .pills::-webkit-scrollbar {
+  .more {
+    position: static;
+  }
+  .morePanel {
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+  /* The search, and one button that opens the rest under it. */
+  .filters {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .searchButton {
     display: none;
+  }
+  .filtersButton {
+    display: inline-flex;
+    padding: 0 12px;
+  }
+  .pills {
+    display: none;
+  }
+  .pills[data-open] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pills[data-open] .pill {
+    width: 100%;
+    min-height: 44px;
   }
 }
