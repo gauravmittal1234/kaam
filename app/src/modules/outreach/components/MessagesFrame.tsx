@@ -13,6 +13,7 @@ export interface HiringThreadItem {
   roleTitle: string;
   companyName: string;
   unreadMessages: number;
+  needsAnswer: boolean;
   lastMessageAt: Date | null;
 }
 
@@ -99,7 +100,13 @@ export function MessagesFrame({
                   roleTitle={thread.roleTitle}
                   companyName={thread.companyName}
                   at={thread.lastMessageAt}
-                  preview={thread.unreadMessages > 0 ? 'New message' : 'Stays inside Rolish'}
+                  preview={
+                    thread.unreadMessages > 0
+                      ? 'New message'
+                      : thread.needsAnswer
+                        ? 'Waits for your answer'
+                        : 'Stays inside Rolish'
+                  }
                   unread={thread.unreadMessages}
                   isCurrent={current === `/messages/hiring/${thread.applicationId}`}
                 />

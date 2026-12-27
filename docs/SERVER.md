@@ -10,6 +10,7 @@ One Ubuntu 24.04 machine on AWS Lightsail in Mumbai runs the app, the worker and
 | `rolish-web` | The app. Only the machine itself can reach it. |
 | `rolish-worker` | Background work: reminders, follow-ups, deletions. |
 | `rolish-backup` | Copies the database each night at 02:00 in India and keeps seven days. |
+| `rolish-watch` | Every two minutes: the app, its database, the worker, both public addresses, the certificate, last night's backup and the disk. Emails `ALERT_EMAILS` once when something is wrong, once a day while it lasts, and once when it is over. |
 | `/etc/rolish/rolish.env` | The settings and secrets. Only root can read it. |
 | `/srv/rolish` | The newest versions of the app. `current` is the one running. |
 | `/var/lib/rolish/storage` | Uploaded files. They exist only here and in the disk snapshots. |
@@ -33,6 +34,7 @@ Sign in from the founder's computer with `ssh -i ~/.ssh/rolish_server ubuntu@app
 sudo rolish status                  # is everything well
 sudo rolish set INVITED_EMAILS      # then type the whole new list
 sudo rolish staff list
+sudo rolish alert-test             # one email, to see that alerts arrive
 sudo rolish logs worker
 sudo rolish rollback                # the version before this one
 ```
@@ -74,6 +76,6 @@ Somebody who deleted their account is still in the copies for up to 15 days. Aft
 
 ## Known gaps
 
-- Nobody is told when a backup fails or the app is down. Before real users: a monitor on `/api/health`, and a look at `sudo rolish status` now and then.
+- Alerts come from the server itself. While the whole machine is off, or Resend is, nobody is told until it is back. Before real users: a monitor from outside on `/api/health`.
 - One machine: if it is down, so is Rolish.
 - How long an answer to "Send code" takes could show a patient stranger whether an address is on the invited list.

@@ -40,7 +40,13 @@ export default async function HiringThreadPage({
       current={`/messages/hiring/${thread.applicationId}`}
     >
       <HiringThreadPane>
-        <OwnThreadView thread={thread} />
+        <OwnThreadView
+          thread={thread}
+          needsAnswer={
+            applications.find((item) => item.applicationId === thread.applicationId)?.needsAnswer ??
+            false
+          }
+        />
       </HiringThreadPane>
     </MessagesFrame>
   );

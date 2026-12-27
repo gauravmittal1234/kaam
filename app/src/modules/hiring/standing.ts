@@ -16,12 +16,13 @@ import { lockUser } from './queries';
 /** Neutral on purpose: it says neither who looked nor why. */
 export const COMPANY_ON_HOLD =
   'Your company is on hold while Rolish checks its details. You can’t do this for now.';
+const COMPANY_DECLINED = 'Rolish has not accepted your company. You can’t do this.';
 const REVIEW_FIRST = 'Rolish has to review your company before you can do this.';
 
 /** For reads. On hold is refused; not reviewed yet means there is nothing to show. */
 export async function mayReadApplicants(actor: HiringActor): Promise<boolean> {
   const standing = await loadCompanyStanding(actor.companyId);
-  if (standing?.isOnHold) throw errors.forbidden(COMPANY_ON_HOLD);
+  if (standing) assertNotOnHold(standing);
   return standing?.isReviewed === true;
 }
 
@@ -44,6 +45,7 @@ export async function lockActorCompany(tx: DbOrTx, actor: HiringActor): Promise<
 }
 
 export function assertNotOnHold(standing: CompanyStanding): void {
+  if (standing.isDeclined) throw errors.forbidden(COMPANY_DECLINED);
   if (standing.isOnHold) throw errors.forbidden(COMPANY_ON_HOLD);
 }
 

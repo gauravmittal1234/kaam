@@ -7,7 +7,7 @@ import { listCompaniesToReview, listDoubtfulDomains } from '@/modules/hiring';
 import { approveCompanyAction, resolveHeldAction } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
 import { formatWhen, parsePageId } from '../../format';
-import { HOLD_REASON_LABEL, HoldForm, LiftHoldForm } from '../../holds';
+import { DeclineForm, HOLD_REASON_LABEL, HoldForm, LiftHoldForm } from '../../holds';
 import { Cell, Facts, Table } from '../../parts';
 import styles from '../../staff.module.css';
 
@@ -100,12 +100,15 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                   </Cell>
                   <Cell label="Added">{formatWhen(company.createdAt)}</Cell>
                   <Cell>
-                    <DecisionForm
-                      action={approveCompanyAction}
-                      values={{ companyId: company.id }}
-                      submit="Approve"
-                      about={company.name}
-                    />
+                    <div className={styles.decide}>
+                      <DecisionForm
+                        action={approveCompanyAction}
+                        values={{ companyId: company.id }}
+                        submit="Approve"
+                        about={company.name}
+                      />
+                      <DeclineForm companyId={company.id} name={company.name} />
+                    </div>
                   </Cell>
                 </tr>
               ))}
@@ -177,7 +180,7 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
         </Card>
         <Card>
           <CardHeader
-            title="On hold"
+            title="On hold or declined"
             subtitle="Its team sees no applicants, and nothing is sent to it."
           />
           {onHold.length === 0 ? <CardBody>None.</CardBody> : null}

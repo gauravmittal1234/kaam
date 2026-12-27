@@ -14,6 +14,7 @@ sudo rolish names             the names of the settings, without their values
 sudo rolish restart           restart the app and the worker
 sudo rolish rollback          go back to the version before
 sudo rolish backup            back up the database now
+sudo rolish alert-test        send one email to ALERT_EMAILS, to see that alerts arrive
 sudo rolish staff ...         who may open the staff desk: list, add EMAIL NAME, remove EMAIL
 sudo rolish logs [web|worker] the last 200 lines
 T
@@ -154,16 +155,22 @@ case "$command" in
     runuser -u deploy -- /usr/local/lib/rolish/activate --back "$(readlink -f /srv/rolish/previous)"
     ;;
   backup) systemctl start rolish-backup.service && journalctl -u rolish-backup -n 20 -o cat | grep 'Backed up' | tail -n 1 ;;
+  alert-test)
+    systemd-run --quiet --wait --pipe --collect -p User=rolish-backup -p EnvironmentFile="$SETTINGS" \
+      -p PrivateTmp=yes -p NoNewPrivileges=yes -p ProtectSystem=strict \
+      /usr/bin/python3 -I /usr/local/lib/rolish/watch --test
+    ;;
   staff) app "$SETTINGS" scripts/staff.ts "$@" ;;
   logs) journalctl -u "rolish-${1:-web}" -n 200 --no-pager -o cat ;;
   status)
     echo "Version: $(basename "$(readlink -f "$CURRENT" 2>/dev/null || echo none)")"
-    for unit in rolish-web rolish-worker caddy rolish-backup.timer; do
+    for unit in rolish-web rolish-worker caddy rolish-backup.timer rolish-watch.timer; do
       echo "$unit: $(systemctl is-active "$unit" || true)"
     done
     curl -fsS -m 5 -o /dev/null http://127.0.0.1:3100/api/health 2>/dev/null &&
       echo 'App and database: well' || echo 'App and database: NOT ANSWERING'
     echo "Newest backup: $(find /var/lib/rolish-backups -name '*.dump' -printf '%f\n' | sort | tail -n 1)"
+    grep -q '^ALERT_EMAILS=.' "$SETTINGS" && echo 'Alerts by email: on' || echo 'Alerts by email: OFF (sudo rolish set ALERT_EMAILS)'
     df -h --output=pcent,avail / | tail -n 1 | sed 's/^ */Disk used, free: /'
     free -m | awk '/^Mem/ {print "Memory available: " $7 " MB of " $2 " MB"}'
     ;;

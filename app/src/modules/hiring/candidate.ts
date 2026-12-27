@@ -2,6 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import {
+  dismissHiringMessages,
   hasMessageFrom,
   insertMessage,
   loadMessages,
@@ -46,6 +47,8 @@ export interface OwnApplication {
   messageCount: number;
   unreadMessages: number;
   lastMessageAt: Date | null;
+  /** The team wrote last, and the candidate has not answered or said it needs no answer. */
+  needsAnswer: boolean;
   /** The hiring team has written, or has proposed an interview or made an offer. */
   canReply: boolean;
   /** Rolish has the company on hold: neither side can write. */
@@ -89,6 +92,8 @@ async function own(
       messageCount: messages?.total ?? 0,
       unreadMessages: messages?.unread ?? 0,
       lastMessageAt: messages?.lastAt ? new Date(messages.lastAt) : null,
+      needsAnswer:
+        messages?.isTheirTurn === true && !row.isOnHold && stages.at(-1) !== 'not_moving_forward',
       canReply: repliesOpenedAt !== null || (messages?.total ?? 0) > 0,
     };
   });
@@ -255,6 +260,19 @@ export async function markThreadSeen(
   await inTransaction(async (tx) => {
     if (!(await lockOwnApplication(tx, userId, applicationId))) throw errors.notFound(NOT_FOUND);
     await markSeen(tx, applicationId, 'candidate', now);
+  });
+}
+
+/** The candidate says the last message needs no answer. It asks again if the team writes again. */
+export async function dismissHiringAnswer(
+  userId: number,
+  applicationId: number,
+  options: { now?: Date } = {},
+): Promise<void> {
+  const now = options.now ?? new Date();
+  await inTransaction(async (tx) => {
+    if (!(await lockOwnApplication(tx, userId, applicationId))) throw errors.notFound(NOT_FOUND);
+    await dismissHiringMessages(tx, applicationId, now);
   });
 }
 

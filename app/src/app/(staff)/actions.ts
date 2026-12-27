@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { SIGN_IN_PATH } from '@/lib/auth/guards';
 import { endStaffSession, requireStaff } from '@/lib/auth/staff-request';
 import { errors } from '@/lib/errors';
-import { HOLD_REASONS, holdCompany, liftCompanyHold } from '@/modules/companies';
+import { declineCompany, HOLD_REASONS, holdCompany, liftCompanyHold } from '@/modules/companies';
 import {
   getReportForStaff,
   platformDismissReport,
@@ -97,6 +97,24 @@ export async function holdCompanyAction(
     work: async ({ companyId, reason }, by) => {
       await holdCompany(companyId, { reason, by });
       return `Company ${companyId} is on hold.`;
+    },
+  });
+}
+
+export async function declineCompanyAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(company, formData, {
+    needsConfirmation: true,
+    entry: ({ companyId }) => ({
+      action: 'company.decline',
+      subjectType: 'company',
+      subjectId: companyId,
+    }),
+    work: async ({ companyId }, by) => {
+      await declineCompany(companyId, { by });
+      return `Company ${companyId} is declined.`;
     },
   });
 }

@@ -13,9 +13,9 @@ export default async function HiringMessagesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { actor, isOnHold } = await getHiringPageActor();
+  const { actor, isOnHold, isDeclined } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Messages" />;
-  if (isOnHold) return <CompanyOnHold title="Messages" />;
+  if (isOnHold) return <CompanyOnHold title="Messages" isDeclined={isDeclined} />;
   const query = await searchParams;
   const applicationId = idOf(query.application);
   // Another company's application is the same as none: the list is shown with nothing open.

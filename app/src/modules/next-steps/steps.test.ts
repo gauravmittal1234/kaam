@@ -89,6 +89,15 @@ describe('nextSteps', () => {
     expect(keys({ conversations: [{ ...read, needsAnswer: false }] })).toEqual([]);
   });
 
+  it('keeps a hiring message that was read until it is answered', () => {
+    const read = { applicationId: 5, pitchId: 7, ...JOB, unreadMessages: 0, needsAnswer: true };
+    expect(nextSteps(facts({ applications: [read] }), NOW)).toMatchObject([
+      { key: 'answer-hiring-5', action: 'Answer', section: 'messages', href: '/messages/hiring/5' },
+    ]);
+    expect(keys({ applications: [{ ...read, unreadMessages: 1 }] })).toEqual(['message-5']);
+    expect(keys({ applications: [{ ...read, needsAnswer: false }] })).toEqual([]);
+  });
+
   it('leaves out what the candidate can do nothing about', () => {
     expect(
       keys({

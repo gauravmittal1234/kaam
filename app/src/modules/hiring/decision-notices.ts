@@ -2,15 +2,17 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { getPool, type DbOrTx } from '@/lib/db';
-import { enqueueIn } from '@/lib/jobs/queue';
+import { enqueueIn, enqueueUnique } from '@/lib/jobs/queue';
 import { companyIsReviewedSql } from '@/modules/companies';
+import { lockCompanyRoles, ROLES_CHANGED_JOB } from '@/modules/roles';
 import { NoticeInDoubt } from '@/ports/notify';
 import { getPorts } from '@/ports/registry';
 import { inTransaction } from './queries';
+import { closeCompanyPostedRoles } from './role-queries';
 
 /**
- * Emails to a hiring person about what Rolish decided: their company was approved or put on
- * hold while it waited for review, or a name they asked for was settled. Everyone who waited
+ * Emails to a hiring person about what Rolish decided: their company was approved, declined or
+ * put on hold while it waited for review, or a name they asked for was settled. Everyone who waited
  * hears once for each decision, at the address they sign in with, which a code has proven.
  *
  * An email names no company and gives no reason: the page it leads to says the rest.
@@ -18,7 +20,7 @@ import { inTransaction } from './queries';
 
 export const HIRING_DECISION_JOB = 'hiring.decision';
 
-type CompanyDecision = 'approved' | 'on_hold';
+type CompanyDecision = 'approved' | 'on_hold' | 'declined';
 type HeldNameDecision = 'attached' | 'created' | 'refused';
 
 const NOTICE: Record<
@@ -33,6 +35,11 @@ const NOTICE: Record<
   on_hold: {
     subject: 'your company is on hold',
     body: 'We looked at your company and have not approved it. It is on hold while we check its details. For now you cannot see applications, write to candidates or post roles. Nothing has been deleted.',
+    path: '/hiring',
+  },
+  declined: {
+    subject: 'we did not accept your company',
+    body: 'We looked at your company and did not accept it. You cannot see applications, write to candidates or post roles, and your open roles are closed. If you work somewhere else, leave this company on the Team page and check your address there.',
     path: '/hiring',
   },
   attached: {
@@ -94,16 +101,23 @@ export function tellHeldDecision(
 
 /**
  * A hold on a company nobody has reviewed is the answer to its wait. A company that was
- * already approved did not wait, so its hold is not told here.
+ * already approved did not wait, so its hold is not told here. A declined one also has its
+ * open roles closed.
  */
 export async function tellHoldOfWaitingCompany(companyId: number): Promise<void> {
-  await inTransaction(async (tx) => {
-    const { rows } = await tx.execute(
-      sql`SELECT 1 FROM companies WHERE id = ${companyId} AND deleted_at IS NULL
+  const closed = await inTransaction(async (tx) => {
+    const { rows } = await tx.execute<{ hold_reason: string }>(
+      sql`SELECT hold_reason FROM companies WHERE id = ${companyId} AND deleted_at IS NULL
         AND held_at IS NOT NULL AND created_by_user_id IS NOT NULL AND reviewed_at IS NULL`,
     );
-    if (rows.length > 0) await tellCompanyDecision(tx, companyId, 'on_hold');
+    if (!rows[0]) return 0;
+    const isDeclined = rows[0].hold_reason === 'declined';
+    await tellCompanyDecision(tx, companyId, isDeclined ? 'declined' : 'on_hold');
+    if (!isDeclined) return 0;
+    await lockCompanyRoles(tx, companyId);
+    return closeCompanyPostedRoles(tx, companyId, new Date());
   });
+  if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB);
 }
 
 /** Only while it is still true, and only if no other run has taken it. */
@@ -115,7 +129,8 @@ const CLAIM = `UPDATE hiring_decision_notices n SET sent_at = now(), updated_at 
       THEN u.is_work_email_verified AND u.company_id = n.company_id
         AND EXISTS (SELECT 1 FROM companies c WHERE c.id = n.company_id AND c.deleted_at IS NULL
           AND CASE n.decision WHEN 'approved' THEN ${companyIsReviewedSql('c')}
-            ELSE c.held_at IS NOT NULL END)
+            WHEN 'declined' THEN c.hold_reason = 'declined'
+            ELSE c.held_at IS NOT NULL AND c.hold_reason <> 'declined' END)
       ELSE NOT u.is_work_email_verified
         AND EXISTS (SELECT 1 FROM held_companies h
           WHERE h.id = n.held_company_id AND h.status = n.decision) END

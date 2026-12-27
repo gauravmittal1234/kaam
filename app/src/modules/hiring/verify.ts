@@ -101,6 +101,7 @@ export interface HiringAccount {
     domain: string | null;
     isReviewed: boolean;
     isOnHold: boolean;
+    isDeclined: boolean;
   } | null;
   /** When the work email has to be checked again, and whether to start asking. */
   recheck: { by: Date; isDueSoon: boolean } | null;
@@ -136,6 +137,7 @@ export async function getHiringAccount(
           domain: company.domain,
           isReviewed: company.isReviewed,
           isOnHold: company.isOnHold,
+          isDeclined: company.isDeclined,
         }
       : null,
     recheck: by && {

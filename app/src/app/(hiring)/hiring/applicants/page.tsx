@@ -18,9 +18,9 @@ export default async function ApplicantsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { user, actor, isOnHold } = await getHiringPageActor();
+  const { user, actor, isOnHold, isDeclined } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Applicants" />;
-  if (isOnHold) return <CompanyOnHold title="Applicants" />;
+  if (isOnHold) return <CompanyOnHold title="Applicants" isDeclined={isDeclined} />;
   const query = await searchParams;
   const rawRole = one(query.role);
   const rawStage = one(query.stage);

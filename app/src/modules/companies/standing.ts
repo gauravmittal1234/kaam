@@ -23,6 +23,8 @@ export interface CompanyStanding {
   isReviewed: boolean;
   /** Put on hold by staff. Never tell the company or a candidate why. */
   isOnHold: boolean;
+  /** On hold for good: staff said no to it when it waited for review. */
+  isDeclined: boolean;
 }
 
 const columns = {
@@ -30,6 +32,7 @@ const columns = {
   domain: sql<string | null>`coalesce(${companies.emailDomain}, ${companies.websiteDomain})`,
   isReviewed: COMPANY_IS_REVIEWED,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
+  isDeclined: sql<boolean>`${companies.holdReason} IS NOT DISTINCT FROM 'declined'`,
 };
 
 /** For lists: the standing of each of these companies. A removed one is left out. */

@@ -29,13 +29,28 @@ const holdSchema = z.object({
 
 async function lockHold(tx: DbOrTx, id: number) {
   const [row] = await tx
-    .select({ heldAt: companies.heldAt })
+    .select({
+      heldAt: companies.heldAt,
+      reason: companies.holdReason,
+      createdByUserId: companies.createdByUserId,
+      reviewedAt: companies.reviewedAt,
+    })
     .from(companies)
     .where(and(eq(companies.id, id), isNull(companies.deletedAt)))
     .limit(1)
     .for('update');
   if (!row) throw errors.notFound(NOT_FOUND);
   return row;
+}
+
+async function enqueueHeldJobs(tx: DbOrTx, companyId: number): Promise<void> {
+  for (const kind of [
+    COMPANY_HELD_OUTREACH_JOB,
+    COMPANY_HELD_INSIDERS_JOB,
+    COMPANY_HELD_HIRING_JOB,
+  ]) {
+    await enqueueIn(tx, kind, { companyId });
+  }
 }
 
 /** Put any company on hold. `by` is a label such as "staff:100". */
@@ -59,13 +74,35 @@ export async function holdCompany(
       { action: 'company.held', subjectType: 'company', subjectId: id, detail: { reason, by } },
       tx,
     );
-    for (const kind of [
-      COMPANY_HELD_OUTREACH_JOB,
-      COMPANY_HELD_INSIDERS_JOB,
-      COMPANY_HELD_HIRING_JOB,
-    ]) {
-      await enqueueIn(tx, kind, { companyId: id });
+    await enqueueHeldJobs(tx, id);
+  });
+}
+
+/**
+ * Say no to a company that waits for review, on hold or not. It is a hold like any other, so
+ * nothing gets round it; its people are told no instead of "for now", and its roles close.
+ */
+export async function declineCompany(
+  id: number,
+  { by }: { by: string },
+  options: { now?: Date } = {},
+): Promise<void> {
+  const now = options.now ?? new Date();
+  await getDb().transaction(async (tx) => {
+    const company = await lockHold(tx, id);
+    if (company.reason === 'declined') throw errors.conflict('That company is already declined.');
+    if (company.createdByUserId === null || company.reviewedAt !== null) {
+      throw errors.conflict('That company does not wait for review. Put it on hold instead.');
     }
+    await tx
+      .update(companies)
+      .set({ heldAt: now, holdReason: 'declined', heldBy: by, updatedAt: now })
+      .where(eq(companies.id, id));
+    await recordAudit(
+      { action: 'company.declined', subjectType: 'company', subjectId: id, detail: { by } },
+      tx,
+    );
+    await enqueueHeldJobs(tx, id);
   });
 }
 

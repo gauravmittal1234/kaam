@@ -19,7 +19,7 @@ explain() {
   [ $code = 0 ] && return
   echo '--- who listens on the web ports'
   sudo ss -Htlnp '( sport = :80 or sport = :443 )' || true
-  for unit in rolish-web rolish-worker rolish-prepare rolish-backup caddy; do
+  for unit in rolish-web rolish-worker rolish-prepare rolish-backup rolish-watch caddy; do
     echo "--- $unit"
     sudo journalctl -u "$unit" -n 40 --no-pager -o cat || true
   done
@@ -138,10 +138,44 @@ for table in users staff_members schema_migrations; do
   [ "$is" -gt 0 ] && [ "$is" = "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM $table")" ] || die "$table differs in the copy"
 done
 
+step 'Somebody is told when the worker stops, and when it is back'
+python3 - "$work/alerts" <<'T' &
+import http.server, sys
+class Sink(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        with open(sys.argv[1], 'ab') as file:
+            file.write(self.rfile.read(int(self.headers['Content-Length'])) + b'\n')
+        self.send_response(200)
+        self.end_headers()
+    def log_message(self, *_):
+        pass
+http.server.HTTPServer(('127.0.0.1', 3192), Sink).serve_forever()
+T
+sink=$!
+sudo mkdir -p /run/systemd/system/rolish-watch.service.d
+printf '[Service]\nEnvironment=ALERT_EMAILS=asha@example.test RESEND_API_KEY=not-a-real-one NOTIFY_FROM=rolish@example.test ALERT_ENDPOINT=http://127.0.0.1:3192/\n' |
+  sudo tee /run/systemd/system/rolish-watch.service.d/test.conf >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl stop rolish-watch.timer
+look() { sudo systemctl start rolish-watch.service || die 'the watcher failed'; }
+touch "$work/alerts"
+look
+[ ! -s "$work/alerts" ] || die "it says something is wrong: $(cat "$work/alerts")"
+sudo systemctl stop rolish-worker
+look; look
+[ ! -s "$work/alerts" ] || die 'it does not wait for a restart to pass'
+look
+has 'Background work has stopped' <"$work/alerts" || die 'nobody was told that the worker stopped'
+sudo systemctl start rolish-worker
+look
+[ "$(wc -l <"$work/alerts")" = 2 ] || die 'nobody was told that it is over, or somebody was told twice'
+kill $sink
+sudo systemctl start rolish-watch.timer
+
 step 'How it stands'
 sudo rolish status | tee "$work/status"
-[ "$(grep -c ': active' "$work/status")" = 4 ] || die 'something is not running'
-for unit in rolish-web rolish-worker rolish-backup.timer caddy; do systemctl is-enabled "$unit" >/dev/null || die "$unit would not start after a restart"; done
+[ "$(grep -c ': active' "$work/status")" = 5 ] || die 'something is not running'
+for unit in rolish-web rolish-worker rolish-backup.timer rolish-watch.timer caddy; do systemctl is-enabled "$unit" >/dev/null || die "$unit would not start after a restart"; done
 sudo ufw status | has 'Status: active' || die 'the firewall is off'
 sudo sshd -T | has -x 'passwordauthentication no' || die 'SSH takes passwords'
 for unit in rolish-web rolish-worker; do echo "$unit memory: $(($(systemctl show -p MemoryCurrent --value $unit) / 1048576)) MB"; done

@@ -177,6 +177,21 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   }
 
   // Read, and still the candidate's turn: it stays until they answer or say it needs none.
+  for (const item of facts.applications) {
+    if (item.unreadMessages > 0 || !item.needsAnswer) continue;
+    steps.push({
+      key: `answer-hiring-${item.applicationId}`,
+      section: 'messages',
+      pitchId: item.pitchId,
+      icon: 'chat',
+      title: `Answer ${item.companyName}`,
+      about: item.roleTitle,
+      when: null,
+      isUrgent: false,
+      action: 'Answer',
+      href: `/messages/hiring/${item.applicationId}`,
+    });
+  }
   for (const item of facts.conversations) {
     if (item.unreadCount > 0 || !item.needsAnswer) continue;
     steps.push({

@@ -103,6 +103,7 @@ export {
   type Need,
 } from './inbox';
 export {
+  dismissHiringAnswer,
   getHiringAttention,
   getOwnApplicationForPitch,
   getOwnThread,
