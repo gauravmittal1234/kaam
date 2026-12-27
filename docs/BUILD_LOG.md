@@ -932,3 +932,16 @@ Plan: `docs/plans/09a-review-08-fixes.md`. Decisions 320 to 329; 229 to 231, 234
 - `NoticeInDoubt` in `@/ports/notify`: thrown when nobody can say whether a notice went out. `sendReportReceipt(reportId, staff)` returns `{ isSent }`.
 - `recordOpened(staff, { action, type?, id? })` without an `id` for a page that shows a whole list.
 - `childEnv(env)` in `@/test/child-env` for a test that starts a program.
+
+## Fixes for review 11, findings 5, 6, 8, 9 and 10 (27 Dec 2026, `lane/fix11b`)
+
+What was done is under each finding in `docs/reviews/11-whole-app.md`; the reasons are decisions 380 to 389. Findings 1, 2, 3, 4 and 7 are on another lane.
+
+- New: `modules/application-notices` (`askToNotify` inside the transaction that holds the application's lock, then `notifyWithLeave`). Use it for any new email to a candidate about an interview or offer. `safeErrorText(error)` in `@/lib/logger` for an error kept outside the log. Job `matching.explain_user` for the delayed AI notes.
+- The notetaker also offers booked interviews that have no pitch on Rolish. The extension did not change.
+- Migrations `20261227_1200` to `_1230`. The first deletes text from stored job errors and cannot be undone.
+- A production process now needs `APP_URL` (https) and `DATABASE_URL`. `next build` needs neither.
+
+Verified: lint and typecheck clean; 2,607 unit and database tests passed, 14 skipped; 107 development and 10 production browser tests passed, 1 skipped; a `next build` with no settings works. Everything ran against stand-ins. The Gmail and extension browser tests were not run.
+
+Not done: stage changes and messages keep their own email limits, apart from the new one. When the day's AI notes are used up, the missing ones come only with a later recompute.
