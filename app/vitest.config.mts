@@ -19,6 +19,9 @@ export default defineConfig({
     // Files run side by side; each worker has its own database (src/test/worker-databases.ts).
     pool: 'forks',
     maxWorkers: TEST_WORKERS,
+    // The largest tests need about 5 seconds here and more on GitHub's slower machines.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     css: { modules: { classNameStrategy: 'non-scoped' } },
   },
 });
