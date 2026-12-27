@@ -7,7 +7,7 @@ export type ButtonSize = 'md' | 'sm';
 
 interface LookProps {
   /**
-   * primary: the next step, once in a view. outline (and quiet, the same): beside it.
+   * primary: the next step, once in a view. quiet: the second choice beside it. outline: one in a row.
    * ghost: text only. danger: the last confirmation of something that cannot be undone.
    */
   variant?: ButtonVariant;

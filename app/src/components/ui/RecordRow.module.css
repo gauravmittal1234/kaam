@@ -59,7 +59,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 16px/22px var(--body);
+  font: 600 16px/24px var(--body);
   color: var(--ink);
 }
 .row[data-unread] .title {
@@ -105,7 +105,7 @@ a.title:focus-visible::after {
   white-space: nowrap;
 }
 .value[data-tone='strong'] {
-  font: 600 16px/22px var(--body);
+  font: 600 16px/24px var(--body);
   color: var(--ink);
 }
 .value[data-tone='needs'] {

@@ -189,13 +189,14 @@ def statements(items, c=''):
 def close(h, sub='', href='start.html', label='Get early access', tone=''):
     """The end of a page. The photograph of the empty chair closes only the landing page; others close in colour."""
     if IS_PRIVATE: sub = 'Rolish is in private testing with a few invited people. It opens to everyone later.'
-    more = ('start.html', 'About private testing') if IS_PRIVATE else ('trust.html', 'How we work')
-    words = f'<div class="wrap"><h2 class="big">{h}</h2><p class="lede">{sub}</p>{act(label, href, *more, kind="ink" if tone == "mar" else "mar")}</div>'
+    more = ('trust.html', 'How we work')
+    door = f'<div class="cta"><a class="btn {"ink" if tone == "mar" else "mar"}" href="start.html">About private testing</a><a class="btn line" href="{SIGN_IN}">Invited? Sign in</a></div>'
+    words = f'<div class="wrap"><h2 class="big">{h}</h2><p class="lede">{sub}</p>{door if IS_PRIVATE else act(label, href, *more, kind="ink" if tone == "mar" else "mar")}</div>'
     return f'<section class="end {tone}">{words}</section>' if tone else f'<section class="next">{photo("next", 1920, 1072, 800)}{words}</section>'
 
 # The app's job card: title, company, pay, one verdict, one reason.
-def job(title, where, pay, verdict, reason, letter, tone, extra='', good=True):
-    return f'''<div class="jc"{extra}><span class="mark m{tone}" aria-hidden="true">{letter}</span><div class="jc-t"><h3>{title}</h3><p>{where}</p></div><p class="jc-pay"><b>{pay}</b> a year</p><span class="fit{"" if good else " ok"}">{verdict}</span><p class="jc-why">{ic("check")}<span>{reason}</span></p></div>'''
+def job(title, where, pay, verdict, reason, letter, tone, extra='', good=True, press=''):
+    return f'''<div class="jc"{extra}><span class="mark m{tone}" aria-hidden="true">{letter}</span><div class="jc-t"><h3>{f'<button type="button" aria-pressed="false" data-idea="{press}">{title}</button>' if press else title}</h3><p>{where}</p></div><p class="jc-pay"><b>{pay}</b> a year</p><span class="fit{"" if good else " ok"}">{verdict}</span><p class="jc-why">{ic("check")}<span>{reason}</span></p></div>'''
 
 # Everything a product example shows must be something the app does today. See docs/DECISIONS.md.
 # ------------------------------------------------------------------ candidates
@@ -248,12 +249,17 @@ ROLES = [
  ('Senior PM, Marketplace', '<b>Rivet Freight</b>&nbsp;· Hyderabad&nbsp;· 5d ago', '₹32 to 40 lakh', 40, '<b>72</b> Good fit', 'Series A, a stage you prefer', 'R', 3, False),
 ]
 FLOOR = 42
-def role_card(r): return job(r[0], r[1], r[2], r[4], r[5], r[6], r[7], f' data-hi="{r[3]}"', r[8])
+# What a page for each of these roles could open with.
+IDEAS = {'L': ('Lumen Pay', 'Retry a failed autopay on salary day.', 'Your 18% to 12% at Kite Lending backs it.'),
+ 'O': ('Opal Cloud', 'Start the trial when the first file is shared, not at sign-up.', 'Running payments growth at Kite Lending backs it.'),
+ 'R': ('Rivet Freight', 'Pay the driver on the day the load is delivered.', 'Running payments growth at Kite Lending backs it.')}
+def role_card(r): return job(r[0], r[1], r[2], r[4], r[5], r[6], r[7], f' data-hi="{r[3]}"', r[8], r[6])
 MATCH = f'''<section class="match"><div class="wrap">
-  <div class="match-t"><h2>Find the few worth a page.</h2><p class="lede">Rolish reads companies’ public job boards and holds every open role against your profile. You see the pay, the fit and why.</p>
+  <div class="match-t"><h2>Find the few worth a page.</h2><p class="lede">Rolish reads companies’ public job boards and holds every open role against your profile. Press one to see the idea it could lead to.</p>
     <div class="floor"><label for="floor">Minimum fixed pay</label><output id="floorV" for="floor">₹{FLOOR} lakh</output><input type="range" id="floor" min="28" max="54" step="1" value="{FLOOR}"><small>Only you ever see this number.</small></div></div>
+  <div class="ideas" id="ideas" aria-live="polite">{''.join(f'<div class="idea{" on" if k == "L" else ""}" data-for="{k}"><p>Your page could start here</p><h3>{idea}</h3><p>{why}{" <a href=#how>Read it in full</a>" if k == "L" else ""}</p></div>' for k, (who, idea, why) in IDEAS.items())}</div>
   <div class="deck"><div class="jobs" id="jobs">{''.join(role_card(r) for r in ROLES if r[3] >= FLOOR)}</div>
-    <div class="aside"><h3>Set aside <span id="outN" aria-live="polite">1</span></h3><p>Pays less than your minimum. Still there if you want it.</p><div class="jobs" id="aside">{''.join(role_card(r) for r in ROLES if r[3] < FLOOR)}</div></div></div>
+    <div class="aside" id="outBox"><h3>Set aside <span id="outN" aria-live="polite">1</span></h3><p>Pays less than your minimum. Still there if you want it.</p><div class="jobs" id="aside">{''.join(role_card(r) for r in ROLES if r[3] < FLOOR)}</div></div></div>
 </div></section>'''
 
 def cite(*n): return ''.join(f'<sup>{i}</sup>' for i in n)
@@ -306,11 +312,11 @@ FAQS = f'''<section class="faq-s" id="faq"><div class="wrap"><h2>Fair<br>questio
 page('index.html', 'Rolish · Stop applying. Start pitching.',
      'Rolish finds roles that fit you and writes a one-page idea for each team, with every claim traced to your profile. You read it, choose who gets it, and send it from your own Gmail.',
 f'''<div class="opening">
-<section class="hero">{photo('read', 1920, 1072, 1071, eager=True, cap='The hiring manager, reading yours')}<div class="wrap">
+<section class="hero">{photo('read', 1920, 1072, 1071, eager=True, cap='The hiring manager,<br>reading yours')}<div class="wrap">
   <p class="who">For people looking for work in India</p>
   <h1>Stop applying.<br>Start pitching.</h1>
   <p class="lede">Everyone sends a resume. Send one page with an idea for that team, backed by your own work. Rolish finds the role and writes it with you.</p>
-  {act('Get early access', 'start.html', '#how', 'Read the page')}
+  <div class="cta"><a class="btn mar" href="#how">Read the page</a>{'<a class="btn line" href="' + SIGN_IN + '">Invited? Sign in</a>' if IS_PRIVATE else '<a class="btn line" href="start.html">Get early access</a>'}</div>
   <p class="opens">{OPENS}</p>
 </div></section>
 {SHEET}
@@ -372,6 +378,7 @@ f'''<section class="talk">{photo('insider', 1920, 1072, 800, eager=True)}<div cl
 ''')
 
 # ------------------------------------------------------------------ trust
+SIGNS = {'': 'M8 50H90M56 16l34 34-34 34', 'mar': 'M32 12V88M68 12V88', 'ink': 'M16 16l68 68M84 16L16 84'}
 LINES = [
  ('It does the legwork.', 'So that you do not have to.', '', [
   ('Reads the job boards', 'Rolish holds every open role on companies’ public job boards against your profile. Roles below your minimum pay are set aside, where you can still see them.'),
@@ -395,7 +402,7 @@ page('trust.html', 'How Rolish works · What we automate and what we never do',
      'Email goes out after you approve it. LinkedIn and WhatsApp messages are sent by you. Claims in a pitch are traced to your profile, and your pay is never shown to a hiring team.',
 f'''<section class="type-hero"><div class="wrap"><h1>It works for you.<br>Never without you.</h1><p class="lede">Careless automation gets job seekers blocked, ignored or embarrassed. These are the lines we drew.</p>
   <div class="ui approve" id="approve" role="group" aria-label="A sample: approving a pitch"><p role="status"><b>To Priya Nair</b><span>You approve the words exactly as written. Nothing is sent until you press Send.</span></p><button class="ubtn js-only" type="button">Approve this pitch</button></div></div></section>
-{''.join(f"""<section class="lines {c}"><div class="wrap"><div><h2>{h}</h2><p class="lede">{p}</p></div><div class="faq">{''.join(f'<details{" id=teams" if "hiring team" in q else ""}{" open" if i == 0 else ""}><summary>{q}</summary><p>{a}</p></details>' for i, (q, a) in enumerate(rows))}</div></div></section>""" for h, p, c, rows in LINES)}
+{''.join(f"""<section class="lines {c}"><div class="wrap"><div><svg class="sign" viewBox="0 0 100 100" aria-hidden="true"><path d="{SIGNS[c]}"/></svg><h2>{h}</h2><p class="lede">{p}</p></div><div class="faq">{''.join(f'<details{" id=teams" if "hiring team" in q else ""}{" open" if i == 0 else ""}><summary>{q}</summary><p>{a}</p></details>' for i, (q, a) in enumerate(rows))}</div></div></section>""" for h, p, c, rows in LINES)}
 ''' + close('Read every word.<br>Then press send.', 'Join the list. We write to you when your group opens.', tone='ind'))
 
 # ------------------------------------------------------------------ pricing
@@ -417,7 +424,7 @@ f'''<section class="next door in">{photo('door', 1920, 1072, 898, eager=True)}<d
     <div class="cta"><a class="btn mar" href="{SIGN_IN}">Sign in</a><a class="btn line" href="#testing">What is private testing?</a></div>
 </div></section>
 <div id="testing">{statements([('It is by invitation.', 'A few people we have invited are using Rolish before it opens to everyone.'), ('What you send is real.', 'An email goes from your own Gmail to a real person. Nothing goes until you have read it, approved it and pressed Send.'), ('It is free.', 'For candidates and for hiring teams. There are no paid plans.')])}</div>
-<section class="inside"><div class="wrap"><div><h2>Your first ten minutes.</h2></div>{STEPS}</div></section>
+<section class="inside"><div class="wrap"><div><h2>Your first<br>visit.</h2></div>{STEPS}</div></section>
 <section class="end ind"><div class="wrap"><h2 class="big">No invitation yet?</h2><p class="lede">There is no list to join today, and this website does not ask for your name or email. When sign-ups open, they open on this page.</p><div class="cta"><a class="btn mar" href="index.html">See how Rolish works</a></div></div></section>
 ''')
 else:
