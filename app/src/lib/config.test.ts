@@ -456,6 +456,24 @@ describe('loadConfig: production', () => {
     expect(messageOf({ NOTIFY_WEBHOOK_URL: 'http://localhost:3190/n' })).toBe('started');
   });
 
+  it('sends through Resend with a key and a sender on a domain of our own', () => {
+    const resend = {
+      NOTIFY_ADAPTER: 'resend',
+      RESEND_API_KEY: 're_not_a_real_key',
+      NOTIFY_FROM: 'Rolish <hello@mail.rolish.example>',
+    };
+    const config = production(resend);
+    expect(config.adapters.notify).toBe('resend');
+    expect(config.resend).toEqual({ apiKey: resend.RESEND_API_KEY, from: resend.NOTIFY_FROM });
+    expect(messageOf({ ...resend, NOTIFY_FROM: 'hello@mail.rolish.example' })).toBe('started');
+    expect(messageOf({ ...resend, RESEND_API_KEY: undefined })).toMatch(/RESEND_API_KEY/);
+    expect(messageOf({ ...resend, NOTIFY_FROM: undefined })).toMatch(/NOTIFY_FROM/);
+    for (const from of ['Rolish', 'a@b', 'Rolish <hello@x.example>\nBcc: z@x.example']) {
+      expect(messageOf({ ...resend, NOTIFY_FROM: from }), from).toMatch(/NOTIFY_FROM/);
+    }
+    expect(messageOf({ ...resend, NOTIFY_FROM: 'onboarding@resend.dev' })).toMatch(/our own/);
+  });
+
   it('lists every problem at once and never echoes a value', () => {
     const message = messageOf({
       NOTIFY_ADAPTER: 'dev',

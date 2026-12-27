@@ -9,6 +9,7 @@ import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
 import { DbSendAttempts } from '@/adapters/mail/send-attempts';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
+import { ResendNotify } from '@/adapters/notify/resend';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
 import { NoPayData } from '@/adapters/pay-data/none';
@@ -179,6 +180,12 @@ export function buildPorts(config: Config): Ports {
           return new WebhookNotify({
             url: config.notifyWebhook?.url ?? '',
             secret: config.notifyWebhook?.secret ?? '',
+          });
+        case 'resend':
+          // loadConfig refuses NOTIFY_ADAPTER=resend without both values.
+          return new ResendNotify({
+            apiKey: config.resend?.apiKey ?? '',
+            from: config.resend?.from ?? '',
           });
         default:
           throw new Error(`Unknown notify adapter: ${String(name satisfies never)}`);

@@ -1,21 +1,5 @@
 import { NoticeInDoubt, type Notice, type NotifyPort } from '@/ports/notify';
-
-/** The connection was never made, so the relay cannot have the notice. */
-const NEVER_LEFT = new Set([
-  'ECONNREFUSED',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'ENOTFOUND',
-  'EAI_AGAIN',
-  'UND_ERR_CONNECT_TIMEOUT',
-]);
-
-function codeOf(error: unknown): string | undefined {
-  const cause = error instanceof Error ? error.cause : undefined;
-  return typeof cause === 'object' && cause !== null && 'code' in cause
-    ? String(cause.code)
-    : undefined;
-}
+import { neverLeft } from './reach';
 
 export interface WebhookNotifyOptions {
   url: string;
@@ -62,7 +46,7 @@ export class WebhookNotify implements NotifyPort {
         signal: controller.signal,
       });
     } catch (error) {
-      if (NEVER_LEFT.has(codeOf(error) ?? '')) {
+      if (neverLeft(error)) {
         throw new Error('The notice relay could not be reached.');
       }
       throw new NoticeInDoubt('The notice relay did not answer.');

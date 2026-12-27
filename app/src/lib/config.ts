@@ -86,10 +86,18 @@ const schema = z.object({
   EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
   PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
-  NOTIFY_ADAPTER: z.enum(['dev', 'webhook']).optional(),
+  NOTIFY_ADAPTER: z.enum(['dev', 'webhook', 'resend']).optional(),
   // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
   NOTIFY_WEBHOOK_URL: z.url({ protocol: /^https?$/ }).optional(),
   NOTIFY_WEBHOOK_SECRET: z.string().min(16).optional(),
+  // NOTIFY_ADAPTER=resend: the API key, and the sender as `Rolish <hello@mail.example.com>`.
+  RESEND_API_KEY: optionalString,
+  NOTIFY_FROM: z
+    .string()
+    .trim()
+    .max(320)
+    .regex(/^(?:[^<>"\r\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/)
+    .optional(),
   // The Grievance Officer shown in Groups (IT Rules). Until both are set the screen says "to be named".
   GRIEVANCE_OFFICER_NAME: z.string().trim().min(1).max(120).optional(),
   GRIEVANCE_OFFICER_EMAIL: z.email().max(320).optional(),
@@ -172,10 +180,11 @@ export interface Config {
     emailFinder: 'fake' | 'off';
     payments: 'fake' | 'off';
     storage: 'local';
-    notify: 'dev' | 'webhook';
+    notify: 'dev' | 'webhook' | 'resend';
   };
   /** Set when `adapters.notify` is "webhook". */
   notifyWebhook: { url: string; secret: string } | undefined;
+  resend: { apiKey: string; from: string } | undefined;
   /** Absolute path of the local storage folder. */
   storageDir: string;
   logLevel: LogLevel;
@@ -238,10 +247,16 @@ function productionProblems(
   if (!values.AUTH_SECRET) {
     problems.push('AUTH_SECRET is required (at least 32 characters).');
   }
-  if (values.NOTIFY_ADAPTER !== 'webhook') {
+  if (!values.NOTIFY_ADAPTER || values.NOTIFY_ADAPTER === 'dev') {
     problems.push(
-      'NOTIFY_ADAPTER must be a real adapter (webhook): the development mailbox stores sign-in codes in plain text.',
+      'NOTIFY_ADAPTER must be a real adapter (resend or webhook): the development mailbox stores sign-in codes in plain text.',
     );
+  } else if (values.NOTIFY_ADAPTER === 'resend') {
+    if (/@resend\.dev>?$/i.test(values.NOTIFY_FROM ?? '')) {
+      problems.push(
+        'NOTIFY_FROM must be on a domain of our own: Resend’s test address reaches nobody else.',
+      );
+    }
   } else if (values.NOTIFY_WEBHOOK_URL) {
     const url = new URL(values.NOTIFY_WEBHOOK_URL);
     if (url.protocol !== 'https:' && !LOOPBACK_HOSTS.has(url.hostname)) {
@@ -381,6 +396,11 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       );
     }
   }
+  if (values.NOTIFY_ADAPTER === 'resend') {
+    for (const name of ['RESEND_API_KEY', 'NOTIFY_FROM'] as const) {
+      if (!values[name]) problems.push(`${name} is required when NOTIFY_ADAPTER=resend.`);
+    }
+  }
   if (isProduction) problems.push(...productionProblems(values, cleaned));
   if (problems.length > 0) {
     const lead = isProduction ? 'Production cannot start' : 'Invalid configuration';
@@ -439,6 +459,10 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     notifyWebhook:
       notify === 'webhook' && values.NOTIFY_WEBHOOK_URL && values.NOTIFY_WEBHOOK_SECRET
         ? { url: values.NOTIFY_WEBHOOK_URL, secret: values.NOTIFY_WEBHOOK_SECRET }
+        : undefined,
+    resend:
+      notify === 'resend' && values.RESEND_API_KEY && values.NOTIFY_FROM
+        ? { apiKey: values.RESEND_API_KEY, from: values.NOTIFY_FROM }
         : undefined,
     storageDir: path.resolve(cwd, values.STORAGE_DIR),
     logLevel: values.LOG_LEVEL ?? (values.NODE_ENV === 'test' ? 'error' : 'info'),

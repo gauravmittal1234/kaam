@@ -9,6 +9,7 @@ import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
 import { MailNotConnectedError } from '@/ports/mail';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
+import { ResendNotify } from '@/adapters/notify/resend';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { LiveWebResearch } from '@/adapters/web-research/live';
@@ -104,6 +105,13 @@ describe('ports registry', () => {
   it('builds switched-off ports that refuse every call, and the webhook notifier', async () => {
     const ports = buildPorts(loadConfig({ env: PRODUCTION_ENV, envFiles: [] }));
     expect(ports.notify).toBeInstanceOf(WebhookNotify);
+    const resend = {
+      NOTIFY_ADAPTER: 'resend',
+      RESEND_API_KEY: 're_not_a_real_key',
+      NOTIFY_FROM: 'Rolish <hello@mail.rolish.example>',
+    };
+    const other = buildPorts(loadConfig({ env: { ...PRODUCTION_ENV, ...resend }, envFiles: [] }));
+    expect(other.notify).toBeInstanceOf(ResendNotify);
     expect(ports.llm).not.toBeInstanceOf(FakeLlm);
     await expect(ports.llm.generateText({ prompt: 'p' })).rejects.toMatchObject({
       name: 'LlmError',

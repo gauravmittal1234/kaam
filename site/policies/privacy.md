@@ -34,7 +34,9 @@ Disconnecting in Preferences ends our access and deletes the text of the replies
 - **A company you apply to.** When you send a pitch or apply on Rolish, your name, pitch email, case study, tailored resume and voice intro are copied to that company. Everyone there whose work email is checked can read them. You are told before you send.
 - **Google (Gemini).** It reads your resume, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), sorts job titles in your connections if you ask it to, writes down recorded calls and makes notes from them. We ask Google not to store these requests. [Lawyer: confirm against the terms of the paid Gemini API that they are not used to train models, and name the terms.]
 - **An AI assistant you connect.** If you connect your own assistant, such as Claude or ChatGPT, it can read the parts of your Rolish account shown on the connect screen. What it reads goes to the company that runs it, under its terms. It cannot send anything for you.
-- **Our service providers** for hosting, email and payments. [Name each one, and the country it stores data in, once chosen.]
+- **Resend.** It sends our sign-in codes and notices, so it holds your email address and the text of those emails. It stores them in the United States.
+- **Supabase.** It hosts our database, in Mumbai.
+- **Our service providers** for hosting and payments. [Name each one, and the country it stores data in, once chosen.]
 - **Authorities**, when the law requires it.
 
 We do not sell your data.

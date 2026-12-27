@@ -6,7 +6,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
 2. Approve the first real Gmail test (`docs/GMAIL_TEST.md`).
 3. Decide who runs Rolish until a company exists. None is registered yet (27 Dec 2026): it is the founder alone. The mailbox part is done: rolish.in receives mail through Google. The waitlist, the policies and the Gmail review still wait for a legal name.
-4. Choose hosting with a database, and an email-sending service. Nothing can go online without both.
+4. Choose hosting for the app, the website and the worker. The database (Supabase) and the email service (Resend) are chosen.
 5. Book a lawyer. The questions are under "Company and legal" below.
 
 Everything else here can wait until after those.
@@ -22,12 +22,14 @@ Everything else here can wait until after those.
 - [ ] Supabase runs PostgreSQL 17; the tests run on 16. Run them once on 17 before launch.
 - [ ] Before real people join: move Supabase to a paid plan, for automatic backups and so the project is not paused.
 
-- [ ] An email-sending service and a verified sending domain for sign-in codes. The app can already hand codes to any HTTPS address (`NOTIFY_ADAPTER=webhook`, see decision 26), but something must sit at that address and send the email; once you pick a service, a direct adapter for it is a small job. A production server will not start without this.
+- [x] The email-sending service is Resend (chosen 27 Dec 2026). The sender is built: `NOTIFY_ADAPTER=resend`. It has not sent a real email yet.
+- [ ] Resend: add the DNS records for `mail.rolish.in`, put `RESEND_API_KEY` (sending access only) in `.env`, then try one sign-in code to your own address.
+- [ ] Resend's free plan stops at 100 emails a day and 3,000 a month (checked 27 Dec 2026). After that nobody can get a sign-in code. Move to a paid plan before launch.
 - [ ] Tell the production server its own address and its database: `APP_URL` (the `https` address people open, such as https://rolish.in) and `DATABASE_URL`. It will not start without both.
 - [ ] `AUTH_SECRET` for production: a random value of 32 or more characters, kept in the host's secret store. The app refuses to start in production without it.
 - [x] A GitHub remote exists. The first CI run failed two browser tests; causes and fixes are in `docs/BUILD_LOG.md`, phase 6c. CI has not run on the fixes yet.
 - [ ] Tell the app how many of the host's own proxies sit in front of it: `TRUSTED_PROXY_HOPS` (usually 1 behind a single load balancer; ask the host). Production will not start until it is set. If it is set too low or to 0, the sign-in limits per network address do not apply, and one script can stop new people from joining the waitlist, and new assistant apps from registering, for as long as it runs; if too high, a caller can fake their address.
-- [ ] `NOTIFY_WEBHOOK_SECRET` for production, kept in the host's secret store alongside `AUTH_SECRET`.
+- [ ] For production, in the host's secret store: `RESEND_API_KEY`, with `NOTIFY_ADAPTER=resend` and `NOTIFY_FROM`.
 - [ ] Gemini for real resumes: confirm the Google account behind `GEMINI_API_KEY` is on a paid plan whose terms say prompts are not used to train models, and that it may process personal data of people in India. Until you say so, real candidates' resumes should not be sent (the default adapter is the fake; set `LLM_ADAPTER=gemini` to turn reading on).
 - [ ] File storage for production (resumes and voice recordings). Today they are written to a folder on the server's disk.
 - [ ] The background worker (`npm run worker`) must run beside the web app wherever it is hosted; without it resumes are never read.

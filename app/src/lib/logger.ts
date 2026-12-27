@@ -121,6 +121,7 @@ function configuredSecrets(): string[] {
     config.authSecret,
     config.geminiApiKey,
     config.notifyWebhook?.secret,
+    config.resend?.apiKey,
     config.google?.clientSecret,
     ...config.tokenKeys,
   ].filter((value): value is string => typeof value === 'string');
