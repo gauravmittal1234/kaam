@@ -294,6 +294,8 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
 
   // The candidate sets a later stage by hand.
   await page.getByRole('button', { name: 'Move to Interview' }).click();
+  // “Replied” sets itself, so it asks before leaving it.
+  await page.getByRole('button', { name: 'Move it' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   await page.goto('/home');
   await expect(page.getByTestId('home-funnel').getByTestId('funnel-step-interview')).toContainText(

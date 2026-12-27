@@ -46,7 +46,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   // From the role itself.
   await page.goto('/matches');
   await openRole(page, ROLE);
-  await page.getByRole('button', { name: /^More/ }).click();
+  await page.getByRole('button', { name: /^More for/ }).click();
   await page.getByRole('button', { name: /^Prepare for the interview/ }).click();
   await expect(page).toHaveURL(/\/prep\/\d+$/, { timeout: 30_000 });
   const address = page.url();

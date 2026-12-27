@@ -29,7 +29,8 @@
 @keyframes come {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    /* Within the page's own margin on a phone, so the page never gets wider. */
+    transform: translateX(10px);
   }
 }
 .question h1 {

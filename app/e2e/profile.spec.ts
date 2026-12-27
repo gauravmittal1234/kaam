@@ -272,7 +272,7 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/profile$/);
   await expect(
-    page.getByText('Built the churn dashboard the support team opens daily.'),
+    page.getByText('Built the churn dashboard the support team opens daily.').first(),
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

@@ -167,6 +167,12 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(row(page, 'Senior Product Manager, Marketplace')).toContainText(
     'The top of the posted pay range is below your minimum',
   );
+  // The nearest group is open; the others are one line until they are wanted.
+  await page
+    .getByRole('region', { name: /^In other places/ })
+    .getByRole('heading')
+    .first()
+    .click();
   await expect(row(page, 'Senior Product Manager, Risk')).toContainText('In Mumbai');
   // Grouped by what kept each out, with what would bring it in.
   await expect(page.getByRole('region', { name: /^In other places/ })).toContainText('Mumbai');
@@ -205,7 +211,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // The AI note is labelled as AI.
   await expect(page.getByTestId('ai-note')).toContainText('Written by AI');
   // The original posting opens in a new tab and cannot reach back into this one.
-  const more = page.getByRole('button', { name: /^More/ });
+  const more = page.getByRole('button', { name: /^More for/ });
   const apply = page.getByRole('link', { name: /View original posting/ });
   await expect(apply).toBeHidden();
   await more.press('Enter');
@@ -244,7 +250,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   );
 
   // Dismissing from the role screen can be undone there too.
-  await page.getByRole('button', { name: /^More/ }).click();
+  await page.getByRole('button', { name: /^More for/ }).click();
   await page.getByRole('button', { name: `Not for me: ${RANKED[2]}` }).click();
   await expect(page.getByRole('button', { name: `Put back ${RANKED[2]}` })).toBeVisible();
   await page

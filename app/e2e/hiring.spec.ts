@@ -160,7 +160,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/, { timeout: 30_000 });
   const roleId = new URL(hiring.page.url()).pathname.split('/').pop() as string;
   await expect(hiring.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
+  await expect(hiring.page.getByText('Posted on Rolish', { exact: true })).toBeVisible();
   // The description is shown as text: the script in it did not run.
   await expect(hiring.page.getByTestId('role-description')).toContainText('<script>');
   expect(await hiring.page.evaluate(() => '__posted' in window)).toBe(false);
