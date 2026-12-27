@@ -12,3 +12,10 @@
   width: 16px;
   height: 16px;
 }
+.icon .solid {
+  fill: currentColor;
+}
+/* Lines inside a filled shape, in the colour of the bar behind it. */
+.icon .cut {
+  stroke: var(--surface);
+}

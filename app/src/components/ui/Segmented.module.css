@@ -1,0 +1,87 @@
+.group {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sunken);
+}
+.group[data-block] {
+  display: grid;
+}
+.group > :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
+  white-space: nowrap;
+  transition: color var(--fast);
+}
+.group > :is(a, button) > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.group > :is(a, button):hover {
+  color: var(--ink);
+}
+.group > :is([aria-current], [aria-pressed='true']) {
+  color: var(--ink);
+  font-weight: 600;
+}
+.group b {
+  font: 500 12px/16px var(--body);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+/* It slides to the one that was pressed. */
+.marker {
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 2);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(18, 20, 43, 0.16);
+  transition: transform var(--menu) var(--ease);
+}
+.group[data-of='1'] .marker {
+  width: calc(100% - 6px);
+}
+.group[data-of='3'] .marker {
+  width: calc((100% - 6px) / 3);
+}
+.group[data-of='4'] .marker {
+  width: calc((100% - 6px) / 4);
+}
+.group[data-at='1'] .marker {
+  transform: translateX(100%);
+}
+.group[data-at='2'] .marker {
+  transform: translateX(200%);
+}
+.group[data-at='3'] .marker {
+  transform: translateX(300%);
+}
+@media (max-width: 960px) {
+  .group > :is(a, button) {
+    min-height: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .group {
+    display: grid;
+    width: 100%;
+  }
+  .group > :is(a, button) {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}

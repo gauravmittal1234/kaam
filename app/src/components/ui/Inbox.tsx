@@ -1,48 +1,60 @@
 import Link from 'next/link';
 import type { HTMLAttributes, ReactNode } from 'react';
-import { Card } from './Card';
 import styles from './Inbox.module.css';
-import { BackLink } from './Page';
+import { RecordList, RecordRow } from './RecordRow';
+import { SplitList, SplitPane, SplitView } from './SplitView';
+import { shortWhen } from './when';
 
 /**
- * Messages, for candidates and for hiring teams: the list at the left and one conversation
- * beside it, both down to the foot of the window. On a phone only one of them shows.
+ * Messages, for candidates and for hiring teams: a `SplitView` of conversations. The list at the
+ * left, one conversation beside it and, on a wide screen, what it is about.
  */
 export function Inbox({
   href,
   note,
   isOpen,
   list,
+  aside,
   children,
 }: {
   /** The address of the list by itself. */
   href: string;
-  /** One line under the title. */
-  note?: string;
+  /** Beside the title: an info `Popover`, or a few words. */
+  note?: ReactNode;
   /** A conversation is open. Its name is then the title of the page. */
   isOpen: boolean;
   /** One or more `InboxList`. */
   list: ReactNode;
+  /** An `InboxAbout`. */
+  aside?: ReactNode;
   /** The open conversation, or what stands in its place. */
   children: ReactNode;
 }) {
   return (
-    <div className={styles.inbox} data-open={isOpen || undefined}>
-      <Card className={styles.side}>
-        <header className={styles.title}>
-          {isOpen ? (
-            <p>
-              <Link href={href}>Messages</Link>
-            </p>
-          ) : (
-            <h1>Messages</h1>
-          )}
-          {note ? <span>{note}</span> : null}
-        </header>
-        {list}
-      </Card>
-      <div className={styles.pane}>{children}</div>
-    </div>
+    <SplitView
+      isOpen={isOpen}
+      aside={aside}
+      list={
+        <SplitList
+          head={
+            <div className={styles.title}>
+              {isOpen ? (
+                <p>
+                  <Link href={href}>Messages</Link>
+                </p>
+              ) : (
+                <h1>Messages</h1>
+              )}
+              {note}
+            </div>
+          }
+        >
+          {list}
+        </SplitList>
+      }
+    >
+      {children}
+    </SplitView>
   );
 }
 
@@ -58,10 +70,9 @@ export function InboxList({
   children: ReactNode;
 } & Omit<HTMLAttributes<HTMLElement>, 'title'>) {
   return (
-    <section {...rest} className={styles.group} aria-label={title}>
-      <h2 className={hideTitle ? 'visually-hidden' : undefined}>{title}</h2>
-      <ul>{children}</ul>
-    </section>
+    <RecordList {...rest} title={hideTitle ? undefined : title} label={title}>
+      {children}
+    </RecordList>
   );
 }
 
@@ -71,11 +82,11 @@ export interface InboxRowProps {
   mark: ReactNode;
   /** Who the conversation is with. */
   name: string;
-  /** The role it is about. */
+  /** The role it is about. Read out; shown when `isAboutShown`. */
   about: string;
+  /** Another conversation in the list has the same name, so the role tells them apart. */
+  isAboutShown?: boolean;
   at: Date | null;
-  /** `at` in words. */
-  day: string;
   /** The start of the last message. From outside: shown as text only. */
   last: string;
   /** The reader's own side wrote the last message. */
@@ -92,8 +103,8 @@ export function InboxRow({
   mark,
   name,
   about,
+  isAboutShown,
   at,
-  day,
   last,
   isLastMine,
   unread,
@@ -102,34 +113,31 @@ export function InboxRow({
   testId,
 }: InboxRowProps) {
   return (
-    <li
-      className={styles.row}
+    <RecordRow
       data-testid={testId}
-      data-current={isCurrent || undefined}
-      data-unread={unread > 0 || undefined}
-    >
-      {mark}
-      <div>
-        <Link href={href} aria-current={isCurrent ? 'page' : undefined}>
-          <b>{name}</b> <span>{about}</span>
-        </Link>
-        {at ? <time dateTime={at.toISOString()}>{day}</time> : null}
-        <div className={styles.last}>
-          <p>
-            {isLastMine ? 'You: ' : ''}
-            {last}
-          </p>
-          {unread > 0 ? (
-            <span className={styles.unread}>
-              {unread}
-              <span className="visually-hidden"> unread</span>
-            </span>
-          ) : needsAnswer ? (
-            <span className={styles.toAnswer}>To answer</span>
-          ) : null}
-        </div>
-      </div>
-    </li>
+      href={href}
+      picture={mark}
+      title={name}
+      hiddenTitle={about}
+      value={
+        needsAnswer && unread === 0 ? (
+          'To answer'
+        ) : at ? (
+          <time dateTime={at.toISOString()}>{shortWhen(at)}</time>
+        ) : null
+      }
+      valueTone={needsAnswer && unread === 0 ? 'needs' : 'quiet'}
+      detail={
+        <>
+          {isAboutShown ? `${about}: ` : ''}
+          {isLastMine ? 'You: ' : ''}
+          {last}
+        </>
+      }
+      count={unread}
+      isCurrent={isCurrent}
+      isInPlace
+    />
   );
 }
 
@@ -141,6 +149,8 @@ export function InboxThread({
   about,
   badge,
   action,
+  reply,
+  startAtEnd,
   children,
   ...rest
 }: {
@@ -151,40 +161,72 @@ export function InboxThread({
   about: ReactNode;
   badge?: ReactNode;
   action?: ReactNode;
+  /** An `InboxReply`. */
+  reply?: ReactNode;
+  startAtEnd?: boolean;
   children: ReactNode;
-} & Omit<HTMLAttributes<HTMLDivElement>, 'title'>) {
+  'data-testid'?: string;
+}) {
   return (
-    <>
-      <div className={styles.back}>
-        <BackLink href={backHref} label="Messages" />
-      </div>
-      <Card {...rest} className={styles.thread}>
-        <header className={styles.head}>
+    <SplitPane
+      {...rest}
+      label="Conversation so far"
+      back={{ href: backHref, label: 'Messages' }}
+      startAtEnd={startAtEnd}
+      head={
+        <>
           {mark}
-          <div>
+          <div className={styles.who}>
             <h1>{title}</h1>
             <p>{about}</p>
           </div>
           {badge ? <span className={styles.badge}>{badge}</span> : null}
           {action}
-        </header>
-        {children}
-      </Card>
-    </>
+        </>
+      }
+      foot={reply}
+    >
+      {children}
+    </SplitPane>
   );
 }
 
-/** The answer, at the foot of the conversation. `isSticky` keeps it in view in a long one. */
-export function InboxReply({
-  isSticky,
-  ...rest
-}: { isSticky?: boolean } & HTMLAttributes<HTMLElement>) {
+/** The answer, at the foot of the conversation: a `Composer`, or why there is none. */
+export function InboxReply(props: HTMLAttributes<HTMLElement>) {
+  return <section aria-label="Reply" {...props} className={styles.reply} />;
+}
+
+/** What the open conversation is about, beside it on a wide screen. */
+export function InboxAbout({
+  mark,
+  title,
+  about,
+  facts,
+  children,
+}: {
+  mark: ReactNode;
+  title: string;
+  about: string;
+  facts?: { label: string; value: ReactNode }[];
+  /** At most two quiet buttons. */
+  children?: ReactNode;
+}) {
   return (
-    <section
-      aria-label="Reply"
-      {...rest}
-      className={styles.reply}
-      data-sticky={isSticky || undefined}
-    />
+    <div className={styles.about}>
+      {mark}
+      <h2>{title}</h2>
+      <p>{about}</p>
+      {facts?.length ? (
+        <dl>
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {children ? <div className={styles.aboutActions}>{children}</div> : null}
+    </div>
   );
 }
