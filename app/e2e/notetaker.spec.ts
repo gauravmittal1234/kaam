@@ -140,7 +140,8 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
     });
   });
   await note.getByRole('button', { name: 'Use as my reply draft' }).click();
-  await expect(page).toHaveURL(new RegExp(`/messages/${pitchId}$`));
+  // The development server builds the page the first time it opens.
+  await expect(page).toHaveURL(new RegExp(`/messages/${pitchId}$`), { timeout: 30_000 });
   await expect(
     page.getByText('Thank you for taking the time to speak with me').first(),
   ).toBeVisible();

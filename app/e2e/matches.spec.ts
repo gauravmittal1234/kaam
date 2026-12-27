@@ -161,7 +161,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByTestId('pay-card').getByText('₹45,00,000 to ₹60,00,000 a year'),
   ).toBeVisible();
-  await expect(page.getByText('As stated in the company’s posting.')).toBeVisible();
+  await expect(page.getByTestId('pay-card').getByText(/^Posted by the company\./)).toBeVisible();
   // Company facts, each with where it came from.
   await expect(
     page.getByRole('heading', { name: 'About Tidewater Pay (fictional)' }),
