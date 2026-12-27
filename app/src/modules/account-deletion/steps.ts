@@ -39,6 +39,7 @@ export const STEP_ORDER = [
   'groups',
   'insiders',
   'mailbox',
+  'resumes', // the page on the web and its file
   'profile',
   'waitlist',
   'sign-in',

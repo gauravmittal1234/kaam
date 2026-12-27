@@ -4,6 +4,9 @@
  */
 export const APPLICATION_TABLES = [
   'closed_accounts',
+  'resume_page_addresses',
+  'resume_pages',
+  'resume_settings',
   'notetaker_points',
   'notetaker_segments',
   'notetaker_chunks',

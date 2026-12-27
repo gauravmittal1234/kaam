@@ -1,0 +1,52 @@
+/**
+ * The resume section's public surface. Other modules import from here only.
+ *
+ * A resume is made from the confirmed profile and a person's own choices, by plain rules. Pay,
+ * preferences, notice period and matches are never part of it: see `ResumeSource`.
+ */
+export { addressProblem } from './address';
+export { buildResume } from './build';
+export { dispositionFor, fileNameFor } from './files';
+export { listImprovements, type Improvement } from './improve';
+export {
+  allowPublicPage,
+  blockPublicPage,
+  findPublicPage,
+  listPagesTakenDown,
+  type StaffPage,
+} from './moderation';
+export {
+  pitchAttachments,
+  pitchCaseStudyFile,
+  pitchFileNames,
+  pitchResumeFile,
+} from './pitch-files';
+export {
+  FILE_KINDS,
+  getResumeSettings,
+  getResumeSource,
+  makeResumeFile,
+  saveResumeSettings,
+  type FileKind,
+  type MadeFile,
+} from './settings';
+export {
+  getPublicResume,
+  getPublicResumeFile,
+  getWebPage,
+  pageAddressUrl,
+  publicCopyOf,
+  publishWebPage,
+  suggestAddress,
+  takeDownWebPage,
+  type PublicResume,
+} from './web-page';
+export {
+  BLOCK_REASON_LABEL,
+  BLOCK_REASONS,
+  type PageContact,
+  type ResumeDocument,
+  type ResumeSettings,
+  type ResumeSource,
+  type WebPageState,
+} from './types';

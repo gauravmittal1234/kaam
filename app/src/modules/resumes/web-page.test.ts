@@ -1,0 +1,280 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import '@/worker/handlers';
+import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
+import { resetConfig } from '@/lib/config';
+import { closeDb, getPool } from '@/lib/db';
+import { eraseSteps } from '@/modules/account-deletion/steps';
+import { saveProfile } from '@/modules/profile';
+import { resetPorts } from '@/ports/registry';
+import { resetDatabase } from '@/test/db';
+import { PITCH_PROFILE } from '@/test/pitch';
+import { useTestPorts } from '@/test/ports';
+import { createTestUser } from '@/test/users';
+import {
+  allowPublicPage,
+  blockPublicPage,
+  findPublicPage,
+  getPublicResume,
+  getPublicResumeFile,
+  getResumeSettings,
+  getWebPage,
+  listPagesTakenDown,
+  makeResumeFile,
+  publishWebPage,
+  saveResumeSettings,
+  suggestAddress,
+  takeDownWebPage,
+} from './index';
+import { DEFAULT_SETTINGS, NO_CONTACT } from './types';
+import { MAX_ADDRESSES } from './web-page';
+
+let storage: MemoryStorage;
+let asha: number;
+let ben: number;
+const CONTACT = {
+  email: 'asha.reach@example.test',
+  phone: '+91 98765 43210',
+  city: null,
+  links: ['linkedin.com/in/asha-sample'],
+};
+const form = (change: object = {}) => ({
+  address: 'asha-sample',
+  contact: NO_CONTACT,
+  isListed: false,
+  ...change,
+});
+const audits = async () =>
+  (
+    await getPool().query<{ action: string; detail: object }>(
+      `SELECT action, detail FROM audit_logs WHERE action LIKE 'resume_page.%' ORDER BY id`,
+    )
+  ).rows;
+
+beforeEach(async () => {
+  await resetDatabase();
+  ({ storage } = useTestPorts());
+  asha = await createTestUser('asha');
+  ben = await createTestUser('ben');
+  await saveProfile(asha, PITCH_PROFILE, {});
+  await saveProfile(ben, { ...PITCH_PROFILE, fullName: 'Ben Sample' }, {});
+  await saveResumeSettings(asha, { ...DEFAULT_SETTINGS, contact: CONTACT });
+  storage.files.clear();
+});
+afterEach(() => {
+  resetPorts();
+  delete process.env.INVITED_EMAILS;
+  resetConfig();
+});
+afterAll(() => closeDb());
+
+describe('a person’s own settings', () => {
+  it('are kept for them alone, and shape their files', async () => {
+    await saveResumeSettings(asha, { ...DEFAULT_SETTINGS, format: 'compact', contact: CONTACT });
+    expect((await getResumeSettings(asha)).format).toBe('compact');
+    expect(await getResumeSettings(ben)).toEqual(DEFAULT_SETTINGS);
+    const mine = new TextDecoder().decode((await makeResumeFile(asha, 'txt'))?.bytes);
+    const his = new TextDecoder().decode((await makeResumeFile(ben, 'txt'))?.bytes);
+    expect(mine).toContain(CONTACT.email);
+    expect(his).toContain('Ben Sample');
+    expect(his).not.toContain(CONTACT.email);
+    expect((await makeResumeFile(asha, 'pdf'))?.name).toBe('Asha Sample - Resume.pdf');
+    expect(await makeResumeFile(await createTestUser('new'), 'pdf')).toBeNull();
+  });
+
+  it('are refused with a sentence about what was typed', async () => {
+    const save = (contact: object) =>
+      saveResumeSettings(asha, { ...DEFAULT_SETTINGS, contact: { ...CONTACT, ...contact } });
+    await expect(save({ email: 'nope' })).rejects.toThrow('Check the email address.');
+    await expect(save({ phone: 'call me' })).rejects.toThrow('Check the phone number.');
+    await expect(save({ links: ['javascript:alert(1)'] })).rejects.toThrow('Check the link.');
+    await expect(saveResumeSettings(asha, { format: 'gold' })).rejects.toThrow(
+      /could not be saved/,
+    );
+  });
+});
+
+describe('publishing', () => {
+  it('makes nothing public until it is asked to', async () => {
+    expect(await getWebPage(asha)).toMatchObject({ address: null, isLive: false });
+    expect(await getPublicResume('asha-sample')).toBeNull();
+  });
+
+  it('puts up a copy with no contact line that was not chosen', async () => {
+    const { url } = await publishWebPage(asha, form());
+    expect(url).toBe('http://localhost:3100/r/asha-sample');
+    const page = await getPublicResume('asha-sample');
+    expect(page?.document).toMatchObject({ name: 'Asha Sample', contact: [] });
+    expect(page?.isListed).toBe(false);
+    expect(await getPublicResumeFile('asha-sample')).toMatchObject({
+      name: 'Asha Sample - Resume.pdf',
+    });
+
+    await publishWebPage(asha, form({ contact: { ...NO_CONTACT, email: true, city: true } }));
+    const contact = (await getPublicResume('asha-sample'))?.document.contact;
+    expect(contact?.map((item) => item.text)).toEqual(['Bengaluru', CONTACT.email]);
+    // The file of the earlier copy is gone, and nothing private is anywhere in the row.
+    expect(storage.files.size).toBe(1);
+    const { rows } = await getPool().query('SELECT resume_pages::text AS row FROM resume_pages');
+    expect(rows[0].row).not.toMatch(/98765|42,?00,?000|4200000|3600000|notice/);
+    expect(await audits()).toEqual([
+      {
+        action: 'resume_page.published',
+        detail: { isListed: false, isNewAddress: true, shows: [] },
+      },
+      {
+        action: 'resume_page.updated',
+        detail: { isListed: false, isNewAddress: false, shows: ['email', 'city'] },
+      },
+    ]);
+  });
+
+  it('keeps the copy as it was when the profile changes, and says so to its owner', async () => {
+    await publishWebPage(asha, form());
+    // Saving again without a change is no change, though every row is written anew.
+    await saveProfile(asha, PITCH_PROFILE, {});
+    expect((await getWebPage(asha)).hasChanged).toBe(false);
+    await saveProfile(asha, { ...PITCH_PROFILE, headline: 'Head of product' }, {});
+    expect((await getWebPage(asha)).hasChanged).toBe(true);
+    expect((await getPublicResume('asha-sample'))?.document.headline).toBe(PITCH_PROFILE.headline);
+    await publishWebPage(asha, form());
+    expect((await getPublicResume('asha-sample'))?.document.headline).toBe('Head of product');
+    expect((await getWebPage(asha)).hasChanged).toBe(false);
+  });
+
+  it('gives an address to one person, and keeps an old one from everybody else', async () => {
+    expect(await suggestAddress('Asha Sample')).toBe('asha-sample');
+    await publishWebPage(asha, form());
+    expect(await suggestAddress('Asha Sample')).toMatch(/^asha-sample-\d{4}$/);
+    expect(await suggestAddress('आशा')).toMatch(/^cv-\d{4}$/);
+    await expect(publishWebPage(ben, form())).rejects.toThrow(/taken/);
+    expect(await getWebPage(ben)).toMatchObject({ isLive: false, address: null });
+
+    await publishWebPage(asha, form({ address: 'asha-pm' }));
+    expect(await getPublicResume('asha-sample')).toBeNull();
+    expect(await getPublicResume('asha-pm')).not.toBeNull();
+    await expect(publishWebPage(ben, form())).rejects.toThrow(/taken/);
+    // She may go back to it.
+    await publishWebPage(asha, form());
+    expect(await getPublicResume('asha-pm')).toBeNull();
+    expect(await getPublicResume('asha-sample')).not.toBeNull();
+  });
+
+  it('refuses a bad address, and an address too many', async () => {
+    await expect(publishWebPage(asha, form({ address: 'admin' }))).rejects.toThrow(/kept for/);
+    await expect(publishWebPage(asha, form({ address: 'a b' }))).rejects.toThrow(/small letters/);
+    for (let n = 0; n < MAX_ADDRESSES; n += 1) {
+      await publishWebPage(asha, form({ address: `asha-${n}` }));
+    }
+    await expect(publishWebPage(asha, form({ address: 'asha-more' }))).rejects.toMatchObject({
+      code: 'rate_limited',
+    });
+    await publishWebPage(asha, form({ address: 'asha-0' }));
+    expect(storage.files.size).toBe(1);
+  });
+
+  it('lets two people asking for one address at once have it once', async () => {
+    const results = await Promise.allSettled([
+      publishWebPage(asha, form({ address: 'the-sample' })),
+      publishWebPage(ben, form({ address: 'the-sample' })),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const refused = results.find((result) => result.status === 'rejected');
+    expect(String(refused?.reason)).toMatch(/taken/);
+    expect(storage.files.size).toBe(1);
+  });
+
+  it('needs a profile and something to show', async () => {
+    await expect(publishWebPage(await createTestUser('new'), form())).rejects.toThrow(/profile/);
+    await saveResumeSettings(asha, {
+      ...DEFAULT_SETTINGS,
+      sections: { summary: false, experience: false, education: false, skills: false },
+    });
+    await expect(publishWebPage(asha, form())).rejects.toThrow(/nothing to publish/);
+  });
+
+  it('is open to search engines only when chosen, and never while Rolish is private', async () => {
+    await publishWebPage(asha, form({ isListed: true }));
+    expect((await getPublicResume('asha-sample'))?.isListed).toBe(true);
+    process.env.INVITED_EMAILS = 'asha@example.test';
+    resetConfig();
+    expect((await getPublicResume('asha-sample'))?.isListed).toBe(false);
+  });
+});
+
+describe('taking a page down', () => {
+  it('deletes the copy and its file at once, for its owner only', async () => {
+    await publishWebPage(asha, form());
+    await takeDownWebPage(ben);
+    expect(await getPublicResume('asha-sample')).not.toBeNull();
+    await takeDownWebPage(asha);
+    expect(await getPublicResume('asha-sample')).toBeNull();
+    expect(await getPublicResumeFile('asha-sample')).toBeNull();
+    expect(storage.files.size).toBe(0);
+    expect(await getWebPage(asha)).toMatchObject({ isLive: false, address: 'asha-sample' });
+    const { rows } = await getPool().query('SELECT content FROM resume_pages');
+    expect(rows).toEqual([{ content: null }]);
+    await takeDownWebPage(asha);
+  });
+
+  it('happens by itself when the account closes', async () => {
+    await publishWebPage(asha, form());
+    await getPool().query('UPDATE users SET deleted_at = now() WHERE id = $1', [asha]);
+    expect(await getPublicResume('asha-sample')).toBeNull();
+    expect(await getPublicResumeFile('asha-sample')).toBeNull();
+    await expect(publishWebPage(asha, form())).rejects.toMatchObject({ code: 'unauthenticated' });
+
+    await publishWebPage(ben, form({ address: 'ben-sample' }));
+    const erase = eraseSteps().find(([name]) => name === 'resumes')?.[1];
+    const person = { userId: asha, kind: 'candidate', email: null } as const;
+    await erase?.({ ...person, closedAt: new Date(), now: new Date() });
+    await erase?.({ ...person, closedAt: new Date(), now: new Date() });
+    for (const table of ['resume_pages', 'resume_page_addresses']) {
+      expect((await getPool().query(`SELECT 1 FROM ${table}`)).rows, table).toHaveLength(1);
+    }
+    expect((await getPool().query('SELECT 1 FROM resume_settings')).rows).toEqual([]);
+    expect(storage.files.size).toBe(1);
+    expect(await getPublicResume('ben-sample')).not.toBeNull();
+  });
+});
+
+describe('staff', () => {
+  it('take a page down with a reason, and it stays down until they allow it', async () => {
+    await publishWebPage(asha, form());
+    const found = await findPublicPage('https://app.example/r/Asha-Sample?x=1');
+    expect(Object.keys(found ?? {}).sort()).toEqual([
+      'address',
+      'blockedAt',
+      'blockedReason',
+      'pageId',
+      'publishedAt',
+    ]);
+    const { pageId } = found!;
+    await blockPublicPage(pageId, { reason: 'impersonation', by: 'staff:7' });
+    expect(await getPublicResume('asha-sample')).toBeNull();
+    expect(storage.files.size).toBe(0);
+    expect((await getWebPage(asha)).blocked).toMatchObject({ reason: 'impersonation' });
+    await expect(publishWebPage(asha, form())).rejects.toThrow(/took this page down/);
+    // Another address is no way round it.
+    await expect(publishWebPage(asha, form({ address: 'asha-two' }))).rejects.toThrow(/took this/);
+    expect(await listPagesTakenDown()).toMatchObject([{ pageId, address: 'asha-sample' }]);
+    await expect(blockPublicPage(pageId, { reason: 'abuse', by: 'staff:7' })).rejects.toMatchObject(
+      { code: 'conflict' },
+    );
+
+    await allowPublicPage(pageId, { by: 'staff:7' });
+    // Allowed is not published: that is for the person.
+    expect(await getPublicResume('asha-sample')).toBeNull();
+    await publishWebPage(asha, form());
+    expect(await getPublicResume('asha-sample')).not.toBeNull();
+    expect((await audits()).map((row) => row.action)).toEqual([
+      'resume_page.published',
+      'resume_page.blocked',
+      'resume_page.allowed',
+      'resume_page.published',
+    ]);
+    expect(await findPublicPage('nobody-here')).toBeNull();
+    await expect(allowPublicPage(9999, { by: 'staff:7' })).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+});
