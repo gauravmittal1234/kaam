@@ -227,9 +227,11 @@ test('an interview and an offer go from the hiring team to the candidate and bac
     .getByTestId('month-strip')
     .getByRole('button', { name: /Orchard Labs/ })
     .click();
-  await expect(drawer.getByTestId('own-interview')).toContainText('Added by you');
+  // By name: the drawer before it may still be fading out.
+  const booked = page.getByRole('dialog', { name: /^Interview with Orchard Labs/ });
+  await expect(booked.getByTestId('own-interview')).toContainText('Added by you');
   await page.keyboard.press('Escape');
-  await expect(drawer).toBeHidden();
+  await expect(booked).toBeHidden();
   await expectNoSidewaysScroll(page);
   await shot(page, 'offers-list');
 
