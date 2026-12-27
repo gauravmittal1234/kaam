@@ -3,6 +3,7 @@ import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { candidateMatchSummaries, roleMatches } from './schema';
 import {
+  MATCH_NOTES_PER_DAY,
   matchReasonsSchema,
   PAGE_SIZE,
   type MatchDetail,
@@ -27,7 +28,7 @@ export interface ComputedMatch {
   reasons: MatchReason[];
   scoreWithoutPay: number;
   isOutsideWithoutPay: boolean;
-  /** Changes whenever the posting or the reasons change, which makes an AI note stale. */
+  /** Changes with the posting, the reasons or the candidate's headline: an AI note is then stale. */
   aiKey: string;
 }
 
@@ -381,6 +382,42 @@ export async function loadTopFitsWithoutNote(
       reasons: readReasons(row.reasons),
       aiKey: row.ai_key,
     }));
+}
+
+/** What to do about one note: ask the AI, leave it because the match changed, or stop for today. */
+export type NoteClaim = 'ask' | 'stale' | 'used_up';
+
+/**
+ * Count one question to the AI before it is asked. One person's claims take turns, so the
+ * daily limit holds with any number of workers. Nothing is counted for a match that has
+ * changed, or got its note, since it was read.
+ */
+export async function claimNote(
+  userId: number,
+  match: { roleId: number; aiKey: string | null },
+  now: Date,
+): Promise<NoteClaim> {
+  const at = now.toISOString();
+  return getDb().transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`matching:notes:${userId}`}, 0))`,
+    );
+    const current = await tx.execute(sql`
+      SELECT 1 FROM role_matches
+      WHERE user_id = ${userId} AND role_id = ${match.roleId}
+        AND ai_key = ${match.aiKey} AND ai_note IS NULL AND is_current`);
+    if (current.rows.length === 0) return 'stale';
+    await tx.execute(sql`
+      DELETE FROM match_note_usage
+      WHERE user_id = ${userId} AND created_at <= ${at}::timestamptz - interval '24 hours'`);
+    const used = await tx.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM match_note_usage WHERE user_id = ${userId}`,
+    );
+    if ((used.rows[0]?.n ?? 0) >= MATCH_NOTES_PER_DAY) return 'used_up';
+    await tx.execute(sql`
+      INSERT INTO match_note_usage (user_id, created_at) VALUES (${userId}, ${at}::timestamptz)`);
+    return 'ask';
+  });
 }
 
 /**

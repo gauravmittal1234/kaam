@@ -74,6 +74,7 @@ export const APPLICATION_TABLES = [
   'pitch_document_versions',
   'pitch_runs',
   'pitches',
+  'match_note_usage',
   'candidate_match_summaries',
   'role_matches',
   'role_sync_runs',

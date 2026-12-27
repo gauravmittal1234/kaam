@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { getConfig } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
+import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
-import { loadTopFitsWithoutNote, writeAiNote } from './queries';
+import { claimNote, loadTopFitsWithoutNote, writeAiNote } from './queries';
 
 /**
  * The optional AI pass. It never decides what is shown or hidden: for a handful of the
@@ -39,25 +41,46 @@ const PROMPT = [
   'than the listed reasons suggest. Use 0 when unsure.',
 ].join(' ');
 
-export interface ExplainInput {
-  headline: string | null;
-  skills: string[];
-  roleTitles: string[];
+const isAiOn = () => getConfig().adapters.llm !== 'off';
+
+/** Whether there is an AI to ask, and any of the best fits still lacks its note. */
+export async function hasNotesToWrite(userId: number): Promise<boolean> {
+  return isAiOn() && (await loadTopFitsWithoutNote(userId, AI_TOP_N)).length > 0;
 }
 
-/** Ask for notes on the best fits that lack one. Failures are logged and skipped. */
+/**
+ * Ask for notes on the best fits that lack one, within the person's daily limit. Failures
+ * are logged and skipped: matches are saved and complete without this.
+ */
 export async function explainTopMatches(
   userId: number,
-  candidate: ExplainInput,
   options: { now: Date; signal?: AbortSignal },
 ): Promise<number> {
+  if (!isAiOn()) return 0;
   const log = getLogger().child({ userId });
+  const [profile, preferences] = await Promise.all([
+    getConfirmedProfile(userId),
+    getPreferences(userId),
+  ]);
+  if (!profile || !preferences.isSaved) return 0;
+  const candidate = {
+    headline: profile.headline,
+    skills: profile.skills.map((skill) => skill.name),
+    roleTitles: preferences.roleTitles,
+  };
   let written = 0;
   const pending = await loadTopFitsWithoutNote(userId, AI_TOP_N);
   for (const match of pending) {
     if (options.signal?.aborted) break;
     const role = await getRole(match.roleId);
     if (!role) continue;
+    const claim = await claimNote(userId, match, options.now);
+    if (claim === 'used_up') {
+      // The matches stand without a note. A recompute after the day is over asks again.
+      log.info('matching.notes_used_up');
+      break;
+    }
+    if (claim === 'stale') continue;
     try {
       const answer = await getPorts().llm.generateStructured({
         task: 'matching.explain',

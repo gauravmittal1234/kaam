@@ -61,6 +61,8 @@ export type {
 
 /** Job kind. The handler is registered in ./jobs.ts. */
 export const RECOMPUTE_USER_JOB = 'matching.recompute_user';
+/** Job kind: the optional AI notes, some minutes after the matches changed. */
+export const EXPLAIN_USER_JOB = 'matching.explain_user';
 
 /** Ask for a candidate's matches to be worked out again, in the background. */
 export async function requestMatchRecompute(userId: number): Promise<void> {

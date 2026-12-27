@@ -5,7 +5,7 @@ import { getCompany } from '@/modules/companies';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
 import { listMatchableRoles } from '@/modules/roles';
 import { explainTopMatches } from './explain';
-import { lockCandidateMatches, writeMatches, type ComputedMatch } from './queries';
+import { loadSummary, lockCandidateMatches, writeMatches, type ComputedMatch } from './queries';
 import { scoreRole, type ScoreInput } from './score';
 
 /**
@@ -20,13 +20,15 @@ import { scoreRole, type ScoreInput } from './score';
 export interface RecomputeResult {
   status: 'done' | 'skipped';
   considered: number;
+  /** The candidate had no matches worked out before this. */
+  isFirst: boolean;
 }
 
 const PAGE = 500;
 
 export async function recomputeMatchesForUser(
   userId: number,
-  /** `explain: false` leaves out the optional AI notes (sample data, scripts). */
+  /** `explain: false` leaves out the optional AI notes (the job plans them, sample data has none). */
   options: { now?: Date; signal?: AbortSignal; explain?: boolean } = {},
 ): Promise<RecomputeResult> {
   const now = options.now ?? new Date();
@@ -71,8 +73,10 @@ export async function recomputeMatchesForUser(
         matches.push({
           roleId: role.id,
           ...scored,
+          // Not the skills: the ones that matter to this role are named in the reasons, so a
+          // note survives a change of skills that the posting does not mention.
           aiKey: createHash('sha256')
-            .update(JSON.stringify([role.contentHash, scored.reasons, skills, profile.headline]))
+            .update(JSON.stringify([role.contentHash, scored.reasons, profile.headline]))
             .digest('hex'),
         });
       }
@@ -81,23 +85,24 @@ export async function recomputeMatchesForUser(
       afterId = last.id;
     }
 
+    const isFirst = (await loadSummary(userId)) === null;
     await writeMatches(tx, userId, matches, now);
-    return { profile, preferences, skills, considered: matches.length };
+    return { considered: matches.length, isFirst };
   });
-  if (!done) return { status: 'skipped', considered: 0 };
-  const { profile, preferences, skills } = done;
+  if (!done) return { status: 'skipped', considered: 0, isFirst: false };
   getLogger().info('matching.recomputed', { userId, considered: done.considered });
+  if (options.explain !== false) await explainMatchesForUser(userId, options);
+  return { status: 'done', ...done };
+}
 
-  if (options.explain === false) return { status: 'done', considered: done.considered };
+/** The optional AI notes on the matches as they stand. Never throws: they are an extra. */
+export async function explainMatchesForUser(
+  userId: number,
+  options: { now?: Date; signal?: AbortSignal } = {},
+): Promise<void> {
   try {
-    await explainTopMatches(
-      userId,
-      { headline: profile.headline, skills, roleTitles: preferences.roleTitles },
-      { now, signal: options.signal },
-    );
+    await explainTopMatches(userId, { now: options.now ?? new Date(), signal: options.signal });
   } catch (error) {
-    // The AI pass is an extra. Matches are already saved and complete without it.
     getLogger().warn('matching.explain_failed', { userId, err: error });
   }
-  return { status: 'done', considered: done.considered };
 }
