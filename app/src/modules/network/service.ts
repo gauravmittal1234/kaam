@@ -496,6 +496,11 @@ export async function sortRoleGroupsWithAi(
   } catch (error) {
     if (error instanceof LlmError) {
       getLogger().warn('network.sort_failed', { kind: error.kind });
+      if (error.kind === 'over_budget') {
+        throw errors.validation(
+          'Rolish has reached its limit of AI work for today. Try again after midnight.',
+        );
+      }
       throw errors.validation(
         'The AI sort did not work this time. Your connections are unchanged.',
       );

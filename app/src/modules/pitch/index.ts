@@ -83,7 +83,8 @@ export {
   planRecipients,
   tierForSizeBand,
 } from './recipients';
-export { guardResumeText } from './resume';
+export { guardResumeText, profileSourceText } from './resume';
+export { containsQuote } from './text';
 export {
   DOC_KINDS,
   PITCH_STATUSES,

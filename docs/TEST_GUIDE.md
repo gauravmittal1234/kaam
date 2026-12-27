@@ -58,6 +58,13 @@ Open **Matches**. These are real open jobs read from about 39 companies' job boa
 3. Press **Draft with AI**, then approve and send.
 4. Open **Tracker**: the stage moved and the follow-ups were cancelled.
 
+## 4b. Prepare for an interview (5 minutes)
+
+1. On Home, press **Prepare for an interview**. Give a real company with its website, the role, and paste the job description.
+2. It takes about two minutes for a company nobody has looked up, and under one after that. You can leave the page.
+3. Check three things in the result: a figure against its source, a question against your own CV, and one practice sum.
+4. Limits: 5 packs a person in 24 hours, 10 new companies for everybody, and a share of the daily AI limit.
+
 ## 5. The hiring side (10 minutes)
 
 Do this in a private window, **before** sending the pitch in step 3 if you want that pitch to appear here.

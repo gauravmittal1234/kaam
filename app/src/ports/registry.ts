@@ -5,6 +5,7 @@ import { FakeJobFeed } from '@/adapters/fakes/fake-job-feed';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeMail } from '@/adapters/fakes/fake-mail';
 import { FakeWebResearch, type FakeWebPage } from '@/adapters/fakes/fake-web-research';
+import { FakeWebSearch } from '@/adapters/fakes/fake-web-search';
 import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
 import { DbSendAttempts } from '@/adapters/mail/send-attempts';
@@ -20,8 +21,10 @@ import { LiveJobFeed } from '@/adapters/job-feed/live';
 import { ClaudeLlm } from '@/adapters/llm/claude';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { LiveWebResearch } from '@/adapters/web-research/live';
+import { ClaudeWebSearch } from '@/adapters/web-search/claude';
 import { getConfig, type Config } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
+import { DailyBudget } from '@/modules/ai-spend';
 import { accessTokenFor, markRefused } from '@/modules/mailbox';
 import type { Ports } from './index';
 
@@ -88,6 +91,7 @@ function buildGemini(config: Config): GeminiLlm {
  */
 export function buildPorts(config: Config): Ports {
   const { adapters } = config;
+  const spend = new DailyBudget(config.aiDollarsPerDay);
   return {
     llm: ((name) => {
       switch (name) {
@@ -103,6 +107,7 @@ export function buildPorts(config: Config): Ports {
             qualityModel: config.claude.qualityModel,
             timeoutMs: config.claude.timeoutMs,
             audio: buildGemini(config),
+            spend,
             logger: getLogger().child({ adapter: 'claude' }),
           });
         case 'off':
@@ -135,6 +140,25 @@ export function buildPorts(config: Config): Ports {
           throw new Error(`Unknown web research adapter: ${String(name satisfies never)}`);
       }
     })(adapters.webResearch),
+    webSearch: ((name) => {
+      switch (name) {
+        case 'fake':
+          return new FakeWebSearch(readFixtures(config.fakeLlmFixtures));
+        case 'claude':
+          return new ClaudeWebSearch({
+            // loadConfig refuses this adapter without the key.
+            apiKey: config.anthropicApiKey ?? '',
+            // Finding and reporting facts: the low-cost model reads the many pages.
+            model: config.claude.fastModel,
+            spend,
+            logger: getLogger().child({ adapter: 'claude-search' }),
+          });
+        case 'off':
+          return offPort<Ports['webSearch']>('web search');
+        default:
+          throw new Error(`Unknown web search adapter: ${String(name satisfies never)}`);
+      }
+    })(adapters.webSearch),
     mail: ((name) => {
       switch (name) {
         case 'dev':

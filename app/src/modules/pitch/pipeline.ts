@@ -66,6 +66,7 @@ export const FAILURE_MESSAGES = {
     'After removing what could not be backed by evidence, too little was left to be worth sending. Try again.',
   aiDown: 'The AI service did not answer. Try again in a few minutes.',
   aiOff: 'Drafting is switched off right now.',
+  aiLimit: 'Rolish has reached its limit of AI work for today. Try again tomorrow.',
   badDraft: 'The AI’s draft could not be used. Try again.',
   gone: 'This role or your profile is no longer available, so the pitch could not be drafted.',
   generic: 'Drafting did not work. Try again.',
@@ -76,6 +77,7 @@ export function publicMessage(error: unknown, fallback: string): string {
   if (error instanceof PitchFailure) return error.publicMessage;
   if (error instanceof LlmError) {
     if (error.kind === 'not_supported') return FAILURE_MESSAGES.aiOff;
+    if (error.kind === 'over_budget') return FAILURE_MESSAGES.aiLimit;
     if (error.kind === 'invalid_output') return FAILURE_MESSAGES.badDraft;
     return FAILURE_MESSAGES.aiDown;
   }

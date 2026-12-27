@@ -10,6 +10,7 @@ import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
+import { isPrepOn } from '@/modules/prep';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
@@ -53,7 +54,7 @@ export default async function TrackerPitchPage({
             title="Interviews"
             subtitle="Times a hiring team proposed on Rolish, and interviews you add yourself."
           />
-          <OwnInterviewList interviews={interviews} withTitle={false} />
+          <OwnInterviewList interviews={interviews} withTitle={false} canPrepare={isPrepOn()} />
           <div className={panelStyles.section}>
             <AddOutsideInterview pitchId={pitchId} />
           </div>

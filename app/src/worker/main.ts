@@ -14,6 +14,7 @@ import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
+import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { STAFF_ALERTS_JOB } from '@/modules/staff';
 import { WAITLIST_UPKEEP_JOB } from '@/modules/waitlist';
@@ -139,12 +140,25 @@ async function main(): Promise<void> {
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
-    await runWorker({
-      workerId,
-      handlers: registeredHandlers(),
-      logger,
-      signal: controller.signal,
-    });
+    // Interview preparation takes minutes, so it has lanes of its own: emails and drafts do not wait.
+    const all = Object.entries(registeredHandlers());
+    const isLong = ([kind]: [string, unknown]) =>
+      kind === PREP_RESEARCH_JOB || kind === PREP_WRITE_JOB;
+    const lane = (name: string, handlers: typeof all) =>
+      runWorker({
+        workerId: `${workerId}:${name}`,
+        handlers: Object.fromEntries(handlers),
+        logger,
+        signal: controller.signal,
+      });
+    await Promise.all([
+      lane(
+        'main',
+        all.filter((entry) => !isLong(entry)),
+      ),
+      // Each mostly waits for the AI, so a few people can be served at once.
+      ...['prep-1', 'prep-2', 'prep-3'].map((name) => lane(name, all.filter(isLong))),
+    ]);
   } finally {
     if (timer) clearInterval(timer);
     clearInterval(intakeTimer);

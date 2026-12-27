@@ -17,8 +17,9 @@ WorkingDirectory=/srv/rolish/current/app
 ExecStart=/usr/bin/node --import tsx src/worker/main.ts
 Restart=always
 RestartSec=3
-# It finishes the job in hand first. One that is cut off is taken up again later.
-TimeoutStopSec=60
+# It finishes the job in hand first: looking up a company takes minutes and is paid for.
+# One that is cut off all the same is taken up again later.
+TimeoutStopSec=300
 ReadWritePaths=/var/lib/rolish
 NoNewPrivileges=yes
 ProtectSystem=strict

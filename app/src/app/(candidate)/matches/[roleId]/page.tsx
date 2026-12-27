@@ -22,6 +22,8 @@ import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
+import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
+import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getRole } from '@/modules/roles';
 
 export const metadata: Metadata = { title: 'Role' };
@@ -64,6 +66,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
   // The caller's own connections whose company is this one. Nobody else's are ever read.
   const known = await listConnectionsAtCompany(user.id, role.companyId);
+  const prepId = await findPrepIdForRole(user.id, role.id);
   const pay = await getPayView(user.id, role.id);
   const places = [
     ...role.locations.map((place) => place.name),
@@ -155,6 +158,14 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                       <span className="visually-hidden"> (opens in a new tab)</span>
                     </ButtonLink>
                   )}
+                  {prepId !== null || isPrepOn() ? (
+                    <PrepareForRoleButton
+                      roleId={role.id}
+                      roleTitle={role.title}
+                      prepId={prepId}
+                      size="md"
+                    />
+                  ) : null}
                   <MatchButtons roleId={role.id} title={role.title} state={match.state} />
                   <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="quiet">
                     Share in a group

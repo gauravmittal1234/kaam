@@ -11,6 +11,7 @@ import '@/modules/notetaker/jobs';
 import '@/modules/outreach/jobs';
 import '@/modules/panel/jobs';
 import '@/modules/pitch/jobs';
+import '@/modules/prep/jobs';
 import '@/modules/profile/jobs';
 import '@/modules/roles/jobs';
 import '@/modules/staff/jobs';
@@ -31,6 +32,7 @@ import '@/modules/outreach/account';
 import '@/modules/panel/account';
 import '@/modules/pay/account';
 import '@/modules/pitch/account';
+import '@/modules/prep/account';
 import '@/modules/profile/account';
 import '@/modules/waitlist/account';
 

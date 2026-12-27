@@ -408,3 +408,12 @@
 | 421 | The address is sent in the body of a request, never in a URL, and only if it is a profile. Any other address is dropped inside the browser. | URLs end up in logs, and the page might have been a mailbox. | No |
 | 422 | Somebody added by hand stays when a LinkedIn file without them is uploaded. "Delete all" deletes them too. | The candidate typed it, so only the candidate removes it. For the same reason a later file does not replace a job title they typed. | Yes |
 | 423 | The panel has its own codes and tokens, by the notetaker's rules (8 characters, 10 minutes, five tries, 90 days). Migration `20261227_1400`. | A lost token opens the network and matches, not recordings. | No |
+| 424 | Interview preparation looks a company up on the web through a new web-search port; Claude searches, our server opens no page | Sources come attached to each statement, and nothing unsafe is fetched by us | Yes: another adapter |
+| 425 | What is found about a company is shared by all candidates for 14 days (6 hours when one of the searches failed) | The founder asked for it; it is the dearest part and holds nothing about any candidate | Yes |
+| 426 | Every figure in a brief or a pack is compared with its unit against lines that carry a source; what does not match is dropped | A low-cost model repeats figures in the wrong unit, and a wrong number said in an interview does real harm | Yes |
+| 427 | Sums in practice estimates are worked out by our code, with units | Models make arithmetic mistakes | Yes |
+| 428 | Haiku writes by default; Sonnet writes pitches and checks their claims | About 15 times cheaper for preparation ($0.26 for a new company and its first candidate, $3.94 before). Haiku failed the live check of pitch claims | Yes: two settings |
+| 429 | One limit for all Claude use a day, $5 by default, of which preparation may use 60% | A mistake or a busy day cannot run up a bill, and preparation cannot stop CVs and pitches | Yes: AI_DOLLARS_PER_DAY |
+| 430 | At most 5 packs a person and 10 newly researched companies in 24 hours | Bounds the cost while the service is invited-only | Yes |
+| 431 | Preparation runs in three lanes of its own in the worker, which has five minutes to finish at a restart | It takes minutes: email must not wait for it, and an update must not throw away paid work | Yes |
+| 432 | A deleted pack is emptied at once, with the job text and what was typed about the interview | The screen says it is gone for good | No |

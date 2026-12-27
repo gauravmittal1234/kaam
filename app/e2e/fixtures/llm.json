@@ -162,13 +162,634 @@
     "paragraphs": ["Thank you for getting back to me. Would Tuesday afternoon suit you for a call?"]
   },
   "notetaker.transcribe": "hear",
-  "notetaker.summary": { "$responder": "notetaker.summary" },
-  "notetaker.check": { "$responder": "notetaker.check" },
+  "notetaker.summary": {
+    "$responder": "notetaker.summary"
+  },
+  "notetaker.check": {
+    "$responder": "notetaker.check"
+  },
   "offers.counter_draft": {
     "opening": "thank_for_offer",
     "ask": "could_you_offer",
     "evidence": "none",
     "reasons": "after",
     "closing": "talk"
+  },
+  "prep.research.business": {
+    "text": "- Tidewater Pay helps 12,000 small merchants take payments.[1]\n- It charges 1.8% of each payment.[2]\n- Its closest rival is Harbour Money, which sells to large shops.[2]",
+    "sources": [
+      {
+        "url": "https://news.example/merchants",
+        "title": "Tidewater Pay and its merchants",
+        "quote": "helps 12,000 small merchants"
+      },
+      {
+        "url": "https://news.example/pricing",
+        "title": "How Tidewater Pay charges",
+        "quote": "1.8% of each payment"
+      }
+    ]
+  },
+  "prep.research.numbers": {
+    "text": "- Revenue was ₹42 crore in FY25 and ₹68 crore in FY26, from filed accounts.[1]\n- It lost ₹9 crore in FY26.[1]",
+    "sources": [
+      {
+        "url": "https://news.example/accounts",
+        "title": "Tidewater Pay filed accounts",
+        "quote": "₹68 crore in FY26"
+      }
+    ]
+  },
+  "prep.research.now": {
+    "text": "- On 2 December 2026 it opened a pilot of card machines with 300 shops in Pune.[1]\n- The pilot was first planned for September 2026.[1]\n- Shops get their money the next day.[2]",
+    "sources": [
+      {
+        "url": "https://news.example/pilot",
+        "title": "Card machine pilot opens in Pune",
+        "quote": "300 shops in Pune"
+      },
+      {
+        "url": "https://news.example/merchants",
+        "title": "Tidewater Pay and its merchants",
+        "quote": "the next day"
+      }
+    ]
+  },
+  "prep.research.people": {
+    "text": "- Mira Sample founded it in 2019 after running payments at a bank.[1]\n- She says the checkout must work on slow phones.[1]",
+    "sources": [
+      {
+        "url": "https://news.example/founder",
+        "title": "An interview with Mira Sample",
+        "quote": "founded it in 2019"
+      }
+    ]
+  },
+  "prep.brief.business": {
+    "isRightCompany": true,
+    "summary": {
+      "text": "Tidewater Pay helps 12,000 small merchants take payments. It charges 1.8% of each payment.",
+      "sources": [1, 2]
+    },
+    "listing": "private",
+    "thesis": {
+      "text": "It is moving from online checkout into card machines for shops, and still makes a loss.",
+      "sources": [4, 3]
+    },
+    "business": [
+      {
+        "text": "It earns 1.8% of each payment its merchants take.",
+        "kind": "reported",
+        "when": "",
+        "sources": [2]
+      },
+      {
+        "text": "It is the largest payments company in Asia with 900,000 merchants.",
+        "kind": "press",
+        "when": "",
+        "sources": [1]
+      },
+      {
+        "text": "It is loved by everyone.",
+        "kind": "press",
+        "when": "",
+        "sources": []
+      }
+    ],
+    "competitors": [
+      {
+        "name": "Harbour Money",
+        "difference": "Sells to large shops, not small ones.",
+        "sources": [2]
+      }
+    ],
+    "money": [
+      {
+        "text": "Revenue rose to ₹68 crore from ₹42 crore.",
+        "kind": "reported",
+        "when": "FY26",
+        "sources": [3]
+      },
+      {
+        "text": "It lost ₹9 crore.",
+        "kind": "reported",
+        "when": "FY26",
+        "sources": [3]
+      }
+    ],
+    "moneyTable": {
+      "unit": "₹ crore",
+      "periods": ["FY25", "FY26"],
+      "rows": [
+        {
+          "label": "Revenue",
+          "values": ["42", "68"]
+        },
+        {
+          "label": "Net profit",
+          "values": ["–", "-9"]
+        },
+        {
+          "label": "EBITDA",
+          "values": ["5", "7"]
+        }
+      ],
+      "sources": [3]
+    }
+  },
+  "prep.brief.now": {
+    "news": [
+      {
+        "date": "2 December 2026",
+        "text": "It opened a pilot of card machines with 300 shops in Pune.",
+        "whyItMatters": "This job owns checkout, and the pilot is where checkout meets the shop counter.",
+        "sources": [4]
+      }
+    ],
+    "projects": [
+      {
+        "name": "Card machine pilot",
+        "state": "late",
+        "detail": "First planned for September 2026, it opened in December with 300 shops.",
+        "sources": [4]
+      }
+    ],
+    "people": [
+      {
+        "name": "Mira Sample",
+        "role": "Founder",
+        "background": "Ran payments at a bank before starting the company in 2019.",
+        "caresAbout": "A checkout that works on slow phones.",
+        "sources": [5]
+      }
+    ],
+    "risks": [
+      {
+        "text": "It still makes a loss.",
+        "kind": "reported",
+        "when": "FY26",
+        "sources": [3]
+      }
+    ],
+    "interviewReports": [],
+    "gaps": ["We found nothing on how many of the 300 shops use the machines each day."]
+  },
+  "prep.start": {
+    "oneThing": "You have already fixed the problem this pilot will meet: people giving up at checkout.",
+    "essentials": [
+      {
+        "text": "It serves 12,000 small merchants and earns 1.8% of each payment.",
+        "from": "company",
+        "quote": "",
+        "sources": [1, 2]
+      },
+      {
+        "text": "It handles 5 million payments a day.",
+        "from": "company",
+        "quote": "",
+        "sources": [1]
+      }
+    ],
+    "whyCompany": [
+      {
+        "text": "The pilot puts its checkout on shop counters for the first time.",
+        "from": "company",
+        "quote": "",
+        "sources": [4]
+      }
+    ],
+    "whyYou": [
+      {
+        "text": "You cut checkout drop-off from 31% to 22%, which is what this job owns.",
+        "from": "cv",
+        "quote": "Cut checkout drop-off from 31% to 22% in two quarters.",
+        "sources": []
+      },
+      {
+        "text": "You won a national design award.",
+        "from": "cv",
+        "quote": "Won a national design award.",
+        "sources": []
+      }
+    ],
+    "intro": [
+      {
+        "text": "I work on checkout for small businesses, and I cut drop-off from 31% to 22%.",
+        "from": "cv",
+        "quote": "Cut checkout drop-off from 31% to 22% in two quarters.",
+        "sources": []
+      }
+    ],
+    "gaps": [
+      {
+        "gap": "Your CV shows no work on card machines.",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [4]
+        },
+        "howToHandle": "Say so early, then ask how the pilot measures a failed payment."
+      }
+    ],
+    "rounds": [
+      {
+        "round": "hiring_manager",
+        "looksFor": "Whether you can choose what the checkout team builds next.",
+        "howToShowIt": [
+          {
+            "text": "Walk through how you picked the pricing test.",
+            "from": "cv",
+            "quote": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  },
+  "prep.questions.past": {
+    "questions": [
+      {
+        "kind": "cv",
+        "question": "How did you measure the fall in checkout drop-off?",
+        "anchor": {
+          "from": "cv",
+          "quote": "Cut checkout drop-off from 31% to 22% in two quarters.",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "Start with the numbers: from 31% to 22% in two quarters.",
+            "from": "cv",
+            "quote": "Cut checkout drop-off from 31% to 22% in two quarters.",
+            "sources": []
+          },
+          {
+            "text": "Say what you tried that did not work.",
+            "from": "advice",
+            "quote": "",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "cv",
+        "question": "Tell me about the pricing test. What did you change?",
+        "anchor": {
+          "from": "cv",
+          "quote": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "Annual plans went from 18% to 27% of new sign-ups.",
+            "from": "cv",
+            "quote": "Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "behaviour",
+        "question": "Tell me about a report other people came to depend on.",
+        "anchor": {
+          "from": "cv",
+          "quote": "Built the weekly merchant health report used by 40 account managers.",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "40 account managers used the weekly report.",
+            "from": "cv",
+            "quote": "Built the weekly merchant health report used by 40 account managers.",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "cv",
+        "question": "Tell me about your award.",
+        "anchor": {
+          "from": "cv",
+          "quote": "Won a national design award.",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "Describe the award.",
+            "from": "cv",
+            "quote": "Won a national design award.",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "tough",
+        "question": "What is your biggest weakness?",
+        "anchor": {
+          "from": "job",
+          "quote": "Own the checkout that small businesses use to take payments.",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "Pick something real.",
+            "from": "advice",
+            "quote": "",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      }
+    ]
+  },
+  "prep.questions.job": {
+    "questions": [
+      {
+        "kind": "role",
+        "question": "How would you decide what the checkout team builds next?",
+        "anchor": {
+          "from": "job",
+          "quote": "Decide what the checkout team builds next and why",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "Start from where merchants lose payments.",
+            "from": "job",
+            "quote": "Own the checkout that small businesses use to take payments.",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "company",
+        "question": "Our card machine pilot opened late. What would you look at first?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [4]
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "It opened in December with 300 shops, after a September plan.",
+            "from": "company",
+            "quote": "",
+            "sources": [4]
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "company",
+        "question": "We still make a loss. Does that worry you?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [3]
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "Revenue rose to ₹68 crore while the loss was ₹9 crore.",
+            "from": "company",
+            "quote": "",
+            "sources": [3]
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      },
+      {
+        "kind": "cv",
+        "question": "How did you measure that fall in checkout drop-off?",
+        "anchor": {
+          "from": "cv",
+          "quote": "Cut checkout drop-off from 31% to 22% in two quarters.",
+          "sources": []
+        },
+        "whyAsked": "To see how you separate your work from luck.",
+        "answer": [
+          {
+            "text": "From 31% to 22%.",
+            "from": "cv",
+            "quote": "Cut checkout drop-off from 31% to 22% in two quarters.",
+            "sources": []
+          }
+        ],
+        "followUp": "What would you do differently now?",
+        "trap": "Claiming the whole result as yours."
+      }
+    ]
+  },
+  "prep.ask": {
+    "ask": [
+      {
+        "to": "hiring_manager",
+        "question": "The pilot has 300 shops in Pune. What would make you stop it?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [4]
+        },
+        "whyItIsSharp": "It shows you read past the headline.",
+        "goodAnswer": "They name a number they watch every week.",
+        "warningSign": "They say it is too early to measure."
+      },
+      {
+        "to": "leadership",
+        "question": "The checkout has to work on slow phones. What have you given up to keep that true?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [5]
+        },
+        "whyItIsSharp": "It shows you read past the headline.",
+        "goodAnswer": "They name a number they watch every week.",
+        "warningSign": "They say it is too early to measure."
+      },
+      {
+        "to": "recruiter",
+        "question": "What is the culture like?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [99]
+        },
+        "whyItIsSharp": "It shows you read past the headline.",
+        "goodAnswer": "They name a number they watch every week.",
+        "warningSign": "They say it is too early to measure."
+      }
+    ]
+  },
+  "prep.practice": {
+    "likelihood": "Likely, because the job asks you to run pricing and experiment design.",
+    "guesstimates": [
+      {
+        "question": "How much could card machines add to yearly revenue?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [4]
+        },
+        "whyThisOne": "The pilot is new and nobody has said what it is worth.",
+        "inputs": [
+          {
+            "id": "a",
+            "label": "Merchants today",
+            "value": 12000,
+            "unit": "merchants",
+            "basis": "source",
+            "reason": "Its own count.",
+            "sources": [1]
+          },
+          {
+            "id": "b",
+            "label": "Share who take a machine",
+            "value": 25,
+            "unit": "%",
+            "basis": "assumption",
+            "reason": "A quarter have a shop counter.",
+            "sources": []
+          },
+          {
+            "id": "c",
+            "label": "Card sales per shop a year",
+            "value": 2000000,
+            "unit": "₹ per merchant",
+            "basis": "assumption",
+            "reason": "About ₹5,500 a day.",
+            "sources": []
+          },
+          {
+            "id": "d",
+            "label": "What it earns on each payment",
+            "value": 1.8,
+            "unit": "%",
+            "basis": "source",
+            "reason": "Its present charge.",
+            "sources": [2]
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "label": "Merchants with a machine",
+            "left": "a",
+            "operation": "multiply",
+            "right": "b",
+            "unit": "merchants"
+          },
+          {
+            "id": "s2",
+            "label": "Card sales through them",
+            "left": "s1",
+            "operation": "multiply",
+            "right": "c",
+            "unit": "₹"
+          },
+          {
+            "id": "s3",
+            "label": "Extra revenue a year",
+            "left": "s2",
+            "operation": "multiply",
+            "right": "d",
+            "unit": "₹"
+          }
+        ],
+        "soundness": "Set it beside revenue of ₹68 crore.",
+        "goDeeper": "What if the machine is free?"
+      },
+      {
+        "question": "How many shops are there in Pune?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [4]
+        },
+        "whyThisOne": "It sizes the pilot.",
+        "inputs": [
+          {
+            "id": "a",
+            "label": "People",
+            "value": 7000000,
+            "unit": "people",
+            "basis": "assumption",
+            "reason": "A round figure.",
+            "sources": []
+          },
+          {
+            "id": "b",
+            "label": "People per shop",
+            "value": 0,
+            "unit": "people",
+            "basis": "assumption",
+            "reason": "Wrong on purpose.",
+            "sources": []
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "label": "Shops",
+            "left": "a",
+            "operation": "divide",
+            "right": "b",
+            "unit": "shops"
+          }
+        ],
+        "soundness": "",
+        "goDeeper": ""
+      }
+    ],
+    "cases": [
+      {
+        "title": "Widen the pilot, or fix it first?",
+        "prompt": "Our pilot opened late with 300 shops. Do we add a second city now?",
+        "anchor": {
+          "from": "company",
+          "quote": "",
+          "sources": [4]
+        },
+        "known": [
+          {
+            "text": "It opened with 300 shops in Pune.",
+            "from": "company",
+            "quote": "",
+            "sources": [4]
+          }
+        ],
+        "approach": [
+          {
+            "step": "Find where payments fail",
+            "detail": "Split failures by phone, network and shop."
+          },
+          {
+            "step": "Copy the leader",
+            "detail": "Harbour Money has 750 cities."
+          }
+        ],
+        "strongAnswer": "Hold the second city until failures fall, and say what number would change your mind.",
+        "pushback": ["What if a rival gets there first?"]
+      }
+    ]
   }
 }

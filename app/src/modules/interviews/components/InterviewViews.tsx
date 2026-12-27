@@ -160,9 +160,12 @@ function GivenUpTime({ interview }: { interview: Interview }) {
 export function OwnInterviewList({
   interviews,
   withTitle,
+  canPrepare = false,
 }: {
   interviews: OwnInterview[];
   withTitle: boolean;
+  /** Offer interview preparation for the ones still to come. */
+  canPrepare?: boolean;
 }) {
   return interviews.map((interview) => {
     const isOnHold = interview.isOnHold && interview.status !== 'cancelled';
@@ -232,6 +235,13 @@ export function OwnInterviewList({
             noteLabel={interview.source === 'outside' ? 'Your notes' : 'Note'}
           />
         )}
+        {canPrepare && isOpen && !isOnHold ? (
+          <div className={styles.row}>
+            <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm" variant="outline">
+              Prepare for this interview
+            </ButtonLink>
+          </div>
+        ) : null}
         <GivenUpTime interview={interview} />
         {interview.source === 'outside' ? (
           <div className={styles.row}>

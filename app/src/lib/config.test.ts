@@ -70,6 +70,7 @@ describe('loadConfig', () => {
       jobFeed: 'fake',
       webResearch: 'fake',
       mail: 'dev',
+      webSearch: 'fake',
       emailFinder: 'fake',
       payments: 'fake',
       storage: 'local',
@@ -200,9 +201,11 @@ describe('loadConfig: AI provider', () => {
     expect(() => load({ ANTHROPIC_API_KEY: 'k-123456789' })).toThrow(/GEMINI_API_KEY/);
     const config = load({ ANTHROPIC_API_KEY: 'k-123456789', GEMINI_API_KEY: 'k-987654321' });
     expect(config.adapters.llm).toBe('claude');
+    expect(config.aiDollarsPerDay).toBe(5);
+    expect(config.prepResearchPerDay).toBe(10);
     expect(config.claude).toEqual({
-      fastModel: 'claude-opus-5-6',
-      qualityModel: 'claude-opus-5-6',
+      fastModel: 'claude-haiku-5-5',
+      qualityModel: 'claude-sonnet-5-6',
       timeoutMs: 180_000,
     });
   });
@@ -368,6 +371,7 @@ describe('loadConfig: production', () => {
       jobFeed: 'off',
       webResearch: 'off',
       mail: 'off',
+      webSearch: 'off',
       emailFinder: 'off',
       payments: 'off',
       storage: 'local',
@@ -445,6 +449,16 @@ describe('loadConfig: production', () => {
   it('accepts the real web reader, and switches it off on request', () => {
     expect(production({ WEB_RESEARCH_ADAPTER: 'live' }).adapters.webResearch).toBe('live');
     expect(production({ WEB_RESEARCH_ADAPTER: 'off' }).adapters.webResearch).toBe('off');
+  });
+
+  it('searches the web only where Claude is in use, unless told otherwise', () => {
+    const keys = { ANTHROPIC_API_KEY: 'k-123456789', GEMINI_API_KEY: 'k-123456789' };
+    const claude = { ...keys, LLM_ADAPTER: 'claude' };
+    expect(production(claude).adapters.webSearch).toBe('claude');
+    expect(production({ ...claude, WEB_SEARCH_ADAPTER: 'off' }).adapters.webSearch).toBe('off');
+    expect(production({ ...keys, LLM_ADAPTER: 'gemini' }).adapters.webSearch).toBe('off');
+    expect(messageOf({ WEB_SEARCH_ADAPTER: 'fake' })).toMatch(/WEB_SEARCH_ADAPTER/);
+    expect(messageOf({ WEB_SEARCH_ADAPTER: 'claude' })).toMatch(/ANTHROPIC_API_KEY/);
   });
 
   it('accepts the real AI adapter', () => {

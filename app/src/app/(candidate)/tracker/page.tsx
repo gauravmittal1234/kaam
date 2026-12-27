@@ -52,6 +52,9 @@ export default async function TrackerPage({
             <ButtonLink href="/offers" size="sm">
               Interviews and offers
             </ButtonLink>
+            <ButtonLink href="/prep" size="sm">
+              Interview prep
+            </ButtonLink>
             <ButtonLink href="/notetaker" size="sm" variant="quiet">
               Interview notes
             </ButtonLink>

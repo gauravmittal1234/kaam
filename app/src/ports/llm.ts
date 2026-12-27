@@ -54,7 +54,9 @@ export type LlmErrorKind =
   | 'rejected_input'
   | 'not_authorised'
   | 'invalid_output'
-  | 'not_supported';
+  | 'not_supported'
+  /** Our own daily limit on what the AI may cost. */
+  | 'over_budget';
 
 /**
  * A failed AI call. The message never carries the prompt, the data or the model's

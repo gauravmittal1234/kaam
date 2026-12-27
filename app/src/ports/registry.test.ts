@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeWebResearch } from '@/adapters/fakes/fake-web-research';
+import { ClaudeWebSearch } from '@/adapters/web-search/claude';
 import { ClaudeLlm } from '@/adapters/llm/claude';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
@@ -36,6 +37,7 @@ describe('ports registry', () => {
         'payments',
         'storage',
         'webResearch',
+        'webSearch',
       ].sort(),
     );
   });
@@ -60,6 +62,7 @@ describe('ports registry', () => {
       }),
     );
     expect(claude.llm).toBeInstanceOf(ClaudeLlm);
+    expect(claude.webSearch).toBeInstanceOf(ClaudeWebSearch);
     const fake = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
     expect(fake.llm).toBeInstanceOf(FakeLlm);
   });

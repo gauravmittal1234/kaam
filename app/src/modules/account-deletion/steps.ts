@@ -27,6 +27,7 @@ export const STEP_ORDER = [
   'interviews', // tells the hiring team that a coming interview is off
   'notetaker',
   'offers',
+  'prep',
   'interview-rows',
   'hiring',
   'outreach',

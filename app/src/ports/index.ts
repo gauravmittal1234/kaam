@@ -7,6 +7,7 @@ import type { PayDataPort } from './pay-data';
 import type { PaymentsPort } from './payments';
 import type { StoragePort } from './storage';
 import type { WebResearchPort } from './web-research';
+import type { WebSearchPort } from './web-search';
 
 export type * from './email-finder';
 export type * from './job-feed';
@@ -21,12 +22,14 @@ export type * from './payments';
 export type * from './storage';
 export type * from './web-research';
 export { WebResearchError } from './web-research';
+export type * from './web-search';
 
 /** Every outside service the app talks to. */
 export interface Ports {
   llm: LlmPort;
   jobFeed: JobFeedPort;
   webResearch: WebResearchPort;
+  webSearch: WebSearchPort;
   mail: MailPort;
   emailFinder: EmailFinderPort;
   payments: PaymentsPort;

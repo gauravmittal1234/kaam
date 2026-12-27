@@ -126,7 +126,7 @@ export async function checkUnits(
   const extracted = await askTwice(() =>
     llm.generateStructured({
       task: 'pitch.claims',
-      quality: 'fast',
+      quality: 'quality',
       system: EXTRACT_SYSTEM,
       prompt: EXTRACT_PROMPT,
       data: [
@@ -220,7 +220,7 @@ export async function checkUnits(
     const screened = await askTwice(() =>
       llm.generateStructured({
         task: 'pitch.screen',
-        quality: 'fast',
+        quality: 'quality',
         system: SCREEN_SYSTEM,
         prompt: SCREEN_PROMPT,
         data: [
@@ -253,7 +253,7 @@ export async function checkUnits(
     const verified = await askTwice(() =>
       llm.generateStructured({
         task: 'pitch.verify',
-        quality: 'fast',
+        quality: 'quality',
         system: VERIFY_SYSTEM,
         prompt: VERIFY_PROMPT,
         data: [

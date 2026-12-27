@@ -39,6 +39,7 @@ export const SERVER_ENV = {
   // The made-up company website the pitch research reads. Nothing real is fetched.
   WEB_RESEARCH_ADAPTER: 'fake',
   FAKE_WEB_FIXTURES: './e2e/fixtures/web.json',
+  WEB_SEARCH_ADAPTER: 'fake',
   EMAIL_FINDER_ADAPTER: 'fake',
   // Candidate mail goes to the development mailbox table. No email is sent to anyone.
   MAIL_ADAPTER: 'dev',

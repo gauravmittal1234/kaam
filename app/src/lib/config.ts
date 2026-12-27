@@ -75,9 +75,11 @@ const schema = z.object({
   GEMINI_MODEL_FAST: z.string().trim().min(1).max(100).default('gemini-helium'),
   GEMINI_MODEL_QUALITY: z.string().trim().min(1).max(100).default('gemini-4-carbon'),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(120_000),
-  ANTHROPIC_MODEL_FAST: z.string().trim().min(1).max(100).default('claude-opus-5-6'),
-  ANTHROPIC_MODEL_QUALITY: z.string().trim().min(1).max(100).default('claude-opus-5-6'),
+  ANTHROPIC_MODEL_FAST: z.string().trim().min(1).max(100).default('claude-haiku-5-5'),
+  ANTHROPIC_MODEL_QUALITY: z.string().trim().min(1).max(100).default('claude-sonnet-5-6'),
   ANTHROPIC_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(180_000),
+  // US dollars Claude may cost in one day, for everybody together. Then it stops until midnight.
+  AI_DOLLARS_PER_DAY: z.coerce.number().min(0).max(1000).default(5),
   // A JSON file of canned answers for the fake AI, keyed by task. Never in production.
   FAKE_LLM_FIXTURES: optionalString,
   // "off" is a port that refuses every call; the feature using it must say so on screen.
@@ -87,6 +89,10 @@ const schema = z.object({
   JOB_FEED_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
   // "live" reads a company's own public web pages over https. No key is needed.
   WEB_RESEARCH_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
+  // "claude" searches the web through Anthropic, with ANTHROPIC_API_KEY. Unset: follows LLM_ADAPTER.
+  WEB_SEARCH_ADAPTER: z.enum(['fake', 'claude', 'off']).optional(),
+  // Companies researched on the web in 24 hours, for everybody together. Each costs about $0.25.
+  PREP_RESEARCH_PER_DAY: z.coerce.number().int().min(0).max(1000).default(10),
   // A JSON file of pages keyed by address for the fake web reader. Never in production.
   FAKE_WEB_FIXTURES: optionalString,
   // "dev" keeps candidates' mail in the database instead of sending it (the default outside
@@ -200,12 +206,15 @@ export interface Config {
     llm: 'fake' | 'claude' | 'gemini' | 'off';
     jobFeed: 'fake' | 'live' | 'off';
     webResearch: 'fake' | 'live' | 'off';
+    webSearch: 'fake' | 'claude' | 'off';
     mail: 'dev' | 'gmail' | 'fake' | 'off';
     emailFinder: 'fake' | 'off';
     payments: 'fake' | 'off';
     storage: 'local';
     notify: 'dev' | 'webhook' | 'resend';
   };
+  prepResearchPerDay: number;
+  aiDollarsPerDay: number;
   /** Set when `adapters.notify` is "webhook". */
   notifyWebhook: { url: string; secret: string } | undefined;
   resend: { apiKey: string; from: string } | undefined;
@@ -302,6 +311,7 @@ function productionProblems(
       ['LLM_ADAPTER', 'claude, gemini or off'],
       ['JOB_FEED_ADAPTER', 'live or off'],
       ['WEB_RESEARCH_ADAPTER', 'live or off'],
+      ['WEB_SEARCH_ADAPTER', 'claude or off'],
       ['MAIL_ADAPTER', 'gmail or off'],
       ['EMAIL_FINDER_ADAPTER', 'off'],
       ['PAYMENTS_ADAPTER', 'off'],
@@ -433,6 +443,9 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       );
     }
   }
+  if (values.WEB_SEARCH_ADAPTER === 'claude' && !values.ANTHROPIC_API_KEY) {
+    problems.push('ANTHROPIC_API_KEY is required when WEB_SEARCH_ADAPTER=claude.');
+  }
   if (!values.GOOGLE_CLIENT_ID !== !values.GOOGLE_CLIENT_SECRET) {
     problems.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   } else if (values.MAIL_ADAPTER === 'gmail' && !values.GOOGLE_CLIENT_ID) {
@@ -515,12 +528,18 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       llm: standIn(values.LLM_ADAPTER, 'fake'),
       jobFeed: standIn(values.JOB_FEED_ADAPTER, 'fake'),
       webResearch: standIn(values.WEB_RESEARCH_ADAPTER, 'fake'),
+      webSearch: standIn(
+        values.WEB_SEARCH_ADAPTER ?? (values.LLM_ADAPTER === 'claude' ? 'claude' : undefined),
+        'fake',
+      ),
       mail: standIn(values.MAIL_ADAPTER, 'dev'),
       emailFinder: standIn(values.EMAIL_FINDER_ADAPTER, 'fake'),
       payments: standIn(values.PAYMENTS_ADAPTER, 'fake'),
       storage: values.STORAGE_ADAPTER,
       notify,
     },
+    prepResearchPerDay: values.PREP_RESEARCH_PER_DAY,
+    aiDollarsPerDay: values.AI_DOLLARS_PER_DAY,
     notifyWebhook:
       notify === 'webhook' && values.NOTIFY_WEBHOOK_URL && values.NOTIFY_WEBHOOK_SECRET
         ? { url: values.NOTIFY_WEBHOOK_URL, secret: values.NOTIFY_WEBHOOK_SECRET }

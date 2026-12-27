@@ -1,0 +1,147 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+
+const APP_DIR = path.resolve(__dirname, '..');
+const ROLE = 'Senior Product Manager, Checkout';
+
+function seedMatchesFor(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+const shot = async (page: Page, name: string) => {
+  const folder = process.env.E2E_SHOTS;
+  if (!folder) return;
+  const file = `prep-${name}-${page.viewportSize()?.width ?? 0}.png`;
+  await page.screenshot({ path: path.join(folder, file), fullPage: true });
+};
+const openPart = async (page: Page, name: string) => {
+  const parts = page.getByRole('navigation', { name: 'Parts of your preparation' });
+  await parts.getByRole('link', { name }).click();
+  await expect(parts.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+  await expectNoSidewaysScroll(page);
+};
+
+test('a candidate prepares for an interview from a role, reads every part, and nobody else can', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'prep');
+  seedMatchesFor(email);
+
+  // From the role itself.
+  await page.goto('/matches');
+  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
+  await page.getByRole('button', { name: /^Prepare for the interview/ }).click();
+  await expect(page).toHaveURL(/\/prep\/\d+$/);
+  const address = page.url();
+  await expect(page.getByRole('heading', { level: 1, name: ROLE })).toBeVisible();
+
+  // It arrives by itself: no reload.
+  await expect(page.getByText('Know these before you walk in')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('prep-progress')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await expect(page.getByText('12,000 small merchants').first()).toBeVisible();
+  // What the AI made up is not shown.
+  await expect(page.getByText(/design award|5 million/)).toHaveCount(0);
+  await shot(page, 'start');
+
+  await openPart(page, 'The company');
+  await expect(page.getByRole('table')).toContainText('68');
+  const source = page.getByRole('link', { name: /^Source \d+ ?, news\.example/ }).first();
+  await expect(source).toHaveAttribute('href', /^https:\/\/news\.example\//);
+  await expect(source).toHaveAttribute('rel', /noopener/);
+  await expect(page.getByText('Late', { exact: true })).toBeVisible();
+  await shot(page, 'company');
+
+  await openPart(page, 'Questions to expect');
+  const question = page.getByTestId('prep-question').first();
+  await expect(question.getByText('What to say')).toBeHidden();
+  await question.locator('summary').click();
+  await expect(question.getByText('What to say')).toBeVisible();
+  await expect(question).toContainText('Your CV: “Cut checkout drop-off from 31% to 22%');
+  await shot(page, 'questions');
+
+  await openPart(page, 'Questions to ask');
+  await expect(page.getByTestId('prep-ask')).toHaveCount(2);
+  await shot(page, 'ask');
+
+  await openPart(page, 'Estimates and cases');
+  const estimate = page.getByTestId('prep-estimate');
+  await expect(estimate).toHaveCount(1);
+  await estimate.locator('summary').click();
+  await expect(estimate).toContainText('₹10.8 crore');
+  await page.getByTestId('prep-case').locator('summary').click();
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'practice');
+
+  await openPart(page, 'Sources');
+  await expect(page.getByRole('listitem').getByRole('link', { name: /pilot/ })).toBeVisible();
+
+  // The role now opens it, and it is listed.
+  await page.goto('/prep');
+  await expect(page.getByTestId('prep-item')).toHaveCount(1);
+  await expect(page.getByTestId('prep-item')).toContainText('Ready');
+  await expectNoSidewaysScroll(page);
+  await shot(page, 'list');
+
+  // Another candidate gets the same answer as for one that does not exist.
+  const other = await browser.newContext({ baseURL: baseURL as string });
+  try {
+    const theirs = await other.newPage();
+    await signInAsNew(theirs, browser, baseURL as string, 'prep-other');
+    expect((await theirs.goto(address))?.status()).toBe(404);
+    const id = address.split('/').pop();
+    expect((await theirs.request.get(`/api/prep/${id}/status`)).status()).toBe(404);
+  } finally {
+    await other.close();
+  }
+
+  // Deleting asks once more.
+  await page.goto(address);
+  await page.getByText('Write it again, or delete it').click();
+  await page.getByRole('button', { name: 'Delete this preparation' }).click();
+  await page.getByRole('button', { name: 'Yes, delete it' }).click();
+  await expect(page).toHaveURL(/\/prep$/);
+  await expect(page.getByText('Nothing prepared yet')).toBeVisible();
+});
+
+test('a candidate prepares for a company typed in by hand', async ({ page, browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'prep-typed');
+  seedMatchesFor(email);
+  await page.goto('/prep/new');
+  await expectNoSidewaysScroll(page);
+  const form = page.getByTestId('prep-form');
+  await form.getByLabel('Company', { exact: true }).fill('Harbour Money');
+  await form.getByLabel('Job title').fill('Product Lead');
+  await form.getByLabel('Company website').fill('not a site');
+  await form.getByRole('button', { name: 'Prepare me' }).click();
+  await expect(form.getByRole('alert')).toContainText('Check the website');
+  // Nothing typed is lost to a mistake.
+  await expect(form.getByLabel('Job title')).toHaveValue('Product Lead');
+  await shot(page, 'new');
+  await form.getByLabel('Company website').fill('harbour.example');
+  await form
+    .getByLabel('Job description')
+    .fill(
+      'Own the checkout that small businesses use to take payments. Decide what the checkout team builds next and why.',
+    );
+  await form.getByRole('button', { name: 'Prepare me' }).click();
+  await expect(page).toHaveURL(/\/prep\/\d+$/);
+  await expect(page.getByText('Know these before you walk in')).toBeVisible({ timeout: 90_000 });
+});

@@ -21,7 +21,7 @@ import { buildCheckRequest, buildNotesRequest, checkNotes, keepSupported } from 
 import { thankYouBody } from './thank-you';
 
 /** Failures in which the AI did no work, so nothing was paid and the try does not count. */
-const OUTAGES = ['unavailable', 'rate_limited', 'not_authorised', 'not_supported'];
+const OUTAGES = ['unavailable', 'rate_limited', 'not_authorised', 'not_supported', 'over_budget'];
 
 type Kept = ReturnType<typeof keepSupported>;
 

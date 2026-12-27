@@ -206,4 +206,6 @@ export * from '@/modules/outreach/schema';
 export * from '@/modules/hiring/schema';
 export * from '@/modules/mailbox/schema';
 export * from '@/modules/interviews/schema';
+export * from '@/modules/prep/schema';
+export * from '@/modules/ai-spend/schema';
 export * from '@/modules/offers/schema';

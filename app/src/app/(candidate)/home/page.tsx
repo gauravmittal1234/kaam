@@ -8,6 +8,8 @@ import { whereText } from '@/modules/matching/format';
 import { getAttention, getFunnel } from '@/modules/outreach';
 import { Funnel } from '@/modules/outreach/components';
 import { plural } from '@/modules/outreach/format';
+import { isPrepOn, listPreps } from '@/modules/prep';
+import { PrepList } from '@/modules/prep/components';
 import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
 
 export const metadata: Metadata = { title: 'Home' };
@@ -65,9 +67,10 @@ export default async function CandidateHomePage() {
 
   const readiness = await getMatchReadiness(user.id);
   const matches = readiness.status === 'ready' ? await listMatches(user.id, {}) : null;
-  const [{ funnel, total }, waiting] = await Promise.all([
+  const [{ funnel, total }, waiting, preps] = await Promise.all([
     getFunnel(user.id),
     getAttention(user.id),
+    listPreps(user.id),
   ]);
   const waitingText = [
     waiting.unreadReplies > 0
@@ -147,6 +150,20 @@ export default async function CandidateHomePage() {
           </ol>
         )}
       </Card>
+      {preps.length > 0 || isPrepOn() ? (
+        <Card data-testid="home-prep">
+          <CardHeader
+            title="Interview prep"
+            subtitle="The company researched with its sources, the questions to expect from your CV, and what to ask back."
+            actions={
+              <ButtonLink href={isPrepOn() ? '/prep/new' : '/prep'} size="sm" variant="outline">
+                {isPrepOn() ? 'Prepare for an interview' : 'Open'}
+              </ButtonLink>
+            }
+          />
+          {preps.length > 0 ? <PrepList preps={preps.slice(0, 2)} /> : null}
+        </Card>
+      ) : null}
       <Card data-testid="home-funnel">
         <CardHeader
           title="Your pitches"

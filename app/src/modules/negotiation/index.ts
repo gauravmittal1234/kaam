@@ -8,6 +8,7 @@ import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { readInput, typedText } from '@/lib/typed-text';
+import { hasAiBudgetFor } from '@/modules/ai-spend';
 import { sendCandidateMessage } from '@/modules/hiring';
 import { getOwnOffer, loadOfferStatus, type OwnOffer } from '@/modules/offers';
 import { getPayView, type PayView } from '@/modules/pay';
@@ -140,6 +141,11 @@ const askSchema = z.strictObject(
   { message: 'Check what you typed and try again.' },
 );
 
+const spentForToday = () =>
+  errors.conflict(
+    'Rolish has reached its limit of AI work for today. Write the message yourself, or come back after midnight.',
+  );
+
 /**
  * Draft a counter from what the candidate chose. Nothing is sent. When the AI is away or
  * its answer cannot be read, this says so and any earlier draft stays.
@@ -194,6 +200,7 @@ export async function draftCounter(
     );
     return;
   }
+  if (!(await hasAiBudgetFor('offers.counter_draft'))) throw spentForToday();
   // Counted before the call, so that many presses at once cannot pass the limit.
   const counterId = await inTransaction(async (tx) => {
     await lockCounters(tx, userId);
@@ -211,6 +218,7 @@ export async function draftCounter(
   } catch (error) {
     if (!(error instanceof LlmError)) throw error;
     getLogger().warn('offers.counter_not_drafted', { userId, offerId, kind: error.kind });
+    if (error.kind === 'over_budget') throw spentForToday();
     throw errors.conflict(
       'The AI could not write a draft just now. Try again in a minute, or write it yourself.',
     );
