@@ -28,7 +28,7 @@
 .date strong {
   display: block;
   padding-top: 4px;
-  font: 700 24px/32px var(--disp);
+  font: 600 24px/32px var(--disp);
 }
 .date .weekday {
   padding-bottom: 6px;

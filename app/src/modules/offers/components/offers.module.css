@@ -80,7 +80,7 @@
   outline-offset: -2px;
 }
 .amount {
-  font: 700 36px/44px var(--disp);
+  font: 600 36px/44px var(--disp);
   overflow-wrap: anywhere;
 }
 .lines {

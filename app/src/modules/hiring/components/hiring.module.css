@@ -28,7 +28,7 @@
   min-width: 0;
 }
 .head h1 {
-  font: 700 24px/32px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }

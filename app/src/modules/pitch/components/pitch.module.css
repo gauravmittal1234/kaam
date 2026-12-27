@@ -303,7 +303,7 @@
   box-shadow: 0 1px 3px rgba(18, 20, 43, 0.08);
 }
 .docTitle {
-  font: 700 26px/32px var(--disp);
+  font: 600 26px/32px var(--disp);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -316,7 +316,7 @@
   overflow-wrap: anywhere;
 }
 .resume .name {
-  font: 700 26px/32px var(--disp);
+  font: 600 26px/32px var(--disp);
   letter-spacing: -0.01em;
   margin-bottom: var(--sp-1);
 }

@@ -48,7 +48,7 @@
 }
 /* The one line in the app larger than a page title. */
 .line {
-  font: 700 36px/42px var(--disp);
+  font: 600 36px/42px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
