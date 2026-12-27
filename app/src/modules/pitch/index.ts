@@ -31,6 +31,7 @@ import {
   inTransaction,
   lastSentThreadTo,
   listOwnPitches,
+  listOwnSentPitches,
   loadClaims,
   loadOwnPitch,
   loadOwnPitchIdsByRole,
@@ -293,6 +294,14 @@ export async function getPitchStatus(
 
 export async function listPitches(userId: number): Promise<PitchSummary[]> {
   return listOwnPitches(userId);
+}
+
+/** Every pitch of the caller that went out, however many, and any of `alsoIds` that are theirs. */
+export async function listSentPitches(
+  userId: number,
+  alsoIds: number[] = [],
+): Promise<PitchSummary[]> {
+  return listOwnSentPitches(userId, alsoIds);
 }
 
 /** The caller's pitch id for each of these roles, where they have one. */

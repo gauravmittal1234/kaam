@@ -11,6 +11,7 @@ import {
   lt,
   lte,
   ne,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
@@ -824,6 +825,41 @@ export async function eventSummaries(
       },
     ]),
   );
+}
+
+/** The stages each of the caller's pitches was moved to, by them or by an interview or offer. */
+export async function listOwnStageEvents(
+  userId: number,
+): Promise<{ pitchId: number; kind: EventKind; detail: string | null }[]> {
+  return getDb()
+    .select({
+      pitchId: outreachEvents.pitchId,
+      kind: outreachEvents.kind,
+      detail: outreachEvents.detail,
+    })
+    .from(outreachEvents)
+    .where(
+      and(
+        eq(outreachEvents.userId, userId),
+        inArray(outreachEvents.kind, ['stage_changed', 'stage_followed', 'self_sent_undone']),
+      ),
+    )
+    .orderBy(asc(outreachEvents.id))
+    .limit(20_000);
+}
+
+/** The caller's pitches that a person has replied to. */
+export async function listOwnRepliedPitchIds(userId: number): Promise<number[]> {
+  const rows = await getDb()
+    .selectDistinct({ pitchId: outreachReplies.pitchId })
+    .from(outreachReplies)
+    .where(
+      and(
+        eq(outreachReplies.userId, userId),
+        notInArray(outreachReplies.category, ['auto_reply', 'bounce']),
+      ),
+    );
+  return rows.map((row) => row.pitchId);
 }
 
 // --- limits ------------------------------------------------------------------------

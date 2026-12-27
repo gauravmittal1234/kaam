@@ -66,6 +66,7 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 2. Open **Messages**. The reply is there within a minute, sorted by AI.
 3. Press **Draft with AI**, then approve and send.
 4. Open **Applications**: the stage moved and the follow-ups were cancelled.
+5. On **Home**, tap the four steps of **Your funnel**. Then press **See your plan**, move **Applications a week** and change the role type: the drawing and the estimate move, and both are kept when you reload.
 
 ## 5b. Prepare for an interview (5 minutes)
 

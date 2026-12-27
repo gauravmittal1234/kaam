@@ -69,8 +69,11 @@ export default async function ApplicationsPage({
         }
         actions={
           <>
+            <ButtonLink href="/progress">Your plan</ButtonLink>
             <ButtonLink href="/offers">Interviews and offers</ButtonLink>
-            <ButtonLink href="/matches">Find a job</ButtonLink>
+            <ButtonLink href="/matches" className={styles.wideOnly}>
+              Find a job
+            </ButtonLink>
           </>
         }
       />

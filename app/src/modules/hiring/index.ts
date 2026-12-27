@@ -107,11 +107,13 @@ export {
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,
+  listOwnStages,
   mapAppliedPitches,
   markThreadSeen,
   sendCandidateMessage,
   type AppliedPitch,
   type OwnApplication,
+  type OwnStages,
   type OwnThread,
 } from './candidate';
 export { notifyCandidateOfApplication, notifyHiringTeam } from './notify';

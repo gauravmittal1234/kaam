@@ -1,0 +1,78 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+
+const APP_DIR = path.resolve(__dirname, '..');
+
+function run(script: string, ...args: string[]): void {
+  execFileSync('npx', ['tsx', `scripts/${script}`, ...args], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+test('the funnel starts empty, fills with what was sent, and moves with the pace', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const email = await signInAsNew(page, browser, baseURL as string, 'funnel');
+  run('e2e-seed-matches.ts', email);
+
+  await page.goto('/home');
+  const card = page.getByTestId('home-funnel');
+  await expect(card.getByTestId('funnel-headline')).toContainText('Send your first');
+  await expect(card.getByRole('link', { name: 'See jobs that fit you' })).toBeVisible();
+  await expect(card.getByTestId('funnel-action')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+
+  run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
+  await page.goto('/home');
+  await expect(card.getByTestId('funnel-headline')).toHaveText(
+    '4 more applications to your next likely interview',
+  );
+  // The furthest step with something in it is chosen first.
+  const step = (name: string) => card.getByTestId(`funnel-step-${name}`);
+  await expect(step('interview')).toHaveAttribute('aria-pressed', 'true');
+  await expect(step('applied')).toContainText('24');
+  const detail = card.getByTestId('funnel-detail');
+  await expect(detail).toContainText('1 application reached an interview');
+  await step('applied').click();
+  await expect(detail).toContainText('Most applications end here. That is usual.');
+  await page.keyboard.press('ArrowRight');
+  await expect(step('replied')).toBeFocused();
+  await expect(detail).toContainText('no target');
+  await expect(card.getByTestId('funnel-action')).toHaveAttribute('href', '/tracker');
+  await expectNoSidewaysScroll(page);
+
+  await card.getByRole('link', { name: 'See your plan' }).click();
+  await expect(page).toHaveURL(/\/progress$/);
+  await expect(page.getByTestId('funnel-list')).toContainText('Reached an interview');
+  const pace = page.getByTestId('funnel-pace');
+  await expect(pace).toHaveText('About 2 interviews a month, and an offer in about 8 months');
+  const slider = page.getByRole('slider', { name: 'Applications a week' });
+  await slider.fill('30');
+  await expect(pace).toHaveText('About 5 interviews a month, and an offer in about 3 months');
+  await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
+  await page.getByLabel('Role type').selectOption({ label: 'Sales' });
+  await expect(page.getByTestId('funnel-step-applied')).toContainText('205');
+  await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
+  await expect(page.getByRole('link', { name: /Talent Trends Report/ })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
+  await page.reload();
+  await expect(slider).toHaveValue('30');
+  await expect(page.getByLabel('Role type')).toHaveValue('sales');
+  await page.goto('/home');
+  await expect(card.getByTestId('funnel-week')).toContainText('of 30 sent');
+});

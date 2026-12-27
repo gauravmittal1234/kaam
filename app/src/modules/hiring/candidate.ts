@@ -115,6 +115,44 @@ export async function mapAppliedPitches(userId: number): Promise<Map<number, App
   );
 }
 
+/** How far the hiring team took one of the caller's applications. */
+export interface OwnStages {
+  pitchId: number;
+  /** Every stage the candidate was told of, in order. */
+  stages: Exclude<ApplicationStage, 'new'>[];
+  /** The team moved it, wrote, proposed an interview or made an offer. */
+  hasActed: boolean;
+}
+
+/** For every application of the caller: what happened, not only where it stands. */
+export async function listOwnStages(userId: number): Promise<OwnStages[]> {
+  const rows = await loadOwnApplications(userId);
+  const [events, counts] = await Promise.all([
+    loadOwnEvents(
+      userId,
+      rows.map((row) => row.applicationId),
+    ),
+    loadOwnMessageCounts(userId),
+  ]);
+  const written = new Set(counts.map((count) => count.applicationId));
+  return rows.map((row) => {
+    const stages = events.flatMap((event) =>
+      event.applicationId === row.applicationId &&
+      event.kind === 'stage_changed' &&
+      event.stage &&
+      event.stage !== 'new'
+        ? [event.stage]
+        : [],
+    );
+    return {
+      pitchId: row.pitchId,
+      stages,
+      // A candidate can write only after the team has, so any message means the team wrote.
+      hasActed: stages.length > 0 || row.repliesOpenedAt !== null || written.has(row.applicationId),
+    };
+  });
+}
+
 /** The application that came from one of the caller's pitches, if there is one. */
 export async function getOwnApplicationForPitch(
   userId: number,

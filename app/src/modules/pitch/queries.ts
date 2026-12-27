@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, roles } from '@/lib/db/schema';
 import { lockCompanyStanding } from '@/modules/companies';
@@ -135,7 +135,10 @@ export async function updatePitch(
     .where(eq(pitches.id, pitchId));
 }
 
-export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
+export async function listOwnPitches(
+  userId: number,
+  { where, limit = 200 }: { where?: SQL; limit?: number } = {},
+): Promise<PitchSummary[]> {
   const rows = await getDb()
     .select({
       id: pitches.id,
@@ -155,13 +158,31 @@ export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
     .from(pitches)
     .innerJoin(roles, eq(roles.id, pitches.roleId))
     .innerJoin(companies, eq(companies.id, pitches.companyId))
-    .where(and(eq(pitches.userId, userId), isNull(pitches.deletedAt)))
+    .where(and(eq(pitches.userId, userId), isNull(pitches.deletedAt), where))
     .orderBy(desc(pitches.updatedAt), desc(pitches.id))
-    .limit(200);
+    .limit(limit);
   return rows.map(({ selfSentOn: on, selfSentVia: via, selfSentStage: stage, ...row }) => ({
     ...row,
     selfSent: on && via && stage ? { on, via, stage } : null,
   }));
+}
+
+/** Enough for years of applications, where a list on a screen stops at 200. */
+const SENT_READ = 5000;
+
+/** The caller's pitches that went out, and any of `alsoIds` that are theirs. */
+export async function listOwnSentPitches(
+  userId: number,
+  alsoIds: number[],
+): Promise<PitchSummary[]> {
+  return listOwnPitches(userId, {
+    where: or(
+      isNotNull(pitches.sentAt),
+      isNotNull(pitches.selfSentOn),
+      alsoIds.length > 0 ? inArray(pitches.id, alsoIds) : undefined,
+    ),
+    limit: SENT_READ,
+  });
 }
 
 /** The caller's pitch for each of these roles, for "Start pitch" or "Open pitch" on a list. */
