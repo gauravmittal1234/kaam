@@ -70,7 +70,7 @@ export async function undoSelfSent(
     await clearSelfSent(tx, userId, pitchId);
     if (await isPitchInUse(tx, pitchId)) {
       throw errors.conflict(
-        'There is an interview, an offer or notes on this application, so it stays marked as sent.',
+        'There is an interview or an offer on this application, so it stays marked as sent.',
       );
     }
     await insertEvent(tx, { pitchId, userId, kind: 'self_sent_undone', occurredAt: now });
@@ -88,7 +88,7 @@ export async function discardPitch(
     await retirePitch(tx, userId, pitchId, now);
     if (await isPitchInUse(tx, pitchId)) {
       throw errors.conflict(
-        'There is an application, an interview, an offer or notes on this pitch, so it is kept.',
+        'There is an application, an interview or an offer on this pitch, so it is kept.',
       );
     }
   });

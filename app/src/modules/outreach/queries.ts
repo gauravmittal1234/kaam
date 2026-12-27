@@ -546,14 +546,16 @@ export async function restoreReplyCancelled(
   return rows.length;
 }
 
-/** Whether something else hangs on a pitch: an application, an interview, an offer or notes. */
+/**
+ * Whether something else hangs on a pitch: an application, an interview or an offer. The
+ * notetaker's notes are its own business: they stay theirs and readable without the pitch.
+ */
 export async function isPitchInUse(tx: DbOrTx, pitchId: number): Promise<boolean> {
   // Asked in SQL: those modules import this one.
   const { rows } = await tx.execute<{ used: boolean }>(sql`
     SELECT EXISTS (SELECT 1 FROM applications WHERE pitch_id = ${pitchId})
         OR EXISTS (SELECT 1 FROM interviews WHERE pitch_id = ${pitchId} AND deleted_at IS NULL)
-        OR EXISTS (SELECT 1 FROM offers WHERE pitch_id = ${pitchId} AND deleted_at IS NULL)
-        OR EXISTS (SELECT 1 FROM notetaker_sessions WHERE pitch_id = ${pitchId}) AS used`);
+        OR EXISTS (SELECT 1 FROM offers WHERE pitch_id = ${pitchId} AND deleted_at IS NULL) AS used`);
   return rows[0]?.used ?? false;
 }
 
