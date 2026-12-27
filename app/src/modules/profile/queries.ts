@@ -68,6 +68,9 @@ export async function insertResumeFile(
     storageKey: string;
     textStorageKey: string | null;
     byteSize: number;
+    parseStatus?: ParseStatus;
+    parsedDraft?: unknown;
+    parsedAt?: Date;
   },
   tx: DbOrTx = getDb(),
 ): Promise<number> {

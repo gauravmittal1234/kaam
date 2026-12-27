@@ -1,3 +1,4 @@
+import { splitCsv } from '@/lib/csv';
 import { errors } from '@/lib/errors';
 import { FIELD_MAX, MAX_CONNECTION_ROWS, MAX_PREAMBLE_ROWS, type ImportFormat } from './constants';
 import { safeLinkedInUrl } from './linkedin';
@@ -33,53 +34,6 @@ export interface ParsedFile {
 
 const NOT_CSV =
   'That file is not a connections CSV. Upload the file called Connections.csv from your LinkedIn export.';
-
-/** Split CSV text into rows of cells. Quotes, doubled quotes, and line breaks inside quotes. */
-function splitCsv(text: string, maxRows: number): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  const endRow = () => {
-    row.push(cell);
-    cell = '';
-    rows.push(row);
-    row = [];
-    if (rows.length > maxRows) {
-      throw errors.validation(
-        `That file has too many rows. The most Rolish reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,
-      );
-    }
-  };
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i] as string;
-    if (quoted) {
-      if (char === '"') {
-        if (text[i + 1] === '"') {
-          cell += '"';
-          i++;
-        } else quoted = false;
-      } else cell += char;
-    } else if (char === '"' && cell === '') quoted = true;
-    else if (char === ',') {
-      row.push(cell);
-      cell = '';
-    } else if (char === '\n') endRow();
-    else if (char === '\r') {
-      if (text[i + 1] === '\n') i++;
-      endRow();
-    } else cell += char;
-  }
-  // A quote that never closes swallows every row after it. Reading on would drop those
-  // people and mark them as gone, so the file is refused.
-  if (quoted) {
-    throw errors.validation(
-      'That file ends in the middle of a quoted value, so it may have been cut short or changed. Download it from LinkedIn again and upload it as it is.',
-    );
-  }
-  if (cell !== '' || row.length > 0) endRow();
-  return rows;
-}
 
 /** Anything shaped like an email address, with the brackets often put around one. */
 const ADDRESS = /[<([]?[^\s@＠<>()[\],;:"]+[@＠][^\s@＠<>()[\],;:"]+\.[^\s@＠<>()[\],;:"]+[>)\]]?/g;
@@ -158,7 +112,12 @@ export function parseConnectionsFile(bytes: Uint8Array): ParsedFile {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
 
   // Room for the notes above the header, the header and blank lines.
-  const table = splitCsv(text, MAX_CONNECTION_ROWS + MAX_PREAMBLE_ROWS + 1);
+  const table = splitCsv(text, {
+    maxRows: MAX_CONNECTION_ROWS + MAX_PREAMBLE_ROWS + 1,
+    tooMany: `That file has too many rows. The most Rolish reads is ${MAX_CONNECTION_ROWS.toLocaleString('en-IN')}.`,
+    cutShort:
+      'That file ends in the middle of a quoted value, so it may have been cut short or changed. Download it from LinkedIn again and upload it as it is.',
+  });
   let header: Partial<Record<Column, number>> | null = null;
   let headerAt = -1;
   for (let i = 0; i < Math.min(table.length, MAX_PREAMBLE_ROWS); i++) {

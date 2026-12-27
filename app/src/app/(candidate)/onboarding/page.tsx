@@ -43,6 +43,6 @@ export default async function OnboardingPage() {
       );
     case 'unreadable':
     case 'failed':
-      return <ResumeProblem kind={state.stage} source={state.source} />;
+      return <ResumeProblem kind={state.stage} source={state.source === 'pdf' ? 'pdf' : 'text'} />;
   }
 }

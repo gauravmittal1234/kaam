@@ -15,12 +15,14 @@ export {
   profileToForm,
   saveProfile,
 } from './profile';
+export { MAX_LINKEDIN_BYTES, MAX_LINKEDIN_FILES } from './linkedin';
 export {
   PARSE_RESUME_JOB,
   discardPendingResume,
   getOnboardingState,
   isResumeReadingOn,
   readResumeFile,
+  submitLinkedInExport,
   submitResumePdf,
   submitResumeText,
   type OnboardingState,

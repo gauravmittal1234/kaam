@@ -9,6 +9,7 @@ import { getLogger } from '@/lib/logger';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { toResumeDraft } from './draft';
+import { readLinkedInExport } from './linkedin';
 import { PARSE_RESUME_PDF_PROMPT, PARSE_RESUME_SYSTEM, PARSE_RESUME_TEXT_PROMPT } from './prompts';
 import {
   countResumeFilesSince,
@@ -83,16 +84,13 @@ export function isResumeReadingOn(): boolean {
   return getConfig().adapters.llm !== 'off';
 }
 
-async function submit(
+/** Keep what was given as the person's waiting resume. `draft` is there when it is already read. */
+async function store(
   userId: number,
   source: ResumeSource,
   bytes: Uint8Array,
-): Promise<{ resumeFileId: number }> {
-  if (!isResumeReadingOn()) {
-    throw errors.conflict(
-      'Reading resumes is switched off right now. Type your profile in instead.',
-    );
-  }
+  draft?: ResumeDraft,
+): Promise<number> {
   const since = new Date(Date.now() - DAY_MS);
   const overLimit = () =>
     errors.rateLimited('You have added a lot of resumes today. Try again tomorrow.');
@@ -119,8 +117,9 @@ async function submit(
           userId,
           source,
           storageKey,
-          textStorageKey: source === 'text' ? storageKey : null,
+          textStorageKey: source === 'pdf' ? null : storageKey,
           byteSize: bytes.length,
+          ...(draft ? { parseStatus: 'parsed', parsedDraft: draft, parsedAt: new Date() } : {}),
         },
         tx,
       );
@@ -131,8 +130,6 @@ async function submit(
     throw error;
   }
   await removeFiles(replacedKeys);
-  // The job carries only the id: resume content never sits in the queue.
-  await enqueue(PARSE_RESUME_JOB, { resumeFileId }, { maxAttempts: 2 });
   await recordAudit({
     actorUserId: userId,
     action: 'resume.submitted',
@@ -140,7 +137,45 @@ async function submit(
     subjectId: resumeFileId,
     detail: { source, bytes: bytes.length },
   });
+  return resumeFileId;
+}
+
+async function submit(
+  userId: number,
+  source: ResumeSource,
+  bytes: Uint8Array,
+): Promise<{ resumeFileId: number }> {
+  if (!isResumeReadingOn()) {
+    throw errors.conflict(
+      'Reading resumes is switched off right now. Type your profile in instead.',
+    );
+  }
+  const resumeFileId = await store(userId, source, bytes);
+  // The job carries only the id: resume content never sits in the queue.
+  await enqueue(PARSE_RESUME_JOB, { resumeFileId }, { maxAttempts: 2 });
   return { resumeFileId };
+}
+
+/**
+ * A person's own LinkedIn export, read here and now by plain rules: it works with the AI off,
+ * and ends at the same check as any resume. Only the lines the draft was read from are kept.
+ */
+export async function submitLinkedInExport(
+  userId: number,
+  files: Uint8Array[],
+): Promise<{ resumeFileId: number }> {
+  const { reading, text } = readLinkedInExport(files);
+  const kept = text.slice(0, LIMITS.resumeTextMaxChars);
+  const draft = toResumeDraft(reading, kept);
+  if (!draft) throw errors.validation('That export has no name, job, school or skill in it.');
+  return {
+    resumeFileId: await store(
+      userId,
+      'linkedin',
+      new TextEncoder().encode(kept),
+      resumeDraftSchema.parse(draft),
+    ),
+  };
 }
 
 export async function submitResumeText(
