@@ -60,6 +60,7 @@ import {
 } from './queries';
 import { checkReplies } from './replies';
 import {
+  CONNECTION_ENDED,
   OUTREACH_SENDS_PER_DAY,
   SEND_ATTEMPTS,
   SEND_QUEUE_MAX_HOURS,
@@ -88,8 +89,7 @@ const NOT_FOUND = 'That pitch was not found.';
 export const SEND_MESSAGES = {
   off: 'Sending is switched off right now.',
   notConnected: 'Your mailbox is not connected, so nothing can be sent.',
-  needsReconnect:
-    'Google has ended the connection to your Gmail, so nothing can be sent. Reconnect it and press Send again.',
+  needsReconnect: CONNECTION_ENDED,
   otherMailbox:
     'Your mailbox changed after you pressed Send, so nothing was sent. Check the address it goes from and press Send again.',
   settledNotSent: 'You checked your Sent folder and it was not there. Press Send to send it again.',

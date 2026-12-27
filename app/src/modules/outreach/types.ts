@@ -287,3 +287,7 @@ export const UNREADABLE_REPLY =
 /** Shown in place of a reply whose mailbox has been disconnected. */
 export const DELETED_REPLY =
   'The text of this reply was deleted when you disconnected your Gmail. Rolish did not touch the email itself.';
+
+/** Why a message was not sent. Out of date as soon as the mailbox is connected again. */
+export const CONNECTION_ENDED =
+  'Google has ended the connection to your Gmail, so nothing can be sent. Reconnect it and press Send again.';

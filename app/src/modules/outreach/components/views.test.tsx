@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { MailStatus, MessageView, TrackerPitch } from '../types';
+import { CONNECTION_ENDED, type MailStatus, type MessageView, type TrackerPitch } from '../types';
 import { SendCard, TrackerDetail } from './OutreachViews';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -58,6 +58,26 @@ describe('a send in doubt on the pitch page', () => {
 
   it('shows no connect panel while the connection works', () => {
     expect(card(READY)).not.toContain('data-testid="connect-gmail"');
+  });
+});
+
+describe('after a send that failed because Google ended the connection', () => {
+  const card = (mail: MailStatus) =>
+    renderToStaticMarkup(
+      <SendCard
+        pitchId={12}
+        mail={mail}
+        isDevMailbox={false}
+        first={message({ status: 'failed', failure: CONNECTION_ENDED })}
+        sentAt={null}
+        hasVoiceIntro={false}
+      />,
+    );
+
+  it('no longer asks to reconnect once Gmail is connected again', () => {
+    expect(card(ENDED)).toContain('Google has ended the connection');
+    expect(card(READY)).toContain('data-testid="connected-again"');
+    expect(card(READY)).not.toContain('Google has ended the connection');
   });
 });
 

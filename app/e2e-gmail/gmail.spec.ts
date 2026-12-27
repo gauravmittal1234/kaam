@@ -250,6 +250,8 @@ test('an unconfirmed send is settled by hand, and an ended connection is reconne
   await page.getByTestId('connect-gmail').click();
   await agree(page, address);
   await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}`));
+  await expect(page.getByTestId('connected-again')).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to, { timeout: 60_000 });
   expect((await mailboxAt(address)).sent).toHaveLength(1);
