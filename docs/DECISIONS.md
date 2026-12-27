@@ -448,3 +448,5 @@
 | 461 | Staff take a page down with a reason from a short list. The copy is deleted, the owner sees the reason, and cannot publish until staff allow it. | Enough to act on a report. Appeals go by email for now. | Yes |
 | 462 | In the menu bar, Resume takes the place of Profile. Profile moves into the Me menu. | People come back for the resume; the profile is behind it. | Yes |
 | 463 | "What to improve" is a short list of rules with a link to each fix, and no score. | A score would be an invented number. | Yes |
+| 486 | The AI writes one idea first, and the email, its subject and the case study are built on it. An idea that would fit another company is to be thrown away. | The website promises an idea. The pitches read as polite cover letters. | Yes |
+| 487 | A pitch may quote what an earlier interview preparation found about the company, up to 60 days old: only the words of the pages themselves, each with its link. It never starts that research itself. | Better ideas at no extra cost: a fresh look-up costs about $0.22. | Yes |
