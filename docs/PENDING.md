@@ -6,7 +6,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
 2. Approve the first real Gmail test (`docs/GMAIL_TEST.md`).
 3. Decide who runs Rolish until a company exists. None is registered yet (27 Dec 2026): it is the founder alone. The mailbox part is done: rolish.in receives mail through Google. The waitlist, the policies and the Gmail review still wait for a legal name.
-4. Say yes to creating the server on AWS. The setup is ready and tested (`docs/SERVER.md`); nothing exists there yet. Before it: turn on two-step login for the AWS root account, and confirm the budget alert's email.
+4. Confirm the budget alert's email (the link AWS sent to the Rolish mailbox). Until then no spending alert arrives.
 5. Book a lawyer. The questions are under "Company and legal" below.
 
 Everything else here can wait until after those.
@@ -15,9 +15,9 @@ Everything else here can wait until after those.
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
 - [ ] Trial keys for two email finders (Anymail Finder first) to test accuracy on about 50 live Indian roles.
 - [x] Product name and domain: Rolish, rolish.in (registered with GoDaddy until 26 Dec 2027). Still open: a trademark check by a lawyer before spending on a logo or rolish.com.
-- [x] A hosted database: Supabase, Mumbai, made on 27 Dec 2026. All 87 migrations are applied and the tables match the local ones. It is empty, and nothing uses it yet. The address is `SUPABASE_DATABASE_URL` in `.env`.
-- [ ] The server: AWS Lightsail, Mumbai, about $12 a month. The account is open and on its free plan. Creating the server needs your yes.
-- [ ] Who is invited while Rolish is private: the list of email addresses for `INVITED_EMAILS`, work addresses of hiring testers included.
+- [x] A hosted database: Supabase, Mumbai, made on 27 Dec 2026. All 87 migrations are applied and the tables match the local ones. The server uses it. The address is `SUPABASE_DATABASE_URL` in `.env`.
+- [x] The server: AWS Lightsail, Mumbai, $12 a month, created on 27 Dec 2026 with your yes (`docs/SERVER.md`). Look at the credit the day after, to see that it pays for Lightsail.
+- [x] Who is invited while Rolish is private: three addresses, given on 27 Dec 2026. They are only in the server's settings.
 - [x] Supabase's pooler ignored the 60-second lock limit. The app now sets it another way, and it holds there (27 Dec 2026).
 - [ ] Supabase gives its public API roles rights on every new table. Row Level Security, with no policies, blocks `anon` and `authenticated` from every row. The rights are not needed; take them away as well.
 - [ ] Supabase runs PostgreSQL 17; the tests run on 16. Run them once on 17 before launch.

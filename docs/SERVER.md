@@ -1,6 +1,6 @@
 # The server
 
-One Ubuntu 24.04 machine on AWS Lightsail in Mumbai runs the app, the worker and, from launch, the website. The database is on Supabase and email goes through Resend. **Nothing exists on AWS yet**: creating it waits for the founder's yes.
+One Ubuntu 24.04 machine on AWS Lightsail in Mumbai runs the app, the worker and, from launch, the website. The database is on Supabase and email goes through Resend. It was created on 27 December 2026 with the founder's yes: the instance `rolish-app`, the static address `rolish-address` (13.205.97.227), and https://app.rolish.in. The website is not served yet.
 
 ## What is on it
 
@@ -27,6 +27,8 @@ Security fixes for Ubuntu install themselves; a restart they need happens at 03:
 
 ## Everyday commands
 
+Sign in from the founder's computer with `ssh -i ~/.ssh/rolish_server ubuntu@app.rolish.in`, or use "Connect using SSH" on the instance's page in Lightsail.
+
 ```sh
 sudo rolish status                  # is everything well
 sudo rolish set INVITED_EMAILS      # then type the whole new list
@@ -39,7 +41,7 @@ New settings are tried first. If the app would not start with them, nothing chan
 
 ## Setting it up
 
-1. Lightsail, Mumbai: a 2 GB Ubuntu 24.04 instance, a static address, automatic snapshots at 21:30 UTC, and ports 22, 80 and 443 open for IPv4 and IPv6.
+1. Lightsail, Mumbai: a 2 GB Ubuntu 24.04 instance, a static address, automatic snapshots at 21:00 UTC, half an hour after the backup, and ports 22, 80 and 443 open for IPv4 and IPv6.
 2. GoDaddy: an A record `app` to the static address. The other records stay as they are.
 3. Make a key pair for GitHub's deliveries. Copy `deploy/` to the server and run `sudo DEPLOY_PUBLIC_KEY="…" deploy/server/setup.sh`.
 4. Fill in a copy of `deploy/server/rolish.env.example` outside the repository, and pipe it in over SSH: `sudo rolish settings`. Delete the copy.

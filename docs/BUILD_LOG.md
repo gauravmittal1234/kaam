@@ -1025,3 +1025,4 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - The private lock: only invited addresses get in (407, 408).
 - The database settings that Supabase needs, checked there with read-only queries (409, 410).
 - `deploy/`: server setup, updates with a way back, backups, and a rehearsal of all of it on GitHub (411 to 415). Nothing was created on AWS.
+- Later the same day, with the founder's yes: the server was created on AWS Lightsail in Mumbai, and `app.rolish.in` points to it. Private: three invited addresses.
