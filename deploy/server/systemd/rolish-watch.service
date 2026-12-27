@@ -2,6 +2,10 @@
 Description=Rolish: look whether everything works, and email when not
 After=network-online.target
 Wants=network-online.target
+# Nothing to look at before the server has its settings.
+ConditionPathExists=/etc/rolish/rolish.env
+# It is started by hand too (`rolish alert-test`, the tests), and must never be refused for that.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
