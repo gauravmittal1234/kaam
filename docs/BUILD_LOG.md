@@ -1042,3 +1042,4 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 
 - `extension/panel/` and `modules/panel`: on a profile, a click on the icon shows who this is in the candidate's network, their matches at that company, and a message to copy (419 to 423).
 - Tested in real Chromium against the real app, from the pairing code to the copied message. Chrome's own click on the toolbar, and the panel opening beside a page, cannot be automated: `docs/TEST_GUIDE.md`, step 6. Nothing was run on LinkedIn.
+- The live server was switched to Claude the same day (`LLM_ADAPTER=claude`), and one made-up question was answered from there.
