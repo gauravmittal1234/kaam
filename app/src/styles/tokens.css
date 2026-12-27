@@ -28,6 +28,12 @@
   --mar-soft: #fff1d6;
   --mar-text: #6b4400;
 
+  /** The band across the top of a person's own card. */
+  --cover:
+    radial-gradient(circle at 82% 34%, var(--mar) 0 9px, transparent 10px),
+    radial-gradient(120% 180% at 100% 110%, var(--ind) 0 42%, transparent 43%),
+    radial-gradient(90% 160% at 0% 120%, var(--ind-deep) 0 46%, transparent 47%), var(--ink);
+
   /* status */
   --green: #0b5e3a;
   --green-soft: #e3f4ec;

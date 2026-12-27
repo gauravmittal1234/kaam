@@ -128,6 +128,22 @@
 }
 
 /* ---- conversation ---- */
+.threadHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.threadHead > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.threadHead h1 {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
 .thread {
   list-style: none;
   margin: 0;

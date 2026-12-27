@@ -10,6 +10,7 @@ export default function InsiderNotFound() {
       <NotOpenYet isBookingOn={isBookingOn()} />
       <Card>
         <EmptyState
+          art="nothing"
           title="This is not here"
           tall
           action={

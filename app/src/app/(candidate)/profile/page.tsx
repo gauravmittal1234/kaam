@@ -26,6 +26,7 @@ export default async function ProfilePage() {
         <PageHeader title="Profile" />
         <Card>
           <EmptyState
+            art="resume"
             title="Your profile isn't set up yet"
             icon="user"
             tall

@@ -80,6 +80,7 @@ export default async function ApplicationsPage({
       <Card>
         {tracker.total === 0 ? (
           <EmptyState
+            art="applications"
             icon="send"
             title="No applications yet"
             tall

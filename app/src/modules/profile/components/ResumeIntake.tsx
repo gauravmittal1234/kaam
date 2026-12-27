@@ -2,9 +2,19 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition, type DragEvent } from 'react';
+import { useEffect, useRef, useState, useTransition, type DragEvent, type ReactNode } from 'react';
 import { submitResumeTextAction } from '@/app/actions/profile';
-import { Button, Card, Frame, Icon, PageHeader, TextAreaField } from '@/components/ui';
+import {
+  Art,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Frame,
+  Icon,
+  PageHeader,
+  TextAreaField,
+} from '@/components/ui';
 import { LIMITS } from '../types';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
@@ -18,9 +28,12 @@ const sizeOf = (bytes: number) =>
 export function ResumeIntake({
   hasProfile,
   isSetup = false,
+  other,
 }: {
   hasProfile: boolean;
   isSetup?: boolean;
+  /** Another way in, beside the main one. */
+  other?: ReactNode;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -50,6 +63,12 @@ export function ResumeIntake({
     return candidate;
   }
 
+  // A file picked before the page finished loading is only on the input itself.
+  useEffect(() => {
+    const picked = input.current?.files?.[0];
+    if (picked) choose(picked);
+  }, []);
+
   function drop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setOver(false);
@@ -57,18 +76,12 @@ export function ResumeIntake({
   }
 
   async function upload() {
-    // A file picked before the page finished loading is only on the input itself.
-    const picked = input.current?.files?.[0];
-    const chosen = file ?? (picked ? choose(picked) : null);
-    if (!chosen) {
-      if (!picked) setFileError('Choose a PDF file to upload.');
-      return;
-    }
+    if (!file) return;
     setUploading(true);
     setFileError(null);
     try {
       const body = new FormData();
-      body.set('file', chosen);
+      body.set('file', file);
       const response = await fetch('/api/profile/resume', { method: 'POST', body });
       if (!response.ok) {
         const answer = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -97,7 +110,24 @@ export function ResumeIntake({
   }
 
   return (
-    <Frame kind="single">
+    <Frame
+      kind="rail"
+      right={
+        <>
+          <Card>
+            <CardHeader title="What happens next" />
+            <CardBody>
+              <ol className={styles.next}>
+                <li>We read your resume into a profile. This takes about a minute.</li>
+                <li>You check every line, and change what is wrong.</li>
+                <li>You say what you want, and see the jobs that fit.</li>
+              </ol>
+            </CardBody>
+          </Card>
+          {other}
+        </>
+      }
+    >
       <div className={styles.top}>
         {isSetup ? <SetupStep step={1} /> : null}
         <PageHeader
@@ -133,9 +163,15 @@ export function ResumeIntake({
               aria-describedby={fileError ? 'resume-file-error' : 'resume-file-hint'}
               onChange={(event) => choose(event.target.files?.[0])}
             />
-            <span className={styles.dropIcon}>
-              <Icon name={file ? 'file' : 'upload'} />
-            </span>
+            {file ? (
+              <span className={styles.dropIcon}>
+                <Icon name="file" />
+              </span>
+            ) : (
+              <span className={styles.dropArt}>
+                <Art name="resume" />
+              </span>
+            )}
             <b>
               {file ? (
                 file.name
@@ -156,25 +192,31 @@ export function ResumeIntake({
               {fileError}
             </p>
           ) : null}
-          <Button variant="primary" block onClick={upload} busy={uploading} disabled={pasting}>
-            {uploading ? 'Uploading' : 'Read my resume'}
-          </Button>
+          {/* One thing to press at a time: a file first, and then this. */}
+          {file ? (
+            <Button variant="primary" block onClick={upload} busy={uploading} disabled={pasting}>
+              {uploading ? 'Uploading' : 'Read my resume'}
+            </Button>
+          ) : null}
         </div>
-        <div className={styles.paste}>
-          <TextAreaField
-            label="Resume text"
-            name="resumeText"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="No file to hand? Paste the whole resume here instead."
-            rows={3}
-            maxLength={LIMITS.resumeTextMaxChars}
-            error={textError}
-          />
-          <Button onClick={paste} busy={pasting} disabled={uploading}>
-            {pasting ? 'Sending' : 'Read this text'}
-          </Button>
-        </div>
+        <details className={styles.paste}>
+          <summary>Paste the text instead</summary>
+          <div>
+            <TextAreaField
+              label="Resume text"
+              name="resumeText"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Paste the whole resume here."
+              rows={8}
+              maxLength={LIMITS.resumeTextMaxChars}
+              error={textError}
+            />
+            <Button onClick={paste} busy={pasting} disabled={uploading}>
+              {pasting ? 'Sending' : 'Read this text'}
+            </Button>
+          </div>
+        </details>
       </Card>
       <p className={styles.manual}>
         No resume? <Link href="/onboarding/manual">Fill it in myself</Link>

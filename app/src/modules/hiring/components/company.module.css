@@ -118,6 +118,28 @@
   background: var(--mar);
   color: var(--ink);
 }
+.stepPerson {
+  position: relative;
+  flex: none;
+}
+/* What is waiting, on the corner of the person's picture. */
+.stepKind {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.steps li[data-urgent] .stepKind {
+  background: var(--mar);
+  color: var(--ink);
+}
 .stepTitle {
   font: var(--t-label);
   overflow-wrap: anywhere;
@@ -217,6 +239,13 @@
   padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   transition: background-color var(--fast);
+}
+/* Nobody in it yet: one line, so that the roles with people stand out. */
+.roleRows > li[data-empty] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 .roleRows > li:hover {
   background: var(--tint);
@@ -1014,7 +1043,7 @@ ol + .reply {
   }
   .steps li {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
     gap: 12px;
     align-items: start;
   }

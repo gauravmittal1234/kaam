@@ -1,3 +1,4 @@
+export { Art, type ArtName } from './Art';
 export { Avatar, CompanyMark, initialsFor, type AvatarProps } from './Avatar';
 export { Badge, type BadgeTone } from './Badge';
 export {

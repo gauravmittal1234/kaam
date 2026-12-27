@@ -12,6 +12,7 @@ async function pasteResumeAndWait(page: Page): Promise<void> {
     page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
+  await page.getByText('Paste the text instead').click();
   await page.getByLabel('Resume text').fill(RESUME_TEXT);
   await page.getByRole('button', { name: 'Read this text' }).click();
   // The page moves on by itself when the background job finishes.
@@ -32,6 +33,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page).toHaveURL(/\/onboarding$/);
 
   // Too little text is refused before anything is sent.
+  await page.getByText('Paste the text instead').click();
   await page.getByLabel('Resume text').fill('Just a line.');
   await page.getByRole('button', { name: 'Read this text' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'too short' })).toBeVisible();

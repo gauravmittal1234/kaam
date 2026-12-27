@@ -7,6 +7,7 @@ export default function NotesNotFound() {
       <PageHeader title="Interview notes" />
       <Card>
         <EmptyState
+          art="nothing"
           title="These notes are not here"
           icon="search"
           tall

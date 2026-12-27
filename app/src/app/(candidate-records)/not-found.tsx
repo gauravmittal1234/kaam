@@ -6,6 +6,7 @@ export default function RecordNotFound() {
     <Card>
       <CardHeader level={1} title="Not found" />
       <EmptyState
+        art="nothing"
         title="This pitch was not found"
         tall
         action={

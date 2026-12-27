@@ -31,13 +31,11 @@ export default async function OnboardingPage() {
   const isSetup = !state.hasProfile && !preferences.isSaved;
   switch (state.stage) {
     case 'start':
-      return (
+      return isResumeReadingOn() ? (
+        <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} other={<LinkedInImport />} />
+      ) : (
         <Stack>
-          {isResumeReadingOn() ? (
-            <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} />
-          ) : (
-            <ResumeReadingOff hasProfile={state.hasProfile} />
-          )}
+          <ResumeReadingOff hasProfile={state.hasProfile} />
           <LinkedInImport />
         </Stack>
       );

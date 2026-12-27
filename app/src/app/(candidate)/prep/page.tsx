@@ -53,6 +53,7 @@ export default async function PrepListPage() {
             </>
           ) : (
             <EmptyState
+              art="interview"
               title="Nothing prepared yet"
               icon="idea"
               action={

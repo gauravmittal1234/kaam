@@ -33,6 +33,7 @@ export default async function MessagesPage() {
       {isEmpty ? (
         <Card>
           <EmptyState
+            art="messages"
             title="No conversations yet"
             icon="chat"
             tall

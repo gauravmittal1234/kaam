@@ -7,6 +7,7 @@ export default function HiringRecordNotFound() {
       <PageHeader title="Not found" />
       <Card>
         <EmptyState
+          art="nothing"
           title="There is nothing at this address"
           tall
           action={

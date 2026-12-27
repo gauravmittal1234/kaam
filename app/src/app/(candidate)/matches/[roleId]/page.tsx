@@ -18,6 +18,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
       <Card>
         <CardHeader level={1} title="Role" />
         <EmptyState
+          art="nothing"
           title="This role isn't in your matches"
           tall
           action={

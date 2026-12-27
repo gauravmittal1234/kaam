@@ -89,6 +89,7 @@ export default async function GroupsPage() {
           {!hasGroups ? (
             <Card>
               <EmptyState
+                art="groups"
                 icon="people"
                 title="You are not in any group yet"
                 tall

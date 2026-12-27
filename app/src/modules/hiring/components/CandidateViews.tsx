@@ -1,5 +1,13 @@
 import Link from 'next/link';
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  CompanyMark,
+  EmptyState,
+  Icon,
+} from '@/components/ui';
 import type { OwnApplication, OwnThread } from '../candidate';
 import { formatDayTime, plural, STAGE_TONE } from '../format';
 import { STAGE_LABEL, THREAD_ON_HOLD } from '../types';
@@ -103,23 +111,20 @@ export function OwnThreadView({
         ← Messages
       </Link>
       <Card>
-        <div className={styles.head}>
-          <h1>{thread.roleTitle}</h1>
-          <p className={styles.small}>{thread.companyName} · hiring team on Rolish</p>
-          <div className={styles.row}>
-            <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm">
-              Open in the tracker
-            </ButtonLink>
+        <div className={styles.threadHead}>
+          <CompanyMark name={thread.companyName} />
+          <div>
+            <h1>{thread.roleTitle}</h1>
+            <p className={styles.small}>
+              {thread.companyName} · hiring team on Rolish · nothing here is sent by email
+            </p>
           </div>
+          <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm">
+            Open application
+          </ButtonLink>
         </div>
-      </Card>
-      <Card>
-        <CardHeader
-          title="Conversation"
-          subtitle="Stored in Rolish. Nothing here is sent by email."
-        />
         {thread.messages.length === 0 && !isOlder ? (
-          <EmptyState title="No messages yet">
+          <EmptyState art="messages" title="No messages yet">
             When the hiring team writes to you, it appears here and you can reply.
           </EmptyState>
         ) : (

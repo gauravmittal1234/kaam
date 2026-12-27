@@ -151,7 +151,7 @@ const SOURCE_TEXT = {
 
 function RoleRow({ role }: { role: CompanyRoleSummary }) {
   return (
-    <li data-testid="role-row">
+    <li data-testid="role-row" data-empty={role.total === 0 || undefined}>
       <div className={styles.rowMain}>
         <h3>
           <Link href={`/hiring/roles/${role.roleId}`}>{role.title}</Link>
@@ -289,11 +289,16 @@ export function HiringHomeView({
             }
           />
           {open.length === 0 ? (
-            <EmptyState icon="briefcase" title="No role is open" headingLevel={3}>
+            <EmptyState art="hiring" icon="briefcase" title="No role is open" headingLevel={3}>
               Post a new one, or reopen one that was closed.
             </EmptyState>
           ) : (
-            <RoleRows roles={open.slice(0, ROLES_SHOWN)} />
+            <RoleRows
+              // The roles with people in them first; the rest keep their order.
+              roles={[...open]
+                .sort((a, b) => Number(b.total > 0) - Number(a.total > 0))
+                .slice(0, ROLES_SHOWN)}
+            />
           )}
         </Card>
       )}
@@ -321,18 +326,21 @@ function NextForYou({
       data-testid="attention-item"
       data-urgent={item.kind !== 'new_application' || undefined}
     >
-      <span className={styles.stepIcon}>
-        <Icon name={NEED[item.kind].icon} />
+      <span className={styles.stepPerson}>
+        <Avatar name={item.candidateName} size="lg" />
+        <span className={styles.stepKind}>
+          <Icon name={NEED[item.kind].icon} size="sm" />
+        </span>
       </span>
       <div>
-        <p className={styles.stepTitle}>{NEED[item.kind].title}</p>
-        <p className={styles.quiet}>
-          <b>{item.candidateName}</b> · {item.roleTitle}
-        </p>
+        <p className={styles.stepTitle}>{item.candidateName}</p>
+        <p>{NEED[item.kind].title}</p>
         {item.kind === 'times_asked' && item.note ? (
           <p className={styles.said}>“{item.note}”</p>
         ) : null}
-        <p className={styles.quiet}>{formatDayTime(item.at)}</p>
+        <p className={styles.quiet}>
+          {item.roleTitle} · {formatDayTime(item.at)}
+        </p>
       </div>
       <ButtonLink
         href={NEED[item.kind].href(item.applicationId)}
@@ -536,6 +544,7 @@ export function RolesView({ roles }: { roles: CompanyRoleSummary[] }) {
       {roles.length === 0 ? (
         <Card>
           <EmptyState
+            art="hiring"
             icon="briefcase"
             title="No roles yet"
             tall
@@ -736,7 +745,7 @@ export function RoleDetailView({
           <StageCounts role={role} />
         </div>
         {applicants.length === 0 ? (
-          <EmptyState icon="people" title="Nobody has applied yet" headingLevel={3}>
+          <EmptyState art="hiring" icon="people" title="Nobody has applied yet" headingLevel={3}>
             When a candidate pitches or applies for this role, they appear here with exactly what
             they chose to send.
           </EmptyState>

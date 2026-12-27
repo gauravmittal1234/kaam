@@ -51,6 +51,7 @@ export default async function MatchesPage({
         <Card>
           {readiness.status === 'no_profile' ? (
             <EmptyState
+              art="resume"
               title="Your profile isn't confirmed yet"
               tall
               action={
@@ -64,6 +65,7 @@ export default async function MatchesPage({
             </EmptyState>
           ) : readiness.status === 'no_preferences' ? (
             <EmptyState
+              art="welcome"
               title="Say what you are looking for"
               tall
               action={
@@ -76,7 +78,7 @@ export default async function MatchesPage({
               matches will be worked out from them.
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
-            <EmptyState title="No roles have been read yet" tall>
+            <EmptyState art="jobs" title="No roles have been read yet" tall>
               Roles come from companies’ public job boards. None has been read so far, so there is
               nothing to match yet. Nothing is wrong with your profile.
             </EmptyState>
@@ -84,6 +86,7 @@ export default async function MatchesPage({
             <>
               <MatchesComputing />
               <EmptyState
+                art="jobs"
                 title="Working out your matches"
                 tall
                 action={
@@ -260,6 +263,7 @@ function NothingToShow({
   if (isFiltered) {
     return (
       <EmptyState
+        art="nothing"
         title="Nothing fits these filters"
         action={
           <ButtonLink href={clearHref} variant="quiet">
@@ -273,14 +277,14 @@ function NothingToShow({
   }
   if (view === 'saved') {
     return (
-      <EmptyState title="Nothing saved yet">
+      <EmptyState art="nothing" title="Nothing saved yet">
         Save a role from your matches to keep it here.
       </EmptyState>
     );
   }
   if (view === 'dismissed') {
     return (
-      <EmptyState title="Nothing here yet">
+      <EmptyState art="nothing" title="Nothing here yet">
         Roles you mark as not for you are kept here, and you can put them back.
       </EmptyState>
     );
@@ -294,6 +298,7 @@ function NothingToShow({
   }
   return (
     <EmptyState
+      art="jobs"
       title="No open role fits your preferences right now"
       action={
         <ButtonLink href="/preferences" variant="quiet">

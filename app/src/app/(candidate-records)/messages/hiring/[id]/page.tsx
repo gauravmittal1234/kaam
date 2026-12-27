@@ -36,7 +36,10 @@ export default async function HiringThreadPage({
   return (
     <MessagesFrame
       conversations={conversations}
-      threads={applications.filter((item) => item.messageCount > 0)}
+      threads={applications.filter(
+        // The one that is open is in the list too, before anyone has written.
+        (item) => item.messageCount > 0 || item.applicationId === thread.applicationId,
+      )}
       current={`/messages/hiring/${thread.applicationId}`}
     >
       <HiringThreadPane>

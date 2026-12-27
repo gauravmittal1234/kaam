@@ -93,28 +93,82 @@
   width: 28px;
   height: 28px;
 }
+.dropArt {
+  margin-bottom: 12px;
+}
+.next {
+  list-style: none;
+  counter-reset: next;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.next li {
+  counter-increment: next;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--ink2);
+}
+.next li::before {
+  content: counter(next);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-small);
+}
 .browse {
   margin-top: 12px;
   display: inline-flex;
   align-items: center;
   min-height: var(--ctl);
-  padding: 0 16px;
-  border: 1px solid var(--control);
+  padding: 0 20px;
+  border: 1px solid var(--ind);
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--ind);
+  color: #fff;
   font: var(--t-label);
 }
 .drop:hover .browse {
-  border-color: var(--ink2);
+  background: var(--ind-press);
+}
+/* With a file in place the next step is the button under it. */
+.drop[data-chosen] .browse {
+  border-color: var(--control);
+  background: var(--surface);
+  color: var(--ink);
 }
 .paste {
-  padding: 20px var(--pad) var(--pad);
   border-top: 1px solid var(--line);
+}
+.paste summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 var(--pad);
+  font: var(--t-label);
+  color: var(--ind);
+  cursor: pointer;
+  list-style: none;
+}
+.paste summary::-webkit-details-marker {
+  display: none;
+}
+.paste summary:hover {
+  text-decoration: underline;
+}
+.paste > div {
+  padding: 0 var(--pad) var(--pad);
   display: grid;
   justify-items: start;
   gap: 12px;
 }
-.paste > div {
+.paste > div > div {
   width: 100%;
 }
 .paste textarea {

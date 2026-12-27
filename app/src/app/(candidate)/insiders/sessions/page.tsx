@@ -64,6 +64,7 @@ export default async function SessionsPage() {
       <Card>
         {upcoming.length === 0 ? (
           <EmptyState
+            art="interview"
             title="Nothing coming up"
             icon="calendar"
             action={<ButtonLink href="/insiders">See insiders</ButtonLink>}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
+  Art,
   Avatar,
   ButtonLink,
   Card,
@@ -11,7 +12,6 @@ import {
   Frame,
   Icon,
   PageHeader,
-  Stack,
   type IconName,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
@@ -95,8 +95,9 @@ export default async function CandidateHomePage() {
                 </ul>
               </CardBody>
             </Card>
-          ) : null}{' '}
+          ) : null}
           <Card className={styles.me}>
+            <span className={styles.cover} aria-hidden="true" />
             <Avatar name={profile.fullName} size="xl" />
             <p className={styles.name}>{profile.fullName}</p>
             {profile.headline ? <p className={styles.headline}>{profile.headline}</p> : null}
@@ -153,6 +154,7 @@ export default async function CandidateHomePage() {
         />
         {!matches ? (
           <EmptyState
+            art="jobs"
             icon="briefcase"
             title={
               readiness.status === 'no_sync' ? 'No roles have been read yet' : 'Finding your jobs'
@@ -165,6 +167,7 @@ export default async function CandidateHomePage() {
           </EmptyState>
         ) : matches.fresh.length === 0 && matches.counts.fits > 0 ? (
           <EmptyState
+            art="offer"
             icon="briefcase"
             title="You have pitched for your best matches"
             action={<ButtonLink href="/matches">See all jobs</ButtonLink>}
@@ -173,6 +176,7 @@ export default async function CandidateHomePage() {
           </EmptyState>
         ) : matches.fresh.length === 0 ? (
           <EmptyState
+            art="jobs"
             icon="briefcase"
             title="No open role fits your preferences right now"
             action={
@@ -439,41 +443,46 @@ function FirstRun({ name, hasStarted }: { name: string | null; hasStarted: boole
   ];
   const current = name === null ? 0 : 1;
   return (
-    <Frame kind="single">
-      <PageHeader
-        title={name ? `Welcome, ${name}` : 'Welcome to Rolish'}
-        subtitle={
-          name
-            ? 'Your profile is confirmed. One step left before we look for jobs.'
-            : 'Two short steps, about five minutes, and then we look for jobs that fit you.'
-        }
-      />
-      <Stack>
-        <Card>
-          <ol className={styles.setup}>
-            {steps.map((step, index) => (
-              <li
-                key={step.href}
-                aria-current={index === current ? 'step' : undefined}
-                data-done={step.isDone || undefined}
-              >
-                <span className={styles.number}>
-                  {step.isDone ? <Icon name="check" size="sm" /> : index + 1}
-                </span>
-                <div>
-                  <h2>{step.title}</h2>
-                  <p>{step.text}</p>
-                  {index === current ? (
-                    <ButtonLink href={step.href} variant="primary">
-                      {step.action}
-                    </ButtonLink>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </Stack>
-    </Frame>
+    <div className={styles.first}>
+      <div className={styles.firstMain}>
+        <PageHeader
+          title={name ? `Welcome, ${name}` : 'Welcome to Rolish'}
+          subtitle={
+            name
+              ? 'Your profile is confirmed. One step left before we look for jobs.'
+              : 'Two short steps, about five minutes, and then we look for jobs that fit you.'
+          }
+        />
+        <ol className={styles.setup}>
+          {steps.map((step, index) => (
+            <li
+              key={step.href}
+              aria-current={index === current ? 'step' : undefined}
+              data-done={step.isDone || undefined}
+            >
+              <span className={styles.number}>
+                {step.isDone ? <Icon name="check" size="sm" /> : index + 1}
+              </span>
+              <div>
+                <h2>{step.title}</h2>
+                <p>{step.text}</p>
+                {index === current ? (
+                  <ButtonLink href={step.href} variant="primary">
+                    {step.action}
+                  </ButtonLink>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className={styles.firstArt}>
+        <Art name="welcome" size="lg" />
+        <p>
+          Apply to fewer jobs, each one properly: an email to the right person, a case study and a
+          resume written for that role.
+        </p>
+      </div>
+    </div>
   );
 }

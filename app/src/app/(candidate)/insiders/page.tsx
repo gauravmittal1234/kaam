@@ -159,6 +159,7 @@ export default async function InsidersPage({
           ) : null}
           {insiders.length === 0 ? (
             <EmptyState
+              art="groups"
               title={isFiltered ? 'No insider fits these filters' : 'No insiders yet'}
               icon="people"
               action={

@@ -180,6 +180,7 @@ export function ApplicantsView({
       <Card>
         {list.roles.length === 0 && !isFiltered ? (
           <EmptyState
+            art="hiring"
             icon="people"
             title="Nobody has applied yet"
             tall

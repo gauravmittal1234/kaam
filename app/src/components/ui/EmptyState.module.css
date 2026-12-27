@@ -27,6 +27,11 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.picture {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
 .title {
   font: var(--t-section);
   text-wrap: balance;

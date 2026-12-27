@@ -18,6 +18,7 @@ export default async function ResumePage() {
         <PageHeader title="Resume" />
         <Card>
           <EmptyState
+            art="resume"
             title="Bring your resume in first"
             tall
             action={

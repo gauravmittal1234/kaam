@@ -7,6 +7,7 @@ export default function GroupNotFound() {
       <PageHeader title="Not found" />
       <Card>
         <EmptyState
+          art="nothing"
           title="This was not found in your groups"
           tall
           action={

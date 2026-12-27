@@ -40,11 +40,6 @@ export function LinkedInImport() {
       <CardHeader
         title="Or bring it from LinkedIn"
         subtitle="Upload your LinkedIn data export. You check every line before anything is used."
-        actions={
-          <Button onClick={() => input.current?.click()} busy={isBusy}>
-            {isBusy ? 'Reading' : 'Choose the export'}
-          </Button>
-        }
       />
       <input
         ref={input}
@@ -57,6 +52,11 @@ export function LinkedInImport() {
         onChange={(event) => upload(event.target.files)}
       />
       <CardBody className={styles.body}>
+        <div>
+          <Button onClick={() => input.current?.click()} busy={isBusy}>
+            {isBusy ? 'Reading' : 'Choose the export'}
+          </Button>
+        </div>
         {error ? (
           <p role="alert" className={styles.error}>
             {error}

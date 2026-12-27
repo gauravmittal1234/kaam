@@ -7,7 +7,6 @@ import {
   Frame,
   Icon,
   Money,
-  Stack,
 } from '@/components/ui';
 import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { hostOfLink } from '@/lib/web-link';
@@ -16,7 +15,6 @@ import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/module
 import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import { getMatchForRole, type MatchReason } from '@/modules/matching';
 import {
-  MatchActionsProvider,
   matchStyles as styles,
   MoreMenu,
   NotForMeButton,

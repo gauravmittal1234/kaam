@@ -63,6 +63,7 @@ export default async function BrowseGroupsPage({
       {list.items.length === 0 ? (
         <Card>
           <EmptyState
+            art="groups"
             icon="people"
             title={topic ? 'No open groups on this topic yet' : 'No open groups yet'}
             tall

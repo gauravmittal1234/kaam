@@ -804,6 +804,8 @@ export function ProfileForm({
               </p>
             ) : toCheck > 0 ? (
               <p>{plural(toCheck, 'thing')} left to check</p>
+            ) : mode === 'confirm' ? (
+              <p>Read it through, then confirm. You can change it later.</p>
             ) : null}
           </div>
           {mode === 'edit' ? <ButtonLink href="/profile">Cancel</ButtonLink> : null}
