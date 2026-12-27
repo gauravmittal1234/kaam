@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -44,8 +44,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await expect(next).toContainText('Pitch your best match');
   await settled(page, 'home-best-match');
 
-  await page.goto('/matches');
-  await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+  await startPitchFromJobs(page, ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   const status = page.getByTestId('pitch-status');
@@ -90,5 +89,7 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await expect(page.getByText('No applications yet')).toBeVisible();
   expect((await page.goto(`/pitches/${pitchId}`))?.status()).toBe(404);
   await page.goto('/matches');
+  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
   await expect(page.getByRole('button', { name: `Start pitch for ${ROLE}` })).toBeVisible();
 });
