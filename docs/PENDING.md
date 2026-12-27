@@ -17,6 +17,8 @@ Everything else here can wait until after those.
 - [x] Product name and domain: Rolish, rolish.in (registered with GoDaddy until 26 Dec 2027). Still open: a trademark check by a lawyer before spending on a logo or rolish.com.
 - [x] A hosted database: Supabase, Mumbai, made on 27 Dec 2026. All 87 migrations are applied and the tables match the local ones. It is empty, and nothing uses it yet. The address is `SUPABASE_DATABASE_URL` in `.env`.
 - [ ] A host for the app, the website and the worker. It must set `DATABASE_URL` to the Supabase address with `sslmode=verify-full` and Supabase's root certificate.
+- [ ] For the build, before the app uses Supabase: its pooler ignores the 60-second lock limit the app asks for when it connects. Set the limit another way, and test it there.
+- [ ] Supabase gives its public API roles rights on every new table. Row Level Security, with no policies, blocks `anon` and `authenticated` from every row. The rights are not needed; take them away as well.
 - [ ] Supabase runs PostgreSQL 17; the tests run on 16. Run them once on 17 before launch.
 - [ ] Before real people join: move Supabase to a paid plan, for automatic backups and so the project is not paused.
 
