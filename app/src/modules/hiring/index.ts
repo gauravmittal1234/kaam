@@ -55,12 +55,14 @@ export {
   heldCompaniesQueue,
   listCompaniesToReview,
   listDoubtfulDomains,
+  listRolesForStaff,
   resolveHeldCompany,
   type HeldDecision,
 } from './review';
 export {
   getCompanyRole,
   getPostedRoleInfo,
+  listArrivals,
   listCompanyRoles,
   postRole,
   setRoleOpen,

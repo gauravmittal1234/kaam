@@ -32,19 +32,13 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 24px;
+  gap: 40px;
   padding: 48px 40px;
   overflow: hidden;
 }
-.art {
-  width: 100%;
-  max-width: 520px;
-  height: auto;
-  overflow: visible;
-}
 .say {
   width: 100%;
-  max-width: 416px;
+  max-width: 480px;
 }
 /* The one line in the app larger than a page title. */
 .line {
@@ -58,20 +52,6 @@
   color: var(--ind-band);
   text-wrap: pretty;
 }
-.slip {
-  animation: post 700ms var(--ease) backwards;
-  transition: transform 600ms var(--ease);
-}
-@keyframes post {
-  from {
-    transform: translateY(-72px);
-  }
-}
-/* Once the code is on its way, the slip goes further in. */
-.split:has([data-step='code']) .slip {
-  transform: translateY(84px);
-}
-
 /* ---- the form ---- */
 .head h1 {
   font: var(--t-page);
@@ -162,13 +142,6 @@
   font: var(--t-meta);
   color: var(--ink2);
 }
-.codeField input {
-  min-height: 56px;
-  font-size: 24px !important;
-  line-height: 32px;
-  letter-spacing: 0.28em;
-  font-variant-numeric: tabular-nums;
-}
 .notice {
   color: var(--green);
   font: var(--t-meta);
@@ -222,14 +195,9 @@
     padding: 12px 16px;
   }
   .panel {
-    grid-template-columns: minmax(0, 1fr) 132px;
-    align-items: center;
-    gap: 8px;
-    height: 112px;
-    padding: 0 12px 0 16px;
-  }
-  .say {
-    grid-row: 1;
+    align-content: start;
+    gap: 12px;
+    padding: 16px;
   }
   .line {
     font-size: 20px;

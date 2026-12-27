@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, TextAreaField } from '@/components/ui';
+import { Button, Icon, Segmented, TextAreaField } from '@/components/ui';
 import { safeLinkedInUrl } from '../linkedin';
 import { connectionMessage } from '../message';
 import styles from './network.module.css';
@@ -69,36 +69,37 @@ export function ConnectionNote({
   };
 
   return (
-    <div className={styles.composer} data-testid="connection-note">
-      <div className={styles.row} role="group" aria-label="What the note asks for">
-        <Button size="sm" aria-pressed={kind === 'advice'} onClick={() => choose('advice')}>
-          Ask for advice
-        </Button>
-        <Button size="sm" aria-pressed={kind === 'referral'} onClick={() => choose('referral')}>
-          Ask for a referral
-        </Button>
-      </div>
+    <div className={styles.note} data-testid="connection-note">
+      <Segmented
+        label="What the note asks for"
+        options={[
+          { value: 'advice', label: 'Ask for advice' },
+          { value: 'referral', label: 'Ask for a referral' },
+        ]}
+        current={kind}
+        onChange={choose}
+      />
       <TextAreaField
         name={`note-${target.id}`}
         label={`Your note to ${target.firstName}`}
-        rows={5}
+        rows={6}
         maxLength={1500}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        hint="Change any of it. Rolish sends nothing: you paste and send it on LinkedIn."
       />
-      <div className={styles.row}>
+      <div className={styles.noteFoot}>
         <Button
-          size="sm"
           variant="primary"
           onClick={copyAndOpen}
           disabled={!text.trim()}
           data-testid="copy-open-linkedin"
         >
           Copy message and open LinkedIn
+          <Icon name="external" size="sm" />
         </Button>
+        <span className={styles.small}>Rolish sends nothing. You paste it and press send.</span>
       </div>
-      <p role="status" className={styles.small} hidden={!note}>
+      <p role="status" className={styles.noteDone} hidden={!note}>
         {note}
       </p>
     </div>

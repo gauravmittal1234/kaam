@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { ContactItem } from '@/modules/resumes';
 import type { DocKind, RecipientType, SizeTier } from './schema';
 
 /**
@@ -19,6 +20,8 @@ export interface ApprovalContent {
   subject: string;
   body: string;
   attachments: { kind: Exclude<DocKind, 'email'>; title: string | null; body: string }[];
+  /** How the resume says the candidate can be reached. */
+  resumeContact: ContactItem[];
   /** The saved voice intro that goes with the pitch, or null when it is left out. */
   voiceIntroId: number | null;
   sizeTier: SizeTier;
@@ -41,6 +44,10 @@ export function approvalHash(content: ApprovalContent): string {
       subject: content.subject,
       body: content.body,
       attachments: content.attachments.map((file) => [file.kind, file.title, sha256(file.body)]),
+      // Left out when there is none, so an approval from before this line still stands.
+      ...(content.resumeContact.length > 0
+        ? { contact: content.resumeContact.map((item) => [item.kind, item.text]) }
+        : {}),
       voiceIntroId: content.voiceIntroId,
       sizeTier: content.sizeTier,
       to: person(content.to),

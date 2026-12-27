@@ -281,6 +281,29 @@ describe('drafting a pitch', () => {
     expect(pitch.documents!.email.versionNo).toBe(1);
   });
 
+  it('writes a finished draft again only when a document of it is missing', async () => {
+    const { pitchId } = await startPitch(world.asha, world.roleId);
+    world.llm.script(world.draft(), claimsFrom(), verdictsFrom());
+    await run(pitchId);
+    await expect(retryPitch(world.asha, pitchId)).rejects.toMatchObject({ code: 'conflict' });
+    await getPool().query(
+      `DELETE FROM pitch_claims WHERE document_version_id IN
+         (SELECT id FROM pitch_document_versions WHERE pitch_id = $1 AND kind = 'resume')`,
+      [pitchId],
+    );
+    await getPool().query(
+      `DELETE FROM pitch_document_versions WHERE pitch_id = $1 AND kind = 'resume'`,
+      [pitchId],
+    );
+    expect((await view(pitchId)).documents).toBeNull();
+    await retryPitch(world.asha, pitchId);
+    world.llm.script(world.draft(), claimsFrom(), verdictsFrom());
+    await run(pitchId);
+    const pitch = await view(pitchId);
+    expect(pitch.status).toBe('needs_review');
+    expect(pitch.documents).not.toBeNull();
+  });
+
   it('fails when too little is left after removing what could not be backed', async () => {
     const { pitchId } = await startPitch(world.asha, world.roleId);
     world.llm.script(

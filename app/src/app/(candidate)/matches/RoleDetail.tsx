@@ -1,0 +1,628 @@
+import type { ReactNode } from 'react';
+import {
+  ActionBar,
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  CompanyMark,
+  DrawerButton,
+  Icon,
+  Money,
+  Popover,
+  RangeBar,
+} from '@/components/ui';
+import { Fit } from '@/components/job-card';
+import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
+import { shortRupees } from '@/lib/rupees';
+import { hostOfLink } from '@/lib/web-link';
+import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
+import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
+import { ApplyThroughRolishCard } from '@/modules/hiring/components';
+import {
+  evidencePairs,
+  getMatchForRole,
+  postingSections,
+  type EvidencePair,
+  type MatchReason,
+} from '@/modules/matching';
+import {
+  matchStyles as styles,
+  MoreMenu,
+  NotForMeButton,
+  ReasonList,
+  SaveButton,
+} from '@/modules/matching/components';
+import { descriptionBlocks } from '@/lib/description-blocks';
+import { formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
+import { listConnectionsAtCompany } from '@/modules/network';
+import { KnownPeopleCard } from '@/modules/network/components';
+import { getPayView } from '@/modules/pay';
+import { PayCard } from '@/modules/pay/components';
+import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
+import { StartPitchButton } from '@/modules/pitch/components';
+import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
+import { PrepareForRoleButton } from '@/modules/prep/components';
+import { getConfirmedProfile } from '@/modules/profile';
+import { getRole } from '@/modules/roles';
+import own from './role.module.css';
+
+/** The strongest come first; the rest are one press away. */
+const FITS_SHOWN = 3;
+const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
+
+/**
+ * One job beside what the candidate asked for: the page of its own, and the pane next to the
+ * list of jobs on a wide screen. Null when it is not among the caller's own matches.
+ */
+export async function RoleDetail({
+  userId,
+  roleId,
+  inPane,
+}: {
+  userId: number;
+  roleId: number;
+  inPane?: boolean;
+}) {
+  // A role is shown only alongside the caller's own match for it.
+  const match = await getMatchForRole(userId, roleId);
+  const role = match ? await getRole(roleId) : null;
+  if (!role || !match) return null;
+  const company = await getCompany(role.companyId);
+  const logo = (await getCompanyLogos([role.companyId])).get(role.companyId);
+  const pitchId = (await getPitchIdsForRoles(userId, [role.id])).get(role.id) ?? null;
+  // A role posted on Rolish that takes applications here has no outside posting to open.
+  const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
+  // Whose name this really is: the domain that was checked, and whether Rolish has looked.
+  const standing = await getCompanyStanding(role.companyId);
+  const appliesHere = posted?.applyMethod === 'kaam';
+  const preview = appliesHere && pitchId !== null ? await getApplyPreview(userId, pitchId) : null;
+  // The caller's own connections whose company is this one. Nobody else's are ever read.
+  const known = await listConnectionsAtCompany(userId, role.companyId);
+  const prepId = await findPrepIdForRole(userId, role.id);
+  const pay = await getPayView(userId, role.id);
+  const places = [
+    ...role.locations.map((place) => place.name),
+    ...role.otherPostings.flatMap((posting) => posting.locations),
+  ];
+  const where = [...new Set(places)].join(' · ') || 'Place not stated';
+  const kindOfWork =
+    role.engagement && role.engagement !== 'full_time'
+      ? engagementText(role.engagement, role.contractMonths)
+      : (role.employmentType ?? (role.engagement ? ENGAGEMENT_LABEL[role.engagement] : null));
+  const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
+  const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
+  const factSources = company
+    ? sourcesOnce([
+        ...Object.values(company.facts).flatMap((fact: Fact<unknown>) =>
+          fact.value !== null && fact.source ? [fact.source] : [],
+        ),
+        ...(company.board && company.boardSource ? [company.boardSource] : []),
+      ])
+    : [];
+  const canPitch =
+    pitchId !== null || (role.isOpen && Boolean(standing?.isReviewed) && isPitchDraftingOn());
+  const applyHost = hostOfLink(role.applyUrl);
+  const applyLink = appliesHere ? null : (
+    <div className={styles.apply}>
+      <ButtonLink
+        href={role.applyUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        variant={canPitch ? 'ghost' : 'outline'}
+        prefetch={false}
+      >
+        {canPitch ? null : <Icon name="external" size="sm" />}
+        {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </ButtonLink>
+      {applyHost ? (
+        <p className={styles.small} data-testid="apply-host">
+          Opens {applyHost}
+        </p>
+      ) : null}
+    </div>
+  );
+  const profile = await getConfirmedProfile(userId);
+  const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
+  const sections = postingSections(role.descriptionText);
+  const now = new Date();
+
+  const Title = inPane ? 'h2' : 'h1';
+  const companyFacts = company
+    ? [
+        { label: 'Industry', value: company.facts.industry.value },
+        { label: 'Stage', value: company.facts.fundingStage.value },
+        {
+          label: 'Size',
+          value:
+            company.facts.sizeBand.value === null ? null : `${company.facts.sizeBand.value} people`,
+        },
+        { label: 'Headquarters', value: company.facts.hqLocation.value },
+        {
+          label: 'Hires in India',
+          value:
+            company.facts.hasIndiaPresence.value === null
+              ? null
+              : company.facts.hasIndiaPresence.value
+                ? 'Yes'
+                : 'No',
+        },
+      ]
+    : [];
+  const unknown = companyFacts.filter((fact) => fact.value === null);
+  // One line under the job: the company in a few facts, and where each comes from.
+  const facts = (
+    <div className={own.about} data-testid="role-facts">
+      <dl className={own.line}>
+        {companyFacts
+          .filter((fact) => fact.value !== null)
+          .map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        {company?.board ? (
+          <div>
+            <dt>Job board</dt>
+            <dd>{BOARD_NAME[company.board.provider]}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <Popover label="Where this comes from">
+        <ul className={styles.factSources} data-testid="fact-sources">
+          <li>
+            {role.provider === 'manual'
+              ? 'A sample role. It is not read from a job board.'
+              : role.provider === 'kaam'
+                ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                : 'Dates: the company’s job board, each time we read it.'}
+          </li>
+          {factSources.map((source) => (
+            <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
+              <Source source={source} />
+            </li>
+          ))}
+          <li>
+            First seen by us {formatDay(role.firstSeenAt)} · Last checked{' '}
+            {formatDay(role.lastSeenAt)}
+          </li>
+          {unknown.length > 0 ? (
+            <li>Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.</li>
+          ) : null}
+        </ul>
+      </Popover>
+    </div>
+  );
+  // The pay is said once, large. What it can be held against is one press away.
+  const payDrawer = pay ? (
+    <DrawerButton
+      label={
+        <>
+          <Icon name="rupee" size="sm" />
+          {pay.range ? 'What similar roles pay' : 'More about the pay'}
+        </>
+      }
+      title="Pay"
+      variant="ghost"
+      size="sm"
+      className={own.payMore}
+    >
+      <div className={own.payIn}>
+        <PayCard view={pay} />
+      </div>
+    </DrawerButton>
+  ) : null;
+
+  const pitchButton = canPitch ? (
+    <StartPitchButton
+      roleId={role.id}
+      roleTitle={role.title}
+      pitchId={pitchId}
+      size="md"
+      variant="primary"
+    />
+  ) : null;
+  const actions = (
+    <div className={own.actions}>
+      {pitchButton ? <div className={own.pitch}>{pitchButton}</div> : null}
+      <SaveButton roleId={role.id} title={role.title} state={match.state} />
+      <MoreMenu about={role.title}>
+        {canPitch ? applyLink : null}
+        {prepId !== null || isPrepOn() ? (
+          <PrepareForRoleButton
+            roleId={role.id}
+            roleTitle={role.title}
+            prepId={prepId}
+            variant="ghost"
+            size="md"
+          />
+        ) : null}
+        <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
+          Share in a group
+        </ButtonLink>
+        {match.state === 'dismissed' ? null : (
+          <NotForMeButton roleId={role.id} title={role.title} />
+        )}
+      </MoreMenu>
+    </div>
+  );
+  const flags =
+    !role.isOpen ||
+    role.provider === 'kaam' ||
+    match.isOutsidePreferences ||
+    match.state === 'dismissed' ? (
+      <div className={styles.roleBadges}>
+        {!role.isOpen ? <Badge tone="red">No longer listed</Badge> : null}
+        {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Rolish</Badge> : null}
+        {match.isOutsidePreferences ? <Badge tone="amber">Outside your preferences</Badge> : null}
+        {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
+      </div>
+    ) : null;
+  const when = `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
+  // On a scale only where there is something to hold it against: similar roles, in the same terms.
+  const scale =
+    pay?.posted?.currency === 'INR' &&
+    pay.posted.min !== null &&
+    pay.posted.max !== null &&
+    pay.range &&
+    pay.posted.interval === pay.range.period
+      ? {
+          low: pay.range.lowInr,
+          high: pay.range.highInr,
+          mid: (pay.posted.min + pay.posted.max) / 2,
+        }
+      : null;
+
+  const notices = (
+    <>
+      {standing && !standing.isReviewed ? (
+        <p className={styles.notice} data-testid="not-reviewed">
+          <Icon name="alert" size="sm" />
+          <span>
+            {standing.isOnHold ? (
+              'This company is on hold while Rolish checks its details. You can’t pitch or apply to it for now.'
+            ) : (
+              <>
+                Not reviewed by Rolish. A hiring user added this company and chose its name. We only
+                checked that they have an email address at{' '}
+                <strong>{standing.domain ?? 'their domain'}</strong>. Make sure that is the company
+                you think it is before you share anything. Until Rolish has reviewed it, you can’t
+                pitch or apply to it.
+              </>
+            )}
+          </span>
+        </p>
+      ) : null}
+      {!role.isOpen ? (
+        <p className={styles.notice}>
+          <Icon name="alert" size="sm" />
+          <span>
+            {role.provider === 'kaam'
+              ? 'The company closed this role.'
+              : `This role was not on the company’s job board the last two times we looked. It was last seen on ${formatDay(role.lastSeenAt)}.`}
+          </span>
+        </p>
+      ) : null}
+      {/* With no pitch to start, the posting itself is the next step. */}
+      {canPitch ? null : applyLink}
+    </>
+  );
+  const knownLink =
+    known.total > 0 ? (
+      <a href="#known-people" className={styles.knownLink}>
+        <Icon name="people" size="sm" />
+        You know {known.total.toLocaleString('en-IN')} {known.total === 1 ? 'person' : 'people'}{' '}
+        here
+      </a>
+    ) : null;
+
+  const hero = (
+    <header className={own.hero} data-pane={inPane || undefined}>
+      <div className={own.top}>
+        <CompanyMark name={role.companyName} size={inPane ? 'lg' : 'xl'} logo={logo} />
+        <div className={own.who}>
+          <Title>{role.title}</Title>
+          <p>{role.companyName}</p>
+          {inPane ? null : knownLink}
+        </div>
+        {match.isOutsidePreferences ? null : <Fit score={match.score} />}
+      </div>
+      <div className={own.pay}>
+        <div className={own.amount}>
+          <p data-none={!pay?.posted || undefined}>
+            {pay?.posted ? <Money {...pay.posted} /> : 'Pay not stated'}
+          </p>
+          {payDrawer}
+        </div>
+        {actions}
+      </div>
+      {scale && !inPane ? (
+        <div className={own.scale}>
+          <RangeBar
+            label="Similar open roles"
+            low={scale.low}
+            high={scale.high}
+            marker={{ value: scale.mid, label: 'Middle of this one' }}
+            format={shortRupees}
+          />
+        </div>
+      ) : null}
+      {inPane ? null : (
+        <>
+          <dl className={own.line}>
+            <div>
+              <dt>Place</dt>
+              <dd>{where}</dd>
+            </div>
+            {kindOfWork ? (
+              <div>
+                <dt>Kind of work</dt>
+                <dd>{kindOfWork}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Posted</dt>
+              <dd>{when}</dd>
+            </div>
+          </dl>
+          {facts}
+          {flags}
+          {notices}
+        </>
+      )}
+    </header>
+  );
+
+  const apply = (
+    <>
+      {appliesHere && role.isOpen ? (
+        <ApplyThroughRolishCard
+          pitchId={pitchId}
+          isDrafted={preview !== null}
+          applied={(preview?.applicationId ?? null) !== null}
+          canPitch={isPitchDraftingOn()}
+          isCompanyReviewed={standing?.isReviewed ?? false}
+          isCompanyOnHold={standing?.isOnHold ?? false}
+        />
+      ) : null}
+    </>
+  );
+  const whyYou = (
+    <Card>
+      <CardHeader
+        title="Why you"
+        actions={
+          <Popover isIconOnly label="How this is worked out">
+            Worked out from your profile and preferences on {formatDay(match.computedAt)}. The lines
+            are quoted from the posting and from your resume, unchanged.
+          </Popover>
+        }
+      />
+      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
+      <div className={own.reasons}>
+        {outside.length > 0 ? (
+          <Reasons id="why-outside" title="Outside your preferences">
+            <ReasonList reasons={outside} />
+          </Reasons>
+        ) : null}
+        <Reasons id="why-fits" title="Why it matches">
+          {fits.length > 0 ? (
+            <>
+              <ReasonList reasons={fits.slice(0, FITS_SHOWN)} />
+              {fits.length > FITS_SHOWN ? (
+                <details className={own.moreFits}>
+                  <summary>{fits.length - FITS_SHOWN} more</summary>
+                  <ReasonList reasons={fits.slice(FITS_SHOWN)} />
+                </details>
+              ) : null}
+            </>
+          ) : (
+            <p className={styles.small}>Nothing we compared lines up with this role.</p>
+          )}
+        </Reasons>
+        <Reasons id="why-missing" title="What’s missing">
+          {gaps.length > 0 ? (
+            <ReasonList reasons={gaps} />
+          ) : (
+            <p className={styles.small}>Nothing we compared is missing.</p>
+          )}
+          {notes.length > 0 ? (
+            <>
+              <h3>Not compared</h3>
+              <ReasonList reasons={notes} />
+            </>
+          ) : null}
+        </Reasons>
+      </div>
+      {match.aiNote ? (
+        <div className={own.ai}>
+          <div className={styles.aiNote} data-testid="ai-note">
+            <p>{match.aiNote}</p>
+            <small>
+              Written by AI from the posting and your profile. It can be wrong, and it does not
+              change the reasons above.
+              {match.aiAdjustment !== 0
+                ? ` It moved the score ${match.aiAdjustment > 0 ? 'up' : 'down'} by ${Math.abs(match.aiAdjustment)}.`
+                : null}
+            </small>
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+  const posting = (
+    <Card>
+      <CardHeader title="The posting" />
+      {sections.length > 0 ? (
+        <div data-testid="role-description">
+          {/* Text from outside: rendered as text, in the order it came. */}
+          {sections.map((section, index) =>
+            section.title === null ? (
+              <div key={index} className={own.words}>
+                <Words text={section.text} />
+              </div>
+            ) : (
+              // The first two are open: what the job is, and what is done in it.
+              <details key={index} className={own.fold} open={index < 2}>
+                <summary>
+                  <h3>{section.title}</h3>
+                  <Icon name="down" size="sm" />
+                </summary>
+                <div className={own.words}>
+                  <Words text={section.text} />
+                </div>
+              </details>
+            ),
+          )}
+        </div>
+      ) : (
+        <p className={own.words}>The posting has no description.</p>
+      )}
+      {role.otherPostings.length > 0 ? (
+        <div className={own.words}>
+          <p className={styles.small}>
+            The company posted this role more than once. The other postings:
+          </p>
+          <ul className={styles.others}>
+            {role.otherPostings.map((posting) => (
+              <li key={posting.id}>
+                <a href={posting.applyUrl} target="_blank" rel="noopener noreferrer">
+                  {posting.locations.join(', ') || 'Another posting'}
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </Card>
+  );
+  const people =
+    known.total > 0 ? (
+      <div id="known-people" className={styles.anchor}>
+        <KnownPeopleCard
+          companyId={role.companyId}
+          companyName={role.companyName}
+          total={known.total}
+          people={known.people}
+          role={{ title: role.title, companyName: role.companyName }}
+        />
+      </div>
+    ) : null;
+  if (inPane) {
+    return (
+      <div className={own.pane}>
+        {hero}
+        <div className={own.paneBody}>
+          <p className={own.paneLine}>
+            {[where, kindOfWork, `Posted ${when.charAt(0).toLowerCase()}${when.slice(1)}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {facts}
+          {knownLink}
+          {flags}
+          {notices}
+        </div>
+        {apply}
+        {whyYou}
+        {posting}
+        {people}
+      </div>
+    );
+  }
+  return (
+    <>
+      {hero}
+      {apply}
+      {/* What they ask for and what the candidate has, side by side. */}
+      <div className={own.two}>
+        <div>
+          {whyYou}
+          {people}
+        </div>
+        <div>{posting}</div>
+      </div>
+      {pitchButton ? <ActionBar isPhoneOnly>{pitchButton}</ActionBar> : null}
+    </>
+  );
+}
+
+function Reasons({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id}>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** What the company asks for, and the candidate's own line that answers it. */
+function Pairs({ pairs }: { pairs: EvidencePair[] }) {
+  return (
+    <ul className={own.pairs} data-testid="evidence">
+      {pairs.map((pair) => (
+        <li key={pair.skill}>
+          <div>
+            <span>They need</span>
+            <p>{pair.need}</p>
+          </div>
+          <i aria-hidden="true">
+            <Icon name="check" size="sm" />
+          </i>
+          <div>
+            <span>{pair.yours ? 'You did' : 'You have'}</span>
+            <p>{pair.yours ? pair.yours.text : `${pair.skill}, in your skills`}</p>
+            {pair.yours ? <small>{pair.yours.where}</small> : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Words({ text }: { text: string }) {
+  return (
+    <div className={styles.description}>
+      {descriptionBlocks(text).map((block, index) =>
+        block.kind === 'list' ? (
+          <ul key={index}>
+            {block.items.map((item, itemIndex) => (
+              <li key={itemIndex}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={index}>{block.text}</p>
+        ),
+      )}
+    </div>
+  );
+}
+
+type SourceOf = NonNullable<Fact<unknown>['source']>;
+
+/** Each source one time, however many facts rest on it. */
+function sourcesOnce(sources: SourceOf[]): SourceOf[] {
+  const seen = new Map(
+    sources.map((source) => [JSON.stringify([source.url, source.text, source.checkedOn]), source]),
+  );
+  return [...seen.values()];
+}
+
+function Source({ source }: { source: SourceOf }) {
+  return (
+    <>
+      {source.url ? (
+        <a href={source.url} target="_blank" rel="noopener noreferrer">
+          {source.text}
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        source.text
+      )}
+      {source.checkedOn ? ` Checked ${formatDay(new Date(`${source.checkedOn}T12:00:00Z`))}.` : ''}
+    </>
+  );
+}

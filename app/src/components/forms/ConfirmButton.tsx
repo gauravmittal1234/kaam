@@ -1,52 +1,83 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Button, type ButtonProps } from '@/components/ui';
-import styles from './panel.module.css';
+import { Button, Dialog, type ButtonProps } from '@/components/ui';
+import styles from './forms.module.css';
+import { splitQuestion } from './split-question';
 import { Problem, useRun, type ActionOutcome } from './use-run';
 
-/** A button that says what will happen and asks once more before doing it. */
+/** A button that says what will happen and asks once more, in a dialog, before doing it. */
 export function ConfirmButton({
   label,
+  title,
   question,
   confirmLabel,
   keepLabel = 'Go back',
   action,
   variant = 'quiet',
+  size = 'sm',
+  isDestructive = false,
 }: {
   label: ReactNode;
+  /** The question itself. Left out: the first sentence of `question`, when it asks something. */
+  title?: string;
+  /** What happens if they say yes. */
   question: ReactNode;
   confirmLabel: string;
   keepLabel?: string;
   action: () => Promise<ActionOutcome>;
   variant?: ButtonProps['variant'];
+  size?: ButtonProps['size'];
+  /** It takes something away for good, or tells somebody no: the button that does it is red. */
+  isDestructive?: boolean;
 }) {
   const [isAsking, setIsAsking] = useState(false);
-  const { pending, error, run } = useRun();
-  if (!isAsking) {
-    return (
-      <Button size="sm" variant={variant} onClick={() => setIsAsking(true)}>
+  const { pending, error, run, setError } = useRun();
+  const asked = title === undefined ? splitQuestion(question) : { title, rest: question };
+  const close = () => {
+    setIsAsking(false);
+    setError(null);
+  };
+  return (
+    <>
+      <Button
+        size={size}
+        variant={variant}
+        aria-haspopup="dialog"
+        onClick={() => setIsAsking(true)}
+      >
         {label}
       </Button>
-    );
-  }
-  return (
-    <div className={styles.confirm} role="group" aria-label={confirmLabel}>
-      <div>{question}</div>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button
-          size="sm"
-          variant="primary"
-          busy={pending}
-          onClick={() => run(action, () => setIsAsking(false))}
-        >
-          {confirmLabel}
-        </Button>
-        <Button size="sm" variant="quiet" autoFocus onClick={() => setIsAsking(false)}>
-          {keepLabel}
-        </Button>
-      </div>
-    </div>
+      <Dialog
+        isAlert
+        size="small"
+        title={asked.title ?? (typeof label === 'string' ? `${label}?` : 'Are you sure?')}
+        isOpen={isAsking}
+        isLocked={pending}
+        onClose={close}
+        actions={
+          <>
+            <Button
+              variant={isDestructive ? 'danger' : 'primary'}
+              busy={pending}
+              onClick={() => run(action, close)}
+            >
+              {confirmLabel}
+            </Button>
+            {/* The keyboard starts on the way back: Enter by habit changes nothing. */}
+            <Button variant="quiet" data-autofocus disabled={pending} onClick={close}>
+              {keepLabel}
+            </Button>
+          </>
+        }
+      >
+        {asked.rest || error ? (
+          <div className={styles.asked}>
+            {asked.rest ? <div>{asked.rest}</div> : null}
+            <Problem error={error} />
+          </div>
+        ) : null}
+      </Dialog>
+    </>
   );
 }

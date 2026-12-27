@@ -4,7 +4,7 @@
   top: 0;
   z-index: 30;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 var(--line);
 }
 .navIn {
   max-width: var(--page-max);
@@ -44,10 +44,10 @@
   display: flex;
   height: 100%;
 }
-.tabs a {
+.tabs > :is(a, button) {
   position: relative;
-  min-width: 88px;
-  padding: 0 8px;
+  min-width: 84px;
+  padding: 0 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -55,32 +55,80 @@
   gap: 2px;
   font: var(--t-small);
   color: var(--mute);
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s;
+  text-align: center;
+  transition: color var(--fast);
 }
-.tabs a:hover {
+.tabs > .moreTab {
+  display: none;
+}
+.tabs > :is(a, button):hover {
   color: var(--ink);
 }
-.tabs a[aria-current] {
+.tabs > :is([aria-current], [data-current]) {
   color: var(--ink);
-  border-bottom-color: var(--ink);
   font-weight: 600;
+}
+/* The line under the section they are in grows from its middle. */
+.tabs > :is(a, button)::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transition: transform var(--menu) var(--ease);
+}
+.tabs > :is([aria-current], [data-current])::after {
+  transform: none;
+}
+.tabs > :is(a, button):active svg {
+  transform: scale(0.9);
+}
+.tabs svg {
+  transition: transform var(--fast) var(--ease);
 }
 .badge {
   position: absolute;
-  top: 6px;
-  left: calc(50% + 6px);
-  min-width: 16px;
-  height: 16px;
+  top: 5px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
+  border: 1px solid var(--surface);
   border-radius: 999px;
   background: var(--mar);
   color: var(--ink);
   font: var(--t-tiny);
   text-align: center;
 }
-.tabs a:focus-visible {
+.tabs > :is(a, button):focus-visible {
   outline-offset: -2px;
+}
+.moreList {
+  list-style: none;
+  margin: 0 -12px;
+  padding: 0;
+}
+.moreList a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  font: 500 16px/24px var(--body);
+  color: var(--ink);
+}
+.moreList a[aria-current] {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.moreList .badge {
+  position: static;
+  margin-left: auto;
 }
 /* ---- the menu under the person's picture ---- */
 .menu {
@@ -122,7 +170,7 @@
   position: absolute;
   top: calc(100% - 4px);
   right: 0;
-  width: 288px;
+  width: 320px;
   max-height: calc(100vh - var(--nav-h) - 24px);
   overflow-y: auto;
   background: var(--surface);
@@ -150,15 +198,16 @@
   min-width: 0;
 }
 .name {
-  font: var(--t-label);
+  font: 600 16px/22px var(--body);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.role {
+.email {
   font: var(--t-meta);
   color: var(--mute);
-  overflow-wrap: anywhere;
+  /* Only an address with a part longer than the line breaks inside it. */
+  overflow-wrap: break-word;
 }
 .group {
   list-style: none;
@@ -189,15 +238,44 @@
   background: var(--ind-soft);
   color: var(--ind-press);
 }
+.group[data-tiles] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px 16px;
+  border-top: 0;
+}
+.group[data-tiles] a {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+  min-height: 76px;
+  padding: 12px;
+  background: var(--tint);
+  color: var(--ink);
+}
+.group[data-tiles] a svg {
+  color: var(--ind);
+}
+.group[data-tiles] a:hover,
+.group[data-tiles] a[aria-current] {
+  background: var(--ind-soft);
+}
 
 .shell {
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 24px 24px 96px;
+  padding: 24px var(--gutter) 96px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+/* A part that reaches the foot of the window needs nothing under it. */
+.shell:has([data-fill]) {
+  padding-bottom: 24px;
 }
 .narrow {
   max-width: 472px;
@@ -211,19 +289,23 @@
 
 @media (max-width: 960px) {
   .navIn {
-    padding: 0 12px 0 16px;
-    gap: 12px;
+    padding: 0 8px 0 var(--gutter);
+    gap: 4px;
   }
   .menu {
     border: 0;
     padding: 0;
   }
   .shell {
-    padding: 16px 16px 48px;
+    padding: 16px var(--gutter) 48px;
     gap: 16px;
   }
   .withTabs {
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    --foot-h: calc(56px + env(safe-area-inset-bottom));
+    padding-bottom: calc(24px + var(--foot-h));
+  }
+  .shell:has([data-fill]) {
+    padding-bottom: var(--foot-h);
   }
   .tabs {
     position: fixed;
@@ -231,35 +313,51 @@
     height: calc(56px + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface);
-    border-top: 1px solid var(--line);
+    box-shadow: 0 -1px 0 var(--line);
     z-index: 30;
-    /* The staff desk has six sections: its row scrolls sideways, inside itself. */
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
   }
-  .tabs::-webkit-scrollbar {
+  .tabs > :is(a, button),
+  .tabs > .moreTab {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 2px;
+  }
+  .tabs > [data-wide-only] {
     display: none;
   }
-  .tabs a {
-    flex: 1 0 68px;
-    min-width: 0;
-    padding: 0 4px;
-    border-bottom: 0;
-    border-top: 2px solid transparent;
+  /* The current one stands on a soft pill, as phones do it. */
+  .tabs > :is(a, button)::after {
+    inset: 5px auto auto 50%;
+    z-index: -1;
+    width: 52px;
+    height: 28px;
+    margin-left: -26px;
+    border-radius: 14px;
+    background: var(--ind-soft);
   }
-  .tabs a[aria-current] {
-    border-top-color: var(--ink);
+  .tabs > :is(a, button) {
+    isolation: isolate;
+  }
+  .tabs > :is([aria-current], [data-current]) {
+    color: var(--ind-press);
+  }
+  .tabs .badge {
+    top: 3px;
   }
   .narrow {
     padding-top: 24px;
   }
+  /* One conversation or one person takes the whole screen. Its own arrow leads back. */
+  :global(body):has([data-fill][data-open]) .nav {
+    display: none;
+  }
+  .shell:has([data-fill][data-open]) {
+    --foot-h: 0px;
+    padding-block: 0;
+  }
 }
 @media (max-width: 640px) {
-  .shell {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
   .panel {
     position: fixed;
     top: calc(var(--nav-h) + 4px);

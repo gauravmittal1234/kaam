@@ -96,6 +96,7 @@ describe('a hiring account is refused by every function, whatever it holds', () 
       updateGroup: () => groups.updateGroup(h, g, group),
       getGroup: () => groups.getGroup(h, g),
       listMyGroups: () => groups.listMyGroups(h),
+      countOpenGroups: () => groups.countOpenGroups(h),
       listOpenGroups: () => groups.listOpenGroups(h, {}),
       joinOpenGroup: () => groups.joinOpenGroup(h, g),
       previewInvite: () => groups.previewInvite(h, w.token),

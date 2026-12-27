@@ -4,7 +4,7 @@ import { getConfig } from '@/lib/config';
 import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
-import type { Charge } from '@/ports/payments';
+import type { Charge, Checkout, NeedsBuyer } from '@/ports/payments';
 import { getPorts } from '@/ports/registry';
 import {
   assertCandidate,
@@ -19,6 +19,7 @@ import {
   HOLDS_PER_DAY,
   kindFor,
   NOTE_MAX,
+  type PaymentsMode,
   SESSION_KINDS,
 } from './constants';
 import { parseInput } from './input';
@@ -58,6 +59,17 @@ const HOLD_OVER = 'The time to pay ran out, so the slot was let go. Pick a time 
 
 /** Can anyone book? Not where no payment service is set up, which includes production today. */
 export const isBookingOn = (): boolean => getConfig().adapters.payments !== 'off';
+
+export function paymentsMode(): PaymentsMode {
+  const { adapters, razorpay } = getConfig();
+  if (adapters.payments === 'off') return 'off';
+  if (adapters.payments === 'fake') return 'stand_in';
+  return razorpay?.isLive ? 'live' : 'test';
+}
+
+/** The candidate pays on a page of the payment service, and may turn back or start over. */
+export const isPaidElsewhere = (): boolean => ['test', 'live'].includes(paymentsMode());
+
 const assertBookingOn = () => {
   if (!isBookingOn()) throw errors.conflict(BOOKING_OFF);
 };
@@ -190,13 +202,39 @@ async function lockOwnBooking(tx: Sql, userId: number, sessionId: number): Promi
   return session;
 }
 
+/**
+ * Look for the payment of a session and write down what is found. The candidate coming back from
+ * the payment page, the service's own notice and the background run all end up here.
+ */
+export async function checkPayment(
+  sessionId: number,
+  { now = new Date() }: At = {},
+): Promise<'confirmed' | 'returned' | 'already' | 'none'> {
+  if (!isBookingOn()) return 'none';
+  const charge = await getPorts().payments.findCharge(referenceOf(sessionId));
+  return charge?.status === 'succeeded' ? recordCharge(sessionId, charge, now) : 'none';
+}
+
 /** Give up a slot before paying. */
-export async function releaseHold(userId: number, sessionId: number, _at: At = {}): Promise<void> {
+export async function releaseHold(
+  userId: number,
+  sessionId: number,
+  { now = new Date() }: At = {},
+): Promise<void> {
   await assertCandidate(userId);
+  const own = await inSqlTransaction((tx) => lockOwnBooking(tx, userId, sessionId));
+  if (own.status === 'held' && own.paymentStartedAt && isPaidElsewhere()) {
+    // They may have paid in another tab a moment ago.
+    if ((await checkPayment(sessionId, { now })) === 'confirmed') {
+      throw errors.conflict('Your payment arrived, so this session is booked. You can cancel it.');
+    }
+  }
   await inSqlTransaction(async (tx) => {
     const session = await lockOwnBooking(tx, userId, sessionId);
     if (session.status !== 'held') throw errors.conflict('This booking is no longer waiting.');
-    if (session.paymentStartedAt) {
+    // Where the payment page is somewhere else, starting to pay is not paying. A payment that
+    // still arrives finds the hold ended, and goes back whole (`recordCharge`).
+    if (session.paymentStartedAt && !isPaidElsewhere()) {
       throw errors.conflict('We are checking a payment for this booking. Wait a few minutes.');
     }
     await expireSession(tx, sessionId);
@@ -234,11 +272,17 @@ export async function recordCharge(
     return { outcome: 'returned' as const, session: row };
   });
   if (outcome === 'confirmed') {
+    await recordAudit({
+      actorUserId: session.candidateUserId,
+      action: 'insider_session.booked',
+      subjectType: 'insider_session',
+      subjectId: sessionId,
+    });
     const when = formatWhen(session.startsAt);
     await tell(session.candidateUserId, {
       sessionId,
       subject: `Your session is booked: ${when}`,
-      text: `Your ${session.minutes}-minute session is booked for ${when}. The meeting link appears on the session page an hour before the start.\n\nPayments are not live: this is a test entry and nobody was charged.`,
+      text: `Your ${session.minutes}-minute session is booked for ${when}. The meeting link appears on the session page an hour before the start.${paymentsMode() === 'live' ? '' : '\n\nPayments are not live: this is a test and nobody was charged.'}`,
     });
     await tell(session.insiderUserId, {
       sessionId,
@@ -246,16 +290,26 @@ export async function recordCharge(
       text: `Someone booked a ${session.minutes}-minute session with you for ${when}. Add a meeting link on the session page before then.`,
     });
   }
+  if (outcome === 'returned' && isPaidElsewhere()) {
+    await tell(session.candidateUserId, {
+      sessionId,
+      subject: 'Your payment came too late, and goes back',
+      text: `Your payment for the session on ${formatWhen(session.startsAt)} arrived after the time was let go, so nothing was booked. All of it goes back to you. Banks usually take 5 to 7 working days.`,
+    });
+  }
   return outcome;
 }
 
-/** Pay for a held slot. Pressing twice pays once. */
+/**
+ * Pay for a held slot. Pressing twice pays once. With a payment page elsewhere this answers with
+ * where to send the browser, and `checkPayment` writes down how it went.
+ */
 export async function payForSession(
   userId: number,
   sessionId: number,
   input: unknown,
   { now = new Date() }: At = {},
-): Promise<void> {
+): Promise<Checkout | null> {
   await assertCandidate(userId);
   const { agreed } = parseInput(z.object({ agreed: z.boolean() }), input);
   const session = await inSqlTransaction(async (tx) => {
@@ -265,28 +319,36 @@ export async function payForSession(
     if (!agreed) {
       throw errors.validation('Tick the box to say you understand what you are buying.');
     }
-    const isOver = row.holdExpiresAt <= now && !row.paymentStartedAt;
+    const isOver = row.holdExpiresAt <= now && (!row.paymentStartedAt || isPaidElsewhere());
     if (row.status !== 'held' || isOver) throw errors.conflict(HOLD_OVER);
     if (!(await lockActiveProfile(tx, row.insiderProfileId))) throw errors.conflict(INSIDER_GONE);
     await updateSession(tx, sessionId, { payment_started_at: now, candidate_agreed_at: now });
     return row;
   });
-  if (session.status === 'confirmed') return;
+  if (session.status === 'confirmed') return null;
 
-  let charge: Charge;
+  const { appUrl } = getConfig();
+  let charge: Charge | NeedsBuyer;
   try {
     charge = await getPorts().payments.charge({
       userId,
       amountMinor: session.pricePaise,
       currency: 'INR',
       reference: referenceOf(sessionId),
+      description: `A ${session.minutes}-minute session on ${formatWhen(session.startsAt)}`,
+      returnUrl: `${appUrl}/api/payments/razorpay/return/${sessionId}`,
+      cancelUrl: `${appUrl}/insiders/sessions/${sessionId}?payment=cancelled`,
     });
   } catch (error) {
     getLogger().error('insiders.charge_unconfirmed', { sessionId, err: error });
+    if (isPaidElsewhere()) {
+      throw errors.conflict('The payment page did not open, so nothing was paid. Try again.');
+    }
     throw errors.conflict(
       'We did not hear back about the payment and are checking it. Your slot is kept until we know. Look at My sessions in a few minutes.',
     );
   }
+  if (charge.status === 'needs_buyer') return charge.checkout;
   if (charge.status !== 'succeeded') {
     await inSqlTransaction(async (tx) => {
       const row = await lockSession(tx, sessionId);
@@ -300,10 +362,5 @@ export async function payForSession(
       'The slot was let go before the payment arrived. You get a full refund. Pick a time again.',
     );
   }
-  await recordAudit({
-    actorUserId: userId,
-    action: 'insider_session.booked',
-    subjectType: 'insider_session',
-    subjectId: sessionId,
-  });
+  return null;
 }

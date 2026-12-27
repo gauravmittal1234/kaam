@@ -1,11 +1,20 @@
-import Link from 'next/link';
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  CompanyMark,
+  EmptyState,
+  Icon,
+  InboxReply,
+  InboxThread,
+} from '@/components/ui';
 import type { OwnApplication, OwnThread } from '../candidate';
 import { formatDayTime, plural, STAGE_TONE } from '../format';
 import { STAGE_LABEL, THREAD_ON_HOLD } from '../types';
 import { CandidateMessageForm, NoAnswerNeeded, ThreadSeenMarker } from './HiringControls';
 import styles from './hiring.module.css';
-import { Thread } from './parts';
+import { Thread, type ThreadEvent } from './parts';
 
 /** The candidate's side: what goes to a hiring team, and what comes back from it. */
 
@@ -86,66 +95,76 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
   );
 }
 
+/** What the candidate was told, between the messages. Where it stands now is a card. */
+function eventsOf({ pitchId, stage, timeline }: OwnApplication): ThreadEvent[] {
+  const icon = stage === 'interview' ? 'calendar' : stage === 'offer' ? 'star' : null;
+  return timeline.map((event, index) => ({
+    id: `e${event.id}`,
+    text: event.text,
+    at: event.occurredAt,
+    open:
+      icon && index === timeline.length - 1
+        ? { href: `/tracker/${pitchId}`, label: 'See it', icon }
+        : undefined,
+  }));
+}
+
 export function OwnThreadView({
   thread,
-  needsAnswer,
+  application,
+  logo,
 }: {
   thread: OwnThread;
-  /** The team wrote last and waits for the candidate. */
-  needsAnswer: boolean;
+  /** The same application as the candidate's list has it: what they have been told so far. */
+  application?: OwnApplication;
+  logo?: string | null;
 }) {
   const isOlder = thread.messagesBefore !== undefined;
+  const stage = application?.stage;
   const unread = !isOlder && thread.messages.some((message) => message.isUnread);
   return (
-    <div className={styles.stack}>
-      {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
-      <Link href="/messages" className={styles.back}>
-        ← Messages
-      </Link>
-      <Card>
-        <div className={styles.head}>
-          <h1>{thread.roleTitle}</h1>
-          <p className={styles.small}>{thread.companyName} · hiring team on Rolish</p>
-          <div className={styles.row}>
-            <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm">
-              Open in the tracker
-            </ButtonLink>
-          </div>
-        </div>
-      </Card>
-      <Card>
-        <CardHeader
-          title="Conversation"
-          subtitle="Stored in Rolish. Nothing here is sent by email."
-        />
-        {thread.messages.length === 0 && !isOlder ? (
-          <EmptyState title="No messages yet">
-            When the hiring team writes to you, it appears here and you can reply.
-          </EmptyState>
-        ) : (
-          <Thread
-            messages={thread.messages}
-            mine="candidate"
-            path={`/messages/hiring/${thread.applicationId}`}
-            hasOlder={thread.hasOlder}
-            isOlder={isOlder}
-          />
-        )}
-        {thread.canReply ? (
-          <div className={styles.section}>
-            {needsAnswer ? <NoAnswerNeeded applicationId={thread.applicationId} /> : null}
+    <InboxThread
+      backHref="/messages"
+      mark={<CompanyMark name={thread.companyName} logo={logo} />}
+      title={thread.roleTitle}
+      about={`${thread.companyName}, hiring team on Rolish`}
+      badge={stage ? <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge> : undefined}
+      open={{ href: `/tracker/${thread.pitchId}`, label: 'Application' }}
+      startAtEnd={!isOlder}
+      reply={
+        thread.canReply ? (
+          <InboxReply>
+            {application?.needsAnswer ? (
+              <NoAnswerNeeded applicationId={thread.applicationId} />
+            ) : null}
             <CandidateMessageForm applicationId={thread.applicationId} />
-          </div>
+          </InboxReply>
         ) : thread.isOnHold ? (
-          <div className={styles.section}>
+          <InboxReply>
             <p className={`${styles.notice} ${styles.warn}`} data-testid="thread-on-hold">
               <Icon name="alert" size="sm" />
               <span>{THREAD_ON_HOLD}</span>
             </p>
-          </div>
-        ) : null}
-      </Card>
-    </div>
+          </InboxReply>
+        ) : null
+      }
+    >
+      {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
+      {thread.messages.length === 0 && !isOlder ? (
+        <EmptyState art="messages" title="No messages yet">
+          When the hiring team writes to you, it appears here and you can reply.
+        </EmptyState>
+      ) : (
+        <Thread
+          messages={thread.messages}
+          events={application ? eventsOf(application) : undefined}
+          mine="candidate"
+          path={`/messages/hiring/${thread.applicationId}`}
+          hasOlder={thread.hasOlder}
+          isOlder={isOlder}
+        />
+      )}
+    </InboxThread>
   );
 }
 

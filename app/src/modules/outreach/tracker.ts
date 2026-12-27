@@ -283,6 +283,7 @@ export async function getTrackerPitch(
             isEnabled: sent.isPageEnabled,
             viewCount: views?.views ?? 0,
             lastViewedAt: views?.lastViewedAt ?? null,
+            areSourcesShown: sent.areSourcesShown,
           }
         : null,
     channelText: sent && url ? channelMessage(sent, url) : null,

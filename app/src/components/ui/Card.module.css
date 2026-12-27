@@ -66,6 +66,10 @@
   .titles {
     flex: 1 1 200px;
   }
+  /* It is 44px high here, and still sits on the line of the title. */
+  .actions > [data-variant='ghost']:last-child {
+    margin-block: -10px;
+  }
   .actions {
     flex: 0 1 auto;
     flex-wrap: wrap;

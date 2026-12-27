@@ -106,7 +106,9 @@ describe('POST /api/profile/resume', () => {
     form.set('file', file(new TextEncoder().encode('hello'), 'text/plain'));
     const wrongType = await postResume(post('/api/profile/resume', form));
     expect(wrongType.status).toBe(400);
-    expect(await wrongType.json()).toEqual({ error: 'Upload your resume as a PDF file.' });
+    expect(await wrongType.json()).toEqual({
+      error: 'Upload your resume as a PDF file, or paste its text instead.',
+    });
 
     expect((await postResume(post('/api/profile/resume', new FormData()))).status).toBe(400);
 

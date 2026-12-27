@@ -1,0 +1,333 @@
+/* What the candidate wants: a page of settings, or one question at a time the first time. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+/* ---- a part: one line until it is opened ---- */
+.part {
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.part + .part {
+  border-top: 1px solid var(--line);
+}
+.part h2 button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 80px;
+  padding: 16px var(--pad);
+  text-align: left;
+  transition: background-color var(--fast);
+}
+.part h2 button:hover {
+  background: var(--tint);
+}
+.part h2 button:focus-visible {
+  outline-offset: -2px;
+}
+.part h2 span {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.part h2 small {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.part h2 svg {
+  flex: none;
+  color: var(--mute);
+}
+.part h2 svg:first-child {
+  color: var(--ind);
+}
+.part h2 svg:last-child {
+  transition: transform var(--menu) var(--ease);
+}
+.part[data-open] h2 svg:last-child {
+  transform: rotate(180deg);
+}
+.parts {
+  overflow: hidden;
+}
+.group:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 4px var(--pad) 28px;
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+}
+.half {
+  width: 220px;
+}
+.groupLabel {
+  display: block;
+  margin-bottom: 8px;
+  font: var(--t-label);
+}
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toggles button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
+  transition:
+    background-color var(--fast),
+    color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.toggles button:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.toggles button:active {
+  transform: scale(0.96);
+}
+.toggles button[aria-pressed='true'] {
+  background: var(--ink);
+  box-shadow: none;
+  color: #fff;
+}
+.error {
+  font: var(--t-body);
+  font-weight: 500;
+  color: var(--red);
+}
+
+/* ---- a switch ---- */
+.remote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  font: 500 14px/20px var(--body);
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+.remote:hover {
+  background: var(--tint);
+}
+.remote > svg {
+  color: var(--mute);
+}
+.remote:has(input:checked) > svg {
+  color: var(--ind);
+}
+.remote > span {
+  flex: 1;
+}
+.remote input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.remote i {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--control);
+  transition: background-color var(--menu);
+}
+.remote i::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--menu) var(--ease);
+}
+.remote input:checked + i {
+  background: var(--ind);
+}
+.remote input:checked + i::after {
+  transform: translateX(20px);
+}
+.remote:has(input:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+
+/* ---- pay ---- */
+.pay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.minimum input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 8px 0 0;
+  accent-color: var(--ind);
+  cursor: grab;
+}
+.minimum input[type='range']:active {
+  cursor: grabbing;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.private {
+  display: flex;
+  gap: 12px;
+  color: var(--ink2);
+}
+.private svg {
+  flex: none;
+  margin-top: 2px;
+}
+.private b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---- the optional part of the last question ---- */
+.more {
+  border-top: 1px solid var(--line2);
+}
+.more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font: var(--t-label);
+  list-style: none;
+  cursor: pointer;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary svg {
+  transition: transform var(--menu) var(--ease);
+}
+.more[open] summary svg {
+  transform: rotate(180deg);
+}
+.more > div {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 8px;
+}
+
+/* ---- what it adds up to ---- */
+.fit {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--ind-deep);
+  color: var(--ind-band);
+  font: var(--t-meta);
+}
+.fit b {
+  display: block;
+  font: 600 36px/40px var(--disp);
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.fit > p:first-child > span {
+  font: 500 14px/20px var(--body);
+  color: #fff;
+}
+.fit[data-stale] > p:first-child {
+  opacity: 0.5;
+}
+.marks {
+  display: flex;
+}
+.marks > * {
+  box-shadow: 0 0 0 2px var(--ind-deep);
+}
+.marks > * + * {
+  margin-left: -6px;
+}
+.fit a {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font: var(--t-label);
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fit a:focus-visible {
+  outline-color: var(--mar);
+}
+@media (max-width: 960px) {
+  .fit {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    padding: 12px 16px;
+  }
+  .fit > p:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .fit b {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .fit a {
+    min-height: 40px;
+  }
+  .toggles button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .pay {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .half {
+    width: 100%;
+  }
+  .marks {
+    display: none;
+  }
+  .fit {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.above {
+  max-width: 600px;
+  margin: 0 auto 24px;
+}

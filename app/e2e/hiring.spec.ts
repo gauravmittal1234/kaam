@@ -8,6 +8,7 @@ import {
   signInAsNew,
   startPitchFromJobs,
 } from './helpers';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -151,8 +152,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await form.getByLabel('Location').fill('Bengaluru');
   await form.getByLabel('Description').fill(DESCRIPTION);
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
-  await form.getByLabel('Experience from (years)').fill('5');
-  await form.getByLabel('Experience to (years)').fill('9');
+  await form.getByLabel('Experience from').fill('5');
+  await form.getByLabel('Experience to').fill('9');
   await expectNoSidewaysScroll(hiring.page);
   await form.getByRole('button', { name: 'Post role' }).click();
   // The development server builds the role's page the first time it opens.
@@ -179,7 +180,7 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   });
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText('Posted on Rolish').first()).toBeVisible();
+  await expect(page.getByText('Posted on Rolish', { exact: true })).toBeVisible();
   await expect(page.getByTestId('role-description')).toContainText('<script>');
   expect(await page.evaluate(() => '__posted' in window)).toBe(false);
   await expect(page.getByTestId('apply-rolish-card')).toContainText('Start a pitch for this role');
@@ -278,22 +279,26 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
     timeout: 90_000,
   });
+  await openPanel(page, 'People');
   const recipients = page.getByTestId('recipients');
   // Three named people, as in the outreach flow: the careers inbox is then not needed.
   const run = unique();
   const to = `ravi.${run}@tidewater.example`;
-  await recipients.getByLabel('About 50 to 500 people').check();
   for (const [type, name, address] of [
     ['hiring_manager', 'Ravi Example', to],
     ['recruiter', 'Rhea Example', `rhea.${run}@tidewater.example`],
     ['founder', 'Farah Example', `farah.${run}@tidewater.example`],
   ] as const) {
+    await recipients.getByRole('button', { name: 'Add someone' }).click();
     await recipients.getByLabel('Who is this?').selectOption(type);
     await recipients.getByLabel('Their name').fill(name);
     await recipients.getByLabel(/Their work email/).fill(address);
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  // Asked only now that the answer decides who is first.
+  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   // Before Send, the candidate is told the company's hiring team on Rolish will see it too.
@@ -336,9 +341,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   const content = hiring.page.getByTestId('application-content');
   await expect(content).toContainText('An idea for your checkout team');
   await content.getByRole('tab', { name: 'Case study' }).click();
-  await expect(
-    content.getByRole('heading', { name: 'A first 90 days for your checkout' }),
-  ).toBeVisible();
+  await expect(content.getByTestId('their-idea')).toHaveText('A first 90 days for your checkout');
   await expect(content).toContainText('What I would do in the first 90 days');
   await expect(content).toContainText('Lantern Labs');
   expect(await hiring.page.locator('body').innerText()).not.toMatch(PRIVATE_PAY);
@@ -360,13 +363,21 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // A private note, a stage move and a message.
   await hiring.page.goto(`/hiring/applications/${applicationId}`);
   const note = 'PRIVATE-NOTE strong on pricing, check ledger depth';
+  const desk = hiring.page.getByTestId('desk');
+  await desk.getByRole('tab', { name: /^Notes/ }).click();
   await hiring.page.getByTestId('note-form').getByLabel('Add a private note').fill(note);
   await hiring.page.getByTestId('note-form').getByRole('button', { name: 'Save note' }).click();
   await expect(hiring.page.getByTestId('note')).toContainText(note);
   await hiring.page.getByText('Change stage', { exact: true }).click();
   await hiring.page.getByTestId('stage-mover').getByRole('button', { name: 'Shortlisted' }).click();
+  // The words the candidate gets are on the screen before anything is sent.
+  await expect(hiring.page.getByTestId('stage-mover')).toContainText(
+    'The hiring team shortlisted your application.',
+  );
+  await hiring.page.getByRole('button', { name: 'Move to Shortlisted' }).click();
   await expect(hiring.page.getByTestId('application-stage')).toHaveText('Shortlisted');
   const message = 'Could we talk on Tuesday? <b>bold</b>';
+  await desk.getByRole('tab', { name: /^Messages/ }).click();
   await hiring.page
     .getByTestId('hiring-message-form')
     .getByLabel('Message the candidate')
@@ -554,8 +565,8 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await form.getByLabel('Location').fill('Bengaluru');
   await form.getByLabel('Description').fill(DESCRIPTION);
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
-  await form.getByLabel('Experience from (years)').fill('5');
-  await form.getByLabel('Experience to (years)').fill('9');
+  await form.getByLabel('Experience from').fill('5');
+  await form.getByLabel('Experience to').fill('9');
   await form.getByRole('button', { name: 'Post role' }).click();
   await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+$/);
   const roleId = new URL(owner.page.url()).pathname.split('/').pop() as string;

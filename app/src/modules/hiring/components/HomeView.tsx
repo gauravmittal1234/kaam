@@ -1,0 +1,207 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ButtonLink, Card, Frame, Icon, PageHeader } from '@/components/ui';
+import type { ApplicationDetail } from '../applications';
+import { APPLICATION_STAGES } from '../constants';
+import { formatDay, plural } from '../format';
+import type { HiringHome } from '../inbox';
+import type { CompanyRoleSummary } from '../roles';
+import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-text';
+import { STAGE_LABEL } from '../types';
+import type { HiringAccount } from '../verify';
+import styles from './home.module.css';
+import { busiestFirst, RolesTable } from './RoleViews';
+import { Triage, type ToRead } from './Triage';
+
+const ROLES_SHOWN = 5;
+
+/** What the home shows of an applicant: their own words, cut to what is read in a minute. */
+function toRead(application: ApplicationDetail): ToRead {
+  const { applicationId, candidateName, roleTitle, hasVoiceIntro } = application;
+  const claims = backedClaims(application);
+  const figure = figureOf(claims);
+  return {
+    applicationId,
+    candidateName,
+    roleTitle,
+    hasVoiceIntro,
+    headline: headlineOf(application.resumeBody, candidateName),
+    idea: ideaOf(application),
+    opening: openingOf(application.caseStudyBody),
+    figure,
+    claims: claims
+      .map(({ claim }) => claim)
+      .filter((claim) => claim !== figure?.claim)
+      .slice(0, figure ? 1 : 2),
+  };
+}
+
+export function HiringHomeView({
+  account,
+  home,
+  applications,
+  arrivals,
+  now,
+  aside,
+}: {
+  account: HiringAccount;
+  home: HiringHome;
+  /** The new applications at the front of the line, in full. */
+  applications: ApplicationDetail[];
+  arrivals: Map<number, number[]>;
+  now: Date;
+  /** Cards for the side from other modules: coming interviews. */
+  aside?: ReactNode;
+}) {
+  const { company, recheck } = account;
+  if (home.roles.length === 0) return <FirstRole account={account} />;
+  const open = home.roles.filter((role) => role.isOpen);
+  const isWaiting = company !== null && !company.isReviewed;
+  return (
+    <Frame
+      kind="rail"
+      right={
+        <>
+          {aside}
+          <Pipeline roles={home.roles} />
+        </>
+      }
+    >
+      <PageHeader
+        title={company?.name ?? 'Hiring'}
+        actions={
+          <ButtonLink href="/hiring/roles/new">
+            <Icon name="plus" size="sm" />
+            Post a role
+          </ButtonLink>
+        }
+      />
+      {company && recheck?.isDueSoon ? (
+        <div className={styles.strip} data-needs data-testid="recheck-due">
+          <Icon name="shield" />
+          <p>
+            <b>Check your work email again by {formatDay(recheck.by)}.</b> After that you stop
+            acting for {company.name} until you do.
+          </p>
+          <ButtonLink href="/hiring/verify" size="sm">
+            Check it now
+          </ButtonLink>
+        </div>
+      ) : null}
+      {isWaiting ? <InReview openRoles={open.length} /> : null}
+      {/* A company in review has no applicants yet: the strip above says why. */}
+      {home.attention.length > 0 || !isWaiting ? (
+        <Triage waiting={home.attention} reads={applications.map(toRead)} />
+      ) : null}
+      <section className={styles.roles} data-testid="home-roles">
+        <header>
+          <h2>Open roles</h2>
+          <ButtonLink href="/hiring/roles" variant="ghost" size="sm">
+            All {plural(home.roles.length, 'role')}
+          </ButtonLink>
+        </header>
+        <Card>
+          {open.length > 0 ? (
+            <RolesTable
+              caption="Open roles"
+              roles={busiestFirst(open).slice(0, ROLES_SHOWN)}
+              arrivals={arrivals}
+              now={now}
+            />
+          ) : (
+            <p className={styles.none}>No role is open. Post a new one, or reopen a closed one.</p>
+          )}
+        </Card>
+      </section>
+    </Frame>
+  );
+}
+
+/** Rolish has not looked at the company yet: what that means, and nothing to do. */
+function InReview({ openRoles }: { openRoles: number }) {
+  return (
+    <div className={styles.strip} data-testid="waiting-for-review">
+      <Icon name="clock" />
+      <p>
+        <b>
+          {openRoles > 0
+            ? `${plural(openRoles, 'open role')} waiting for review by Rolish.`
+            : 'Your company is waiting for review by Rolish.'}
+        </b>{' '}
+        Until then nobody can apply here and no pitches arrive. We email you when it is decided.
+      </p>
+      <ButtonLink href="/hiring/verify" size="sm" variant="ghost">
+        See where it is
+      </ButtonLink>
+    </div>
+  );
+}
+
+/** Verified, and nothing posted yet: one sentence to fill in is all that is left. */
+function FirstRole({ account }: { account: HiringAccount }) {
+  const { company } = account;
+  return (
+    <Frame kind="single">
+      <PageHeader title={company?.name ?? 'Hiring'} />
+      <Card data-testid="home-roles">
+        <div className={styles.first}>
+          <p className={styles.done}>
+            <Icon name="check" size="sm" />
+            Work email checked
+          </p>
+          <h2>Who do you need?</h2>
+          <p className={styles.sentence}>
+            I need a <span>role</span>, working from <span>place</span>, with <span>years</span>{' '}
+            behind them.
+          </p>
+          <ButtonLink href="/hiring/roles/new" variant="primary">
+            Post a role
+          </ButtonLink>
+        </div>
+      </Card>
+      {company && !company.isReviewed ? <InReview openRoles={0} /> : null}
+    </Frame>
+  );
+}
+
+/** Everyone who applied, by where they stand. Each stage with someone in it opens the people. */
+function Pipeline({ roles }: { roles: CompanyRoleSummary[] }) {
+  const total = roles.reduce((sum, role) => sum + role.total, 0);
+  if (total === 0) return null;
+  const stages = APPLICATION_STAGES.map((stage) => ({
+    stage,
+    count: roles.reduce((sum, role) => sum + role.counts[stage], 0),
+  }));
+  const most = Math.max(...stages.map((item) => item.count));
+  return (
+    <Card data-testid="home-pipeline">
+      <div className={styles.pipeline}>
+        <h2>
+          Everyone who applied <b>{total.toLocaleString('en-IN')}</b>
+        </h2>
+        <ul>
+          {stages.map(({ stage, count }) => {
+            const inside = (
+              <>
+                <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                  <rect width={Math.round((100 * count) / most)} height="40" />
+                </svg>
+                <span>{STAGE_LABEL[stage]}</span>
+                <b>{count.toLocaleString('en-IN')}</b>
+              </>
+            );
+            return (
+              <li key={stage} data-stage={stage}>
+                {count > 0 ? (
+                  <Link href={`/hiring/applicants?stage=${stage}`}>{inside}</Link>
+                ) : (
+                  <span>{inside}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </Card>
+  );
+}

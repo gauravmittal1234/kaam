@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from '../e2e/helpers';
+import { closeSheet, openPanel } from '../e2e/pitch-panels';
 import { FAKE_GOOGLE_URL } from '../playwright.gmail.config';
 
 /** Connect Gmail, end to end, against the stand-in for Google. */
@@ -71,20 +72,23 @@ async function approvedPitch(page: Page, browser: Browser, baseURL: string, labe
   });
   const id = unique();
   const to = `priya.${id}@tidewater.example`;
+  await openPanel(page, 'People');
   const recipients = page.getByTestId('recipients');
-  await recipients.getByLabel('About 50 to 500 people').check();
   // All three, so that the shared careers inbox is not used: it may have one pitch a week.
   for (const [type, name, address] of [
     ['hiring_manager', 'Priya Example', to],
     ['recruiter', 'Ravi Example', `ravi.${id}@tidewater.example`],
     ['founder', 'Farah Example', `farah.${id}@tidewater.example`],
   ] as const) {
+    await recipients.getByRole('button', { name: 'Add someone' }).click();
     await recipients.getByLabel('Who is this?').selectOption(type);
     await recipients.getByLabel('Their name').fill(name);
     await recipients.getByLabel(/Their work email/).fill(address);
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  await recipients.getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   return { email, pitchId, to };
@@ -139,16 +143,13 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
   await expect(card(page).getByTestId('mailbox-address')).toHaveText(address);
   await expectNoSidewaysScroll(page);
   await noTokens(page);
-  let asked = '';
-  page.once('dialog', (dialog) => {
-    asked = dialog.message();
-    void dialog.dismiss();
-  });
+  const question = page.getByRole('alertdialog');
   await page.getByTestId('disconnect-gmail').click();
-  await expect.poll(() => asked).toContain('deletes the text of every reply');
+  await expect(question).toContainText('deletes the text of every reply');
+  await question.getByRole('button', { name: 'Keep it' }).click();
   await expect(card(page).getByTestId('mailbox-address')).toBeVisible();
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByTestId('disconnect-gmail').click();
+  await question.getByRole('button', { name: 'Disconnect Gmail' }).click();
   await expect(card(page).getByTestId('mailbox-note')).toContainText('Your Gmail is disconnected.');
   await expect(card(page)).toHaveAttribute('data-state', 'not_connected');
   await expectNoSidewaysScroll(page);

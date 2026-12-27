@@ -72,12 +72,15 @@ export function EmailSheet({
   subject,
   lines,
   blocks,
+  addedLine,
   children,
 }: {
   subject: UnitView;
   /** From, To, CC: each a label and what stands beside it. */
   lines: { label: string; value: ReactNode; testId?: string }[];
   blocks: UnitView[][];
+  /** What Rolish adds under the words when it sends them. Not part of what they wrote. */
+  addedLine?: ReactNode;
   /** Attachments, under the text. */
   children?: ReactNode;
 }) {
@@ -104,6 +107,11 @@ export function EmailSheet({
           </p>
         ))}
       </div>
+      {addedLine ? (
+        <p className={styles.addedLine} data-testid="added-line">
+          {addedLine}
+        </p>
+      ) : null}
       {children}
     </div>
   );
@@ -137,7 +145,16 @@ export function CaseStudySheet({ title, blocks }: { title: UnitView; blocks: Uni
 const SECTION_NAMES = new Set(['Summary', 'Experience', 'Education', 'Skills']);
 
 /** `units`: what the check found, by line. Lines without one are shown as they are. */
-export function ResumeSheet({ body, units = [] }: { body: string; units?: UnitView[] }) {
+export function ResumeSheet({
+  body,
+  units = [],
+  contact = [],
+}: {
+  body: string;
+  units?: UnitView[];
+  /** Goes under the name in the file. Not part of the text, so it is not edited here. */
+  contact?: string[];
+}) {
   const found = new Map(units.map((unit) => [unit.text, unit]));
   return (
     <div className={styles.desk}>
@@ -148,9 +165,16 @@ export function ResumeSheet({ body, units = [] }: { body: string; units?: UnitVi
           const unit = found.get(text) ?? plain(text);
           if (index === 0) {
             return (
-              <h3 key={index} className={styles.name}>
-                <Unit unit={unit} />
-              </h3>
+              <Fragment key={index}>
+                <h3 className={styles.name}>
+                  <Unit unit={unit} />
+                </h3>
+                {contact.length > 0 ? (
+                  <p className={styles.contact} data-testid="resume-contact">
+                    {contact.join(' · ')}
+                  </p>
+                ) : null}
+              </Fragment>
             );
           }
           if (SECTION_NAMES.has(text)) return <h4 key={index}>{text}</h4>;

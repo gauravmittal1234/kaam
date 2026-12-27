@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { indiaDate } from '@/lib/india-time';
+import { getCompanyLogos } from '@/modules/companies';
 import { canReceiveOnRolish, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
@@ -37,6 +38,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const mail = await mailState(user.id);
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   const pay = await getPayView(user.id, pitch.role.id);
+  const logos = await getCompanyLogos([pitch.company.id]);
   const first = outreach?.first;
   const isSending = first ? first.isInDoubt || SENDING.includes(first.status) : false;
   const hasGone = pitch.sentAt !== null || pitch.selfSent !== null || appliedAt !== null;
@@ -44,10 +46,13 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   return (
     <PitchReview
       pitch={pitch}
+      logo={logos.get(pitch.company.id)}
       fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
       now={now}
       appliedAt={appliedAt}
       isSending={isSending}
+      // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
+      areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
       sendSlot={
         outreach ? (
           <>
@@ -66,6 +71,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               hasVoiceIntro={pitch.voice.isIncluded}
               rolishNoticeShown={alsoOnRolish}
               holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
+              since={outreach}
+              now={now}
             />
           </>
         ) : null

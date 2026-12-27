@@ -1,0 +1,121 @@
+.field {
+  display: grid;
+  min-width: 0;
+}
+.field label {
+  margin-bottom: 8px;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.box {
+  position: relative;
+  max-width: 420px;
+}
+/* The real field lies over the cells: a press on any of them reaches it. */
+.box input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none !important;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+}
+.box input::selection {
+  background: transparent;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 12px repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.cells i {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 24px/1 var(--disp);
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast);
+}
+.cells i:nth-child(n + 5) {
+  grid-column-start: auto;
+}
+.cells i:nth-child(5) {
+  grid-column-start: 6;
+}
+.cells i[data-filled] {
+  border-color: var(--ink2);
+  animation: land var(--menu) var(--spring);
+}
+@keyframes land {
+  from {
+    transform: translateY(6px) scale(0.9);
+  }
+}
+.box input:focus + .cells i[data-next] {
+  border-color: var(--ind);
+  box-shadow: inset 0 0 0 1px var(--ind);
+}
+.box input:focus + .cells i[data-next]:not([data-filled])::after {
+  content: '';
+  width: 2px;
+  height: 24px;
+  border-radius: 1px;
+  background: var(--ind);
+  animation: blink 1.1s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+.box[data-invalid] .cells i {
+  border-color: var(--red);
+}
+.box[data-invalid] .cells {
+  animation: no 280ms ease-out;
+}
+@keyframes no {
+  25% {
+    transform: translateX(-6px);
+  }
+  60% {
+    transform: translateX(5px);
+  }
+}
+.error,
+.hint {
+  margin-top: 8px;
+  font: var(--t-meta);
+}
+.hint {
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.error {
+  color: var(--red);
+  font-weight: 500;
+}
+@media (max-width: 400px) {
+  .cells {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .cells i {
+    height: 52px;
+    font-size: 20px;
+  }
+}

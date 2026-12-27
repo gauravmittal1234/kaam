@@ -7,6 +7,7 @@
  */
 export {
   listStaffActions,
+  listStaffActors,
   recordOpened,
   runStaffAction,
   type StaffActionEntry,

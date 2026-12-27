@@ -15,6 +15,7 @@ import {
   setCompanyEmailDomain,
   settleHeldCompanies,
 } from './queries';
+import { loadRoleTotals } from './role-queries';
 
 /**
  * A person's look at companies hiring users added, through the staff desk
@@ -28,18 +29,34 @@ export async function listCompaniesToReview() {
   return { companies, held };
 }
 
+/** What a company has on Rolish, for the people who decide about it: roles, and counts only. */
+export async function listRolesForStaff(companyId: number) {
+  return (await loadRoleTotals(companyId)).map(({ provider, firstSeenAt, closedAt, ...role }) => ({
+    ...role,
+    isPostedHere: provider === 'kaam',
+    isOpen: closedAt === null,
+    listedAt: firstSeenAt,
+  }));
+}
+
 /** Shared with the alerts. */
 export const companiesQueue: StaffQueue = {
   key: 'companies',
   label: 'Companies to review',
   quietMinutes: 30,
-  load: async () => (await loadUnreviewedCompanies()).map(({ id }) => ({ id, clocks: [] })),
+  load: async () =>
+    (await loadUnreviewedCompanies()).map(({ id, createdAt }) => ({
+      id,
+      since: createdAt,
+      clocks: [],
+    })),
 };
 export const heldCompaniesQueue: StaffQueue = {
   key: 'held_companies',
   label: 'Held company names',
   quietMinutes: 30,
-  load: async () => (await loadHeldCompanies()).map(({ id }) => ({ id, clocks: [] })),
+  load: async () =>
+    (await loadHeldCompanies()).map(({ id, createdAt }) => ({ id, since: createdAt, clocks: [] })),
 };
 
 export const HELD_DECISIONS = ['attached', 'created', 'refused'] as const;

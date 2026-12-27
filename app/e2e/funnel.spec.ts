@@ -32,7 +32,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
   await expect(card.getByTestId('funnel-headline')).toContainText('Send your first');
-  await expect(card.getByRole('link', { name: 'See jobs that fit you' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'See your plan' })).toBeVisible();
   await expect(card.getByTestId('funnel-action')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
@@ -41,33 +41,52 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(card.getByTestId('funnel-headline')).toHaveText(
     '4 more applications to your next likely interview',
   );
+  // Home has one line of it: the counts, and the way to the plan.
+  await expect(card.getByTestId('funnel-step-applied')).toContainText('24');
+  await expect(card.getByTestId('funnel-step-interview')).toContainText('1');
+  await expectNoSidewaysScroll(page);
+  await card.getByRole('link', { name: 'See your plan' }).click();
+  await expect(page).toHaveURL(/\/progress$/);
+
   // The furthest step with something in it is chosen first.
-  const step = (name: string) => card.getByTestId(`funnel-step-${name}`);
+  const step = (name: string) => page.getByTestId(`funnel-step-${name}`);
   await expect(step('interview')).toHaveAttribute('aria-pressed', 'true');
   await expect(step('applied')).toContainText('24');
-  const detail = card.getByTestId('funnel-detail');
+  await expect(page.getByTestId('funnel-list')).toContainText('Reached an interview');
+  const detail = page.getByTestId('funnel-detail');
   await expect(detail).toContainText('1 application reached an interview');
   await step('applied').click();
   await expect(detail).toContainText('Most applications end here. That is usual.');
   await page.keyboard.press('ArrowRight');
   await expect(step('replied')).toBeFocused();
   await expect(detail).toContainText('no target');
-  await expect(card.getByTestId('funnel-action')).toHaveAttribute('href', '/tracker');
-  await expectNoSidewaysScroll(page);
+  await expect(page.getByTestId('funnel-action')).toHaveAttribute('href', '/tracker');
 
-  await card.getByRole('link', { name: 'See your plan' }).click();
-  await expect(page).toHaveURL(/\/progress$/);
-  await expect(page.getByTestId('funnel-list')).toContainText('Reached an interview');
   const pace = page.getByTestId('funnel-pace');
   await expect(pace).toHaveText('About 2 interviews a month, and an offer in about 8 months');
-  const slider = page.getByRole('slider', { name: 'Applications a week' });
+  await expect(page.getByTestId('funnel-quicker')).toContainText('Send 2 more a week');
+  const slider = page.getByRole('slider', { name: 'Pitches a week' });
+  // A handle on the drawing moves the same goal: 50 px up is ten more a week.
+  const handle = page.getByTestId('funnel-handles').getByText('10 a week');
+  await handle.scrollIntoViewIfNeeded();
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('The handle is not on the page.');
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 50, { steps: 5 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue('20');
   await slider.fill('30');
+  await expect(page.getByTestId('funnel-headline')).toContainText('this week');
   await expect(pace).toHaveText('About 5 interviews a month, and an offer in about 3 months');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
   await page.getByLabel('Role type').selectOption({ label: 'Sales' });
   await expect(page.getByTestId('funnel-step-applied')).toContainText('205');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');
+  await page.getByRole('button', { name: 'Where these figures come from' }).click();
   await expect(page.getByRole('link', { name: /Talent Trends Report/ })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expectNoSidewaysScroll(page);
 
   await page.reload();

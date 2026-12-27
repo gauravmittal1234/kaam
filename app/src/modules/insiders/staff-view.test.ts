@@ -6,6 +6,8 @@ import {
   adjustSession,
   getSessionForStaff,
   insiderReportsQueue,
+  listInsiderReports,
+  listReportNames,
   objectToAbsence,
   reportProblem,
   resolveInsiderReport,
@@ -51,6 +53,17 @@ it('shows staff the money and the state of one session, and nobody’s name or n
     payoutPaise: 42_000,
   });
   expect((await rejection(getSessionForStaff(2_000_000))).code).toBe('not_found');
+});
+
+it('says who reported whom, by the names they gave and no address', async () => {
+  await reportProblem(w.asha, { insiderId: w.insiderId, category: 'conduct', details: 'x' });
+  const [report] = await listInsiderReports();
+  const names = (await listReportNames([report!.id])).get(report!.id);
+  expect(names?.by.insider).toBeNull();
+  expect(names?.about.name).toBe('Ira');
+  expect(names?.about.insider?.companyName).toBeTruthy();
+  expect(JSON.stringify(names)).not.toContain('@');
+  expect((await listReportNames([])).size).toBe(0);
 });
 
 describe('the staff queue', () => {

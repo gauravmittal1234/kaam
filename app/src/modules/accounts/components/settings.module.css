@@ -1,0 +1,123 @@
+.frame {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 840px);
+  justify-content: center;
+  gap: 40px;
+  align-items: start;
+  min-width: 0;
+}
+.side {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.pages {
+  display: grid;
+  gap: 4px;
+}
+.page > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
+  transition: background-color var(--fast);
+}
+.page > a:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.page > a[aria-current] {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+.page > a[aria-current] svg {
+  color: var(--ind);
+}
+.page ul {
+  list-style: none;
+  margin: 4px 0 8px 21px;
+  padding: 0;
+  border-left: 1px solid var(--line2);
+}
+.page li a {
+  display: block;
+  margin-left: -1px;
+  padding: 6px 12px 6px 21px;
+  border-left: 2px solid transparent;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.page li a:hover {
+  border-color: var(--ind);
+  color: var(--ink);
+}
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.head {
+  margin-bottom: 4px;
+}
+.head h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+}
+.head p {
+  margin-top: 4px;
+  color: var(--mute);
+}
+@media (max-width: 960px) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .side {
+    position: static;
+  }
+  .pages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .page > a {
+    justify-content: center;
+    gap: 8px;
+    padding: 0 4px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line2);
+    white-space: nowrap;
+  }
+  .page > a[aria-current],
+  .page > a[aria-current]:hover {
+    background: var(--ink);
+    box-shadow: none;
+    color: #fff;
+  }
+  .page > a[aria-current] svg {
+    color: inherit;
+  }
+  .page ul {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .page > a svg {
+    display: none;
+  }
+}
+/* "What you want" keeps its room on the narrowest phones. */
+@media (max-width: 380px) {
+  .page > a {
+    font-size: 13px;
+  }
+}

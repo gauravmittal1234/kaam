@@ -1,0 +1,230 @@
+/* A profile told one question at a time, with the resume it makes beside it. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 440px);
+  justify-content: space-between;
+  gap: 48px;
+  align-items: start;
+}
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-height: min(640px, calc(100dvh - var(--nav-h) - 120px));
+}
+.question {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 16px;
+}
+.question > div {
+  width: 100%;
+}
+.question[data-moved] {
+  animation: come var(--enter) var(--ease);
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    /* Within the page's own margin on a phone, so the page never gets wider. */
+    transform: translateX(10px);
+  }
+}
+.question h1 {
+  margin-bottom: 12px;
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.question h1:focus {
+  outline: 0;
+}
+.kicker {
+  margin-bottom: -12px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.hint {
+  color: var(--mute);
+}
+.now {
+  padding: var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.done > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.done b {
+  font: var(--t-label);
+}
+.done p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  background: var(--ground);
+}
+.next {
+  min-width: 136px;
+  margin-left: auto;
+}
+.error {
+  flex: 1 0 100%;
+  font-weight: 500;
+  color: var(--red);
+}
+
+/* ---- the sheet ---- */
+.preview {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+}
+.sheet {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-height: 560px;
+  max-height: calc(100dvh - var(--nav-h) - 64px);
+  padding: 40px 36px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-pop);
+  overflow: hidden auto;
+  font: 400 12px/18px var(--body);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.sheet header {
+  display: grid;
+  gap: 6px;
+}
+.name {
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+.sheet h2 {
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line2);
+  font: 600 12px/16px var(--body);
+  color: var(--ink);
+  transition:
+    border-color var(--move),
+    color var(--move);
+}
+/* The part being told now. */
+.sheet [data-now] h2 {
+  border-color: var(--ind);
+  color: var(--ind);
+}
+.item + .item {
+  margin-top: 12px;
+}
+.item p:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+}
+.item p span {
+  flex: none;
+  color: var(--mute);
+}
+.item ul {
+  margin: 4px 0 0;
+  padding-left: 14px;
+}
+.blank {
+  display: grid;
+  gap: 8px;
+}
+.blank i {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunken);
+}
+.blank i:nth-child(1) {
+  width: 62%;
+}
+.blank i:nth-child(3) {
+  width: 84%;
+}
+
+@media (max-width: 1100px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+    gap: 32px;
+  }
+}
+@media (max-width: 960px) {
+  /* The question, the part of the resume it makes, and the way on. */
+  .page {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+  }
+  .ask {
+    display: contents;
+  }
+  .question {
+    flex: none;
+  }
+  .preview {
+    position: static;
+    order: 1;
+    margin-bottom: auto;
+  }
+  .foot {
+    order: 2;
+  }
+  .sheet {
+    gap: 12px;
+    min-height: 0;
+    max-height: none;
+    padding: 16px 20px;
+  }
+  .sheet section:not([data-now]) {
+    display: none;
+  }
+  .question h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .foot {
+    bottom: var(--foot-h);
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .next {
+    flex: 1;
+  }
+}

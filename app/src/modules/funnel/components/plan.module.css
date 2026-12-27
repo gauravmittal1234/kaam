@@ -1,0 +1,277 @@
+/* ---- the funnel is the page ---- */
+.hero {
+  padding: 24px var(--pad) 12px;
+}
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px 48px;
+  margin-bottom: 8px;
+}
+.say h2 {
+  font: var(--t-page);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.pace {
+  margin-top: 6px;
+  font: var(--t-read);
+  color: var(--ink2);
+  text-wrap: balance;
+}
+.quicker {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-label);
+}
+.quicker svg {
+  flex: none;
+  margin-top: 2px;
+}
+.goalHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.goalHead output {
+  font: 600 32px/36px var(--disp);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.slider {
+  position: relative;
+  height: 44px;
+}
+.slider svg {
+  position: absolute;
+  inset: 19px 0 auto;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-full);
+}
+.slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.slider input:focus,
+.slider input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--ind);
+  box-shadow: 0 0 0 1px var(--line2);
+}
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--ind);
+  box-shadow: 0 0 0 1px var(--line2);
+}
+.slider input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--ind);
+}
+.slider input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--ind);
+}
+.track {
+  fill: var(--sunken);
+}
+.bar {
+  fill: var(--ind);
+}
+.saved {
+  height: 20px;
+  margin-top: -8px;
+  font: var(--t-meta);
+  color: var(--green);
+}
+.saved[data-error] {
+  height: auto;
+  min-height: 20px;
+  color: var(--red);
+}
+.under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 12px;
+}
+.role {
+  flex: none;
+  width: 220px;
+}
+
+/* ---- under it: the days, and what is at the chosen step ---- */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 24px;
+  align-items: start;
+}
+.calendar {
+  padding: 20px var(--pad);
+}
+.streakHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.streakHead b {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.streakHead span {
+  font: var(--t-label);
+  text-wrap: balance;
+}
+.names,
+.weekRows li {
+  display: grid;
+  grid-template-columns: 72px repeat(7, minmax(0, 1fr)) 52px;
+  gap: 6px;
+  align-items: center;
+}
+.names {
+  margin-bottom: 4px;
+  font: var(--t-small);
+  color: var(--mute);
+  text-align: center;
+}
+.weekRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.weekName {
+  white-space: nowrap;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.weekRows [data-now] .weekName {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink);
+}
+.day {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  font: 600 13px/20px var(--body);
+}
+.day[data-ahead] {
+  background: none;
+  border: 1px dashed var(--line2);
+}
+.day[data-level='1'] {
+  background: var(--ind-band);
+  color: var(--ind-deep);
+}
+.day[data-level='2'],
+.day[data-level='3'] {
+  background: var(--ind);
+  color: var(--surface);
+}
+.day[data-level='3'] {
+  background: var(--ind-deep);
+}
+.day[data-today] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.weekSum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+.weekSum[data-met] {
+  color: var(--green);
+  font-weight: 600;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reached {
+  font: var(--t-label);
+}
+.none {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 0 var(--pad) 24px;
+  color: var(--ink2);
+  text-align: center;
+}
+.outside {
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.outside a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .head,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .under {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .role {
+    width: auto;
+  }
+}
+@media (max-width: 640px) {
+  .hero {
+    padding-top: 16px;
+  }
+  .names,
+  .weekRows li {
+    grid-template-columns: 68px repeat(7, minmax(0, 1fr)) 34px;
+    gap: 4px;
+  }
+}

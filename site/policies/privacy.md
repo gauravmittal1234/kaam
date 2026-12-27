@@ -1,8 +1,10 @@
 # Privacy policy
 
-This policy says what Rolish knows about you, why, who else sees it, how long it is kept, and what you can do about it. Rolish is run by {legalName}, [registered address], India ("we").
+This policy says what Rolish knows about you, why, who else sees it, how long it is kept, and what you can do about it.[[ Rolish is run by {legalName}, {address}, India (“we”).]]
 
 ## What we collect, and why
+
+> What you give us, and what it takes to find roles, write to people and keep the place safe.
 
 - **Your account.** Your email address, your name, and whether you are looking for work or hiring. We use it to sign you in with a code we send you. There is no password.
 - **Your resume and profile.** The file you upload, what is read from it, your voice intro if you record one, and what you tell us you want. We use it to find roles and to write drafts for you.
@@ -21,6 +23,8 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 
 ## Your Gmail
 
+> We send what you approved and open only the conversations Rolish started.
+
 You can connect Gmail so that pitches go from your own address. Google will say that Rolish can read all of your email, because Google offers no narrower permission for reading replies. Rolish opens only the threads it started for you.
 
 - Nothing is sent until you approve the text and press Send.
@@ -33,29 +37,35 @@ Disconnecting in Preferences ends our access and deletes the text of the replies
 
 ## Who else receives your data
 
+> The companies you write to, and the few services Rolish runs on. We do not sell your data.
+
 - **A company you apply to.** When you send a pitch or apply on Rolish, your name, pitch email, case study, tailored resume and voice intro are copied to that company. Everyone there whose work email is checked can read them. You are told before you send.
-- **Anthropic (Claude).** Its AI reads your resume, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), researches companies and writes your interview preparation (see below), sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not. [Lawyer: confirm against Anthropic's commercial terms, and name them.]
-- **Google (Gemini).** Its AI writes down recorded calls. We ask Google not to store these requests. [Lawyer: confirm against the terms of the paid Gemini API that they are not used to train models, and name the terms.]
+- **Anthropic (Claude).** Its AI reads your resume, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), researches companies and writes your interview preparation (see below), sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not.
+- **Google (Gemini).** Its AI writes down recorded calls. We ask Google not to store these requests.
 - **An AI assistant you connect.** If you connect your own assistant, such as Claude or ChatGPT, it can read the parts of your Rolish account shown on the connect screen. What it reads goes to the company that runs it, under its terms. It cannot send anything for you.
 - **Resend.** It sends our sign-in codes and notices, so it holds your email address and the text of those emails. It stores them in the United States.
 - **Supabase.** It hosts our database, in Mumbai.
-- **Our service providers** for hosting and payments. [Name each one, and the country it stores data in, once chosen.]
+- **Amazon Web Services.** It runs the server Rolish is on, in Mumbai.
 - **Authorities**, when the law requires it.
 
 We do not sell your data.
 
 ## Preparing for an interview
 
+> The research on a company knows nothing about you. The preparation is yours alone.
+
 When you ask Rolish to prepare you for an interview, two separate things are sent to Anthropic.
 
-- **To research the company:** its name and its website address. Anthropic's AI searches the web with them, so they may also reach the search service it uses. Nothing about you or the role goes with them. [Lawyer: confirm which search provider Anthropic uses and its terms.]
+- **To research the company:** its name and its website address. Anthropic's AI searches the web with them, so they may also reach the search service it uses. Nothing about you or the role goes with them.
 - **To write your preparation:** your confirmed profile, which comes from your resume, without your name; the job description; the company, the role and what you typed about the interview; and the company research. Your resume file and your pay details are not sent.
 
-The company research is kept and shared: another candidate who prepares for the same company within 14 days gets the same research. It says nothing about you or that you asked. It can name the company's founders and leaders and what they have said or done in public, each with its source. [Lawyer: confirm the basis for holding these public, professional details, and decide how long old research is kept. There is no end date today.]
+The company research is kept and shared: another candidate who prepares for the same company within 14 days gets the same research. It says nothing about you or that you asked. It can name the company's founders and leaders and what they have said or done in public, each with its source. It has no end date today.
 
 The preparation itself is seen only by you. When you delete it, its content, the job description and what you typed are erased at once. The company research stays, because it holds nothing about you.
 
 ## Recording a call
+
+> Always your choice, and the sound is deleted once it is written down.
 
 Recording is your choice for each call. The people you talk to have rights too: Rolish gives you words to tell them with, and keeps a record that you confirmed doing so. You must follow the law of the place where each person is, and your interviewer's rules.
 
@@ -63,25 +73,31 @@ The sound is deleted as soon as its words are saved, at most 24 hours after the 
 
 ## How long we keep it
 
-- **While you have an account:** your data stays until you delete it or your account. [Lawyer and founder: decide whether unused accounts, old applications and the assistant activity log need an end date. There is none today.]
+> Until you delete it, with a few exceptions the law asks for.
+
+- **While you have an account:** your data stays until you delete it or your account. There is no end date for an account you do not use.
 - **When you delete your account:** what is above is erased within about a day, including the copies companies received through Rolish. Our backups keep it for up to 15 days more, and are used only to recover from a failure. Emails you sent from your own Gmail are outside our reach.
 - **For 180 days after that:** your email address and name, kept apart, because the Information Technology Rules, 2021 ask for it. If we still owe you money, until it is paid.
 - **A report you made:** your words stay until we have decided it.
 - **Insiders:** the employer, topics and session records stay without your name. If we suspended you as an insider, we also keep the reason and the scrambled form of your work address, so that the same mailbox cannot start again.
 - **Removed group content:** blanked at once if nobody reported it; otherwise kept out of view for 180 days.
-- **Payment records:** kept without your name for as long as tax law requires. [Accountant: give the number of years.]
+- **Payment records:** kept without your name for as long as tax law requires.
 - **The early-access list:** two days if you do not confirm, otherwise until you leave it or one year has passed.
 
 ## Your rights
 
-You can see and correct your details in Rolish, take back a permission as easily as you gave it, and delete your account under "Your account". You can also ask us for a copy or a summary of your data, ask who received it, and name someone to act for you if you die or cannot act. Write to {contact} from the address on your account. We answer within [number, at most 90] days.
+> See it, correct it, take it back or delete it.
+
+You can see and correct your details in Rolish, take back a permission as easily as you gave it, and delete your account under "Your account". You can also ask us for a copy or a summary of your data, ask who received it, and name someone to act for you if you die or cannot act.[[ Write to {contact} from the address on your account.]][[ We answer within {answerDays} days.]]
 
 If you are not satisfied, use the [grievance page](grievance.html). After that you can complain to the Data Protection Board of India.
 
-If you are in someone's connections file, pitch or recording and do not have an account, you have the same right to ask us what we hold and to have it removed. Write to {contact}.
+If you are in someone's connections file, pitch or recording and do not have an account, you have the same right to ask us what we hold and to have it removed.[[ Write to {contact}.]]
 
 ## Safety, children and changes
 
+> For adults only. If a breach affects you, we tell you.
+
 Rolish is for people aged 18 or older. Connections are encrypted, access by our staff is logged, and Gmail access keys are encrypted in storage. If a breach affects you, we tell you and the Data Protection Board of India without delay.
 
-We tell you in Rolish before a change that matters takes effect. You can ask for this policy in Hindi or another language of the Eighth Schedule. [Translations are not ready.]
+We tell you in Rolish before a change that matters takes effect.

@@ -16,7 +16,7 @@ import { compareWithOwnMinimum, getConfirmedProfile } from '@/modules/profile';
 import { LlmError } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { isSameWork, payForOffer, postedTimes } from './compare';
-import { composeCounter, writeAsk } from './draft';
+import { writeAsk } from './draft';
 import {
   countDraftsSince,
   insertCounter,
@@ -36,6 +36,7 @@ import {
   type OfferHelp,
   type OfferQuestion,
 } from './types';
+import { composeCounter, payFactsFor } from './words';
 
 export type { AgainstGoal, AgainstRange, Counter, OfferHelp, OfferQuestion } from './types';
 
@@ -85,9 +86,10 @@ export async function getOfferHelp(
 ): Promise<OfferHelp | null> {
   const offer = await getOwnOffer(userId, offerId, { now });
   if (!offer) return null;
-  const [pay, counter] = await Promise.all([
+  const [pay, counter, profile] = await Promise.all([
     payFor(userId, offer, now),
     loadCounter(userId, offerId),
+    getConfirmedProfile(userId),
   ]);
   // A rate is only ever set against the same kind of rate, and a year's pay against a year's.
   const isFullTime = offer.engagement === 'full_time';
@@ -96,6 +98,7 @@ export async function getOfferHelp(
   const posted = pay?.posted;
   const times = postedTimes(offer, pay);
   const scaled = (figure: number | null) => (figure === null ? null : figure * (times ?? 1));
+  const similar = pay?.range?.period === period ? pay.range : null;
   return {
     offer,
     pay,
@@ -112,6 +115,11 @@ export async function getOfferHelp(
       isFullTime && offer.fixedYearly !== null
         ? await compareWithOwnMinimum(userId, offer.fixedYearly)
         : null,
+    postedRange:
+      posted && times !== null ? { low: scaled(posted.min), high: scaled(posted.max) } : null,
+    similarRange: similar ? { low: similar.lowInr, high: similar.highInr } : null,
+    payFacts: payFactsFor(offer, pay),
+    name: profile?.fullName ?? null,
     questions: questionsFor(offer),
     counter: counter && {
       body: counter.body,

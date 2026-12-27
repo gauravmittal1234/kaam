@@ -89,7 +89,7 @@ cd app
 npm run site     # http://localhost:3105, or SITE_URL; needs python3
 ```
 
-It builds the site for this machine and serves it. The forms post to the app, and the emails arrive in `/dev/mailbox`. The app takes the forms from that one address only, so opening `start.html` as a file will not work.
+It builds the site for this machine and serves it. It has forms only when `COMPANY_LEGAL_NAME` and `PRIVACY_CONTACT_EMAIL` are set (made-up values will do here); otherwise it is the private-testing site. The forms post to the app, and the emails arrive in `/dev/mailbox`. The app takes the forms from that one address only, so opening `start.html` as a file will not work.
 
 ## The server
 

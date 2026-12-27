@@ -5,24 +5,33 @@ import {
   Card,
   CardBody,
   CardHeader,
-  Frame,
-  Icon,
+  DrawerButton,
   PageHeader,
+  Popover,
   Stack,
   type BadgeTone,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getOwnInsider, getPayoutBalance, isBookingOn, type OwnInsider } from '@/modules/insiders';
 import {
+  getOwnInsider,
+  getPayoutBalance,
+  isBookingOn,
+  paymentsMode,
+  type OwnInsider,
+} from '@/modules/insiders';
+import {
+  BecomeInsider,
   HoursForm,
   insiderStyles as styles,
   NetworkTabs,
   NotOpenYet,
   PauseAndStop,
+  PersonCard,
   ProfileForm,
+  Rules,
   WorkEmailForm,
 } from '@/modules/insiders/components';
-import { formatPaise } from '@/modules/insiders/constants';
+import { formatPaise, LANGUAGE_LABEL } from '@/modules/insiders/constants';
 import { PAYOUT_POLICY } from '@/modules/insiders/policy';
 import { formatDate, formatWhen, indiaDateOf } from '@/modules/insiders/schedule';
 
@@ -41,14 +50,14 @@ const STATE: Record<OwnInsider['state'], [string, BadgeTone, string]> = {
   needs_check: [
     'Hidden: work email not confirmed',
     'amber',
-    'Confirm your work email below. It has to be confirmed again every 90 days.',
+    'Confirm your work email. It has to be confirmed again every 90 days.',
   ],
   company_on_hold: [
     'Hidden: company on hold',
     'amber',
     'Your company is on hold while Rolish checks its details. Candidates cannot see you until that is done.',
   ],
-  needs_hours: ['Hidden: no hours', 'amber', 'Add when you are free below.'],
+  needs_hours: ['Hidden: no hours', 'amber', 'Add when you are free, and candidates can see you.'],
   paused: ['Paused', 'neutral', 'You are hidden. Sessions that are booked stay.'],
   suspended: [
     'Suspended',
@@ -64,113 +73,150 @@ export default async function OfferPage() {
   const balance = await getPayoutBalance(user.id);
   const state = own ? STATE[own.state] : null;
   const isOn = isBookingOn();
+  const privacy = (
+    <Popover label="Who can see you" icon="eye">
+      <p>
+        Candidates see your first name, role and company. Hiring accounts never see that you are an
+        insider, and neither does anyone Rolish knows to work at your company. We go by their work
+        email, sign-in address and profile, so we cannot catch a colleague who has told us nothing.
+      </p>
+    </Popover>
+  );
+  const payouts = (
+    <Card>
+      <CardHeader title="Your payouts" />
+      <CardBody className={styles.cardStack}>
+        <div>
+          <p className={styles.balance} data-testid="payout-balance">
+            {formatPaise(balance.balancePaise)}
+          </p>
+          <p className={styles.small}>
+            Test entries: no money is behind this balance and nothing can be paid out yet.
+          </p>
+        </div>
+        {balance.lines.length > 0 ? (
+          <ul className={styles.entries} aria-label="Payout entries">
+            {balance.lines.map((line, index) => (
+              <li key={index}>
+                <Link href={`/insiders/sessions/${line.sessionId}`}>
+                  {formatPaise(line.amountPaise)}
+                </Link>
+                <span className={styles.small}>Added {formatWhen(line.at)} IST</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Rules label="How payouts will work" lines={PAYOUT_POLICY} />
+      </CardBody>
+    </Card>
+  );
+  if (!own || !state) {
+    return (
+      <Stack>
+        <PageHeader title="Be an insider" actions={privacy} />
+        <NetworkTabs current="/insiders" isBookingOn={isOn} />
+        <BecomeInsider />
+        <NotOpenYet mode={paymentsMode()} />
+        {balance.lines.length > 0 ? payouts : null}
+      </Stack>
+    );
+  }
+  const emailCard = (
+    <Card key="email">
+      <CardHeader
+        title="Work email"
+        subtitle={
+          own.checkEndsAt
+            ? `Confirmed at ${own.companyName} until ${formatDate(indiaDateOf(own.checkEndsAt))}`
+            : 'Shows that you can read mail at your company. Your company has to be on Rolish already.'
+        }
+        actions={
+          own.checkEndsAt ? (
+            <Popover label="What this means" isIconOnly>
+              <p>
+                This shows you can read mail there, nothing more. Check again before then to stay
+                visible, or with your new work email if you change jobs. What is booked stays.
+              </p>
+            </Popover>
+          ) : undefined
+        }
+      />
+      <CardBody>
+        <WorkEmailForm
+          key={own.checkEndsAt?.toISOString() ?? 'none'}
+          isCodePending={own.isCodePending}
+          isChecked={own.checkEndsAt !== null}
+        />
+      </CardBody>
+    </Card>
+  );
+  const hoursCard = (
+    <Card key="hours">
+      <CardHeader title="When you are free" />
+      <CardBody>
+        <HoursForm weekly={own.weekly} changes={own.changes} today={indiaDateOf(now)} />
+      </CardBody>
+    </Card>
+  );
   return (
     <Stack>
-      <PageHeader
-        title="Be an insider"
-        subtitle="Talk to candidates about where you work, at times you choose. You can set up your profile now, before booking opens."
-        actions={state ? <Badge tone={state[1]}>{state[0]}</Badge> : undefined}
-      />
-      <NetworkTabs current="/insiders/offer" isBookingOn={isOn} />
-      <NotOpenYet isBookingOn={isOn} />
-      <Frame
-        kind="rail"
-        right={
-          <>
-            <Card>
-              <CardHeader title="Who can see you" />
-              <CardBody>
-                <p>
-                  Candidates see your first name, role and company. Hiring accounts never see that
-                  you are an insider, and neither does anyone Rolish knows to work at your company.
-                  We go by their work email, sign-in address and profile, so we cannot catch a
-                  colleague who has told us nothing.
-                </p>
-              </CardBody>
-            </Card>
-            {own || balance.lines.length > 0 ? (
-              <Card>
-                <CardHeader title="Your payouts" />
-                <CardBody className={styles.cardStack}>
-                  <div>
-                    <p className={styles.balance} data-testid="payout-balance">
-                      {formatPaise(balance.balancePaise)}
-                    </p>
-                    <p className={styles.small}>
-                      Test entries: no money is behind this balance and nothing can be paid out yet.
-                    </p>
-                  </div>
-                  {balance.lines.length > 0 ? (
-                    <ul className={styles.entries} aria-label="Payout entries">
-                      {balance.lines.map((line, index) => (
-                        <li key={index}>
-                          <Link href={`/insiders/sessions/${line.sessionId}`}>
-                            {formatPaise(line.amountPaise)}
-                          </Link>
-                          <span className={styles.small}>Added {formatWhen(line.at)} IST</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <details className={styles.how}>
-                    <summary>
-                      How payouts will work
-                      <Icon name="down" size="sm" />
-                    </summary>
-                    <ul className={styles.policy}>
-                      {PAYOUT_POLICY.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </details>
-                </CardBody>
-              </Card>
-            ) : null}
-          </>
-        }
-      >
-        {state ? <p>{state[2]}</p> : null}
-        {own && own.state !== 'suspended' ? (
-          <>
+      <PageHeader title="Be an insider" subtitle={state[2]} actions={privacy} />
+      <NetworkTabs current="/insiders" isBookingOn={isOn} />
+      <div className={styles.own}>
+        <Stack>
+          {own.state === 'suspended'
+            ? null
+            : own.checkEndsAt
+              ? [hoursCard, emailCard]
+              : [emailCard, hoursCard]}
+          {own.state !== 'suspended' && !own.hasCurrentTerms ? (
             <Card>
               <CardHeader
-                title="Work email"
-                subtitle={
-                  own.checkEndsAt
-                    ? `Confirmed at ${own.companyName} until ${formatDate(indiaDateOf(own.checkEndsAt))}. This shows you can read mail there, nothing more. Check again before then to stay visible, or with your new work email if you change jobs. What is booked stays.`
-                    : 'Shows that you can read mail at your company. Your company has to be on Rolish already.'
-                }
+                title="Please agree again"
+                subtitle="What insiders agree to has changed since you last saved."
               />
               <CardBody>
-                <WorkEmailForm
-                  key={own.checkEndsAt?.toISOString() ?? 'none'}
-                  isCodePending={own.isCodePending}
-                  isChecked={own.checkEndsAt !== null}
-                />
+                <ProfileForm own={own} />
               </CardBody>
             </Card>
-            <Card>
-              <CardHeader title="When you are free" />
-              <CardBody>
-                <HoursForm weekly={own.weekly} changes={own.changes} today={indiaDateOf(now)} />
-              </CardBody>
-            </Card>
-          </>
-        ) : null}
-        {own?.state === 'suspended' ? null : (
-          <Card>
-            <CardHeader title={own ? 'Your details' : 'Start with your details'} />
-            <CardBody>
-              <ProfileForm own={own} />
-            </CardBody>
-            {own ? (
-              <div className={styles.section}>
+          ) : null}
+        </Stack>
+        <Stack>
+          <div className={styles.cardStack}>
+            <div>
+              <Badge tone={state[1]}>{state[0]}</Badge>
+            </div>
+            <PersonCard
+              level="h2"
+              insiderId={own.insiderId}
+              firstName={own.firstName}
+              roleTitle={own.roleTitle}
+              companyName={own.companyName}
+              about={own.about}
+              topics={own.topics}
+              foot={
+                <span>
+                  Speaks {own.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}
+                </span>
+              }
+            />
+            {own.state === 'suspended' ? null : (
+              <>
+                {own.hasCurrentTerms ? (
+                  <div>
+                    <DrawerButton label="Edit your details" title="Your details">
+                      <ProfileForm own={own} />
+                    </DrawerButton>
+                  </div>
+                ) : null}
                 <PauseAndStop isPaused={own.state === 'paused'} />
-              </div>
-            ) : null}
-          </Card>
-        )}
-      </Frame>
+              </>
+            )}
+          </div>
+          {payouts}
+          <NotOpenYet mode={paymentsMode()} />
+        </Stack>
+      </div>
     </Stack>
   );
 }

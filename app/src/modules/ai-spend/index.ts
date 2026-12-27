@@ -2,6 +2,7 @@ import { and, desc, eq, gte, like, sql } from 'drizzle-orm';
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { aiSpend } from '@/lib/db/schema';
+import { sqlPool } from '@/lib/db/tx';
 import { indiaDate } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
 import { LlmError } from '@/ports/llm';
@@ -116,4 +117,20 @@ export async function summariseSpend(now = new Date()): Promise<SpendSummary> {
     dollars: Number(row.micros) / MICROS,
   }));
   return { today, month: tasks.reduce((sum, row) => sum + row.dollars, 0), tasks };
+}
+
+/** For the staff desk: what paid AI cost on each day up to today in India, oldest first. */
+export async function listDailySpend(
+  now: Date,
+  days = 14,
+): Promise<{ day: string; dollars: number }[]> {
+  const { rows } = await sqlPool().query<{ day: string; dollars: number }>(
+    `SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+       coalesce(sum(s.cost_micros), 0)::float8 / 1000000 AS dollars
+     FROM generate_series($1::date - ($2::int - 1), $1::date, interval '1 day') AS d (day)
+     LEFT JOIN ai_spend s ON s.day = d.day::date
+     GROUP BY d.day ORDER BY d.day`,
+    [indiaDate(now), days],
+  );
+  return rows;
 }

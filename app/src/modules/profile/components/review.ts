@@ -33,6 +33,8 @@ export interface Check {
   target: string;
   /** The job or school to open first, when the control is inside one. */
   entry?: string;
+  /** The lines that saying "It is right" settles. */
+  refs?: string[];
 }
 
 /** The ids of the controls that a check can lead to. */
@@ -44,7 +46,7 @@ export const FIELD = {
   addJob: 'pf-add-job',
   addEducation: 'pf-add-education',
   skill: 'pf-skill',
-  of: (uid: string, part: 'first' | 'start' | 'end') => `pf-${uid}-${part}`,
+  of: (uid: string, part: 'first' | 'title' | 'start' | 'end') => `pf-${uid}-${part}`,
 } as const;
 
 /**
@@ -62,17 +64,26 @@ export function listChecks(
     missing.push({ key, kind: 'missing', text, target, entry });
   const isUnsure = (ref: string | null) =>
     ref !== null && sources[ref] === null && !agreed.has(ref);
-  const doubt = (key: string, text: string, target: string, entry?: string) =>
-    unsure.push({ key, kind: 'unsure', text, target, entry });
+  const doubt = (
+    key: string,
+    text: string,
+    target: string,
+    from: (string | null)[],
+    entry?: string,
+  ) => {
+    const refs = from.filter((ref) => ref !== null).filter(isUnsure);
+    unsure.push({ key, kind: 'unsure', text, target, entry, refs });
+  };
 
   if (!form.fullName.trim()) lacks('name', 'Your name is missing', FIELD.name);
-  else if (isUnsure('fullName')) doubt('name', 'Your name', FIELD.name);
+  else if (isUnsure('fullName')) doubt('name', 'Your name', FIELD.name, ['fullName']);
   if (!form.headline.trim()) lacks('headline', 'You have no headline', FIELD.headline);
-  else if (isUnsure('headline')) doubt('headline', 'Your headline', FIELD.headline);
+  else if (isUnsure('headline')) doubt('headline', 'Your headline', FIELD.headline, ['headline']);
   if (!form.location.trim()) lacks('location', 'Your city is missing', FIELD.location);
-  else if (isUnsure('location')) doubt('location', 'Your city', FIELD.location);
+  else if (isUnsure('location')) doubt('location', 'Your city', FIELD.location, ['location']);
 
-  if (form.summary?.trim() && isUnsure('summary')) doubt('summary', 'Your summary', FIELD.summary);
+  if (form.summary?.trim() && isUnsure('summary'))
+    doubt('summary', 'Your summary', FIELD.summary, ['summary']);
 
   if (form.experience.length === 0) lacks('jobs', 'No jobs were found', FIELD.addJob);
   form.experience.forEach((job, index) => {
@@ -94,7 +105,8 @@ export function listChecks(
       job.highlights.filter((line) => isUnsure(line.ref)).length + (isUnsure(job.ref) ? 1 : 0);
     if (lines > 0) {
       const text = `${name}: ${lines === 1 ? 'one line' : `${lines} lines`}`;
-      doubt(`${job.uid}-unsure`, text, first, job.uid);
+      const refs = [job.ref, ...job.highlights.map((line) => line.ref)];
+      doubt(`${job.uid}-unsure`, text, first, refs, job.uid);
     }
   });
 
@@ -104,13 +116,18 @@ export function listChecks(
   for (const school of form.education) {
     if (isUnsure(school.ref)) {
       const first = FIELD.of(school.uid, 'first');
-      doubt(`${school.uid}-unsure`, school.institution || 'Your education', first, school.uid);
+      const text = school.institution || 'Your education';
+      doubt(`${school.uid}-unsure`, text, first, [school.ref], school.uid);
     }
   }
 
   if (form.skills.length === 0) lacks('skills', 'No skills were found', FIELD.skill);
-  const skills = form.skills.filter((skill) => isUnsure(skill.ref)).map((skill) => skill.name);
-  if (skills.length > 0) doubt('skills', `Skills: ${skills.join(', ')}`, FIELD.skill);
+  const skills = form.skills.filter((skill) => isUnsure(skill.ref));
+  if (skills.length > 0) {
+    const text = `Skills: ${skills.map((skill) => skill.name).join(', ')}`;
+    const refs = skills.map((skill) => skill.ref);
+    doubt('skills', text, FIELD.skill, refs);
+  }
 
   return [...missing, ...unsure];
 }

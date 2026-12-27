@@ -1,7 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, readSignInCode, signInAsNew, startPitchFromJobs } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  openRole,
+  readSignInCode,
+  signInAsNew,
+  startPitchFromJobs,
+} from './helpers';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -66,20 +73,24 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
     timeout: 90_000,
   });
+  await openPanel(page, 'People');
   const recipients = page.getByTestId('recipients');
   const run = unique();
-  await recipients.getByLabel('About 50 to 500 people').check();
   for (const [type, name, address] of [
     ['hiring_manager', 'Ravi Example', `ravi.${run}@tidewater.example`],
     ['recruiter', 'Rhea Example', `rhea.${run}@tidewater.example`],
     ['founder', 'Farah Example', `farah.${run}@tidewater.example`],
   ] as const) {
+    await recipients.getByRole('button', { name: 'Add someone' }).click();
     await recipients.getByLabel('Who is this?').selectOption(type);
     await recipients.getByLabel('Their name').fill(name);
     await recipients.getByLabel(/Their work email/).fill(address);
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  // Asked only now that the answer decides who is first.
+  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toBeVisible({ timeout: 60_000 });
@@ -100,7 +111,8 @@ test('pay research on a role shows only what is posted, and keeps the candidate�
   test.setTimeout(180_000);
   seedMatches(await signInAsNew(page, browser, baseURL as string, 'payer'));
   await page.goto('/matches');
-  await page.getByRole('link', { name: SAMPLE_ROLE }).first().click();
+  await openRole(page, SAMPLE_ROLE);
+  await page.getByRole('button', { name: 'More about the pay' }).click();
   const card = page.getByTestId('pay-card');
   // The sample roles are made up, so they are never counted as evidence of pay.
   await expect(card.getByTestId('similar-pay')).toContainText('Not enough posted pay to compare');
@@ -134,14 +146,20 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // --- interviews ---
   await hiring.goto(`/hiring/applications/${applicationId}`);
   const team = hiring.getByTestId('interviews-card');
-  await team.getByRole('button', { name: 'Propose times' }).click();
-  await team.getByLabel('Option 1, India time').fill(inDays(2, '10:30'));
-  await team.getByLabel('Option 2, India time').fill(inDays(3, '15:00'));
-  await team.getByLabel('Video link').fill('https://meet.example.test/abc');
-  await team.getByLabel('Who will be there').fill('Priya Example, Head of Product');
+  const desk = hiring.getByTestId('desk');
+  await desk.getByRole('tab', { name: /^Interview/ }).click();
+  await team.getByRole('button', { name: 'Plan interview' }).click();
+  const plan = hiring.getByRole('dialog');
+  // Pressing a time is enough. The exact times and the rest are behind Details.
+  await plan.locator('summary', { hasText: 'Details' }).click();
+  await plan.getByRole('button', { name: 'Add another time' }).click();
+  await plan.getByLabel('Option 1, India time').fill(inDays(2, '10:30'));
+  await plan.getByLabel('Option 2, India time').fill(inDays(3, '15:00'));
+  await plan.getByLabel('Video link').fill('https://meet.example.test/abc');
+  await plan.getByLabel('Who will be there').fill('Priya Example, Head of Product');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'interview-propose');
-  await team.getByRole('button', { name: 'Send times to the candidate' }).click();
+  await plan.getByRole('button', { name: 'Send times to the candidate' }).click();
   await expect(team).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Interview');
   await expectNoSidewaysScroll(hiring);
@@ -167,8 +185,8 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // They ask to move it, and the team offers another time.
   await mine.getByRole('button', { name: 'Ask to move it' }).click();
-  await mine.getByLabel('When could you do it?').fill('After 5 pm, please');
-  await mine.getByRole('button', { name: 'Ask the hiring team' }).click();
+  await page.getByRole('dialog').getByLabel('When could you do it?').fill('After 5 pm, please');
+  await page.getByRole('dialog').getByRole('button', { name: 'Ask the hiring team' }).click();
   await expect(mine).toContainText('Waiting for new times');
   // The time they gave up can be taken out of their calendar.
   await expect(mine.getByTestId('given-up-time')).toContainText('no longer stands');
@@ -183,8 +201,9 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.reload();
   await expect(team).toContainText('After 5 pm, please');
   await team.getByRole('button', { name: 'Offer other times' }).click();
-  await team.getByLabel('Option 1, India time').fill(inDays(4, '17:30'));
-  await team.getByRole('button', { name: 'Send times to the candidate' }).click();
+  await plan.locator('summary', { hasText: 'Details' }).click();
+  await plan.getByLabel('Day and time, in India').fill(inDays(4, '17:30'));
+  await plan.getByRole('button', { name: 'Send times to the candidate' }).click();
   await expect(team).toContainText('Waiting for the candidate');
   await page.goto('/offers');
   await page
@@ -195,13 +214,24 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // One arranged elsewhere is added by hand.
   await page.getByRole('button', { name: 'Add an interview' }).click();
-  await page.getByLabel('Company').fill('Orchard Labs (fictional)');
-  await page.getByLabel('Role', { exact: true }).fill('Group Product Manager');
-  await page.getByLabel('Starts, India time').fill(inDays(5, '16:00'));
-  await page.getByRole('button', { name: 'Save interview' }).click();
-  await expect(page.getByTestId('own-interview').filter({ hasText: 'Orchard Labs' })).toContainText(
-    'Added by you',
-  );
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('Paste the invite').fill('https://meet.example.test/orchard');
+  await expect(drawer.getByLabel('Video link')).toHaveValue('https://meet.example.test/orchard');
+  await drawer.getByLabel('Company').fill('Orchard Labs (fictional)');
+  await drawer.getByLabel('Role', { exact: true }).fill('Group Product Manager');
+  await drawer.getByLabel('Starts, India time').fill(inDays(5, '16:00'));
+  await drawer.getByRole('button', { name: 'Save interview' }).click();
+  await expect(page.getByTestId('month-strip')).toContainText('4:00 pm');
+  // What is booked is not listed a second time: it opens from its day.
+  await page
+    .getByTestId('month-strip')
+    .getByRole('button', { name: /Orchard Labs/ })
+    .click();
+  // By name: the drawer before it may still be fading out.
+  const booked = page.getByRole('dialog', { name: /^Interview with Orchard Labs/ });
+  await expect(booked.getByTestId('own-interview')).toContainText('Added by you');
+  await page.keyboard.press('Escape');
+  await expect(booked).toBeHidden();
   await expectNoSidewaysScroll(page);
   await shot(page, 'offers-list');
 
@@ -217,16 +247,21 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // --- offers ---
   const offerCard = hiring.getByTestId('offers-card');
+  await desk.getByRole('tab', { name: /^Offer/ }).click();
   await offerCard.getByRole('button', { name: 'Make an offer' }).click();
-  await offerCard.getByLabel('Fixed pay for a year (₹)').fill('48,00,000');
-  await offerCard.getByLabel('Variable for a year (₹)').fill('6,00,000');
-  await offerCard.getByLabel('Joining bonus (₹)').fill('2,00,000');
-  await offerCard.getByLabel('ESOP, if any').fill('500 options, four-year vesting');
-  await offerCard.getByLabel('Answer by').fill(inDays(10, '00:00').slice(0, 10));
-  await expect(offerCard).toContainText('₹48 lakh');
+  const composer = hiring.getByRole('dialog');
+  await composer.getByLabel('Fixed pay for a year (₹)').fill('48,00,000');
+  await composer.getByLabel('Variable for a year (₹)').fill('6,00,000');
+  await composer.getByLabel('Joining bonus (₹)').fill('2,00,000');
+  await composer.locator('summary', { hasText: 'ESOP' }).click();
+  await composer.getByLabel('ESOP, if any').fill('500 options, four-year vesting');
+  await composer.getByLabel('Answer by').fill(inDays(10, '00:00').slice(0, 10));
+  // What the candidate will see is worked out as it is typed.
+  await expect(composer.getByTestId('offer-total')).toHaveText('₹56 lakh');
+  await expect(composer).toContainText('not a signed contract');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'offer-form');
-  await offerCard.getByRole('button', { name: 'Send this offer' }).click();
+  await composer.getByRole('button', { name: 'Send this offer' }).click();
   await expect(offerCard).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');
   await expect(offerCard.getByTestId('offer-total')).toHaveText('₹56 lakh');
@@ -251,13 +286,20 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(page.getByTestId('own-goal')).toContainText('Above your minimum');
   expect(await page.content()).not.toMatch(/42,00,000|4200000|₹42 lakh/);
   const counter = page.getByTestId('counter-card');
-  await counter.getByLabel('Fixed pay you want, a year (₹)').fill('52,00,000');
+  const ask = page.getByLabel('Fixed pay you want, a year (₹)');
+  const message = counter.getByLabel('Your message');
+  // The bar moves the ask, and the message beside it follows.
+  await page.getByRole('slider', { name: 'Slide to your ask' }).press('ArrowRight');
+  await expect(message).toHaveValue(/₹48\.5 lakh a year/);
+  await ask.fill('52,00,000');
   await counter
     .getByLabel('Your reasons, in your words')
     .fill('I have led payments teams for 6 years.');
+  await counter.getByText('Add a question').click();
   await counter.getByLabel(/What is the strike price/).check();
-  await counter.getByRole('button', { name: 'Draft my message' }).click();
-  const message = counter.getByLabel('Your message');
+  await expect(message).toHaveValue(/₹52 lakh a year[\s\S]*strike price[\s\S]*Asha Sample$/);
+  await counter.getByRole('button', { name: 'Reword it with AI' }).click();
+  await expect(counter).toContainText('Put together by AI');
   await expect(message).toHaveValue(/₹52 lakh a year[\s\S]*strike price[\s\S]*Asha Sample$/);
   await expectNoSidewaysScroll(page);
   await shot(page, 'offer-counter');
@@ -265,14 +307,16 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.reload();
   await expect(hiring.getByTestId('thread-message')).toHaveCount(0);
   await counter.getByRole('button', { name: 'Send to the hiring team' }).click();
-  await counter.getByRole('button', { name: 'Yes, send it' }).click();
+  await page.getByRole('button', { name: 'Yes, send it' }).click();
   await expect(counter.getByTestId('counter-sent')).toContainText('₹52 lakh a year');
   await hiring.reload();
   await expect(hiring.getByTestId('thread-message')).toContainText('P.S. <i>Thanks</i>');
   expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
 
   await page.getByRole('button', { name: 'Accept offer' }).click();
-  await expect(page.getByRole('group', { name: 'Yes, accept' })).toContainText('₹48 lakh');
+  await expect(page.getByRole('alertdialog', { name: 'Accept these terms?' })).toContainText(
+    '₹48 lakh',
+  );
   await page.getByRole('button', { name: 'Yes, accept' }).click();
   await expect(page.getByTestId('offer-state')).toContainText('You accepted this offer');
   await hiring.reload();
@@ -323,8 +367,8 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
     .getByLabel('Description')
     .fill('Move our merchants to the new ledger. SQL and pricing work each week.');
   await form.getByLabel('Pay is for').selectOption('day');
-  await form.getByLabel('Published pay from (₹ a day, optional)').fill('9000');
-  await form.getByLabel('Published pay to (₹ a day, optional)').fill('12000');
+  await form.getByLabel('Pay from').fill('9000');
+  await form.getByLabel('Pay to').fill('12000');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'contract-form');
   await form.getByRole('button', { name: 'Post role' }).click();
@@ -345,23 +389,26 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
     await expect(row).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
   await expect(row).toContainText('Contract for 3 months');
-  await expect(page.getByLabel('Kind of work')).toHaveValue('contract');
+  await expect(page.getByRole('link', { name: 'Remove Contract' })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-filter');
   await page.goto('/matches?work=project');
-  await expect(row).toHaveCount(0);
+  // What fits without the filters may still be offered below, under its own heading.
+  await expect(page.getByRole('heading', { name: 'Nothing fits these filters' })).toBeVisible();
 
   // ₹12,000 a day is far under a yearly minimum as a number: it is not held against the role.
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByText('₹9,000 to ₹12,000 a day').first()).toBeVisible();
   await expect(page.getByText(/Pay is a rate for this piece of work/)).toBeVisible();
   await expect(page.getByText('below your minimum')).toHaveCount(0);
-  await expect(page.getByTestId('similar-pay')).toContainText('contracts paid by the day');
+  await page.getByRole('button', { name: 'More about the pay' }).click();
+  await expect(page.getByTestId('similar-pay')).toContainText('Not enough posted pay');
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-role');
 
   // Choosing full time only moves it out of the main list, and says why.
   await page.goto('/preferences');
+  await page.getByRole('button', { name: /^Roles/ }).click();
   const kinds = page.getByRole('group', { name: 'Kind of work' });
   await kinds.getByRole('button', { name: 'Full time' }).click();
   await expectNoSidewaysScroll(page);
@@ -370,7 +417,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expect(page.getByText('Preferences saved.')).toBeVisible();
   await expect(async () => {
     await page.goto('/matches?view=outside&work=contract');
-    await expect(row).toContainText('You asked for full time', { timeout: 1000 });
+    await expect(row).toContainText('Outside your preferences: Contract', { timeout: 1000 });
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
 
   // Closed again: other tests count the open roles at this sample company.

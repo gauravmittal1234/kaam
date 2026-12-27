@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { signInAction, type SignInState } from '@/app/actions/auth';
+import { reach } from '@/components/forms';
 import { Button, Field, Icon, type IconName } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
+import { CodeField } from '@/modules/accounts/components';
 import styles from './SignIn.module.css';
 
 const initialState: SignInState = { step: 'email', email: '', accountKind: 'candidate' };
@@ -26,7 +28,13 @@ export function SignInForm({
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
 }) {
-  const [state, action, pending] = useActionState(signInAction, initialState);
+  const [state, action, pending] = useActionState(
+    async (previous: SignInState, formData: FormData): Promise<SignInState> => {
+      const result = await reach(() => signInAction(previous, formData));
+      return 'isUnreached' in result ? { ...previous, error: result.error } : result;
+    },
+    initialState,
+  );
 
   if (state.step === 'email') {
     return (
@@ -95,18 +103,7 @@ export function SignInForm({
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
-        <Field
-          label="Code"
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9 ]*"
-          maxLength={9}
-          className={styles.codeField}
-          error={state.error}
-          required
-          autoFocus
-        />
+        <CodeField sendsItself error={state.error} />
         {state.notice && !state.error ? (
           <p className={styles.notice} role="status">
             {state.notice}

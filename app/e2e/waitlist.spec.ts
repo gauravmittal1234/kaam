@@ -43,7 +43,7 @@ test('join from the website, confirm by a press, and leave from the website', as
   await page.goto(`${SITE_URL}/start.html`);
   await expectNoSidewaysScroll(page);
   await expect(page.getByRole('checkbox')).not.toBeChecked();
-  await expect(page.getByText('A lawyer has not reviewed it yet')).toBeVisible();
+  await expect(page.getByText('Read the full notice')).toBeVisible();
 
   // Nothing is sent until the form is right.
   await page.getByRole('button', { name: 'Join early access' }).click();
@@ -52,7 +52,7 @@ test('join from the website, confirm by a press, and leave from the website', as
 
   await fillForm(page, email);
   await page.getByRole('button', { name: 'Join early access' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email.' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Check your email, Asha.' })).toBeFocused();
   await expect(page.locator('#sentTo')).toHaveText(email);
   await expect(page.locator('body')).not.toContainText('You are on the list');
   await expect(page.locator('#again')).toBeDisabled();
@@ -91,6 +91,8 @@ test('join from the website, confirm by a press, and leave from the website', as
     await page.goto(link);
     await expect(page.getByRole('heading', { name: says })).toBeVisible();
     await expect(page.getByRole('button', { name: /confirm|delete/i })).toHaveCount(0);
+    // Never the end of the road.
+    await expect(page.getByRole('main').getByRole('link')).not.toHaveCount(0);
   }
 });
 
@@ -119,7 +121,7 @@ test('the form says so when it is sending, when it is refused and when the app i
   await expect(button).toHaveText('Sending…');
   release();
   await expect(page.getByRole('alert')).toContainText('could not reach Rolish');
-  await expect(button).toHaveText('Request hiring access');
+  await expect(button).toHaveText('Ask for hiring access');
   await page.unroute('**/api/waitlist');
 
   // A page left open while the notice changed: the app refuses what the person did not read.
@@ -181,7 +183,7 @@ test('staff see the entry, export those who confirmed, and delete by address', a
   await page.goto(`${SITE_URL}/start.html`);
   await fillForm(page, email);
   await page.getByRole('button', { name: 'Join early access' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check your email, Asha.' })).toBeVisible();
   const { confirm } = await mailTo(browser, baseURL as string, email);
   await page.goto(confirm);
   await page.getByRole('button', { name: 'Confirm my place' }).click();
@@ -211,7 +213,7 @@ test('staff see the entry, export those who confirmed, and delete by address', a
   ]);
   expect(download.suggestedFilename()).toMatch(/^waitlist-[\d-]+\.csv$/);
   await page.getByText('Delete by address…').click();
-  const form = page.locator('details[open]');
+  const form = page.getByRole('alertdialog');
   await form.getByLabel('Email').fill(email);
   await form.getByRole('button', { name: /^Yes, delete it/ }).click();
   await expect(entry).toHaveCount(0);

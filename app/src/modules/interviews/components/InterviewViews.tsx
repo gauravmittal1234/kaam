@@ -1,6 +1,17 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
-import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  DateMark,
+  DotLine,
+  Icon,
+  RecordList,
+  RecordRow,
+  type BadgeTone,
+} from '@/components/ui';
 import { indiaClock, indiaDate, writeDay, writeMoment, writeTime } from '@/lib/india-time';
 import { hostOfLink } from '@/lib/web-link';
 import {
@@ -13,13 +24,16 @@ import {
 } from '../types';
 import own from './interviews.module.css';
 import { CancelInterview, RemoveOutsideInterview } from './InterviewActions';
-import {
-  AddOutsideInterview,
-  AskForTimes,
-  ChooseSlot,
-  EditDetails,
-  ProposeTimes,
-} from './InterviewForms';
+import { dayParts, daysFrom } from '../week';
+import { ChooseSlot, JustBooked, type SlotDay } from './ChooseSlot';
+import { AddOutsideInterview, AskForTimes, EditDetails } from './InterviewForms';
+import { ProposeTimes } from './PlanInterview';
+
+const SHORT_DAY = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+});
 
 type Side = 'hiring' | 'candidate';
 
@@ -148,7 +162,10 @@ function GivenUpTime({ interview }: { interview: Interview }) {
           download
         >
           <Icon name="download" size="sm" />
-          Get the calendar cancellation
+          {/* The line above says it is for a calendar; a phone has no room to say it twice. */}
+          <span>
+            Get the <span className="visually-hidden">calendar </span>cancellation
+          </span>
         </ButtonLink>
       </div>
     </>
@@ -159,26 +176,120 @@ function GivenUpTime({ interview }: { interview: Interview }) {
 
 /** The day as a leaf of a calendar. Decorative: the same day is written next to it. */
 function DateLeaf({ at, isOff }: { at: Date; isOff: boolean }) {
-  const [weekday, day, month] = writeDay(indiaDate(at)).split(' ');
+  const { weekday, date, month } = dayParts(indiaDate(at));
   return (
     <div className={own.date} data-off={isOff ? '' : undefined} aria-hidden="true">
       <span className={own.month}>{month}</span>
-      <strong>{day}</strong>
+      <strong>{date}</strong>
       <span className={own.weekday}>{weekday}</span>
     </div>
   );
 }
 
-/** Interviews as the candidate sees them. `withTitle` names the role: off on that role's own page. */
+/** How, where and with whom, each with its picture. */
+function Meeting({ interview }: { interview: OwnInterview }) {
+  const { format, place, attendees, note } = interview;
+  const host = format === 'video' && place ? hostOfLink(place) : null;
+  return (
+    <>
+      <ul className={own.facts}>
+        <li>
+          <Icon name="clock" size="sm" />
+          {FORMAT_LABEL[format]}, {durationText(interview.durationMinutes)}
+        </li>
+        <li>
+          <Icon name={format === 'onsite' ? 'pin' : 'link'} size="sm" />
+          {host ? (
+            <a href={place} target="_blank" rel="noopener noreferrer">
+              Join at {host}
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          ) : place ? (
+            <span>{place}</span>
+          ) : (
+            <span>
+              {format === 'phone' ? 'Number' : format === 'onsite' ? 'Address' : 'Link'} not added
+              yet
+            </span>
+          )}
+        </li>
+        {attendees ? (
+          <li>
+            <Icon name="people" size="sm" />
+            <span>
+              <span className="visually-hidden">With </span>
+              {attendees}
+            </span>
+          </li>
+        ) : null}
+      </ul>
+      {note ? (
+        <p className={own.note}>
+          <span className="visually-hidden">
+            {interview.source === 'outside' ? 'Your notes: ' : 'Note: '}
+          </span>
+          {note}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** The days the times fall on. Within a week the days between show too, with what else is on. */
+function slotDays(interview: OwnInterview, others: OwnInterview[]): SlotDay[] {
+  const offered = interview.slots.map((slot) => indiaDate(slot.startsAt)).sort();
+  const [first, last] = [offered[0], offered.at(-1)];
+  if (!first || !last) return [];
+  const week = daysFrom(first, 7);
+  const days =
+    week.includes(last) && first !== last
+      ? week.slice(0, week.indexOf(last) + 1)
+      : [...new Set(offered)];
+  const booked = others.filter(
+    (other) => other.id !== interview.id && other.status === 'booked' && other.startsAt,
+  );
+  const length = interview.durationMinutes * 60_000;
+  return days.map((day) => ({
+    day,
+    ...dayParts(day),
+    slots: interview.slots
+      .filter((slot) => indiaDate(slot.startsAt) === day)
+      .map((slot) => {
+        const from = slot.startsAt.getTime();
+        const clash = booked.find(
+          (other) =>
+            other.startsAt!.getTime() < from + length &&
+            (other.endsAt ?? other.startsAt!).getTime() > from,
+        );
+        return {
+          id: slot.id,
+          text: writeMoment(slot.startsAt),
+          time: writeTime(slot.startsAt),
+          isPast: slot.isPast,
+          clash: clash && !slot.isPast ? clash.companyName : null,
+        };
+      }),
+    busy: booked
+      .filter((other) => indiaDate(other.startsAt!) === day)
+      .map((other) => `${writeTime(other.startsAt!)}, ${other.companyName}`),
+  }));
+}
+
+/**
+ * Interviews as the candidate sees them. `withTitle` names the role: off on that role's own page.
+ * `others` are all their interviews, to show what is on beside the times they are offered.
+ */
 export function OwnInterviewList({
   interviews,
   withTitle,
   canPrepare = false,
+  others = interviews,
 }: {
   interviews: OwnInterview[];
   withTitle: boolean;
   /** Offer interview preparation for the ones still to come. */
   canPrepare?: boolean;
+  others?: OwnInterview[];
 }) {
   return interviews.map((interview) => {
     const isOnHold = interview.isOnHold && interview.status !== 'cancelled';
@@ -186,20 +297,16 @@ export function OwnInterviewList({
       ? ({ text: 'On hold', tone: 'neutral' } as const)
       : statusOf(interview, 'candidate');
     const isOpen = interview.status !== 'cancelled' && !interview.hasStarted;
+    const isChoosing = interview.status === 'proposed' && !isOnHold;
     return (
       <section
         key={interview.id}
         className={own.item}
         data-testid="own-interview"
         data-status={interview.status}
+        data-wide={isChoosing || undefined}
       >
-        {interview.startsAt ? (
-          <DateLeaf at={interview.startsAt} isOff={!isOpen} />
-        ) : (
-          <span className={own.noDate} aria-hidden="true">
-            <Icon name="calendar" />
-          </span>
-        )}
+        {interview.startsAt ? <DateLeaf at={interview.startsAt} isOff={!isOpen} /> : null}
         <div className={own.body}>
           <div className={own.head}>
             <div className={own.words}>
@@ -213,7 +320,7 @@ export function OwnInterviewList({
                 ) : interview.startsAt && interview.endsAt ? (
                   <When interview={interview} side="candidate" />
                 ) : interview.status === 'proposed' ? (
-                  'The hiring team offered these times'
+                  'Pick a time to talk'
                 ) : (
                   'Interview'
                 )}
@@ -230,27 +337,20 @@ export function OwnInterviewList({
               <Badge tone={badge.tone}>{badge.text}</Badge>
             </div>
           </div>
+          <JustBooked
+            isBooked={interview.status === 'booked'}
+            when={interview.startsAt ? writeMoment(interview.startsAt) : null}
+          />
           {isOnHold ? (
             <p className={styles.notice} role="status" data-testid="interview-on-hold">
               This interview is on hold while Rolish checks the company’s details. For now you can’t
               accept a time or see how to join. You can still cancel.
             </p>
           ) : null}
-          {interview.status === 'proposed' && !isOnHold ? (
+          {isChoosing ? (
             <>
-              <ChooseSlot
-                interviewId={interview.id}
-                slots={interview.slots.map((slot) => ({
-                  id: slot.id,
-                  text: writeMoment(slot.startsAt),
-                  day: writeDay(indiaDate(slot.startsAt)),
-                  time: writeTime(slot.startsAt),
-                  isPast: slot.isPast,
-                }))}
-              />
-              <p className={styles.small}>
-                Times are in India time. You can still ask to move it after you accept.
-              </p>
+              <ChooseSlot interviewId={interview.id} days={slotDays(interview, others)} />
+              <p className={styles.small}>India time. You can still ask to move it after.</p>
             </>
           ) : null}
           {interview.status === 'change_asked' ? (
@@ -263,14 +363,12 @@ export function OwnInterviewList({
               {interview.cancelledBy === 'hiring' ? 'The hiring team' : 'You'} cancelled this.
             </p>
           ) : isOnHold ? null : (
-            <Details
-              interview={interview}
-              noteLabel={interview.source === 'outside' ? 'Your notes' : 'Note'}
-            />
+            <Meeting interview={interview} />
           )}
           <GivenUpTime interview={interview} />
           {interview.source === 'outside' || isOpen ? (
-            <div className={styles.row}>
+            <div className={own.actions}>
+              {isOnHold ? null : <CalendarLink interview={interview} />}
               {canPrepare && isOpen && !isOnHold ? (
                 <ButtonLink
                   href={`/prep/new?interview=${interview.id}`}
@@ -280,9 +378,8 @@ export function OwnInterviewList({
                   Prepare for this interview
                 </ButtonLink>
               ) : null}
-              {isOnHold ? null : <CalendarLink interview={interview} />}
               {interview.source === 'outside' ? (
-                <>
+                <span className={own.together}>
                   <AddOutsideInterview
                     current={{
                       interviewId: interview.id,
@@ -298,7 +395,7 @@ export function OwnInterviewList({
                     }}
                   />
                   <RemoveOutsideInterview interviewId={interview.id} />
-                </>
+                </span>
               ) : (
                 <>
                   {interview.status === 'change_asked' || isOnHold ? null : (
@@ -320,7 +417,32 @@ export function OwnInterviewList({
 
 // --- the hiring team -----------------------------------------------------------------
 
-/** Interviews of one application, on its page. */
+/** The filled button for when planning an interview is the next thing to do on an application. */
+export function InterviewDoor({
+  applicationId,
+  interviews,
+  now,
+}: {
+  applicationId: number;
+  interviews: TeamInterview[];
+  now: Date;
+}) {
+  const earliest = indiaClock(new Date(now.getTime() + MIN_NOTICE_MINUTES * 60_000));
+  const asked = interviews.find(({ status }) => status === 'change_asked');
+  return (
+    <ProposeTimes
+      target={asked ? { interviewId: asked.id } : { applicationId }}
+      label={asked ? 'Offer other times' : 'Plan interview'}
+      earliest={earliest}
+      initial={asked}
+      variant="primary"
+      size="md"
+      block
+    />
+  );
+}
+
+/** Interviews of one application, on its page. Its one filled button is `InterviewDoor`. */
 export function TeamInterviewsCard({
   applicationId,
   interviews,
@@ -338,11 +460,14 @@ export function TeamInterviewsCard({
     (each) => each.status === 'proposed' || each.status === 'change_asked',
   );
   return (
-    <Card data-testid="interviews-card">
-      <CardHeader
-        title="Interviews"
-        subtitle="Offer a few times. The candidate accepts one or asks for others."
-      />
+    <section className={own.team} data-testid="interviews-card" aria-label="Interviews">
+      {interviews.length === 0 ? (
+        <p className={own.none}>
+          {isClosed
+            ? 'No interview was planned here.'
+            : 'Offer a few times. The candidate accepts one or asks for others.'}
+        </p>
+      ) : null}
       {interviews.map((interview) => {
         const badge = statusOf(interview, 'hiring');
         const initial = {
@@ -388,7 +513,6 @@ export function TeamInterviewsCard({
                   label="Offer other times"
                   earliest={earliest}
                   initial={initial}
-                  variant={interview.status === 'change_asked' ? 'primary' : 'outline'}
                 />
                 <EditDetails interviewId={interview.id} initial={initial} />
                 <CancelInterview interviewId={interview.id} side="hiring" />
@@ -407,12 +531,36 @@ export function TeamInterviewsCard({
         <div className={styles.section}>
           <ProposeTimes
             target={{ applicationId }}
-            label={interviews.length ? 'Propose another interview' : 'Propose times'}
+            label={interviews.length ? 'Plan another interview' : 'Plan interview'}
             earliest={earliest}
           />
         </div>
       )}
-    </Card>
+    </section>
+  );
+}
+
+/** What is booked for the company, as rows for a drawer that says what they are. India time. */
+export function UpcomingInterviewsList({ interviews }: { interviews: TeamInterview[] }) {
+  return (
+    <RecordList label="Booked with your team, India time">
+      {interviews.map(({ id, applicationId, candidateName, roleTitle, format, ...interview }) => {
+        const startsAt = interview.startsAt as Date;
+        const [day = '', month = ''] = SHORT_DAY.format(startsAt).split(' ');
+        return (
+          <RecordRow
+            key={id}
+            href={`/hiring/applications/${applicationId}`}
+            picture={<DateMark day={day} month={month} />}
+            title={candidateName}
+            hiddenTitle={`${roleTitle}, ${writeDay(indiaDate(startsAt))}`}
+            detail={FORMAT_LABEL[format]}
+            value={writeTime(startsAt)}
+            valueTone="strong"
+          />
+        );
+      })}
+    </RecordList>
   );
 }
 
@@ -427,13 +575,15 @@ export function UpcomingInterviewsCard({ interviews }: { interviews: TeamIntervi
           <p className={styles.title}>
             <Link href={`/hiring/applications/${interview.applicationId}`}>
               {interview.candidateName}
-            </Link>{' '}
-            <span className={styles.small}>{interview.roleTitle}</span>
+            </Link>
           </p>
-          <p className={styles.typed}>
-            {spanText(interview.startsAt as Date, interview.endsAt as Date)} ·{' '}
-            {FORMAT_LABEL[interview.format]}
-          </p>
+          <p className={styles.small}>{interview.roleTitle}</p>
+          <DotLine
+            items={[
+              spanText(interview.startsAt as Date, interview.endsAt as Date),
+              FORMAT_LABEL[interview.format],
+            ]}
+          />
         </div>
       ))}
     </Card>

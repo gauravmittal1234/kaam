@@ -1,47 +1,58 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense, type ReactNode } from 'react';
 import {
+  Badge,
   ButtonLink,
   Card,
-  CardBody,
-  CardHeader,
   EmptyState,
-  Frame,
+  Icon,
   PageHeader,
+  Popover,
+  Skeleton,
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { ENGAGEMENT_LABEL } from '@/lib/engagement';
+import { getCompanyLogos } from '@/modules/companies';
 import {
+  countFacets,
   DEFAULT_FILTERS,
   getMatchReadiness,
+  listFilterFacts,
   listMatches,
-  MATCH_VIEWS,
   parseMatchFilters,
+  setFilters,
+  withoutFacet,
+  type MatchFilters,
   type MatchList,
-  type MatchView,
+  type MatchListItem,
+  type SetFilter,
 } from '@/modules/matching';
 import {
+  ArrowKeys,
+  ComparedJobs,
+  DismissedJobs,
+  jobStyles as styles,
+  JobsToolbar,
   MatchActionsProvider,
   MatchesComputing,
-  MatchFiltersForm,
   MatchRow,
-  matchStyles as styles,
+  matchStyles,
+  WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
+import { listTracker, STAGE_LABEL, type TrackerStage } from '@/modules/outreach';
+import { STAGE_TONE } from '@/modules/outreach/format';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
+import { RoleDetail } from './RoleDetail';
+import { widenAction } from './widen';
 
 export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
-
-const VIEW_LABEL: Record<MatchView, string> = {
-  fits: 'For you',
-  outside: 'Outside your preferences',
-  saved: 'Saved',
-  dismissed: 'Not for me',
-};
 
 export default async function MatchesPage({
   searchParams,
@@ -58,6 +69,7 @@ export default async function MatchesPage({
         <Card>
           {readiness.status === 'no_profile' ? (
             <EmptyState
+              art="resume"
               title="Your profile isn't confirmed yet"
               tall
               action={
@@ -71,6 +83,7 @@ export default async function MatchesPage({
             </EmptyState>
           ) : readiness.status === 'no_preferences' ? (
             <EmptyState
+              art="welcome"
               title="Say what you are looking for"
               tall
               action={
@@ -83,7 +96,7 @@ export default async function MatchesPage({
               matches will be worked out from them.
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
-            <EmptyState title="No roles have been read yet" tall>
+            <EmptyState art="jobs" title="No roles have been read yet" tall>
               Roles come from companies’ public job boards. None has been read so far, so there is
               nothing to match yet. Nothing is wrong with your profile.
             </EmptyState>
@@ -91,6 +104,7 @@ export default async function MatchesPage({
             <>
               <MatchesComputing />
               <EmptyState
+                art="jobs"
                 title="Working out your matches"
                 tall
                 action={
@@ -112,116 +126,140 @@ export default async function MatchesPage({
   const raw = await searchParams;
   const filters = parseMatchFilters(raw);
   const now = new Date();
-  const list = await listMatches(user.id, raw, { now });
+  const [list, facts, wants] = await Promise.all([
+    listMatches(user.id, raw, { now }),
+    listFilterFacts(user.id, filters),
+    getPreferences(user.id),
+  ]);
   const shown = { ...filters, page: list.page };
+  const isOn = setFilters(facts, filters, now, ENGAGEMENT_LABEL);
+  const isFiltered = isOn.length > 0 || filters.search !== '';
+  // Nothing fits the filters: the best few without them are shown in their place.
+  const closest =
+    list.items.length === 0 && isFiltered
+      ? (await listMatches(user.id, { view: filters.view }, { now })).items.slice(0, 3)
+      : [];
+  const items = [...list.items, ...closest];
   const pitchIds = await getPitchIdsForRoles(
     user.id,
-    list.items.map((item) => item.roleId),
+    items.map((item) => item.roleId),
   );
+  const stages =
+    pitchIds.size > 0
+      ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item.stage]))
+      : new Map<number, TrackerStage>();
+  const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
-  const isFiltered = filtersToQuery({ ...shown, view: DEFAULT_FILTERS.view, page: 1 }) !== '';
-
-  const wants = await getPreferences(user.id);
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
+
+  // Two or more kept jobs are set side by side; what was put aside is only a line each.
+  const isCompared = filters.view === 'saved' && list.items.length > 1;
+  const hasPane = !isCompared && filters.view !== 'dismissed';
+  // On a wide screen one job is open beside the list: the one picked, or else the first.
+  const asked = Number(raw.role);
+  const ordered =
+    list.items.length === 0
+      ? closest
+      : filters.view === 'outside'
+        ? groupsOf(list.items).flatMap((group) => group.items)
+        : list.items;
+  const picked = hasPane
+    ? (ordered.find((item) => item.roleId === asked) ?? ordered[0])?.roleId
+    : undefined;
+  const query = filtersToQuery(shown);
+  const paneHref = (roleId: number) => `/matches${query}${query ? '&' : '?'}role=${roleId}`;
+
+  const actionFor = (item: MatchListItem) =>
+    pitchIds.has(item.roleId) ||
+    (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
+      <StartPitchButton
+        roleId={item.roleId}
+        roleTitle={item.title}
+        pitchId={pitchIds.get(item.roleId) ?? null}
+        size="md"
+      />
+    ) : null;
+  const row = (item: MatchListItem, isMissNamed = false) => (
+    <MatchRow
+      key={item.roleId}
+      item={item}
+      now={now}
+      logo={logos.get(item.companyId)}
+      flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
+      pane={hasPane ? { href: paneHref(item.roleId), isPicked: item.roleId === picked } : undefined}
+      isMissNamed={isMissNamed}
+      action={actionFor(item)}
+    />
+  );
 
   return (
     <MatchActionsProvider>
       <Stack>
         <PageHeader
           title="Jobs"
-          subtitle={`${readiness.consideredCount.toLocaleString('en-IN')} open roles compared with your profile`}
-        />
-        <Frame
-          kind="rail"
-          right={
+          subtitle={
             <>
-              <Card>
-                <CardHeader
-                  title="What you asked for"
-                  actions={
-                    <ButtonLink href="/preferences" variant="ghost" size="sm">
-                      Edit
-                    </ButtonLink>
-                  }
-                />
-                <CardBody>
-                  <dl className={styles.wants}>
-                    <div>
-                      <dt>Roles</dt>
-                      <dd>{wants.roleTitles.join(', ') || 'Any role'}</dd>
-                    </div>
-                    <div>
-                      <dt>Places</dt>
-                      <dd>{places.join(', ') || 'Anywhere in India'}</dd>
-                    </div>
-                  </dl>
-                </CardBody>
-              </Card>
-              <Card>
-                <CardHeader title="About the fit score" />
-                <CardBody>
-                  <p className={styles.small}>
-                    Fixed rules compare each role with your profile and preferences: the kind of
-                    role, skills, level and place, and pay and company where they are known. Open a
-                    role to see every reason.
-                  </p>
-                  <p className={styles.small}>
-                    {readiness.lastSyncAt
-                      ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-                      : 'These are sample roles: no company job board has been read yet.'}
-                  </p>
-                </CardBody>
-              </Card>
+              {wants.roleTitles.join(', ') || 'Any role'} in {places.join(', ') || 'India'}.{' '}
+              <Link href="/preferences" className={matchStyles.change}>
+                Change
+              </Link>
             </>
           }
-        >
-          <Card>
-            <nav className={styles.views} aria-label="Which matches to show">
-              {MATCH_VIEWS.map((view) => (
-                <Link
-                  key={view}
-                  href={`/matches${filtersToQuery(shown, { view, page: 1 })}`}
-                  aria-current={view === filters.view ? 'page' : undefined}
-                >
-                  {VIEW_LABEL[view]}
-                  <span>{list.counts[view]}</span>
-                </Link>
-              ))}
-            </nav>
-            <MatchFiltersForm
-              filters={filters}
-              choices={{
-                cities: INDIA_CITIES,
-                fundingStages: FUNDING_STAGES,
-                companySizes: COMPANY_SIZE_BANDS,
-                industries: INDUSTRIES,
-              }}
-            />
-            {list.items.length > 0 ? (
-              <ol className={styles.list} aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}>
-                {list.items.map((item) => (
-                  <MatchRow
-                    key={item.roleId}
-                    item={item}
-                    now={now}
-                    action={
-                      pitchIds.has(item.roleId) ||
-                      (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
-                        <StartPitchButton
-                          roleId={item.roleId}
-                          roleTitle={item.title}
-                          pitchId={pitchIds.get(item.roleId) ?? null}
-                        />
-                      ) : null
-                    }
+        />
+        <JobsToolbar
+          filters={filters}
+          viewCounts={list.counts}
+          counts={countFacets(facts, filters, now)}
+          isOn={isOn}
+          total={list.total}
+          choices={{
+            cities: INDIA_CITIES,
+            fundingStages: FUNDING_STAGES,
+            companySizes: COMPANY_SIZE_BANDS,
+            industries: INDUSTRIES,
+          }}
+        />
+        <div className={styles.split} data-pane={picked !== undefined || undefined}>
+          <div className={styles.listSide}>
+            {list.items.length === 0 ? (
+              <>
+                <Card>
+                  <NothingToShow
+                    filters={filters}
+                    isOn={isOn}
+                    isFiltered={isFiltered}
+                    list={list}
                   />
-                ))}
-              </ol>
+                </Card>
+                {closest.length > 0 ? (
+                  <section className={styles.closest} aria-label="The closest without filters">
+                    <h2>Closest without the filters</h2>
+                    <ol className={matchStyles.cards}>{closest.map((item) => row(item))}</ol>
+                  </section>
+                ) : null}
+              </>
+            ) : isCompared ? (
+              <ComparedJobs items={list.items} now={now} logos={logos} actionFor={actionFor} />
+            ) : filters.view === 'dismissed' ? (
+              <DismissedJobs items={list.items} logos={logos} />
             ) : (
-              <NothingToShow view={filters.view} isFiltered={isFiltered} list={list} />
+              <ArrowKeys className={styles.listSide}>
+                {filters.view === 'outside' ? (
+                  <ByMiss
+                    items={list.items}
+                    row={row}
+                    picked={picked}
+                    isWhole={list.pageCount === 1}
+                  />
+                ) : (
+                  <ol className={matchStyles.cards} aria-label={`Jobs: ${list.total}`}>
+                    {list.items.map((item) => row(item))}
+                  </ol>
+                )}
+              </ArrowKeys>
             )}
             {list.pageCount > 1 ? (
-              <nav className={styles.pager} aria-label="Pages">
+              <nav className={matchStyles.pager} aria-label="Pages">
                 <span>
                   Page {list.page} of {list.pageCount} · {list.total.toLocaleString('en-IN')} roles
                 </span>
@@ -245,47 +283,211 @@ export default async function MatchesPage({
                 </div>
               </nav>
             ) : null}
-          </Card>
-        </Frame>
+            <div className={styles.foot}>
+              <p>
+                {readiness.lastSyncAt
+                  ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
+                  : 'These are sample roles: no company job board has been read yet.'}
+              </p>
+              <Popover label="How jobs are picked">
+                {readiness.consideredCount.toLocaleString('en-IN')} open roles were compared with
+                what you asked for. The fit score weighs the kind of role, skills, level, place, pay
+                and company by fixed rules.
+              </Popover>
+            </div>
+          </div>
+          {picked === undefined ? null : (
+            // The key: another job starts at its top.
+            <aside key={picked} className={styles.pane} aria-label="The job" tabIndex={0}>
+              <Suspense fallback={<PaneLoading />}>
+                <RoleDetail userId={user.id} roleId={picked} inPane />
+              </Suspense>
+            </aside>
+          )}
+        </div>
       </Stack>
     </MatchActionsProvider>
   );
 }
 
+type Miss = 'pay' | 'location' | 'title' | 'engagement' | 'other' | 'several';
+const MISS_TITLE: Record<Miss, string> = {
+  pay: 'Below your minimum pay',
+  location: 'In other places',
+  engagement: 'Another kind of work',
+  title: 'Another kind of role',
+  other: 'Another kind of company',
+  several: 'Several things missed',
+};
+
+/** Jobs outside the preferences, by the one thing that kept each out: nearest first. */
+function groupsOf(items: MatchListItem[]) {
+  const missOf = ({ misses }: MatchListItem): Miss => {
+    if (misses.length > 1) return 'several';
+    const [miss] = misses;
+    return miss === 'pay' || miss === 'location' || miss === 'title' || miss === 'engagement'
+      ? miss
+      : 'other';
+  };
+  return (Object.keys(MISS_TITLE) as Miss[]).flatMap((miss) => {
+    const here = items.filter((item) => missOf(item) === miss);
+    return here.length > 0 ? [{ miss, items: here }] : [];
+  });
+}
+
+/** Each group on a line of its own, with what would bring its jobs in. The nearest is open. */
+function ByMiss({
+  items,
+  row,
+  picked,
+  isWhole,
+}: {
+  items: MatchListItem[];
+  row: (item: MatchListItem, isMissNamed: boolean) => ReactNode;
+  /** The job open beside the list: its group is open too. */
+  picked: number | undefined;
+  /** All of them are here, so that a count is the whole count. */
+  isWhole: boolean;
+}) {
+  return groupsOf(items).map((group, index) => (
+    <section key={group.miss} className={styles.missed} aria-labelledby={`miss-${group.miss}`}>
+      <details open={index === 0 || group.items.some((item) => item.roleId === picked)}>
+        <summary>
+          <Icon name="down" size="sm" />
+          <h2 id={`miss-${group.miss}`}>
+            {MISS_TITLE[group.miss]} {isWhole ? <span>{group.items.length}</span> : null}
+          </h2>
+        </summary>
+        <ol className={matchStyles.cards}>
+          {group.items.map((item) => row(item, group.miss !== 'several'))}
+        </ol>
+      </details>
+      <div className={styles.include}>
+        <Widen {...group} />
+      </div>
+    </section>
+  ));
+}
+
+function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
+  if (miss === 'location') {
+    const cities = [...new Set(items.flatMap((item) => item.cities))];
+    if (cities.length > 0) {
+      // One stands on the line of its group; the rest are a line under it.
+      return cities
+        .slice(0, 3)
+        .map((city) => (
+          <WidenButton
+            key={city}
+            label={`Add ${city}`}
+            done={`${city} added to your places. Matches are being worked out again.`}
+            widen={widenAction.bind(null, { city })}
+          />
+        ));
+    }
+    return (
+      <WidenButton
+        label="Add remote work"
+        done="Remote work added. Matches are being worked out again."
+        widen={widenAction.bind(null, { remote: true })}
+      />
+    );
+  }
+  if (miss === 'engagement') {
+    const kinds = [...new Set(items.flatMap((item) => (item.engagement ? [item.engagement] : [])))];
+    return kinds.map((engagement) => (
+      <WidenButton
+        key={engagement}
+        label={`Add ${ENGAGEMENT_LABEL[engagement].toLowerCase()}`}
+        done={`${ENGAGEMENT_LABEL[engagement]} added. Matches are being worked out again.`}
+        widen={widenAction.bind(null, { engagement })}
+      />
+    ));
+  }
+  return (
+    <ButtonLink size="sm" href="/preferences">
+      Change
+      <span className="visually-hidden">
+        {miss === 'pay'
+          ? ' your minimum'
+          : miss === 'title'
+            ? ' your roles'
+            : ' what you asked for'}
+      </span>
+    </ButtonLink>
+  );
+}
+
+/** How far their own pitch for a job has got, so that nobody pitches twice by mistake. */
+function pitchFlag(stage: TrackerStage | undefined) {
+  if (!stage) return null;
+  if (stage === 'drafted') return <Badge tone="indigo">Pitch started</Badge>;
+  if (stage === 'approved') return <Badge tone="indigo">Pitch approved</Badge>;
+  if (stage === 'sent') return <Badge tone="indigo">Pitch sent</Badge>;
+  return <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>;
+}
+
+function PaneLoading() {
+  return (
+    <div className={styles.paneLoading} role="status">
+      <span className="visually-hidden">Loading the job</span>
+      <Skeleton />
+    </div>
+  );
+}
+
 function NothingToShow({
-  view,
+  filters,
+  isOn,
   isFiltered,
   list,
 }: {
-  view: MatchView;
+  filters: MatchFilters;
+  isOn: SetFilter[];
   isFiltered: boolean;
   list: MatchList;
 }) {
-  const clearHref = view === DEFAULT_FILTERS.view ? '/matches' : `/matches?view=${view}`;
+  const { view } = filters;
   if (isFiltered) {
+    // Taking one off, where that alone brings something back.
+    const offs = isOn.filter((each) => each.without > 0);
+    const isOnlySearch = isOn.length === 0;
     return (
       <EmptyState
-        title="Nothing fits these filters"
+        art="nothing"
+        title={isOnlySearch ? `No job matches “${filters.search}”` : 'Nothing fits these filters'}
         action={
-          <ButtonLink href={clearHref} variant="quiet">
-            Clear filters
-          </ButtonLink>
+          <div className={styles.offs}>
+            {offs.map((each) => (
+              <ButtonLink
+                key={each.facet}
+                href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+                scroll={false}
+              >
+                Remove {each.label}: {each.without} {each.without === 1 ? 'job' : 'jobs'}
+              </ButtonLink>
+            ))}
+            <ButtonLink
+              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view })}`}
+              variant={offs.length > 0 ? 'ghost' : 'quiet'}
+            >
+              {isOnlySearch ? 'Clear the search' : 'Clear filters'}
+            </ButtonLink>
+          </div>
         }
-      >
-        Try a wider search, or clear the filters to see everything in this list.
-      </EmptyState>
+      />
     );
   }
   if (view === 'saved') {
     return (
-      <EmptyState title="Nothing saved yet">
+      <EmptyState art="nothing" title="Nothing saved yet">
         Save a role from your matches to keep it here.
       </EmptyState>
     );
   }
   if (view === 'dismissed') {
     return (
-      <EmptyState title="Nothing here yet">
+      <EmptyState art="nothing" title="Nothing here yet">
         Roles you mark as not for you are kept here, and you can put them back.
       </EmptyState>
     );
@@ -299,6 +501,7 @@ function NothingToShow({
   }
   return (
     <EmptyState
+      art="jobs"
       title="No open role fits your preferences right now"
       action={
         <ButtonLink href="/preferences" variant="quiet">

@@ -2,7 +2,7 @@ import { Card, CardHeader, Money } from '@/components/ui';
 import { moneyInWords } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { formatDay } from '@/modules/matching/format';
-import { MIN_COMPANIES, MIN_POSTINGS, type PayRange, type PayView } from '../types';
+import type { PayRange, PayView } from '../types';
 import { PayNotes } from './PayNoteControls';
 import styles from './pay.module.css';
 
@@ -97,12 +97,10 @@ function datesOf(range: PayRange): string {
 }
 
 /** Why there is nothing to compare with, in one line. */
-function noRangeText({ noRange, basis }: PayView): string {
+function noRangeText({ noRange }: PayView): string {
   switch (noRange?.reason) {
     case 'too_few':
-      return `Not enough posted pay to compare. ${basis}: ${noRange.found} open ${
-        noRange.found === 1 ? 'posting states' : 'postings state'
-      } pay. We compare from ${MIN_POSTINGS}, at ${MIN_COMPANIES} companies.`;
+      return 'Not enough posted pay to compare with yet.';
     case 'project':
       return 'A fee for one project depends on the work, so it is not compared with other roles.';
     case 'other_work':

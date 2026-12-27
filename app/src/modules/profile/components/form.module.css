@@ -1,4 +1,4 @@
-/* The profile form and the preferences form: one column of cards and a bar that saves. */
+/* The fields of a profile, wherever they stand: on the page, or in a drawer. */
 
 .top {
   display: grid;
@@ -25,80 +25,24 @@
   background: var(--ind);
 }
 
-/* ---- what to check first ---- */
-.checks {
-  border-color: var(--mar);
-}
-.checks section {
-  padding: 0 var(--pad) 12px;
-}
-.checks h3 {
-  font: var(--t-small);
-  color: var(--mute);
-  padding: 4px 0;
-}
-.checks ul {
-  list-style: none;
-  margin: 0 -8px;
-  padding: 0;
-}
-.checks li button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: var(--ctl);
-  padding: 8px;
-  border-radius: var(--r-md);
-}
-.checks li button:hover {
-  background: var(--tint);
-}
-.checks li span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.checks li svg:first-child {
-  color: var(--mar-text);
-}
-.checks li svg:last-child {
-  color: var(--mute);
-}
-.allFound {
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--green-soft);
-  color: var(--green);
-}
-.allFound svg {
-  margin-top: 2px;
-}
-
 /* ---- fields ---- */
-.fields,
 .grid2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px 16px;
   align-items: start;
 }
-.fields {
-  padding: 0 var(--pad) var(--pad);
+.stackFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: var(--ink);
+}
+.push {
+  margin-left: auto;
 }
 .wide {
   grid-column: 1 / -1;
-}
-.half {
-  max-width: 308px;
-}
-.group {
-  padding: 0 var(--pad) var(--pad);
-  display: grid;
-  gap: 24px;
-  min-width: 0;
 }
 .groupLabel {
   display: block;
@@ -118,85 +62,7 @@
   min-height: 32px;
   cursor: pointer;
 }
-.hint {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.error {
-  font: var(--t-meta);
-  font-weight: 500;
-  color: var(--red);
-}
 
-/* ---- one job or one school ---- */
-.entry {
-  border: 0;
-  margin: 0;
-  min-width: 0;
-  padding: 16px var(--pad) 20px;
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 16px;
-}
-.entry[data-open] {
-  background: var(--tint);
-}
-.entryHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  margin-right: -8px;
-}
-.entryHead > button {
-  min-height: var(--ctl-sm);
-}
-.entryHead > button:last-child {
-  width: var(--ctl-sm);
-  color: var(--mute);
-}
-.entryName {
-  flex: 1;
-  font: var(--t-label);
-  line-height: 32px;
-}
-.entrySays {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  justify-items: start;
-  overflow-wrap: anywhere;
-}
-.entrySays h3 {
-  font: var(--t-row);
-}
-.entrySays p {
-  color: var(--ink2);
-}
-.entrySays .meta {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.entrySays > span {
-  margin-top: 8px;
-}
-.entryRead {
-  display: grid;
-  gap: 12px;
-}
-.entryRead:empty {
-  display: none;
-}
-.lines {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 8px;
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-.lines li::marker {
-  color: var(--mute);
-}
 .highlights {
   display: grid;
   gap: 12px;
@@ -215,10 +81,6 @@
 .start {
   justify-self: start;
   margin-left: -12px;
-}
-.add {
-  padding: 16px var(--pad) 20px;
-  border-top: 1px solid var(--line);
 }
 
 /* ---- where a line came from ---- */
@@ -289,14 +151,6 @@ div > .quotes:not(:first-child) {
 }
 
 /* ---- chips ---- */
-.skills {
-  padding: 0 var(--pad) var(--pad);
-  display: grid;
-  gap: 16px;
-}
-.skills .unsure {
-  margin-top: 0;
-}
 .chips {
   list-style: none;
   margin: 0;
@@ -340,14 +194,6 @@ div > .quotes:not(:first-child) {
 .tag[data-unsure] button:hover {
   background: var(--mar);
 }
-.tags {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.tags > label {
-  font: var(--t-label);
-}
 .addRow {
   display: flex;
   align-items: flex-end;
@@ -357,149 +203,13 @@ div > .quotes:not(:first-child) {
   flex: 1;
   min-width: 0;
 }
-/* The chosen ones and the place to type the next share one box. */
-.tagBox {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-height: var(--ctl);
-  padding: 5px;
-  border: 1px solid var(--control);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-.tagBox:hover {
-  border-color: var(--ink2);
-}
-.tagBox:focus-within {
-  border-color: var(--ind);
-  box-shadow: inset 0 0 0 1px var(--ind);
-}
-.tagBox[data-invalid] {
-  border-color: var(--red);
-}
-.tagBox .chips {
-  gap: 4px;
-}
-.tagBox .tag {
-  border-radius: var(--r-sm);
-  padding-left: 8px;
-}
-.tagBox .tag button {
-  border-radius: var(--r-sm);
-}
-.tagBox input,
-.tagBox input:focus {
-  flex: 1 1 140px;
-  width: auto;
-  min-width: 0;
-  min-height: 28px;
-  padding: 0 6px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.offered,
-.toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.offered button,
-.toggles button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--control);
-  border-radius: var(--r-full);
-  font: 500 13px/20px var(--body);
-  color: var(--ink2);
-  transition:
-    background-color var(--fast),
-    border-color var(--fast);
-}
-.offered button {
-  border: 1px dashed var(--control);
-  padding-left: 8px;
-}
-.offered button:hover,
-.toggles button:hover {
-  background: var(--tint);
-  border-color: var(--ink2);
-}
-.toggles button[aria-pressed='true'] {
-  background: var(--ind-soft);
-  border-color: var(--ind);
-  box-shadow: inset 0 0 0 1px var(--ind);
-  color: var(--ind-press);
-}
-
-/* ---- pay ---- */
-.private {
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--sunken);
-  color: var(--ink2);
-}
-.private svg {
-  margin-top: 2px;
-}
-.private b {
-  font-weight: 600;
-  color: var(--ink);
-}
-.promise {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--t-meta);
-  color: var(--mute);
-}
-
-/* ---- save, always in reach ---- */
-.saveBar {
-  position: sticky;
-  bottom: 16px;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 12px 12px var(--pad);
-  border: 1px solid var(--line2);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-}
-.saveNote {
-  flex: 1 1 160px;
-  min-width: 0;
-  color: var(--mute);
-  font: var(--t-meta);
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 960px) {
-  /* Above the sections along the bottom of a phone. */
-  .saveBar {
-    bottom: calc(64px + env(safe-area-inset-bottom));
-  }
   .check {
     min-height: 40px;
   }
-  .tag button,
-  .tagBox .tag button {
+  .tag button {
     width: 40px;
     height: 40px;
-  }
-  .offered button,
-  .toggles button {
-    min-height: 40px;
   }
   .quotes summary,
   .unsure button {
@@ -507,20 +217,27 @@ div > .quotes:not(:first-child) {
   }
 }
 @media (max-width: 640px) {
-  .fields,
   .grid2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .saveBar {
-    padding: 8px 8px 8px 16px;
-  }
-  .saveNote:empty {
-    display: none;
-  }
-  .saveBar > button {
-    flex: 1 0 auto;
-  }
-  .half {
-    max-width: none;
-  }
+}
+
+/* ---- in a drawer ---- */
+.problem {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--red);
+  font-weight: 500;
+}
+.promise {
+  margin-top: 24px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.footNote {
+  flex: 1 0 100%;
+  font: var(--t-meta);
+  color: var(--mute);
 }

@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 import { SITE_URL } from '../playwright.config';
 import { expectNoSidewaysScroll } from './helpers';
 
-test('the policy pages say that they are drafts, and no page of the website links to them', async ({
+test('the policy pages show no gap or note to ourselves, and no other page links to them', async ({
   page,
 }) => {
   for (const name of ['privacy', 'terms', 'refunds', 'grievance']) {
     await page.goto(`${SITE_URL}/${name}.html`);
-    await expect(page.getByRole('note')).toContainText('Draft, not in force');
+    await expect(page.locator('main')).not.toContainText(/\[|not set|lawyer/i);
+    await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expectNoSidewaysScroll(page);
   }

@@ -1,15 +1,31 @@
 import type { Metadata } from 'next';
-import { Frame } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { getMailbox, MAILBOX_NOTES, safeReturnPath } from '@/modules/mailbox';
 import { MailboxCard } from '@/modules/mailbox/components';
+import { getMatchReadiness, listMatches } from '@/modules/matching';
 import { mailState } from '@/modules/outreach';
 import { formatDay } from '@/modules/outreach/format';
-import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
+import {
+  getConfirmedProfile,
+  getOwnPay,
+  getPreferences,
+  type ConfirmedProfile,
+} from '@/modules/profile';
 import { PreferencesForm } from '@/modules/profile/components';
 
 export const metadata: Metadata = { title: 'Preferences' };
 export const dynamic = 'force-dynamic';
+
+/** The titles they have held, the newest first, each once. Then their headline. */
+function titlesOf(profile: ConfirmedProfile | null): string[] {
+  const titles = [...(profile?.experience.map((job) => job.title) ?? []), profile?.headline]
+    // A headline can be a whole sentence; only a title is worth asking for.
+    .map((title) => title?.trim() ?? '')
+    .filter((title) => title.length > 0 && title.length <= 40);
+  const byName = new Map(titles.map((title) => [title.toLowerCase(), title]));
+  return [...byName.values()].slice(0, 3);
+}
 
 /**
  * What the candidate wants, and their own pay figures. This is the candidate's own
@@ -41,17 +57,36 @@ export default async function PreferencesPage({
     />
   );
   return (
-    <Frame kind="single">
-      {/* Someone who has just been to Google reads how that went first. */}
-      {note ? mailboxCard : null}
-      <PreferencesForm
-        initial={preferences}
-        pay={pay}
-        firstRun={firstRun}
-        hasProfile={profile !== null}
-      />
-      {/* Not a step of the first run: connecting is asked for when there is a pitch to send. */}
-      {firstRun || note ? null : mailboxCard}
-    </Frame>
+    <PreferencesForm
+      initial={preferences}
+      pay={pay}
+      firstRun={firstRun}
+      hasProfile={profile !== null}
+      fromProfile={{
+        roles: titlesOf(profile),
+        hasJob: (profile?.experience.length ?? 0) > 0,
+        city: profile?.location?.split(',')[0]?.trim() || null,
+      }}
+      fit={firstRun ? null : await countThatFit(user.id)}
+      // Not a step of the first run: connecting is asked for when there is a pitch to send.
+      mailbox={mailboxCard}
+      // Someone who has just been to Google reads how that went first.
+      isMailboxFirst={note !== null}
+    />
   );
+}
+
+const COMPANIES_SHOWN = 4;
+
+/** The count the Jobs page shows, for what is saved. Null while it is not known. */
+async function countThatFit(userId: number) {
+  if ((await getMatchReadiness(userId)).status !== 'ready') return null;
+  const { items, counts } = await listMatches(userId, {});
+  const companies = new Map(items.map((item) => [item.companyId, item.companyName]));
+  const shown = [...companies].slice(0, COMPANIES_SHOWN);
+  const logos = await getCompanyLogos(shown.map(([id]) => id));
+  return {
+    count: counts.fits,
+    companies: shown.map(([id, name]) => ({ name, logo: logos.get(id) ?? null })),
+  };
 }

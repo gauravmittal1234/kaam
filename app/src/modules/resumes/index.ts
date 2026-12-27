@@ -24,6 +24,7 @@ export {
 } from './pitch-files';
 export {
   FILE_KINDS,
+  getPitchContact,
   getResumeSettings,
   getResumeSource,
   makeResumeFile,
@@ -43,8 +44,10 @@ export {
   type PublicResume,
 } from './web-page';
 export {
+  contactLineSchema,
   BLOCK_REASON_LABEL,
   BLOCK_REASONS,
+  type ContactItem,
   type PageContact,
   type ResumeDocument,
   type ResumeSettings,

@@ -1,0 +1,186 @@
+/* One surface with parts, not a row of boxes. */
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  height: calc(100dvh - var(--nav-h) - 48px);
+  min-height: 420px;
+}
+.toolbar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.panes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 372px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.side,
+.pane,
+.one {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.pane,
+.one {
+  flex: 1;
+}
+.side {
+  border-right: 1px solid var(--line);
+}
+.listHead {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  padding: 20px 20px 8px;
+}
+.listHead :is(h1, p.name) {
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.01em;
+}
+.listBody,
+.scroll,
+.aside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.listBody {
+  flex: 1;
+  min-height: 0;
+}
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+}
+.scroll:focus-visible {
+  outline-offset: -2px;
+}
+.foot {
+  flex: none;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--line);
+  /* A long answer never pushes the conversation off the screen. */
+  max-height: 62%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.back {
+  display: none;
+}
+.aside {
+  display: none;
+}
+@media (min-width: 1200px) {
+  .panes[data-aside] {
+    grid-template-columns: 340px minmax(0, 1fr) 264px;
+  }
+  .panes[data-aside] > .aside {
+    display: block;
+    border-left: 1px solid var(--line);
+    background: var(--tint);
+  }
+}
+@media (max-width: 1100px) {
+  .panes {
+    grid-template-columns: 312px minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  /* The list is the page: rows from edge to edge. */
+  .split {
+    height: auto;
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+    margin: 0 calc(var(--gutter) * -1);
+  }
+  .toolbar {
+    padding: 0 var(--gutter);
+  }
+  .panes {
+    display: block;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    overflow: visible;
+  }
+  .split:not(:has(.toolbar)) .panes {
+    margin-top: -16px;
+    border-top: 0;
+  }
+  .side {
+    border: 0;
+  }
+  .listBody {
+    overflow: visible;
+  }
+  .listHead {
+    padding: 20px 16px 4px;
+  }
+  .listHead h1 {
+    font: var(--t-page);
+  }
+  .split:not([data-open]) .pane,
+  .split[data-open] .side,
+  .split[data-open] .toolbar {
+    display: none;
+  }
+  /* None is open yet: a mark in the list would say otherwise. */
+  .split:not([data-open]) .side [data-current] {
+    background: none;
+  }
+  /* The chosen one is the whole screen; the shell takes its bars away. */
+  .split[data-open] {
+    height: 100dvh;
+    min-height: 0;
+    margin: 0 calc(var(--gutter) * -1);
+  }
+  .split[data-open] .panes {
+    display: flex;
+    margin: 0;
+    border: 0;
+  }
+  .back {
+    display: block;
+    margin-left: -4px;
+  }
+  /* Only the arrow: the name beside it says where they are. */
+  .back a {
+    width: 44px;
+    margin: 0 -8px 0 0;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
+  .back svg {
+    width: 24px;
+    height: 24px;
+  }
+  .head {
+    min-height: 64px;
+    padding: 8px 16px 8px 8px;
+  }
+  .foot {
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+}

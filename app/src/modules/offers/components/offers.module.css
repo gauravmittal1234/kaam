@@ -1,40 +1,3 @@
-.hero {
-  padding: 20px var(--pad) 24px;
-  display: grid;
-  gap: 4px;
-}
-.bar {
-  display: block;
-  width: 100%;
-  height: 12px;
-  margin-top: 12px;
-  border-radius: var(--r-sm);
-}
-.bar rect {
-  fill: var(--line2);
-}
-.bar rect[data-part='fixed'] {
-  fill: var(--ink);
-}
-.bar rect[data-part='variable'] {
-  fill: var(--control);
-}
-/* The same shade beside each line, so that the bar can be read. */
-.key {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-.key[data-part] {
-  background: var(--line2);
-}
-.key[data-part='fixed'] {
-  background: var(--ink);
-}
-.key[data-part='variable'] {
-  background: var(--control);
-}
 /* ---- one offer in a list ---- */
 .row {
   position: relative;
@@ -79,60 +42,6 @@
   outline: 2px solid var(--ind);
   outline-offset: -2px;
 }
-.amount {
-  font: 600 36px/44px var(--disp);
-  overflow-wrap: anywhere;
-}
-.lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.lines li {
-  padding: 14px var(--pad);
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 4px 16px;
-}
-.name {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  font: 600 14px/20px var(--body);
-}
-.figure {
-  text-align: right;
-  font: 600 16px/24px var(--body);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.figure small {
-  display: block;
-  font: 400 13px/18px var(--body);
-  color: var(--mute);
-}
-.meaning {
-  grid-column: 1 / -1;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
-}
-@media (max-width: 560px) {
-  .hero,
-  .lines li {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .lines li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .figure {
-    text-align: left;
-  }
-}
-
 /* The arrow stays at the end of its row, whatever wraps. */
 @media (max-width: 640px) {
   .row {
@@ -144,4 +53,16 @@
     right: 16px;
     margin-top: -8px;
   }
+}
+
+/* ---- the hiring team's side of an application, inside its desk ---- */
+.team > :first-child {
+  border-top: 0;
+}
+.none {
+  padding: 20px var(--pad) 4px;
+  color: var(--ink2);
+}
+.none + * {
+  border-top: 0;
 }

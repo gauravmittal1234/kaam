@@ -1,0 +1,63 @@
+.wrap {
+  overflow-x: auto;
+  padding: 0 var(--pad) 16px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--t-body);
+}
+.table :is(th, td) {
+  min-width: 120px;
+  padding: 10px 16px 10px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.table tbody th {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.table tbody td {
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+.table thead a {
+  display: block;
+  margin-top: 8px;
+  font: var(--t-label);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.table thead a:hover {
+  color: var(--ind);
+}
+.table thead b {
+  display: block;
+  font: 600 20px/28px var(--disp);
+}
+.table thead svg {
+  display: block;
+  margin: 6px 0 4px;
+}
+.table small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.track {
+  fill: var(--sunken);
+}
+.fill {
+  fill: var(--ind);
+}
+@media (max-width: 640px) {
+  .table :is(th, td) {
+    min-width: 104px;
+    padding-right: 12px;
+  }
+  .table tbody th {
+    min-width: 88px;
+  }
+}

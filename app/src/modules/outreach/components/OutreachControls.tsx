@@ -16,19 +16,22 @@ import {
   sendPitchAction,
   setPageEnabledAction,
   setReplyCategoryAction,
-  setStageAction,
   settleSendAction,
 } from '@/app/actions/outreach';
+import { isUnreached, reach } from '@/components/forms';
 import {
   Button,
+  Composer,
+  Dialog,
   Field,
+  Icon,
   SelectField,
   TextAreaField,
   type ButtonSize,
   type ButtonVariant,
 } from '@/components/ui';
-import { MANUAL_STAGES, OUTREACH_STAGES, REPLY_CATEGORIES, type ReplyCategory } from '../constants';
-import { MESSAGE_BODY_LIMIT, REPLY_CATEGORY_LABEL, STAGE_LABEL } from '../types';
+import { REPLY_CATEGORIES, type ReplyCategory } from '../constants';
+import { MESSAGE_BODY_LIMIT, REPLY_CATEGORY_LABEL } from '../types';
 import styles from './outreach.module.css';
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -41,11 +44,11 @@ function useRun() {
   const run = (action: () => Promise<Result>, after?: () => void) => {
     setError(null);
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (!result.ok) {
         setError(result.error);
         // What is on screen may be what was refused: a draft that has changed since, say.
-        router.refresh();
+        if (!isUnreached(result)) router.refresh();
         return;
       }
       after?.();
@@ -78,7 +81,7 @@ export function SeenMarker({ pitchId }: { pitchId: number }) {
   const router = useRouter();
   useEffect(() => {
     let live = true;
-    void markConversationSeenAction(pitchId).then((result) => {
+    void reach(() => markConversationSeenAction(pitchId)).then((result) => {
       if (live && result.ok) router.refresh();
     });
     return () => {
@@ -100,9 +103,10 @@ export function NewestInView() {
 }
 
 const ACTIONS = {
-  sendPitch: (id: number) => sendPitchAction(id),
+  // Both from a screen that said the page shows where its facts were read.
+  sendPitch: (id: number) => sendPitchAction(id, false, true),
   // The same, from a screen that said the pitch also appears on Rolish.
-  sendPitchAndRolish: (id: number) => sendPitchAction(id, true),
+  sendPitchAndRolish: (id: number) => sendPitchAction(id, true, true),
   requestDraft: requestDraftAction,
   requestReplyDraft: requestReplyDraftAction,
   approveDraft: approveDraftAction,
@@ -151,6 +155,12 @@ export function ActionButton({
 }) {
   const { pending, error, run } = useRun();
   const isSettled = useSettled(action === 'sendDraft');
+  const [isAsking, setIsAsking] = useState(false);
+  const doIt = () =>
+    run(
+      () => (action === 'approveDraft' ? approveDraftAction(id, seen) : ACTIONS[action](id)),
+      () => setIsAsking(false),
+    );
   return (
     <>
       <Button
@@ -159,16 +169,40 @@ export function ActionButton({
         busy={pending}
         disabled={!isSettled}
         data-testid={testId}
-        onClick={() => {
-          if (confirm && !window.confirm(confirm)) return;
-          run(() =>
-            action === 'approveDraft' ? approveDraftAction(id, seen) : ACTIONS[action](id),
-          );
-        }}
+        aria-haspopup={confirm ? 'dialog' : undefined}
+        onClick={confirm ? () => setIsAsking(true) : doIt}
       >
         {children}
       </Button>
-      <Problem error={error} />
+      {confirm ? (
+        <Dialog
+          isAlert
+          size="small"
+          title={confirm}
+          isOpen={isAsking}
+          isLocked={pending}
+          onClose={() => setIsAsking(false)}
+          actions={
+            <>
+              <Button variant="primary" busy={pending} onClick={doIt}>
+                {children}
+              </Button>
+              <Button
+                variant="quiet"
+                data-autofocus
+                disabled={pending}
+                onClick={() => setIsAsking(false)}
+              >
+                Go back
+              </Button>
+            </>
+          }
+        >
+          {error ? <Problem error={error} /> : null}
+        </Dialog>
+      ) : (
+        <Problem error={error} />
+      )}
     </>
   );
 }
@@ -260,7 +294,7 @@ export function DraftEditor({
   );
 }
 
-/** Write a reply on a conversation. Saving makes a draft; it sends nothing. */
+/** Write a reply on a conversation. It makes a draft to look over; it sends nothing. */
 export function ReplyBox({
   pitchId,
   body,
@@ -273,89 +307,34 @@ export function ReplyBox({
   const { pending, error, run } = useRun();
   const [text, setText] = useState(body);
   return (
-    <form
-      className={styles.editorBody}
-      onSubmit={(event) => {
-        event.preventDefault();
-        run(() => saveReplyDraftAction(pitchId, { body: text }));
-      }}
-    >
-      <TextAreaField
-        name="reply"
-        label="Your reply"
-        hideLabel
-        placeholder="Write your reply"
-        rows={3}
-        value={text}
-        maxLength={MESSAGE_BODY_LIMIT}
-        hint="Saving makes a draft. Nothing is sent until you approve the exact text and press Send."
-        onChange={(event) => setText(event.target.value)}
-      />
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" variant="primary" size="sm" busy={pending} data-testid="save-reply">
-          Save draft
-        </Button>
-        {canUseAi ? (
+    <Composer
+      label="Your reply"
+      placeholder="Write your reply"
+      name="reply"
+      value={text}
+      onChange={setText}
+      limit={MESSAGE_BODY_LIMIT}
+      onSend={() => run(() => saveReplyDraftAction(pitchId, { body: text }))}
+      sendLabel="Review reply"
+      sendTestId="save-reply"
+      isBusy={pending}
+      error={error}
+      note="Nothing is sent until you approve the exact text and press Send."
+      assist={
+        canUseAi ? (
           <Button
             size="sm"
+            variant="ghost"
             disabled={pending}
             data-testid="ai-reply"
             onClick={() => run(() => requestReplyDraftAction(pitchId))}
           >
-            Draft with AI
+            <Icon name="idea" size="sm" />
+            Draft for me
           </Button>
-        ) : null}
-      </div>
-    </form>
-  );
-}
-
-/** Set where a sent pitch stands. One they sent themself takes every stage from them. */
-export function StageForm({
-  pitchId,
-  current,
-  isSelfSent = false,
-}: {
-  pitchId: number;
-  current: string;
-  isSelfSent?: boolean;
-}) {
-  const stages: readonly string[] = isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES;
-  const { pending, error, run } = useRun();
-  const [stage, setStage] = useState<string>(stages.includes(current) ? current : 'interview');
-  return (
-    <form
-      className={styles.editorBody}
-      onSubmit={(event) => {
-        event.preventDefault();
-        run(() => setStageAction(pitchId, stage));
-      }}
-    >
-      <SelectField
-        name="stage"
-        label="Where does this stand now?"
-        value={stage}
-        hint={
-          isSelfSent
-            ? undefined
-            : 'Setting a stage here stops any follow-ups that have not gone out.'
-        }
-        onChange={(event) => setStage(event.target.value)}
-      >
-        {(isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES).map((item) => (
-          <option key={item} value={item}>
-            {STAGE_LABEL[item]}
-          </option>
-        ))}
-      </SelectField>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" busy={pending} data-testid="set-stage">
-          Set stage
-        </Button>
-      </div>
-    </form>
+        ) : null
+      }
+    />
   );
 }
 

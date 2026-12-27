@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 import { panelStyles as styles } from '@/components/forms';
 import { Card, CardBody, Frame, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { findPrepIdForInterview, isPrepOn } from '@/modules/prep';
-import { StartPrepForm, WhatYouGet } from '@/modules/prep/components';
+import { InterviewPicks, StartPrepForm, WhatYouGet } from '@/modules/prep/components';
 
 export const metadata: Metadata = { title: 'Prepare for an interview' };
 export const dynamic = 'force-dynamic';
@@ -18,31 +19,36 @@ export default async function NewPrepPage({
   const user = await requirePageUser('candidate');
   const { interview: wanted } = await searchParams;
   // Only one of the caller's own interviews can be picked; any other id is ignored.
+  const own = (await listOwnInterviews(user.id)).filter((it) => it.status !== 'cancelled');
   const interview =
-    typeof wanted === 'string'
-      ? (await listOwnInterviews(user.id)).find(
-          (own) => String(own.id) === wanted && own.status !== 'cancelled',
-        )
-      : undefined;
+    typeof wanted === 'string' ? own.find((it) => String(it.id) === wanted) : undefined;
   // One already made is opened, not made twice. It can be written again from there.
   const made = interview ? await findPrepIdForInterview(user.id, interview.id) : null;
   if (made !== null) redirect(`/prep/${made}`);
+  const coming = own.filter((it) => it === interview || (!it.hasStarted && !it.isOnHold));
+  // Nearest first; one with no time yet comes last.
+  coming.sort((a, b) => (a.startsAt?.getTime() ?? Infinity) - (b.startsAt?.getTime() ?? Infinity));
+  const logos = await getCompanyLogos(coming.map((it) => it.companyId));
   return (
     <Stack>
       <PageHeader
         back={{ href: '/prep', label: 'Interview prep' }}
         title="Prepare for an interview"
-        subtitle={
-          interview
-            ? `${interview.roleTitle} at ${interview.companyName}`
-            : 'Any interview counts, whether or not you found it on Rolish.'
-        }
       />
       <Frame kind="rail" right={<WhatYouGet />}>
+        {isPrepOn() ? (
+          <InterviewPicks
+            interviews={coming}
+            logos={logos}
+            pickedId={interview?.id ?? null}
+            now={new Date()}
+          />
+        ) : null}
         <Card>
           <CardBody>
             {isPrepOn() ? (
               <StartPrepForm
+                key={interview?.id ?? 'other'}
                 interview={
                   interview
                     ? {

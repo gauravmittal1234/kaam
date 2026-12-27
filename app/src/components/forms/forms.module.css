@@ -3,4 +3,10 @@
   font-size: 13px;
   line-height: 18px;
   overflow-wrap: anywhere;
+  /* Room for the bars at the bottom of a phone when it is brought into view. */
+  scroll-margin-block: 100px 160px;
+}
+.asked {
+  display: grid;
+  gap: 12px;
 }

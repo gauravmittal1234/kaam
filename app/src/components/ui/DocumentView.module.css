@@ -1,0 +1,153 @@
+.view {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) 72px;
+  justify-content: center;
+  gap: 16px 24px;
+  align-items: start;
+}
+.page {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* On a wide screen its two parts stand on their own. */
+.foot {
+  display: contents;
+}
+.rail {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  display: grid;
+  gap: 4px;
+}
+.rail button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 72px;
+  padding: 8px 0;
+  border-radius: 14px;
+  font: var(--t-small);
+  color: var(--ink2);
+  text-align: center;
+}
+.rail b {
+  color: var(--ink);
+}
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.rail button:hover .icon {
+  background: var(--ind-soft);
+  border-color: var(--ind-band);
+  color: var(--ind-press);
+}
+.rail button:active .icon {
+  transform: scale(0.94);
+}
+.icon[data-yours]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ground);
+  border-radius: 50%;
+  background: var(--mar);
+}
+.action {
+  grid-area: 2 / 1;
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.action p {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink2);
+}
+@media (max-width: 960px) {
+  .view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page,
+  .rail,
+  .action {
+    grid-area: auto;
+  }
+  .foot {
+    position: sticky;
+    bottom: var(--foot-h);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 8px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 -4px 16px rgba(18, 20, 43, 0.06);
+  }
+  .rail {
+    position: static;
+    flex: none;
+    grid-auto-flow: column;
+    gap: 0;
+  }
+  .view:not([data-action]) .rail {
+    flex: 1;
+    grid-auto-columns: 1fr;
+  }
+  .rail button {
+    width: 100%;
+    min-width: 52px;
+    padding: 2px;
+    gap: 0;
+  }
+  .icon {
+    width: 32px;
+    height: 28px;
+    border-color: transparent;
+    background: transparent;
+  }
+  .icon[data-yours]::after {
+    border-color: var(--surface);
+  }
+  .action {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .action > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .action p {
+    display: none;
+  }
+}

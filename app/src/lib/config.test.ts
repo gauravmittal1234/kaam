@@ -442,6 +442,22 @@ describe('loadConfig: production', () => {
     expect(messageOf({ OUTREACH_TICK_SECONDS: '0' })).toMatch(/OUTREACH_TICK_SECONDS/);
   });
 
+  it('takes Razorpay with test keys, and refuses real money unless it is asked for', () => {
+    const test = {
+      PAYMENTS_ADAPTER: 'razorpay',
+      RAZORPAY_KEY_ID: 'rzp_test_abc',
+      RAZORPAY_KEY_SECRET: 's-123',
+    };
+    const real = { ...test, RAZORPAY_KEY_ID: 'rzp_live_abc' };
+    expect(production(test).razorpay).toMatchObject({ isLive: false, webhookSecret: undefined });
+    expect(messageOf({ PAYMENTS_ADAPTER: 'razorpay' })).toMatch(/are required when/);
+    expect(messageOf(real)).toMatch(/PAYMENTS_LIVE=yes/);
+    expect(messageOf({ ...test, RAZORPAY_KEY_ID: 'other', PAYMENTS_LIVE: 'yes' })).toMatch(/rzp_/);
+    expect(messageOf({ ...real, PAYMENTS_LIVE: 'yes' })).toMatch(/WEBHOOK_SECRET/);
+    const live = { ...real, PAYMENTS_LIVE: 'yes', RAZORPAY_WEBHOOK_SECRET: 'w-123' };
+    expect(production(live).razorpay?.isLive).toBe(true);
+  });
+
   it('takes Hunter as the email finder only with its key, and keeps the month’s credits', () => {
     const hunter = { EMAIL_FINDER_ADAPTER: 'hunter', HUNTER_API_KEY: 'k-123456789' };
     const config = production(hunter);

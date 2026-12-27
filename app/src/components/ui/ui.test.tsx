@@ -8,6 +8,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  CompanyMark,
   EmptyState,
   Field,
   Icon,
@@ -34,9 +35,9 @@ describe('Button', () => {
     expect(out).toContain('type="submit"');
   });
 
-  it('shows a busy state that also disables it', () => {
+  it('shows a busy state that cannot be pressed, and keeps the keyboard where it is', () => {
     const out = html(<Button busy>Send</Button>);
-    expect(out).toContain('disabled=""');
+    expect(out).toContain('aria-disabled="true"');
     expect(out).toContain('aria-busy="true"');
   });
 
@@ -95,6 +96,25 @@ describe('EmptyState', () => {
     expect(out).toContain('Your profile isn&#x27;t set up yet');
     expect(out).toContain('Nothing to show.');
     expect(out).toContain('<button');
+  });
+});
+
+describe('CompanyMark', () => {
+  it('shows the logo at the size of the letter it replaces, and the letter without one', () => {
+    for (const [size, side] of [
+      ['sm', 32],
+      ['md', 40],
+      ['lg', 48],
+      ['xl', 64],
+    ] as const) {
+      const shown = html(<CompanyMark name="Lantern" size={size} logo="/api/logos/ab" />);
+      expect(shown).toContain(`width="${side}" height="${side}"`);
+      expect(shown).toContain('src="/api/logos/ab"');
+      expect(shown).toContain('alt=""');
+      expect(shown).toContain('loading="lazy"');
+      expect(shown).not.toContain('style=');
+    }
+    expect(html(<CompanyMark name="Lantern" logo={null} />)).toContain('>L<');
   });
 });
 

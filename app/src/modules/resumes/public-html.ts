@@ -84,16 +84,3 @@ export function publicResumeHtml(
     ),
   );
 }
-
-/** One answer for an address nobody has, a page taken down and an account that is gone. */
-export const noPageHtml = (nonce: string | null): string =>
-  page(
-    { title: 'No page here' },
-    nonce,
-    h(
-      'main',
-      { key: 'main', className: 'wr-none' },
-      h('h1', null, 'There is no page here'),
-      h('p', null, 'Check the address, or ask the person who sent it to you.'),
-    ),
-  );

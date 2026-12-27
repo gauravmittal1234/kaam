@@ -1,4 +1,4 @@
-import { Badge, Icon } from '@/components/ui';
+import { Avatar, Badge, Icon } from '@/components/ui';
 import {
   CANCEL_REASON_TEXT,
   formatDay,
@@ -9,7 +9,7 @@ import {
 } from '../format';
 import type { MailStatus, MessageView } from '../types';
 import { ActionButton, AutoRefresh, DraftEditor } from './OutreachControls';
-import { AssistantNote, Letter, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT, who } from './parts';
+import { AssistantNote, Letter, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT } from './parts';
 import styles from './outreach.module.css';
 
 /** One follow-up, wherever it stands: planned, drafted, approved, sent or cancelled. */
@@ -29,9 +29,14 @@ export function FollowUp({
   return (
     <li className={styles.followUp} data-testid="follow-up" data-status={status}>
       <div className={styles.followUpHead}>
+        <Avatar name={message.toName ?? message.toEmail} size="md" />
         <h3>
-          Follow-up {message.step} · {message.toName ?? message.toEmail}
-          {message.recipientType ? ` · ${RECIPIENT_LABEL[message.recipientType]}` : ''}
+          {message.toName ?? message.toEmail}
+          <span>
+            <span className="visually-hidden">, </span>
+            Follow-up {message.step}
+            {message.recipientType ? ` · ${RECIPIENT_LABEL[message.recipientType]}` : ''}
+          </span>
         </h3>
         <Badge tone={MESSAGE_STATUS_TONE[status]}>{MESSAGE_STATUS_LABEL[status]}</Badge>
       </div>
@@ -39,10 +44,10 @@ export function FollowUp({
       {status === 'planned' ? (
         <>
           <p className={styles.small}>
-            To {who(message)}. {message.dueAt ? `Due ${formatDay(message.dueAt)}. ` : ''}
+            {message.dueAt ? `Drafted for you on ${formatDay(message.dueAt)}. ` : ''}
             {areRepliesUnseen
               ? 'It waits until Rolish can see replies to this pitch.'
-              : 'A draft is written for you when it is due. It is never sent without your approval.'}
+              : 'It is never sent without your approval.'}
           </p>
           {message.draftFailure ? (
             <p className={styles.notice} data-testid="draft-failure">

@@ -1,7 +1,13 @@
-import type { ReactNode } from 'react';
-import { Avatar, BackLink, Badge, ButtonLink, Card, CompanyMark, Icon } from '@/components/ui';
+import { Fragment, type ReactNode } from 'react';
+import { Avatar, Badge, CompanyMark, Icon, InboxReply, InboxThread } from '@/components/ui';
 import { CATEGORY_SOURCE_TEXT, formatDayTime, STAGE_TONE } from '../format';
-import { REPLY_CATEGORY_LABEL, STAGE_LABEL, type Conversation, type MailStatus } from '../types';
+import {
+  REPLY_CATEGORY_LABEL,
+  STAGE_LABEL,
+  type Conversation,
+  type MailStatus,
+  type MessageView,
+} from '../types';
 import {
   ActionButton,
   AutoRefresh,
@@ -12,6 +18,7 @@ import {
   SeenMarker,
 } from './OutreachControls';
 import { AssistantNote, Letter, MailNotice, SettleCard, who } from './parts';
+import { splitPageLinks } from './page-links';
 import styles from './outreach.module.css';
 import own from './messages.module.css';
 
@@ -21,8 +28,10 @@ export function ConversationView({
   mail,
   canUseAi,
   assistantDrafts = {},
+  logo,
 }: {
   conversation: Conversation;
+  logo?: string | null;
   mail: MailStatus;
   canUseAi: boolean;
   /** Message id to app name, for drafts a connected assistant wrote. */
@@ -44,81 +53,15 @@ export function ConversationView({
   );
   const newest = conversation.entries.length > 1 ? conversation.entries.length - 1 : -1;
   return (
-    <>
-      <div className={own.phoneBack}>
-        <BackLink href="/messages" label="Messages" />
-      </div>
-      <Card className={own.conversation}>
-        {hasUnread ? <SeenMarker pitchId={conversation.pitchId} /> : null}
-        <div className={own.head}>
-          <CompanyMark name={conversation.companyName} />
-          <div className={own.headWords}>
-            <h1>{conversation.roleTitle}</h1>
-            <p className={styles.small}>{conversation.companyName}</p>
-          </div>
-          <span className={own.headStage}>
-            <Badge tone={STAGE_TONE[conversation.stage]}>{STAGE_LABEL[conversation.stage]}</Badge>
-          </span>
-          <ButtonLink href={`/tracker/${conversation.pitchId}`} size="sm">
-            Application<span className="visually-hidden">: {conversation.roleTitle}</span>
-          </ButtonLink>
-        </div>
-
-        <ol className={own.entries} data-testid="thread" aria-label="Conversation">
-          {conversation.entries.map((entry, index) =>
-            entry.type === 'sent' ? (
-              <li key={`m${entry.message.id}`} className={own.mine}>
-                {index === newest ? <NewestInView /> : null}
-                <Meta name="You" at={entry.at} />
-                <Letter message={entry.message} />
-              </li>
-            ) : (
-              <li key={`r${entry.reply.id}`} data-testid="reply">
-                {index === newest ? <NewestInView /> : null}
-                <Meta
-                  name={
-                    entry.reply.isDeleted
-                      ? 'A reply'
-                      : entry.reply.fromName
-                        ? `${entry.reply.fromName} (${entry.reply.fromAddress})`
-                        : entry.reply.fromAddress
-                  }
-                  at={entry.at}
-                  mark={<Avatar name={entry.reply.fromName || entry.reply.fromAddress} size="sm" />}
-                />
-                <div className={styles.letter}>
-                  {/* Text from outside: rendered as text, never as markup. */}
-                  <div className={styles.letterBody} data-testid="reply-body">
-                    {entry.reply.body}
-                  </div>
-                </div>
-                <details className={own.sorted}>
-                  <summary>
-                    <Badge>
-                      <span data-testid="reply-category">
-                        {REPLY_CATEGORY_LABEL[entry.reply.category]}
-                      </span>
-                    </Badge>
-                    <span>Change</span>
-                    <span className="visually-hidden"> how this reply is sorted</span>
-                  </summary>
-                  <div className={styles.editorBody}>
-                    <p className={styles.small}>
-                      {CATEGORY_SOURCE_TEXT[entry.reply.categorySource]}
-                    </p>
-                    <CategoryForm replyId={entry.reply.id} current={entry.reply.category} />
-                  </div>
-                </details>
-              </li>
-            ),
-          )}
-        </ol>
-
-        <section
-          className={replyTo ? `${own.reply} ${own.replyOpen}` : own.reply}
-          data-testid="reply-card"
-          aria-label="Reply"
-        >
+    <InboxThread
+      backHref="/messages"
+      mark={<CompanyMark name={conversation.companyName} logo={logo} />}
+      title={conversation.roleTitle}
+      about={conversation.companyName}
+      badge={<Badge tone={STAGE_TONE[conversation.stage]}>{STAGE_LABEL[conversation.stage]}</Badge>}
+      open={{ href: `/tracker/${conversation.pitchId}`, label: 'Application' }}
+      reply={
+        <InboxReply data-testid="reply-card">
           {!replyTo ? (
             <>
               <h2>
@@ -127,7 +70,7 @@ export function ConversationView({
               <p className={styles.small}>
                 {isDeleted
                   ? 'Rolish deleted what it had read when you disconnected your Gmail. A new reply shows here if you connect the same address again.'
-                  : 'When someone writes back, you can answer here. Follow-ups to other people are on the application.'}
+                  : 'You can answer here as soon as someone does.'}
               </p>
             </>
           ) : (
@@ -232,9 +175,86 @@ export function ConversationView({
               )}
             </>
           )}
-        </section>
-      </Card>
-    </>
+        </InboxReply>
+      }
+    >
+      {hasUnread ? <SeenMarker pitchId={conversation.pitchId} /> : null}
+      <ol className={own.entries} data-testid="thread" aria-label="Conversation">
+        {conversation.entries.map((entry, index) =>
+          entry.type === 'sent' ? (
+            <li key={`m${entry.message.id}`} className={own.mine}>
+              {index === newest ? <NewestInView /> : null}
+              <Meta name="You" at={entry.at} />
+              <SentLetter message={entry.message} />
+            </li>
+          ) : (
+            <li key={`r${entry.reply.id}`} data-testid="reply">
+              {index === newest ? <NewestInView /> : null}
+              <Meta
+                name={
+                  entry.reply.isDeleted
+                    ? 'A reply'
+                    : entry.reply.fromName
+                      ? `${entry.reply.fromName} (${entry.reply.fromAddress})`
+                      : entry.reply.fromAddress
+                }
+                at={entry.at}
+                mark={<Avatar name={entry.reply.fromName || entry.reply.fromAddress} size="sm" />}
+              />
+              {/* Text from outside: rendered as text, never as markup. */}
+              <div className={own.bubble} data-testid="reply-body">
+                {entry.reply.body}
+              </div>
+              <details className={own.sorted}>
+                <summary>
+                  <Badge>
+                    <span data-testid="reply-category">
+                      {REPLY_CATEGORY_LABEL[entry.reply.category]}
+                    </span>
+                  </Badge>
+                  <span>Change</span>
+                  <span className="visually-hidden"> how this reply is sorted</span>
+                </summary>
+                <div className={styles.editorBody}>
+                  <p className={styles.small}>{CATEGORY_SOURCE_TEXT[entry.reply.categorySource]}</p>
+                  <CategoryForm replyId={entry.reply.id} current={entry.reply.category} />
+                </div>
+              </details>
+            </li>
+          ),
+        )}
+      </ol>
+    </InboxThread>
+  );
+}
+
+/** An email that has gone, with the address of the pitch's page as a card and not as a long line. */
+function SentLetter({ message }: { message: MessageView }) {
+  return (
+    <div className={own.bubble}>
+      <p className={own.subject}>
+        <strong>{message.subject}</strong>
+        <span>
+          To {who(message)}
+          {message.ccEmail ? ` · CC ${message.ccEmail}` : ''}
+        </span>
+      </p>
+      {splitPageLinks(message.body ?? '').map((part, index) =>
+        part.kind === 'text' ? (
+          <Fragment key={index}>{part.text}</Fragment>
+        ) : (
+          <a key={index} className={own.page} href={part.href} target="_blank" rel="noreferrer">
+            <Icon name="file" />
+            <span>
+              <b>Case study page</b>
+              <span>{part.host}</span>
+            </span>
+            <Icon name="external" size="sm" />
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        ),
+      )}
+    </div>
   );
 }
 

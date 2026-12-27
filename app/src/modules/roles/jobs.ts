@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
-import { addMissingCuratedCompanies, listBoardCompanies } from '@/modules/companies';
+import {
+  addMissingCuratedCompanies,
+  listBoardCompanies,
+  queueCompanyLogo,
+} from '@/modules/companies';
 import { ROLES_CHANGED_JOB, SCHEDULE_SYNC_JOB, SYNC_COMPANY_JOB } from './index';
 import { syncCompanyRoles } from './sync';
 
@@ -42,6 +46,7 @@ if (!registeredHandlers()[SYNC_COMPANY_JOB]) {
       if (result.changed) {
         await enqueueUnique(ROLES_CHANGED_JOB, {}, { runAt: new Date(Date.now() + SETTLE_MS) });
       }
+      await queueCompanyLogo(companyId);
     },
     { timeoutMs: SYNC_TIMEOUT_MS },
   );

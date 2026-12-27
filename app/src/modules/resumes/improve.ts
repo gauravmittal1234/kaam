@@ -17,7 +17,7 @@ export interface Improvement {
   action: string;
 }
 
-const EDIT = '/profile/edit';
+const EDIT = '/profile';
 const MAX_ITEMS = 6;
 /** Months between two jobs before it is worth a word. */
 const GAP_MONTHS = 6;

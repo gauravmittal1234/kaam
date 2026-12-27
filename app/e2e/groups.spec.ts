@@ -33,12 +33,14 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     // The owner creates an invite-only group.
     await page.goto('/groups');
     await expect(page.getByRole('heading', { level: 1, name: 'Groups' })).toBeVisible();
-    await expect(page.getByTestId('grievance-officer')).toContainText('to be named');
+    await expect(page.getByTestId('grievance-note')).toContainText('Use Report');
     await expectNoSidewaysScroll(page);
-    await page.getByRole('link', { name: 'Create a group' }).click();
+    await page.getByRole('link', { name: /Create (a|the first) group/ }).click();
     await page.getByLabel('Group name').fill(groupName);
     await page.getByLabel('What is it for? (optional)').fill('Roles and interview notes.');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByLabel('Product', { exact: true }).check();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByLabel(/Invite only/)).toBeChecked();
     await expectNoSidewaysScroll(page);
     await page.getByRole('button', { name: 'Create group' }).click();
@@ -52,6 +54,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
 
     // The owner makes an invite link. It is shown once.
     await page.goto(`${groupPath}/manage`);
+    await page.getByRole('button', { name: 'Invite people' }).click();
     await page.getByTestId('make-invite').click();
     const link = (await page.getByTestId('invite-link').innerText()).trim();
     expect(link).toMatch(/\/groups\/join\/[\w-]{43}$/);
@@ -126,9 +129,10 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     const bad = ben.page.getByTestId('group-comment').filter({ hasText: 'Buy followers' });
     await bad.getByRole('button', { name: /^More about/ }).click();
     await bad.getByRole('button', { name: 'Report', exact: true }).click();
-    await bad.getByLabel('What is wrong?').selectOption({ label: 'Spam or selling' });
-    await bad.getByRole('button', { name: 'Send report' }).click();
-    await expect(bad.getByTestId('report-sent')).toBeVisible();
+    const asked = ben.page.getByRole('dialog');
+    await asked.getByLabel('What is wrong?').selectOption({ label: 'Spam or selling' });
+    await asked.getByRole('button', { name: 'Send report' }).click();
+    await expect(ben.page.getByTestId('report-sent')).toBeVisible();
 
     // The owner sees the report (not who made it) and removes the comment.
     await page.goto(`${groupPath}/manage`);
@@ -202,11 +206,14 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await signInAsNew(page, browser, baseURL!, 'open-owner');
     await page.goto('/groups/new');
     await page.getByLabel('Group name').fill(groupName);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByLabel(/^Open\./).check();
     await page.getByRole('button', { name: 'Create group' }).click();
     await expect(page).toHaveURL(/\/groups\/\d+$/);
     const groupPath = new URL(page.url()).pathname;
     await page.goto('/groups');
+    await page.getByRole('button', { name: 'How you appear' }).click();
     await page.getByLabel('Your display name in groups').fill('Asha S.');
     await page.getByRole('button', { name: 'Save name' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();

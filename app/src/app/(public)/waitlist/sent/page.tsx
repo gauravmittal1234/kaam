@@ -1,11 +1,20 @@
-import { MessagePage } from '@/components/forms/MessagePage';
+import { ButtonLink, StatusPage } from '@/components/ui';
 
 /** Where the website's forms lead without JavaScript. The same for every address. */
 export default function SentPage() {
   return (
-    <MessagePage title="Check your email" icon="send">
-      If the address can get an email from us, one is on its way. Open the link in it and press the
-      button there: nothing is done until you do. If nothing comes in a few minutes, look in spam.
-    </MessagePage>
+    <StatusPage
+      title="Check your email"
+      art="messages"
+      action={
+        <ButtonLink href="https://mail.google.com/" variant="primary" rel="noreferrer">
+          Open Gmail
+        </ButtonLink>
+      }
+      other="Nothing after a few minutes? Look in spam."
+    >
+      If the address can get an email from us, one is on its way. Press the button in it: nothing is
+      done until you do.
+    </StatusPage>
   );
 }

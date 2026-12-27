@@ -1,10 +1,28 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { panelStyles as styles } from '@/components/forms';
-import { ButtonLink, Card, CardBody, CardHeader, Frame, PageHeader, Stack } from '@/components/ui';
+import {
+  ActionBar,
+  BackLink,
+  Badge,
+  ButtonLink,
+  Card,
+  CompanyMark,
+  Frame,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { writeDay } from '@/lib/india-time';
+import { shortRupees } from '@/lib/rupees';
+import { getCompanyLogos } from '@/modules/companies';
 import { getOfferHelp } from '@/modules/negotiation';
-import { CompareCard, CounterCard } from '@/modules/negotiation/components';
+import {
+  AskBar,
+  AskMessage,
+  AskProvider,
+  askSetup,
+  CompareCard,
+  SentCounter,
+} from '@/modules/negotiation/components';
 import { listOwnOffers } from '@/modules/offers';
 import {
   AddOutsideOffer,
@@ -14,7 +32,9 @@ import {
   OfferStateNotice,
   RemoveOutsideOffer,
 } from '@/modules/offers/components';
+import { breakdownOf } from '@/modules/offers/types';
 import { PayCard } from '@/modules/pay/components';
+import styles from './offer.module.css';
 
 export const metadata: Metadata = { title: 'Offer' };
 export const dynamic = 'force-dynamic';
@@ -27,78 +47,110 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
   const help = id && id <= 2_147_483_647 ? await getOfferHelp(user.id, id) : null;
   if (!help) notFound();
   const { offer } = help;
-  const newer =
+  const [logos, newer] = await Promise.all([
+    getCompanyLogos([offer.companyId]),
     offer.status === 'replaced' && offer.pitchId
-      ? (await listOwnOffers(user.id, { pitchId: offer.pitchId })).find(
-          (each) => each.applicationId === offer.applicationId && each.status !== 'replaced',
+      ? listOwnOffers(user.id, { pitchId: offer.pitchId }).then((all) =>
+          all.find(
+            (each) => each.applicationId === offer.applicationId && each.status !== 'replaced',
+          ),
         )
-      : undefined;
+      : undefined,
+  ]);
   const isOpen = offer.status === 'open';
+  const isOutside = offer.source === 'outside';
   const canAccept = isOpen && !offer.isPastDue && !offer.isOnHold;
-  const head = (
-    <>
-      <PageHeader
-        back={{ href: '/offers', label: 'Interviews and offers' }}
-        title={offer.roleTitle}
-        subtitle={offer.companyName}
-      />
-      <OfferStateNotice offer={offer} newerId={newer?.id ?? null} />
-    </>
+  const setup = isOpen ? askSetup(help) : null;
+  const { total } = breakdownOf(offer);
+  const answers = (
+    <AnswerOffer offerId={offer.id} canAccept={canAccept} summary={offerLine(offer)} />
   );
-  return (
-    <Stack>
-      {isOpen ? head : null}
-      <Frame
-        kind={isOpen ? 'work' : 'single'}
-        right={
-          isOpen ? (
+  const head = (
+    <header className={styles.head}>
+      <BackLink href="/offers" label="Interviews and offers" />
+      {/* The one thing that matters here: what is offered, by when, and the answer. */}
+      <div className={styles.panel}>
+        <div className={styles.name}>
+          <CompanyMark name={offer.companyName} size="lg" logo={logos.get(offer.companyId ?? 0)} />
+          <div>
+            <h1>{offer.roleTitle}</h1>
+            <p>{offer.companyName}</p>
+          </div>
+          {isOutside ? (
+            <div className={styles.own}>
+              <Badge>Added by you</Badge>
+              <AddOutsideOffer current={offer} variant="ghost" />
+              <RemoveOutsideOffer offerId={offer.id} />
+            </div>
+          ) : null}
+        </div>
+        <div className={styles.total}>
+          {total ? (
             <>
-              <CompareCard help={help} />
-              {help.pay ? <PayCard view={help.pay} /> : null}
+              <p data-testid="offer-total">{shortRupees(total.amount)}</p>
+              <span>{total.label}, before tax</span>
             </>
-          ) : undefined
-        }
-      >
-        {isOpen ? null : head}
-        <Card>
-          <CardHeader title={offer.source === 'outside' ? 'Your offer' : 'What they offer'} />
-          <OfferSheet offer={offer} side="candidate" />
+          ) : (
+            <p>{offerLine(offer)}</p>
+          )}
+        </div>
+        {isOpen && !isOutside ? (
+          <div className={styles.answer}>
+            {canAccept ? (
+              <p>
+                {offer.answerBy ? `Answer by ${writeDay(offer.answerBy)}` : 'No date to answer by'}
+              </p>
+            ) : null}
+            <div>{answers}</div>
+          </div>
+        ) : isOpen && offer.answerBy && !offer.isPastDue ? (
+          <div className={styles.answer}>
+            <p>Answer by {writeDay(offer.answerBy)}</p>
+          </div>
+        ) : null}
+      </div>
+      <OfferStateNotice offer={offer} newerId={newer?.id ?? null} />
+    </header>
+  );
+  const talk = (
+    <ButtonLink
+      href={`/messages/hiring/${offer.applicationId}`}
+      variant={isOpen ? 'quiet' : 'primary'}
+    >
+      Ask the hiring team
+    </ButtonLink>
+  );
+  if (!setup) {
+    return (
+      <Frame kind="single">
+        {head}
+        <Card className={styles.sheet}>
+          <OfferSheet offer={offer} side="candidate" withTotal={false} />
         </Card>
-        <Card>
-          <CardHeader
-            title="What you can do"
-            subtitle={
-              offer.source === 'outside'
-                ? 'Only you see this offer. Answer the company the way they wrote to you.'
-                : canAccept
-                  ? 'You can ask a question, or ask for more, before you answer.'
-                  : undefined
-            }
-          />
-          <CardBody className={styles.row}>
-            {offer.source === 'outside' ? (
-              <>
-                <AddOutsideOffer current={offer} />
-                <RemoveOutsideOffer offerId={offer.id} />
-              </>
-            ) : (
-              <>
-                {isOpen ? (
-                  <AnswerOffer
-                    offerId={offer.id}
-                    canAccept={canAccept}
-                    summary={offerLine(offer)}
-                  />
-                ) : null}
-                <ButtonLink href={`/messages/hiring/${offer.applicationId}`} size="sm">
-                  Ask the hiring team
-                </ButtonLink>
-              </>
-            )}
-          </CardBody>
-        </Card>
-        {isOpen ? <CounterCard help={help} /> : null}
+        {isOutside ? null : <div>{talk}</div>}
       </Frame>
-    </Stack>
+    );
+  }
+  return (
+    <AskProvider setup={setup}>
+      <Stack>
+        {head}
+        <div className={styles.cols}>
+          {/* In the order of a phone: the bar, and right under it the message it writes. */}
+          <Card>
+            <AskBar />
+          </Card>
+          <div className={styles.message}>
+            <AskMessage sent={<SentCounter help={help} />} />
+          </div>
+          <Card className={styles.sheet}>
+            <OfferSheet offer={offer} side="candidate" withTotal={false} />
+          </Card>
+          <CompareCard help={help} />
+          {help.pay ? <PayCard view={help.pay} title="Pay in postings" /> : null}
+        </div>
+        {isOutside ? null : <ActionBar isPhoneOnly>{answers}</ActionBar>}
+      </Stack>
+    </AskProvider>
   );
 }

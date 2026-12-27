@@ -167,13 +167,41 @@ function patternFor(term: string, exact: boolean): RegExp {
 }
 
 /** Whole-word search. Very short names ("Go", "R", "C") must match exactly, letter case included. */
-function mentions(haystack: string, haystackLower: string, term: string): boolean {
+export function mentions(haystack: string, haystackLower: string, term: string): boolean {
   const cleaned = term.trim();
   if (!cleaned) return false;
   return cleaned.length <= 2
     ? patternFor(cleaned, true).test(haystack)
     : patternFor(cleaned, false).test(haystackLower);
 }
+
+/**
+ * Different names for one skill, in small letters. Having any of a group is having the skill:
+ * a gap that is not one costs trust in the whole score.
+ */
+const SAME_SKILL: string[][] = [
+  [
+    'a/b testing',
+    'ab testing',
+    'a/b tests',
+    'experiment design',
+    'experimentation',
+    'split testing',
+  ],
+  ['golang', 'go'],
+  ['javascript', 'js'],
+  ['typescript', 'ts'],
+  ['postgresql', 'postgres'],
+  ['kubernetes', 'k8s'],
+  ['aws', 'amazon web services'],
+  ['gcp', 'google cloud', 'google cloud platform'],
+  ['ci/cd', 'continuous integration'],
+  ['machine learning', 'ml'],
+];
+export const namesOf = (skill: string): string[] => {
+  const name = skill.trim().toLowerCase();
+  return SAME_SKILL.find((group) => group.includes(name)) ?? [name];
+};
 
 /** Common skills a posting may name. Used only to point out what the profile lacks. */
 const SKILL_VOCABULARY = [
@@ -331,7 +359,12 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   if (skills.length === 0) {
     add('skills', null, 'note', 'Your profile lists no skills, so skills were not compared.');
   } else {
-    const found = skills.filter((skill) => mentions(text, lower, skill));
+    const found = skills.filter((skill) =>
+      // Two letters are looked for only as they are written: "go" is also a word.
+      [skill, ...namesOf(skill).filter((name) => name.length > 2)].some((name) =>
+        mentions(text, lower, name),
+      ),
+    );
     const share = Math.min(1, found.length / Math.min(4, skills.length));
     if (found.length > 0) {
       add(
@@ -344,7 +377,7 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       add('skills', 0, 'gap', 'The posting mentions none of the skills in your profile.');
     }
   }
-  const have = new Set(skills.map((skill) => skill.toLowerCase()));
+  const have = new Set(skills.flatMap(namesOf));
   const lacking = SKILL_VOCABULARY.filter(
     (skill) => !have.has(skill.toLowerCase()) && mentions(text, lower, skill),
   ).slice(0, 5);

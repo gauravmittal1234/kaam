@@ -1,5 +1,6 @@
-/* One solid button in a view: the next step. Everything beside it is outline or ghost. */
+/* One solid button in a view: the next step. Everything beside it is quieter. */
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -10,33 +11,61 @@
   font: var(--t-label);
   white-space: nowrap;
   text-align: center;
-  border: 1px solid var(--control);
+  vertical-align: middle;
+  border: 1px solid var(--line2);
   background: var(--surface);
   color: var(--ink);
+  user-select: none;
+  touch-action: manipulation;
   transition:
     background-color var(--fast),
     border-color var(--fast),
-    color var(--fast);
+    color var(--fast),
+    box-shadow var(--fast),
+    transform var(--fast) var(--ease);
 }
 .btn:hover {
   background: var(--tint);
-  border-color: var(--ink2);
+  border-color: var(--control);
 }
 .btn:active {
   background: var(--sunken);
+  transform: scale(0.97);
+}
+.btn.block:active {
+  transform: scale(0.99);
 }
 .primary {
   background: var(--ind);
   border-color: var(--ind);
   color: #fff;
+  box-shadow:
+    0 1px 2px rgba(32, 35, 138, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .primary:hover {
   background: var(--ind-press);
   border-color: var(--ind-press);
+  box-shadow:
+    0 4px 12px rgba(59, 63, 216, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .primary:active {
   background: var(--ind-deep);
   border-color: var(--ind-deep);
+  box-shadow: none;
+}
+/* A filled button without an edge, for a second choice that sits on white. */
+.quiet {
+  border-color: transparent;
+  background: var(--sunken);
+}
+.quiet:hover {
+  border-color: transparent;
+  background: var(--line);
+}
+.quiet:active {
+  background: var(--line2);
 }
 .ghost {
   border-color: transparent;
@@ -57,10 +86,13 @@
   border-color: var(--red);
   color: #fff;
 }
-.danger:hover,
-.danger:active {
+.danger:hover {
   background: #84190f;
   border-color: #84190f;
+}
+.danger:active {
+  background: #6b130b;
+  border-color: #6b130b;
 }
 /* On or off, such as Save. */
 .btn[aria-pressed='true'] {
@@ -85,18 +117,24 @@
   width: 100%;
 }
 .btn[disabled],
-.btn[aria-disabled='true'] {
+.btn[aria-disabled='true']:not([aria-busy]) {
   background: var(--sunken);
   border-color: transparent;
   color: var(--mute);
+  box-shadow: none;
   pointer-events: none;
+}
+/* Busy: it keeps its colour and its words, so it is plain what is being done. */
+.btn[aria-busy] {
+  cursor: progress;
+  transform: none;
 }
 .dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid var(--line2);
-  border-top-color: var(--ind);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
   animation: spin 0.7s linear infinite;
   flex: none;
 }
@@ -104,19 +142,4 @@
   to {
     transform: rotate(1turn);
   }
-}
-/* Busy keeps its own colours, so that it does not look switched off. */
-.btn[aria-busy='true'] {
-  background: var(--surface);
-  border-color: var(--control);
-  color: var(--ink2);
-}
-.primary[aria-busy='true'] {
-  background: var(--ind-press);
-  border-color: var(--ind-press);
-  color: #fff;
-}
-.primary[aria-busy='true'] .dot {
-  border-color: rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
 }

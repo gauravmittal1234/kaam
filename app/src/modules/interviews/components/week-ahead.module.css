@@ -1,0 +1,126 @@
+/* Seven days, a line each. */
+.week {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.week header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 8px;
+}
+.week h2 {
+  font: var(--t-row);
+}
+.week header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.week ol {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.week li {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 2px 12px 2px 20px;
+}
+.date {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.date b {
+  font: 600 14px/20px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.week [data-has] .date b,
+.week [data-today] .date,
+.week [data-today] .date b {
+  color: var(--ink);
+}
+.week [data-today] {
+  background: var(--tint);
+}
+.mark {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px 0 14px;
+  border-radius: var(--r-sm);
+  font: var(--t-meta);
+  color: var(--ink2);
+  transition: background-color var(--fast);
+}
+.mark + .mark {
+  margin-top: 2px;
+}
+.mark::before {
+  content: '';
+  position: absolute;
+  inset: 6px auto 6px 4px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--ind);
+}
+.mark[data-kind='offered']::before {
+  background: var(--ind-band);
+}
+.mark[data-kind='answer']::before {
+  background: var(--mar);
+}
+.mark b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.mark > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mark svg {
+  color: var(--mute);
+}
+.mark:hover {
+  background: var(--sunken);
+  text-decoration: none;
+}
+.more {
+  padding-left: 14px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+@media (max-width: 960px) {
+  /* Only the days with something, and today. */
+  .week li:not([data-has], [data-today]) {
+    display: none;
+  }
+  .mark {
+    min-height: 40px;
+  }
+  .week header a {
+    min-height: 40px;
+  }
+}

@@ -121,55 +121,6 @@
 .anchor {
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
-.promises {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--pad) var(--pad);
-  display: grid;
-  gap: 16px;
-  color: var(--ink2);
-}
-.promises li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 12px;
-}
-
-.steps {
-  margin: 0;
-  padding-left: 22px;
-  display: grid;
-  gap: 8px;
-  font: var(--t-body);
-  color: var(--ink);
-  max-width: 68ch;
-}
-.steps code {
-  font:
-    500 13px/20px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--tint);
-  overflow-wrap: anywhere;
-}
-.codeBox {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.code {
-  font:
-    600 36px/42px ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  letter-spacing: 0.14em;
-  color: var(--ink);
-}
-
 .facts {
   margin: 0;
   font: var(--t-body);
@@ -180,48 +131,6 @@
 }
 .facts dd {
   margin: 0 0 12px;
-  overflow-wrap: anywhere;
-}
-
-.points {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 16px;
-}
-.points > li {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  max-width: 68ch;
-  font: var(--t-body);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.answer {
-  display: grid;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--tint);
-}
-.source {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
-}
-.source a {
-  flex: none;
-  color: var(--ind);
-  font-variant-numeric: tabular-nums;
-}
-.source q {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -277,7 +186,548 @@
   border-block: 1px dashed var(--line2);
   color: var(--mute);
 }
+
+/* ---- the call as a line ---- */
+.timeLine {
+  display: grid;
+  gap: 4px;
+  padding: 0 var(--pad) 16px;
+  min-width: 0;
+}
+.timeLine svg {
+  display: block;
+  overflow: visible;
+}
+.timeLine rect {
+  fill: var(--sunken);
+}
+.reach {
+  fill: transparent;
+}
+.dot {
+  fill: var(--ind);
+  stroke: var(--surface);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--menu) var(--ease);
+}
+.timeLine a:hover .dot {
+  transform: scale(1.4);
+}
+.timeLine [data-kind='question'] {
+  --kind: var(--ind);
+}
+.timeLine [data-kind='answer'] {
+  --kind: var(--ind-deep);
+}
+.timeLine [data-kind='next_step'],
+.timeLine [data-kind='follow_up'] {
+  --kind: var(--mar);
+}
+.timeLine [data-kind='role'] {
+  --kind: var(--tint-plum-text);
+}
+.timeLine [data-kind='team'] {
+  --kind: var(--tint-teal-text);
+}
+.timeLine [data-kind='practice'] {
+  --kind: var(--ind-band);
+}
+.timeLine .dot {
+  fill: var(--kind);
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font: var(--t-small);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.ends ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+}
+.ends li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ends li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--kind);
+}
+
+/* ---- what was said, with its time in front ---- */
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.points > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px 12px;
+  align-items: start;
+  min-width: 0;
+  font: var(--t-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.points > li > div {
+  display: grid;
+  gap: 4px;
+  max-width: 64ch;
+  min-width: 0;
+}
+.said {
+  font: 500 14px/22px var(--body);
+}
+.points q {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.answer {
+  padding: 12px 16px;
+  border-radius: 4px 14px 14px;
+  background: var(--ind-soft);
+}
+.answer .speaker {
+  color: var(--ind-press);
+}
+.unanswered {
+  grid-column: 2;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.moment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  position: relative;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+/* A finger gets more than what is drawn. */
+.moment::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+.moment:hover {
+  background: var(--ind);
+  color: var(--surface);
+}
+
+/* ---- a note: what it came to, and every word beside it ---- */
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.noteMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.words {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.words > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px var(--pad) 12px;
+  border-bottom: 1px solid var(--line);
+}
+.words h2 {
+  font: var(--t-section);
+}
+.wordsIn {
+  padding: 20px var(--pad);
+}
+@media (min-width: 961px) {
+  .note[data-has-words] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    column-gap: 24px;
+  }
+  .note[data-has-words] .words {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: calc(var(--nav-h) + 16px);
+    max-height: calc(100dvh - var(--nav-h) - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .wordsIn {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .noteFoot {
+    grid-column: 1;
+  }
+}
+
+/* ---- the sample, before there is a note ---- */
+.sample {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.sample > header {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 20px var(--pad) 8px;
+}
+.sample h2 {
+  margin-top: 4px;
+  font: var(--t-section);
+}
+.sample h3 {
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.sampleBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+}
+.sampleBody > div {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 20px var(--pad) 24px;
+  min-width: 0;
+}
+.sampleBody > .sampleWords {
+  border-left: 1px solid var(--line);
+  background: var(--tint);
+}
+.sampleWords .text {
+  font: var(--t-body);
+}
+
+/* ---- the first thing on a page that has nothing yet ---- */
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding: 28px 32px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
+.first > div {
+  flex: 1 1 320px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.first h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.first p {
+  max-width: 56ch;
+  color: var(--ink2);
+}
+
+/* ---- the recorder ---- */
+.soon {
+  display: grid;
+  gap: 32px;
+  padding: 32px var(--pad);
+}
+.soonTop {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.soonTop h2 {
+  max-width: 24ch;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.soonTop > p {
+  max-width: 60ch;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.scenes li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.scenes h3 {
+  margin-top: 12px;
+  font: var(--t-row);
+}
+.scenes li > p {
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.scene {
+  display: grid;
+  place-items: center;
+  height: 176px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+  overflow: hidden;
+}
+.call,
+.popup,
+.sheet {
+  width: 100%;
+  max-width: 232px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(18 20 43 / 0.1);
+}
+.call {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px;
+  background: var(--ink);
+}
+.call i {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: var(--r-sm);
+  background: radial-gradient(circle at 50% 42%, var(--ind-band) 0 10px, transparent 11px)
+    var(--ind-press);
+}
+.call i + i {
+  background: radial-gradient(circle at 50% 42%, var(--mar-soft) 0 10px, transparent 11px)
+    var(--ink2);
+}
+.call p {
+  grid-column: 1 / -1;
+  padding: 8px 10px;
+  border-radius: 4px 12px 12px;
+  background: var(--surface);
+  font: var(--t-small);
+  color: var(--ink);
+}
+.popup {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+.popup span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.popup b {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--red);
+}
+.popup svg {
+  width: 100%;
+  height: 28px;
+  fill: none;
+  stroke: var(--ind);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.popup em {
+  justify-self: start;
+  padding: 4px 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  font: var(--t-small);
+}
+.sheet {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+.sheet b {
+  font: var(--t-small);
+}
+.sheet i {
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+}
+.sheet i + i {
+  width: 72%;
+}
+.sheet i:last-child {
+  width: 56%;
+  background: var(--mar);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .popup b {
+    animation: beat 1.6s ease-in-out infinite;
+  }
+}
+@keyframes beat {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.haveIt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.haveIt h2 {
+  font: var(--t-label);
+}
+.codeBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.codeBox[data-shown] {
+  flex-basis: 100%;
+}
+.code {
+  padding: 8px 16px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  font:
+    600 24px/32px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+.codeBox > .small {
+  flex: 1 1 200px;
+}
+.testers {
+  flex-basis: 100%;
+  min-width: 0;
+  margin-top: -8px;
+  color: var(--ink2);
+}
+.testers summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  font: 500 13px/18px var(--body);
+  color: var(--mute);
+  cursor: pointer;
+  list-style: none;
+}
+.testers summary::-webkit-details-marker {
+  display: none;
+}
+.testers summary:hover {
+  color: var(--ink);
+}
+.testers summary svg {
+  transition: transform var(--menu) var(--ease);
+}
+.testers[open] summary svg {
+  transform: rotate(180deg);
+}
+.testers ol {
+  margin: 4px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+}
+.testers code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--sunken);
+  font:
+    500 13px/20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.browsers > h2 {
+  padding: 16px var(--pad) 12px;
+  font: var(--t-label);
+}
+
+@media (max-width: 960px) {
+  .sampleBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sampleBody > .sampleWords {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
 @media (max-width: 640px) {
+  .wordsIn {
+    max-height: 440px;
+    overflow-y: auto;
+  }
+  .first {
+    padding: 20px var(--pad);
+  }
+  .first h2 {
+    font: var(--t-page);
+  }
   /* The state goes under the words. */
   .list > .opens {
     display: grid;
@@ -292,8 +742,22 @@
   .list > li {
     padding-inline: 16px;
   }
-  .code {
-    font-size: 28px;
+  .sampleBody > .sampleWords {
+    display: none;
+  }
+  .scenes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .soonTop h2 {
+    font: var(--t-page);
+  }
+  .ends ul {
+    justify-content: flex-start;
+    order: 3;
+    flex-basis: 100%;
+  }
+  .ends {
+    flex-wrap: wrap;
   }
   .transcript > li {
     grid-template-columns: 46px minmax(0, 1fr);

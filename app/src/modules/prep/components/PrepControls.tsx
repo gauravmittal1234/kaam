@@ -93,50 +93,68 @@ export function StartPrepForm({
       (result) => router.push(`/prep/${result.prepId}`),
     );
   };
+  const hasJob = interview?.hasRole ?? false;
+  const about = (
+    <TextAreaField
+      label="What you know about the interview"
+      name="aboutInterview"
+      rows={3}
+      maxLength={LIMITS.aboutInterview}
+      defaultValue={interview?.about ?? ''}
+      hint={ABOUT_HINT}
+    />
+  );
   return (
-    <form className={styles.form} onSubmit={submit} data-testid="prep-form">
+    <form className={own.startForm} onSubmit={submit} data-testid="prep-form">
       {interview ? null : (
         <div className={styles.pair}>
           <Field label="Company" name="companyName" required maxLength={LIMITS.companyName} />
           <Field label="Job title" name="roleTitle" required maxLength={LIMITS.roleTitle} />
         </div>
       )}
-      {interview?.hasRole ? null : (
+      {hasJob ? (
+        about
+      ) : (
         <>
-          <Field
-            label="Company website"
-            name="website"
-            placeholder="example.com"
-            inputMode="url"
-            maxLength={LIMITS.website}
-            hint="Makes sure we research the right company and not another of the same name."
-          />
           <TextAreaField
             label="Job description"
             name="jobText"
-            rows={7}
+            className={own.jobText}
+            rows={8}
             maxLength={LIMITS.jobText}
-            hint="Paste it in full if you have it. The questions get much closer to the real ones."
+            placeholder="Paste it here. The questions get much closer to the real ones."
           />
+          <details className={own.more}>
+            <summary>
+              <Icon name="plus" size="sm" />
+              Add more, if you have it
+            </summary>
+            <div>
+              <Field
+                label="Company website"
+                name="website"
+                placeholder="example.com"
+                inputMode="url"
+                maxLength={LIMITS.website}
+                hint="Makes sure we research the right company and not another of the same name."
+              />
+              {about}
+            </div>
+          </details>
         </>
       )}
-      <TextAreaField
-        label="What you know about the interview"
-        name="aboutInterview"
-        rows={3}
-        maxLength={LIMITS.aboutInterview}
-        defaultValue={interview?.about ?? ''}
-        hint={ABOUT_HINT}
-      />
+      <Problem error={error} />
+      <div className={own.go}>
+        <Button type="submit" variant="primary" busy={pending}>
+          Prepare me
+        </Button>
+        <span>Takes about three minutes</span>
+      </div>
       <p className={styles.small}>
         We look the company up on the web by its name and website only. Your profile (without your
         name), the job description and these notes then go to the AI that writes your questions and
-        answers. It takes about three minutes. You can ask for {PREPS_PER_DAY} a day.
+        answers. You can ask for {PREPS_PER_DAY} a day.
       </p>
-      <Problem error={error} />
-      <Button type="submit" variant="primary" busy={pending}>
-        Prepare me
-      </Button>
     </form>
   );
 }
@@ -198,23 +216,132 @@ export function PrepProgress({ prepId, status }: { prepId: number; status: strin
   );
 }
 
-export function RetryPrepButton({ prepId }: { prepId: number }) {
+/** Nothing came of it. One thing to do about that, and a quiet way to be rid of it. */
+export function UnfinishedPrep({
+  prepId,
+  failure,
+  canAddJob,
+  needsJob,
+  aboutInterview,
+  hasOld,
+}: {
+  prepId: number;
+  failure: string | null;
+  canAddJob: boolean;
+  /** The job was never described: most likely why it failed. */
+  needsJob: boolean;
+  aboutInterview: string;
+  /** An earlier pack is still there to read. */
+  hasOld: boolean;
+}) {
   const { pending, error, run } = useRun();
+  const fields = <AgainFields canAddJob={canAddJob && !needsJob} aboutInterview={aboutInterview} />;
+  return (
+    <section className={own.unfinished}>
+      <div>
+        <h2>{needsJob ? 'Add the job description' : 'This did not finish'}</h2>
+        <p role="alert" data-testid="prep-failure">
+          {failure ?? 'Preparing this did not work.'}
+        </p>
+        {hasOld ? <p>What you had before is still below.</p> : null}
+      </div>
+      <form
+        className={own.startForm}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          run(() => refreshPrepAction(prepId, againFrom(form)));
+        }}
+        data-testid="prep-unfinished"
+      >
+        {needsJob ? (
+          <TextAreaField
+            label="Job description"
+            name="jobText"
+            className={own.jobText}
+            rows={6}
+            maxLength={LIMITS.jobText}
+            placeholder="Paste it here"
+          />
+        ) : null}
+        <details className={own.more}>
+          <summary>
+            <Icon name="plus" size="sm" />
+            {needsJob ? 'Say what you know about the interview' : 'Change what you told us'}
+          </summary>
+          <div>{fields}</div>
+        </details>
+        <Problem error={error} />
+        <div className={own.go}>
+          <Button type="submit" variant="primary" busy={pending}>
+            {needsJob ? 'Prepare me' : 'Try again'}
+          </Button>
+          <DeletePrep prepId={prepId} />
+        </div>
+      </form>
+    </section>
+  );
+}
+
+const againFrom = (form: FormData) => {
+  const jobText = value(form, 'jobText');
+  return {
+    aboutInterview: value(form, 'aboutInterview'),
+    // Left empty, the description already given is kept.
+    ...(jobText.trim() ? { jobText } : {}),
+  };
+};
+
+function AgainFields({
+  canAddJob,
+  aboutInterview,
+}: {
+  canAddJob: boolean;
+  aboutInterview: string;
+}) {
   return (
     <>
-      <Button
-        variant="primary"
-        busy={pending}
-        onClick={() => run(() => refreshPrepAction(prepId, {}))}
-      >
-        Try again
-      </Button>
-      <Problem error={error} />
+      {canAddJob ? (
+        <TextAreaField
+          label="Job description"
+          name="jobText"
+          rows={5}
+          maxLength={LIMITS.jobText}
+          hint="Leave this empty to keep the one you gave."
+        />
+      ) : null}
+      <TextAreaField
+        label="What you know about the interview"
+        name="aboutInterview"
+        rows={3}
+        defaultValue={aboutInterview}
+        maxLength={LIMITS.aboutInterview}
+        hint={ABOUT_HINT}
+      />
     </>
   );
 }
 
-/** Add what was missing and write it again, or delete it. */
+function DeletePrep({ prepId }: { prepId: number }) {
+  const router = useRouter();
+  return (
+    <ConfirmButton
+      size="md"
+      variant="ghost"
+      label="Delete this preparation"
+      question="Delete this preparation? The questions and answers written for you go for good."
+      confirmLabel="Yes, delete it"
+      isDestructive
+      action={async () => {
+        const result = await deletePrepAction(prepId);
+        if (result.ok) router.push('/prep');
+        return result;
+      }}
+    />
+  );
+}
+
+/** Write it again with something more to go on, or delete it. */
 export function PrepUpkeep({
   prepId,
   canAddJob,
@@ -224,58 +351,28 @@ export function PrepUpkeep({
   canAddJob: boolean;
   aboutInterview: string;
 }) {
-  const router = useRouter();
   const { pending, error, run } = useRun();
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const jobText = value(form, 'jobText');
-    run(() =>
-      refreshPrepAction(prepId, {
-        aboutInterview: value(form, 'aboutInterview'),
-        // Left empty, the description already given is kept.
-        ...(jobText.trim() ? { jobText } : {}),
-      }),
-    );
-  };
   return (
     <details className={styles.more}>
       <summary>Write it again, or delete it</summary>
-      <form className={styles.form} onSubmit={submit} data-testid="prep-again">
-        {canAddJob ? (
-          <TextAreaField
-            label="Job description"
-            name="jobText"
-            rows={5}
-            maxLength={LIMITS.jobText}
-            hint="Leave this empty to keep the one you gave."
-          />
-        ) : null}
-        <TextAreaField
-          label="What you know about the interview"
-          name="aboutInterview"
-          rows={3}
-          defaultValue={aboutInterview}
-          maxLength={LIMITS.aboutInterview}
-          hint={ABOUT_HINT}
-        />
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          run(() => refreshPrepAction(prepId, againFrom(form)));
+        }}
+        data-testid="prep-again"
+      >
+        <AgainFields canAddJob={canAddJob} aboutInterview={aboutInterview} />
         <Problem error={error} />
-        <div className={styles.row}>
-          <Button type="submit" size="sm" busy={pending}>
+        <div className={own.go}>
+          <Button type="submit" busy={pending}>
             Write it again
           </Button>
+          <DeletePrep prepId={prepId} />
         </div>
       </form>
-      <ConfirmButton
-        label="Delete this preparation"
-        question="Delete it? The questions and answers written for you go for good."
-        confirmLabel="Yes, delete it"
-        action={async () => {
-          const result = await deletePrepAction(prepId);
-          if (result.ok) router.push('/prep');
-          return result;
-        }}
-      />
     </details>
   );
 }

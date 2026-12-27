@@ -55,7 +55,7 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. Drafting takes one to three minutes.
 2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
 3. Edit a sentence and add something untrue. It is marked "not checked", and a re-check says it is not backed. Put it back.
-4. Under **Recipients**, choose the company size and add a made-up person at `tidewater.example`.
+4. Under **Recipients**, add a made-up person at `tidewater.example`. Rolish then asks how big the company is, because that decides who is written to first.
 5. Press **Approve this pitch**, then send. It goes to the pretend mailbox, never to a person. After that the pitch is locked exactly as it went out.
 
 **Look for:** would you send this email in your own name? This is the most important question in the whole test.
@@ -91,12 +91,12 @@ Do this in a private window, **before** sending the pitch in step 4 if you want 
 
 - **Network:** upload a LinkedIn connections export if you have one. The page says how to ask LinkedIn for it; it can take up to two days.
 - **Side panel beside LinkedIn** (Chrome on a computer):
-  1. On **Network**, press **Set it up**. It says how to add the panel to Chrome from `extension/dist-panel`. That folder is built for one address: `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel` in `extension/` for the live server.
+  1. Open `/network/side-panel`. No page leads there until the panel is in the Chrome Web Store. It says how to add the panel to Chrome from `extension/dist-panel`. That folder is built for one address: `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel` in `extension/` for the live server.
   2. Click the Rolish icon in the toolbar. The panel must open beside the page. Type the code in.
   3. Open somebody's LinkedIn profile and click the icon again. Type where they work, and press **Save**. Pick a company from your matches to see jobs.
   4. Press **Copy the message** and paste it anywhere. Go to another profile: the panel must stay on the first person until you click the icon.
 - **Groups:** create one and post in it.
-- **Insiders:** open one and book a session. Payments are pretend here. On the live server payments are off, so nothing can be booked and the pages say so.
+- **Insiders:** open one and book a session. Payments are pretend here. To pay on Razorpay's own page with a test card, no money moving, follow [PAYMENTS.md](PAYMENTS.md). On the live server payments are off, so nothing can be booked and the pages say so.
 
 ## 8. The staff desk (3 minutes)
 
@@ -117,7 +117,9 @@ In a third terminal:
 cd /Users/macbook/code/Project_Hiring/app && npm run site
 ```
 
-Open http://localhost:3105 and join the waitlist. The confirmation is in `/dev/mailbox`.
+Open http://localhost:3105. This is the private-testing website, as it is live: it has no form.
+
+To try the waitlist form as well, put any made-up `COMPANY_LEGAL_NAME` and `PRIVACY_CONTACT_EMAIL` in `.env`, restart the app and run `npm run site` again. Then join the waitlist. The confirmation is in `/dev/mailbox`.
 
 ## Separate tests, each with its own guide
 
@@ -130,10 +132,10 @@ Open http://localhost:3105 and join the waitlist. The confirmation is in `/dev/m
 ## What is not real yet
 
 - **Email:** the pretend mailbox, until you do the Gmail test.
-- **Payments:** pretend.
-- **Finding a hiring manager's address:** you type it. A paid finder service is not connected.
+- **Payments:** pretend, or Razorpay's test mode. Real money is off.
+- **Finding a hiring manager's address:** here you type it. On the live server the finder (Hunter) is on for invited testers, 20 look-ups a month.
 - **LinkedIn and WhatsApp:** Rolish writes the message and opens the app. You press send there.
-- **Drafts only:** the privacy, terms, refund and complaints pages. No page links to them. With the website running, open http://localhost:3105/privacy.html, `terms.html`, `refunds.html` and `grievance.html`. The marked parts wait for you, a lawyer or an accountant.
+- **Not published:** the privacy, terms, refund and complaints pages. They are built only on your machine and no page links to them. With the website running, open http://localhost:3105/privacy.html, `terms.html`, `refunds.html` and `grievance.html`. What is still open in them is in `docs/LEGAL_NOTES.md`.
 
 ## When something is wrong
 

@@ -16,7 +16,8 @@ import {
   setMemberRoleAction,
   transferOwnershipAction,
 } from '@/app/actions/groups';
-import { Avatar, Badge, Button, Field, SelectField } from '@/components/ui';
+import { reach } from '@/components/forms';
+import { Avatar, Badge, Button, Dialog, Field, Icon, SelectField } from '@/components/ui';
 import { DISPLAY_NAME_MAX, INVITE_EXPIRY_DAYS, type MemberRole } from '../constants';
 import { formatDay } from '../format';
 import { MoreMenu, type MenuItem } from './MoreMenu';
@@ -31,7 +32,7 @@ function useAct() {
   const [pending, startTransition] = useTransition();
   const act = (work: () => Promise<Result>, after?: () => void) =>
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error ?? 'That did not work. Try again.');
         return;
@@ -88,45 +89,50 @@ export function JoinButton({
 export function LeaveButton({ groupId, isOwner }: { groupId: number; isOwner: boolean }) {
   const { act, error, pending, router } = useAct();
   const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
+  return (
+    <>
       <Button
-        size="sm"
         variant="ghost"
         className={`${styles.danger} ${styles.flush}`}
         onClick={() => setAsking(true)}
       >
         Leave group
       </Button>
-    );
-  }
-  return (
-    <div className={styles.panel}>
-      <span className={styles.small}>
-        {isOwner
-          ? 'Leave this group? It passes to the longest-standing moderator, or member. If you are the only member, the group is closed.'
-          : 'Leave this group? Your posts stay unless you delete them first.'}
-      </span>
-      <div className={styles.row}>
-        <Button
-          size="sm"
-          variant="danger"
-          busy={pending}
-          onClick={() =>
-            act(
-              () => leaveGroupAction(groupId),
-              () => router.push('/groups'),
-            )
-          }
-        >
-          Yes, leave
-        </Button>
-        <Button size="sm" onClick={() => setAsking(false)}>
-          Stay
-        </Button>
-      </div>
-      <Problem error={error} />
-    </div>
+      <Dialog
+        isAlert
+        size="small"
+        title="Leave this group?"
+        isOpen={asking}
+        isLocked={pending}
+        onClose={() => setAsking(false)}
+        actions={
+          <>
+            <Button
+              variant="danger"
+              busy={pending}
+              onClick={() =>
+                act(
+                  () => leaveGroupAction(groupId),
+                  () => router.push('/groups'),
+                )
+              }
+            >
+              Yes, leave
+            </Button>
+            <Button variant="quiet" onClick={() => setAsking(false)}>
+              Stay
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {isOwner
+            ? 'It passes to the longest-standing moderator, or member. If you are the only member, the group is closed.'
+            : 'Your posts stay unless you delete them first.'}
+        </p>
+        <Problem error={error} />
+      </Dialog>
+    </>
   );
 }
 
@@ -278,36 +284,44 @@ export function MemberRow({
       {panel === 'report' ? (
         <ReportForm kind="member" id={member.memberId} onClose={() => setPanel(null)} />
       ) : null}
-      {panel === 'remove' || panel === 'transfer' ? (
-        <div className={styles.panel}>
-          <span className={styles.small}>
-            {panel === 'remove'
-              ? `Remove ${member.displayName} from the group? They will not be able to rejoin.`
-              : `Make ${member.displayName} the owner? You become a moderator.`}
-          </span>
-          <div className={styles.row}>
+      <Dialog
+        isAlert
+        size="small"
+        title={
+          panel === 'transfer'
+            ? `Make ${member.displayName} the owner?`
+            : `Remove ${member.displayName} from the group?`
+        }
+        isOpen={panel === 'remove' || panel === 'transfer'}
+        isLocked={pending}
+        onClose={() => setPanel(null)}
+        actions={
+          <>
             <Button
-              size="sm"
-              variant={panel === 'remove' ? 'danger' : 'primary'}
+              variant={panel === 'transfer' ? 'primary' : 'danger'}
               busy={pending}
               onClick={() =>
                 act(
                   () =>
-                    panel === 'remove'
-                      ? removeMemberAction(groupId, member.memberId)
-                      : transferOwnershipAction(groupId, member.memberId),
+                    panel === 'transfer'
+                      ? transferOwnershipAction(groupId, member.memberId)
+                      : removeMemberAction(groupId, member.memberId),
                   () => setPanel(null),
                 )
               }
             >
-              {panel === 'remove' ? 'Yes, remove' : 'Yes, hand over'}
+              {panel === 'transfer' ? 'Yes, hand over' : 'Yes, remove'}
             </Button>
-            <Button size="sm" onClick={() => setPanel(null)}>
+            <Button variant="quiet" onClick={() => setPanel(null)}>
               Cancel
             </Button>
-          </div>
-        </div>
-      ) : null}
+          </>
+        }
+      >
+        <p>
+          {panel === 'transfer' ? 'You become a moderator.' : 'They will not be able to rejoin.'}
+        </p>
+      </Dialog>
       <Problem error={error} />
     </>
   );
@@ -321,7 +335,7 @@ export interface InviteItem {
 }
 
 /** Make and turn off invite links. A new link is shown once: Rolish keeps only a fingerprint of it. */
-export function InviteLinks({
+function InviteLinks({
   groupId,
   invites,
   appUrl,
@@ -337,7 +351,9 @@ export function InviteLinks({
   const [working, startTransition] = useTransition();
   const make = () =>
     startTransition(async () => {
-      const result = await createInviteAction(groupId, days === '' ? null : Number(days));
+      const result = await reach(() =>
+        createInviteAction(groupId, days === '' ? null : Number(days)),
+      );
       if (!result.ok) {
         act(async () => result);
         return;
@@ -358,56 +374,50 @@ export function InviteLinks({
   const live = invites.filter((invite) => invite.isLive);
   return (
     <div className={styles.stack}>
-      <div className={styles.inviteRow}>
-        <SelectField
-          name="invite-expiry"
-          label="The link works for"
-          value={days}
-          onChange={(event) => setDays(event.target.value)}
-        >
-          {INVITE_EXPIRY_DAYS.map((value) => (
-            <option key={value} value={value}>
-              {value} {value === 1 ? 'day' : 'days'}
-            </option>
-          ))}
-          <option value="">Until you turn it off</option>
-        </SelectField>
-        <Button variant="primary" busy={working} onClick={make} data-testid="make-invite">
-          Make an invite link
-        </Button>
-      </div>
       {link ? (
-        <div className={styles.panel}>
-          <span className={styles.small}>
-            Copy this link now and send it yourself. It is shown only this once. Anyone with the
-            link who is a candidate on Rolish can join, so share it with care.
-          </span>
+        <div className={styles.made}>
           <code className={styles.code} data-testid="invite-link">
             {link}
           </code>
-          <div className={styles.row}>
-            <Button size="sm" onClick={copy}>
-              Copy link
-            </Button>
-            <span role="status" className={styles.small}>
-              {copied ? 'Copied.' : ''}
-            </span>
-          </div>
+          <Button variant="primary" onClick={copy}>
+            <Icon name={copied ? 'check' : 'copy'} size="sm" />
+            {copied ? 'Copied' : 'Copy link'}
+          </Button>
+          <p className={styles.small}>
+            Copy it now: it is shown only this once. Any candidate on Rolish with the link can join,
+            so share it with care.
+          </p>
         </div>
-      ) : null}
+      ) : (
+        <div className={styles.inviteRow}>
+          <SelectField
+            name="invite-expiry"
+            label="The link works for"
+            value={days}
+            onChange={(event) => setDays(event.target.value)}
+          >
+            {INVITE_EXPIRY_DAYS.map((value) => (
+              <option key={value} value={value}>
+                {value} {value === 1 ? 'day' : 'days'}
+              </option>
+            ))}
+            <option value="">Until you turn it off</option>
+          </SelectField>
+          <Button variant="primary" busy={working} onClick={make} data-testid="make-invite">
+            Make an invite link
+          </Button>
+        </div>
+      )}
       {live.length > 0 ? (
-        <ul className={styles.invites} aria-label="Working invite links">
-          {live.map((invite) => (
-            <li key={invite.inviteId}>
-              <div className={styles.member}>
-                <div>
-                  <span className={styles.small}>
-                    Made {formatDay(invite.createdAt)} ·{' '}
-                    {invite.expiresAt
-                      ? `works until ${formatDay(invite.expiresAt)}`
-                      : 'no end date'}
-                  </span>
-                </div>
+        <section className={styles.live}>
+          <h3>Working links</h3>
+          <ul className={styles.invites} aria-label="Working invite links">
+            {live.map((invite) => (
+              <li key={invite.inviteId}>
+                <span>
+                  Made {formatDay(invite.createdAt)},{' '}
+                  {invite.expiresAt ? `works until ${formatDay(invite.expiresAt)}` : 'no end date'}
+                </span>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -417,15 +427,29 @@ export function InviteLinks({
                 >
                   Turn off
                 </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.small}>No invite links are working right now.</p>
-      )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <Problem error={error} />
     </div>
+  );
+}
+
+/** The way to bring people in, from any page of the group. */
+export function InviteButton(props: { groupId: number; invites: InviteItem[]; appUrl: string }) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Icon name="plus" size="sm" />
+        Invite people
+      </Button>
+      <Dialog title="Invite people" isOpen={isOpen} onClose={() => setOpen(false)}>
+        <InviteLinks {...props} />
+      </Dialog>
+    </>
   );
 }
 

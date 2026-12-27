@@ -1,0 +1,183 @@
+/* Dialog, drawer and bottom sheet: the browser's own <dialog>, on the top layer. */
+.overlay {
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--t-body);
+  box-shadow: var(--shadow-over);
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--menu) var(--ease),
+    transform var(--enter) var(--ease),
+    overlay var(--menu) allow-discrete,
+    display var(--menu) allow-discrete;
+}
+.overlay:focus-visible {
+  outline: 0;
+}
+.overlay[open] {
+  opacity: 1;
+  transform: none;
+}
+.overlay::backdrop {
+  background: var(--backdrop);
+  opacity: 0;
+  transition:
+    opacity var(--menu),
+    overlay var(--menu) allow-discrete,
+    display var(--menu) allow-discrete;
+}
+.overlay[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .overlay[open],
+  .overlay[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.in {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  min-width: 0;
+}
+.head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 24px 8px;
+}
+.head h2 {
+  flex: 1;
+  min-width: 0;
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.cross {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -6px -8px -6px 0;
+  border-radius: var(--r-full);
+  color: var(--ink2);
+  transition: background-color var(--fast);
+}
+.cross:hover {
+  background: var(--sunken);
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 24px 24px;
+}
+.body:has(+ .actions) {
+  padding-bottom: 20px;
+}
+
+/* ---- in the middle ---- */
+.dialog {
+  margin: auto;
+  border-radius: 16px;
+  max-width: calc(100vw - 32px);
+  max-height: min(760px, 100dvh - 48px);
+  transform: translateY(12px) scale(0.98);
+}
+.small {
+  width: 420px;
+}
+.medium {
+  width: 520px;
+}
+.wide {
+  width: 880px;
+}
+/* One question reads as a statement: the words a step larger. */
+.small .body {
+  font: 400 16px/24px var(--body);
+}
+@starting-style {
+  .dialog[open] {
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+/* ---- from the side ---- */
+.drawer {
+  margin: 0 0 0 auto;
+  width: 480px;
+  max-width: calc(100vw - 48px);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 16px 0 0 16px;
+  transform: translateX(48px);
+}
+.drawer .in {
+  height: 100%;
+}
+.drawer .head {
+  padding-bottom: 16px;
+}
+.drawer .actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@starting-style {
+  .drawer[open] {
+    transform: translateX(48px);
+  }
+}
+
+@media (max-width: 640px) {
+  .head {
+    padding: 20px 20px 8px;
+  }
+  .body {
+    padding-inline: 20px;
+  }
+  .actions {
+    padding: 0 20px 20px;
+    flex-direction: column;
+  }
+  .actions > * {
+    width: 100%;
+  }
+  /* A sheet from the foot, within reach of the thumb. */
+  .drawer {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    height: fit-content;
+    max-height: calc(100dvh - 40px);
+    border-radius: 20px 20px 0 0;
+    transform: translateY(48px);
+  }
+  .drawer .in {
+    height: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @starting-style {
+    .drawer[open] {
+      transform: translateY(48px);
+    }
+  }
+}

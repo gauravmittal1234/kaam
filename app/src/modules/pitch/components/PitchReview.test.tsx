@@ -64,6 +64,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   },
   sizeTier: 'mid',
   sizeTierSource: 'candidate',
+  resumeContact: ['asha@example.test'],
   documents: {
     email: documentOf({}),
     caseStudy: documentOf({ kind: 'case_study', title: 'A first 90 days' }),
@@ -124,10 +125,21 @@ describe('a pitch still in review', () => {
     };
     const out = render(pitchOf({ recipients: [], plan, contactHelp }));
     expect(out).toContain('data-testid="nobody-found"');
-    expect(out).toContain('Their name');
+    expect(out).toContain('Add someone');
     expect(out).toContain('careers@tidewater.example');
     expect(out).toContain('href="https://jobs.tidewater.example/7"');
     expect(out).toContain('Copy the email');
+  });
+});
+
+describe('a pitch with a part missing', () => {
+  it('still shows the parts that did load, with nothing to approve', () => {
+    const email = pitchOf().documents!.email;
+    const out = render(pitchOf({ documents: null, partDocuments: [email] }));
+    expect(out).toContain('data-testid="pitch-unreadable"');
+    expect(out).toContain('data-testid="part-document"');
+    expect(out).toContain(email.body);
+    expect(out).not.toContain('Approve this pitch');
   });
 });
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
+import { chargeRequest } from '@/test/payments';
 import { createTestUser } from '@/test/users';
 import { DevPayments } from './dev-payments';
 
@@ -12,7 +13,7 @@ beforeEach(async () => {
 afterAll(() => closeDb());
 
 const charge = (reference = 'session:1', amountMinor = 49_900) =>
-  new DevPayments().charge({ userId, amountMinor, currency: 'INR', reference });
+  new DevPayments().charge(chargeRequest({ userId, amountMinor, reference }));
 const rows = async () =>
   (await getPool().query('SELECT kind, amount_paise FROM dev_payments ORDER BY id')).rows;
 

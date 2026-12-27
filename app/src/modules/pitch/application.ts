@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getVoiceIntro } from '@/modules/profile';
+import type { ContactItem } from '@/modules/resumes';
+import { resumeContactOf } from './contact';
 import { loadContext } from './context';
 import { currentVersions, loadOwnPitch, loadVersions } from './queries';
 import { guardResumeText } from './resume';
@@ -31,6 +33,8 @@ export interface PitchDocuments {
   caseStudyTitle: string | null;
   caseStudyBody: string;
   resumeBody: string;
+  /** For the candidate's own files and email. A hiring team on Rolish is not given it. */
+  resumeContact: ContactItem[];
   /** The saved voice intro, when the candidate chose to include it. */
   voiceIntroId: number | null;
   /** SHA-256 over exactly the content above. Any change to it changes this. */
@@ -89,6 +93,7 @@ export async function getPitchDocuments(
     isRolishCopyAgreed:
       pitch.sentAt !== null && pitch.isRolishNoticeShown && pitch.approvedCandidateName !== null,
     ...content,
+    resumeContact: await resumeContactOf(pitch),
     fingerprint: sha256(
       JSON.stringify([
         'v1',

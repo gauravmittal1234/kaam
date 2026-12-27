@@ -12,6 +12,6 @@ describe('ResumeReadingOff', () => {
 
   it('sends someone who already has a profile to edit it', () => {
     const html = renderToStaticMarkup(<ResumeReadingOff hasProfile />);
-    expect(html).toContain('href="/profile/edit"');
+    expect(html).toContain('href="/profile"');
   });
 });

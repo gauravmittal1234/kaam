@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, OpenNewest, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
-import { MessagesFrame, OpenNewest } from '@/modules/outreach/components';
+import { MessagesFrame } from '@/modules/outreach/components';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export default async function MessagesPage() {
     listOwnApplications(user.id),
   ]);
   const threads = applications.filter((item) => item.messageCount > 0);
+  const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   const isEmpty = conversations.length === 0 && threads.length === 0;
   const [newest] = [
     ...conversations.map((item) => ({ href: `/messages/${item.pitchId}`, at: item.lastAt })),
@@ -25,14 +27,12 @@ export default async function MessagesPage() {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   return (
     <Stack>
-      <PageHeader
-        title="Messages"
-        subtitle="Rolish reads replies only on the threads it started for you."
-      />
+      {isEmpty ? <PageHeader title="Messages" /> : null}
       {newest ? <OpenNewest href={newest.href} /> : null}
       {isEmpty ? (
         <Card>
           <EmptyState
+            art="messages"
             title="No conversations yet"
             icon="chat"
             tall
@@ -47,7 +47,7 @@ export default async function MessagesPage() {
           </EmptyState>
         </Card>
       ) : (
-        <MessagesFrame conversations={conversations} threads={threads} current={null}>
+        <MessagesFrame conversations={conversations} threads={threads} current={null} logos={logos}>
           <Card>
             {/* Seen for a moment on a wide screen; a phone shows only the list. */}
             <EmptyState

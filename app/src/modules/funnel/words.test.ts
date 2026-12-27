@@ -58,3 +58,18 @@ describe('the shape', () => {
     expect(aheadOf({ applied: 60, interview: 2, offer: 0.4 }, none, target)[3]).toBe(0);
   });
 });
+
+describe('interviews and offers from elsewhere', () => {
+  const none = { applied: 4, replied: 0, interview: 0, offer: 0 };
+  const target = { ...targetFor('product', none) };
+  it('are named at a step that counts none, so an offer that waits is never "no offer"', () => {
+    expect(describeStep('offer', none, target, { interviews: 0, offers: 1 })).toEqual({
+      title: 'None from these applications',
+      about: '1 offer you added yourself: not counted here.',
+    });
+    expect(describeStep('interview', none, target, { interviews: 2, offers: 0 }).about).toBe(
+      '2 interviews you added yourself: not counted here.',
+    );
+    expect(describeStep('offer', none, target).title).toBe('No offer yet');
+  });
+});

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+import { expectNoSidewaysScroll, openRole, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -52,11 +52,15 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
 
   // Nobody to write to is needed, and nothing is approved.
   const ownWay = page.getByTestId('own-way');
-  await ownWay.getByText('I sent it myself').click();
-  await expect(ownWay).toContainText('Rolish sends nothing');
+  await ownWay.getByRole('button', { name: 'I sent it myself' }).click();
+  const question = page.getByRole('dialog', { name: 'You sent it yourself' });
+  await expect(question).toContainText('Rolish sends nothing');
   await settled(page, 'pitch-own-way');
-  await ownWay.getByLabel('How did you send it?').selectOption({ label: 'On LinkedIn' });
-  await ownWay.getByRole('button', { name: 'Mark as sent' }).click();
+  await question
+    .getByRole('group', { name: 'How did you send it?' })
+    .getByLabel('On LinkedIn')
+    .check();
+  await question.getByRole('button', { name: 'Mark as sent' }).click();
   await expect(status).toHaveText('Sent by you');
   await expect(page.getByTestId('approval')).toHaveCount(0);
   await settled(page, 'pitch-sent-by-you');
@@ -89,7 +93,6 @@ test('a pitch the candidate sent themself is followed, taken back and discarded'
   await expect(page.getByText('No applications yet')).toBeVisible();
   expect((await page.goto(`/pitches/${pitchId}`))?.status()).toBe(404);
   await page.goto('/matches');
-  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
-  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await openRole(page, ROLE);
   await expect(page.getByRole('button', { name: `Start pitch for ${ROLE}` })).toBeVisible();
 });

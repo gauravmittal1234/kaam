@@ -65,7 +65,7 @@ export interface NextMove {
 const MOVE: Record<NeedKind, Omit<NextMove, 'isYours'>> = {
   times_asked: {
     text: 'They asked for other interview times.',
-    action: { label: 'See what they asked for', href: '#interviews' },
+    action: { label: 'See their request', href: '#interviews' },
   },
   offer_accepted: {
     text: 'They accepted your offer. Send your letter or contract, then mark them as hired.',
@@ -93,7 +93,7 @@ const MOVE: Record<NeedKind, Omit<NextMove, 'isYours'>> = {
   },
   interview_to_plan: {
     text: 'No interview is planned yet.',
-    action: { label: 'Plan an interview', href: '#interviews' },
+    action: { label: 'Plan interview', href: '#interviews' },
   },
 };
 
@@ -106,7 +106,7 @@ export function nextMove(state: ApplicationState): NextMove {
 
 function standing({ stage, interview, offer }: ApplicationState): string {
   if (stage === 'hired') return 'You hired them.';
-  if (stage === 'not_moving_forward') return 'You closed this application.';
+  if (stage === 'not_moving_forward') return 'You are not moving forward with them.';
   if (offer === 'open') return 'Your offer is with them.';
   if (interview === 'offered') return 'They are choosing an interview time.';
   if (interview === 'booked') return 'An interview is booked.';

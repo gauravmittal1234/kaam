@@ -1,4 +1,4 @@
-import { ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
+import { Badge, ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
 import { NOTE_TEXT } from '../notes';
 import type { MailboxNote } from '../types';
 import { ConnectButton, DisconnectButton } from './MailboxControls';
@@ -18,36 +18,78 @@ export function ConnectPanel({
 }) {
   return (
     <div className={styles.panel} data-testid="connect-panel">
-      <h3>{title ?? (address ? 'Reconnect your Gmail' : 'Connect your Gmail to send')}</h3>
-      {address ? (
-        <p className={styles.text}>
-          Google has ended the connection to {address}. This happens when you change your password
-          or remove the access, and every 7 days while Rolish is in Google’s testing mode. Nothing
-          is sent and no replies are read until you reconnect it.
-        </p>
-      ) : (
-        <p className={styles.text}>
-          Your emails go from your own address, and replies come to your own inbox.
-        </p>
-      )}
+      <Between isEnded={Boolean(address)} />
+      <div className={styles.lead}>
+        <h3>{title ?? (address ? 'Reconnect your Gmail' : 'Connect your Gmail to send')}</h3>
+        {address ? (
+          <p>
+            Google has ended the connection to {address}. This happens when you change your password
+            or remove the access, and every 7 days while Rolish is in Google’s testing mode. Nothing
+            is sent and no replies are read until you reconnect it.
+          </p>
+        ) : (
+          <p>Your emails go from your own address, and replies come to your own inbox.</p>
+        )}
+      </div>
       <ul className={styles.points}>
         <li>
-          Google will say that Rolish can read all of your email. Google offers no narrower
-          permission for reading replies.
+          <Icon name="eye" size="sm" />
+          <span>
+            Google will say that Rolish can read all of your email. Google offers no narrower
+            permission for reading replies.
+          </span>
         </li>
-        <li>Rolish opens only the threads it started for you. It does not read the rest.</li>
-        <li>Nothing is sent until you press Send on a text you approved.</li>
         <li>
-          On Google’s screen, tick both boxes: sending email, and reading email. Rolish needs both.
+          <Icon name="shield" size="sm" />
+          <span>Rolish opens only the threads it started for you. It does not read the rest.</span>
+        </li>
+        <li>
+          <Icon name="send" size="sm" />
+          <span>Nothing is sent until you press Send on a text you approved.</span>
         </li>
       </ul>
+      <div className={styles.boxes}>
+        <p>
+          On Google’s screen, tick both boxes: sending email, and reading email. Rolish needs both.
+        </p>
+        <div aria-hidden="true">
+          {['Send email', 'Read email'].map((text) => (
+            <span key={text}>
+              <i>
+                <Icon name="check" size="sm" />
+              </i>
+              {text}
+            </span>
+          ))}
+        </div>
+      </div>
       <div className={styles.row}>
         <ConnectButton returnTo={returnTo}>
           {address ? 'Reconnect Gmail' : 'Connect Gmail'}
         </ConnectButton>
+        <p className={styles.small}>You can disconnect at any time in Preferences.</p>
       </div>
-      <p className={styles.small}>You can disconnect at any time in Preferences.</p>
     </div>
+  );
+}
+
+/** Rolish and the mailbox, joined or not. */
+function Between({ isEnded }: { isEnded?: boolean }) {
+  return (
+    <svg
+      className={styles.between}
+      data-ended={isEnded || undefined}
+      viewBox="0 0 168 48"
+      width="168"
+      height="48"
+      aria-hidden="true"
+    >
+      <rect width="48" height="48" rx="12" data-part="rolish" />
+      <circle cx="24" cy="24" r="8" data-part="dot" />
+      <path d="M56 24h56" data-part="line" />
+      <rect x="120" width="48" height="48" rx="12" data-part="mail" />
+      <path d="M132 16h24v17h-24zM132 17l12 9 12-9" data-part="letter" />
+    </svg>
   );
 }
 
@@ -96,19 +138,20 @@ export function MailboxCard({ state, address, connectedOn, note, back }: Mailbox
           </p>
         ) : state === 'ready' ? (
           <>
-            <div>
-              <p className={styles.address} data-testid="mailbox-address">
-                {address}
-              </p>
-              <p className={styles.small}>Gmail, connected on {connectedOn}</p>
+            <div className={styles.connected}>
+              <div>
+                <p className={styles.address} data-testid="mailbox-address">
+                  {address}
+                </p>
+                <p className={styles.small}>Gmail, connected on {connectedOn}</p>
+              </div>
+              <Badge tone="green">Connected</Badge>
+              <DisconnectButton address={address!} />
             </div>
-            <p className={styles.text}>
+            <p className={styles.small}>
               Emails you approve and send go from this address. Rolish opens only the threads it
               started here.
             </p>
-            <div className={styles.row}>
-              <DisconnectButton address={address!} />
-            </div>
           </>
         ) : (
           <>

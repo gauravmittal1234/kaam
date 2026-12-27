@@ -191,7 +191,9 @@ describe('whose it is', () => {
     expect(await listPreps(ravi)).toEqual([]);
     expect(await code(refreshPrep(ravi, prepId))).toBe('not_found');
     expect(await code(deletePrep(ravi, prepId))).toBe('not_found');
-    expect(await listPreps(world.asha)).toHaveLength(1);
+    expect(await listPreps(world.asha)).toEqual([
+      expect.objectContaining({ id: prepId, companyId: world.companyId }),
+    ]);
   });
 
   it('refuses a role outside the candidate’s matches and an interview of somebody else', async () => {
@@ -244,7 +246,11 @@ describe('starting and starting again', () => {
     expect(again).toEqual({ prepId: first.prepId, created: false });
     expect(await findPrepIdForInterview(world.asha, interviewId)).toBe(first.prepId);
     const [listed] = await listPreps(world.asha);
-    expect(listed).toMatchObject({ companyName: 'Harbour Money', roleTitle: 'Product Lead' });
+    expect(listed).toMatchObject({
+      companyId: null,
+      companyName: 'Harbour Money',
+      roleTitle: 'Product Lead',
+    });
     expect(listed?.startsAt).toBeInstanceOf(Date);
   });
 

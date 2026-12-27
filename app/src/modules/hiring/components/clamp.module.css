@@ -1,0 +1,23 @@
+.more {
+  display: none;
+}
+.clamp[data-always] .text {
+  max-height: 320px;
+  overflow: hidden;
+  mask-image: linear-gradient(to top, transparent, #000 96px);
+}
+.clamp[data-always] .more {
+  display: block;
+  padding: 4px var(--pad) 20px;
+}
+@media (max-width: 640px) {
+  .clamp .text {
+    max-height: 360px;
+    overflow: hidden;
+    mask-image: linear-gradient(to top, transparent, #000 96px);
+  }
+  .clamp .more {
+    display: block;
+    padding: 4px var(--pad) 20px;
+  }
+}

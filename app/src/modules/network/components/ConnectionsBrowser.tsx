@@ -8,7 +8,8 @@ import {
   setConnectionCompanyAction,
   setConnectionRoleGroupAction,
 } from '@/app/actions/network';
-import { Avatar, Button, EmptyState, Field, Icon, SelectField } from '@/components/ui';
+import { reach } from '@/components/forms';
+import { Avatar, Button, CompanyMark, EmptyState, Field, Icon, SelectField } from '@/components/ui';
 import { ROLE_GROUP_LABEL, ROLE_GROUPS, type RoleGroup } from '../constants';
 import { ConnectionNote } from './ConnectionNote';
 import styles from './network.module.css';
@@ -20,6 +21,7 @@ export interface BrowserItem {
   profileUrl: string | null;
   connectedOn: string | null;
   companyName: string | null;
+  companyKey: string | null;
   companySource: 'file' | 'candidate' | null;
   position: string | null;
   roleGroup: RoleGroup;
@@ -51,6 +53,20 @@ function day(value: string | Date | null): string | null {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+/** People shown before "Show all", when nobody has filtered or is ticking people. */
+const FIRST = 12;
+
+/** The list comes sorted by company, so each company is one run of people. */
+function byCompany(items: BrowserItem[]): BrowserItem[][] {
+  const groups: BrowserItem[][] = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (last && last[0]!.companyKey === item.companyKey) last.push(item);
+    else groups.push([item]);
+  }
+  return groups;
+}
+
 /** The candidate's connections: filters, search by name, and changes one at a time or in bulk. */
 export function ConnectionsBrowser({
   initial,
@@ -80,6 +96,7 @@ export function ConnectionsBrowser({
   const [bulkCompany, setBulkCompany] = useState('');
   const [open, setOpen] = useState<{ id: number; panel: 'note' | 'edit' } | null>(null);
   const [rowCompany, setRowCompany] = useState('');
+  const [isAll, setAll] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -87,14 +104,16 @@ export function ConnectionsBrowser({
 
   const load = useCallback((next: Filter, done?: () => void) => {
     startTransition(async () => {
-      const result = await listConnectionsAction({
-        companyKey: next.company && next.company !== NO_COMPANY ? next.company : undefined,
-        noCompany: next.company === NO_COMPANY || undefined,
-        roleGroup: next.roleGroup || undefined,
-        year: next.year ? Number(next.year) : undefined,
-        q: next.q || undefined,
-        page: next.page,
-      });
+      const result = await reach(() =>
+        listConnectionsAction({
+          companyKey: next.company && next.company !== NO_COMPANY ? next.company : undefined,
+          noCompany: next.company === NO_COMPANY || undefined,
+          roleGroup: next.roleGroup || undefined,
+          year: next.year ? Number(next.year) : undefined,
+          q: next.q || undefined,
+          page: next.page,
+        }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;
@@ -121,7 +140,7 @@ export function ConnectionsBrowser({
   const run = (work: () => Promise<{ ok: boolean; error?: string }>, message: string) => {
     setStatus(null);
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error ?? 'That did not work. Try again.');
         return;
@@ -143,6 +162,10 @@ export function ConnectionsBrowser({
     setSelecting(false);
     setSelected([]);
   };
+  // Not worth a press for two or three more.
+  const isShort =
+    !isAll && !isFiltered && !isSelecting && list.page === 1 && list.items.length > FIRST + 3;
+  const shown = isShort ? list.items.slice(0, FIRST) : list.items;
   const pages = Math.max(1, Math.ceil(list.total / list.pageSize));
 
   return (
@@ -294,178 +317,206 @@ export function ConnectionsBrowser({
         </EmptyState>
       ) : (
         <>
-          <ul className={styles.list} aria-label="Connections">
-            {list.items.map((item) => {
-              const panel = open?.id === item.id ? open.panel : null;
-              const connected = day(item.connectedOn);
-              const opened = day(item.linkedinOpenedAt);
+          <ul className={styles.list} aria-label="Connections, by company">
+            {byCompany(shown).map((people) => {
+              const name = people[0]!.companyName;
               return (
-                <li key={item.id} data-testid="connection-row">
-                  <div className={styles.person}>
-                    {isSelecting ? (
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${item.name}`}
-                        checked={selected.includes(item.id)}
-                        onChange={() => toggle(item.id)}
-                      />
-                    ) : null}
-                    <Avatar name={item.name} size="lg" />
-                    <div className={styles.personMain}>
-                      {/* Text from the uploaded file: shown as text only. */}
-                      <h3 className={styles.personName}>{item.name}</h3>
-                      <p>
-                        {[item.position, item.companyName].filter(Boolean).join(' at ') ||
-                          'Company and job title not known'}
-                      </p>
-                      <p className={styles.small}>
-                        {[
-                          item.roleGroup === 'other'
-                            ? null
-                            : ROLE_GROUP_LABEL[item.roleGroup] +
-                              (item.roleGroupSource === 'ai' ? ' (sorted by AI)' : ''),
-                          connected ? `Connected ${connected}` : 'Connection date not known',
-                          item.companySource === 'candidate' ? 'Company set by you' : null,
-                          item.isInLatestExport ? null : 'No longer in your export',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                      {opened ? (
-                        <p className={styles.small}>You opened LinkedIn on {opened}</p>
-                      ) : null}
-                    </div>
-                    <div className={styles.personSide}>
-                      <Button
-                        size="sm"
-                        aria-expanded={panel === 'note'}
-                        onClick={() =>
-                          setOpen(panel === 'note' ? null : { id: item.id, panel: 'note' })
-                        }
-                      >
-                        Write a note
-                        <span className="visually-hidden"> to {item.name}</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        aria-expanded={panel === 'edit'}
-                        onClick={() => {
-                          setRowCompany(item.companyName ?? '');
-                          setConfirmDelete(null);
-                          setOpen(panel === 'edit' ? null : { id: item.id, panel: 'edit' });
-                        }}
-                      >
-                        Edit
-                        <span className="visually-hidden"> {item.name}</span>
-                      </Button>
-                    </div>
+                <li key={people[0]!.id} data-one={people.length === 1 || undefined}>
+                  <div className={styles.at}>
+                    {name ? <CompanyMark name={name} size="sm" /> : null}
+                    <h3>{name ?? 'No company yet'}</h3>
                   </div>
-                  {panel === 'note' ? (
-                    <ConnectionNote target={item} onOpened={() => load(filter)} />
-                  ) : null}
-                  {panel === 'edit' ? (
-                    <div className={styles.composer}>
-                      <Field
-                        name={`company-${item.id}`}
-                        label={`Where ${item.firstName} works`}
-                        maxLength={200}
-                        value={rowCompany}
-                        onChange={(event) => setRowCompany(event.target.value)}
-                        hint="Type the company’s name as it is usually written."
-                      />
-                      <div className={styles.row}>
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          busy={pending}
-                          disabled={!rowCompany.trim()}
-                          onClick={() =>
-                            run(
-                              () => setConnectionCompanyAction([item.id], rowCompany),
-                              `Company saved for ${item.name}.`,
-                            )
-                          }
-                        >
-                          Save company
-                        </Button>
-                        {item.companyName ? (
-                          <Button
-                            size="sm"
+                  <ul>
+                    {people.map((item) => {
+                      const panel = open?.id === item.id ? open.panel : null;
+                      const connected = day(item.connectedOn);
+                      const opened = day(item.linkedinOpenedAt);
+                      const fact = opened
+                        ? `You opened LinkedIn on ${opened}`
+                        : !item.isInLatestExport
+                          ? 'No longer in your export'
+                          : item.companySource === 'candidate'
+                            ? 'Company set by you'
+                            : null;
+                      return (
+                        <li key={item.id} data-testid="connection-row">
+                          <div className={styles.person}>
+                            {isSelecting ? (
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${item.name}`}
+                                checked={selected.includes(item.id)}
+                                onChange={() => toggle(item.id)}
+                              />
+                            ) : null}
+                            <Avatar name={item.name} size="sm" />
+                            <div className={styles.personMain}>
+                              {/* Text from the uploaded file: shown as text only. */}
+                              <h4 className={styles.personName}>{item.name}</h4>
+                              <p className={styles.work}>
+                                {item.position ??
+                                  (item.companyName
+                                    ? 'Job title not known'
+                                    : 'Company and job title not known')}
+                                {item.companyName ? (
+                                  <span className={styles.workAt}> at {item.companyName}</span>
+                                ) : null}
+                              </p>
+                            </div>
+                            {fact ? <p className={styles.facts}>{fact}</p> : null}
+                            <div className={styles.personSide} data-open={panel ?? undefined}>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-expanded={panel === 'note'}
+                                onClick={() =>
+                                  setOpen(panel === 'note' ? null : { id: item.id, panel: 'note' })
+                                }
+                              >
+                                <Icon name="chat" size="sm" />
+                                <b>Write a note</b>
+                                <span className="visually-hidden"> to {item.name}</span>
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-expanded={panel === 'edit'}
+                                onClick={() => {
+                                  setRowCompany(item.companyName ?? '');
+                                  setConfirmDelete(null);
+                                  setOpen(panel === 'edit' ? null : { id: item.id, panel: 'edit' });
+                                }}
+                              >
+                                <Icon name="edit" size="sm" />
+                                <b>Edit</b>
+                                <span className="visually-hidden"> {item.name}</span>
+                              </Button>
+                            </div>
+                          </div>
+                          {panel === 'note' ? (
+                            <ConnectionNote target={item} onOpened={() => load(filter)} />
+                          ) : null}
+                          {panel === 'edit' ? (
+                            <div className={styles.composer}>
+                              <Field
+                                name={`company-${item.id}`}
+                                label={`Where ${item.firstName} works`}
+                                maxLength={200}
+                                value={rowCompany}
+                                onChange={(event) => setRowCompany(event.target.value)}
+                                hint="Type the company’s name as it is usually written."
+                              />
+                              <div className={styles.row}>
+                                <Button
+                                  size="sm"
+                                  variant="primary"
+                                  busy={pending}
+                                  disabled={!rowCompany.trim()}
+                                  onClick={() =>
+                                    run(
+                                      () => setConnectionCompanyAction([item.id], rowCompany),
+                                      `Company saved for ${item.name}.`,
+                                    )
+                                  }
+                                >
+                                  Save company
+                                </Button>
+                                {item.companyName ? (
+                                  <Button
+                                    size="sm"
 
-                            onClick={() =>
-                              run(
-                                () => setConnectionCompanyAction([item.id], null),
-                                `Company cleared for ${item.name}.`,
-                              )
-                            }
-                          >
-                            Clear company
-                          </Button>
-                        ) : null}
-                      </div>
-                      <SelectField
-                        name={`group-${item.id}`}
-                        label="Kind of role"
-                        value={item.roleGroup}
-                        onChange={(event) =>
-                          run(
-                            () => setConnectionRoleGroupAction(item.id, event.target.value),
-                            `Kind of role saved for ${item.name}.`,
-                          )
-                        }
-                      >
-                        {ROLE_GROUPS.map((group) => (
-                          <option key={group} value={group}>
-                            {ROLE_GROUP_LABEL[group]}
-                          </option>
-                        ))}
-                      </SelectField>
-                      <div className={styles.row}>
-                        {confirmDelete === item.id ? (
-                          <>
-                            <span className={styles.small}>
-                              Delete {item.name} from Rolish for good?
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              busy={pending}
-                              onClick={() =>
-                                run(
-                                  () => deleteConnectionAction(item.id),
-                                  `${item.name} was deleted.`,
-                                )
-                              }
-                            >
-                              Yes, delete
-                            </Button>
-                            <Button
-                              size="sm"
+                                    onClick={() =>
+                                      run(
+                                        () => setConnectionCompanyAction([item.id], null),
+                                        `Company cleared for ${item.name}.`,
+                                      )
+                                    }
+                                  >
+                                    Clear company
+                                  </Button>
+                                ) : null}
+                              </div>
+                              <SelectField
+                                name={`group-${item.id}`}
+                                label="Kind of role"
+                                hint={[
+                                  item.roleGroupSource === 'ai' ? 'Sorted by AI.' : '',
+                                  connected
+                                    ? `Connected ${connected}.`
+                                    : 'Connection date not known.',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                                value={item.roleGroup}
+                                onChange={(event) =>
+                                  run(
+                                    () => setConnectionRoleGroupAction(item.id, event.target.value),
+                                    `Kind of role saved for ${item.name}.`,
+                                  )
+                                }
+                              >
+                                {ROLE_GROUPS.map((group) => (
+                                  <option key={group} value={group}>
+                                    {ROLE_GROUP_LABEL[group]}
+                                  </option>
+                                ))}
+                              </SelectField>
+                              <div className={styles.row}>
+                                {confirmDelete === item.id ? (
+                                  <>
+                                    <span className={styles.small}>
+                                      Delete {item.name} from Rolish for good?
+                                    </span>
+                                    <Button
+                                      size="sm"
+                                      variant="danger"
+                                      busy={pending}
+                                      onClick={() =>
+                                        run(
+                                          () => deleteConnectionAction(item.id),
+                                          `${item.name} was deleted.`,
+                                        )
+                                      }
+                                    >
+                                      Yes, delete
+                                    </Button>
+                                    <Button
+                                      size="sm"
 
-                              onClick={() => setConfirmDelete(null)}
-                            >
-                              Keep
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className={`${styles.danger} ${styles.flush}`}
-                            onClick={() => setConfirmDelete(item.id)}
-                          >
-                            Delete this connection
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ) : null}
+                                      onClick={() => setConfirmDelete(null)}
+                                    >
+                                      Keep
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className={`${styles.danger} ${styles.flush}`}
+                                    onClick={() => setConfirmDelete(item.id)}
+                                  >
+                                    Delete this connection
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
               );
             })}
           </ul>
-          {pages > 1 ? (
+          {isShort ? (
+            <div className={styles.rest}>
+              <Button onClick={() => setAll(true)}>
+                {pages > 1 ? 'Show more' : `Show all ${list.total}`}
+              </Button>
+            </div>
+          ) : null}
+          {pages > 1 && !isShort ? (
             <div className={styles.pager}>
               <Button
                 size="sm"

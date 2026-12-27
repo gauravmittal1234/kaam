@@ -1,4 +1,4 @@
-import { ButtonLink } from '@/components/ui';
+import { ButtonLink, Icon } from '@/components/ui';
 import type { ThreadMessage } from '../applications';
 import { formatDayTime } from '../format';
 import styles from './hiring.module.css';
@@ -8,8 +8,18 @@ import styles from './hiring.module.css';
 /** With more messages than this, the newest is out of sight when the page opens. */
 const LONG_THREAD = 8;
 
+/** Something that happened between the messages, in our own words. */
+export interface ThreadEvent {
+  id: string;
+  text: string;
+  at: Date;
+  /** It is a card with a way to it, not only a line. */
+  open?: { href: string; label: string; icon: 'calendar' | 'star' };
+}
+
 export function Thread({
   messages,
+  events = [],
   mine,
   path,
   query,
@@ -17,6 +27,7 @@ export function Thread({
   isOlder,
 }: {
   messages: ThreadMessage[];
+  events?: ThreadEvent[];
   mine: 'hiring' | 'candidate';
   /** The page this thread is on, and what its address needs besides the place in the list. */
   path: string;
@@ -24,6 +35,14 @@ export function Thread({
   hasOlder: boolean;
   isOlder: boolean;
 }) {
+  // A page of older messages shows only what was written; a cut list, only what came after the cut.
+  const from = hasOlder ? (messages[0]?.sentAt.getTime() ?? 0) : 0;
+  const told = isOlder ? [] : events.filter((event) => event.at.getTime() >= from);
+  const entries = [
+    ...told.map((event) => ({ at: event.at, event, message: null })),
+    ...messages.map((message) => ({ at: message.sentAt, event: null, message })),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const newest = messages.at(-1)?.id;
   return (
     <>
       <Pages
@@ -41,27 +60,55 @@ export function Thread({
         </p>
       ) : null}
       <ol className={styles.thread} data-testid="application-thread">
-        {messages.map((message, index) => (
-          <li
-            key={message.id}
-            id={index === messages.length - 1 ? 'newest-message' : undefined}
-            className={message.side === mine ? `${styles.bubble} ${styles.mine}` : styles.bubble}
-          >
-            <span className={styles.bubbleMeta}>
-              {message.side === mine ? 'You' : message.senderName}
-              {message.side === mine && mine === 'hiring' ? ` (${message.senderName})` : ''} ·{' '}
-              {formatDayTime(message.sentAt)}
-            </span>
-            <div className={styles.letter}>
-              {/* Text a person typed: rendered as text, never as markup. */}
-              <div className={styles.letterBody} data-testid="thread-message">
-                {message.body}
+        {entries.map(({ event, message }) =>
+          event ? (
+            <EventLine key={event.id} event={event} />
+          ) : (
+            <li
+              key={message.id}
+              id={message.id === newest ? 'newest-message' : undefined}
+              className={message.side === mine ? `${styles.bubble} ${styles.mine}` : styles.bubble}
+            >
+              <span className={styles.bubbleMeta}>
+                {message.side === mine ? 'You' : message.senderName}
+                {message.side === mine && mine === 'hiring'
+                  ? ` (${message.senderName})`
+                  : ''} · {formatDayTime(message.sentAt)}
+              </span>
+              <div className={styles.letter}>
+                {/* Text a person typed: rendered as text, never as markup. */}
+                <div className={styles.letterBody} data-testid="thread-message">
+                  {message.body}
+                </div>
               </div>
-            </div>
-          </li>
-        ))}
+            </li>
+          ),
+        )}
       </ol>
     </>
+  );
+}
+
+function EventLine({ event }: { event: ThreadEvent }) {
+  const when = <time dateTime={event.at.toISOString()}>{formatDayTime(event.at)}</time>;
+  if (!event.open) {
+    return (
+      <li className={styles.event} data-testid="thread-event">
+        {event.text} {when}
+      </li>
+    );
+  }
+  return (
+    <li className={styles.eventCard} data-testid="thread-event">
+      <Icon name={event.open.icon} />
+      <div>
+        <strong>{event.text}</strong>
+        {when}
+      </div>
+      <ButtonLink href={event.open.href} size="sm">
+        {event.open.label}
+      </ButtonLink>
+    </li>
   );
 }
 

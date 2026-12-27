@@ -53,18 +53,22 @@ export function Frame({
   kind,
   left,
   right,
+  after,
   children,
 }: {
   kind: 'three' | 'rail' | 'work' | 'single';
   left?: ReactNode;
   right?: ReactNode;
+  /** Under the main column; on a phone it comes after the right one. */
+  after?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className={join(styles.frame, styles[kind])}>
+    <div className={join(styles.frame, styles[kind], after ? styles.withAfter : undefined)}>
       {left ? <div className={join(styles.stack, styles.left)}>{left}</div> : null}
       <div className={styles.stack}>{children}</div>
       {right ? <div className={join(styles.stack, styles.right)}>{right}</div> : null}
+      {after ? <div className={join(styles.stack, styles.after)}>{after}</div> : null}
     </div>
   );
 }

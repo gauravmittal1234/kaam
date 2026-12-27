@@ -3,13 +3,16 @@ import { PUBLISHED, ROLE_TYPES } from './rates';
 import {
   currentStep,
   headline,
+  homeHeadline,
+  paceLabels,
   paceOf,
   projected,
   targetFor,
   toNextInterview,
+  weekHeadline,
   type Counts,
 } from './targets';
-import { countWeeks, mondayOf } from './weeks';
+import { calendarWeeks, countWeeks, mondayOf, streakOf } from './weeks';
 
 const at = (applied: number, replied = 0, interview = 0, offer = 0): Counts => ({
   applied,
@@ -104,5 +107,62 @@ describe('weeks', () => {
       { monday: '2026-12-28', count: 2 },
       { monday: '2027-01-04', count: 1 },
     ]);
+  });
+});
+
+describe('homeHeadline', () => {
+  const target = targetFor('product', at(1));
+  it('says a long way as what is left of this week', () => {
+    expect(homeHeadline(at(1), target, 1, 10)).toBe(
+      '9 more applications to reach your goal this week',
+    );
+    expect(homeHeadline(at(1), target, 9, 10)).toBe(
+      '1 more application to reach your goal this week',
+    );
+    expect(homeHeadline(at(12), target, 12, 10)).toContain('You reached your goal');
+  });
+  it('says the way itself when it is short, or nothing has gone yet', () => {
+    expect(homeHeadline(at(0), target, 0, 10)).toBe(headline(at(0), target));
+    expect(homeHeadline(at(27), target, 1, 10)).toBe(headline(at(27), target));
+    expect(homeHeadline(at(60, 5, 3, 1), target, 1, 10)).toBe(headline(at(60, 5, 3, 1), target));
+  });
+});
+
+describe('the plan', () => {
+  const target = targetFor('product', at(1));
+  it('names the pace on each handle', () => {
+    expect(paceLabels(10, at(1), target)).toEqual({
+      applied: '10 a week',
+      interview: '2 a month',
+      offer: 'in 9 mo',
+    });
+    expect(paceLabels(1, at(1), target)).toEqual({
+      applied: '1 a week',
+      interview: '1 in 6 mo',
+      offer: 'in 2+ years',
+    });
+  });
+  it('says what this week still asks for', () => {
+    expect(weekHeadline(0, 10)).toBe('Send 10 this week');
+    expect(weekHeadline(4, 10)).toBe('Send 6 more this week');
+    expect(weekHeadline(12, 10)).toBe('Goal reached this week');
+  });
+
+  const now = new Date('2027-01-05T06:00:00Z');
+  it('draws the weeks back to the first with something sent, this one on top', () => {
+    const weeks = calendarWeeks(['2026-12-28', '2026-12-28', '2027-01-04'], now, 8);
+    expect(weeks.map((week) => [week.monday, week.count])).toEqual([
+      ['2027-01-04', 1],
+      ['2026-12-28', 2],
+    ]);
+    expect(weeks[1]?.days[0]).toEqual({ day: '2026-12-28', count: 2 });
+    expect(weeks[1]?.days).toHaveLength(7);
+    expect(calendarWeeks([], now, 8).map((week) => week.monday)).toEqual(['2027-01-04']);
+  });
+  it('counts weeks in a row, and a week that has only begun breaks nothing', () => {
+    expect(streakOf([], now)).toBe(0);
+    expect(streakOf(['2027-01-04', '2026-12-30', '2026-12-21'], now)).toBe(3);
+    expect(streakOf(['2026-12-30', '2026-12-21'], now)).toBe(2);
+    expect(streakOf(['2026-12-21'], now)).toBe(0);
   });
 });

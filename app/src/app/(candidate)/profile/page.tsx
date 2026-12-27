@@ -6,6 +6,7 @@ import {
   getOnboardingState,
   getPreferences,
   getVoiceIntro,
+  profileToForm,
 } from '@/modules/profile';
 import { ProfileView } from '@/modules/profile/components';
 
@@ -26,6 +27,7 @@ export default async function ProfilePage() {
         <PageHeader title="Profile" />
         <Card>
           <EmptyState
+            art="resume"
             title="Your profile isn't set up yet"
             icon="user"
             tall
@@ -47,6 +49,7 @@ export default async function ProfilePage() {
       preferences={preferences}
       voiceIntro={voiceIntro}
       hasPendingResume={onboarding.stage !== 'start'}
+      form={profileToForm(profile)}
       now={new Date()}
     />
   );

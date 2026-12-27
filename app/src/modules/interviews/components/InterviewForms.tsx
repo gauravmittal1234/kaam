@@ -1,208 +1,37 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import {
-  acceptSlotAction,
   addOutsideInterviewAction,
   askForOtherTimesAction,
-  proposeInterviewAction,
-  proposeNewTimesAction,
   updateInterviewDetailsAction,
   updateOutsideInterviewAction,
 } from '@/app/actions/interviews';
-import { panelStyles as styles, Problem, useRun } from '@/components/forms';
-import { Button, Field, SelectField, TextAreaField } from '@/components/ui';
+import { Problem, useRun } from '@/components/forms';
+import { Button, Dialog, Drawer, Field, Icon, TextAreaField } from '@/components/ui';
+import { indiaDate, writeDay } from '@/lib/india-time';
+import { readInvite, type InviteFacts } from '../invite';
+import { CHANGE_NOTE_LIMIT, durationText } from '../types';
+import { clockWords } from '../week';
 import {
-  ATTENDEES_LIMIT,
-  CHANGE_NOTE_LIMIT,
-  DURATIONS,
-  durationText,
-  FORMAT_LABEL,
-  FORMATS,
-  MAX_SLOTS,
-  NOTE_LIMIT,
-  PLACE_LIMIT,
-  type InterviewFormat,
-} from '../types';
-import own from './interviews.module.css';
+  DetailFields,
+  detailsFrom,
+  EMPTY,
+  valuesFrom,
+  type InterviewFormValues,
+} from './DetailFields';
+import styles from './sheet.module.css';
 
-const PLACE: Record<InterviewFormat, { label: string; hint: string }> = {
-  video: {
-    label: 'Video link',
-    hint: 'Starts with https://. You can add it later.',
-  },
-  phone: { label: 'Phone number', hint: 'The number to call, or who calls whom.' },
-  onsite: { label: 'Address', hint: 'Where to come, and who to ask for.' },
-};
-
-export interface InterviewFormValues {
-  durationMinutes: number;
-  format: InterviewFormat;
-  place: string;
-  attendees: string;
-  note: string;
-}
-const EMPTY: InterviewFormValues = {
-  durationMinutes: 45,
-  format: 'video',
-  place: '',
-  attendees: '',
-  note: '',
-};
-
-function DetailFields({
-  initial,
-  withLength = true,
-  noteLabel,
-}: {
-  initial: InterviewFormValues;
-  withLength?: boolean;
-  noteLabel: string;
-}) {
-  const [format, setFormat] = useState(initial.format);
-  return (
-    <>
-      {withLength ? (
-        <div className={styles.pair}>
-          <SelectField
-            label="Format"
-            name="format"
-            value={format}
-            onChange={(event) => setFormat(event.target.value as InterviewFormat)}
-          >
-            {FORMATS.map((each) => (
-              <option key={each} value={each}>
-                {FORMAT_LABEL[each]}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField label="Length" name="duration" defaultValue={initial.durationMinutes}>
-            {DURATIONS.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {durationText(minutes)}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      ) : null}
-      <Field
-        label={PLACE[format].label}
-        hint={PLACE[format].hint}
-        name="place"
-        defaultValue={initial.place}
-        maxLength={PLACE_LIMIT}
-        required={format === 'onsite'}
-      />
-      <Field
-        label="Who will be there"
-        name="attendees"
-        defaultValue={initial.attendees}
-        maxLength={ATTENDEES_LIMIT}
-      />
-      <TextAreaField
-        label={noteLabel}
-        name="note"
-        rows={2}
-        defaultValue={initial.note}
-        maxLength={NOTE_LIMIT}
-      />
-    </>
-  );
-}
-
-const detailsFrom = (form: FormData) => ({
-  place: String(form.get('place') ?? ''),
-  attendees: String(form.get('attendees') ?? ''),
-  note: String(form.get('note') ?? ''),
-});
-const valuesFrom = (form: FormData) => ({
-  ...detailsFrom(form),
-  format: form.get('format'),
-  durationMinutes: Number(form.get('duration')),
-});
-
-/** Offer times: for a new interview, or in place of the ones on offer or booked. */
-export function ProposeTimes({
-  target,
-  label,
-  earliest,
-  initial = EMPTY,
-  variant = 'outline',
-}: {
-  target: { applicationId: number } | { interviewId: number };
-  label: string;
-  /** The first minute that can be chosen, as the clock in India. */
-  earliest: string;
-  initial?: InterviewFormValues;
-  variant?: 'outline' | 'primary';
-}) {
+/** Open or not, and what a form in an overlay needs: closing also forgets the last problem. */
+function useSheet() {
   const [isOpen, setIsOpen] = useState(false);
-  // Each option keeps its own key, so removing one does not shift what was typed in others.
-  const [options, setOptions] = useState([0, 1]);
-  const { pending, error, run } = useRun();
-  if (!isOpen) {
-    return (
-      <Button size="sm" variant={variant} onClick={() => setIsOpen(true)}>
-        {label}
-      </Button>
-    );
-  }
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const input = {
-      ...valuesFrom(form),
-      slots: form.getAll('slot').map(String).filter(Boolean),
-    };
-    run(
-      () =>
-        'applicationId' in target
-          ? proposeInterviewAction(target.applicationId, input)
-          : proposeNewTimesAction(target.interviewId, input),
-      () => setIsOpen(false),
-    );
+  const { setError, ...run } = useRun();
+  const formId = useId();
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
   };
-  return (
-    <form className={styles.form} onSubmit={submit} aria-label={label}>
-      {options.map((key, index) => (
-        <div key={key} className={styles.form}>
-          <Field
-            label={`Option ${index + 1}, India time`}
-            name="slot"
-            type="datetime-local"
-            min={earliest}
-            required={index === 0}
-          />
-        </div>
-      ))}
-      <div className={styles.row}>
-        {options.length < MAX_SLOTS ? (
-          <Button
-            size="sm"
-            variant="quiet"
-            onClick={() => setOptions([...options, Math.max(...options) + 1])}
-          >
-            Add another time
-          </Button>
-        ) : null}
-        {options.length > 1 ? (
-          <Button size="sm" variant="quiet" onClick={() => setOptions(options.slice(0, -1))}>
-            Remove the last one
-          </Button>
-        ) : null}
-      </div>
-      <DetailFields initial={initial} noteLabel="Note to the candidate" />
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" variant="primary" busy={pending}>
-          Send times to the candidate
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => setIsOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
-  );
+  return { ...run, formId, isOpen, open: () => setIsOpen(true), close };
 }
 
 /** Change the link, who will be there or the note, without moving the time. */
@@ -213,135 +42,115 @@ export function EditDetails({
   interviewId: number;
   initial: InterviewFormValues;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { pending, error, run } = useRun();
-  if (!isOpen) {
-    return (
-      <Button size="sm" variant="quiet" onClick={() => setIsOpen(true)}>
-        {initial.place ? 'Edit details' : 'Add the link or number'}
-      </Button>
-    );
-  }
-  return (
-    <form
-      className={styles.form}
-      aria-label="Edit interview details"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const input = detailsFrom(new FormData(event.currentTarget));
-        run(
-          () => updateInterviewDetailsAction(interviewId, input),
-          () => setIsOpen(false),
-        );
-      }}
-    >
-      <DetailFields initial={initial} withLength={false} noteLabel="Note to the candidate" />
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" variant="primary" busy={pending}>
-          Save and tell the candidate
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => setIsOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-export interface SlotChoice {
-  id: number;
-  /** The whole moment in words, for the name of the button. */
-  text: string;
-  day: string;
-  time: string;
-  isPast: boolean;
-}
-
-/** The times on offer. Accepting is one press: it can still be moved or cancelled after. */
-export function ChooseSlot({ interviewId, slots }: { interviewId: number; slots: SlotChoice[] }) {
-  const { pending, error, run } = useRun();
-  const [chosen, setChosen] = useState<number | null>(null);
+  const sheet = useSheet();
   return (
     <>
-      <ul className={own.slots} data-testid="slots">
-        {slots.map((slot) => (
-          <li key={slot.id}>
-            <button
-              type="button"
-              className={own.slot}
-              aria-label={slot.isPast ? `${slot.text}, passed` : `Accept ${slot.text}`}
-              aria-busy={pending && chosen === slot.id}
-              disabled={slot.isPast || pending}
-              onClick={() => {
-                setChosen(slot.id);
-                run(() => acceptSlotAction(interviewId, slot.id));
-              }}
-            >
-              <span>{slot.day}</span>
-              <strong>{slot.time}</strong>
-              <em>
-                {slot.isPast
-                  ? 'Passed'
-                  : pending && chosen === slot.id
-                    ? 'Accepting'
-                    : 'Accept this time'}
-              </em>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Problem error={error} />
+      <Button size="sm" variant="quiet" aria-haspopup="dialog" onClick={sheet.open}>
+        {initial.place ? 'Edit details' : 'Add the link or number'}
+      </Button>
+      <Dialog
+        title="Edit interview details"
+        isOpen={sheet.isOpen}
+        isLocked={sheet.pending}
+        onClose={sheet.close}
+        actions={
+          <>
+            <Button type="submit" form={sheet.formId} variant="primary" busy={sheet.pending}>
+              Save and tell the candidate
+            </Button>
+            <Button variant="quiet" disabled={sheet.pending} onClick={sheet.close}>
+              Cancel
+            </Button>
+          </>
+        }
+      >
+        <form
+          id={sheet.formId}
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const input = detailsFrom(new FormData(event.currentTarget));
+            sheet.run(() => updateInterviewDetailsAction(interviewId, input), sheet.close);
+          }}
+        >
+          <DetailFields initial={initial} withLength={false} noteLabel="Note to the candidate" />
+          <Problem error={sheet.error} />
+        </form>
+      </Dialog>
     </>
   );
 }
 
+const OFTEN = ['Weekdays after 6 pm', 'Weekday mornings', 'Any time on Saturday', 'Next week'];
+
 export function AskForTimes({ interviewId, isBooked }: { interviewId: number; isBooked: boolean }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { pending, error, run } = useRun();
-  if (!isOpen) {
-    return (
-      <Button size="sm" onClick={() => setIsOpen(true)}>
-        {isBooked ? 'Ask to move it' : 'Ask for other times'}
-      </Button>
-    );
-  }
+  const sheet = useSheet();
+  const [note, setNote] = useState('');
+  const label = isBooked ? 'Ask to move it' : 'Ask for other times';
   return (
-    <form
-      className={styles.form}
-      aria-label="Ask for other times"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const note = String(new FormData(event.currentTarget).get('note') ?? '');
-        run(
-          () => askForOtherTimesAction(interviewId, note),
-          () => setIsOpen(false),
-        );
-      }}
-    >
-      <TextAreaField
-        label="When could you do it?"
-        name="note"
-        rows={2}
-        maxLength={CHANGE_NOTE_LIMIT}
-        placeholder="After 5 pm on weekdays, or any time on Saturday"
-        hint="The hiring team reads this."
-      />
-      {isBooked ? (
-        <p className={styles.small}>
-          You give up the booked time. The interview is on again once you accept a new one.
-        </p>
-      ) : null}
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" variant="primary" busy={pending}>
-          Ask the hiring team
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => setIsOpen(false)}>
-          Go back
-        </Button>
-      </div>
-    </form>
+    <>
+      <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={sheet.open}>
+        {label}
+      </Button>
+      <Dialog
+        title={label}
+        isOpen={sheet.isOpen}
+        isLocked={sheet.pending}
+        onClose={sheet.close}
+        actions={
+          <>
+            <Button type="submit" form={sheet.formId} variant="primary" busy={sheet.pending}>
+              Ask the hiring team
+            </Button>
+            <Button variant="quiet" disabled={sheet.pending} onClick={sheet.close}>
+              Go back
+            </Button>
+          </>
+        }
+      >
+        <form
+          id={sheet.formId}
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            sheet.run(() => askForOtherTimesAction(interviewId, note), sheet.close);
+          }}
+        >
+          {isBooked ? (
+            <p className={styles.careful}>
+              <Icon name="alert" size="sm" />
+              You give up the booked time. The interview is on again once you accept a new one.
+            </p>
+          ) : null}
+          <TextAreaField
+            label="When could you do it?"
+            name="note"
+            rows={2}
+            maxLength={CHANGE_NOTE_LIMIT}
+            value={note}
+            hint="The hiring team reads this."
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <div className={styles.chips}>
+            {OFTEN.filter((each) => !note.includes(each)).map((each) => (
+              <button
+                key={each}
+                type="button"
+                onClick={() =>
+                  setNote(
+                    (note.trim() ? `${note.trim()}, ${each}` : each).slice(0, CHANGE_NOTE_LIMIT),
+                  )
+                }
+              >
+                <Icon name="plus" size="sm" />
+                {each}
+              </button>
+            ))}
+          </div>
+          <Problem error={sheet.error} />
+        </form>
+      </Dialog>
+    </>
   );
 }
 
@@ -358,22 +167,22 @@ export interface OutsideValues extends InterviewFormValues {
 export function AddOutsideInterview({
   pitchId,
   current,
+  variant = current ? 'ghost' : 'outline',
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
   current?: OutsideValues;
+  variant?: 'outline' | 'ghost' | 'primary';
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { pending, error, run } = useRun();
+  const sheet = useSheet();
+  /** The paste comes first; the fields open from it, or for filling in by hand. */
+  const [isOpened, setOpened] = useState(false);
+  const hasFields = current !== undefined || isOpened;
+  const close = () => {
+    sheet.close();
+    setOpened(false);
+  };
   const pitch = current?.pitchId ?? pitchId ?? null;
-  const label = current ? 'Edit' : 'Add an interview';
-  if (!isOpen) {
-    return (
-      <Button size="sm" variant={current ? 'quiet' : 'outline'} onClick={() => setIsOpen(true)}>
-        {label}
-      </Button>
-    );
-  }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -384,56 +193,170 @@ export function AddOutsideInterview({
       roleTitle: String(form.get('role') ?? ''),
       startsAt: String(form.get('startsAt') ?? ''),
     };
-    run(
+    sheet.run(
       () =>
         current
           ? updateOutsideInterviewAction(current.interviewId, input)
           : addOutsideInterviewAction(input),
-      () => setIsOpen(false),
+      close,
     );
   };
   return (
-    <form
-      className={styles.form}
-      onSubmit={submit}
-      aria-label={current ? 'Edit the interview' : 'Add an interview arranged elsewhere'}
-    >
-      {pitch === null ? (
-        <div className={styles.pair}>
-          <Field
-            label="Company"
-            name="company"
-            required
-            maxLength={200}
-            defaultValue={current?.companyName}
+    <>
+      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={sheet.open}>
+        {current ? null : <Icon name="calendar" size="sm" />}
+        {current ? 'Edit' : 'Add an interview'}
+      </Button>
+      <Drawer
+        title={current ? 'Edit the interview' : 'Add an interview'}
+        isOpen={sheet.isOpen}
+        isLocked={sheet.pending}
+        onClose={close}
+        actions={
+          <>
+            {hasFields ? (
+              <Button type="submit" form={sheet.formId} variant="primary" busy={sheet.pending}>
+                Save interview
+              </Button>
+            ) : null}
+            <Button variant="quiet" disabled={sheet.pending} onClick={close}>
+              Cancel
+            </Button>
+          </>
+        }
+      >
+        <form id={sheet.formId} className={styles.form} onSubmit={submit}>
+          <OutsideFields
+            current={current}
+            isNamed={pitch !== null}
+            isOpened={hasFields}
+            onOpen={() => setOpened(true)}
           />
+          <p className={styles.private}>
+            <Icon name="lock" size="sm" />
+            Only you see this. The company is not told.
+          </p>
+          <Problem error={sheet.error} />
+        </form>
+      </Drawer>
+    </>
+  );
+}
+
+function OutsideFields({
+  current,
+  isNamed,
+  isOpened,
+  onOpen,
+}: {
+  current?: OutsideValues;
+  isNamed: boolean;
+  isOpened: boolean;
+  onOpen: () => void;
+}) {
+  /** What the paste filled in. The fields start again from it. */
+  const [read, setRead] = useState<{ times: number; facts: InviteFacts }>({ times: 0, facts: {} });
+  const { startsAt, ...details } = read.facts;
+  return (
+    <>
+      {current ? null : (
+        <PasteInvite
+          isAlone={!isOpened}
+          onRead={(facts) => {
+            if (facts) setRead({ times: read.times + 1, facts });
+            onOpen();
+          }}
+        />
+      )}
+      {isOpened ? (
+        <>
+          {isNamed ? null : (
+            <div className={styles.pair}>
+              <Field
+                label="Company"
+                name="company"
+                required
+                maxLength={200}
+                defaultValue={current?.companyName}
+              />
+              <Field
+                label="Role"
+                name="role"
+                required
+                maxLength={300}
+                defaultValue={current?.roleTitle}
+              />
+            </div>
+          )}
           <Field
-            label="Role"
-            name="role"
+            key={`at${read.times}`}
+            label="Starts, India time"
+            name="startsAt"
+            type="datetime-local"
             required
-            maxLength={300}
-            defaultValue={current?.roleTitle}
+            defaultValue={startsAt ?? current?.startsAt}
           />
-        </div>
-      ) : null}
-      <Field
-        label="Starts, India time"
-        name="startsAt"
-        type="datetime-local"
-        required
-        defaultValue={current?.startsAt}
+          <DetailFields
+            key={`details${read.times}`}
+            initial={{ ...EMPTY, ...current, ...details }}
+            noteLabel="Your notes"
+          />
+        </>
+      ) : (
+        <Button size="sm" className={styles.byHand} onClick={onOpen}>
+          <Icon name="edit" size="sm" />
+          Fill it in by hand
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** Read here, in the browser: nothing pasted leaves the page until the form is saved. */
+function PasteInvite({
+  onRead,
+  isAlone,
+}: {
+  /** Null: nothing was found in it. */
+  onRead: (facts: InviteFacts | null) => void;
+  /** Nothing else is open yet. */
+  isAlone: boolean;
+}) {
+  const [said, setSaid] = useState<string | null>(null);
+  const read = (text: string) => {
+    if (!text.trim()) {
+      setSaid(null);
+      return;
+    }
+    const facts = readInvite(text, indiaDate(new Date()));
+    const found = [
+      facts.startsAt &&
+        `${writeDay(facts.startsAt.slice(0, 10))}, ${clockWords(facts.startsAt.slice(11))}`,
+      facts.durationMinutes && durationText(facts.durationMinutes),
+      facts.format === 'video' && 'the video link',
+      facts.format === 'phone' && 'the phone number',
+    ].filter(Boolean);
+    setSaid(
+      found.length > 0
+        ? `Filled in ${found.join(', ')}. Check it below.`
+        : 'No day, time or link found in that. Fill it in below.',
+    );
+    onRead(found.length > 0 ? facts : null);
+  };
+  return (
+    <div className={styles.paste} data-alone={isAlone || undefined}>
+      <TextAreaField
+        label="Paste the invite"
+        name="invite"
+        rows={2}
+        maxLength={5000}
+        placeholder="The email or calendar text. We pick out the day, time and link."
+        onChange={(event) => read(event.target.value)}
       />
-      <DetailFields initial={current ?? EMPTY} noteLabel="Your notes" />
-      <p className={styles.small}>Only you see this. The company is not told.</p>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" variant="primary" busy={pending}>
-          Save interview
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => setIsOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+      <p role="status" className={styles.found} hidden={!said}>
+        <Icon name="idea" size="sm" />
+        {said}
+      </p>
+    </div>
   );
 }

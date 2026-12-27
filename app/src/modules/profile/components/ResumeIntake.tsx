@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition, type DragEvent } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { submitResumeTextAction } from '@/app/actions/profile';
-import { Button, Card, Frame, Icon, PageHeader, TextAreaField } from '@/components/ui';
+import { reach } from '@/components/forms';
+import { Button, Icon, PageHeader, TextAreaField } from '@/components/ui';
 import { LIMITS } from '../types';
+import { PastedSheet } from './PastedSheet';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
 
@@ -18,9 +20,12 @@ const sizeOf = (bytes: number) =>
 export function ResumeIntake({
   hasProfile,
   isSetup = false,
+  other,
 }: {
   hasProfile: boolean;
   isSetup?: boolean;
+  /** Another way in, beside the main one. */
+  other?: ReactNode;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -30,7 +35,9 @@ export function ResumeIntake({
   const [fileError, setFileError] = useState<string | null>(null);
   const [textError, setTextError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [pasting, startPaste] = useTransition();
+  const [sending, startPaste] = useTransition();
+  const [isPasting, setPasting] = useState(false);
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   /** Check a picked file; remember it if it is usable. Returns it, or null with a message shown. */
   function choose(candidate: File | null | undefined): File | null {
@@ -38,7 +45,7 @@ export function ResumeIntake({
     if (!candidate) return null;
     if (candidate.type !== 'application/pdf') {
       setFile(null);
-      setFileError('Upload your resume as a PDF file.');
+      setFileError('Upload your resume as a PDF file, or paste its text instead.');
       return null;
     }
     if (candidate.size > LIMITS.resumePdfBytes) {
@@ -50,25 +57,47 @@ export function ResumeIntake({
     return candidate;
   }
 
-  function drop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    setOver(false);
-    choose(event.dataTransfer.files[0]);
-  }
+  // A file picked before the page finished loading is only on the input itself.
+  useEffect(() => {
+    const picked = input.current?.files?.[0];
+    if (picked) choose(picked);
+  }, []);
+
+  // The whole page takes the file, not only the box that says so.
+  useEffect(() => {
+    const isFile = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+    const move = (event: DragEvent) => {
+      if (!isFile(event)) return;
+      event.preventDefault();
+      setOver(true);
+    };
+    const leave = (event: DragEvent) => {
+      if (!event.relatedTarget) setOver(false);
+    };
+    const land = (event: DragEvent) => {
+      if (!isFile(event)) return;
+      event.preventDefault();
+      setOver(false);
+      setPasting(false);
+      choose(event.dataTransfer?.files[0]);
+    };
+    window.addEventListener('dragover', move);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', land);
+    return () => {
+      window.removeEventListener('dragover', move);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', land);
+    };
+  }, []);
 
   async function upload() {
-    // A file picked before the page finished loading is only on the input itself.
-    const picked = input.current?.files?.[0];
-    const chosen = file ?? (picked ? choose(picked) : null);
-    if (!chosen) {
-      if (!picked) setFileError('Choose a PDF file to upload.');
-      return;
-    }
+    if (!file) return;
     setUploading(true);
     setFileError(null);
     try {
       const body = new FormData();
-      body.set('file', chosen);
+      body.set('file', file);
       const response = await fetch('/api/profile/resume', { method: 'POST', body });
       if (!response.ok) {
         const answer = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -90,14 +119,18 @@ export function ResumeIntake({
       return;
     }
     startPaste(async () => {
-      const result = await submitResumeTextAction(text);
+      const result = await reach(() => submitResumeTextAction(text));
       if (!result.ok) setTextError(result.error);
       else router.refresh();
     });
   }
 
   return (
-    <Frame kind="single">
+    <div
+      className={styles.page}
+      data-over={over || undefined}
+      data-pasting={isPasting || undefined}
+    >
       <div className={styles.top}>
         {isSetup ? <SetupStep step={1} /> : null}
         <PageHeader
@@ -105,24 +138,43 @@ export function ResumeIntake({
           subtitle={
             hasProfile
               ? 'Your current profile stays as it is until you confirm the new one.'
-              : 'We read it into a profile. You check every line before anything is used.'
+              : 'We read it into a profile, and you check it before anything is used.'
           }
           back={hasProfile ? { href: '/profile', label: 'Profile' } : undefined}
         />
       </div>
-      <Card>
+
+      {isPasting ? (
+        <div className={styles.pasted}>
+          <PastedSheet text={text} />
+          <TextAreaField
+            label="Resume text"
+            name="resumeText"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Paste the whole resume here. The layout does not matter."
+            rows={16}
+            maxLength={LIMITS.resumeTextMaxChars}
+            error={textError}
+            data-autofocus
+          />
+          <div className={styles.pasteFoot}>
+            <p role="status">
+              {words > 0
+                ? `${words.toLocaleString('en-IN')} ${words === 1 ? 'word' : 'words'}`
+                : ''}
+            </p>
+            <Button variant="ghost" disabled={sending} onClick={() => setPasting(false)}>
+              Use a file instead
+            </Button>
+            <Button variant="primary" onClick={paste} busy={sending}>
+              {sending ? 'Sending' : 'Read this text'}
+            </Button>
+          </div>
+        </div>
+      ) : (
         <div className={styles.upload}>
-          <label
-            className={styles.drop}
-            data-over={over || undefined}
-            data-chosen={file ? '' : undefined}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={drop}
-          >
+          <label className={styles.drop} data-chosen={file ? '' : undefined}>
             <input
               ref={input}
               className="visually-hidden"
@@ -133,21 +185,25 @@ export function ResumeIntake({
               aria-describedby={fileError ? 'resume-file-error' : 'resume-file-hint'}
               onChange={(event) => choose(event.target.files?.[0])}
             />
-            <span className={styles.dropIcon}>
-              <Icon name={file ? 'file' : 'upload'} />
+            <span key={file?.name ?? ''} className={styles.landed} aria-hidden="true">
+              {file ? <Icon name="check" /> : <Icon name="upload" />}
             </span>
-            <b>
-              {file ? (
-                file.name
-              ) : (
-                <>
-                  <span className={styles.withMouse}>Drop your resume here</span>
-                  <span className={styles.withTouch}>Add your resume</span>
-                </>
-              )}
-            </b>
-            <span className={styles.quiet} id="resume-file-hint">
-              {file ? `PDF, ${sizeOf(file.size)}` : 'PDF only, up to 5 MB'}
+            <span className={styles.words}>
+              <b>
+                {file ? (
+                  file.name
+                ) : (
+                  <>
+                    <span className={styles.withMouse}>
+                      {over ? 'Let go to add it' : 'Drop your resume anywhere here'}
+                    </span>
+                    <span className={styles.withTouch}>Add your resume</span>
+                  </>
+                )}
+              </b>
+              <span className={styles.quiet} id="resume-file-hint">
+                {file ? `PDF, ${sizeOf(file.size)}` : 'PDF only, up to 5 MB'}
+              </span>
             </span>
             <span className={styles.browse}>{file ? 'Choose another' : 'Choose a file'}</span>
           </label>
@@ -156,29 +212,36 @@ export function ResumeIntake({
               {fileError}
             </p>
           ) : null}
-          <Button variant="primary" block onClick={upload} busy={uploading} disabled={pasting}>
-            {uploading ? 'Uploading' : 'Read my resume'}
-          </Button>
+          {/* One thing to press at a time: a file first, and then this. */}
+          {file ? (
+            <Button variant="primary" block onClick={upload} busy={uploading}>
+              {uploading ? 'Uploading' : 'Read my resume'}
+            </Button>
+          ) : null}
         </div>
-        <div className={styles.paste}>
-          <TextAreaField
-            label="Resume text"
-            name="resumeText"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="No file to hand? Paste the whole resume here instead."
-            rows={3}
-            maxLength={LIMITS.resumeTextMaxChars}
-            error={textError}
-          />
-          <Button onClick={paste} busy={pasting} disabled={uploading}>
-            {pasting ? 'Sending' : 'Read this text'}
-          </Button>
-        </div>
-      </Card>
-      <p className={styles.manual}>
-        No resume? <Link href="/onboarding/manual">Fill it in myself</Link>
-      </p>
-    </Frame>
+      )}
+
+      <div className={styles.others} role="group" aria-label="Other ways to start">
+        {isPasting ? null : (
+          <button type="button" className={styles.way} onClick={() => setPasting(true)}>
+            <Icon name="copy" />
+            <span>
+              <b>Paste the text instead</b>
+              <small>From any document</small>
+            </span>
+          </button>
+        )}
+        {other}
+        {hasProfile ? null : (
+          <Link href="/onboarding/manual" className={styles.way}>
+            <Icon name="edit" />
+            <span>
+              <b>Fill it in myself</b>
+              <small>Four short questions</small>
+            </span>
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }

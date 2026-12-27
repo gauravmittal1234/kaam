@@ -1,10 +1,15 @@
-import { MessagePage } from '@/components/forms/MessagePage';
+import { StatusPage } from '@/components/ui';
+import { WebsiteLink } from '../WebsiteLink';
 
 export default function ProblemPage() {
   return (
-    <MessagePage title="That did not go through" icon="alert">
-      Go back and check that your name and email are filled in and the box is ticked, then try
-      again. If it keeps failing, wait an hour: the form has limits against misuse.
-    </MessagePage>
+    <StatusPage
+      title="That did not go through"
+      art="nothing"
+      action={<WebsiteLink>Back to the form</WebsiteLink>}
+      other="Still failing? Wait an hour: the form has limits against misuse."
+    >
+      Check that your name and email are filled in and the box is ticked, then try again.
+    </StatusPage>
   );
 }

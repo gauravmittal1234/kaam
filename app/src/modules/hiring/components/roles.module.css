@@ -1,0 +1,337 @@
+/* The roles of a company, and one role with its people. */
+.quiet,
+.zero {
+  color: var(--mute);
+}
+.none {
+  padding: 24px var(--pad);
+  color: var(--mute);
+}
+.phoneOnly {
+  display: none;
+}
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.part h2 {
+  font: var(--t-row);
+}
+.part h2 span {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 36px;
+}
+.partHead > :last-child:not(ul, h2) {
+  margin-left: auto;
+}
+.table td {
+  white-space: nowrap;
+}
+.table tbody th {
+  overflow-wrap: anywhere;
+}
+.new {
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-items: center;
+  gap: 4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: 600 13px/18px var(--body);
+}
+.people {
+  display: grid;
+  grid-template-columns: 28px 120px;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.people b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.stageBar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+}
+.stageBar rect {
+  fill: var(--ind);
+}
+.stageBar [data-stage='new'] {
+  fill: var(--mar);
+}
+.stageBar [data-stage='offer'],
+.stageBar [data-stage='hired'] {
+  fill: var(--green);
+}
+.stageBar [data-stage='not_moving_forward'] {
+  fill: var(--line2);
+}
+.counts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font: var(--t-meta);
+}
+.counts a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--ink2);
+}
+.counts a::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ind);
+}
+.counts [data-stage='new'] a::before {
+  background: var(--mar);
+}
+.counts [data-stage='offer'] a::before,
+.counts [data-stage='hired'] a::before {
+  background: var(--green);
+}
+.counts [data-stage='not_moving_forward'] a::before {
+  background: var(--control);
+}
+.counts a:hover {
+  color: var(--ind);
+}
+.counts strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---- one role ---- */
+.state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.facts {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.facts > div {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 0 var(--pad);
+}
+.facts > div + div {
+  border-left: 1px solid var(--line);
+}
+.facts dt {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+/* What asks for an answer, large, before the board. */
+.ideas {
+  padding: 20px var(--pad) var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: var(--surface);
+}
+.ideas h2 {
+  font: var(--t-row);
+}
+.ideas ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.ideas li {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.09);
+  transition: background-color var(--fast);
+}
+.ideas li:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.ideas li p {
+  font: 600 18px/26px var(--disp);
+  overflow-wrap: anywhere;
+}
+.ideas a {
+  color: inherit;
+}
+.ideas a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-md);
+}
+.ideas a:focus-visible {
+  outline: 0;
+}
+.ideas a:focus-visible::after {
+  outline: 2px solid var(--mar);
+}
+.ideas li > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ideas li b {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.ideas em {
+  flex: none;
+  font: 600 13px/18px var(--body);
+  color: var(--mar);
+}
+.posting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px 48px;
+  padding: 28px 32px 32px;
+}
+.description {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  max-width: 68ch;
+  font: var(--t-read);
+  overflow-wrap: anywhere;
+}
+.description ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.posting aside {
+  overflow-wrap: anywhere;
+}
+.posting h3 {
+  margin-bottom: 8px;
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+}
+.posting * + h3 {
+  margin-top: 20px;
+}
+.skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.skills li {
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+
+@media (max-width: 1100px) {
+  .table td {
+    white-space: normal;
+  }
+  .people {
+    grid-template-columns: 28px 72px;
+  }
+}
+@media (max-width: 960px) {
+  .posting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .counts a {
+    padding: 11px 0;
+  }
+}
+@media (max-width: 640px) {
+  .phoneOnly {
+    display: inline;
+  }
+  .new {
+    height: 24px;
+  }
+  /* Two roles often differ only at the end of the name, so nothing is cut here. */
+  .table table tbody tr {
+    align-items: start;
+  }
+  .table table tbody tr > :nth-child(n) {
+    overflow: visible;
+    white-space: normal;
+  }
+  .phoneOnly .stageBar {
+    max-width: 180px;
+    margin-top: 8px;
+  }
+  .phoneOnly:has(.stageBar) {
+    display: inline;
+  }
+  .ideas {
+    padding: 16px;
+  }
+  .ideas li:nth-child(n + 3) {
+    display: none;
+  }
+  .zero {
+    display: none;
+  }
+  .facts > div {
+    flex: 1 1 50%;
+    padding: 6px var(--pad);
+  }
+  .facts > div + div {
+    border-left: 0;
+  }
+  .posting {
+    padding: 20px var(--pad) 24px;
+  }
+}

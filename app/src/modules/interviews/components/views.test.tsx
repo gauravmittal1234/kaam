@@ -12,6 +12,7 @@ const interview = (overrides: Partial<OwnInterview>): OwnInterview => ({
   status: 'booked',
   applicationId: 100,
   pitchId: 100,
+  companyId: 100,
   companyName: 'Tidewater Pay (fictional)',
   roleTitle: 'Senior Product Manager',
   format: 'video',
@@ -49,7 +50,7 @@ describe('an interview, for the candidate', () => {
   it('cancelled after it was booked links to the file that clears a calendar', () => {
     const html = render({ status: 'cancelled', cancelledBy: 'hiring' });
     expect(html).toContain('The hiring team cancelled this');
-    expect(html).toContain('Get the calendar cancellation');
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Get the calendar cancellation');
     expect(
       render({ status: 'cancelled', cancelledBy: 'hiring', startsAt: null, endsAt: null }),
     ).not.toContain('calendar');

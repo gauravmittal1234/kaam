@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { loadOlderPostsAction } from '@/app/actions/groups';
+import { reach } from '@/components/forms';
 import { Button } from '@/components/ui';
 import type { PostPage, PostView } from '../posts';
 import { PostCard } from './PostCard';
@@ -31,7 +32,7 @@ export function Feed({
 
   const more = () =>
     startTransition(async () => {
-      const result = await loadOlderPostsAction(groupId, cursor);
+      const result = await reach(() => loadOlderPostsAction(groupId, cursor));
       if (!result.ok) {
         setError(result.error);
         return;

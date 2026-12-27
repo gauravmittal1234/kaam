@@ -5,13 +5,17 @@
 }
 .headIn {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
   flex-wrap: wrap;
 }
 .titles {
   flex: 1 1 260px;
   min-width: 0;
+}
+/* A title alone is short enough to share a phone's width with its button. */
+.titles:not(:has(p)) {
+  flex-basis: 140px;
 }
 .titles h1 {
   font: var(--t-page);
@@ -22,7 +26,7 @@
 .titles p {
   margin-top: 4px;
   color: var(--mute);
-  max-width: 72ch;
+  max-width: 760px;
 }
 .actions {
   flex: none;
@@ -73,6 +77,18 @@
   grid-template-columns: minmax(0, 680px);
   justify-content: center;
 }
+/* The gap between the main column and what is under it is the one cards keep. */
+.withAfter {
+  grid-template-rows: auto 1fr;
+  row-gap: 16px;
+}
+.withAfter > .right {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.withAfter > .after {
+  grid-column: 1;
+}
 /* The rails keep in view while the main column scrolls, when they are short enough to fit. */
 .left {
   position: sticky;
@@ -96,6 +112,14 @@
   .single {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+  .withAfter {
+    grid-template-rows: none;
+  }
+  .withAfter > .right,
+  .withAfter > .after {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 @media (max-width: 960px) {

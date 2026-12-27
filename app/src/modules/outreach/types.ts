@@ -57,7 +57,7 @@ export const FUNNEL_LINE: TrackerStage[] = [
 ];
 
 export const STAGE_LABEL: Record<TrackerStage, string> = {
-  drafted: 'Drafted',
+  drafted: 'Needs your review',
   approved: 'Approved',
   sent: 'Sent',
   replied: 'Replied',
@@ -219,6 +219,8 @@ export interface PageState {
   isEnabled: boolean;
   viewCount: number;
   lastViewedAt: Date | null;
+  /** It shows where its facts about the company were read. */
+  areSourcesShown: boolean;
 }
 
 export interface TrackerPitch {

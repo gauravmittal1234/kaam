@@ -1,101 +1,405 @@
 /* Interview preparation: long reading, taken a part at a time. */
 
-/* The parts, the text, and what is in this part. */
-.reader {
+/* ---- whose interview, and when ---- */
+.head {
   display: grid;
-  grid-template-columns: 208px minmax(0, 680px) 192px;
-  gap: 32px;
-  align-items: start;
-  justify-content: space-between;
+  gap: 8px;
 }
-.parts,
-.aside {
-  position: sticky;
-  top: calc(var(--nav-h) + 24px);
-}
-.parts {
-  display: grid;
-  gap: 4px;
-}
-.parts a {
+.head > div {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: var(--r-md);
+  gap: 16px;
+}
+.head > div > div {
+  flex: 1;
+  min-width: 0;
+}
+.head h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.head p {
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.off {
+  flex: none;
+  padding: 8px 16px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: var(--t-label);
+}
+
+/* ---- the parts: four, so that a phone shows them all ---- */
+.parts {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 4;
+  display: flex;
+  gap: 32px;
+  margin: 0 calc(50% - 50vw);
+  padding: 0 calc(50vw - 50%);
+  overflow: hidden;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.parts a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 2px solid transparent;
   font: 500 14px/20px var(--body);
   color: var(--ink2);
+  transition: border-color var(--fast);
 }
 .parts a:hover {
-  background: var(--sunken);
+  border-color: var(--line2);
   color: var(--ink);
-  text-decoration: none;
 }
 .parts a[aria-current] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-color: var(--ind);
   color: var(--ink);
   font-weight: 600;
 }
-.count {
-  font: var(--t-small);
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  width: 100%;
+  max-width: 760px;
+  margin: 8px auto 0;
   color: var(--mute);
+  font: var(--t-meta);
 }
-.text {
+.under a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.under:has(.cited[open]) {
+  display: grid;
+}
+.upkeep {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.column > .block {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ---- the company: what matters on top, the rest on one sheet ---- */
+.company {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.aside {
+.short {
+  display: flex;
+  align-items: stretch;
+  gap: 48px;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--ind-deep);
+  color: #fff;
+}
+.short > div {
+  flex: 1.4;
   display: grid;
+  align-content: center;
   gap: 8px;
+  min-width: 0;
 }
-.asideTitle {
+.short h2 {
   font: var(--t-label);
-  font-size: 13px;
+  color: var(--mar);
 }
-.aside ul {
-  list-style: none;
-  margin: 0 0 8px;
-  padding: 0;
-  border-left: 1px solid var(--line2);
-}
-.aside li a {
-  display: block;
-  padding: 4px 0 4px 12px;
+.listing {
   font: var(--t-meta);
-  color: var(--ink2);
+  color: var(--ind-band);
+}
+.big {
+  font: 600 20px/30px var(--disp);
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.aside li a:hover {
-  color: var(--ind);
-}
-.onward {
-  display: flex;
-  justify-content: flex-end;
-}
-.failed {
+.thesis {
   display: grid;
-  justify-items: start;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: var(--mar);
+  color: var(--ink);
+}
+.thesis h3 {
+  font: var(--t-label);
+}
+.thesis p {
+  font: var(--t-read);
+  overflow-wrap: anywhere;
+}
+/* Money over the years, as columns. */
+.money {
+  flex: 1;
+  display: grid;
+  align-content: end;
+  gap: 24px;
+  min-width: 0;
+  margin: 0;
+}
+.money figcaption {
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.money figcaption strong {
+  display: block;
+  font: 600 36px/44px var(--disp);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.money ol {
+  list-style: none;
+  display: flex;
+  align-items: flex-end;
   gap: 12px;
-  padding: var(--pad);
+  margin: 0;
+  padding: 0;
+}
+.money li {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.money b {
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink2);
+}
+.money svg {
+  display: block;
+  fill: var(--ind-band);
+  transform-origin: bottom;
+  animation: grow var(--move) var(--ease) backwards;
+}
+.money li[data-last] svg {
+  fill: var(--ind);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+.money[data-dark] figcaption,
+.money[data-dark] li,
+.money[data-dark] b {
+  color: var(--ind-band);
+}
+.money[data-dark] figcaption strong,
+.money[data-dark] li[data-last] b {
+  color: #fff;
+}
+.money[data-dark] svg {
+  fill: #6a6ee6;
+}
+.money[data-dark] li[data-last] svg {
+  fill: var(--mar);
+}
+.sheet {
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sheetPart {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding: 24px 32px;
+}
+.sheetPart + .sheetPart {
+  border-top: 1px solid var(--line);
+}
+.sheetPart h2 {
+  font: var(--t-row);
+}
+.sheetPart h2 button {
+  display: none;
+}
+.sheetPart > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 720px;
+}
+.sheetPart .facts {
+  gap: 12px;
+}
+.sheetPart .facts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.note {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 0 0 24px 28px;
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--ind);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 20px;
+  bottom: 0;
+  width: 2px;
+  background: var(--line);
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.person p {
+  min-width: 0;
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.person b {
+  display: block;
+  font: var(--t-row);
+  color: var(--ink);
 }
 .alert {
   composes: notice needs from '../../../components/ui/Notice.module.css';
 }
 
-/* ---- one titled piece ---- */
-.block {
-  padding: 24px 32px;
+/* ---- starting, and starting again ---- */
+.startForm {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  scroll-margin-top: calc(var(--nav-h) + 16px);
+  gap: 20px;
 }
-.block + .block {
-  border-top: 1px solid var(--line);
+.jobText textarea {
+  min-height: 200px;
+}
+.more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+  list-style: none;
+  cursor: pointer;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary svg {
+  transition: transform var(--menu) var(--ease);
+}
+.more[open] summary svg {
+  transform: rotate(45deg);
+}
+.more > div {
+  display: grid;
+  gap: 20px;
+  padding-top: 12px;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.go > span {
+  color: var(--mute);
+}
+/* One thing is wanted, so it has the panel to itself. */
+.unfinished {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  border-radius: 16px;
+  background: var(--mar);
+  overflow: hidden;
+}
+.unfinished > div {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 32px;
+  color: var(--ink);
+  font: var(--t-read);
+}
+.unfinished h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.unfinished > form {
+  padding: 32px;
+  background: var(--surface);
+}
+
+/* ---- one titled piece ---- */
+.block {
+  padding: 28px 32px;
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 .block h2 {
   font: 600 20px/28px var(--body);
@@ -122,9 +426,6 @@
 }
 
 /* ---- the sources of a part ---- */
-.cited {
-  padding: 0 32px;
-}
 .cited summary {
   display: flex;
   align-items: center;
@@ -192,6 +493,7 @@
   vertical-align: 1px;
 }
 .cites a {
+  position: relative;
   min-width: 20px;
   padding: 0 5px;
   border-radius: 9px;
@@ -205,6 +507,35 @@
 }
 .cites a:hover {
   background: var(--ind-band);
+}
+/* What is behind a number, while it is pointed at. */
+.card {
+  display: none;
+}
+@media (hover: hover) and (min-width: 1200px) {
+  .cites a:hover .card,
+  .cites a:focus-visible .card {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    z-index: 6;
+    display: block;
+    width: 260px;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: var(--ink);
+    color: var(--line2);
+    font: 400 12px/16px var(--body);
+    text-align: left;
+    overflow-wrap: anywhere;
+    transform: translateX(-50%);
+  }
+}
+.card b {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 13px/18px var(--body);
+  color: #fff;
 }
 
 /* ---- folded away until it is asked for ---- */
@@ -253,18 +584,30 @@
 }
 
 /* ---- read this first ---- */
+.know {
+  display: flex;
+  align-items: stretch;
+}
+.know > section {
+  flex: 1.5;
+  min-width: 0;
+}
+.know > .money {
+  margin: 28px 32px 28px 0;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
 .lead {
   padding: 24px 32px;
   display: grid;
   gap: 8px;
-  border-radius: var(--r-lg);
-  background: var(--ink);
+  background: var(--ind-deep);
   color: var(--surface);
 }
 .leadLabel {
   font: var(--t-label);
-  font-size: 13px;
-  color: var(--line2);
+  color: var(--mar);
 }
 .leadText {
   font: 600 20px/30px var(--disp);
@@ -286,31 +629,86 @@
 .leadMore[open] summary {
   text-decoration: none;
 }
-.plan,
-.listen {
-  margin: 0;
+/* What each of them looks for: one open at a time. */
+.round {
+  border-top: 1px solid var(--line);
+}
+.round summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font: var(--t-row);
+  list-style: none;
+  cursor: pointer;
+}
+.round summary::-webkit-details-marker {
+  display: none;
+}
+.round summary svg {
+  transition: transform var(--menu) var(--ease);
+}
+.round[open] summary svg {
+  transform: rotate(180deg);
+}
+.round[open] {
+  padding-bottom: 20px;
+}
+.round .points {
+  margin-top: 12px;
+}
+.todo {
+  list-style: none;
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 10px 16px;
-  font-size: 16px;
-  line-height: 23px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
 }
-.plan dt,
-.listen dt {
-  font-weight: 600;
+.todo a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  transition: background-color var(--fast);
 }
-.plan dd,
-.listen dd {
+.todo a:hover {
+  background: var(--ind-soft);
+}
+.todo b {
+  display: block;
+  font: var(--t-row);
+}
+.todo small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.listen summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+  cursor: pointer;
+}
+.listen dl {
+  display: grid;
+  gap: 4px;
   margin: 0;
   color: var(--ink2);
+}
+.listen dt {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.listen dd {
+  margin: 0 0 8px;
   overflow-wrap: anywhere;
 }
-.listen {
-  font-size: 14px;
-  line-height: 21px;
-}
 
-/* ---- the company ---- */
+/* ---- the company's facts ---- */
 .facts {
   list-style: none;
   margin: 0;
@@ -355,55 +753,70 @@
 }
 
 /* ---- questions ---- */
+.index {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.index h2 {
+  padding: 20px 24px 12px;
+  font: var(--t-section);
+}
 .question {
-  margin: 0 -32px;
   border-top: 1px solid var(--line);
-}
-.question + .question {
-  margin-top: -12px;
-}
-.question:last-child {
-  margin-bottom: -24px;
-}
-.question > summary,
-.working > summary {
-  cursor: pointer;
 }
 .question > summary {
   display: flex;
-  gap: 16px;
   align-items: flex-start;
-  justify-content: space-between;
-  padding: 16px 32px;
+  gap: 16px;
+  padding: 16px 24px;
+  font: 500 16px/24px var(--body);
   list-style: none;
-  font: var(--t-row);
+  cursor: pointer;
   overflow-wrap: anywhere;
 }
 .question > summary::-webkit-details-marker {
   display: none;
 }
-.question > summary > span {
+.question > summary > span:nth-child(2) {
+  flex: 1;
   min-width: 0;
 }
-.question > summary svg {
+.question > summary > svg {
   flex: none;
   margin-top: 4px;
   color: var(--mute);
-  transition: transform var(--fast);
+  transition: transform var(--menu) var(--ease);
 }
-.question[open] > summary svg {
+.question[open] > summary > svg {
   transform: rotate(180deg);
 }
 .question > summary:hover {
   background: var(--tint);
 }
-.question > summary:focus-visible,
-.working > summary:focus-visible {
+.question > summary:focus-visible {
   outline: 2px solid var(--ind);
   outline-offset: -2px;
 }
+.question > .answer {
+  padding: 0 24px 24px 64px;
+}
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--line2);
+}
+.tick[data-said] {
+  background: var(--green);
+  box-shadow: none;
+  color: #fff;
+}
 .answer {
-  padding: 0 32px 24px;
   display: grid;
   gap: 12px;
 }
@@ -428,44 +841,222 @@
   font: 600 18px/26px var(--body);
   overflow-wrap: anywhere;
 }
+.askTo {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.picks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.asks {
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+}
+.asks > li {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow var(--menu);
+}
+.asks > li[data-picked] {
+  box-shadow: 0 0 0 2px var(--ind);
+}
+.take {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font: var(--t-label);
+  transition:
+    background-color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.take:hover {
+  background: var(--tint);
+}
+.take:active {
+  transform: scale(0.96);
+}
+.take[aria-pressed='true'] {
+  background: var(--ind);
+  box-shadow: none;
+  color: #fff;
+}
+/* The card for the pocket. */
+.pocket {
+  position: sticky;
+  top: calc(var(--nav-h) + 72px);
+  padding: 28px 24px;
+  border-radius: 16px;
+  background: var(--mar);
+  color: var(--ink);
+}
+.pocket h2 {
+  font: 600 20px/28px var(--disp);
+}
+.pocket ol {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+.pocket li {
+  font: 500 16px/24px var(--body);
+  overflow-wrap: anywhere;
+}
+.pocket li[data-empty] {
+  opacity: 0.6;
+}
 
 /* ---- estimates and cases ---- */
-.working > summary {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ind);
-  line-height: 24px;
-}
-.working[open] {
-  display: grid;
+.likelihood {
+  display: flex;
   gap: 12px;
+  padding: 0 8px;
+  color: var(--ink2);
+}
+.likelihood svg {
+  flex: none;
+  margin-top: 2px;
+}
+.likelihood strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.working > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font: var(--t-label);
+  list-style: none;
+  cursor: pointer;
+}
+.working > summary::-webkit-details-marker {
+  display: none;
+}
+.working > summary:hover {
+  background: var(--tint);
 }
 .working[open] > * + * {
-  margin-top: 12px;
+  margin-top: 16px;
 }
-.inputs {
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.knobs {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 20px;
+  background: var(--tint);
+}
+.knobs label {
+  display: block;
+  margin-bottom: 4px;
+  font: var(--t-meta);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.knobs label span {
+  margin-left: 8px;
+  color: var(--mar-text);
+}
+.knobs div > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.knobs input:not([type='range']) {
+  width: 128px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font: 600 16px/24px var(--body);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.workings {
+  padding: 20px;
+}
+.workings ol {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.inputs li {
+.workings li {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 16px;
-  line-height: 22px;
 }
-.inputs li > span {
+.workings li > span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.inputs strong {
+.workings small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.workings strong {
   flex: none;
-  max-width: 45%;
+  max-width: 50%;
   text-align: right;
+  font: var(--t-label);
   font-variant-numeric: tabular-nums;
+}
+.workings li:last-child {
+  border: 0;
+}
+.answerNow {
+  grid-column: 1 / -1;
+  padding: 16px 20px;
+  background: var(--ind-deep);
+  color: var(--ind-band);
+  overflow-wrap: anywhere;
+}
+.answerNow strong {
+  display: block;
+  font: 600 32px/40px var(--disp);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.knobs input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  accent-color: var(--ind);
+  cursor: pointer;
 }
 .approach,
 .sources {
@@ -476,12 +1067,9 @@
 }
 .approach li strong {
   display: block;
-  font-size: 16px;
-  line-height: 22px;
+  font: var(--t-row);
 }
 .sources li {
-  font-size: 14px;
-  line-height: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -530,53 +1118,16 @@
   }
 }
 
-@media (max-width: 1200px) {
-  .reader {
-    grid-template-columns: 208px minmax(0, 680px);
-    justify-content: start;
-  }
-  .aside {
-    display: none;
-  }
-}
 @media (max-width: 960px) {
-  .reader {
+  .picks,
+  .unfinished {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
   }
-  /* The parts in one line that scrolls, in reach while reading. */
-  .parts {
-    top: var(--nav-h);
-    z-index: 3;
-    display: flex;
-    gap: 24px;
-    margin: 0 calc(50% - 50vw);
-    padding: 0 max(12px, calc(50vw - 50%));
-    overflow-x: auto;
-    scrollbar-width: none;
-    background: var(--ground);
-    border-bottom: 1px solid var(--line);
-  }
-  .parts::-webkit-scrollbar {
-    display: none;
-  }
-  .parts a {
-    flex: none;
-    min-height: 48px;
-    padding: 0;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
-  }
-  .parts a:hover {
-    background: none;
-  }
-  .parts a[aria-current] {
-    background: none;
-    box-shadow: none;
-    border-bottom-color: var(--ink);
-  }
-  .block {
-    scroll-margin-top: calc(var(--nav-h) + 72px);
+  /* What is picked comes first: the list under it is long. */
+  .pocket {
+    position: static;
+    order: -1;
+    padding: 20px;
   }
 }
 @media (max-width: 640px) {
@@ -584,102 +1135,115 @@
   .lead {
     padding: 20px 16px;
   }
-  .cited {
-    padding: 0 16px;
-  }
-  .question {
-    margin: 0 -16px;
-  }
-  .question + .question {
-    margin-top: -12px;
-  }
   .leadText {
-    font-size: 16px;
+    font-size: 18px;
     line-height: 26px;
   }
-  .question:last-child {
-    margin-bottom: -20px;
+  .big {
+    font-size: 18px;
+    line-height: 26px;
+  }
+  .short {
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px 16px;
+  }
+  .thesis {
+    padding: 12px 16px;
+  }
+  .know {
+    display: block;
+  }
+  .know > .money {
+    margin: 0 16px 20px;
+  }
+  .parts {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .unfinished > div,
+  .unfinished > form {
+    padding: 20px 16px;
+  }
+  .unfinished h2 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .go > button:first-child {
+    flex: 1 0 100%;
+  }
+  .go > span {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+  /* The sheet as a list of names, each opening in its place. */
+  .sheetPart {
+    display: block;
+    padding: 0 16px;
+  }
+  .sheetPart h2 > span {
+    display: none;
+  }
+  .sheetPart h2 button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: 56px;
+    font: inherit;
+    text-align: left;
+  }
+  .sheetPart h2 button svg {
+    flex: none;
+    color: var(--mute);
+    transition: transform var(--menu) var(--ease);
+  }
+  .sheetPart[data-open] h2 button svg {
+    transform: rotate(180deg);
+  }
+  .sheetPart > div {
+    display: none;
+    padding-bottom: 20px;
+  }
+  .sheetPart[data-open] > div {
+    display: grid;
+  }
+  .index h2 {
+    padding-inline: 16px;
   }
   .question > summary {
+    gap: 12px;
     padding: 16px;
   }
-  .answer {
+  .question > .answer {
     padding: 0 16px 20px;
   }
-  .plan,
-  .listen {
+  .asks > li {
+    padding: 20px 16px;
+  }
+  .calculator {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
   }
-  .plan dd,
-  .listen dd {
-    margin-bottom: 10px;
+  .head > div {
+    flex-wrap: wrap;
+    gap: 12px;
   }
-  .onward a {
-    width: 100%;
+}
+@media print {
+  .sheetPart > div {
+    display: grid;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .money svg {
+    animation: none;
+  }
   .progress li[data-state='now'] .dot {
     animation: none;
     background: var(--ind-soft);
   }
 }
-
-/* ---- the list, and what you get ---- */
-.row {
-  position: relative;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
-  transition: background-color var(--fast);
-}
-.row:hover {
-  background: var(--tint);
-}
-.rowWords {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.rowWords h3 {
-  font: var(--t-row);
-}
-.rowWords a {
-  color: var(--ink);
-}
-.rowWords a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.rowWords a:focus-visible {
-  outline: 0;
-}
-.rowWords a:focus-visible::after {
-  outline: 2px solid var(--ind);
-  outline-offset: -2px;
-}
-.get {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--pad) var(--pad);
-  display: grid;
-  gap: 16px;
-}
-.get li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 12px;
-  color: var(--ink2);
-}
-.get svg {
-  margin-top: 1px;
-}
-.get strong {
-  display: block;
-  font: var(--t-label);
-  color: var(--ink);
+.thesis .cites a {
+  background: var(--surface);
 }

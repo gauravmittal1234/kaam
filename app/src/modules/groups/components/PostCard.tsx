@@ -10,7 +10,9 @@ import {
   removeCommentAction,
   removePostAction,
 } from '@/app/actions/groups';
-import { Avatar, Button, CompanyMark, Icon } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
+import { reach } from '@/components/forms';
+import { Avatar, Badge, Button, Dialog, Icon } from '@/components/ui';
 import { formatDayTime } from '../format';
 import type { CommentView, PostView } from '../posts';
 import { Composer } from './Composer';
@@ -27,7 +29,7 @@ function useAct(after?: () => void) {
   const [pending, startTransition] = useTransition();
   const act = (work: () => Promise<{ ok: boolean; error?: string }>) =>
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error ?? 'That did not work. Try again.');
         return;
@@ -54,17 +56,26 @@ function Confirm({
   onNo: () => void;
 }) {
   return (
-    <div className={styles.panel}>
-      <span className={styles.small}>{question}</span>
-      <div className={styles.row}>
-        <Button size="sm" variant="danger" busy={pending} onClick={onYes}>
-          {yes}
-        </Button>
-        <Button size="sm" onClick={onNo}>
-          Keep it
-        </Button>
-      </div>
-    </div>
+    <Dialog
+      isOpen
+      isAlert
+      size="small"
+      onClose={onNo}
+      isLocked={pending}
+      title={question}
+      actions={
+        <>
+          <Button variant="danger" busy={pending} onClick={onYes}>
+            {yes}
+          </Button>
+          <Button variant="quiet" onClick={onNo}>
+            Keep it
+          </Button>
+        </>
+      }
+    >
+      {null}
+    </Dialog>
   );
 }
 
@@ -215,17 +226,19 @@ export function PostCard({
         <>
           {post.body ? <PostText text={post.body} /> : null}
           {post.sharedRole ? (
-            <div className={styles.shared} data-testid="shared-role">
-              <CompanyMark name={post.sharedRole.companyName} />
-              <div>
-                <Link className={styles.sharedTitle} href={`/matches/${post.sharedRole.roleId}`}>
-                  {post.sharedRole.title}
-                </Link>
-                <p>
-                  {post.sharedRole.companyName}
-                  {post.sharedRole.isOpen ? '' : ' · no longer open'}
-                </p>
-                <p className={styles.small}>
+            <JobCard
+              as="div"
+              look="inset"
+              level={null}
+              data-testid="shared-role"
+              company={post.sharedRole.companyName}
+              logo={post.sharedRole.logo}
+              title={
+                <Link href={`/matches/${post.sharedRole.roleId}`}>{post.sharedRole.title}</Link>
+              }
+              status={post.sharedRole.isOpen ? null : <Badge>No longer open</Badge>}
+              foot={
+                <>
                   Opens if the role is in your own matches.
                   {post.sharedRole.postingUrl ? (
                     <>
@@ -241,9 +254,9 @@ export function PostCard({
                       </a>
                     </>
                   ) : null}
-                </p>
-              </div>
-            </div>
+                </>
+              }
+            />
           ) : null}
         </>
       )}

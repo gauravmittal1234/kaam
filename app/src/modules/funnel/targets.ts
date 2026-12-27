@@ -5,7 +5,7 @@ import { GROUP_OF, OWN_RATE_FROM, PUBLISHED, ROLE_TYPE_LABEL, type RoleType } fr
 export const STEPS = ['applied', 'replied', 'interview', 'offer'] as const;
 export type Step = (typeof STEPS)[number];
 export const STEP_LABEL: Record<Step, string> = {
-  applied: 'Applied',
+  applied: 'Sent',
   replied: 'Replied',
   interview: 'Interview',
   offer: 'Offer',
@@ -65,7 +65,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 /** The next near mark, never the far one. */
 export function headline(counts: Counts, target: Target): string {
   if (counts.applied === 0) {
-    return 'An offer usually starts with many applications. Send your first.';
+    return 'Send your first pitch. Your progress to an offer shows here.';
   }
   if (counts.offer > 0) {
     return `You reached ${counts.offer === 1 ? 'an offer' : plural(counts.offer, 'offer')}. Keep the rest moving until you sign.`;
@@ -75,6 +75,21 @@ export function headline(counts: Counts, target: Target): string {
     return `${plural(left, 'more interview')} to your next likely offer`;
   }
   return `${plural(toNextInterview(counts.applied, target), 'more application')} to your next likely interview`;
+}
+
+/**
+ * The headline on Home. A long way to go is said as this week's part of it, which a person can
+ * do something about; the whole way is on Your plan.
+ */
+export function homeHeadline(counts: Counts, target: Target, sent: number, goal: number): string {
+  const isFar =
+    counts.offer === 0 &&
+    !(counts.interview > 0 && interviewsToOffer(counts, target) <= OFFER_IS_NEAR) &&
+    toNextInterview(counts.applied, target) > goal;
+  if (!isFar || counts.applied === 0) return headline(counts, target);
+  return sent < goal
+    ? `${plural(goal - sent, 'more application')} to reach your goal this week`
+    : 'You reached your goal for this week. Every one more counts.';
 }
 
 export interface Pace {
@@ -102,6 +117,29 @@ export function paceOf(weekly: number, counts: Counts, target: Target): Pace {
           ? `${word} in more than 2 years`
           : `${word} in about ${Math.round(months)} months`,
   };
+}
+
+/** The same, as short as the handles on the drawing need it. Replies have no published rate. */
+export function paceLabels(
+  weekly: number,
+  counts: Counts,
+  target: Target,
+): Omit<Record<Step, string>, 'replied'> {
+  const pace = paceOf(weekly, counts, target);
+  const every = /every (\d+) months/.exec(pace.interviews)?.[1];
+  const many = /About (\d+) interview/.exec(pace.interviews)?.[1] ?? '1';
+  const months = /in about (\d+|a) months?/.exec(pace.offer)?.[1];
+  return {
+    applied: `${weekly} a week`,
+    interview: every ? `1 in ${every} mo` : `${many} a month`,
+    offer: months ? `in ${months === 'a' ? 1 : months} mo` : 'in 2+ years',
+  };
+}
+
+/** What this week still asks for, against the goal in hand. */
+export function weekHeadline(sent: number, goal: number): string {
+  if (sent === 0) return `Send ${goal} this week`;
+  return sent < goal ? `Send ${goal - sent} more this week` : 'Goal reached this week';
 }
 
 /** Where they would usually be after `months` at this pace. Replies have no published rate. */

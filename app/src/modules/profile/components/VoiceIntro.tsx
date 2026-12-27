@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { deleteVoiceIntroAction } from '@/app/actions/profile';
+import { reach } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
 import { LIMITS } from '../types';
 import styles from './profile.module.css';
@@ -160,7 +161,7 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
 
   function remove() {
     startDelete(async () => {
-      const result = await deleteVoiceIntroAction();
+      const result = await reach(deleteVoiceIntroAction);
       if (!result.ok) {
         setError(result.error);
         return;

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { deleteAllConnectionsAction, sortRoleGroupsWithAiAction } from '@/app/actions/network';
+import { reach } from '@/components/forms';
 import { Button } from '@/components/ui';
 import styles from './network.module.css';
 
@@ -14,7 +15,7 @@ export function DeleteAllConnections({ total }: { total: number }) {
   const [pending, startTransition] = useTransition();
   const remove = () =>
     startTransition(async () => {
-      const result = await deleteAllConnectionsAction();
+      const result = await reach(deleteAllConnectionsAction);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -63,7 +64,7 @@ export function AiSortButton() {
   const sort = () =>
     startTransition(async () => {
       setNote(null);
-      const result = await sortRoleGroupsWithAiAction();
+      const result = await reach(sortRoleGroupsWithAiAction);
       if (!result.ok) {
         setError(result.error);
         return;

@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { discardResumeAction } from '@/app/actions/profile';
 import { MessagePage } from '@/components/forms/MessagePage';
-import { Button, ButtonLink } from '@/components/ui';
+import { reach } from '@/components/forms';
+import { Button, ButtonLink, useToast } from '@/components/ui';
 import styles from './intake.module.css';
 
 const COPY = {
@@ -32,6 +33,7 @@ export function ResumeProblem({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const toast = useToast();
   const copy = COPY[kind];
   return (
     <MessagePage
@@ -44,8 +46,9 @@ export function ResumeProblem({
             busy={pending}
             onClick={() =>
               start(async () => {
-                await discardResumeAction();
-                router.refresh();
+                const result = await reach(discardResumeAction);
+                if (!result.ok) toast(result.error);
+                else router.refresh();
               })
             }
           >

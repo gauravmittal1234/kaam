@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const FIXTURES = path.resolve(APP_DIR, 'src/test/fixtures');
@@ -57,6 +57,8 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(
       page.getByText('Rolish never signs in to LinkedIn, and never reads'),
     ).toBeVisible();
+    // Nobody can install the side panel yet, so nothing here leads to it.
+    await expect(page.locator('main a[href="/network/side-panel"]')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
 
     await upload(page, 'connections-old-format.csv');
@@ -83,7 +85,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
 
     // Search by name goes through an action, never the address bar.
     await page.getByLabel('Search by name').fill('Farah');
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByTestId('connection-row')).toHaveCount(1);
     expect(page.url()).not.toContain('Farah');
 
@@ -94,7 +96,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
 
     // On a role at that company: "You know 2 people at this company".
     await page.goto('/matches');
-    await page.getByRole('link', { name: SAMPLE_ROLE }).first().click();
+    await openRole(page, SAMPLE_ROLE);
     const known = page.getByTestId('known-people');
     await expect(known.getByRole('heading')).toHaveText('You know 2 people at this company');
     await expect(known.getByTestId('known-person')).toHaveCount(2);
@@ -167,6 +169,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(page.getByTestId('company-missing')).toHaveCount(0);
 
     // Deleting everything is real.
+    await page.getByRole('button', { name: 'Your file and privacy' }).click();
     await page.getByRole('button', { name: 'Delete all connections' }).click();
     await page.getByRole('button', { name: 'Yes, delete all' }).click();
     await expect(page.getByTestId('export-guide')).toBeVisible();

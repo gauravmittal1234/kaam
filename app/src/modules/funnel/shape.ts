@@ -44,6 +44,9 @@ const CORNER = 8;
 export const swollen = (open: number[], chosen: number): number[] =>
   open.map((value, index) => (index === chosen ? value * SWELL : value));
 
+/** How far the edge is from the middle line, as a part of the whole height. */
+export const edgeOf = (open: number): number => open / SWELL / 2;
+
 /**
  * One closed shape around the middle line: nearly level where each step begins, then
  * narrowing to the next. A step with nothing in it is a point, so the shape ends there.

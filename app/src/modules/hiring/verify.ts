@@ -533,15 +533,21 @@ export interface TeamMember {
   name: string;
   jobTitle: string | null;
   isYou: boolean;
+  /** When their work email was last checked. */
+  checkedAt: Date | null;
+  /** Open roles they posted here. */
+  openRoles: number;
 }
 
-/** Other verified people of the caller's company: name and title only. */
+/** The verified people of the caller's company, never with an address. */
 export async function listTeam(actor: HiringActor): Promise<TeamMember[]> {
   const rows = await loadTeam(actor.companyId);
   return rows.map((row) => ({
     name: row.name ?? 'Name not given',
     jobTitle: row.jobTitle || null,
     isYou: row.userId === actor.userId,
+    checkedAt: row.checkedAt,
+    openRoles: row.openRoles,
   }));
 }
 

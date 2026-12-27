@@ -14,6 +14,7 @@ export const GROUPS_DIGEST_JOB = 'groups.digest';
 export const GROUPS_UPKEEP_JOB = 'groups.upkeep';
 export {
   blockMember,
+  countOpenGroups,
   createGroup,
   createInvite,
   getGroup,

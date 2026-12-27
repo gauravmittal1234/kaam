@@ -4,6 +4,7 @@ import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { accountBalance } from '@/modules/ledger';
 import { overridePorts, resetPorts } from '@/ports/registry';
+import { chargeRequest, paymentsWith } from '@/test/payments';
 import { resetDatabase } from '@/test/db';
 import { giveFeedback, reportProblem } from './after';
 import { holdSlot, payForSession } from './booking';
@@ -343,15 +344,13 @@ describe('an insider who has just stopped or been suspended', () => {
     const real = new DevPayments();
     overridePorts({
       notify: { send: async () => undefined },
-      payments: {
-        findCharge: (reference) => real.findCharge(reference),
-        refund: (request) => real.refund(request),
+      payments: paymentsWith({
         charge: async (request) => {
           await end();
           await revive(sessionId);
           return real.charge(request);
         },
-      },
+      }),
     });
     const refused = await rejection(
       payForSession(w.ben, sessionId, { agreed: true }, { now: NOW }),
@@ -367,7 +366,7 @@ describe('payments switched off while one is being checked', () => {
   const lost = async () => {
     overridePorts({
       notify: { send: async () => undefined },
-      payments: {
+      payments: paymentsWith({
         findCharge: async () => null,
         refund: async () => {
           throw new Error('not used');
@@ -375,7 +374,7 @@ describe('payments switched off while one is being checked', () => {
         charge: async () => {
           throw new Error('connection lost');
         },
-      },
+      }),
     });
     const { sessionId } = await holdSlot(
       w.ben,
@@ -408,12 +407,13 @@ describe('payments switched off while one is being checked', () => {
     vi.unstubAllEnvs();
     resetConfig();
     resetPorts();
-    await new DevPayments().charge({
-      userId: w.ben,
-      amountMinor: 60_000,
-      currency: 'INR',
-      reference: `session:${sessionId}`,
-    });
+    await new DevPayments().charge(
+      chargeRequest({
+        userId: w.ben,
+        amountMinor: 60_000,
+        reference: `session:${sessionId}`,
+      }),
+    );
     const both = await accountBalance('gateway');
     await runInsiderUpkeep({ now: hours(5) });
     expect((await sessionRow(sessionId)).charge_id).not.toBeNull();

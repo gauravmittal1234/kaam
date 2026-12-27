@@ -23,7 +23,7 @@ export const formatDay = (date: Date) => day.format(date);
 export const formatDayTime = (date: Date) => dayTime.format(date);
 
 export const STAGE_TONE: Record<TrackerStage, BadgeTone> = {
-  drafted: 'neutral',
+  drafted: 'amber',
   approved: 'amber',
   sent: 'indigo',
   replied: 'green',

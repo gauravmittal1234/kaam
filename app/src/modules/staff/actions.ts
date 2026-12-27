@@ -7,6 +7,7 @@ import {
   insertAction,
   insertOpened,
   loadActions,
+  loadActors,
   type StaffActionRow,
 } from './queries';
 
@@ -65,11 +66,28 @@ export async function recordOpened(
 }
 
 export async function listStaffActions(
-  options: { limit?: number; beforeId?: number; action?: string } = {},
+  options: {
+    limit?: number;
+    beforeId?: number;
+    action?: string;
+    areas?: string[];
+    staffMemberId?: number;
+    subject?: { type: string; id: number };
+    search?: { actions: string[]; subjectId: number | null };
+  } = {},
 ): Promise<StaffActionRow[]> {
   return loadActions({
     limit: Math.min(options.limit ?? 50, 200),
     beforeId: options.beforeId ?? null,
     action: options.action ?? null,
+    areas: options.areas ?? null,
+    staffMemberId: options.staffMemberId ?? null,
+    subject: options.subject ?? null,
+    search: options.search ?? null,
   });
+}
+
+/** Everybody with something on the record. */
+export async function listStaffActors(): Promise<{ id: number; name: string }[]> {
+  return loadActors();
 }

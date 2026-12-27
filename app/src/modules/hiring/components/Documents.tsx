@@ -1,23 +1,58 @@
 'use client';
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { ApplicationDetail } from '../applications';
 import { blocksOf } from '../sent-text';
+import { Clamp } from './Clamp';
 import styles from './company.module.css';
 
-export interface SentDocument {
+interface SentDocument {
   key: string;
   label: string;
   /** The subject or title the candidate gave it. */
   title: string | null;
+  /** The page says the title elsewhere: here it is for a screen reader only. */
+  isTitleSaid?: boolean;
   body: string;
   kind: 'letter' | 'report' | 'resume';
 }
 
+/** More than a phone screen of text. */
+const LONG = 450;
+
+type Sent = Pick<
+  ApplicationDetail,
+  'caseStudyTitle' | 'caseStudyBody' | 'emailSubject' | 'emailBody' | 'resumeBody'
+>;
+
+/** Everything they sent, in the order it is read. */
+const documentsOf = (sent: Sent): SentDocument[] => [
+  {
+    key: 'case',
+    label: 'Case study',
+    title: sent.caseStudyTitle,
+    body: sent.caseStudyBody,
+    kind: 'report',
+    // The page already leads with it.
+    isTitleSaid: true,
+  },
+  {
+    key: 'email',
+    label: 'Pitch email',
+    title: sent.emailSubject,
+    body: sent.emailBody,
+    kind: 'letter',
+  },
+  { key: 'resume', label: 'Resume', title: null, body: sent.resumeBody, kind: 'resume' },
+];
+
 /** Text a person wrote, laid out for reading. Rendered as text, never as markup. */
-function Paper({ title, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
+function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
   return (
     <div className={styles.paper}>
-      {title ? <h3 className={styles.paperTitle}>{title}</h3> : null}
+      {title ? (
+        <h3 className={isTitleSaid ? 'visually-hidden' : styles.paperTitle}>{title}</h3>
+      ) : null}
       {blocksOf(body, kind).map((block, index) =>
         block.kind === 'heading' ? (
           <h4 key={index}>{block.text}</h4>
@@ -36,7 +71,8 @@ function Paper({ title, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
 }
 
 /** What the candidate sent, one document at a time. All of them are on the page. */
-export function Documents({ documents }: { documents: SentDocument[] }) {
+export function Documents({ sent }: { sent: Sent }) {
+  const documents = documentsOf(sent);
   const id = useId();
   const [open, setOpen] = useState(documents[0]?.key);
   const list = useRef<HTMLDivElement>(null);
@@ -77,15 +113,17 @@ export function Documents({ documents }: { documents: SentDocument[] }) {
           </button>
         ))}
       </div>
-      {documents.map((item) => (
+      {documents.map(({ key, label: _label, ...paper }) => (
         <div
-          key={item.key}
+          key={key}
           role="tabpanel"
-          id={`${id}-${item.key}`}
-          aria-labelledby={`${id}-tab-${item.key}`}
-          hidden={item.key !== open}
+          id={`${id}-${key}`}
+          aria-labelledby={`${id}-tab-${key}`}
+          hidden={key !== open}
         >
-          <Paper title={item.title} body={item.body} kind={item.kind} />
+          <Clamp isLong={paper.body.length > LONG}>
+            <Paper {...paper} />
+          </Clamp>
         </div>
       ))}
     </>

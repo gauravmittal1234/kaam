@@ -4,7 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { holdSlotAction } from '@/app/actions/insiders';
 import { Button, TextAreaField } from '@/components/ui';
-import { formatPaise, HOLD_MINUTES, NOTE_MAX, SESSION_KINDS } from '../constants';
+import {
+  formatPaise,
+  HOLD_MINUTES,
+  NOTE_MAX,
+  type PaymentsMode,
+  SESSION_KINDS,
+  testMark,
+} from '../constants';
+import { FREE_CANCEL_HOURS } from '../policy';
+import { formatWhen } from '../schedule';
 import styles from './insiders.module.css';
 import { SlotPicker } from './SlotPicker';
 import { useRun } from './use-run';
@@ -13,8 +22,10 @@ import { useRun } from './use-run';
 export function BookingForm({
   insiderId,
   slots,
+  mode,
 }: {
   insiderId: number;
+  mode: PaymentsMode;
   slots: Partial<Record<number, string[]>>;
 }) {
   const router = useRouter();
@@ -24,9 +35,13 @@ export function BookingForm({
   const [slot, setSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const { pending, error, run } = useRun();
+  const kind = kinds.find((one) => one.minutes === minutes);
+  const freeUntil = slot
+    ? new Date(new Date(slot).getTime() - FREE_CANCEL_HOURS * 60 * 60_000)
+    : null;
   return (
     <form
-      className={styles.form}
+      className={styles.booking}
       onSubmit={(event) => {
         event.preventDefault();
         run(
@@ -36,8 +51,8 @@ export function BookingForm({
       }}
     >
       <fieldset className={styles.group}>
-        <legend>Length</legend>
-        <div className={styles.chips}>
+        <legend className="visually-hidden">Length</legend>
+        <div className={styles.lengths}>
           {kinds.map((kind) => (
             <label key={kind.minutes} className={styles.chip}>
               <input
@@ -52,34 +67,55 @@ export function BookingForm({
               />
               <span>
                 {kind.minutes} minutes
-                <small>{formatPaise(kind.pricePaise)} (test)</small>
+                <small>
+                  {formatPaise(kind.pricePaise)}
+                  {testMark(mode)}
+                </small>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
       <SlotPicker slots={slots[minutes] ?? []} value={slot} onChange={setSlot} />
-      <TextAreaField
-        label="What do you want to talk about?"
-        name="note"
-        rows={3}
-        maxLength={NOTE_MAX}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        hint="Optional. The insider reads this before the session."
-      />
+      {slot ? (
+        <TextAreaField
+          label="What do you want to talk about?"
+          name="note"
+          rows={2}
+          maxLength={NOTE_MAX}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          hint="Optional. The insider reads this before the session."
+        />
+      ) : null}
       {error ? (
         <p className={styles.error} role="alert">
           {error}
         </p>
       ) : null}
-      <div className={styles.row}>
+      <p className={styles.small}>
+        <span className={styles.refund}>
+          {freeUntil
+            ? `Cancel before ${formatWhen(freeUntil)} for a full refund.`
+            : `Cancel ${FREE_CANCEL_HOURS} hours or more before for a full refund.`}
+        </span>{' '}
+        {mode === 'live' ? 'You pay on the next screen.' : 'No money is taken.'} The time is kept
+        for {HOLD_MINUTES} minutes.
+      </p>
+      {/* What was picked and what it costs stay in sight, with their own place at the end. */}
+      <div className={styles.bookFoot}>
+        <p aria-live="polite">
+          <strong>{slot ? `${formatWhen(new Date(slot))} IST` : 'Pick a time'}</strong>
+          {kind ? (
+            <span>
+              {kind.minutes} minutes, {formatPaise(kind.pricePaise)}
+              {testMark(mode)}
+            </span>
+          ) : null}
+        </p>
         <Button type="submit" variant="primary" busy={pending} disabled={!slot}>
-          Continue to payment (test)
+          Continue to payment
         </Button>
-        <span className={styles.small}>
-          No money is taken. The time is kept for {HOLD_MINUTES} minutes.
-        </span>
       </div>
     </form>
   );

@@ -11,12 +11,16 @@ import { correct, settle, settledTotals } from './money';
 import type { Settlement, SettlementCause } from './policy';
 import {
   expireSession,
+  loadInsiders,
+  loadReportNames,
   loadReports,
   loadWaiting,
   lockReport,
   lockSession,
   resolveReportRow,
   setSuspension,
+  type FoundInsider,
+  type ReportPerson,
   type ReportRow,
   type SessionRow,
   type WaitingRow,
@@ -47,6 +51,15 @@ export async function listInsiderReports(
 ): Promise<InsiderReport[]> {
   return loadReports(options.includeResolved ?? false, options.limit ?? 200);
 }
+
+/**
+ * Who reported whom, by the names they gave. Apart from the reports themselves, so that only a
+ * page whose opening is on the record asks for it.
+ */
+export async function listReportNames(reportIds: number[]) {
+  return reportIds.length > 0 ? loadReportNames(reportIds) : new Map<number, ReportNames>();
+}
+export type ReportNames = { by: ReportPerson; about: ReportPerson };
 
 export type WaitingSession = WaitingRow;
 
@@ -237,4 +250,13 @@ export async function liftSuspension(insiderId: number, { by }: By): Promise<voi
     throw errors.notFound('That insider was not found.');
   }
   await audit('insider.suspension_lifted', 'insider_profile', insiderId, { by: label });
+}
+
+/**
+ * Insiders by a part of their company's name: a person's name has no place in an address.
+ * Without one: those who are suspended now.
+ */
+export async function findInsiders(company = ''): Promise<FoundInsider[]> {
+  const wanted = company.trim().slice(0, 120);
+  return loadInsiders(wanted ? `%${wanted.replace(/[\\%_]/g, '\\$&')}%` : null);
 }

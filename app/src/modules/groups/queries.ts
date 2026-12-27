@@ -190,6 +190,19 @@ export async function loadOpenGroups(
   return rows;
 }
 
+/** How many open groups there are, and on each topic. A group may be on several. */
+export async function countOpenGroups(): Promise<{ topic: GroupTopic | null; count: number }[]> {
+  const { rows } = await sqlPool().query<{ topic: GroupTopic | null; count: number }>(
+    `SELECT NULL AS topic, count(*)::int AS count FROM groups g
+     WHERE g.join_mode = 'open' AND ${LIVE_GROUP}
+     UNION ALL
+     SELECT t.topic, count(*)::int FROM groups g, unnest(g.topics) AS t(topic)
+     WHERE g.join_mode = 'open' AND ${LIVE_GROUP}
+     GROUP BY t.topic`,
+  );
+  return rows;
+}
+
 // --- members -----------------------------------------------------------------
 
 export interface MembershipRow {

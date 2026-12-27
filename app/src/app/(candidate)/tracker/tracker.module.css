@@ -1,0 +1,235 @@
+/* The applications: as a list, or as the stages side by side. */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.bar > :first-child {
+  flex: none;
+}
+.stages {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stages a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  color: var(--ink2);
+  font: 500 14px/20px var(--body);
+  transition: background-color var(--fast);
+}
+.stages a:hover {
+  background: var(--sunken);
+}
+.stages a[aria-current] {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.stages b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.only {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.only a {
+  color: var(--ind);
+  font-weight: 600;
+}
+
+/* ---- the list, by what is asked of the candidate ---- */
+.group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-row);
+}
+.group h2 span {
+  color: var(--mute);
+  font-weight: 500;
+}
+.group h2[data-yours]::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mar);
+}
+.group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 300px 176px;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 20px var(--pad);
+  border-top: 1px solid var(--line);
+  transition: background-color var(--fast);
+}
+.row:first-child {
+  border-top: 0;
+}
+.row:hover {
+  background: var(--tint);
+}
+.what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.what h3 {
+  font: var(--t-row);
+}
+/* The whole row opens it; its button stays a button. */
+.what h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.what h3 a:focus-visible {
+  outline: 0;
+}
+.what h3 a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -3px;
+  border-radius: var(--r-md);
+}
+.what p,
+.status p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.what p:first-of-type {
+  color: var(--ink2);
+}
+.status {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.status strong {
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.015em;
+}
+.status strong[data-quiet] {
+  color: var(--mute);
+}
+.status p:first-of-type {
+  color: var(--ink2);
+}
+/* The steps under the large word, as four short bars. Their names are still read out. */
+.meter {
+  width: 160px;
+}
+.meter ol {
+  margin: 0 0 4px;
+}
+.meter li {
+  height: 4px;
+  padding: 0;
+  overflow: hidden;
+  border-top-width: 4px;
+  border-radius: 2px;
+  font-size: 0;
+  line-height: 0;
+}
+.action {
+  position: relative;
+  z-index: 1;
+  justify-self: end;
+}
+
+/* ---- a card on the board ---- */
+.foot {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.foot small {
+  font: var(--t-small);
+  color: var(--mute);
+}
+.foot[data-yours] {
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--ink);
+}
+.foot[data-yours] span {
+  font-weight: 600;
+}
+.foot[data-yours] small {
+  color: var(--mar-text);
+}
+
+@media (max-width: 960px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .status {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 8px;
+  }
+  .action {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+@media (max-width: 640px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .stages {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 16px;
+    align-items: start;
+  }
+  .status {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .meter {
+    width: 100%;
+  }
+  .action {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: stretch;
+    margin-top: 8px;
+  }
+}

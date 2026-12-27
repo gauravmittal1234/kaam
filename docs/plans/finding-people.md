@@ -1,7 +1,9 @@
 # Finding the hiring manager, recruiter and founder
 
 **The founder's ask:** "automations that we have to do for finding out the email of hiring managers is important".
-Built with a paid email finder (Hunter) behind a port. Off in production until a key is set.
+Built with a paid email finder (Hunter) behind a port. **On for the invited testers since 27 December 2026** (decision 516), 20 credits a month.
+
+Measured that day on 5 companies for 8 credits: hiring manager found for 3 of 5 (1 address checked), recruiter for 4 of 5 (3 checked), founder not looked for. One hiring manager looked like the wrong person: candidates see who it is before anything is sent.
 
 ## How it works
 

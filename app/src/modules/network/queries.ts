@@ -347,7 +347,7 @@ export async function loadConnections(
   );
   const { rows } = await sqlPool().query<ConnectionRow>(
     `SELECT ${COLUMNS} FROM connections WHERE ${condition}
-     ORDER BY last_name, first_name, id
+     ORDER BY company_key NULLS LAST, last_name, first_name, id
      LIMIT ${CONNECTIONS_PAGE_SIZE} OFFSET $${params.length + 1}`,
     [...params, (filter.page - 1) * CONNECTIONS_PAGE_SIZE],
   );

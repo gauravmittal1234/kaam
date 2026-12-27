@@ -1,9 +1,6 @@
 /* ---- the shape ---- */
 .stage {
   position: relative;
-  --shape: 160px;
-}
-.funnel[data-large] .stage {
   --shape: 220px;
 }
 .steps {
@@ -12,6 +9,9 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.steps li {
+  position: relative;
 }
 /* The whole column is the button, drawing included. */
 .steps button {
@@ -38,13 +38,9 @@
   font-weight: 600;
 }
 .count {
-  font: 600 28px/36px var(--disp);
+  font: 600 32px/40px var(--disp);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-}
-.funnel[data-large] .count {
-  font-size: 32px;
-  line-height: 40px;
 }
 .usual {
   font: 400 12px/16px var(--body);
@@ -110,6 +106,58 @@
   }
 }
 
+/* ---- the handles, on the edge of where the pace leads ---- */
+.handles {
+  position: absolute;
+  /* Over the drawing, which comes after the buttons. */
+  z-index: 1;
+  inset: auto 0 16px;
+  width: 100%;
+  height: var(--shape);
+  overflow: visible;
+  pointer-events: none;
+}
+.handle {
+  overflow: visible;
+  pointer-events: auto;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.reach {
+  fill: transparent;
+}
+.pill {
+  fill: var(--surface);
+  stroke: var(--ind);
+  stroke-width: 1.5px;
+  transition: fill var(--fast);
+}
+.grip {
+  fill: none;
+  stroke: var(--ind);
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.handle text {
+  font: 600 12px/16px var(--body);
+  font-variant-numeric: tabular-nums;
+  fill: var(--ind-press);
+}
+.handle:hover .pill {
+  fill: var(--ind-soft);
+}
+.handle:active .pill {
+  fill: var(--ind);
+}
+.handle:active .grip {
+  stroke: var(--surface);
+}
+.handle:active text {
+  fill: var(--surface);
+}
+
 /* ---- what the chosen step says: one surface with its column ---- */
 .detail {
   display: flex;
@@ -141,29 +189,15 @@
   color: var(--ink2);
 }
 
-/* ---- around it ---- */
-.body {
-  padding: 0 var(--pad) 16px;
-}
-.headline {
-  font: 600 20px/28px var(--disp);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  margin-bottom: 12px;
-}
-.first {
-  margin-top: 16px;
-}
 .key {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
-  margin-top: 12px;
   font: var(--t-meta);
   color: var(--ink2);
 }
-.key span::before {
+.key [data-mark]::before {
   content: '';
   display: inline-block;
   width: 10px;
@@ -179,300 +213,10 @@
   background: var(--ind-soft);
   border: 1px solid var(--ind-band);
 }
-.key a {
-  margin-left: auto;
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  color: var(--ink2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.key a:hover {
-  color: var(--ind);
-}
-.week {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
-  color: var(--ink2);
-}
-.weekTitle {
-  font: var(--t-label);
-  color: var(--ink);
-}
-.week svg {
-  flex: 1;
-  min-width: 40px;
-  height: 6px;
-  border-radius: var(--r-full);
-  overflow: hidden;
-}
-.track {
-  fill: var(--sunken);
-}
-.bar {
-  fill: var(--ind);
-}
 
-/* ---- the plan ---- */
-.plan {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 16px 24px;
-  align-items: start;
-}
-.main,
-.aside {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.planBody {
-  padding: 24px var(--pad) 16px;
-}
-.quiet {
-  color: var(--mute);
-}
-.quiet a {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.paceHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font: var(--t-body);
-  color: var(--ink2);
-}
-.paceHead output {
-  font: 600 32px/40px var(--disp);
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.slider {
-  position: relative;
-  height: 44px;
-}
-.slider svg {
-  position: absolute;
-  inset: 19px 0 auto;
-  width: 100%;
-  height: 6px;
-  border-radius: var(--r-full);
-}
-.slider input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  appearance: none;
-  background: none;
-  cursor: pointer;
-}
-.slider input:focus,
-.slider input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.slider input::-webkit-slider-thumb {
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  border: 3px solid var(--surface);
-  border-radius: var(--r-full);
-  background: var(--ind);
-  box-shadow: 0 0 0 1px var(--line2);
-}
-.slider input::-moz-range-thumb {
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  border: 3px solid var(--surface);
-  border-radius: var(--r-full);
-  background: var(--ind);
-  box-shadow: 0 0 0 1px var(--line2);
-}
-.slider input:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--ind);
-}
-.slider input:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px var(--ind);
-}
-.ends {
-  display: flex;
-  justify-content: space-between;
-  font: var(--t-small);
-  color: var(--mute);
-}
-.pace {
-  margin: 16px 0 4px;
-  font: var(--t-row);
-  text-wrap: balance;
-  min-height: 48px;
-}
-.role {
-  margin-top: 20px;
-}
-.saved {
-  min-height: 18px;
-  margin: 8px 0 -8px;
-  font: var(--t-meta);
-  color: var(--green);
-}
-.saved[data-error] {
-  color: var(--red);
-}
-.weeks {
-  margin: 0;
-}
-.weeks svg {
-  display: block;
-  width: 100%;
-  max-width: 420px;
-  height: auto;
-}
-.weeks text {
-  font: 500 12px/16px var(--body);
-  fill: var(--mute);
-  /* Clear of the goal line where they meet. */
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 6px;
-}
-.weeks [data-now] text {
-  fill: var(--ink);
-  font-weight: 600;
-}
-.weekBar {
-  fill: var(--ind);
-  fill-opacity: 0.45;
-}
-.weeks [data-now] .weekBar {
-  fill-opacity: 1;
-}
-.base {
-  stroke: var(--line);
-  fill: none;
-}
-.goal {
-  stroke: var(--ink2);
-  stroke-dasharray: 4 4;
-  fill: none;
-}
-.weeks figcaption {
-  margin-top: 8px;
-  font: var(--t-meta);
-  color: var(--ink2);
-}
-.weeks figcaption span::before {
-  content: '';
-  display: inline-block;
-  width: 16px;
-  margin-right: 8px;
-  border-top: 1px dashed var(--ink2);
-  vertical-align: middle;
-}
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.list li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-}
-.list li > div {
-  flex: 1;
-  min-width: 0;
-}
-.list a {
-  font: var(--t-label);
-  overflow-wrap: anywhere;
-}
-.list a:hover {
-  color: var(--ind);
-}
-.list div p,
-.reached span,
-.listFoot {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.reached {
-  flex: none;
-  text-align: right;
-  font: 500 14px/20px var(--body);
-}
-.reached span {
-  display: block;
-}
-.listFoot {
-  padding: 12px var(--pad) 16px;
-  border-top: 1px solid var(--line);
-}
-.source {
-  padding: 24px var(--pad);
-  scroll-margin-top: calc(var(--nav-h) + 16px);
-}
-.source h2 {
-  font: var(--t-section);
-}
-.source p {
-  margin-top: 12px;
-  max-width: 72ch;
-  color: var(--ink2);
-}
-.source a {
-  color: var(--ind);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (max-width: 960px) {
-  /* The pace sits right under the drawing it moves. */
-  .plan {
-    gap: 16px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .main,
-  .aside {
-    display: contents;
-  }
-  .planPace {
-    order: 1;
-  }
-  .planList {
-    order: 2;
-  }
-  .planWeeks {
-    order: 3;
-  }
-  .planOutside {
-    order: 4;
-  }
-  .planSource {
-    order: 5;
-  }
-  .key a {
-    min-height: 44px;
-  }
-}
 @media (max-width: 640px) {
-  .stage,
-  .funnel[data-large] .stage {
-    --shape: 136px;
+  .stage {
+    --shape: 168px;
   }
   .steps button {
     padding: 12px 0 calc(var(--shape) + 24px) 8px;
@@ -480,16 +224,29 @@
   .label {
     font-size: 13px;
   }
-  .funnel[data-large] .count {
+  .count {
     font-size: 28px;
     line-height: 36px;
+  }
+  /* A column is hardly wider than a handle: the words stay, the arrows go. */
+  .pill,
+  .reach {
+    width: 78px;
+  }
+  .pill {
+    x: 0;
+  }
+  .grip {
+    display: none;
+  }
+  .handle text {
+    transform: translateX(-20px);
   }
   .detail {
     flex-direction: column;
     align-items: stretch;
     justify-content: space-between;
     gap: 12px;
-    min-height: 100px;
   }
   .detail[data-action] {
     min-height: 168px;
@@ -508,18 +265,11 @@
   .detail > div {
     flex: none;
   }
-  .key a {
-    margin-left: 0;
-  }
-  .week {
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
-  .week svg {
-    order: 1;
-    flex: 1 0 100%;
-  }
-  .weekTitle {
-    margin-right: auto;
-  }
+}
+
+.source {
+  color: var(--ind);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

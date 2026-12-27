@@ -1,6 +1,8 @@
 import { and, asc, eq, isNotNull, isNull, notInArray, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
+import { enqueueIn } from '@/lib/jobs/queue';
+import { COMPANY_LOGO_JOB } from './logos';
 import { companyFactSources, type FactField } from './schema';
 import type {
   BoardCompany,
@@ -62,7 +64,7 @@ async function writeCompany(
   return getDb().transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const [existing] = await tx
-      .select({ id: companies.id })
+      .select({ id: companies.id, websiteDomain: companies.websiteDomain })
       .from(companies)
       .where(and(same, isNull(companies.deletedAt)))
       .limit(1);
@@ -115,6 +117,11 @@ async function writeCompany(
           target: [companyFactSources.companyId, companyFactSources.field],
           set: { ...row, updatedAt: new Date() },
         });
+    }
+    // Not for a made-up company: nothing is fetched for one.
+    const { websiteDomain } = input;
+    if (input.board && websiteDomain && websiteDomain !== existing?.websiteDomain) {
+      await enqueueIn(tx, COMPANY_LOGO_JOB, { companyId: id }, { maxAttempts: 3 });
     }
     return { id, created: !existing };
   });

@@ -42,3 +42,13 @@
   font: 500 12px/20px var(--body);
   text-align: center;
 }
+/* Never cut off without a sign: the end that has more fades out. */
+.tabs[data-more~='end'] {
+  mask-image: linear-gradient(to left, transparent, #000 48px);
+}
+.tabs[data-more~='start'] {
+  mask-image: linear-gradient(to right, transparent, #000 48px);
+}
+.tabs[data-more~='start'][data-more~='end'] {
+  mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
+}

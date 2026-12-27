@@ -3,13 +3,20 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { discardResumeAction } from '@/app/actions/profile';
-import { Button, ButtonLink, Card, Frame, Icon, PageHeader } from '@/components/ui';
+import { Problem, reach } from '@/components/forms';
+import { Button, ButtonLink, Icon } from '@/components/ui';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
 
 const POLL_MS = 1500;
 const SLOW_AFTER_MS = 45_000;
-const STEPS = ['Resume received', 'Reading your resume', 'Building your profile'];
+/** The sheet's lines, by width. A picture of a resume: it says nothing about this one. */
+const LINES = [
+  ['name', 'short'],
+  ['head', 'full', 'long', 'full'],
+  ['head', 'long', 'full', 'mid'],
+  ['head', 'mid', 'long'],
+];
 
 /**
  * Shown while the background job reads the resume. Asks the server for the stage
@@ -24,6 +31,7 @@ export function ReadingProgress({
 }) {
   const router = useRouter();
   const [elapsed, setElapsed] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
   const [cancelling, startCancel] = useTransition();
 
   useEffect(() => {
@@ -45,81 +53,85 @@ export function ReadingProgress({
         // A dropped request is fine: ask again.
       }
       if (!stopped) {
-        setElapsed(Date.now() - sinceMs);
         timer = setTimeout(check, POLL_MS);
       }
     };
     timer = setTimeout(check, POLL_MS);
+    // The seconds are the real ones, since the resume came in.
+    const count = () => setElapsed(Math.max(0, Date.now() - sinceMs));
+    const clock = setInterval(count, 1000);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      clearInterval(clock);
     };
   }, [router, sinceMs]);
 
-  // The job has no finer stages to report, so the middle step is "now" until it ends.
-  const current = elapsed > 6000 ? 2 : 1;
   const slow = elapsed > SLOW_AFTER_MS;
 
+  const seconds = Math.floor(elapsed / 1000);
+
   return (
-    <Frame kind="single">
-      <div className={styles.top}>
-        {isSetup ? <SetupStep step={1} /> : null}
-        <PageHeader
-          title="Reading your resume"
-          subtitle={
-            slow
-              ? 'This is taking longer than usual. You can keep waiting, or type your profile in instead.'
-              : 'This usually takes under a minute. You can leave this page; it will be here when you come back.'
-          }
-        />
-      </div>
-      <Card>
-        <div className={styles.reading} role="status" aria-live="polite">
-          <div className={styles.sheet} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <b />
+    <div className={styles.reading}>
+      <div className={styles.sheet} aria-hidden="true">
+        {LINES.map((part, at) => (
+          <div key={at}>
+            {part.map((width, line) => (
+              <i key={line} data-width={width} />
+            ))}
           </div>
-          <ol className={styles.steps}>
-            {STEPS.map((step, index) => {
-              const state = index < current ? 'done' : index === current ? 'now' : 'next';
-              return (
-                <li key={step} data-state={state}>
-                  <span className={styles.stepDot} aria-hidden="true">
-                    {state === 'done' ? <Icon name="check" size="sm" /> : null}
-                  </span>
-                  {step}
-                  {state === 'done' ? <span className="visually-hidden"> (done)</span> : null}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        ))}
+        <b />
+      </div>
+      <div className={styles.readingWords}>
+        {isSetup ? <SetupStep step={1} /> : null}
+        <h1>Reading your resume</h1>
+        <p role="status">
+          {slow
+            ? 'This is taking longer than usual. You can keep waiting, or type your profile in instead.'
+            : 'This usually takes under a minute. You can leave this page; it will be here when you come back.'}
+        </p>
+        <ol className={styles.steps}>
+          <li data-state="done">
+            <span className={styles.stepDot} aria-hidden="true">
+              <Icon name="check" size="sm" />
+            </span>
+            Received
+            <span className="visually-hidden"> (done)</span>
+          </li>
+          <li data-state="now">
+            <span className={styles.stepDot} aria-hidden="true" />
+            Reading
+            <span className={styles.seconds} role="timer" aria-live="off">
+              {seconds > 0 && seconds < 600 ? `${seconds}s` : ''}
+            </span>
+          </li>
+          <li data-state="next">
+            <span className={styles.stepDot} aria-hidden="true" />
+            You check it
+          </li>
+        </ol>
         {slow ? (
-          <div className={styles.instead}>
-            <ButtonLink href="/onboarding/manual" size="sm">
-              Fill it in myself
-            </ButtonLink>
+          <div className={styles.actions}>
+            <ButtonLink href="/onboarding/manual">Fill it in myself</ButtonLink>
             <Button
               variant="ghost"
-              size="sm"
               busy={cancelling}
               onClick={() =>
                 startCancel(async () => {
-                  await discardResumeAction();
-                  router.refresh();
+                  setProblem(null);
+                  const result = await reach(discardResumeAction);
+                  if (!result.ok) setProblem(result.error);
+                  else router.refresh();
                 })
               }
             >
               Cancel and start over
             </Button>
+            <Problem error={problem} />
           </div>
         ) : null}
-      </Card>
-    </Frame>
+      </div>
+    </div>
   );
 }

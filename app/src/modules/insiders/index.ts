@@ -7,7 +7,13 @@
  * takes a user refuses a hiring account. See `access.ts` and `wall.test.ts`.
  */
 export { getPayoutBalance, giveFeedback, reportProblem, type PayoutBalance } from './after';
-export { holdSlot, isBookingOn, payForSession, releaseHold } from './booking';
+export { holdSlot, isBookingOn, payForSession, paymentsMode, releaseHold } from './booking';
+export {
+  acceptPaymentNotice,
+  finishReturn,
+  PAYMENT_RESULTS,
+  type PaymentResult,
+} from './payment-news';
 export {
   countInsidersAt,
   getInsider,
@@ -42,16 +48,19 @@ export {
 // For staff tools only. They check no user: see `staff.ts`.
 export {
   adjustSession,
+  findInsiders,
   getSessionForStaff,
   insiderReportsQueue,
   liftSuspension,
   listInsiderReports,
+  listReportNames,
   listWaitingSessions,
   releaseHoldByStaff,
   resolveInsiderReport,
   settleSessionByStaff,
   suspendInsider,
   type InsiderReport,
+  type ReportNames,
   waitingSessionsQueue,
   type StaffSessionView,
   type WaitingSession,

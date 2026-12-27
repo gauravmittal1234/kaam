@@ -1,4 +1,5 @@
 import { Icon, type IconName } from '@/components/ui';
+import { briefReason } from '../format';
 import type { MatchReason, ReasonKind } from '../types';
 import styles from './matches.module.css';
 
@@ -22,7 +23,7 @@ export function ReasonList({
   isBrief,
 }: {
   reasons: MatchReason[];
-  /** In a list: a line each on a phone, cut short. */
+  /** In a list: a few words each. */
   isBrief?: boolean;
 }) {
   if (reasons.length === 0) return null;
@@ -33,7 +34,8 @@ export function ReasonList({
           <Icon name={ICON[reason.kind]} size="sm" />
           <span>
             <span className="visually-hidden">{SPOKEN[reason.kind]} </span>
-            {reason.text}
+            {/* Outside what they asked for: the reason is the point, so it is said in full. */}
+            {isBrief && reason.kind !== 'outside' ? briefReason(reason.text) : reason.text}
           </span>
         </li>
       ))}

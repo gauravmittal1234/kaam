@@ -1,0 +1,156 @@
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--t-body);
+}
+.table :is(th, td) {
+  padding: 0 12px;
+  text-align: left;
+  font-weight: 400;
+}
+.table tr > :first-child {
+  padding-left: var(--pad);
+}
+.table tr > :last-child {
+  padding-right: var(--pad);
+}
+.table [data-number] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.table thead th {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 2;
+  height: 44px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line2);
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+  white-space: nowrap;
+}
+/* The corners of the card it stands in. */
+.table thead th:first-child {
+  border-top-left-radius: calc(var(--r-lg) - 1px);
+}
+.table thead th:last-child {
+  border-top-right-radius: calc(var(--r-lg) - 1px);
+}
+.table thead a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.table thead a:hover {
+  color: var(--ink);
+}
+.table thead svg {
+  opacity: 0;
+  transition: transform var(--menu) var(--ease);
+}
+.table thead a:hover svg {
+  opacity: 0.6;
+}
+.table thead a[data-now] {
+  color: var(--ink);
+}
+.table thead a[data-now] svg {
+  opacity: 1;
+}
+.table thead a[data-now='ascending'] svg {
+  transform: rotate(180deg);
+}
+.table tbody tr {
+  position: relative;
+}
+.table tbody :is(th, td) {
+  height: 60px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink2);
+  transition: background-color var(--fast);
+}
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.table tbody tr[data-link]:hover :is(th, td) {
+  background: var(--tint);
+}
+.table tbody th {
+  font: 600 16px/24px var(--body);
+  color: var(--ink);
+}
+.table tbody th a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.table tbody th a:focus-visible {
+  outline: 0;
+}
+.table tbody th a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+  border-radius: var(--r-md);
+}
+/* Buttons in a cell stand over the link of the row. */
+.table tbody td :is(a, button) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'title value action' 'detail detail action';
+    align-items: center;
+    gap: 2px 12px;
+    min-height: 68px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .table tbody tr > :nth-child(n) {
+    height: auto;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .table tbody [data-phone='hide'] {
+    display: none;
+  }
+  .table tbody [data-phone='title'] {
+    grid-area: title;
+  }
+  .table tbody [data-phone='detail'] {
+    grid-area: detail;
+    text-align: left;
+    color: var(--mute);
+  }
+  .table tbody [data-phone='value'] {
+    grid-area: value;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .table tbody [data-phone='action'] {
+    grid-area: action;
+    overflow: visible;
+  }
+}

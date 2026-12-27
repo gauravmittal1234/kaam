@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildMimeMessage, deterministicMessageId } from './mime';
+import { buildMimeMessage, deterministicMessageId, htmlOf } from './mime';
 
 const MESSAGE_ID = '<rolish-0123456789abcdef0123456789abcdef@mail.rolish.in>';
 
@@ -53,6 +53,41 @@ function parts(mime: string) {
   });
 }
 
+/** The two forms of the body, wherever it sits in the message. */
+function bodies(mime: string) {
+  const outer = header(splitMessage(mime).head, 'Content-Type') ?? '';
+  const first = parts(mime)[0];
+  const holder = outer.startsWith('multipart/mixed')
+    ? `${first?.head}\r\n\r\n${first?.body}\r\n`
+    : mime;
+  const [plain, html, ...rest] = parts(holder);
+  expect(rest).toEqual([]);
+  expect(header(plain?.head ?? '', 'Content-Type')).toBe('text/plain; charset=utf-8');
+  expect(header(html?.head ?? '', 'Content-Type')).toBe('text/html; charset=utf-8');
+  const read = (part: typeof plain) => decodeBase64(part?.body ?? '').toString('utf8');
+  return { text: read(plain), html: read(html) };
+}
+
+describe('htmlOf', () => {
+  it('keeps every word and empty line, and leaves the width to the reader', () => {
+    expect(htmlOf('Hi Priya,\n\nOne long paragraph.\r\nAsha')).toBe(
+      '<div dir="auto"><div>Hi Priya,</div>\r\n<div><br></div>\r\n<div>One long paragraph.</div>\r\n<div>Asha</div></div>',
+    );
+  });
+
+  it('never lets the text become markup', () => {
+    expect(htmlOf('<img src="https://x.example/a.png"> & <b>')).not.toMatch(/<(img|b)\b/);
+    expect(htmlOf('a < b & "c"')).toContain('a &lt; b &amp; &quot;c&quot;');
+  });
+
+  it('links a web address to exactly what it shows, without the full stop after it', () => {
+    expect(htmlOf('See https://app.rolish.in/p/abc?x=1&y=2.')).toContain(
+      'See <a href="https://app.rolish.in/p/abc?x=1&amp;y=2">https://app.rolish.in/p/abc?x=1&amp;y=2</a>.',
+    );
+    expect(htmlOf('javascript:alert(1)')).not.toContain('<a');
+  });
+});
+
 describe('deterministicMessageId', () => {
   it('is the same for the same key and built from its SHA-256', () => {
     const hex = createHash('sha256').update('pitch-41-v2').digest('hex').slice(0, 32);
@@ -63,7 +98,7 @@ describe('deterministicMessageId', () => {
 });
 
 describe('buildMimeMessage', () => {
-  it('writes a single plain-text part with the expected headers', () => {
+  it('writes the text in two forms with the expected headers', () => {
     const mime = buildMimeMessage({ ...BASE, cc: ['careers@tidewater.example'] });
     const { head } = splitMessage(mime);
     expect(header(head, 'To')).toBe('priya@tidewater.example');
@@ -71,8 +106,8 @@ describe('buildMimeMessage', () => {
     expect(header(head, 'Subject')).toBe('Backend engineer at Tidewater');
     expect(header(head, 'Message-ID')).toBe(MESSAGE_ID);
     expect(header(head, 'MIME-Version')).toBe('1.0');
-    expect(header(head, 'Content-Type')).toBe('text/plain; charset=utf-8');
-    expect(header(head, 'Content-Transfer-Encoding')).toBe('base64');
+    expect(header(head, 'Content-Type')).toMatch(/^multipart\/alternative; boundary="[^"]+"$/);
+    expect(bodies(mime).text).toBe(BASE.bodyText);
     expect(header(head, 'In-Reply-To')).toBeUndefined();
     expect(header(head, 'References')).toBeUndefined();
   });
@@ -97,15 +132,13 @@ describe('buildMimeMessage', () => {
     }
   });
 
-  it('has no HTML part, no image and no URL of its own making', () => {
+  it('has no image, style, script or URL of its own making in either form', () => {
     const attachments = [
       { filename: 'cv.pdf', contentType: 'application/pdf', content: new Uint8Array([1, 2, 3]) },
     ];
     for (const mime of [buildMimeMessage(BASE), buildMimeMessage({ ...BASE, attachments })]) {
-      expect(mime.toLowerCase()).not.toContain('text/html');
-      expect(mime.toLowerCase()).not.toContain('<img');
-      expect(mime.toLowerCase()).not.toContain('http');
-      expect(mime.toLowerCase()).not.toContain('multipart/alternative');
+      const { text, html } = bodies(mime);
+      expect(`${mime}${text}${html}`).not.toMatch(/<img|<style|<script|<link|style=|http/i);
     }
   });
 
@@ -124,16 +157,14 @@ describe('buildMimeMessage', () => {
 
   it('round-trips the body through base64, non-ASCII included', () => {
     const bodyText = 'नमस्ते Priya,\r\n\r\nExpected pay: ₹24,00,000 a year. Café? Yes — 你好 🙂\r\n';
-    const { body } = splitMessage(buildMimeMessage({ ...BASE, bodyText }));
-    expect(body).toMatch(/^[A-Za-z0-9+/=\r\n]+$/);
-    expect(decodeBase64(body).toString('utf8')).toBe(bodyText);
+    expect(bodies(buildMimeMessage({ ...BASE, bodyText })).text).toBe(bodyText);
   });
 
   it('turns bare line feeds in the body into CRLF', () => {
-    const { body } = splitMessage(
+    const { text: body } = bodies(
       buildMimeMessage({ ...BASE, bodyText: 'one\ntwo\r\nthree\rfour' }),
     );
-    expect(decodeBase64(body).toString('utf8')).toBe('one\r\ntwo\r\nthree\r\nfour');
+    expect(body).toBe('one\r\ntwo\r\nthree\r\nfour');
   });
 
   it('writes a non-ASCII subject as UTF-8 encoded-words', () => {
@@ -176,10 +207,9 @@ describe('buildMimeMessage', () => {
     });
     const { head } = splitMessage(mime);
     expect(header(head, 'Content-Type')).toMatch(/^multipart\/mixed; boundary="[^"]+"$/);
-    const [text, file, ...rest] = parts(mime);
+    const [, file, ...rest] = parts(mime);
     expect(rest).toEqual([]);
-    expect(header(text?.head ?? '', 'Content-Type')).toBe('text/plain; charset=utf-8');
-    expect(decodeBase64(text?.body ?? '').toString('utf8')).toBe('CV attached. ₹');
+    expect(bodies(mime).text).toBe('CV attached. ₹');
     expect(header(file?.head ?? '', 'Content-Type')).toBe(
       'application/pdf; name="Asha Demo CV.pdf"',
     );

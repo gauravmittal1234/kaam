@@ -17,6 +17,7 @@ import {
   loadMatch,
   loadMatchedCompanyIds,
   loadMatchedRoles,
+  loadFilterFacts,
   loadMatchList,
   loadMatchWithoutPay,
   loadSummary,
@@ -29,6 +30,7 @@ import {
   MATCH_STATES,
   MATCH_VIEWS,
   POSTED_WITHIN_DAYS,
+  type FilterFacts,
   type MatchDetail,
   type MatchFilters,
   type MatchList,
@@ -39,6 +41,8 @@ import {
 
 /** What kind of work and which level a title names: the same reading the matches use. */
 export { LEVEL_NAMES, levelOf, roleFamilyOf } from './score';
+export { evidencePairs, postingSections, type EvidencePair } from './evidence';
+export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
 export { recomputeMatchesForUser, type RecomputeResult } from './recompute';
 export {
   DEFAULT_FILTERS,
@@ -49,6 +53,7 @@ export {
   POSTED_WITHIN_DAYS,
 } from './types';
 export type {
+  FilterFacts,
   MatchDetail,
   MatchFilters,
   MatchList,
@@ -130,6 +135,14 @@ export function parseMatchFilters(raw: unknown): MatchFilters {
     postedWithinDays: parsed.posted,
     page: parsed.page,
   };
+}
+
+/** What the filters can count over: every role of one view that the search finds. */
+export async function listFilterFacts(
+  userId: number,
+  filters: Pick<MatchFilters, 'view' | 'search'>,
+): Promise<FilterFacts[]> {
+  return loadFilterFacts(userId, filters);
 }
 
 /** One page of the candidate's own matches. `rawFilters` is untrusted. */

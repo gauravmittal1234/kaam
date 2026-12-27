@@ -79,67 +79,6 @@
 }
 
 /* ---- applications ---- */
-.stageTabs {
-  composes: tabs from '../../../components/ui/Tabs.module.css';
-  padding: 0 var(--pad);
-  border-bottom: 1px solid var(--line);
-}
-.filterLine {
-  padding: 12px var(--pad);
-  border-bottom: 1px solid var(--line);
-  color: var(--mute);
-}
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.rows > li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 5fr) minmax(340px, 4fr) minmax(140px, auto);
-  gap: 16px;
-  align-items: center;
-  padding: 20px var(--pad);
-  transition: background-color var(--fast);
-}
-.rows > li + li {
-  border-top: 1px solid var(--line);
-}
-.rows > li:hover {
-  background: var(--tint);
-}
-.rowsMain {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.rowsMain h2 {
-  font: var(--t-row);
-}
-.rowsMain a {
-  color: var(--ink);
-}
-.rowsMain a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.rowsMain a:focus-visible {
-  outline: 0;
-}
-.rowsMain a:focus-visible::after {
-  outline: 2px solid var(--ind);
-  outline-offset: -2px;
-  border-radius: var(--r-md);
-}
-.rows > li:hover .rowsMain a {
-  color: var(--ind);
-}
-.rowsNext {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-}
 /* Sent, Replied, Interview, Offer. The bar is over the words; the current step is also named. */
 .track {
   list-style: none;
@@ -150,9 +89,10 @@
   display: flex;
   gap: 4px;
 }
-/* Each step is as wide as its words need, so the named one never runs into the next. */
+/* Every row's steps line up with the row above. */
 .track li {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -176,33 +116,14 @@
   color: var(--ink);
   font-weight: 700;
 }
-.rowsAction {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-}
-@media (max-width: 960px) {
-  .rows > li {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 8px 12px;
-    align-items: start;
-  }
-  .rowsNext {
-    justify-items: stretch;
-  }
-  .rowsNext > :not(ol) {
-    justify-self: start;
-  }
-  .rowsNext,
-  .rowsAction {
-    grid-column: 2;
-  }
-  .rowsAction {
-    justify-content: start;
-  }
-  .rowsAction:empty {
-    display: none;
+@media (max-width: 640px) {
+  .track {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -280,15 +201,31 @@
   justify-content: stretch;
 }
 .followUpHead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
   align-items: center;
-  justify-content: space-between;
 }
 .followUpHead h3 {
-  font: 600 16px/24px var(--body);
+  font: 600 16px/22px var(--body);
   overflow-wrap: anywhere;
+}
+.followUpHead h3 > span {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+/* What it says lines up under the name, beside the face it goes to. */
+@media (min-width: 641px) {
+  .followUp > :not(.followUpHead) {
+    margin-left: 52px;
+  }
+}
+/* Over or put aside: still there to read, no longer asking for anything. */
+.followUp[data-status='skipped'] .followUpHead > :first-child,
+.followUp[data-status='cancelled'] .followUpHead > :first-child {
+  filter: grayscale(1);
+  opacity: 0.6;
 }
 .editor {
   display: grid;
@@ -301,6 +238,27 @@
   font-weight: 600;
   color: var(--ind);
   width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl);
+  list-style: none;
+}
+.editor summary::-webkit-details-marker {
+  display: none;
+}
+.editor summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--fast);
+}
+.editor[open] summary::before {
+  transform: rotate(45deg);
 }
 .editorBody {
   display: grid;
@@ -341,9 +299,272 @@
   }
 }
 
-/* Jobs is in the bar at the bottom of a phone, so its button gives way there. */
-@media (max-width: 640px) {
-  a.wideOnly {
+/* ---- sent another way, or thrown away: two quiet choices, after everything else ---- */
+.ownWay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line2);
+}
+.ownWay[data-alone] {
+  justify-content: center;
+  border: 0;
+  padding: 0;
+}
+/* Discarding is there to be found, not to be pressed by mistake. */
+.ownWay > button[data-variant='ghost'] {
+  color: var(--ink2);
+}
+.ownWay > button[data-variant='ghost']:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.selfSent {
+  display: grid;
+  gap: 20px;
+}
+.ways {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ways legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: var(--t-label);
+}
+.ways > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ways label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  font: var(--t-label);
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.ways label:hover {
+  background: var(--tint);
+}
+.ways label:has(:checked) {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  box-shadow: inset 0 0 0 1px var(--ind);
+}
+.ways label:has(:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.ways input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--ind);
+}
+
+/* ---- before Send: what it does ---- */
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 40px;
+}
+.facts li {
+  display: flex;
+  gap: 12px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.facts svg {
+  flex: none;
+  color: var(--ind);
+}
+.facts span {
+  min-width: 0;
+}
+.sendNow button {
+  min-width: 200px;
+  min-height: 48px;
+}
+
+/* ---- a pitch that has gone: the one moment worth a picture ---- */
+.gone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  align-items: center;
+  gap: 32px;
+  padding: 40px 48px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--line);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.goneTitle {
+  margin-bottom: 8px;
+  font: 600 36px/40px var(--disp);
+  letter-spacing: -0.03em;
+  color: var(--surface);
+  text-wrap: balance;
+}
+.gone a {
+  margin-top: 24px;
+  border-color: transparent;
+}
+.flight {
+  width: 100%;
+}
+.trail {
+  fill: none;
+  stroke: var(--ind-band);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 900ms var(--ease) both;
+}
+.plane {
+  fill: var(--mar);
+  animation: fly 900ms var(--ease) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fly {
+  from {
+    transform: translate(-240px, 48px);
+    opacity: 0;
+  }
+}
+
+/* ---- since it went: one line from the first email to the last follow-up ---- */
+.story {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--ink2);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.story li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-right: 16px;
+  overflow-wrap: anywhere;
+}
+.story li + li::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: 100%;
+  left: calc(-100% + 36px);
+  border-top: 2px dashed var(--mute);
+}
+.story li[data-look='done']::before {
+  border-top: 2px solid var(--mar);
+}
+.story i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--ink2);
+  color: var(--surface);
+  font-style: normal;
+}
+.story li[data-look='done'] i {
+  background: var(--mar);
+  color: var(--ink);
+}
+.story li[data-look='yours'] i {
+  box-shadow: 0 0 0 3px var(--mar);
+}
+.story b {
+  font: var(--t-label);
+  color: var(--surface);
+}
+.story li > span {
+  color: var(--line2);
+}
+.story li[data-look='off'] {
+  opacity: 0.75;
+}
+@media (max-width: 720px) {
+  .facts,
+  .gone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gone {
+    gap: 20px;
+    padding: 24px 20px;
+    border-radius: 14px;
+  }
+  .flight {
+    order: -1;
+    max-width: 260px;
+  }
+  .goneTitle {
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .sendNow button {
+    width: 100%;
+  }
+  .story {
+    grid-auto-flow: row;
+    padding-top: 20px;
+  }
+  .story li {
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 0 0 20px;
+  }
+  .story i {
+    grid-row: 1 / 3;
+    margin: 0;
+  }
+  .story li + li::before {
     display: none;
+  }
+  .story li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 36px;
+    bottom: 0;
+    left: 17px;
+    border-left: 2px dashed var(--line2);
+  }
+}
+@media (max-width: 420px) {
+  .ways > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail,
+  .plane {
+    animation: none;
   }
 }

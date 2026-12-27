@@ -10,6 +10,7 @@ import {
   OLD_POSTING_DAYS,
   PAGE_SIZE,
   SCORE_WITH_GAP,
+  type FilterFacts,
   type MatchDetail,
   type MatchFilters,
   type MatchList,
@@ -327,8 +328,51 @@ export async function loadMatchList(
           }
         : null,
     topReasons: topReasons(readReasons(row.reasons, reader), row.is_outside_preferences),
+    misses: row.is_outside_preferences
+      ? [
+          ...new Set(
+            readReasons(row.reasons, reader).flatMap((reason) =>
+              reason.kind === 'outside' ? [reason.dimension] : [],
+            ),
+          ),
+        ]
+      : [],
   }));
   return { items, total, page, pageCount, counts };
+}
+
+/** What the filters look at, for every role in one view that the search finds. */
+export async function loadFilterFacts(
+  userId: number,
+  filters: Pick<MatchFilters, 'view' | 'search'>,
+): Promise<FilterFacts[]> {
+  const pattern = likePattern(filters.search);
+  const result = await getDb().execute<{
+    cities: string[] | null;
+    is_remote: boolean | null;
+    engagement: string | null;
+    funding_stage: string | null;
+    size_band: string | null;
+    industry: string | null;
+    posted_at: Date | null;
+  }>(sql`
+    SELECT r.engagement, c.funding_stage, c.size_band, c.industry, r.posted_at,
+           (SELECT array_agg(DISTINCT l.india_city)
+              FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
+             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
+           (SELECT bool_or(g.india_fit IN ('remote_india', 'remote_unclear'))
+              FROM roles g WHERE ${GROUP}) AS is_remote
+    ${LIVE(userId)} AND ${viewsFor('own')[filters.view]}
+      AND (r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
+  return result.rows.map((row) => ({
+    cities: row.cities ?? [],
+    isRemote: row.is_remote === true,
+    engagement: row.engagement,
+    fundingStage: row.funding_stage,
+    companySize: row.size_band,
+    industry: row.industry,
+    postedAt: row.posted_at ? new Date(row.posted_at) : null,
+  }));
 }
 
 /** Stored reasons are checked on the way out, like anything else read back as JSON. */
@@ -354,7 +398,13 @@ export function topReasons(reasons: MatchReason[], isOutside: boolean): MatchRea
     fits.find((reason) => !SAME_FOR_ALL.has(reason.dimension)) ??
     fits[0];
   const outside = isOutside ? reasons.find((reason) => reason.kind === 'outside') : undefined;
-  const against = outside ?? reasons.find((reason) => reason.kind === 'gap');
+  const against =
+    outside ??
+    reasons.find((reason) => reason.kind === 'gap') ??
+    // Pay in another currency: nobody has compared it, and the row shows the sum.
+    reasons.find(
+      (reason) => reason.dimension === 'pay' && reason.text.startsWith('Pay is posted in'),
+    );
   return (outside ? [outside, fit] : [fit, against]).filter((reason) => reason !== undefined);
 }
 

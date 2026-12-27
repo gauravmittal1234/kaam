@@ -118,12 +118,21 @@ test('staff work through every queue, and each decision is on the record', async
   await page.goto(`/staff/companies/${made.companyId}`);
   await expect(page.getByText('Reviewed', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Yes, put it on hold/ })).toBeHidden();
-  await page.getByText('Take back…').click();
-  await page.getByLabel('Reason').selectOption('identity');
+  await page.getByRole('button', { name: /^Put on hold…/ }).click();
+  const hold = page.getByRole('alertdialog', { name: /on hold\?$/ });
+  await expect(hold).toContainText('Its team stops seeing applications and messages at once.');
+  await hold.getByLabel('Reason').selectOption('identity');
   await expectNoSidewaysScroll(page);
-  await page.getByRole('button', { name: /^Yes, put it on hold/ }).click();
+  await hold.getByRole('button', { name: /^Yes, put it on hold/ }).click();
   await expect(page.getByText('On hold', { exact: true })).toBeVisible();
+  // Found again by its name.
   await page.goto('/staff/companies');
+  await page.getByRole('searchbox', { name: 'Find a company by name' }).fill(`harbour ${word}`);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('company-found').filter({ hasText: word })).toContainText(
+    'On hold',
+  );
+  await page.goto('/staff/companies?show=hold');
   const onHold = page.getByTestId('company-held').filter({ hasText: word });
   await expect(onHold).toContainText('It may not be who it says it is');
   await expectNoSidewaysScroll(page);
@@ -146,8 +155,9 @@ test('staff work through every queue, and each decision is on the record', async
   await expectNoSidewaysScroll(page);
   // Nothing irreversible on the first press.
   await expect(page.getByRole('button', { name: /^Yes, take it down/ })).toBeHidden();
-  await page.getByText('Take down the post…').click();
-  const takeDown = page.locator('details[open]');
+  await page.getByRole('button', { name: /^Take down the post…/ }).click();
+  const takeDown = page.getByRole('alertdialog', { name: 'Take down this post?' });
+  await expect(takeDown).toContainText('cannot be put back');
   await takeDown.getByLabel('Reason').selectOption({ index: 1 });
   await takeDown.getByRole('button', { name: /^Yes, take it down/ }).click();
   await expect(
@@ -161,15 +171,20 @@ test('staff work through every queue, and each decision is on the record', async
   await page.goto('/staff/insiders');
   const report = page.getByTestId('insider-report').filter({ hasText: word });
   await expect(report).toContainText(`details ${word}`);
+  // By name, never by number.
+  await expect(report).toContainText('Reported by');
+  await expect(report).not.toContainText(/person \d/i);
   await expectNoSidewaysScroll(page);
   await report.getByRole('link', { name: `Session ${made.sessionId}` }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: `Session ${made.sessionId}` }),
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.getByText('Settle…').click();
-  await page.locator('details[open]').getByLabel('What happened').selectOption({ index: 1 });
-  await page.getByRole('button', { name: /^Yes, settle it/ }).click();
+  await page.getByRole('button', { name: /^Settle…/ }).click();
+  const settle = page.getByRole('alertdialog');
+  await expect(settle).toContainText('What happened cannot be changed afterwards');
+  await settle.getByLabel('What happened').selectOption({ index: 1 });
+  await settle.getByRole('button', { name: /^Yes, settle it/ }).click();
   await expect(page.getByTestId('settled')).toBeVisible();
   await page.goto('/staff/insiders');
   await report.getByRole('button', { name: /^Close: action taken/ }).click();
@@ -181,5 +196,10 @@ test('staff work through every queue, and each decision is on the record', async
     await expect(log.filter({ hasText: String(about) }).first()).toContainText('Desk Sample');
   }
   await expect(page.locator('body')).not.toContainText(word);
+  // It is searched by what was done, or by the number of a record.
+  await page.getByRole('searchbox', { name: 'Find by words or a number' }).fill('settled');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/find=settled/);
+  await expect(log.first()).toContainText('settled insider session');
   await expectNoSidewaysScroll(page);
 });

@@ -9,8 +9,8 @@ import {
   isResumeReadingOn,
 } from '@/modules/profile';
 import {
+  CheckProfile,
   LinkedInImport,
-  ProfileForm,
   ReadingProgress,
   ResumeIntake,
   ResumeProblem,
@@ -31,13 +31,11 @@ export default async function OnboardingPage() {
   const isSetup = !state.hasProfile && !preferences.isSaved;
   switch (state.stage) {
     case 'start':
-      return (
+      return isResumeReadingOn() ? (
+        <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} other={<LinkedInImport />} />
+      ) : (
         <Stack>
-          {isResumeReadingOn() ? (
-            <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} />
-          ) : (
-            <ResumeReadingOff hasProfile={state.hasProfile} />
-          )}
+          <ResumeReadingOff hasProfile={state.hasProfile} />
           <LinkedInImport />
         </Stack>
       );
@@ -45,10 +43,9 @@ export default async function OnboardingPage() {
       return <ReadingProgress sinceMs={state.since.getTime()} isSetup={isSetup} />;
     case 'review':
       return (
-        <ProfileForm
+        <CheckProfile
           // A new resume gets a fresh form rather than the last one's edits.
           key={state.resumeFileId}
-          mode="confirm"
           initial={draftToInput(state.draft)}
           sources={draftSources(state.draft)}
           resumeFileId={state.resumeFileId}

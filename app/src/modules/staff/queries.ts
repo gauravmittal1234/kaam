@@ -64,14 +64,44 @@ export async function loadActions(options: {
   limit: number;
   beforeId: number | null;
   action: string | null;
+  /** The first words of the actions wanted: "company", "held_company". */
+  areas: string[] | null;
+  staffMemberId: number | null;
+  subject: { type: string; id: number } | null;
+  /** Actions, or the number of a record of any kind: either is enough. */
+  search: { actions: string[]; subjectId: number | null } | null;
 }): Promise<StaffActionRow[]> {
   const { rows } = await sqlPool().query<StaffActionRow>(
     `SELECT a.id, m.name AS "staffName", a.action, a.subject_type AS "subjectType",
        a.subject_id AS "subjectId", a.detail, a.outcome, a.created_at AS "createdAt"
      FROM staff_actions a JOIN staff_members m ON m.id = a.staff_member_id
      WHERE ($2::int IS NULL OR a.id < $2) AND ($3::varchar IS NULL OR a.action = $3)
+       AND ($4::varchar[] IS NULL OR split_part(a.action, '.', 1) = ANY($4))
+       AND ($5::int IS NULL OR a.staff_member_id = $5)
+       AND ($6::varchar IS NULL OR (a.subject_type = $6 AND a.subject_id = $7))
+       AND ($8::varchar[] IS NULL OR a.action = ANY($8) OR a.subject_id = $9)
      ORDER BY a.id DESC LIMIT $1`,
-    [options.limit, options.beforeId, options.action],
+    [
+      options.limit,
+      options.beforeId,
+      options.action,
+      options.areas,
+      options.staffMemberId,
+      options.subject?.type ?? null,
+      options.subject?.id ?? null,
+      options.search?.actions ?? null,
+      options.search?.subjectId ?? null,
+    ],
+  );
+  return rows;
+}
+
+/** Everybody with something on the record, also those who are not staff any more. */
+export async function loadActors(): Promise<{ id: number; name: string }[]> {
+  const { rows } = await sqlPool().query<{ id: number; name: string }>(
+    `SELECT m.id, m.name FROM staff_members m
+     WHERE EXISTS (SELECT 1 FROM staff_actions a WHERE a.staff_member_id = m.id)
+     ORDER BY m.name, m.id LIMIT 200`,
   );
   return rows;
 }

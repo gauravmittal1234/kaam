@@ -115,6 +115,8 @@ export interface Conversation {
   lastAt: Date;
   /** Messages from the candidate nobody at the company has opened yet. */
   unread: number;
+  /** The candidate wrote last, and nobody has answered or said it needs no answer. */
+  needsAnswer: boolean;
 }
 
 /** The caller's company's threads with candidates, unread ones first. */
@@ -134,6 +136,8 @@ export async function countHiringWaiting(
 export type AttentionItem = Need & {
   applicationId: number;
   candidateName: string;
+  /** Their idea for the team, in one line. From the candidate: text only. */
+  idea: string;
   roleId: number;
   roleTitle: string;
 };
@@ -161,6 +165,7 @@ export async function getHiringHome(
         ...need,
         applicationId: row.applicationId,
         candidateName: row.candidateName,
+        idea: ideaOf(row),
         roleId: row.roleId,
         roleTitle: row.roleTitle,
       })),

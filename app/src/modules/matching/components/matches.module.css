@@ -1,308 +1,17 @@
-/* The Jobs list, its filters, and one role. */
-
-.stack {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* ---- which roles: fit, outside, saved, dismissed ---- */
-.views {
-  display: flex;
-  gap: 24px;
-  padding: 0 var(--pad);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.views::-webkit-scrollbar {
-  display: none;
-}
-.views a {
-  flex: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color var(--fast);
-}
-.views a:hover {
-  color: var(--ink);
-  text-decoration: none;
-}
-.views a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.views a:focus-visible {
-  outline-offset: -2px;
-}
-.views a span {
-  font: var(--t-small);
-  padding: 0 8px;
-  min-width: 24px;
-  line-height: 20px;
-  text-align: center;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  color: var(--ink2);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- search, sort and filters ---- */
-.filters {
-  padding: 16px var(--pad);
-  border-bottom: 1px solid var(--line);
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.filters[aria-busy='true'] {
-  opacity: 0.7;
-}
-.filterTop {
-  display: flex;
-  gap: 8px;
-}
-.search {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-.search > svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--mute);
-  pointer-events: none;
-}
-.search input {
-  padding-left: 36px;
-}
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.pill {
-  width: auto;
-  flex: none;
-  max-width: 200px;
-  min-height: 32px;
-  padding: 0 32px 0 12px;
-  border: 1px solid var(--control);
-  border-radius: var(--r-full);
-  font: 500 13px/20px var(--body);
-  color: var(--ink2);
-  cursor: pointer;
-}
-.pill:hover {
-  border-color: var(--ink2);
-  background-color: var(--tint);
-}
-.pill[data-on] {
-  background-color: var(--ind-soft);
-  border-color: var(--ind);
-  color: var(--ind-press);
-}
-label.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 12px;
-}
-label.pill:focus-within {
-  outline: 2px solid var(--ind);
-  outline-offset: 2px;
-}
-/* Only on a phone: there the filters open from it. */
-.filtersButton {
-  display: none;
-}
-.setCount {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-full);
-  background: var(--ind);
-  color: #fff;
-  font: 600 12px/20px var(--body);
-  text-align: center;
-}
-.clear {
-  font: var(--t-label);
-  font-size: 13px;
-  padding: 6px 8px;
-  color: var(--ind);
-}
-.filterNote {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-
-/* ---- the list ---- */
+/* ---- the list: each job is a card of its own (components/job-card) ---- */
 .list {
   list-style: none;
   padding: 0;
   margin: 0;
 }
-.row {
-  position: relative;
+.cards {
+  composes: list;
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto auto;
-  align-items: start;
-  gap: 0 16px;
-  padding: 20px var(--pad);
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-  transition: background-color var(--fast);
-}
-.row:last-child {
-  border-bottom: 0;
-}
-.row:hover {
-  background: var(--tint);
-}
-.row[data-brief] {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-}
-.rowMain {
+  gap: 12px;
   min-width: 0;
 }
-.rowMore {
-  grid-column: 2 / -1;
-  min-width: 0;
-}
-.rowTitle {
-  font: var(--t-row);
-  overflow-wrap: anywhere;
-}
-.rowTitle a {
-  color: var(--ink);
-}
-/* The whole row opens the role; the buttons in it stay above. */
-.rowTitle a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.rowTitle a:focus-visible {
-  outline: 0;
-}
-.rowTitle a:focus-visible::after {
-  outline: 2px solid var(--ind);
-  outline-offset: -2px;
-  border-radius: var(--r-md);
-}
-.row:hover .rowTitle a {
-  color: var(--ind);
-}
-.rowCompany {
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-.rowMeta {
-  color: var(--mute);
-  font: var(--t-meta);
-  margin-top: 2px;
-  overflow-wrap: anywhere;
-}
-.pay {
-  color: var(--ink);
-  font-weight: 600;
-}
-.rowBadge {
-  margin-top: 8px;
-}
-.rowActions {
-  position: relative;
-  z-index: 1;
-  width: fit-content;
-  max-width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-/* Save and "not for me", at the top right, above the link that covers the row. */
-.rowIcons {
-  position: relative;
-  z-index: 1;
-  grid-column: 4;
-  grid-row: 1;
-  display: flex;
-  margin: -4px -8px 0 -8px;
-}
-.rowIcons .iconButton {
-  color: var(--mute);
-}
-.rowIcons .iconButton:hover {
-  background: var(--sunken);
-  color: var(--ink);
-}
-.iconButton[aria-pressed='true'],
-.rowIcons .iconButton[aria-pressed='true'] {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ind);
-}
-.iconButton[aria-pressed='true'] svg,
 .save[aria-pressed='true'] svg {
   fill: currentColor;
-}
-
-/* ---- fit score: a ring that fills ---- */
-.score {
-  position: relative;
-  flex: none;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-}
-.score svg {
-  position: absolute;
-  inset: 0;
-  fill: none;
-  stroke-width: 4;
-  stroke: var(--sunken);
-}
-.score circle + circle {
-  stroke: var(--mute);
-  stroke-linecap: round;
-}
-.score[data-band='strong'] circle + circle {
-  stroke: var(--green);
-}
-.score[data-band='good'] circle + circle {
-  stroke: var(--ind);
-}
-.score b {
-  font: 700 14px/16px var(--body);
-}
-.scoreWord {
-  font: 500 11px/12px var(--body);
-  color: var(--mute);
-}
-.score[data-size='lg'] {
-  width: 72px;
-  height: 72px;
-}
-.score[data-size='lg'] b {
-  font-size: 20px;
-  line-height: 24px;
-}
-.score[data-size='lg'] .scoreWord {
-  font-size: 12px;
-  line-height: 12px;
 }
 
 /* ---- reasons ---- */
@@ -317,10 +26,19 @@ label.pill:focus-within {
   color: var(--ink2);
 }
 .reasonsBrief {
-  gap: 3px;
-  margin-top: 8px;
+  gap: 4px;
   font-size: 13px;
   line-height: 18px;
+}
+.reasonsBrief li {
+  gap: 6px;
+}
+.reasonsBrief li > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  /* Ours are far shorter. A title quoted from outside could be any length. */
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 .reasons li {
   display: flex;
@@ -389,8 +107,7 @@ label.pill:focus-within {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
+  padding: 4px 0;
   font: var(--t-meta);
   color: var(--mute);
 }
@@ -399,47 +116,17 @@ label.pill:focus-within {
   gap: 8px;
 }
 
+.change {
+  color: var(--ind);
+  font-weight: 600;
+}
+/* The same width as PANE_FROM in PickLink.tsx. */
+
 /* ---- one role ---- */
-.roleHead {
-  padding: var(--pad);
-  display: grid;
-  gap: 16px;
-}
-.roleTop {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-.roleTop > div {
-  flex: 1;
-  min-width: 0;
-}
-.roleTop h1 {
-  font: var(--t-page);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.roleCompany {
-  font: 500 16px/24px var(--body);
-  color: var(--ink2);
-  margin-top: 4px;
-}
-.roleMeta {
-  color: var(--mute);
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
 .roleBadges {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.roleActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
 }
 /* ---- "More": what is done less often ---- */
 .more {
@@ -448,7 +135,7 @@ label.pill:focus-within {
 .morePanel {
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
+  right: 0;
   z-index: 20;
   width: 280px;
   max-width: calc(100vw - 32px);
@@ -470,9 +157,8 @@ label.pill:focus-within {
 .apply .small {
   overflow-wrap: anywhere;
 }
-/* Under the words of the link, past its icon. */
 .morePanel .apply .small {
-  padding: 0 12px 8px 36px;
+  padding: 0 12px 8px;
   margin-top: -8px;
 }
 .apply {
@@ -494,19 +180,6 @@ label.pill:focus-within {
 }
 .notice {
   composes: notice needs from '../../../components/ui/Notice.module.css';
-}
-.section {
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.section:first-child {
-  border-top: 0;
-}
-.section h3 {
-  font: var(--t-label);
 }
 .aiNote {
   padding: 12px 14px;
@@ -535,25 +208,6 @@ label.pill:focus-within {
   padding-left: 20px;
   display: grid;
   gap: 4px;
-}
-.facts,
-.wants {
-  display: grid;
-  gap: 12px;
-}
-.fact dt,
-.wants dt {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.fact dd,
-.wants dd {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.fact dd.unknown {
-  font-weight: 400;
-  color: var(--mute);
 }
 .factSources {
   list-style: none;
@@ -584,105 +238,14 @@ label.pill:focus-within {
     /* Above the section tabs along the bottom of a phone. */
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
-  .pill {
-    min-height: 40px;
-  }
 }
 @media (max-width: 640px) {
-  .views {
-    gap: 20px;
-  }
-  .row {
-    column-gap: 12px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
-  /* In the list of jobs the score takes the place of the company's mark. */
-  .row:not([data-brief]) {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-  }
-  .row[data-scored]:not([data-brief]) > :first-child {
-    display: none;
-  }
-  .row:not([data-brief]) .score {
-    grid-column: 1;
-    grid-row: 1;
-    width: 44px;
-    height: 44px;
-  }
-  /* The words go under the icon buttons; only the title and the company make room for them. */
-  .row:not([data-brief]) .rowMain {
-    grid-column: 2 / -1;
-    grid-row: 1;
-  }
-  .row:not([data-brief]) :is(.rowTitle, .rowCompany) {
-    padding-right: 76px;
-  }
-  .rowIcons {
-    grid-column: 3;
-    align-self: start;
-    margin: -8px -12px 0 -8px;
-  }
-  .rowMore {
-    grid-column: 2 / -1;
-  }
-  .row:not([data-brief]) .rowTitle {
-    line-height: 20px;
-  }
-  /* The next step is on the page of the role, one tap away. */
-  .rowActions {
-    display: none;
-  }
-  .reasonsBrief {
-    margin-top: 6px;
-  }
-  .reasonsBrief li > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .roleTop {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
-  .roleTop > div {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  /* Under the whole line of buttons, so it cannot run off the side. */
-  .roleActions {
-    position: relative;
-  }
   .more {
     position: static;
   }
   .morePanel {
-    right: 0;
+    left: 0;
     width: auto;
     max-width: none;
-  }
-  /* The search, and one button that opens the rest under it. */
-  .filters {
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
-  .searchButton {
-    display: none;
-  }
-  .filtersButton {
-    display: inline-flex;
-    padding: 0 12px;
-  }
-  .pills {
-    display: none;
-  }
-  .pills[data-open] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .pills[data-open] .pill {
-    width: 100%;
-    min-height: 44px;
   }
 }

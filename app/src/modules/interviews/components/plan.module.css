@@ -1,0 +1,390 @@
+/* Planning an interview: a week to press on the left, what the candidate gets on the right. */
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 24px;
+  align-items: start;
+}
+.left,
+.right {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lead b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.count {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+.count[data-full] {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+
+.missing {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--red);
+  font: var(--t-label);
+}
+.details {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  list-style: none;
+  font: var(--t-label);
+  cursor: pointer;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.details summary svg {
+  flex: none;
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
+}
+.details[open] summary svg {
+  transform: rotate(180deg);
+}
+.details > div {
+  display: grid;
+  gap: 16px;
+  padding: 4px 16px 16px;
+}
+
+/* ---- the week ---- */
+.calendar {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.week {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.week p {
+  flex: 1;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.dayTabs {
+  display: none;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+}
+.hours {
+  list-style: none;
+  margin: 0;
+  padding: 36px 0 0;
+  border-right: 1px solid var(--line);
+}
+.hours li {
+  height: 42px;
+  padding: 0 8px 0 0;
+  font: var(--t-small);
+  color: var(--mute);
+  text-align: right;
+  white-space: nowrap;
+}
+.day {
+  min-width: 0;
+  border-left: 1px solid var(--line);
+}
+.hours + .day {
+  border-left: 0;
+}
+.dayName {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  font: var(--t-small);
+  color: var(--mute);
+  white-space: nowrap;
+}
+.dayName b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 21px;
+  border-bottom: 1px solid transparent;
+  color: transparent;
+  font: 600 11px/18px var(--body);
+  cursor: pointer;
+}
+/* A line under each full hour. */
+.cell:nth-of-type(even) {
+  border-bottom-color: var(--line);
+}
+.cell span {
+  position: absolute;
+  z-index: 1;
+  inset: 1px 2px auto;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    background-color var(--fast),
+    height var(--menu) var(--ease);
+}
+.cell:disabled {
+  cursor: default;
+  background: var(--tint);
+}
+.cell:hover:not(:disabled, [aria-disabled], [aria-pressed='true']) span {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.cell[aria-disabled] {
+  cursor: not-allowed;
+}
+.cell:focus-visible {
+  outline: 0;
+}
+.cell:focus-visible span {
+  outline: 2px solid var(--ind);
+  outline-offset: 1px;
+  color: var(--ind-press);
+  background: var(--ind-soft);
+}
+.cell[aria-pressed='true'] span {
+  background: var(--ind);
+  color: var(--surface);
+  animation: land var(--menu) var(--spring);
+}
+@keyframes land {
+  from {
+    transform: scale(0.86);
+  }
+}
+/* As tall as it is long: half an hour is one step. */
+.cell[data-minutes='45'] span {
+  height: 29px;
+}
+.cell[data-minutes='60'] span {
+  height: 39px;
+}
+.cell[data-minutes='90'] span {
+  height: 60px;
+}
+.cell[data-minutes='120'] span {
+  height: 81px;
+}
+.cell[data-minutes='180'] span {
+  height: 123px;
+}
+
+/* ---- what the candidate sees ---- */
+.preview {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+  display: grid;
+  gap: 10px;
+}
+.previewName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--t-small);
+  color: var(--ind-press);
+}
+.previewFoot {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.preview li {
+  display: grid;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font: var(--t-small);
+  color: var(--ink2);
+  animation: land var(--menu) var(--spring);
+}
+.preview li b {
+  font: var(--t-label);
+  color: var(--ink);
+}
+
+/* ---- the same times, typed ---- */
+.exact {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.exact legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin-bottom: 4px;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.option > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* One day at a time, its times as buttons for a thumb. */
+@media (max-width: 640px) {
+  .dayTabs {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    padding: 8px 8px 0;
+  }
+  .dayTabs button {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding: 6px 0 10px;
+    border-radius: var(--r-md);
+    font: var(--t-small);
+    color: var(--mute);
+  }
+  .dayTabs b {
+    font: var(--t-row);
+    color: var(--ink);
+  }
+  .dayTabs button:disabled b {
+    color: var(--mute);
+    font-weight: 400;
+  }
+  .dayTabs button[aria-pressed='true'],
+  .dayTabs button[aria-pressed='true'] b {
+    background: var(--ink);
+    color: var(--surface);
+  }
+  .dayTabs button[data-has]::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--ind);
+  }
+  .dayTabs button[data-has][aria-pressed='true']::after {
+    background: var(--surface);
+  }
+  .grid {
+    display: block;
+    padding: 12px;
+  }
+  .hours,
+  .dayName,
+  .day:not([data-shown]) {
+    display: none;
+  }
+  .day {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    border: 0;
+  }
+  .cell,
+  .cell:nth-of-type(even) {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    border: 1px solid var(--line2);
+    border-radius: var(--r-md);
+    color: var(--ink);
+    font: 500 14px/20px var(--body);
+  }
+  .cell span,
+  .cell[data-minutes] span {
+    position: static;
+    height: auto;
+    padding: 0;
+    background: none;
+    text-align: center;
+    color: inherit;
+  }
+  .cell:disabled {
+    border-color: var(--line);
+    color: var(--mute);
+  }
+  .cell[aria-pressed='true'] {
+    border-color: var(--ind);
+    background: var(--ind);
+    color: var(--surface);
+    font-weight: 600;
+  }
+  .cell[aria-pressed='true'] span,
+  .cell:hover:not(:disabled, [aria-disabled], [aria-pressed='true']) span {
+    background: none;
+    color: inherit;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell[aria-pressed='true'] span,
+  .preview li {
+    animation: none;
+  }
+}

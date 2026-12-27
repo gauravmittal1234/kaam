@@ -11,8 +11,9 @@ import {
   saveDocument,
   setVoiceIntroIncluded,
 } from '@/modules/pitch';
+import { approvalHash } from '@/modules/pitch/approval';
 import { saveVoiceIntro } from '@/modules/profile';
-import { pitchAttachments } from '@/modules/resumes';
+import { getResumeSettings, pitchAttachments, saveResumeSettings } from '@/modules/resumes';
 import { MailNotConnectedError } from '@/ports/mail';
 import { resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
@@ -81,7 +82,12 @@ describe('sending an approved pitch', () => {
       caseStudyTitle: caseStudy!.title,
       caseStudyBody: caseStudy!.body,
       resumeBody: resume!.body,
+      resumeContact: approved.content.resumeContact,
     });
+    // The company can reach them: the sign-in address, as they typed none on the Resume page.
+    expect(approved.content.resumeContact).toEqual([
+      { kind: 'email', text: expect.stringContaining('@'), href: null },
+    ]);
     expect(files.map((file) => sha(file.content))).toEqual(made.map((file) => sha(file.bytes)));
 
     const row = await messageRow(messageId);
@@ -99,6 +105,44 @@ describe('sending an approved pitch', () => {
       'follow_up_planned',
       'follow_up_planned',
     ]);
+  });
+
+  const changePhone = async (phone: string) => {
+    const settings = await getResumeSettings(world.asha);
+    await saveResumeSettings(world.asha, {
+      ...settings,
+      contact: { ...settings.contact, phone },
+    });
+  };
+
+  it('cancels the approval when how to reach them changes, and sends nothing', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    await changePhone('+91 98000 00000');
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(0);
+    // Pressing Send again asks for the approval again.
+    await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow();
+    const pitch = await getPitch(world.asha, world.pitchId);
+    expect(pitch?.approval.approvedAt).toBeNull();
+    expect(pitch?.resumeContact).toContain('+91 98000 00000');
+  });
+
+  it('keeps the contact line that was sent, whatever is typed later', async () => {
+    await sendPitch(world, NOW);
+    const before = (await getPitch(world.asha, world.pitchId))?.resumeContact;
+    await changePhone('+91 98000 00000');
+    expect((await getPitch(world.asha, world.pitchId))?.resumeContact).toEqual(before);
+  });
+
+  it('lets an approval from before the contact line stand, for the resume it covered', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { content } = (await getApprovedPitch(world.asha, world.pitchId))!;
+    await getPool().query(
+      `UPDATE pitches SET approved_contact = NULL, approved_hash = $2 WHERE id = $1`,
+      [world.pitchId, approvalHash({ ...content, resumeContact: [] })],
+    );
+    expect((await getApprovedPitch(world.asha, world.pitchId))?.content.resumeContact).toEqual([]);
   });
 
   it('puts no image, no HTML and no tracking address in what it sends: the only link is the pitch page', async () => {

@@ -43,9 +43,16 @@ export async function listNextSteps(
   );
 }
 
-/** The numbers beside the sections: one for each thing that waits. */
+/**
+ * The numbers beside the sections: one for each application or conversation that waits, however
+ * many steps it has, so that the number is how many rows ask for something when it is opened.
+ */
 export function countSteps(steps: NextStep[]): { applications: number; messages: number } {
   const count = (section: NextStep['section']) =>
-    steps.filter((step) => step.section === section).length;
+    new Set(
+      steps
+        .filter((step) => step.section === section)
+        .map((step) => (step.pitchId === null ? step.key : step.pitchId)),
+    ).size;
   return { applications: count('applications'), messages: count('messages') };
 }

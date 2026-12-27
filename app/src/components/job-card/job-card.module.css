@@ -1,0 +1,629 @@
+/* One job, wherever a job is listed. See JobCard.tsx for the four lines and their order. */
+
+.job {
+  position: relative;
+  /* It lays itself out by the width it is given. */
+  container-type: inline-size;
+  min-width: 0;
+  list-style: none;
+  background: var(--surface);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    box-shadow var(--menu) var(--ease),
+    transform var(--menu) var(--ease);
+}
+.body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  min-width: 0;
+}
+.mark {
+  grid-area: 1 / 1;
+  padding-top: 1px;
+}
+.who {
+  grid-area: 1 / 2;
+  min-width: 0;
+}
+.first,
+.last {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+/* Nothing before it: the verdict starts the line. */
+.first > .fit:first-child {
+  margin-left: 0;
+}
+.first {
+  min-height: 24px;
+  margin-top: 6px;
+}
+.last {
+  margin-top: 2px;
+}
+
+/* ---- the three looks ---- */
+.job[data-look='card'] > .body:not(:has(.actions)) {
+  padding-bottom: 12px;
+}
+.job[data-look='card'] {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.job[data-look='card'] > .body {
+  padding: 12px 12px 6px;
+}
+.job[data-look='row'] {
+  border-top: 1px solid var(--line);
+}
+.job[data-look='row']:last-child {
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.job[data-look='row'] > .body {
+  padding: 14px var(--pad);
+}
+.job[data-look='inset'] {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.job[data-look='inset'] > .body {
+  padding: 14px 16px;
+}
+
+/* ---- what, who, where ---- */
+.title {
+  font: 600 16px/22px var(--body);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  /* Two lines tell one job from another. The whole title is on the job itself. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.title a {
+  color: inherit;
+  transition: color var(--fast);
+}
+/* The whole card opens the job; the buttons on it stay above. */
+.title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.title a:focus-visible {
+  outline: 0;
+}
+.title a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+  border-radius: var(--r-lg);
+}
+.job[data-look='row'] .title a:focus-visible::after {
+  outline-offset: -2px;
+  border-radius: var(--r-md);
+}
+/* One quiet line. The name of the company gives way first, then the place. */
+.meta {
+  display: flex;
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--mute);
+  white-space: nowrap;
+  /* Every part brings its own dot; the one that starts a line is cut off. */
+  margin-left: -14px;
+  clip-path: inset(0 0 0 14px);
+}
+.meta > span {
+  flex: none;
+  position: relative;
+  padding-left: 14px;
+}
+.meta > span::before {
+  content: '·';
+  position: absolute;
+  left: 5px;
+}
+.meta > .name {
+  flex: 0 100 auto;
+  min-width: 110px;
+  color: var(--ink2);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta > .place {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Something out of the ordinary is said in full, on a second line if it must be. */
+.meta[data-long] {
+  flex-wrap: wrap;
+}
+.meta[data-long] > span {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.meta[data-long] > .name {
+  max-width: 62%;
+  white-space: nowrap;
+}
+
+/* ---- the pay, and the verdict at the edge ---- */
+.lead {
+  flex: 1;
+  min-width: 0;
+}
+.pay {
+  font: 500 13px/24px var(--body);
+  color: var(--ink2);
+}
+.pay b {
+  font: 700 18px/24px var(--body);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+@container (max-width: 599px) {
+  /* Said by its absence: there is no room to spare for it, only to hear it. */
+  .meta > .noPay {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  /* A long amount stays on one line with the verdict. */
+  .pay[data-long] b {
+    font-size: 16px;
+    letter-spacing: -0.03em;
+  }
+}
+.fit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 600 13px/24px var(--body);
+  white-space: nowrap;
+}
+.fit b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fit[data-band='strong'] {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* ---- the reason, where it stands, and what to do ---- */
+.reasons {
+  flex: 1;
+  min-width: 0;
+  /* As many lines as they need: a reason is never cut. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+/* In little room the strongest one is enough to see. The others are read out. */
+@container (max-width: 599px) {
+  .reasons > :nth-child(n + 2) {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+}
+.status {
+  flex: none;
+  min-width: 0;
+}
+.track {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.actions {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.actions:empty {
+  display: none;
+}
+.foot {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.foot a {
+  position: relative;
+  z-index: 1;
+  color: var(--ind);
+  font-weight: 600;
+}
+
+/* On a card: the main step tinted, the small ones without a box. */
+.job[data-look='card'] .actions {
+  gap: 0;
+  margin-right: -8px;
+}
+.job[data-look='card'] .actions > :not([data-corner]) {
+  order: 1;
+  margin: 0 8px 0 4px;
+}
+.job:is([data-look='card'], [data-look='row']) .actions > :not([data-corner]) {
+  border-color: transparent;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.job:is([data-look='card'], [data-look='row']) .actions > :not([data-corner]):hover {
+  background: var(--ind);
+  color: #fff;
+}
+/* As tall to a finger as the rest, and lighter to the eye. */
+@media (max-width: 960px) {
+  .job:is([data-look='card'], [data-look='row']) .actions > :not([data-corner]) {
+    border-width: 4px;
+    border-radius: var(--r-lg);
+    background-clip: padding-box;
+  }
+}
+.actions > [data-corner='icon'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mute);
+}
+.actions > [data-corner='icon']:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.actions > [data-corner='icon'][aria-pressed='true'] {
+  color: var(--ind);
+}
+.actions > [data-corner='icon'][aria-pressed='true'] svg {
+  fill: currentColor;
+}
+/* Saved just now: the mark jumps once. */
+.actions > [data-corner='icon'][data-just] svg {
+  animation: pop 320ms var(--ease);
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+.last:has(.actions > [data-corner='words']) {
+  margin-top: 6px;
+}
+.actions > [data-corner='words'] {
+  margin-right: 8px;
+}
+
+@media (hover: hover) {
+  .job:has(.title a):hover .title a {
+    color: var(--ind);
+  }
+  .job[data-look='card']:has(.title a):hover {
+    border-color: var(--line2);
+    box-shadow: 0 6px 18px rgba(18, 20, 43, 0.1);
+    transform: translateY(-2px);
+  }
+  .job[data-look='row']:has(.title a):hover {
+    background: var(--tint);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .job[data-look='card']:has(.title a):hover {
+    transform: none;
+  }
+}
+
+/* ---- narrow: every fact on a line that holds it ---- */
+@container (max-width: 430px) {
+  .meta,
+  .meta[data-long] {
+    flex-wrap: wrap;
+  }
+  .meta > .name,
+  .meta[data-long] > .name {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  .title,
+  .lead,
+  .reasons {
+    text-wrap: balance;
+  }
+}
+@media (max-width: 1099px) {
+  @container (max-width: 599px) {
+    .meta,
+    .meta[data-long] {
+      flex-wrap: wrap;
+    }
+    .meta > .name,
+    .meta[data-long] > .name {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+    .title,
+    .lead,
+    .reasons {
+      text-wrap: balance;
+    }
+    .body:has(.fit) > :is(.first, .last),
+    .job[data-look='card'] > .body > :is(.first, .last) {
+      grid-column: 1 / -1;
+    }
+    .job[data-look='card'] > .body {
+      padding-bottom: 4px;
+    }
+    .pay {
+      white-space: nowrap;
+    }
+    /* "/yr" to the eye, "a year" to the ear. */
+    .per > span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .per::after {
+      content: attr(data-short);
+      content: attr(data-short) / '';
+    }
+    .track {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+
+    /* A card: the reason on a line of its own, and under it one line of things to do. */
+    .job[data-look='card'] .last {
+      flex-wrap: wrap;
+      min-height: 0;
+    }
+    .job[data-look='card'] .reasons {
+      flex: 0 0 100%;
+      display: block;
+    }
+    .job[data-look='card'] .actions > [data-corner='words'] {
+      margin: 4px 0;
+    }
+    /* Among a few: the step under the pay, where it is on a card. */
+    .job[data-look='row'] .actions:first-child {
+      margin-left: -4px;
+    }
+    /* The step first, where that stands beside it, and the two small ones at the far edge. */
+    .job[data-look='card'] .actions {
+      display: contents;
+    }
+    .job[data-look='card'] .actions > * {
+      position: relative;
+      z-index: 1;
+      order: 3;
+    }
+    .job[data-look='card'] .actions > :not([data-corner]) {
+      order: 1;
+      margin: 0 0 0 -4px;
+    }
+    .job[data-look='card'] .last .status {
+      order: 2;
+    }
+    .job[data-look='card'] .actions > [data-corner='icon'] {
+      margin-right: -8px;
+    }
+    .job[data-look='card'] .actions > [data-corner='icon']:not([data-corner='icon'] ~ *) {
+      margin-left: auto;
+      margin-right: 0;
+    }
+  }
+}
+/* The narrowest phones: a long amount in another currency still sits beside the verdict. */
+@container (max-width: 345px) {
+  .pay[data-long] b {
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ---- where there is room: columns that line up from one job to the next ---- */
+@container (min-width: 600px) {
+  .job > .body:has(> :is(.first, .last)) > :is(.first, .last) {
+    display: contents;
+  }
+  .job[data-look='card'] > .body {
+    grid-template-columns: 48px minmax(200px, auto) minmax(0, 1fr) 148px 216px;
+    align-items: center;
+    padding: 16px 20px;
+  }
+  .job[data-look='card'] .mark {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .job[data-look='card'] .who {
+    grid-area: 1 / 2 / auto / span 2;
+  }
+  .job[data-look='card'] .lead {
+    grid-area: 2 / 2;
+    margin-top: 6px;
+  }
+  .job[data-look='card'] .reasons {
+    grid-area: 2 / 3;
+    margin-top: 6px;
+  }
+  .job[data-look='card'] .fit {
+    grid-area: 1 / 4 / span 2;
+    justify-self: end;
+  }
+  .job[data-look='card'] .status {
+    grid-area: 2 / 4;
+    justify-self: end;
+    margin-top: 6px;
+  }
+  .job[data-look='card'] > .body:has(.status) .fit {
+    grid-row: 1;
+  }
+  .job[data-look='card'] .actions {
+    grid-area: 1 / 5 / span 2;
+    justify-self: end;
+  }
+
+  .job:not([data-look='card']) > .body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 24px;
+  }
+  .job:not([data-look='card']) .mark {
+    margin-right: -12px;
+  }
+  .job:not([data-look='card']) .who {
+    flex: 1;
+  }
+  .job:not([data-look='card']) .lead {
+    flex: 0 0 220px;
+  }
+  .job:not([data-look='card']) .fit {
+    order: 1;
+    margin: 0;
+  }
+  .job:not([data-look='card']) .track {
+    flex: 0 1 340px;
+  }
+  .job:not([data-look='card']) .actions {
+    order: 2;
+    margin: 0;
+  }
+  /* Kept free where there is nothing to do, so that the column before it stays in line. */
+  .job:not([data-look='card']) .track ~ .actions {
+    display: flex;
+    flex: 0 0 104px;
+    justify-content: flex-end;
+  }
+  .foot {
+    flex: 0 0 100%;
+  }
+}
+
+/* A row with pay or a track needs more than this for its columns: lines instead. */
+@container (min-width: 600px) and (max-width: 719px) {
+  .job[data-look='row'] > .body:has(:is(.lead, .track)) {
+    display: grid;
+    column-gap: 12px;
+  }
+  .job[data-look='row'] > .body:has(:is(.lead, .track)) > :is(.first, .last) {
+    display: flex;
+  }
+  .job[data-look='row'] > .body:has(:is(.lead, .track)) .mark {
+    margin: 0;
+  }
+  .job[data-look='row'] > .body:has(.lead) .lead {
+    flex: 1;
+  }
+}
+
+/* ---- the job opens beside the list, and the pitch with it: nothing here moves on hover ---- */
+@media (min-width: 1100px) {
+  .job[data-beside] > .body {
+    padding: 12px 14px 6px;
+  }
+  .job[data-beside] .first {
+    margin-top: 4px;
+  }
+  .job[data-beside] .actions > [data-corner] {
+    min-height: 32px;
+  }
+  .job[data-beside] .actions > [data-corner='icon'] {
+    width: 32px;
+  }
+  .job[data-beside] .actions > :not([data-corner]) {
+    display: none;
+  }
+  .job[data-look='card'][data-picked],
+  .job[data-look='card'][data-picked]:hover {
+    border-color: var(--ind);
+    box-shadow:
+      inset 0 0 0 1px var(--ind),
+      0 6px 18px rgba(59, 63, 216, 0.14);
+    transform: none;
+  }
+  .job[data-picked] .title a {
+    color: var(--ind-press);
+  }
+}
+/* ---- on its way ---- */
+.waiting {
+  display: grid;
+  gap: 12px;
+}
+.waiting i {
+  display: block;
+  height: 14px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+.waiting .mark i {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+}
+.waiting .who i {
+  width: 62%;
+  margin: 4px 0 8px;
+}
+.waiting .who i + i {
+  width: 44%;
+  height: 12px;
+  margin: 0;
+}
+.waiting .first {
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+.waiting .first i {
+  width: 150px;
+  height: 18px;
+}
+.waiting .first i + i {
+  width: 92px;
+  height: 24px;
+}
+@container (min-width: 600px) {
+  .waiting .first i {
+    grid-area: 2 / 2;
+    margin-top: 10px;
+  }
+  .waiting .first i + i {
+    grid-area: 1 / 4 / span 2;
+    justify-self: end;
+    margin: 0;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}

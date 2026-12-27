@@ -15,7 +15,9 @@ async function main(): Promise<void> {
     const { limit, mayAsk } = readArguments(process.argv.slice(2));
     const { adapters, emailFinderCreditsPerMonth } = getConfig();
     if (adapters.emailFinder === 'off') throw new Error('EMAIL_FINDER_ADAPTER is off.');
-    const { roles, mostCredits } = await planCoverage(limit);
+    const { roles, mostCredits } = await planCoverage(limit, {
+      isReal: adapters.emailFinder !== 'fake',
+    });
     const left = await creditsLeft(emailFinderCreditsPerMonth);
     say(`Finder: ${adapters.emailFinder}. Companies: ${roles.length}.`);
     say(`It uses at most ${mostCredits} credits. Left this month: ${left}.`);

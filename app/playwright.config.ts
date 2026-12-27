@@ -31,6 +31,9 @@ export const SERVER_ENV = {
   DATABASE_URL: TEST_DATABASE_URL,
   APP_URL: `http://localhost:${PORT}`,
   SITE_URL,
+  // Made up. Without them the website is the private-testing one, which has no form.
+  COMPANY_LEGAL_NAME: 'Example Labs (fictional)',
+  PRIVACY_CONTACT_EMAIL: 'privacy@example.com',
   NEXT_TELEMETRY_DISABLED: '1',
   // /dev/mailbox, where the tests read sign-in codes.
   DEV_TOOLS: '1',

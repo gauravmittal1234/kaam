@@ -1,106 +1,154 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { Button, Card, CardBody, CardHeader, Field, Frame, PageHeader } from '@/components/ui';
+import { Badge, CompanyMark, Card, PageHeader, Stack, Tabs } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
-import { listCompaniesOnHold } from '@/modules/companies';
+import { findCompaniesByName, getCompanyLogos, listCompaniesOnHold } from '@/modules/companies';
 import { listCompaniesToReview, listDoubtfulDomains } from '@/modules/hiring';
 import { approveCompanyAction, resolveHeldAction } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
-import { formatWhen, parsePageId } from '../../format';
-import { DeclineForm, HOLD_REASON_LABEL, HoldForm, LiftHoldForm } from '../../holds';
-import { Cell, Facts, Table } from '../../parts';
+import { formatAge, formatWhen } from '../../format';
+import { DeclineForm, HOLD_REASON_LABEL, LiftHoldForm } from '../../holds';
+import { Cell, NoneWaiting, Search, Table } from '../../parts';
+import { StandingBadge } from '../../StandingBadge';
 import styles from '../../staff.module.css';
+
+const VIEWS = ['review', 'names', 'hold', 'domains'] as const;
+type View = (typeof VIEWS)[number];
+
+/** What each list is, for the one line over it. */
+const ABOUT: Record<View, string> = {
+  review: 'Approve one when the name and the email domain belong to the same real company.',
+  names: 'Someone asked to add a company whose name is already here, from another email domain.',
+  hold: 'Its team sees no applicants, and nothing is sent to it.',
+  domains: 'Today’s rule would refuse these stored domains. Nothing is changed here.',
+};
 
 export default async function StaffCompaniesPage({ searchParams }: PageProps<'/staff/companies'>) {
   await requireStaff();
-  const wanted = (await searchParams).company;
-  const companyId = parsePageId(wanted);
-  if (companyId !== null) redirect(`/staff/companies/${companyId}`);
-  const [{ companies, held }, doubtful, onHold] = await Promise.all([
+  const query = await searchParams;
+  const text = typeof query.name === 'string' ? query.name.trim().slice(0, 120) : '';
+  const view = VIEWS.find((item) => item === query.show) ?? 'review';
+  const [{ companies, held }, doubtful, onHold, found] = await Promise.all([
     listCompaniesToReview(),
     listDoubtfulDomains(),
     listCompaniesOnHold(),
+    findCompaniesByName(text),
   ]);
+  const now = new Date();
+  const listed = text ? found : view === 'review' ? companies : view === 'hold' ? onHold : [];
+  const logos = await getCompanyLogos(listed.map((item) => item.id));
+  const tab = (value: View, label: string, count: number) => ({
+    value,
+    label,
+    count,
+    href: value === 'review' ? '/staff/companies' : `/staff/companies?show=${value}`,
+  });
+  const name = (company: { id: number; name: string }, detail: string) => (
+    <div className={styles.record}>
+      <CompanyMark name={company.name} logo={logos.get(company.id)} />
+      <span>
+        <Link href={`/staff/companies/${company.id}`} prefetch={false}>
+          {company.name}
+        </Link>
+        <small>{detail}</small>
+      </span>
+    </div>
+  );
+  const problemOf = (id: number) => doubtful.find((item) => item.companyId === id)?.problem;
   return (
-    <>
-      <PageHeader title="Companies" />
-      <Frame
-        kind="rail"
-        right={
-          <>
-            <Card>
-              <CardHeader
-                title="Open a company"
-                subtitle="See who acts for it, and remove one person."
-              />
-              <CardBody>
-                <form method="get" className={styles.form}>
-                  <Field
-                    label="Company number"
-                    name="company"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    error={wanted === undefined ? null : 'Give a company’s number.'}
-                    required
-                  />
-                  <Button type="submit" size="sm" variant="quiet">
-                    Open
-                  </Button>
-                </form>
-              </CardBody>
-            </Card>
-            <Card>
-              <CardHeader
-                title="Take back"
-                subtitle="Puts any company on hold, also one Rolish added itself. Its number is in the log, beside the approval."
-              />
-              <CardBody>
-                <HoldForm>
-                  <Field
-                    label="Company number"
-                    name="companyId"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    required
-                  />
-                </HoldForm>
-              </CardBody>
-            </Card>
-          </>
-        }
-      >
-        <Card>
-          <CardHeader
-            title="Companies to review"
-            subtitle="Added by a hiring user. Approve one when the name and the email domain belong to the same real company."
+    <Stack>
+      <PageHeader
+        title="Companies"
+        actions={
+          <Search
+            action="/staff/companies"
+            name="name"
+            label="Find a company by name"
+            value={text}
           />
-          {companies.length === 0 ? (
-            <CardBody>None waiting.</CardBody>
-          ) : (
+        }
+      />
+      {text ? (
+        <p className={styles.about}>
+          {found.length === 0
+            ? `No company is called “${text}”.`
+            : `Companies called something like “${text}”.`}{' '}
+          <Link href="/staff/companies">Back to the queue</Link>
+        </p>
+      ) : (
+        <>
+          <Tabs
+            label="Which companies"
+            current={view}
+            options={[
+              tab('review', 'To review', companies.length),
+              tab('names', 'Held names', held.length),
+              tab('hold', 'On hold or declined', onHold.length),
+              ...(doubtful.length > 0 || view === 'domains'
+                ? [tab('domains', 'Domains to look at', doubtful.length)]
+                : []),
+            ]}
+          />
+          <p className={styles.about}>{ABOUT[view]}</p>
+        </>
+      )}
+
+      {text && found.length > 0 ? (
+        <Card>
+          <Table label="Companies found" columns={['Company', 'Status']}>
+            {found.map((company) => (
+              <tr key={company.id} className={styles.opens} data-testid="company-found">
+                <Cell kind="main">{name(company, company.domain ?? 'No domain')}</Cell>
+                <Cell>
+                  <StandingBadge {...company} />
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+        </Card>
+      ) : null}
+
+      {!text && view === 'review' ? (
+        companies.length === 0 ? (
+          <NoneWaiting>No company waits for review.</NoneWaiting>
+        ) : (
+          <Card>
             <Table
               label="Companies to review"
-              columns={['Company', 'Domain', 'People', 'Open roles', 'Added', '']}
+              columns={['Company', 'Look for', 'People', 'Open roles', 'Waiting', '']}
             >
-              {companies.map((company) => (
-                <tr key={company.id} data-testid="company-to-review">
-                  <Cell>
-                    <span>
-                      <Link href={`/staff/companies/${company.id}`} prefetch={false}>
-                        {company.name}
-                      </Link>
-                      <small>Company {company.id}</small>
-                    </span>
-                  </Cell>
-                  <Cell label="Domain">{company.emailDomain ?? 'none'}</Cell>
-                  <Cell label="People" isNumber>
-                    {company.verifiedPeople}
-                  </Cell>
-                  <Cell label="Open roles" isNumber>
-                    {company.openRoles}
-                  </Cell>
-                  <Cell label="Added">{formatWhen(company.createdAt)}</Cell>
-                  <Cell>
-                    <div className={styles.decide}>
+              {companies.map((company) => {
+                const problem = problemOf(company.id);
+                return (
+                  <tr key={company.id} data-testid="company-to-review">
+                    <Cell kind="main">{name(company, company.emailDomain ?? 'No domain')}</Cell>
+                    <Cell>
+                      {problem ? (
+                        <span className={styles.flagged}>The domain is {problem}</span>
+                      ) : company.emailDomain ? (
+                        <a
+                          href={`https://${company.emailDomain}`}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className={styles.out}
+                        >
+                          Is {company.emailDomain} theirs?
+                        </a>
+                      ) : (
+                        <span className={styles.flagged}>No domain to compare</span>
+                      )}
+                    </Cell>
+                    <Cell label="People" isNumber>
+                      {company.verifiedPeople}
+                    </Cell>
+                    <Cell label="Open roles" isNumber>
+                      {company.openRoles}
+                    </Cell>
+                    <Cell label="Waiting" isNumber>
+                      <time title={formatWhen(company.createdAt)}>
+                        {formatAge(company.createdAt, now)}
+                      </time>
+                    </Cell>
+                    <Cell kind="actions">
                       <DecisionForm
                         action={approveCompanyAction}
                         values={{ companyId: company.id }}
@@ -108,133 +156,141 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                         about={company.name}
                       />
                       <DeclineForm companyId={company.id} name={company.name} />
-                    </div>
-                  </Cell>
-                </tr>
-              ))}
+                    </Cell>
+                  </tr>
+                );
+              })}
             </Table>
-          )}
-          {companies.length === 0 ? null : (
-            <div className={styles.pager}>People: those with a checked work email there.</div>
-          )}
-        </Card>
-        <Card>
-          <CardHeader
-            title="Held names"
-            subtitle="Someone asked to add a company whose name is already here, from another email domain."
-          />
-          {held.length === 0 ? <CardBody>None waiting.</CardBody> : null}
-          <ul className={styles.rows}>
-            {held.map((item) => {
-              const existing = `${item.matchedCompanyName} (company ${item.matchedCompanyId})`;
-              const about = `${item.name}, ${item.emailDomain}`;
-              return (
-                <li key={item.id} className={styles.row} data-testid="held-company">
-                  <div className={styles.main}>
-                    <div className={styles.title}>{item.name}</div>
-                    <Facts>
-                      <span>Request {item.id}</span>
-                      <span>Asked from: {item.emailDomain}</span>
-                      <span>Asked {formatWhen(item.createdAt)}</span>
+          </Card>
+        )
+      ) : null}
+
+      {!text && view === 'names' ? (
+        held.length === 0 ? (
+          <NoneWaiting>No name is held.</NoneWaiting>
+        ) : (
+          <Card>
+            <Table label="Held names" columns={['Asked for', 'Already here', 'Waiting', '']}>
+              {held.map((item) => {
+                const existing = `${item.matchedCompanyName} (company ${item.matchedCompanyId})`;
+                const about = `${item.name}, ${item.emailDomain}`;
+                return (
+                  <tr key={item.id} data-testid="held-company">
+                    <Cell kind="main">
                       <span>
-                        Same name as {existing}, domain {item.matchedCompanyDomain ?? 'none'}
+                        <strong>{item.name}</strong>
+                        <small>From {item.emailDomain}</small>
                       </span>
-                    </Facts>
-                  </div>
-                  <div className={styles.actions}>
-                    <DecisionForm
-                      action={resolveHeldAction}
-                      values={{ heldId: item.id, decision: 'attached' }}
-                      submit="Yes, it is the same company"
-                      confirm={{
-                        open: 'Attach…',
-                        text: `Everyone with a checked ${item.emailDomain} address will be able to join ${existing} and read its applications. A company’s email domain is never replaced afterwards.`,
-                      }}
-                      about={about}
-                    />
-                    <DecisionForm
-                      action={resolveHeldAction}
-                      values={{ heldId: item.id, decision: 'created' }}
-                      submit="Yes, add it as a separate company"
-                      confirm={{
-                        open: 'Create…',
-                        text: `This adds a second, reviewed company called ${item.name} with the domain ${item.emailDomain}. Candidates will see both.`,
-                      }}
-                      about={about}
-                    />
-                    <DecisionForm
-                      action={resolveHeldAction}
-                      values={{ heldId: item.id, decision: 'refused' }}
-                      submit="Yes, refuse it"
-                      confirm={{
-                        open: 'Refuse…',
-                        text: 'The person who asked is not put into any company.',
-                      }}
-                      about={about}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-        <Card>
-          <CardHeader
-            title="On hold or declined"
-            subtitle="Its team sees no applicants, and nothing is sent to it."
-          />
-          {onHold.length === 0 ? <CardBody>None.</CardBody> : null}
-          {onHold.length === 0 ? null : (
+                    </Cell>
+                    <Cell label="Already here">
+                      <span>
+                        <Link href={`/staff/companies/${item.matchedCompanyId}`} prefetch={false}>
+                          {item.matchedCompanyName}
+                        </Link>
+                        <small>{item.matchedCompanyDomain ?? 'No domain'}</small>
+                      </span>
+                    </Cell>
+                    <Cell label="Waiting" isNumber>
+                      <time title={formatWhen(item.createdAt)}>
+                        {formatAge(item.createdAt, now)}
+                      </time>
+                    </Cell>
+                    <Cell kind="actions">
+                      <DecisionForm
+                        action={resolveHeldAction}
+                        values={{ heldId: item.id, decision: 'attached' }}
+                        submit="Yes, it is the same company"
+                        confirm={{
+                          open: 'Same company…',
+                          title: `Is it the same company as ${item.matchedCompanyName}?`,
+                          text: `Everyone with a checked ${item.emailDomain} address will be able to join ${existing} and read its applications. A company’s email domain is never replaced afterwards.`,
+                        }}
+                        about={about}
+                      />
+                      <DecisionForm
+                        action={resolveHeldAction}
+                        values={{ heldId: item.id, decision: 'created' }}
+                        submit="Yes, add it as a separate company"
+                        confirm={{
+                          open: 'Add as new…',
+                          title: `Add ${item.name} as a second company?`,
+                          text: `This adds a second, reviewed company called ${item.name} with the domain ${item.emailDomain}. Candidates will see both.`,
+                        }}
+                        about={about}
+                      />
+                      <DecisionForm
+                        action={resolveHeldAction}
+                        values={{ heldId: item.id, decision: 'refused' }}
+                        submit="Yes, refuse it"
+                        variant="ghost"
+                        confirm={{
+                          open: 'Refuse…',
+                          title: `Refuse ${item.name}?`,
+                          text: 'The person who asked is not put into any company.',
+                          isDestructive: true,
+                        }}
+                        about={about}
+                      />
+                    </Cell>
+                  </tr>
+                );
+              })}
+            </Table>
+          </Card>
+        )
+      ) : null}
+
+      {!text && view === 'hold' ? (
+        onHold.length === 0 ? (
+          <NoneWaiting>No company is on hold.</NoneWaiting>
+        ) : (
+          <Card>
             <Table label="Companies on hold" columns={['Company', 'Reason', 'Since', '']}>
               {onHold.map((company) => (
                 <tr key={company.id} data-testid="company-held">
-                  <Cell>
-                    <span>
-                      <Link href={`/staff/companies/${company.id}`} prefetch={false}>
-                        {company.name}
-                      </Link>
-                      <small>Company {company.id}</small>
-                    </span>
+                  <Cell kind="main">
+                    {name(company, company.reason === 'declined' ? 'Declined' : 'On hold')}
                   </Cell>
-                  <Cell label="Reason">{HOLD_REASON_LABEL[company.reason ?? 'other']}</Cell>
+                  <Cell>{HOLD_REASON_LABEL[company.reason ?? 'other']}</Cell>
                   <Cell label="Since">
-                    <span>
-                      {company.heldAt ? formatWhen(company.heldAt) : 'Not known'}
-                      <small>By {company.by}</small>
-                    </span>
+                    {company.heldAt ? formatWhen(company.heldAt) : 'Not known'}
                   </Cell>
-                  <Cell>
+                  <Cell kind="actions">
                     <LiftHoldForm companyId={company.id} />
                   </Cell>
                 </tr>
               ))}
             </Table>
-          )}
-        </Card>
-        {doubtful.length > 0 ? (
-          <Card>
-            <CardHeader
-              title="Stored domains to look at"
-              subtitle="Today’s rule would refuse these. Nothing is changed here."
-            />
-            <ul className={styles.rows}>
-              {doubtful.map((item) => (
-                <li key={`${item.companyId}-${item.domain}`} className={styles.row}>
-                  <div className={styles.main}>
-                    <div className={styles.title}>{item.name}</div>
-                    <Facts>
-                      <span>Company {item.companyId}</span>
-                      <span>
-                        {item.domain}: {item.problem}
-                      </span>
-                    </Facts>
-                  </div>
-                </li>
-              ))}
-            </ul>
           </Card>
-        ) : null}
-      </Frame>
-    </>
+        )
+      ) : null}
+
+      {!text && view === 'domains' ? (
+        doubtful.length === 0 ? (
+          <NoneWaiting>Every stored domain passes the rule.</NoneWaiting>
+        ) : (
+          <Card>
+            <Table label="Domains to look at" columns={['Company', 'Problem', '']}>
+              {doubtful.map((item) => (
+                <tr key={`${item.companyId}-${item.domain}`} className={styles.opens}>
+                  <Cell kind="main">
+                    <span>
+                      <Link href={`/staff/companies/${item.companyId}`} prefetch={false}>
+                        {item.name}
+                      </Link>
+                      <small>{item.domain}</small>
+                    </span>
+                  </Cell>
+                  <Cell>The domain is {item.problem}</Cell>
+                  <Cell>
+                    <Badge tone="amber">Look at it</Badge>
+                  </Cell>
+                </tr>
+              ))}
+            </Table>
+          </Card>
+        )
+      ) : null}
+    </Stack>
   );
 }

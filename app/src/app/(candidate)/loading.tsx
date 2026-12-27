@@ -1,19 +1,14 @@
-import { Card, CardBody, Skeleton } from '@/components/ui';
+import { RowSkeleton, Skeleton, Stack } from '@/components/ui';
 
-/** Shown inside the shell while a screen is loading: the shape of a list, and the word for it. */
+/** Shown inside the shell while a screen is loading: a title, then the shape of a list. */
 export default function Loading() {
   return (
-    <>
+    <Stack>
       <p className="visually-hidden" role="status">
         Loading…
       </p>
-      <Card>
-        <CardBody>
-          <Skeleton lines={2} />
-          <Skeleton lines={3} />
-          <Skeleton lines={3} />
-        </CardBody>
-      </Card>
-    </>
+      <Skeleton lines={1} />
+      <RowSkeleton rows={6} />
+    </Stack>
   );
 }

@@ -73,32 +73,11 @@ export function ideaOf(sent: { caseStudyTitle: string | null; emailSubject: stri
   return sent.caseStudyTitle?.trim() || sent.emailSubject.trim();
 }
 
-/** A heading that announces what they would do, not what they saw or did before. */
-const PLAN_HEADING = /\b(would|will|plan|propose|first \d+)\b/i;
-
-export interface Plan {
-  /** The candidate's own heading over these lines, if they gave one. */
-  heading: string | null;
-  lines: string[];
-}
-
-/** The first lines of what they would do, word for word. The opening lines if no part says so. */
-export function planOf(caseStudyBody: string, limit = 3): Plan {
-  const blocks = blocksOf(caseStudyBody, 'report');
-  const planAt = blocks.findIndex(
-    (block) => block.kind === 'heading' && PLAN_HEADING.test(block.text),
-  );
-  const from = planAt >= 0 ? planAt : blocks.findIndex((block) => block.kind !== 'heading') - 1;
-  const heading = blocks[from];
-  const lines: string[] = [];
-  for (const block of blocks.slice(from + 1)) {
-    if (block.kind === 'heading') break;
-    lines.push(...(block.kind === 'list' ? block.items : sentencesOf(block.text)));
-  }
-  return {
-    heading: heading?.kind === 'heading' ? heading.text : null,
-    lines: lines.slice(0, limit),
-  };
+/** The sentence their case study opens with, word for word. Null when it has no words. */
+export function openingOf(caseStudyBody: string): string | null {
+  const first = blocksOf(caseStudyBody, 'report').find((block) => block.kind !== 'heading');
+  if (!first) return null;
+  return (first.kind === 'list' ? first.items[0] : sentencesOf(first.text)[0]) ?? null;
 }
 
 export interface Backed {
@@ -173,6 +152,24 @@ export function backedClaims(
     .filter(({ claim }) => !claims.has(claim) && claims.add(claim))
     .slice(0, limit)
     .map(({ claim, evidence, where: place }) => ({ claim, evidence, where: place }));
+}
+
+const AMOUNT =
+  /(?:₹\s?)?\d[\d,]*(?:\.\d+)?(?:\s?%|\s?(?:percentage points|points|lakh|crore|million|billion|times)\b|x\b)|₹\s?\d[\d,]*(?:\.\d+)?|\b\d{1,3}(?:,\d{2,3})+\b/;
+const FROM_TO = new RegExp(`(?:from\\s+)?(${AMOUNT.source})\\s+to\\s+(${AMOUNT.source})`);
+
+/**
+ * One figure to show large: the first in their sentences that their resume backs, cut out as
+ * they wrote it, with the sentence it comes from. Null when none of them has a figure.
+ */
+export function figureOf(claims: Backed[]): { figure: string; claim: string } | null {
+  for (const { claim } of claims) {
+    const change = FROM_TO.exec(claim);
+    if (change) return { figure: `${change[1]} to ${change[2]}`, claim };
+    const amount = AMOUNT.exec(claim);
+    if (amount) return { figure: amount[0], claim };
+  }
+  return null;
 }
 
 const sentencesOf = (text: string) =>

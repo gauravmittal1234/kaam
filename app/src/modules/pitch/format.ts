@@ -38,7 +38,7 @@ export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'r
 
 /** The steps of drafting, in order, as the progress display names them. */
 export const DRAFTING_STEPS: { stage: PitchStage; label: string }[] = [
-  { stage: 'queued', label: 'Waiting to start' },
+  { stage: 'queued', label: 'In the queue' },
   { stage: 'research', label: 'Reading the job post and the company’s own website' },
   { stage: 'writing', label: 'Writing the email, case study and resume' },
   { stage: 'checking', label: 'Checking every claim against its source' },
@@ -65,7 +65,11 @@ const CONTACT_HELP_TEXT: Record<ContactHelp['reason'], string> = {
   finder_off:
     'There is no person with an address to send this to yet. Here is what you can do yourself.',
 };
-export const contactHelpText = (help: ContactHelp) => CONTACT_HELP_TEXT[help.reason];
+/** `hasInbox`: the careers inbox is on the list already, so it is not true that there is nobody. */
+export const contactHelpText = (help: ContactHelp, hasInbox = false) =>
+  hasInbox
+    ? 'This goes to the careers inbox. A named person is more likely to answer, so add one if you can.'
+    : CONTACT_HELP_TEXT[help.reason];
 
 const CONTACT_OPTION_LABEL: Record<ContactOption['kind'], string> = {
   careers_inbox: 'Write to the inbox the company gives for applications',

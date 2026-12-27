@@ -1,0 +1,61 @@
+.enter {
+  display: contents;
+}
+.enter > * {
+  animation: enter var(--enter) var(--ease) backwards;
+}
+.enter > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.enter > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.enter > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.enter > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.enter > :nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.success {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.success[data-size='lg'] {
+  width: 72px;
+  height: 72px;
+}
+.success circle {
+  fill: var(--green);
+  transform-origin: center;
+  animation: pop var(--move) var(--spring);
+}
+.success path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: draw var(--enter) 140ms ease-out backwards;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

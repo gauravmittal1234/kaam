@@ -51,60 +51,153 @@
   gap: 16px;
 }
 
-/* ---- the steps: number, what to do ---- */
+/* ---- before there is anyone ---- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+}
+.hero > :only-child {
+  grid-column: 1 / -1;
+}
+.heroMain {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 40px 32px;
+  min-width: 0;
+}
+.heroMain h2 {
+  max-width: 18ch;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.heroMain > :first-child:not(h2) {
+  justify-self: start;
+}
+.heroMain > p {
+  max-width: 44ch;
+  margin-bottom: 8px;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.seats {
+  list-style: none;
+  margin: 0;
+  padding: 32px;
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  background: var(--ind-soft);
+  min-width: 0;
+}
+.seats li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(18 20 43 / 0.06);
+  min-width: 0;
+}
+.seats li > div {
+  flex: 1;
+  min-width: 0;
+}
+.seats strong,
+.seats li > div > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seats strong {
+  font: var(--t-label);
+}
+.seats li > div > span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.seats i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px dashed var(--control);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--mute);
+}
+.seats i + i {
+  margin-left: -20px;
+}
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 40px;
+  align-items: center;
+  padding: 24px 32px;
+}
+.guide > div {
+  min-width: 0;
+}
+.guide h2 {
+  margin-bottom: 4px;
+  font: var(--t-section);
+}
+.guide p {
+  color: var(--ink2);
+}
+.firstStep {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.firstStep p {
+  max-width: 48ch;
+  color: var(--ink2);
+}
 .steps {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
   counter-reset: step;
 }
 .steps > li {
   counter-increment: step;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 16px;
+  min-width: 0;
 }
 .steps > li::before {
   content: counter(step);
   width: 28px;
   height: 28px;
+  margin-bottom: 12px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--control);
-  border-radius: 50%;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
   font: var(--t-small);
-  color: var(--ink2);
+  color: var(--ind-press);
 }
-.steps > li > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  min-width: 0;
-}
-.steps h2,
 .steps h3 {
+  margin-bottom: 4px;
   font: var(--t-row);
-  padding-top: 2px;
   overflow-wrap: anywhere;
 }
-.steps > li > div > p {
+.steps p {
   color: var(--ink2);
-  max-width: 64ch;
+  text-wrap: pretty;
 }
 .steps strong {
   color: var(--ink);
   font-weight: 600;
 }
-.steps ol {
-  margin: 4px 0 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 8px;
-  color: var(--ink2);
-}
-.steps code,
 .file {
   font:
     13px/20px ui-monospace,
@@ -116,12 +209,49 @@
   background: var(--sunken);
   overflow-wrap: anywhere;
 }
+/* In the drawer there is one column. */
+.how .steps {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fileDrawer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.fileDrawer section {
+  display: grid;
+  gap: 8px;
+}
+.fileDrawer h3 {
+  font: var(--t-label);
+}
+.fileDrawer .promises {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+.summary {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--green-soft);
+  color: var(--green);
+  font: var(--t-label);
+}
+.summary svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 .promises {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--pad);
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  font: var(--t-meta);
   color: var(--ink2);
 }
 .promises li {
@@ -160,9 +290,6 @@
   gap: 20px;
   padding-top: 12px;
 }
-.how .steps h3 {
-  font: var(--t-label);
-}
 
 /* ---- the file ---- */
 .upload {
@@ -173,9 +300,6 @@
   gap: 12px;
   justify-items: start;
   min-width: 0;
-}
-.steps .upload {
-  margin-top: 12px;
 }
 .drop {
   position: relative;
@@ -230,30 +354,188 @@
 }
 
 /* ---- people you know at companies that are hiring ---- */
-.hiring {
+.reach {
+  display: grid;
+  gap: 16px;
+}
+.reach h2 {
+  font: var(--t-section);
+}
+.reach > ul {
   list-style: none;
   margin: 0;
-  padding: 0 0 8px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
 }
-.hiring li {
+.reach > ul:has(> li:nth-child(4):last-child) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+}
+.reach > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  min-width: 0;
+  transition:
+    border-color var(--fast),
+    box-shadow var(--fast);
+}
+.reach > ul > li:hover {
+  border-color: var(--control);
+  box-shadow: 0 8px 24px rgb(18 20 43 / 0.07);
+}
+.reach header {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 12px;
   align-items: center;
-  padding: 12px var(--pad);
   min-width: 0;
 }
-.hiring li + li {
-  border-top: 1px solid var(--line);
-}
-.hiring li > div {
-  flex: 1 1 200px;
+.reach header > div,
+.first > div {
   min-width: 0;
 }
-/* On a phone the button goes under the words, not under the company's mark. */
-.hiring h3 {
+.reach h3 {
   font: var(--t-row);
   overflow-wrap: anywhere;
+}
+.reach header a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-meta);
+  color: var(--ind);
+}
+.reach header a:hover {
+  text-decoration: underline;
+}
+.first {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.first strong,
+.first div > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.first strong {
+  font: var(--t-label);
+}
+.first div > span {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.faces {
+  flex: none;
+  display: flex;
+}
+.faces > * {
+  box-shadow: 0 0 0 2px var(--tint);
+}
+.faces > * + * {
+  margin-left: 2px;
+}
+.faces > :first-child {
+  position: relative;
+  z-index: 2;
+}
+.faces > :nth-child(2) {
+  position: relative;
+  z-index: 1;
+}
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.ask fieldset {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+.ask fieldset label {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.ask fieldset label:hover {
+  background: var(--tint);
+}
+.ask fieldset label:has(input:checked) {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.ask fieldset label:has(input:focus-visible) {
+  outline: 2px solid var(--ind);
+}
+.ask fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ask fieldset label > span:last-child {
+  min-width: 0;
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.ask fieldset strong {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+.note > * {
+  max-width: 100%;
+}
+.note > :nth-child(2) {
+  width: 100%;
+}
+.note textarea {
+  font: var(--t-read);
+}
+.noteFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.noteDone {
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--green-soft);
+  color: var(--green);
+  font: var(--t-meta);
 }
 
 /* ---- search and filters ---- */
@@ -362,32 +644,84 @@
 }
 
 /* ---- people ---- */
-.list {
+.list,
+.list ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+/* A company at the left, the people there beside it. */
 .list > li {
-  padding: 16px var(--pad);
-  border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 0 24px;
+  padding: 8px var(--pad);
+  border-bottom: 1px solid var(--line);
 }
 .list > li:last-child {
   border-bottom: 0;
 }
-.person {
+.at {
   display: flex;
-  gap: 16px;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
+  align-self: start;
+  min-height: 48px;
   min-width: 0;
 }
-.person > input {
-  margin-top: 15px;
+.at h3 {
+  min-width: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.list ul {
+  min-width: 0;
+}
+.list ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: var(--r-md);
+  transition: background-color var(--fast);
+}
+.list ul > li:hover {
+  background: var(--tint);
+}
+.rest {
+  display: grid;
+  justify-items: center;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.person {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+  min-width: 0;
+}
+.work {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+/* The company stands beside them. It is still read out with the person. */
+.workAt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.facts {
+  flex: none;
+  max-width: 34%;
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .personMain {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
@@ -406,6 +740,28 @@
   display: flex;
   gap: 4px;
   align-items: center;
+}
+.personSide > button {
+  color: var(--ind);
+}
+/* A sign at rest. The words come with the pointer, so that no line repeats them. */
+.personSide b {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) and (min-width: 961px) {
+  .list li:hover > .person > .personSide b,
+  .personSide:focus-within b,
+  .personSide[data-open] b {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font: inherit;
+  }
 }
 /* On a role and a pitch, where the card may be narrow. */
 .known {
@@ -441,50 +797,194 @@
   justify-content: space-between;
 }
 
-/* ---- the side panel's browsers ---- */
-.browsers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* ---- the side panel, drawn ---- */
+.picture {
   display: grid;
-  gap: 16px;
-}
-.browsers li {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
+  align-content: end;
+  padding: 40px 32px 0;
+  background: var(--ind-soft);
   min-width: 0;
 }
-.browsers strong {
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: 304px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(18 20 43 / 0.14);
+  overflow: hidden;
+}
+.picture i {
+  display: block;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+}
+.profile {
+  padding: 0 16px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.profile .banner {
+  height: 64px;
+  margin: 0 -16px;
+  border-radius: 0;
+  background: var(--line2);
+}
+.profile .face {
+  width: 56px;
+  height: 56px;
+  margin-top: -38px;
+  border: 3px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--control);
+}
+.profile .bar1 {
+  width: 64%;
+  height: 12px;
+}
+.profile .bar2 {
+  width: 84%;
+  height: 8px;
+}
+.profile .block {
+  height: 52px;
+  margin-top: 6px;
+}
+.side {
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  border-left: 1px solid var(--line);
+  box-shadow: -8px 0 24px rgb(18 20 43 / 0.05);
+  font: var(--t-small);
+}
+.side b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font: var(--t-label);
+}
+.side b i {
+  width: 18px;
+  height: 18px;
+  background: var(--mar);
+}
+.side span {
+  color: var(--ink2);
+}
+.side .input {
+  height: 28px;
+  border: 1px solid var(--control);
+  background: var(--surface);
+}
+.side em {
+  justify-self: start;
+  padding: 5px 16px;
+  border-radius: var(--r-md);
+  background: var(--ind);
+  color: var(--surface);
+  font-style: normal;
+}
+.side .job {
+  height: 32px;
+  background: var(--ind-soft);
 }
 
 @media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list > li {
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  }
   .pill,
   .clear {
     min-height: 40px;
   }
 }
 @media (max-width: 640px) {
-  .hiring li {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    align-items: start;
+  .heroMain {
+    padding: 24px var(--pad);
   }
-  .hiring li > a {
+  .heroMain h2 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .seats {
+    padding: var(--pad);
+  }
+  .steps,
+  .promises {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps > li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .steps > li::before {
+    grid-row: 1 / 3;
+  }
+  .steps > li > p {
     grid-column: 2;
-    justify-self: start;
+  }
+  .picture {
+    padding: 24px var(--pad) 0;
+  }
+  .list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .at {
+    min-height: 40px;
+  }
+  /* One person there: the company goes on their own line. */
+  .list > li[data-one] > .at {
+    display: none;
+  }
+  .list > li[data-one] .workAt {
+    position: static;
+    clip-path: none;
+  }
+  .facts {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+    padding-left: 44px;
+  }
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px var(--pad);
+  }
+  /* Two are enough to say it. */
+  .seats li:nth-child(n + 3) {
+    display: none;
   }
   .person {
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 0 12px;
   }
   .personMain {
     flex: 1 1 0;
   }
-  .personSide {
-    width: 100%;
-    padding-left: 60px;
+  .reach > ul {
+    gap: 12px;
+  }
+  .reach header a {
+    margin: -11px 0;
+    padding: 11px 0;
+    white-space: normal;
+  }
+  .reach > ul > li {
+    gap: 12px;
+    padding: 16px;
+  }
+  .personSide > button {
+    width: 40px;
+    padding: 0;
+    border-color: transparent;
+    color: var(--ind);
   }
   .pills {
     flex-wrap: nowrap;

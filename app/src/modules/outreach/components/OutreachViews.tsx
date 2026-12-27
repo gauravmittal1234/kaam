@@ -1,13 +1,15 @@
-import { ButtonLink, Icon } from '@/components/ui';
-import { formatDayTime } from '../format';
+import type { ReactNode } from 'react';
+import { Avatar, ButtonLink, Icon, type IconName } from '@/components/ui';
+import { formatDay, formatDayTime, plural } from '../format';
 import {
   CONNECTION_ENDED,
   OUTREACH_SENDS_PER_DAY,
   type MailStatus,
   type MessageView,
+  type TrackerPitch,
 } from '../types';
 import { ActionButton, AutoRefresh } from './OutreachControls';
-import { MailNotice, SettleCard, SETTLED_TEXT, who } from './parts';
+import { MailNotice, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT, who } from './parts';
 import styles from './outreach.module.css';
 
 export { TrackerDetail } from './ApplicationView';
@@ -25,7 +27,12 @@ export interface SendCardProps {
   rolishNoticeShown?: boolean;
   /** Why nothing can be sent to this company for now. The button is not shown. */
   holdText?: string | null;
+  /** What has happened since it went, and what comes next. */
+  since?: Since | null;
+  now?: Date;
 }
+
+export type Since = Pick<TrackerPitch, 'followUps' | 'page' | 'replyCount' | 'needsAnswer'>;
 
 /** Shown under "Approved": what pressing Send does, and the button. */
 export function SendCard({
@@ -37,6 +44,8 @@ export function SendCard({
   hasVoiceIntro,
   rolishNoticeShown = false,
   holdText = null,
+  since = null,
+  now,
 }: SendCardProps) {
   // The email can go between two reads of the same screen: the message then says "sent"
   // a moment before the pitch does. Believe the message, and read the screen again.
@@ -45,24 +54,35 @@ export function SendCard({
     return (
       <>
         {sentAt ? null : <AutoRefresh />}
-        <p className={`${styles.notice} ${styles.good}`} role="status" data-testid="sent">
-          <Icon name="check" size="sm" />
-          <span>
-            Sent on {formatDayTime(wentAt)}
-            {first ? ` to ${who(first)}` : ''}. This pitch can no longer be changed.
-          </span>
-        </p>
+        <div className={styles.gone} role="status" data-testid="sent">
+          <div>
+            <p className={styles.goneTitle}>
+              {isFresh(wentAt, now) ? 'Your pitch is on its way' : 'You sent this pitch'}
+            </p>
+            <p>
+              Sent on {formatDayTime(wentAt)}
+              {first ? ` to ${who(first)}` : ''}. This pitch can no longer be changed.
+            </p>
+            <ButtonLink href={`/tracker/${pitchId}`} variant="outline">
+              {since?.needsAnswer ? 'Read the reply' : 'Open the application'}
+            </ButtonLink>
+          </div>
+          <svg className={styles.flight} viewBox="0 0 280 72" aria-hidden="true">
+            <path
+              className={styles.trail}
+              pathLength="1"
+              d="M4 62C70 70 96 22 150 34s70 10 96-12"
+            />
+            <path className={styles.plane} d="M276 6 238 20l14 6 6 14z" />
+          </svg>
+          {since ? <Story since={since} first={first} wentAt={wentAt} /> : null}
+        </div>
         {first?.isSettled ? (
           <p className={styles.notice} data-testid="settled">
             <Icon name="info" size="sm" />
             <span>{SETTLED_TEXT}</span>
           </p>
         ) : null}
-        <div className={styles.row}>
-          <ButtonLink href={`/tracker/${pitchId}`} variant="primary" size="sm">
-            Open the application
-          </ButtonLink>
-        </div>
       </>
     );
   }
@@ -117,32 +137,32 @@ export function SendCard({
           <span>Your Gmail is connected again. Nothing was sent before, so press Send.</span>
         </p>
       ) : null}
-      <h3 id="send" className={styles.anchor}>
-        When you press Send
-      </h3>
-      <ul className={styles.points}>
-        <li>
+      <ul id="send" className={`${styles.facts} ${styles.anchor}`} aria-label="When you press Send">
+        <Fact icon="send">
           {isDevMailbox
             ? 'This is a development build: the email goes to the development mailbox, not to a real person.'
             : mail.address
               ? `The email goes from ${mail.address} to the recipients you approved.`
               : 'The email goes from your own mailbox to the recipients you approved.'}
-        </li>
-        <li>
+        </Fact>
+        <Fact icon="file">The case study and the resume are attached as PDF files.</Fact>
+        <Fact icon="link">
           One line is added under your text: “The case study is also online:” and a link to a page
-          that shows the case study{hasVoiceIntro ? ' and your voice intro' : ''}, and nothing else
-          about you. You can turn that page off at any time.
-        </li>
-        <li>The case study and the resume are attached as PDF files.</li>
-        <li>
+          with the case study, where its facts about the company were read
+          {hasVoiceIntro ? ', your voice intro' : ''}, and nothing else about you.
+        </Fact>
+        <Fact icon="eye">
           No tracking image is added. We count visits to the page link only, never who opened the
           email.
-        </li>
-        <li>Follow-ups are drafted for you when they are due. Each one waits for your approval.</li>
+        </Fact>
       </ul>
+      <p className={styles.small}>
+        You can turn the page off at any time. Each follow-up is drafted when it is due and waits
+        for your approval. You can send up to {OUTREACH_SENDS_PER_DAY} messages in 24 hours.
+      </p>
       <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
       {mail.state === 'ready' ? (
-        <div className={styles.row}>
+        <div className={styles.sendNow}>
           <ActionButton
             action={rolishNoticeShown ? 'sendPitchAndRolish' : 'sendPitch'}
             id={pitchId}
@@ -150,13 +170,113 @@ export function SendCard({
             size="md"
             testId="send-pitch"
           >
+            <Icon name="send" size="sm" />
             Send now
           </ActionButton>
         </div>
       ) : null}
-      <p className={styles.small}>
-        You can send up to {OUTREACH_SENDS_PER_DAY} messages in 24 hours.
-      </p>
     </>
+  );
+}
+
+function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <li>
+      <Icon name={icon} />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+const isFresh = (wentAt: Date, now: Date = new Date()) =>
+  now.getTime() - wentAt.getTime() < 24 * 60 * 60 * 1000;
+
+/** Where one follow-up stands, in a few words and one of three looks. */
+function stepOf(message: MessageView): { text: string; look: 'done' | 'yours' | 'next' | 'off' } {
+  switch (message.status) {
+    case 'sent':
+      return { text: message.sentAt ? `Sent ${formatDay(message.sentAt)}` : 'Sent', look: 'done' };
+    case 'needs_approval':
+      return { text: 'Draft ready for you to approve', look: 'yours' };
+    case 'approved':
+      return { text: 'Approved, waits for you to press Send', look: 'yours' };
+    case 'failed':
+      return { text: 'Did not go, needs you', look: 'yours' };
+    case 'skipped':
+      return { text: 'Skipped', look: 'off' };
+    case 'cancelled':
+      return { text: 'Cancelled', look: 'off' };
+    case 'planned':
+      return {
+        text: message.dueAt ? `Drafted for you ${formatDay(message.dueAt)}` : 'Planned',
+        look: 'next',
+      };
+    default:
+      return { text: 'Under way', look: 'next' };
+  }
+}
+
+/** From the first email to the last follow-up, on one line: what has happened, what comes next. */
+function Story({
+  since,
+  first,
+  wentAt,
+}: {
+  since: Since;
+  first: MessageView | null;
+  wentAt: Date;
+}) {
+  const { page, replyCount, followUps, needsAnswer } = since;
+  return (
+    <ol className={styles.story} aria-label="Since you sent it" data-testid="sent-story">
+      <li data-look="done">
+        <i aria-hidden="true">
+          <Icon name="send" size="sm" />
+        </i>
+        <b>Sent</b>
+        <span>
+          {formatDay(wentAt)}
+          {first?.toName ? ` to ${first.toName}` : ''}
+        </span>
+      </li>
+      {page ? (
+        <li data-look={page.viewCount > 0 ? 'done' : 'next'}>
+          <i aria-hidden="true">
+            <Icon name="eye" size="sm" />
+          </i>
+          <b>Page opened</b>
+          <span>
+            {page.viewCount > 0
+              ? `${plural(page.viewCount, 'view')}${page.lastViewedAt ? `, latest ${formatDay(page.lastViewedAt)}` : ''}`
+              : 'Not yet'}
+          </span>
+        </li>
+      ) : null}
+      {replyCount > 0 ? (
+        <li data-look={needsAnswer ? 'yours' : 'done'}>
+          <i aria-hidden="true">
+            <Icon name="chat" size="sm" />
+          </i>
+          <b>{plural(replyCount, 'reply', 'replies')}</b>
+          <span>{needsAnswer ? 'Waits for your answer' : 'Answered'}</span>
+        </li>
+      ) : null}
+      {followUps.map((message) => {
+        const { text, look } = stepOf(message);
+        const name = message.toName ?? message.toEmail;
+        return (
+          <li key={message.id} data-look={look}>
+            <i aria-hidden="true">
+              {look === 'done' ? <Icon name="check" size="sm" /> : <Avatar name={name} size="sm" />}
+            </i>
+            <b>{name}</b>
+            <span>
+              {message.recipientType ? `${RECIPIENT_LABEL[message.recipientType]}. ` : ''}
+              {text}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

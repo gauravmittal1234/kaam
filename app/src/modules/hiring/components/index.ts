@@ -1,17 +1,13 @@
-export { ApplicantsView, ApplicationView, MessagesView } from './ApplicantViews';
+export { CompanyFrame, CompanyView, TeamView, VerifyFirst } from './CompanyViews';
+export { ApplicantsView, type ApplicantsPlace } from './ApplicantsView';
+export { MessagesView } from './ApplicantViews';
+export { ApplicationView } from './ApplicationView';
 export {
   AlsoOnRolishNotice,
   ApplyThroughRolishCard,
   OwnApplicationCard,
   OwnThreadView,
 } from './CandidateViews';
-export {
-  CompanyOnHold,
-  HiringHomeView,
-  RoleDetailView,
-  RoleFormView,
-  RolesView,
-  TeamView,
-  VerifyFirst,
-  VerifyView,
-} from './HiringViews';
+export { HiringHomeView } from './HomeView';
+export { CompanyOnHold, RoleFormView } from './HiringViews';
+export { RoleDetailView, RolesView } from './RoleViews';

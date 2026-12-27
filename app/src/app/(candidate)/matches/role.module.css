@@ -1,0 +1,306 @@
+/* One job: on its own page, and in the pane beside the list. */
+
+.hero {
+  display: grid;
+  gap: 16px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(110deg, var(--surface) 45%, var(--ind-soft));
+}
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+}
+.who :is(h1, h2) {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.who p {
+  margin-top: 2px;
+  color: var(--ink2);
+}
+.pay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.amount > p {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.amount > p[data-none] {
+  font: var(--t-body);
+  letter-spacing: 0;
+  color: var(--mute);
+}
+.scale {
+  max-width: 440px;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+.line dt {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.line dd {
+  margin: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- in the pane: one sheet, and its head stays ---- */
+.hero[data-pane] {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  gap: 10px;
+  padding: 18px var(--pad) 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+}
+.hero[data-pane] .who h2 {
+  font: var(--t-section);
+}
+.hero[data-pane] .amount > p {
+  font: 600 20px/28px var(--disp);
+}
+.pane > :not(.hero, .paneBody) {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.paneBody {
+  display: grid;
+  gap: 10px;
+  padding: 14px var(--pad);
+  justify-items: start;
+}
+.paneLine {
+  color: var(--ink2);
+}
+
+/* ---- why you ---- */
+.pairs {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) 8px;
+  display: grid;
+  gap: 8px;
+}
+.pairs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
+  align-items: stretch;
+}
+.pairs li > div {
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.pairs li > div:last-child {
+  background: var(--green-soft);
+}
+.pairs li > i {
+  align-self: center;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline: -8px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}
+.pairs span {
+  font: var(--t-small);
+  color: var(--mute);
+}
+.pairs li > div:last-child span {
+  color: var(--green);
+}
+.pairs p {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.pairs small {
+  display: block;
+  margin-top: 4px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px 32px;
+  padding: 12px var(--pad) var(--pad);
+}
+.reasons section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.reasons h3 {
+  font: var(--t-label);
+}
+.ai {
+  padding: 0 var(--pad) var(--pad);
+}
+
+/* ---- the posting, folded at its own headings ---- */
+.words {
+  padding: 0 var(--pad) 16px;
+}
+.fold {
+  border-top: 1px solid var(--line);
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 var(--pad);
+  list-style: none;
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary:hover {
+  background: var(--tint);
+}
+.fold h3 {
+  font: var(--t-label);
+}
+.fold summary svg {
+  color: var(--mute);
+  transition: transform var(--menu);
+}
+.fold[open] summary svg {
+  transform: rotate(180deg);
+}
+
+/* ---- the company, under the job ---- */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.payMore {
+  margin-left: -8px;
+}
+/* The drawer is its box. */
+.payIn {
+  --pad: 0px;
+}
+.payIn > * {
+  border: 0;
+}
+.payIn > * > :first-child {
+  display: none;
+}
+
+/* ---- why them, beside what is asked ---- */
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  align-items: start;
+}
+.two > div {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.moreFits summary::-webkit-details-marker {
+  display: none;
+}
+.moreFits summary {
+  list-style: none;
+  width: max-content;
+  padding: 6px 0;
+  color: var(--ind);
+  font: var(--t-label);
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The bar at the foot has it. */
+  .hero:not([data-pane]) .pitch {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .hero {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .top {
+    flex-wrap: wrap;
+  }
+  .who {
+    flex: 1 0 calc(100% - 100px);
+  }
+  .top > :last-child:not(.who) {
+    margin-left: 0;
+  }
+  .line {
+    gap: 10px 28px;
+  }
+  .actions {
+    position: relative;
+  }
+  .pairs li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pairs li > i {
+    margin-block: -10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold summary svg {
+    transition: none;
+  }
+}

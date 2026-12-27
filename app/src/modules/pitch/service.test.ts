@@ -368,8 +368,17 @@ describe('recipients', () => {
       pitchId = await draftedPitch(world);
     });
 
-    it('asks the candidate for the size when the company’s is not known, and never guesses', async () => {
+    it('asks the candidate for the size once it decides who is first, and never guesses', async () => {
+      // Only the careers inbox is known: every size writes to it, so nothing is asked.
       let pitch = await view();
+      expect(pitch).toMatchObject({ sizeTier: null, plan: { to: { type: 'careers_inbox' } } });
+      expect(pitch.approval.blockers).toEqual([]);
+      await addRecipient(world.asha, pitchId, {
+        type: 'hiring_manager',
+        fullName: 'Priya Example',
+        email: 'priya@tidewater.example',
+      });
+      pitch = await view();
       expect(pitch).toMatchObject({ sizeTier: null, plan: null });
       expect(pitch.approval.blockers).toContain(
         'Choose the company’s size, so we know who to write to first.',
@@ -380,12 +389,12 @@ describe('recipients', () => {
       await setSizeTier(world.asha, pitchId, 'small');
       pitch = await view();
       expect(pitch).toMatchObject({ sizeTier: 'small', sizeTierSource: 'candidate' });
-      // Under 50 people: founder first, careers inbox copied, hiring manager later. Nobody is
-      // named yet, so the inbox the company itself publishes is all there is to write to.
+      // Under 50 people: founder first, careers inbox copied, hiring manager later. No founder
+      // is named, so the others move up.
       expect(pitch.plan).toMatchObject({
         to: { type: 'careers_inbox' },
-        cc: null,
-        missing: ['founder', 'hiring_manager'],
+        cc: { type: 'hiring_manager' },
+        missing: ['founder'],
       });
     });
 
@@ -544,12 +553,17 @@ describe('approval', () => {
     ).rows[0]!;
 
   it('cannot be approved before the size is chosen and someone with an address is first in line', async () => {
+    await addRecipient(world.asha, pitchId, {
+      type: 'hiring_manager',
+      fullName: 'Priya Example',
+      email: 'priya@tidewater.example',
+    });
     await expect(approvePitch(world.asha, pitchId)).rejects.toMatchObject({
       code: 'conflict',
       message: expect.stringContaining('size'),
     });
     await setSizeTier(world.asha, pitchId, 'mid');
-    await removeRecipient(world.asha, pitchId, (await view()).recipients[0]!.id);
+    for (const { id } of (await view()).recipients) await removeRecipient(world.asha, pitchId, id);
     await addRecipient(world.asha, pitchId, { type: 'recruiter', fullName: 'Dev Placeholder' });
     // A name with no address is not someone we can write to.
     await expect(approvePitch(world.asha, pitchId)).rejects.toMatchObject({

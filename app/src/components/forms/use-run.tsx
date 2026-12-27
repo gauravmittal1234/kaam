@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { isUnreached, reach } from './reach';
 import styles from './forms.module.css';
 
 export type ActionOutcome = { ok: true } | { ok: false; error: string };
@@ -17,11 +18,11 @@ export function useRun() {
   ) => {
     setError(null);
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (!result.ok) {
         setError(result.error);
         // What is on screen may be what went out of date, so it is read again too.
-        router.refresh();
+        if (!isUnreached(result)) router.refresh();
         return;
       }
       after?.(result as Extract<T, { ok: true }>);
@@ -31,9 +32,14 @@ export function useRun() {
   return { pending, error, run, setError };
 }
 
+/** Comes into view when it appears, clear of the bars at the bottom of a phone. */
 export function Problem({ error }: { error: string | null }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
   return (
-    <p role="alert" className={styles.problem} hidden={!error}>
+    <p ref={line} role="alert" className={styles.problem} hidden={!error}>
       {error}
     </p>
   );

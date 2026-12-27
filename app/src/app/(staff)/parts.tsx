@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge, Card, CardBody } from '@/components/ui';
+import { Badge, Card, Icon, Popover } from '@/components/ui';
 import { formatClock } from './format';
 import styles from './staff.module.css';
 
@@ -19,10 +19,6 @@ export function Quote({ children }: { children: string }) {
   return <blockquote className={styles.quote}>{children}</blockquote>;
 }
 
-export function Facts({ children }: { children: ReactNode }) {
-  return <div className={styles.facts}>{children}</div>;
-}
-
 /** Label and value, one under the other, for a record's own page. */
 export function FactList({ items }: { items: [label: string, value: ReactNode][] }) {
   return (
@@ -37,22 +33,53 @@ export function FactList({ items }: { items: [label: string, value: ReactNode][]
   );
 }
 
-/** A dense list. On a phone each row stands as a block, with its headings beside the values. */
+/** A part of a staff page: a small title on the ground, how it works behind it, one card. */
+export function Part({
+  title,
+  help,
+  actions,
+  children,
+  ...rest
+}: {
+  title: string;
+  /** What not everybody needs each time. */
+  help?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  'data-testid'?: string;
+}) {
+  return (
+    <section className={styles.part} aria-label={title} data-testid={rest['data-testid']}>
+      <header>
+        <h2>{title}</h2>
+        {help ? (
+          <Popover label={`About: ${title}`} title={title} isIconOnly>
+            <p>{help}</p>
+          </Popover>
+        ) : null}
+        {actions ? <div>{actions}</div> : null}
+      </header>
+      <Card>{children}</Card>
+    </section>
+  );
+}
+
+/**
+ * A dense list, one line for each record. On a phone a row is its first cell, then the facts on
+ * one quiet line, then its buttons.
+ */
 export function Table({
   label,
   columns,
-  isCompact,
   children,
 }: {
   label: string;
-  /** On a phone: the first column on its own line, the rest beside each other, no headings. */
-  isCompact?: boolean;
   /** Empty text for a column of buttons. */
   columns: string[];
   children: ReactNode;
 }) {
   return (
-    <table className={styles.table} aria-label={label} data-compact={isCompact ? '' : undefined}>
+    <table className={styles.table} aria-label={label}>
       <thead>
         <tr>
           {columns.map((column, index) => (
@@ -72,21 +99,25 @@ export function Cell({
   children,
   isNumber,
   isEmpty,
+  kind,
 }: {
-  /** The heading, for a phone. */
+  /** Said before the value on a phone, where the column has no heading. */
   label?: string;
   children: ReactNode;
   isNumber?: boolean;
   /** Nothing in it: left out on a phone. */
   isEmpty?: boolean;
+  /** main: names the record. actions: its buttons, at the end. */
+  kind?: 'main' | 'actions';
 }) {
   return (
     <td
       data-label={label}
+      data-kind={kind}
       data-number={isNumber ? '' : undefined}
       data-empty={isEmpty ? '' : undefined}
     >
-      {children}
+      {kind === 'actions' ? <div className={styles.buttons}>{children}</div> : children}
     </td>
   );
 }
@@ -94,8 +125,43 @@ export function Cell({
 /** A queue with nobody in it. */
 export function NoneWaiting({ children }: { children: ReactNode }) {
   return (
-    <Card>
-      <CardBody className={styles.none}>{children}</CardBody>
-    </Card>
+    <p className={styles.none}>
+      <Icon name="check" size="sm" />
+      {children}
+    </p>
+  );
+}
+
+/** Find something by the name people know it by. */
+export function Search({
+  action,
+  name,
+  label,
+  value,
+  hidden,
+}: {
+  action: string;
+  name: string;
+  label: string;
+  value: string;
+  /** What the address keeps beside the search. */
+  hidden?: Record<string, string>;
+}) {
+  return (
+    <form method="get" action={action} role="search" className={styles.search}>
+      {Object.entries(hidden ?? {}).map(([key, kept]) => (
+        <input key={key} type="hidden" name={key} value={kept} />
+      ))}
+      <Icon name="search" size="sm" />
+      <input
+        type="search"
+        name={name}
+        aria-label={label}
+        placeholder={label}
+        defaultValue={value}
+        maxLength={120}
+        autoComplete="off"
+      />
+    </form>
   );
 }

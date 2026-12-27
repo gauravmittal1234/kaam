@@ -61,6 +61,18 @@ describe('nextSteps', () => {
     expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
   });
 
+  it('counts an application once, however many steps it has', () => {
+    const steps = nextSteps(
+      facts({
+        offers: [{ ...offer, pitchId: 9 }],
+        interviews: [{ ...interview, status: 'booked', startsAt: inDays(3) }],
+      }),
+      NOW,
+    );
+    expect(steps).toHaveLength(2);
+    expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
+  });
+
   it('says which application each step belongs to', () => {
     const steps = nextSteps(
       facts({

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatRupees,
+  lakhOf,
   moneyInWords,
+  parseLakh,
   parseRupees,
   shortRupees,
   writeMoney,
@@ -33,6 +35,30 @@ describe('rupees', () => {
     ['12.5', Number.NaN],
     ['38 lakh', Number.NaN],
   ])('reads %j', (text, amount) => expect(parseRupees(text)).toBe(amount));
+
+  it.each([
+    ['42', 4_200_000],
+    ['42.5', 4_250_000],
+    ['₹ 42 lakh', 4_200_000],
+    ['45.12345', 4_512_345],
+    ['42,00,000', 420_000_000_000],
+    ['', null],
+    ['lakh', Number.NaN],
+    ['forty', Number.NaN],
+    ['42.', Number.NaN],
+    ['-4', Number.NaN],
+  ])('reads %j as lakh', (text, amount) => expect(parseLakh(text)).toBe(amount));
+
+  it.each([
+    [4_200_000, '42'],
+    [4_250_000, '42.5'],
+    [4_512_345, '45.12345'],
+    [80_000, '0.8'],
+    [1, '0.00001'],
+  ])('writes %i in lakh, to the rupee', (amount, text) => {
+    expect(lakhOf(amount)).toBe(text);
+    expect(parseLakh(text)).toBe(amount);
+  });
 
   const yearly = (min: number | null, max: number | null): MoneyRange => ({
     min,

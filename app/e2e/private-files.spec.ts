@@ -15,6 +15,7 @@ test('a candidate records a voice intro; nobody else can fetch it or their resum
 
   // Confirm a profile from a pasted resume.
   await page.goto('/onboarding');
+  await page.getByText('Paste the text instead').click();
   await page.getByLabel('Resume text').fill(RESUME_TEXT);
   await page.getByRole('button', { name: 'Read this text' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Check your profile' })).toBeVisible({

@@ -5,11 +5,13 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   useTransition,
   type ReactNode,
 } from 'react';
 import { setMatchStateAction } from '@/app/actions/matches';
+import { reach } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
 import type { MatchState } from '../types';
 import styles from './matches.module.css';
@@ -29,6 +31,7 @@ const ActionsContext = createContext<Actions | null>(null);
 export function MatchActionsProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [pendingId, setPendingId] = useState<number | null>(null);
+  const pending = useRef<number | null>(null);
   const [undo, setUndo] = useState<{ roleId: number; title: string; previous: MatchState } | null>(
     null,
   );
@@ -36,10 +39,13 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
 
   const change = useCallback(
     (roleId: number, title: string, next: MatchState) => {
+      if (pending.current === roleId) return;
+      pending.current = roleId;
       setPendingId(roleId);
       startTransition(async () => {
-        const result = await setMatchStateAction(roleId, next);
+        const result = await reach(() => setMatchStateAction(roleId, next));
         setPendingId(null);
+        pending.current = null;
         if (!result.ok) {
           toast(result.error);
           return;
@@ -90,11 +96,13 @@ export function SaveButton({
 }) {
   const { change, pendingId } = useMatchActions();
   const isSaved = state === 'saved';
+  // Saved by a click just now, and not on arrival: it says so with a small jump.
+  const [wasClicked, setWasClicked] = useState(false);
   if (state === 'dismissed') {
     return (
       <Button
-        variant="outline"
-        disabled={pendingId === roleId}
+        data-corner="words"
+        aria-busy={pendingId === roleId || undefined}
         aria-label={`Put back ${title}`}
         onClick={() => change(roleId, title, 'new')}
       >
@@ -105,14 +113,18 @@ export function SaveButton({
   const word = isSaved ? 'Saved' : 'Save';
   return (
     <Button
-      variant={iconOnly ? 'ghost' : 'outline'}
       iconOnly={iconOnly}
-      className={iconOnly ? styles.iconButton : styles.save}
-      disabled={pendingId === roleId}
+      data-corner={iconOnly ? 'icon' : undefined}
+      data-just={(wasClicked && isSaved) || undefined}
+      className={iconOnly ? undefined : styles.save}
+      aria-busy={pendingId === roleId || undefined}
       aria-pressed={isSaved}
       title={iconOnly ? word : undefined}
       aria-label={`${word} ${title}`}
-      onClick={() => change(roleId, title, isSaved ? 'new' : 'saved')}
+      onClick={() => {
+        setWasClicked(true);
+        change(roleId, title, isSaved ? 'new' : 'saved');
+      }}
     >
       <Icon name="bookmark" size={iconOnly ? 'md' : 'sm'} />
       {iconOnly ? null : word}
@@ -133,16 +145,15 @@ export function NotForMeButton({
   const { change, pendingId } = useMatchActions();
   return (
     <Button
-      variant="ghost"
+      variant={iconOnly ? 'outline' : 'ghost'}
       iconOnly={iconOnly}
-      className={iconOnly ? styles.iconButton : undefined}
-      disabled={pendingId === roleId}
+      data-corner={iconOnly ? 'icon' : undefined}
+      aria-busy={pendingId === roleId || undefined}
       title={iconOnly ? 'Not for me' : undefined}
       aria-label={`Not for me: ${title}`}
       onClick={() => change(roleId, title, 'dismissed')}
     >
-      <Icon name="x" size={iconOnly ? 'md' : 'sm'} />
-      {iconOnly ? null : 'Not for me'}
+      {iconOnly ? <Icon name="x" /> : 'Not for me'}
     </Button>
   );
 }

@@ -1,0 +1,145 @@
+.board {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  padding-bottom: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.column {
+  container-type: inline-size;
+  flex: 2 1 0;
+  min-width: 156px;
+  max-width: 420px;
+  min-height: 240px;
+  padding: 4px 8px 8px;
+  border-radius: 14px;
+  background: var(--sunken);
+  scroll-snap-align: start;
+}
+.column[data-empty] {
+  flex-grow: 1;
+  min-width: 108px;
+}
+.column h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 8px;
+  font: var(--t-label);
+}
+.column h2 b {
+  min-width: 0;
+  font-weight: inherit;
+}
+.column h2 span {
+  font: 500 13px/18px var(--body);
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.column h2[data-yours]::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mar);
+}
+.column ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.empty {
+  padding: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(18, 20, 43, 0.08);
+  transition:
+    box-shadow var(--menu),
+    transform var(--menu) var(--ease);
+}
+.card:hover {
+  box-shadow: 0 6px 16px rgba(18, 20, 43, 0.12);
+  transform: translateY(-1px);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.who h3 {
+  min-width: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.who h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+}
+.who h3 a:focus-visible {
+  outline: 0;
+}
+.who h3 a:focus-visible::after {
+  outline: 2px solid var(--ind);
+}
+.detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+/* In a narrow column the name needs the room more than its picture. */
+@container (max-width: 210px) {
+  .who > :not(h3) {
+    display: none;
+  }
+  .foot {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  .column,
+  .column[data-empty] {
+    flex: none;
+    width: calc(100vw - var(--gutter) * 2 - 28px);
+    max-width: none;
+    min-height: 0;
+  }
+  /* Nothing to see in it, and a whole screen to swipe past. */
+  .board:has(.column:not([data-empty])) .column[data-empty] {
+    display: none;
+  }
+  .board {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+}

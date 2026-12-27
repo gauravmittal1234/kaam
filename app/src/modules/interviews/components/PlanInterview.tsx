@@ -1,0 +1,277 @@
+'use client';
+
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { proposeInterviewAction, proposeNewTimesAction } from '@/app/actions/interviews';
+import { Problem, useRun } from '@/components/forms';
+import { Button, Dialog, Field, Icon, Popover } from '@/components/ui';
+import { writeDay } from '@/lib/india-time';
+import { durationText, MAX_DAYS_AHEAD, MAX_SLOTS } from '../types';
+import { addDays, clockWords, dayParts } from '../week';
+import { DetailFields, EMPTY, valuesFrom, type InterviewFormValues } from './DetailFields';
+import styles from './plan.module.css';
+import { WeekPicker } from './WeekPicker';
+
+type Target = { applicationId: number } | { interviewId: number };
+
+/** Offer times: for a new interview, or in place of the ones on offer or booked. */
+export function ProposeTimes({
+  label,
+  target,
+  earliest,
+  initial,
+  variant = 'outline',
+  size = 'sm',
+  block,
+}: {
+  target: Target;
+  label: string;
+  /** The first minute that can be chosen, as the clock in India. */
+  earliest: string;
+  initial?: InterviewFormValues;
+  variant?: 'outline' | 'primary';
+  size?: 'sm' | 'md';
+  block?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { pending, error, run, setError } = useRun();
+  const formId = useId();
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
+  };
+  return (
+    <>
+      <Button
+        size={size}
+        block={block}
+        variant={variant}
+        aria-haspopup="dialog"
+        onClick={() => setIsOpen(true)}
+      >
+        {label}
+      </Button>
+      <Dialog
+        size="wide"
+        title={label}
+        isOpen={isOpen}
+        onClose={close}
+        isLocked={pending}
+        actions={
+          <>
+            <Button type="submit" form={formId} variant="primary" busy={pending}>
+              Send times to the candidate
+            </Button>
+            <Button variant="quiet" disabled={pending} onClick={close}>
+              Cancel
+            </Button>
+            <Problem error={error} />
+          </>
+        }
+      >
+        <PlanForm
+          id={formId}
+          earliest={earliest}
+          initial={initial}
+          onSend={(input) =>
+            run(
+              () =>
+                'applicationId' in target
+                  ? proposeInterviewAction(target.applicationId, input)
+                  : proposeNewTimesAction(target.interviewId, input),
+              close,
+            )
+          }
+        />
+      </Dialog>
+    </>
+  );
+}
+
+interface Option {
+  key: number;
+  value: string;
+}
+const nextKey = (options: Option[]) => Math.max(...options.map((option) => option.key)) + 1;
+
+function PlanForm({
+  id,
+  earliest,
+  initial = EMPTY,
+  onSend,
+}: {
+  id: string;
+  earliest: string;
+  initial?: InterviewFormValues;
+  onSend: (input: ReturnType<typeof valuesFrom> & { slots: string[] }) => void;
+}) {
+  // Each option keeps its own key, so removing one does not shift what was typed in others.
+  const [options, setOptions] = useState<Option[]>([{ key: 0, value: '' }]);
+  const [minutes, setMinutes] = useState(initial.durationMinutes);
+  const chosen = options.map((option) => option.value).filter(Boolean);
+  const isFull = chosen.length >= MAX_SLOTS;
+  const change = (next: Option[]) =>
+    setOptions(next.length > 0 ? next : [{ key: nextKey(options), value: '' }]);
+  const toggle = (time: string) => {
+    if (chosen.includes(time)) {
+      change(options.filter((option) => option.value !== time));
+      return;
+    }
+    const empty = options.find((option) => !option.value);
+    const next = empty
+      ? options.map((option) => (option === empty ? { ...option, value: time } : option))
+      : [...options, { key: nextKey(options), value: time }];
+    change([...next].sort((a, b) => (a.value || '~').localeCompare(b.value || '~')));
+  };
+  const details = useRef<HTMLDetailsElement>(null);
+  const [isAsked, setIsAsked] = useState(false);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (chosen.length === 0) {
+      setIsAsked(true);
+      return;
+    }
+    onSend({ ...valuesFrom(new FormData(event.currentTarget)), slots: chosen });
+  };
+  return (
+    <form
+      id={id}
+      className={styles.plan}
+      onSubmit={submit}
+      aria-label="Plan the interview"
+      // The browser can only point at what it can see.
+      onInvalidCapture={() => {
+        if (details.current) details.current.open = true;
+      }}
+    >
+      <section className={styles.left} aria-label="When">
+        <div className={styles.lead}>
+          <p>
+            Press the times that suit you. <b>India time</b>
+          </p>
+          <span className={styles.count} data-full={isFull || undefined}>
+            {chosen.length} of {MAX_SLOTS}
+          </span>
+        </div>
+        {isAsked && chosen.length === 0 ? (
+          <p role="alert" className={styles.missing}>
+            Press at least one time first.
+          </p>
+        ) : null}
+        <WeekPicker
+          earliest={earliest}
+          latest={`${addDays(earliest.slice(0, 10), MAX_DAYS_AHEAD - 1)}T23:59`}
+          chosen={chosen}
+          minutes={minutes}
+          isFull={isFull}
+          onToggle={toggle}
+        />
+      </section>
+      <section className={styles.right} aria-label="What you send">
+        <Preview times={chosen} minutes={minutes} />
+        <details ref={details} className={styles.details}>
+          <summary>
+            <span>
+              Details
+              <small>Length, link, who comes, exact times</small>
+            </span>
+            <Icon name="down" size="sm" />
+          </summary>
+          <div>
+            <DetailFields
+              initial={initial}
+              noteLabel="Note to the candidate"
+              onLength={setMinutes}
+            />
+            <fieldset className={styles.exact}>
+              <legend>
+                Exact times
+                <Popover isIconOnly label="About exact times">
+                  For a time that is not on the half hour, or is before 9 am or after 7 pm.
+                </Popover>
+              </legend>
+              {options.map((option, index) => (
+                <div key={option.key} className={styles.option}>
+                  <Field
+                    hideLabel
+                    label={
+                      options.length === 1
+                        ? 'Day and time, in India'
+                        : `Option ${index + 1}, India time`
+                    }
+                    name="slot"
+                    type="datetime-local"
+                    min={earliest}
+                    value={option.value}
+                    onChange={(event) =>
+                      change(
+                        options.map((each) =>
+                          each.key === option.key ? { ...each, value: event.target.value } : each,
+                        ),
+                      )
+                    }
+                  />
+                  {options.length > 1 ? (
+                    <Button
+                      iconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Remove option ${index + 1}`}
+                      title="Remove"
+                      onClick={() => change(options.filter((each) => each.key !== option.key))}
+                    >
+                      <Icon name="x" size="sm" />
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
+              {options.length < MAX_SLOTS ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => change([...options, { key: nextKey(options), value: '' }])}
+                >
+                  <Icon name="plus" size="sm" />
+                  Add another time
+                </Button>
+              ) : null}
+            </fieldset>
+          </div>
+        </details>
+      </section>
+    </form>
+  );
+}
+
+/** The same tiles the candidate gets, small and not to be pressed. */
+function Preview({ times, minutes }: { times: string[]; minutes: number }) {
+  const inOrder = [...new Set(times)].sort();
+  return (
+    <div className={styles.preview}>
+      <p className={styles.previewName}>
+        <Icon name="eye" size="sm" />
+        What the candidate sees
+      </p>
+      {inOrder.length === 0 ? (
+        <p className={styles.previewFoot}>Your times appear here as you press them.</p>
+      ) : (
+        <>
+          <ul>
+            {inOrder.map((time) => {
+              const { weekday, date, month } = dayParts(time.slice(0, 10));
+              return (
+                <li key={time}>
+                  <span className="visually-hidden">{writeDay(time.slice(0, 10))}</span>
+                  <span aria-hidden="true">
+                    {weekday} {date} {month}
+                  </span>
+                  <b>{clockWords(time.slice(11))}</b>
+                </li>
+              );
+            })}
+          </ul>
+          <p className={styles.previewFoot}>{durationText(minutes)}, India time</p>
+        </>
+      )}
+    </div>
+  );
+}

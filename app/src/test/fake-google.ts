@@ -364,7 +364,12 @@ ${box(SEND_SCOPE, 'Send email on your behalf')}${box(READ_SCOPE, 'View your emai
         threadId: threadId ?? id,
         address: grant.address,
         labels: ['SENT'],
-        headers: [...headers, { name: 'From', value: grant.address }],
+        // As the real Gmail does: its own Message-ID in place of ours.
+        headers: [
+          ...headers.filter((header) => header.name.toLowerCase() !== 'message-id'),
+          { name: 'Message-Id', value: `<${id}@mail.gmail.com>` },
+          { name: 'From', value: grant.address },
+        ],
         body: mime.slice(cut + 4),
         at: Date.now(),
       });
@@ -382,14 +387,18 @@ ${box(SEND_SCOPE, 'Send email on your behalf')}${box(READ_SCOPE, 'View your emai
       },
     });
     if (path === '/messages') {
-      const wanted = /^rfc822msgid:(.+)$/.exec(url.searchParams.get('q') ?? '')?.[1];
+      const q = url.searchParams.get('q') ?? '';
+      const wanted = /^rfc822msgid:(.+)$/.exec(q)?.[1];
+      const [, after, before] = /^after:(\d+) before:(\d+)$/.exec(q) ?? [];
       const found = mine.filter(
         (item) =>
           item.labels.includes(url.searchParams.get('labelIds') ?? '') &&
-          item.headers.some(
-            (header) =>
-              header.name.toLowerCase() === 'message-id' && header.value === `<${wanted}>`,
-          ),
+          (after
+            ? item.at >= Number(after) * 1000 && item.at < Number(before) * 1000
+            : item.headers.some(
+                (header) =>
+                  header.name.toLowerCase() === 'message-id' && header.value === `<${wanted}>`,
+              )),
       );
       return send(
         200,

@@ -7,6 +7,7 @@ import type { PaymentsPort } from '@/ports/payments';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { captureNotices } from '@/test/hiring';
+import { paymentsWith } from '@/test/payments';
 import { createTestUser } from '@/test/users';
 import { holdSlot, isBookingOn, payForSession, releaseHold } from './booking';
 import {
@@ -43,16 +44,6 @@ const hold = (userId: number, over: object = {}, now = NOW) =>
   );
 const pay = (userId: number, id: number, now = NOW) =>
   payForSession(userId, id, { agreed: true }, { now });
-/** The test payment service, with one thing about it changed. */
-function payments(change: Partial<PaymentsPort>): PaymentsPort {
-  const real = new DevPayments();
-  return {
-    charge: (request) => real.charge(request),
-    findCharge: (reference) => real.findCharge(reference),
-    refund: (request) => real.refund(request),
-    ...change,
-  };
-}
 const usePayments = (port: PaymentsPort) => {
   captureNotices();
   overridePorts({ payments: port, notify: { send: async () => undefined } });
@@ -199,11 +190,11 @@ describe('payments that go wrong', () => {
   });
 
   it('refused: nothing is booked and the hold stays for another try', async () => {
-    usePayments(payments({ charge: async () => ({ chargeId: 'x', status: 'failed' }) }));
+    usePayments(paymentsWith({ charge: async () => ({ chargeId: 'x', status: 'failed' }) }));
     const { sessionId } = await hold(w.asha);
     expect((await rejection(pay(w.asha, sessionId))).message).toMatch(/did not go through/i);
     expect((await sessionRow(sessionId)).status).toBe('held');
-    usePayments(payments({}));
+    usePayments(paymentsWith({}));
     await pay(w.asha, sessionId);
     expect((await sessionRow(sessionId)).status).toBe('confirmed');
   });
@@ -211,7 +202,7 @@ describe('payments that go wrong', () => {
   it('answer lost after the money was taken: the worker finds it and confirms', async () => {
     const real = new DevPayments();
     usePayments(
-      payments({
+      paymentsWith({
         charge: async (request) => {
           await real.charge(request);
           throw new Error('connection lost');
@@ -229,7 +220,7 @@ describe('payments that go wrong', () => {
 
   it('never charged: the worker ends the hold', async () => {
     usePayments(
-      payments({
+      paymentsWith({
         charge: async () => {
           throw new Error('no connection');
         },
@@ -246,7 +237,7 @@ describe('payments that go wrong', () => {
     const real = new DevPayments();
     const { sessionId } = await hold(w.asha);
     usePayments(
-      payments({
+      paymentsWith({
         charge: async (request) => {
           // The hold is ended while the payment page is open.
           await getPool().query(`UPDATE insider_sessions SET status = 'expired' WHERE id = $1`, [

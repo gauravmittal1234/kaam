@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { addCommentAction, createPostAction, editPostAction } from '@/app/actions/groups';
+import { reach } from '@/components/forms';
 import { Avatar, Button, Icon, TextAreaField } from '@/components/ui';
 import { COMMENT_MAX_CHARS, POST_MAX_CHARS, type SensitiveKind } from '../constants';
 import styles from './groups.module.css';
@@ -22,7 +23,7 @@ function listOf(kinds: SensitiveKind[]): string {
 }
 
 const PLACEHOLDER = {
-  post: 'Share a role, an interview note or a question',
+  post: 'Share a role or a question',
   comment: 'Add a comment',
   edit: '',
 };
@@ -75,15 +76,17 @@ export function Composer({
       let result;
       let postId: number | null = null;
       if (target.kind === 'post') {
-        result = await createPostAction(target.groupId, {
-          ...input,
-          ...(target.sharedRoleId !== undefined ? { sharedRoleId: target.sharedRoleId } : {}),
-        });
+        result = await reach(() =>
+          createPostAction(target.groupId, {
+            ...input,
+            ...(target.sharedRoleId !== undefined ? { sharedRoleId: target.sharedRoleId } : {}),
+          }),
+        );
         if (result.ok) postId = result.postId;
       } else if (target.kind === 'comment') {
-        result = await addCommentAction(target.postId, input);
+        result = await reach(() => addCommentAction(target.postId, input));
       } else {
-        result = await editPostAction(target.postId, input);
+        result = await reach(() => editPostAction(target.postId, input));
       }
       if (!result.ok) {
         setError(result.error);
@@ -110,15 +113,19 @@ export function Composer({
   const submit = target.kind === 'post' ? 'Post' : isComment ? 'Comment' : 'Save';
 
   return (
-    <div className={styles.composer} data-testid={`composer-${target.kind}`}>
-      {name ? <Avatar name={name} size={isComment ? 'sm' : 'md'} /> : null}
+    <div
+      className={styles.composer}
+      data-testid={`composer-${target.kind}`}
+      data-slim={(target.kind !== 'edit' && !canBeEmpty && text === '') || undefined}
+    >
+      {name ? <Avatar name={name} /> : null}
       <div className={styles.composerMain}>
         <TextAreaField
           name={`${target.kind}-text`}
           label={label}
           hideLabel={!canBeEmpty}
           placeholder={PLACEHOLDER[target.kind]}
-          rows={isComment ? 1 : 2}
+          rows={1}
           maxLength={max}
           value={text}
           onChange={(event) => {

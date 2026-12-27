@@ -1,0 +1,243 @@
+/* One card at a time: the briefing, and practising the questions. */
+.deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.bar,
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.foot p {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.dots {
+  list-style: none;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+.dots button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 40px;
+}
+.dots button::before {
+  content: '';
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line2);
+  transition: background-color var(--menu);
+}
+.dots button:hover::before {
+  background: var(--control);
+}
+.dots button[data-read]::before,
+.dots button[aria-current]::before {
+  background: var(--ind);
+}
+.stage {
+  position: relative;
+  border-radius: 16px;
+  scroll-margin-top: calc(var(--nav-h) + 72px);
+}
+.stage:focus-visible {
+  outline: 2px solid var(--ind);
+  outline-offset: 4px;
+}
+/* The cards still to come, showing under this one. */
+.stage::before,
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 16px -8px;
+  height: 40px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.stage::after {
+  inset: auto 32px -16px;
+  z-index: -1;
+  opacity: 0.6;
+}
+.stage {
+  margin-bottom: 16px;
+  isolation: isolate;
+}
+.slide {
+  position: relative;
+  z-index: 1;
+  display: none;
+  min-height: 360px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-pop);
+  overflow: hidden;
+}
+.slide[data-open] {
+  display: block;
+  animation: come var(--enter) var(--ease);
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@media print {
+  .slide {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .bar,
+  .foot {
+    display: none;
+  }
+}
+
+/* ---- practising ---- */
+.invite {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--ind-deep);
+  color: var(--ind-band);
+}
+.invite > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.invite h2 {
+  font: 600 20px/28px var(--disp);
+  color: #fff;
+}
+.ring {
+  flex: none;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+.now {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  min-height: 480px;
+  padding: 32px;
+}
+.nowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--mute);
+}
+.clock {
+  font: 600 20px/28px var(--disp);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.clock[data-long] {
+  color: var(--mar-text);
+}
+.asked {
+  align-self: center;
+  font: 600 28px/38px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.asked:focus {
+  outline: 0;
+}
+.now[data-told] .asked {
+  align-self: start;
+  font-size: 20px;
+  line-height: 28px;
+}
+.told {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  animation: come var(--enter) var(--ease);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buttons > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+.finished {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  min-height: 420px;
+  padding: 32px;
+  text-align: center;
+}
+.finished h2 {
+  font: 600 24px/32px var(--disp);
+}
+@media (max-width: 640px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  .dots {
+    flex: 1 0 100%;
+  }
+  .dots li {
+    flex: 1;
+  }
+  .dots button {
+    width: 100%;
+  }
+  .dots button::before {
+    width: calc(100% - 4px);
+  }
+  .foot p {
+    display: none;
+  }
+  .foot > button:last-child {
+    flex: 1;
+  }
+  .invite {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px;
+  }
+  .invite > button {
+    width: 100%;
+  }
+  .slide {
+    min-height: 280px;
+  }
+  .now {
+    min-height: 380px;
+    padding: 20px;
+  }
+  .asked {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .buttons > * {
+    flex: 1;
+  }
+}

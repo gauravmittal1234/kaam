@@ -26,7 +26,7 @@ import {
 import { isAccountOpen } from '@/modules/account-deletion';
 import { getMailbox } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
-import { pitchAttachments } from '@/modules/resumes';
+import { pitchAttachments, type ContactItem } from '@/modules/resumes';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
@@ -182,6 +182,7 @@ interface Documents {
   caseStudyTitle: string | null;
   caseStudyBody: string;
   resumeBody: string;
+  resumeContact: ContactItem[];
 }
 
 function documentsOf(content: ApprovalContent): Documents {
@@ -191,6 +192,7 @@ function documentsOf(content: ApprovalContent): Documents {
     caseStudyTitle: caseStudy?.title ?? null,
     caseStudyBody: caseStudy?.body ?? '',
     resumeBody: resume?.body ?? '',
+    resumeContact: content.resumeContact,
   };
 }
 
@@ -200,7 +202,7 @@ function documentsOf(content: ApprovalContent): Documents {
  * its files.
  */
 async function attachmentsFrom(
-  { caseStudyTitle, caseStudyBody, resumeBody }: Documents,
+  { caseStudyTitle, caseStudyBody, resumeBody, resumeContact }: Documents,
   candidateName: string,
 ): Promise<MailAttachment[]> {
   const files = await pitchAttachments({
@@ -208,6 +210,7 @@ async function attachmentsFrom(
     caseStudyTitle,
     caseStudyBody,
     resumeBody,
+    resumeContact,
   });
   return files.map(({ name, type, bytes }) => ({
     filename: name,
@@ -302,6 +305,8 @@ export async function requestSend(
     now?: Date;
     /** The screen said the pitch would also appear for the hiring team on Rolish. */
     rolishNoticeShown?: boolean;
+    /** The screen said the page shows where its facts about the company were read. */
+    sourcesNoticeShown?: boolean;
   } = {},
 ): Promise<{ messageId: number }> {
   const now = options.now ?? new Date();
@@ -342,6 +347,7 @@ export async function requestSend(
       pageCompanyName: pitch.company.name.slice(0, 200),
       pageCaseStudyTitle: caseStudy?.title?.slice(0, 200) ?? null,
       pageCaseStudyBody: caseStudy?.body ?? '',
+      areSourcesShown: options.sourcesNoticeShown === true,
       voiceIntroId: content.voiceIntroId,
     });
     const values = {

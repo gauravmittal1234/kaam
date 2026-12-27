@@ -379,6 +379,17 @@ describe('scoreRole', () => {
     expect(hostile.score).toBe(plain.score);
   });
 
+  it('skills: one skill under two names is not a gap', () => {
+    const text = 'You run A/B testing on Postgres.';
+    const reasons = scoreRole(
+      input({
+        profile: { skills: ['Experiment design', 'PostgreSQL'] },
+        role: role({ descriptionText: text }),
+      }),
+    ).reasons.filter((reason) => reason.dimension === 'skills');
+    expect(reasons.map((reason) => reason.kind)).toEqual(['fit']);
+  });
+
   it('never says 100 while something the posting asks for is missing', () => {
     const skills = ['SQL', 'Pricing', 'Experiment design', 'Figma'];
     const text = 'SQL, pricing, experiment design and Figma.';
@@ -389,7 +400,7 @@ describe('scoreRole', () => {
     expect(everything).toMatchObject({ score: 100, scoreWithoutPay: 100 });
 
     const lacking = scoreRole(
-      input({ profile: { skills }, role: role({ descriptionText: `${text} A/B testing.` }) }),
+      input({ profile: { skills }, role: role({ descriptionText: `${text} Kubernetes.` }) }),
     );
     expect(texts(lacking, 'gap')).toHaveLength(1);
     expect(lacking).toMatchObject({ score: SCORE_WITH_GAP, scoreWithoutPay: SCORE_WITH_GAP });
@@ -397,7 +408,7 @@ describe('scoreRole', () => {
 
   it('lowers no score that is under the ceiling already', () => {
     expect(scoreCeiling([{ kind: 'fit' }, { kind: 'note' }, { kind: 'outside' }])).toBe(100);
-    const low = scoreRole(input({ role: role({ descriptionText: 'Own checkout. A/B testing.' }) }));
+    const low = scoreRole(input({ role: role({ descriptionText: 'Own checkout. Kubernetes.' }) }));
     expect(texts(low, 'gap').length).toBeGreaterThan(0);
     expect(low.score).toBeLessThan(SCORE_WITH_GAP);
   });

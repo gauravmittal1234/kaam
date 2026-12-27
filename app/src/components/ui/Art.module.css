@@ -1,0 +1,10 @@
+.art {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 136px;
+  object-fit: contain;
+}
+.art[data-size='lg'] {
+  height: 232px;
+}

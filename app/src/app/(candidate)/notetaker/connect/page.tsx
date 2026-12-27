@@ -1,26 +1,20 @@
 import type { Metadata } from 'next';
-import {
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  Frame,
-  Icon,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { Badge, ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isNotetakerOn, listBrowsers, NOTETAKER_OFF } from '@/modules/notetaker';
 import {
+  BrowserList,
+  ForTesters,
+  HaveIt,
   HowItWorks,
   notetakerStyles as styles,
   PairingCode,
+  RecorderScenes,
   RemoveBrowserButton,
 } from '@/modules/notetaker/components';
-import { formatDay, formatDayTime } from '@/modules/outreach/format';
 
 export const metadata: Metadata = {
-  title: 'Connect a browser',
+  title: 'The interview recorder',
   robots: { index: false, follow: false },
 };
 export const dynamic = 'force-dynamic';
@@ -33,79 +27,65 @@ export default async function ConnectPage() {
     <Stack>
       <PageHeader
         back={{ href: '/notetaker', label: 'Interview notes' }}
-        title="Connect a browser"
-        subtitle="For interviews that run in Chrome or Edge on a computer."
+        title="The interview recorder"
+        actions={isOn ? <HowItWorks /> : undefined}
       />
-      <Frame kind="rail" right={<HowItWorks />}>
-        {isOn ? (
-          <Card>
-            <CardHeader title="1. Add the extension" />
-            <CardBody className={styles.about}>
-              <p className={styles.notice}>
-                <Icon name="info" size="sm" />
-                <span>
-                  It is not in the Chrome Web Store yet, so for now it is added by hand from the
-                  Rolish project folder. If you do not have that folder, you cannot add it yet.
-                </span>
-              </p>
-              <ol className={styles.steps}>
-                <li>
-                  In a terminal, in the project’s <code>extension</code> folder, run{' '}
-                  <code>npm install</code> and then <code>npm run build</code>.
-                </li>
-                <li>
-                  In Chrome, open <code>chrome://extensions</code> (in Edge,{' '}
-                  <code>edge://extensions</code>) and turn on “Developer mode”.
-                </li>
-                <li>
-                  Press “Load unpacked” and choose the <code>extension/dist</code> folder.
-                </li>
-                <li>Pin the Rolish icon to the toolbar, then click it. It asks for a code.</li>
-              </ol>
-            </CardBody>
-          </Card>
-        ) : (
-          <Card>
-            <EmptyState title="Interview notes are switched off" icon="mic">
-              {NOTETAKER_OFF}
-            </EmptyState>
-          </Card>
-        )}
-        {isOn ? (
-          <Card>
-            <CardHeader title="2. Type this code into it" />
-            <CardBody>
-              <PairingCode newestBrowserId={browsers[0]?.id ?? 0} />
-            </CardBody>
-          </Card>
-        ) : null}
-        <Card>
-          <CardHeader title="Connected browsers" />
-          {browsers.length === 0 ? (
-            <CardBody>
-              <p className={styles.small}>None yet.</p>
-            </CardBody>
-          ) : (
-            <ul className={styles.list} aria-label="Connected browsers">
-              {browsers.map((browser) => (
-                <li key={browser.id} data-testid="browser-row">
-                  <div className={styles.who}>
-                    <strong>{browser.deviceLabel}</strong>
-                    <p className={styles.small}>
-                      Connected {formatDay(browser.pairedAt)} ·{' '}
-                      {browser.lastUsedAt
-                        ? `last used ${formatDayTime(browser.lastUsedAt)}`
-                        : 'not used yet'}{' '}
-                      · works until {formatDay(browser.expiresAt)}
-                    </p>
-                  </div>
-                  <RemoveBrowserButton browserId={browser.id} />
-                </li>
-              ))}
-            </ul>
-          )}
+      {isOn ? (
+        <Card className={styles.soon}>
+          <div className={styles.soonTop}>
+            <Badge>Not open to everyone yet</Badge>
+            <h2>Listen to them, not to your notes</h2>
+            <p>
+              It is not in the Chrome Web Store yet, so you cannot add it today. Until then, get
+              ready for the questions they are likely to ask.
+            </p>
+            <ButtonLink href="/prep" variant="primary">
+              Prepare for an interview
+            </ButtonLink>
+          </div>
+          <RecorderScenes />
         </Card>
-      </Frame>
+      ) : (
+        <Card>
+          <EmptyState
+            title="Interview notes are switched off"
+            icon="mic"
+            action={<ButtonLink href="/prep">Prepare for an interview</ButtonLink>}
+          >
+            {NOTETAKER_OFF}
+          </EmptyState>
+        </Card>
+      )}
+      {browsers.length > 0 ? (
+        <Card className={styles.browsers}>
+          <h2>Connected browsers</h2>
+          <BrowserList
+            browsers={browsers}
+            remove={(id) => <RemoveBrowserButton browserId={id} />}
+          />
+        </Card>
+      ) : null}
+      {isOn ? (
+        <HaveIt title="Were you given the recorder to test?">
+          <PairingCode newestBrowserId={browsers[0]?.id ?? 0} />
+          <ForTesters>
+            <ol>
+              <li>
+                In a terminal, in the project’s <code>extension</code> folder, run{' '}
+                <code>npm install</code> and then <code>npm run build</code>.
+              </li>
+              <li>
+                In Chrome, open <code>chrome://extensions</code> (in Edge,{' '}
+                <code>edge://extensions</code>) and turn on “Developer mode”.
+              </li>
+              <li>
+                Press “Load unpacked” and choose the <code>extension/dist</code> folder.
+              </li>
+              <li>Pin the Rolish icon to the toolbar, click it, and type in a code from above.</li>
+            </ol>
+          </ForTesters>
+        </HaveIt>
+      ) : null}
     </Stack>
   );
 }

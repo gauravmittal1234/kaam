@@ -1,0 +1,564 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import {
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
+import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
+import { reach } from '@/components/forms';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  Field,
+  Icon,
+  SelectField,
+  TagInput,
+  TextAreaField,
+} from '@/components/ui';
+import {
+  ENGAGEMENTS,
+  MAX_CONTRACT_MONTHS,
+  PAY_PERIODS_FOR,
+  type Engagement,
+  type PostedPayPeriod,
+} from '@/lib/engagement';
+import { lakhOf } from '@/lib/rupees';
+import type { ApplyMethod, WorkMode } from '../constants';
+import { payProblem, payReadBack, readPay } from '../posted-pay';
+import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
+import styles from './role-form.module.css';
+import { RolePreview } from './RolePreview';
+
+export interface RoleFormValues {
+  title: string;
+  workMode: WorkMode;
+  location: string;
+  description: string;
+  skills: string[];
+  experienceMinYears: number | null;
+  experienceMaxYears: number | null;
+  engagement: Engagement;
+  contractMonths: number | null;
+  payPeriod: PostedPayPeriod;
+  payMinInr: number | null;
+  payMaxInr: number | null;
+  applyMethod: ApplyMethod;
+  applyLink: string | null;
+}
+
+/** The choices as they read inside the sentence. */
+const KIND_WORDS: Record<Engagement, string> = {
+  full_time: 'full time',
+  contract: 'on contract',
+  project: 'for a one-off project',
+};
+const PERIOD_WORDS: Record<PostedPayPeriod, string> = {
+  year: 'lakh a year',
+  month: 'a month',
+  day: 'a day',
+  project: 'for the whole project',
+};
+const PAY_EXAMPLE: Record<PostedPayPeriod, [string, string]> = {
+  year: ['18', '22'],
+  month: ['1,50,000', '1,80,000'],
+  day: ['9,000', '12,000'],
+  project: ['2,00,000', '3,00,000'],
+};
+
+const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
+const numberOf = (text: string) => (text.trim() === '' ? null : Number(text));
+
+/** One entry per skill, however many were typed or pasted at once. */
+const separate = (skills: string[]): string[] => {
+  const seen = new Set<string>();
+  return skills
+    .flatMap((skill) => skill.split(/[,\n]/))
+    .map((skill) => skill.trim())
+    .filter((skill) => {
+      const key = skill.toLowerCase();
+      if (!skill || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
+
+/** Everything as it is typed, so that nothing is lost when the server says no. */
+function startFrom(initial: RoleFormValues | undefined) {
+  const inLakh = !initial || initial.payPeriod === 'year';
+  const pay = [initial?.payMinInr ?? null, initial?.payMaxInr ?? null] as const;
+  return {
+    title: initial?.title ?? '',
+    engagement: initial?.engagement ?? ('full_time' as Engagement),
+    workMode: initial?.workMode ?? ('onsite' as WorkMode),
+    contractMonths: textOf(initial?.contractMonths),
+    location: initial?.location ?? '',
+    description: initial?.description ?? '',
+    skills: initial?.skills ?? [],
+    yearsFrom: textOf(initial?.experienceMinYears),
+    yearsTo: textOf(initial?.experienceMaxYears),
+    payPeriod: initial?.payPeriod ?? ('year' as PostedPayPeriod),
+    // Lakh and rupees are kept apart: a figure typed as one is never read as the other.
+    lakhFrom: inLakh && pay[0] !== null ? lakhOf(pay[0]) : '',
+    lakhTo: inLakh && pay[1] !== null ? lakhOf(pay[1]) : '',
+    rupeesFrom: inLakh ? '' : textOf(pay[0]),
+    rupeesTo: inLakh ? '' : textOf(pay[1]),
+    applyMethod: initial?.applyMethod ?? ('kaam' as ApplyMethod),
+    applyLink: initial?.applyLink ?? '',
+  };
+}
+export type TypedRole = ReturnType<typeof startFrom>;
+
+type Place = 'skills' | 'yearsTo' | 'payFrom' | 'payTo';
+
+/** A gap in the sentence to type in. It is as wide as what is in it. */
+function Blank({
+  label,
+  onChange,
+  ...input
+}: { label: string; onChange: (value: string) => void } & Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'onChange'
+>) {
+  return (
+    <input
+      {...input}
+      className={styles.blank}
+      aria-label={label}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
+/** The one gap that can be long: it wraps, so that the end of a title is never out of sight. */
+function LongBlank({
+  label,
+  value,
+  onChange,
+  ...input
+}: { label: string; value: string; onChange: (value: string) => void } & Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'onChange' | 'value'
+>) {
+  return (
+    <textarea
+      {...input}
+      className={styles.blank}
+      data-long=""
+      aria-label={label}
+      autoComplete="off"
+      // For browsers that cannot fit a field to its words.
+      cols={26}
+      rows={Math.max(1, Math.ceil(value.length / 26))}
+      value={value}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        // A title is one line of text, however it is shown: Enter does what it does in any field.
+        event.preventDefault();
+        event.currentTarget.form?.requestSubmit();
+      }}
+      onChange={(event) => onChange(event.target.value.replace(/\s*\n\s*/g, ' '))}
+    />
+  );
+}
+
+/** Ways to begin a line of the description. The rest is theirs to write. */
+const STARTERS = [
+  'In the first six months you will ',
+  'You will work with ',
+  'You will do well here if ',
+];
+
+/** A word in the sentence to choose. */
+function Choice<Value extends string>({
+  label,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  value: Value;
+  options: (readonly [Value, string])[];
+  onChange: (value: Value) => void;
+}) {
+  return (
+    <select
+      className={styles.blank}
+      aria-label={label}
+      name={name}
+      value={value}
+      onChange={(event) => onChange(event.target.value as Value)}
+    >
+      {options.map(([key, words]) => (
+        <option key={key} value={key}>
+          {words}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Post a role, or edit one, with what candidates will see beside it. `roleId` set means edit. */
+export function RoleForm({
+  roleId,
+  initial,
+  company,
+  logo,
+}: {
+  roleId?: number;
+  initial?: RoleFormValues;
+  company: { name: string; isReviewed: boolean };
+  logo?: string | null;
+}) {
+  const router = useRouter();
+  const id = useId();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [wrong, setWrong] = useState<Partial<Record<Place, string>>>({});
+  const [typed, setTyped] = useState(() => startFrom(initial));
+  const set = (change: Partial<TypedRole>) => {
+    setTyped((now) => ({ ...now, ...change }));
+    setWrong({});
+  };
+
+  const work = useRef<HTMLElement>(null);
+  const starters = STARTERS.filter((starter) => !typed.description.includes(starter.trim()));
+  const begin = (starter: string) => {
+    const before = typed.description.trimEnd();
+    const text = `${before}${before ? '\n\n' : ''}${starter}`;
+    set({ description: text });
+    requestAnimationFrame(() => {
+      const field = work.current?.querySelector('textarea');
+      field?.focus();
+      field?.setSelectionRange(text.length, text.length);
+    });
+  };
+
+  const { engagement, payPeriod, applyMethod } = typed;
+  const [payFromKey, payToKey] =
+    payPeriod === 'year'
+      ? (['lakhFrom', 'lakhTo'] as const)
+      : (['rupeesFrom', 'rupeesTo'] as const);
+  const payMinInr = readPay(payPeriod, typed[payFromKey]);
+  const payMaxInr = readPay(payPeriod, typed[payToKey]);
+
+  // The figures in full, so that a wrong one shows.
+  const payText = ([payFromKey, payToKey] as const)
+    .filter((key, index) => ([payMinInr, payMaxInr][index] ?? 0) > 0 && typed[key])
+    .map((key) => payReadBack(payPeriod, typed[key]))
+    .join(' to ');
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // A skill that was typed and not added yet counts too.
+    const unfinished = String(new FormData(event.currentTarget).get('add-skill') ?? '');
+    const skills = separate([...typed.skills, unfinished]);
+    const yearsFrom = numberOf(typed.yearsFrom);
+    const yearsTo = numberOf(typed.yearsTo);
+    const found: Partial<Record<Place, string>> = {};
+    if (skills.length > MAX_SKILLS) found.skills = `List at most ${MAX_SKILLS} skills.`;
+    if (yearsFrom !== null && yearsTo !== null && yearsFrom > yearsTo) {
+      found.yearsTo = 'The second number of years is less than the first.';
+    }
+    const from = payProblem(payPeriod, payMinInr);
+    const to = payProblem(payPeriod, payMaxInr);
+    if (from) found.payFrom = from;
+    if (to) found.payTo = to;
+    if (!from && !to && payMinInr !== null && payMaxInr !== null && payMinInr > payMaxInr) {
+      found.payTo = 'The second pay figure is less than the first.';
+    }
+    setError(null);
+    setWrong(found);
+    const [first] = Object.keys(found);
+    if (first) {
+      const place = document.getElementById(`${id}-${first}`);
+      (place?.matches('input') ? place : place?.querySelector('input'))?.focus({
+        preventScroll: true,
+      });
+      // In the middle, clear of the bars at the top and the bottom.
+      place?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    const input = {
+      title: typed.title,
+      workMode: typed.workMode,
+      location: typed.location,
+      description: typed.description,
+      skills,
+      experienceMinYears: yearsFrom,
+      experienceMaxYears: yearsTo,
+      engagement,
+      contractMonths: engagement === 'contract' ? numberOf(typed.contractMonths) : null,
+      payPeriod,
+      payMinInr,
+      payMaxInr,
+      applyMethod,
+      applyLink: applyMethod === 'link' ? typed.applyLink : null,
+    };
+    start(async () => {
+      if (roleId) {
+        const result = await reach(() => updateRoleAction(roleId, input));
+        if (!result.ok) return setError(result.error);
+        router.push(`/hiring/roles/${roleId}`);
+      } else {
+        const result = await reach(() => postRoleAction(input));
+        if (!result.ok) return setError(result.error);
+        router.push(`/hiring/roles/${result.roleId}`);
+      }
+      router.refresh();
+    });
+  };
+
+  const inYears = payPeriod === 'year';
+  const problems = [wrong.yearsTo, wrong.payFrom, wrong.payTo].filter(Boolean);
+  const describe = (place: Place) =>
+    wrong[place]
+      ? { 'aria-invalid': true, 'aria-describedby': `${id}-wrong` }
+      : { 'aria-describedby': undefined };
+
+  return (
+    <form className={styles.form} onSubmit={submit} data-testid="role-form">
+      <Card className={styles.fields}>
+        <section aria-labelledby={`${id}-need`}>
+          <h2 id={`${id}-need`} className="visually-hidden">
+            The role in a sentence
+          </h2>
+          <div className={styles.sentence}>
+            <span>We need a</span>{' '}
+            <LongBlank
+              label="Role title"
+              name="title"
+              value={typed.title}
+              onChange={(title) => set({ title })}
+              placeholder="Product Manager, Refunds"
+              maxLength={200}
+              required
+            />{' '}
+            <span className={engagement === 'contract' ? undefined : styles.kept}>
+              <Choice
+                label="Kind of work"
+                name="engagement"
+                value={engagement}
+                options={ENGAGEMENTS.map((kind) => [kind, KIND_WORDS[kind]])}
+                onChange={(next) => {
+                  // A salary is not a day rate: each kind of work has its own ways to quote pay.
+                  set({ engagement: next, payPeriod: PAY_PERIODS_FOR[next][0] as PostedPayPeriod });
+                }}
+              />
+              {engagement === 'contract' ? null : ','}
+            </span>
+            {engagement === 'contract' ? (
+              <>
+                {' '}
+                <span>for</span>{' '}
+                <Blank
+                  label="Length of the contract (months)"
+                  name="contractMonths"
+                  type="number"
+                  size={3}
+                  min={1}
+                  max={MAX_CONTRACT_MONTHS}
+                  value={typed.contractMonths}
+                  onChange={(contractMonths) => set({ contractMonths })}
+                  placeholder="3"
+                  required
+                />{' '}
+                <span>months,</span>
+              </>
+            ) : null}{' '}
+            <Choice
+              label="Where the work happens"
+              name="workMode"
+              value={typed.workMode}
+              options={(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => [
+                mode,
+                WORK_MODE_LABEL[mode].toLowerCase(),
+              ])}
+              onChange={(workMode) => set({ workMode })}
+            />{' '}
+            <span>in</span>{' '}
+            <Blank
+              label="Location"
+              name="location"
+              size={typed.workMode === 'remote' ? 6 : 10}
+              value={typed.location}
+              onChange={(location) => set({ location })}
+              placeholder={typed.workMode === 'remote' ? 'India' : 'Bengaluru'}
+              maxLength={200}
+              required
+            />
+            <span>, with</span>{' '}
+            <Blank
+              label="Experience from"
+              name="experienceMinYears"
+              type="number"
+              size={3}
+              min={0}
+              max={50}
+              value={typed.yearsFrom}
+              onChange={(yearsFrom) => set({ yearsFrom })}
+              placeholder="3"
+            />{' '}
+            <span>to</span>{' '}
+            <Blank
+              id={`${id}-yearsTo`}
+              label="Experience to"
+              name="experienceMaxYears"
+              type="number"
+              size={3}
+              min={0}
+              max={50}
+              value={typed.yearsTo}
+              onChange={(yearsTo) => set({ yearsTo })}
+              placeholder="6"
+              {...describe('yearsTo')}
+            />{' '}
+            <span>years behind them. We can pay</span>{' '}
+            <span className={styles.kept}>
+              ₹
+              <Blank
+                id={`${id}-payFrom`}
+                label="Pay from"
+                name="payFrom"
+                size={inYears ? 4 : 7}
+                inputMode={inYears ? 'decimal' : 'numeric'}
+                maxLength={20}
+                value={typed[payFromKey]}
+                onChange={(value) => set({ [payFromKey]: value })}
+                placeholder={PAY_EXAMPLE[payPeriod][0]}
+                {...describe('payFrom')}
+              />
+            </span>{' '}
+            <span>to</span>{' '}
+            <span className={styles.kept}>
+              ₹
+              <Blank
+                id={`${id}-payTo`}
+                label="Pay to"
+                name="payTo"
+                size={inYears ? 4 : 7}
+                inputMode={inYears ? 'decimal' : 'numeric'}
+                maxLength={20}
+                value={typed[payToKey]}
+                onChange={(value) => set({ [payToKey]: value })}
+                placeholder={PAY_EXAMPLE[payPeriod][1]}
+                {...describe('payTo')}
+              />
+            </span>{' '}
+            <Choice
+              label="Pay is for"
+              name="payPeriod"
+              value={payPeriod}
+              options={PAY_PERIODS_FOR[engagement].map((period) => [
+                period as PostedPayPeriod,
+                PERIOD_WORDS[period as PostedPayPeriod],
+              ])}
+              onChange={(next) => set({ payPeriod: next })}
+            />
+            <span>.</span>
+          </div>
+          <div className={styles.under}>
+            <p id={`${id}-wrong`} role="alert" hidden={problems.length === 0}>
+              {problems.join(' ')}
+            </p>
+            {payText ? <p>Pay reads as {payText}.</p> : null}
+            <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
+          </div>
+        </section>
+        <section ref={work} aria-labelledby={`${id}-who`}>
+          <h2 id={`${id}-who`}>The work itself</h2>
+          {starters.length > 0 ? (
+            <div className={styles.starters} role="group" aria-label="Start a line with">
+              {starters.map((starter) => (
+                <button key={starter} type="button" onClick={() => begin(starter)}>
+                  <Icon name="plus" size="sm" />
+                  {starter.trim()}…
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <TextAreaField
+            label="Description"
+            name="description"
+            value={typed.description}
+            onChange={(event) => set({ description: event.target.value })}
+            rows={8}
+            maxLength={DESCRIPTION_LIMIT}
+            required
+            placeholder="What will they make better in the first six months?"
+            hint="Candidates see it exactly as typed."
+          />
+          <div id={`${id}-skills`}>
+            <TagInput
+              label="Skills"
+              noun="skill"
+              values={typed.skills}
+              onChange={(values) => set({ skills: separate(values) })}
+              max={MAX_SKILLS}
+              placeholder="For example, SQL"
+              hint={`Up to ${MAX_SKILLS}. Press Enter after each.`}
+              error={wrong.skills}
+            />
+          </div>
+        </section>
+        <section aria-labelledby={`${id}-apply`}>
+          <h2 id={`${id}-apply`}>Applying</h2>
+          <div className={styles.pair}>
+            <SelectField
+              label="How candidates apply"
+              name="applyMethod"
+              value={applyMethod}
+              onChange={(event) => set({ applyMethod: event.target.value as ApplyMethod })}
+            >
+              <option value="kaam">Apply through Rolish</option>
+              <option value="link">Our own apply link</option>
+            </SelectField>
+            {applyMethod === 'link' ? (
+              <Field
+                label="Apply link"
+                name="applyLink"
+                type="url"
+                value={typed.applyLink}
+                onChange={(event) => set({ applyLink: event.target.value })}
+                maxLength={1000}
+                required
+                hint="Must start with https://"
+              />
+            ) : null}
+          </div>
+        </section>
+      </Card>
+      <RolePreview
+        typed={typed}
+        pay={{
+          min: payProblem(payPeriod, payMinInr) ? null : payMinInr,
+          max: payProblem(payPeriod, payMaxInr) ? null : payMaxInr,
+          interval: payPeriod,
+        }}
+        company={company}
+        logo={logo}
+        isNew={!roleId}
+      />
+      <Card className={styles.foot}>
+        <p role="alert" hidden={!error}>
+          {error}
+        </p>
+        <Button type="submit" variant="primary" busy={pending}>
+          {roleId ? 'Save changes' : 'Post role'}
+        </Button>
+        <ButtonLink href={roleId ? `/hiring/roles/${roleId}` : '/hiring/roles'} variant="ghost">
+          Cancel
+        </ButtonLink>
+      </Card>
+    </form>
+  );
+}

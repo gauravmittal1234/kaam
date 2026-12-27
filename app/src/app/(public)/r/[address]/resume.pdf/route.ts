@@ -1,6 +1,6 @@
 import { dispositionFor, getPublicResumeFile } from '@/modules/resumes';
-import { noPageHtml } from '@/modules/resumes/public-html';
 import { headersFor, tooMany } from '../answer';
+import { noPageHtml } from '../no-page';
 
 /** The PDF of a public resume: the copy made when the page was published. */
 export async function GET(

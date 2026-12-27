@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 import { connectBrowser, sendRecording } from './notetaker-client';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const ROLE = 'Senior Product Manager, Checkout';
 /** Set to a folder to keep pictures of the screens. */
@@ -44,20 +45,24 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
   });
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   const to = `priya.${Date.now()}@tidewater.example`;
+  await openPanel(page, 'People');
   const people = page.getByTestId('recipients');
-  await people.getByLabel('About 50 to 500 people').check();
   // Two people of this test's own, so the shared careers inbox is not copied: an address
   // may have one new pitch a week.
   for (const [type, name, address] of [
     ['hiring_manager', 'Priya Example', to],
     ['recruiter', 'Ravi Example', to.replace('priya', 'ravi')],
   ] as const) {
+    await people.getByRole('button', { name: 'Add someone' }).click();
     await people.getByLabel('Who is this?').selectOption(type);
     await people.getByLabel('Their name').fill(name);
     await people.getByLabel(/Their work email/).fill(address);
     await people.getByRole('button', { name: 'Add this person' }).click();
     await expect(people.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  // Asked only now that the answer decides who is first.
+  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   await page.getByTestId('send-pitch').click();
@@ -73,14 +78,17 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   test.setTimeout(300_000);
   const { pitchId, to } = await sendPitch(page, browser, baseURL as string);
 
-  // From the menu to interview notes, and to setting it up.
+  // From the menu to interview notes.
   await page.goto('/tracker');
   await page.getByRole('button', { name: /Your menu/ }).click();
   await page.getByRole('link', { name: 'Interview notes' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Interview notes' })).toBeVisible();
   await expect(page.getByText('No interviews recorded yet')).toBeVisible();
   await shot(page, 'empty');
-  await page.getByRole('link', { name: 'Set it up' }).click();
+  // Nobody can install the recorder yet: said here, and no button leads to it.
+  await expect(page.getByText('Not open yet', { exact: true })).toBeVisible();
+  await expect(page.locator('main a[href^="/notetaker/connect"]')).toHaveCount(0);
+  await page.goto('/notetaker/connect');
   await expect(page.getByText('It is not in the Chrome Web Store yet')).toBeVisible();
   const api = await connectBrowser(page, baseURL as string);
   await expect(page.getByText('That browser is connected.')).toBeVisible();
@@ -92,7 +100,9 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
 
   await page.goto(`/notetaker/${id}`);
   await eventually(page, async () => {
-    await expect(page.getByText('What they asked')).toBeVisible({ timeout: 1000 });
+    await expect(page.getByRole('heading', { name: 'What they asked' })).toBeVisible({
+      timeout: 1000,
+    });
   });
   // Two sides in one order, with the piece that never arrived shown as a gap.
   const turns = page.getByTestId('turn');
@@ -170,9 +180,10 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
   });
   await expect(page.getByTestId('notes-row')).toContainText('your microphone only');
   await shot(page, 'list');
-  await page.getByRole('link', { name: 'Not linked to a role' }).click();
+  await expect(page.getByTestId('notes-row')).toContainText('not linked to a role');
+  await page.getByTestId('notes-row').getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible();
-  await expect(page.getByText('What they asked')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What they asked' })).toHaveCount(0);
   await expect(page.getByText('No. You said you were wearing headphones')).toBeVisible();
 
   // Someone else gets the answer for something that does not exist, on screen and in the API.

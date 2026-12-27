@@ -1,0 +1,92 @@
+/* On the ground, in the middle of what is left of the window. */
+.page {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+  max-width: 520px;
+  min-height: min(620px, calc(100dvh - var(--nav-h) - var(--foot-h) - 120px));
+  margin: 0 auto;
+  text-align: center;
+}
+.art {
+  position: relative;
+  margin-bottom: 28px;
+}
+/* Done: the tick sits on the corner of the picture. */
+.art > svg {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  border: 4px solid var(--ground);
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ind);
+}
+.icon svg {
+  width: 32px;
+  height: 32px;
+}
+.page h1 {
+  margin-top: 20px;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.art + h1 {
+  margin-top: 0;
+}
+.words {
+  margin-top: 8px;
+  max-width: 44ch;
+  font: 400 16px/25px var(--body);
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+.other {
+  margin-top: 12px;
+  color: var(--mute);
+}
+.other a {
+  display: inline-block;
+  padding: 10px 8px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.other a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 640px) {
+  .art img {
+    height: 180px;
+  }
+  .page h1 {
+    font-size: 24px;
+    line-height: 33px;
+  }
+  .action {
+    width: 100%;
+  }
+  .action > :is(a, button):only-child,
+  .action form,
+  .action form button {
+    width: 100%;
+  }
+}

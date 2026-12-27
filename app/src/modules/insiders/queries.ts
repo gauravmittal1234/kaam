@@ -597,6 +597,7 @@ export async function updateSession(
     payment_started_at: Date | null;
     charge_id: string;
     charge_checked_at: Date;
+    charge_looked_at: Date;
     paid_at: Date;
     meeting_link: string;
     starts_at: Date;
@@ -671,13 +672,18 @@ export async function loadUpcomingIdsAtCompany(companyId: number, now: Date): Pr
   return ids(rows);
 }
 
-/** Holds that ran out, and ended ones whose payment may still arrive. */
+/**
+ * Holds that ran out, and ended ones whose payment may still arrive: looked at each time in the
+ * first hour, and every six hours after it.
+ */
 export async function loadHoldsToEnd(now: Date, limit: number): Promise<number[]> {
   const { rows } = await sqlPool().query<{ id: number }>(
     `SELECT id FROM insider_sessions
      WHERE hold_expires_at <= $1 AND (status = 'held'
        OR (status = 'expired' AND payment_started_at IS NOT NULL AND charge_id IS NULL
-           AND charge_checked_at IS NULL))
+           AND charge_checked_at IS NULL
+           AND (hold_expires_at > $1::timestamptz - interval '1 hour' OR charge_looked_at IS NULL
+                OR charge_looked_at <= $1::timestamptz - interval '6 hours')))
      ORDER BY hold_expires_at, id LIMIT $2`,
     [now, limit],
   );
@@ -868,6 +874,52 @@ export async function loadReports(includeResolved: boolean, limit: number): Prom
   return rows;
 }
 
+/** One side of a report. The name is the one they gave Rolish; null when they gave none. */
+export interface ReportPerson {
+  name: string | null;
+  /** Null: the candidate's side. */
+  insider: { roleTitle: string; companyName: string | null } | null;
+}
+
+export async function loadReportNames(
+  reportIds: number[],
+): Promise<Map<number, { by: ReportPerson; about: ReportPerson }>> {
+  const { rows } = await sqlPool().query<{
+    id: number;
+    isByInsider: boolean;
+    insiderName: string | null;
+    roleTitle: string | null;
+    companyName: string | null;
+    candidateName: string | null;
+  }>(
+    `SELECT r.id, x.insider_user_id = r.reporter_user_id AS "isByInsider",
+       p.first_name AS "insiderName", p.role_title AS "roleTitle", c.name AS "companyName",
+       u.display_name AS "candidateName"
+     FROM insider_reports r
+     LEFT JOIN insider_sessions s ON s.id = r.insider_session_id
+     CROSS JOIN LATERAL (SELECT coalesce(s.insider_user_id, r.about_user_id) AS insider_user_id) x
+     LEFT JOIN insider_profiles p ON p.user_id = x.insider_user_id
+     LEFT JOIN companies c ON c.id = p.company_id
+     LEFT JOIN users u ON u.id = CASE WHEN x.insider_user_id = r.reporter_user_id
+       THEN r.about_user_id ELSE r.reporter_user_id END
+     WHERE r.id = ANY($1::int[])`,
+    [reportIds],
+  );
+  return new Map(
+    rows.map((row) => {
+      const insider: ReportPerson = {
+        name: row.insiderName || null,
+        insider: { roleTitle: row.roleTitle ?? '', companyName: row.companyName },
+      };
+      const candidate: ReportPerson = { name: row.candidateName || null, insider: null };
+      return [
+        row.id,
+        row.isByInsider ? { by: insider, about: candidate } : { by: candidate, about: insider },
+      ];
+    }),
+  );
+}
+
 export async function lockReport(
   tx: Sql,
   id: number,
@@ -930,4 +982,34 @@ export async function isStillOwed(userId: number): Promise<boolean> {
     [userId],
   );
   return rows[0]?.isOwed === true;
+}
+
+export interface FoundInsider {
+  insiderId: number;
+  firstName: string;
+  roleTitle: string;
+  companyName: string | null;
+  isSuspended: boolean;
+  /** The newest session, to open it. */
+  lastSessionId: number | null;
+  sessions: number;
+}
+
+/** Insiders by a part of their company's name, or, with none, the ones suspended now. */
+export async function loadInsiders(pattern: string | null): Promise<FoundInsider[]> {
+  const { rows } = await sqlPool().query<FoundInsider>(
+    `SELECT p.id AS "insiderId", p.first_name AS "firstName", p.role_title AS "roleTitle",
+       c.name AS "companyName", p.suspended_at IS NOT NULL AS "isSuspended",
+       (SELECT max(s.id) FROM insider_sessions s WHERE s.insider_profile_id = p.id)
+         AS "lastSessionId",
+       (SELECT count(*)::int FROM insider_sessions s WHERE s.insider_profile_id = p.id)
+         AS sessions
+     FROM insider_profiles p LEFT JOIN companies c ON c.id = p.company_id
+     WHERE p.deleted_at IS NULL
+       AND CASE WHEN $1::varchar IS NULL THEN p.suspended_at IS NOT NULL
+           ELSE c.name ILIKE $1 END
+     ORDER BY c.name, p.first_name, p.id LIMIT 50`,
+    [pattern],
+  );
+  return rows;
 }

@@ -1,0 +1,305 @@
+/* Asking for more: a bar to slide on the offer, and the message it writes beside it. */
+.ask {
+  padding: 20px var(--pad) var(--pad);
+  display: grid;
+  gap: 12px;
+}
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 28px;
+}
+.now h2 {
+  font: var(--t-section);
+}
+.now p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.now b {
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+.plus {
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--green-soft);
+  color: var(--green);
+  font: var(--t-small);
+}
+.slider {
+  position: relative;
+  height: 36px;
+}
+.slider svg {
+  display: block;
+  border-radius: var(--r-md);
+}
+.track {
+  fill: var(--sunken);
+}
+.offered {
+  fill: var(--ind);
+}
+.extra {
+  fill: var(--green);
+}
+.range {
+  fill: var(--control);
+}
+/* The browser's own slider, over the bar: arrow keys, a drag and a press all work. */
+.slider input {
+  position: absolute;
+  inset: 0 -14px;
+  width: calc(100% + 28px);
+  height: 36px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: grab;
+}
+.slider input:active {
+  cursor: grabbing;
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 44px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface)
+    linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 6px, var(--ink) 6px 8px) center / 8px
+    16px no-repeat;
+  box-shadow: var(--shadow-pop);
+  transition: transform var(--fast);
+}
+.slider input::-moz-range-thumb {
+  width: 22px;
+  height: 38px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.slider input:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+.slider input[type='range']:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+.slider input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.slider input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+/* The same scale as the bar above, so the ranges read straight up into it. */
+.marks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.marks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.marks svg {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.marks b {
+  color: var(--ink2);
+  font-weight: 600;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ---- the message ---- */
+.message {
+  padding: 20px var(--pad) var(--pad);
+  display: grid;
+  gap: 14px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head h2 {
+  font: var(--t-section);
+}
+.paper {
+  border: 1px solid var(--line2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  transition: border-color var(--fast);
+}
+.paper:focus-within {
+  border-color: var(--ind);
+}
+.paper textarea {
+  min-height: 168px;
+  padding: 16px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: 0;
+  field-sizing: content;
+  resize: none;
+}
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.state button {
+  min-height: 24px;
+  color: var(--ind);
+  font: 600 13px/18px var(--body);
+}
+.state button:hover {
+  text-decoration: underline;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.extras {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.extras > :first-child,
+.questions {
+  width: 100%;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 24px;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ind);
+}
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--ctl);
+  list-style: none;
+  font: var(--t-label);
+  cursor: pointer;
+}
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+.questions summary svg {
+  transition: transform var(--menu);
+}
+.questions[open] summary svg {
+  transform: rotate(180deg);
+}
+.questions ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 8px;
+  display: grid;
+  gap: 14px;
+}
+.questions small {
+  display: block;
+  padding-left: 28px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.sent {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--green-soft);
+  display: grid;
+  gap: 8px;
+}
+.sent h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+  color: var(--green);
+}
+.sent p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- where the offer stands ---- */
+.compare {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) 12px;
+}
+.compare li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 0;
+  color: var(--ink2);
+}
+.compare li > span:last-child {
+  text-align: right;
+}
+.compare small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+/* Still side by side: the message comes right under the bar. */
+@media (max-width: 420px) {
+  .pair {
+    align-items: end;
+  }
+}
+@media (max-width: 640px) {
+  .check {
+    min-height: 40px;
+  }
+}

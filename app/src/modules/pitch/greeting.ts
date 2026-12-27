@@ -1,7 +1,7 @@
 import type { DbOrTx } from '@/lib/db';
 import { greetingLine, withGreeting } from './context';
 import { currentVersions, loadRecipients, loadVersions, updateVersionBody } from './queries';
-import { planRecipients } from './recipients';
+import { planRecipients, sizeThatDoesNotMatter } from './recipients';
 import type { SizeTier } from './schema';
 
 /**
@@ -16,7 +16,9 @@ export async function regreet(
 ): Promise<void> {
   const email = currentVersions(await loadVersions(pitchId, tx)).email;
   if (!email) return;
-  const to = tier ? planRecipients(tier, await loadRecipients(pitchId, tx)).to : null;
+  const recipients = await loadRecipients(pitchId, tx);
+  const size = tier ?? sizeThatDoesNotMatter(recipients);
+  const to = size ? planRecipients(size, recipients).to : null;
   const body = withGreeting(email.body, greetingLine(to?.fullName));
   if (body !== null && body !== email.body) await updateVersionBody(tx, email.id, body, now);
 }

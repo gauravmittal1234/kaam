@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backedClaims, blocksOf, headlineOf, ideaOf, planOf } from './sent-text';
+import { backedClaims, blocksOf, figureOf, headlineOf, ideaOf, openingOf } from './sent-text';
 
 const RESUME = [
   'Asha Sample',
@@ -17,6 +17,18 @@ const RESUME = [
   'Payments, SQL',
 ].join('\n');
 
+describe('the figure beside the idea', () => {
+  const claims = (...list: string[]) => list.map((claim) => ({ claim, line: claim }) as never);
+  it('is one the candidate wrote, with its whole sentence', () => {
+    const claim = 'At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.';
+    expect(figureOf(claims(claim))).toEqual({ figure: '31% to 22%', claim });
+  });
+  it('is not there when no claim has one', () => {
+    expect(figureOf(claims('I coached product managers who now lead teams.'))).toBeNull();
+    expect(figureOf([])).toBeNull();
+  });
+});
+
 describe('the idea a candidate leads with', () => {
   it('is the title of the case study, or the subject of the email without one', () => {
     const emailSubject = 'One idea for your checkout';
@@ -27,33 +39,13 @@ describe('the idea a candidate leads with', () => {
     expect(ideaOf({ caseStudyTitle: '  ', emailSubject })).toBe(emailSubject);
   });
 
-  it('shows the first lines of what they would do, word for word', () => {
-    const body = [
-      'What I noticed',
-      'Merchants drop off.',
-      'What I would do in the first 90 days',
-      'I would measure where they stop. I would then run one test.',
-      'I would share it every two weeks. And more.',
-      'What I have done before',
-      'I ran a test.',
-    ].join('\n\n');
-    expect(planOf(body)).toEqual({
-      heading: 'What I would do in the first 90 days',
-      lines: [
-        'I would measure where they stop.',
-        'I would then run one test.',
-        'I would share it every two weeks.',
-      ],
-    });
-  });
-
-  it('takes the opening lines when no part says what they would do, and copes with none', () => {
-    expect(planOf('What I noticed\n\n• One\n• Two\n\nLast words.')).toEqual({
-      heading: 'What I noticed',
-      lines: ['One', 'Two', 'Last words.'],
-    });
-    expect(planOf('Only one line.')).toEqual({ heading: null, lines: ['Only one line.'] });
-    expect(planOf('')).toEqual({ heading: null, lines: [] });
+  it('is followed by the sentence the case study opens with, word for word', () => {
+    expect(
+      openingOf('What I noticed\n\nMerchants drop off. Many do.\n\nWhat I would do\n\nTest it.'),
+    ).toBe('Merchants drop off.');
+    expect(openingOf('What I noticed\n\n• One\n• Two\n\nLast words.')).toBe('One');
+    expect(openingOf('Only one line.')).toBe('Only one line.');
+    expect(openingOf('')).toBeNull();
   });
 });
 
