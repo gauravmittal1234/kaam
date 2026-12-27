@@ -6,6 +6,7 @@ import { candidateMatchSummaries, roleMatches } from './schema';
 import {
   MATCH_NOTES_PER_DAY,
   matchReasonsSchema,
+  OLD_POSTING_DAYS,
   PAGE_SIZE,
   type MatchDetail,
   type MatchFilters,
@@ -184,6 +185,13 @@ const viewsFor = (reader: Reader): Record<MatchView, SQL> => {
   };
 };
 
+/** Points an old posting gives away in the order only. The score shown is not touched. */
+const staleness = (now: Date): SQL => {
+  const olderThan = (days: number) =>
+    sql`r.posted_at < ${new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString()}::timestamptz`;
+  return sql`(CASE WHEN ${olderThan(180)} THEN 30 WHEN ${olderThan(OLD_POSTING_DAYS)} THEN 15 ELSE 0 END)`;
+};
+
 /** `%`, `_` and `\` in what someone typed mean themselves, not "anything". */
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
@@ -240,7 +248,8 @@ export async function loadMatchList(
   const order =
     filters.sort === 'newest'
       ? sql`r.posted_at DESC NULLS LAST, ${rank} DESC, r.id`
-      : sql`${rank} DESC, r.posted_at DESC NULLS LAST, r.id`;
+      : // A posting that has been up for months is often filled: it comes after fresher ones.
+        sql`${rank} - ${staleness(now)} DESC, r.posted_at DESC NULLS LAST, r.id`;
   const result = await db.execute<{
     role_id: number;
     title: string;
@@ -257,6 +266,10 @@ export async function loadMatchList(
     is_outside_preferences: boolean;
     state: MatchState;
     reasons: unknown;
+    pay_min: number | null;
+    pay_max: number | null;
+    pay_currency: string | null;
+    pay_interval: string | null;
     cities: string[] | null;
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
@@ -265,6 +278,7 @@ export async function loadMatchList(
            ${sql.raw(companyIsReviewedSql('c'))} AS is_company_reviewed,
            coalesce(c.email_domain, c.website_domain) AS company_domain, c.funding_stage, c.industry,
            r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
+           r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
            (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
              WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
@@ -291,6 +305,15 @@ export async function loadMatchList(
     score: row.score,
     isOutsidePreferences: row.is_outside_preferences,
     state: row.state,
+    pay:
+      row.pay_currency && (row.pay_min !== null || row.pay_max !== null)
+        ? {
+            min: row.pay_min,
+            max: row.pay_max,
+            currency: row.pay_currency,
+            interval: row.pay_interval ?? 'unstated',
+          }
+        : null,
     topReasons: topReasons(readReasons(row.reasons, reader), row.is_outside_preferences),
   }));
   return { items, total, page, pageCount, counts };
@@ -303,11 +326,26 @@ function readReasons(value: unknown, reader: Reader = 'own'): MatchReason[] {
   return reader === 'own' ? reasons : reasons.filter((reason) => reason.dimension !== 'pay');
 }
 
-/** For the list: why it is outside first when it is, then why it fits. */
-function topReasons(reasons: MatchReason[], isOutside: boolean): MatchReason[] {
+/** Every row in the list fits these, so they say nothing about one role over another. */
+const SAME_FOR_ALL = new Set<MatchReason['dimension']>(['title', 'location', 'seniority']);
+
+/**
+ * For the list, what tells roles apart: why it is outside when it is, the skills it asks
+ * for that the candidate has, what is missing, and then the rest.
+ */
+export function topReasons(reasons: MatchReason[], isOutside: boolean): MatchReason[] {
   const outside = isOutside ? reasons.filter((reason) => reason.kind === 'outside') : [];
   const fits = reasons.filter((reason) => reason.kind === 'fit');
-  return [...outside, ...fits].slice(0, 3);
+  const skills = fits.filter((reason) => reason.dimension === 'skills');
+  const missing = reasons.filter((reason) => reason.kind === 'gap').slice(0, 1);
+  const telling = fits.filter(
+    (reason) => reason.dimension !== 'skills' && !SAME_FOR_ALL.has(reason.dimension),
+  );
+  const all = [...outside, ...skills, ...missing, ...telling].slice(0, 3);
+  // Said only when there is little else to say.
+  return all.length > 1
+    ? all
+    : [...all, ...fits.filter((reason) => SAME_FOR_ALL.has(reason.dimension))].slice(0, 2);
 }
 
 export async function loadMatch(userId: number, roleId: number): Promise<MatchDetail | null> {

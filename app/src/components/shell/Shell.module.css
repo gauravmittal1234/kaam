@@ -1,4 +1,4 @@
-/* Top bar and page shell, ported from demo/index.html (.nav, .nav-in, .brand, #me, .shell). */
+/* The top bar with its sections and menu, and the page area under it. */
 .nav {
   position: sticky;
   top: 0;
@@ -10,7 +10,7 @@
   max-width: var(--page-max);
   margin: 0 auto;
   padding: 0 24px;
-  height: 56px;
+  height: var(--nav-h);
   display: flex;
   align-items: center;
   gap: 16px;
@@ -46,15 +46,14 @@
 }
 .tabs a {
   position: relative;
-  min-width: 74px;
+  min-width: 88px;
   padding: 0 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 12px;
-  line-height: 16px;
+  font: var(--t-small);
   color: var(--mute);
   border-bottom: 2px solid transparent;
   transition: color 0.15s;
@@ -83,66 +82,112 @@
 .tabs a:focus-visible {
   outline-offset: -2px;
 }
-.me {
+/* ---- the menu under the person's picture ---- */
+.menu {
+  position: relative;
+  flex: none;
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-left: 16px;
+  padding-left: 12px;
   border-left: 1px solid var(--line);
-  height: 36px;
-  min-width: 0;
 }
-.aside {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
+.menuButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 6px;
   border-radius: var(--r-md);
   color: var(--ink2);
+  font: var(--t-small);
 }
-.aside:hover {
-  background: var(--tint);
+.menuButton:hover,
+.menuButton[aria-expanded='true'] {
+  background: var(--sunken);
   color: var(--ink);
 }
-/* Tall enough for a finger, although the picture is small. */
-.account {
+.menuWord {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.menuWord svg {
+  transition: transform var(--menu) var(--ease);
+}
+.menuButton[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.panel {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  width: 288px;
+  max-height: calc(100vh - var(--nav-h) - 24px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  animation: drop var(--menu) var(--ease);
+}
+.panel[hidden] {
+  display: none;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.person {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0 4px;
-  justify-content: center;
-  border-radius: var(--r-md);
+  gap: 12px;
+  padding: 16px;
 }
-.account:hover {
-  background: var(--tint);
-}
-.name,
-.role {
-  display: block;
-}
-.who {
+.person > div {
   min-width: 0;
-  max-width: 220px;
 }
 .name {
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 16px;
-  white-space: nowrap;
+  font: var(--t-label);
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.role {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--mute);
   white-space: nowrap;
 }
-.signOut {
-  margin-left: 8px;
+.role {
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.group {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+.group a,
+.group button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--ctl);
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  color: var(--ink2);
+  font: 500 14px/20px var(--body);
+  text-align: left;
+}
+.group a:hover,
+.group button:hover {
+  background: var(--tint);
+  color: var(--ink);
+  text-decoration: none;
+}
+.group a[aria-current] {
+  background: var(--ind-soft);
+  color: var(--ind-press);
 }
 
 .shell {
@@ -164,57 +209,31 @@
   min-width: 0;
 }
 
-@media (max-width: 1239px) {
-  .who {
-    display: none;
-  }
-}
-/* Between a phone and a wide screen the sections share what is left, and scroll if they must. */
-@media (max-width: 1099px) {
-  .tabs {
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .tabs a {
-    flex: none;
-    min-width: 60px;
-    padding: 0 4px;
-  }
-  .me {
-    flex: none;
-  }
-}
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .navIn {
-    padding: 0 12px;
-    height: 52px;
+    padding: 0 12px 0 16px;
     gap: 12px;
   }
-  .me {
+  .menu {
     border: 0;
     padding: 0;
   }
   .shell {
-    padding: 12px 12px 48px;
-    gap: 12px;
+    padding: 16px 16px 48px;
+    gap: 16px;
   }
   .withTabs {
-    padding-bottom: 104px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .tabs {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 56px;
+    inset: auto 0 0;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface);
     border-top: 1px solid var(--line);
     z-index: 30;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  /* Seven sections do not fit a phone's width: the row scrolls sideways, inside itself. */
-  .tabs {
+    /* The staff desk has six sections: its row scrolls sideways, inside itself. */
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -234,5 +253,18 @@
   }
   .narrow {
     padding-top: 24px;
+  }
+}
+@media (max-width: 640px) {
+  .shell {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .panel {
+    position: fixed;
+    top: calc(var(--nav-h) + 4px);
+    right: 8px;
+    left: 8px;
+    width: auto;
   }
 }

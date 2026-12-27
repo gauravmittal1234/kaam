@@ -1,13 +1,6 @@
-import { DEFAULT_FILTERS, type MatchFilters } from './types';
+import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters, type PostedPay } from './types';
 
 /** Words for the Matches screens. Plain functions: safe on the server and in the browser. */
-
-interface Pay {
-  min: number | null;
-  max: number | null;
-  currency: string;
-  interval: string;
-}
 
 const PERIOD: Record<string, string> = {
   year: ' a year',
@@ -34,7 +27,7 @@ function money(amount: number, currency: string): string {
 }
 
 /** The pay range exactly as the posting states it. Never an estimate. */
-export function formatPay(pay: Pay): string {
+export function formatPay(pay: PostedPay): string {
   const period = PERIOD[pay.interval] ?? '';
   const { min, max } = pay;
   if (min !== null && max !== null) {
@@ -69,6 +62,10 @@ export function postedAgo(postedAt: Date | null, now: Date): string {
   if (days <= 60) return `Posted ${days} days ago`;
   return `Posted ${formatDay(postedAt)}`;
 }
+
+/** A posting that has been up so long that it may be filled. */
+export const isOldPosting = (postedAt: Date | null, now: Date): boolean =>
+  postedAt !== null && now.getTime() - postedAt.getTime() > OLD_POSTING_DAYS * DAY_MS;
 
 /** Where a role is, from the Indian cities its postings name and whether it is remote. */
 export function whereText(cities: string[], remote: 'india' | 'unclear' | null): string {

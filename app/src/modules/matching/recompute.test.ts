@@ -193,11 +193,8 @@ describe('recomputeMatchesForUser', () => {
     });
     expect(fits.items[1]).toMatchObject({ cities: [], remote: 'india' });
     expect(fits.items[0]?.score).toBeGreaterThan(fits.items[1]?.score ?? 0);
-    expect(fits.items[0]?.topReasons[0]).toEqual({
-      kind: 'fit',
-      dimension: 'title',
-      text: 'The title is close to “Senior Product Manager”, a role you asked for.',
-    });
+    // What tells it apart comes first: every row in this list has a fitting title.
+    expect(fits.items[0]?.topReasons[0]).toMatchObject({ kind: 'fit', dimension: 'skills' });
     expect(fits.counts).toEqual({ fits: 2, outside: 2, saved: 0, dismissed: 0 });
     expect(fits).toMatchObject({ total: 2, page: 1, pageCount: 1 });
 

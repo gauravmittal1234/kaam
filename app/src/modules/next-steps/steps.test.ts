@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { nextSteps, type Facts } from './steps';
+
+const NOW = new Date('2026-12-27T06:00:00Z');
+const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
+const JOB = { roleTitle: 'Senior PM', companyName: 'Lantern (fictional)' };
+
+const NONE: Facts = {
+  offers: [],
+  interviews: [],
+  conversations: [],
+  applications: [],
+  tracked: [],
+  pitches: [],
+  preps: [],
+  canPrepare: true,
+};
+// Only the fields the list reads. The rest of each shape is not its business.
+const facts = (some: Record<string, unknown>) => ({ ...NONE, ...some }) as unknown as Facts;
+const offer = { id: 1, ...JOB, status: 'open', answerBy: '2026-12-28', isPastDue: false };
+const interview = { id: 2, ...JOB, pitchId: 9, slots: [], startsAt: null, isOnHold: false };
+const pitch = { id: 9, ...JOB, status: 'needs_review' };
+const tracked = { pitchId: 9, ...JOB, draftsToApprove: 0, sentAt: null, appliedAt: null };
+const keys = (some: Record<string, unknown>) => nextSteps(facts(some), NOW).map((s) => s.key);
+
+describe('nextSteps', () => {
+  it('is empty when nothing waits', () => {
+    expect(nextSteps(NONE, NOW)).toEqual([]);
+  });
+
+  it('puts an offer first, then interviews, then people who wrote, then drafts', () => {
+    expect(
+      keys({
+        pitches: [pitch],
+        tracked: [{ ...tracked, pitchId: 7, draftsToApprove: 2, sentAt: NOW }],
+        conversations: [{ pitchId: 7, ...JOB, unreadCount: 1 }],
+        applications: [{ applicationId: 5, ...JOB, unreadMessages: 3 }],
+        interviews: [
+          { ...interview, id: 3, status: 'booked', startsAt: inDays(3) },
+          { ...interview, status: 'proposed', slots: [{ startsAt: inDays(2), isPast: false }] },
+        ],
+        offers: [offer],
+      }),
+    ).toEqual([
+      'offer-1',
+      'times-2',
+      'interview-3',
+      'message-5',
+      'reply-7',
+      'follow-up-7',
+      'review-9',
+    ]);
+  });
+
+  it('leaves out what the candidate can do nothing about', () => {
+    expect(
+      keys({
+        offers: [
+          { ...offer, isPastDue: true },
+          { ...offer, isOnHold: true },
+          { ...offer, status: 'accepted' },
+        ],
+        interviews: [
+          { ...interview, status: 'proposed', slots: [{ startsAt: inDays(-1), isPast: true }] },
+          { ...interview, status: 'change_asked' },
+          { ...interview, status: 'booked', startsAt: inDays(-1) },
+          { ...interview, status: 'booked', startsAt: inDays(30) },
+        ],
+        pitches: [{ ...pitch, status: 'drafting' }],
+      }),
+    ).toEqual([]);
+  });
+
+  it('does not ask for a pitch again once it was sent or applied with', () => {
+    const approved = { ...pitch, status: 'approved' };
+    expect(keys({ pitches: [approved], tracked: [tracked] })).toEqual(['send-9']);
+    expect(keys({ pitches: [approved], tracked: [{ ...tracked, sentAt: NOW }] })).toEqual([]);
+    expect(keys({ pitches: [approved], tracked: [{ ...tracked, appliedAt: NOW }] })).toEqual([]);
+  });
+
+  it('opens the preparation that exists, offers one that does not, and is silent when it is off', () => {
+    const booked = { ...interview, status: 'booked', startsAt: inDays(3) };
+    const first = (some: Record<string, unknown>) =>
+      nextSteps(facts({ interviews: [booked], ...some }), NOW)[0];
+    expect(first({})).toMatchObject({ action: 'Prepare', href: '/prep/new?interview=2' });
+    expect(first({ preps: [{ id: 4, startsAt: booked.startsAt }] })).toMatchObject({
+      action: 'Open your preparation',
+      href: '/prep/4',
+    });
+    expect(first({ canPrepare: false })).toMatchObject({
+      title: 'You have an interview',
+      href: '/tracker/9',
+    });
+  });
+
+  it('marks as urgent only what is due within two days', () => {
+    const urgent = (some: Record<string, unknown>) => nextSteps(facts(some), NOW)[0]?.isUrgent;
+    expect(urgent({ offers: [offer] })).toBe(true);
+    expect(urgent({ offers: [{ ...offer, answerBy: '2027-01-15' }] })).toBe(false);
+    expect(urgent({ offers: [{ ...offer, answerBy: null }] })).toBe(false);
+  });
+});

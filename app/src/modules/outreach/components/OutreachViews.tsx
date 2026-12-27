@@ -19,7 +19,6 @@ import {
   REPLY_CATEGORY_LABEL,
   STAGE_LABEL,
   type Conversation,
-  type Funnel as FunnelCounts,
   type MailStatus,
   type MessageView,
   type TrackerPitch,
@@ -48,50 +47,6 @@ const RECIPIENT_LABEL = {
 
 const who = (message: MessageView) =>
   message.toName ? `${message.toName} (${message.toEmail})` : message.toEmail;
-
-// ---------------------------------------------------------------------------
-// Funnel
-// ---------------------------------------------------------------------------
-
-/** Counts per stage. Counts only: no rates, no comparisons. */
-export function Funnel({
-  funnel,
-  current,
-}: {
-  funnel: FunnelCounts;
-  current?: TrackerStage | null;
-}) {
-  const side: TrackerStage[] = ['not_a_fit', 'withdrawn'];
-  return (
-    <>
-      <ol className={styles.funnel} aria-label="Pitches by stage" data-testid="funnel">
-        {FUNNEL_LINE.map((stage) => (
-          <li key={stage}>
-            <Link
-              href={`/tracker?stage=${stage}`}
-              aria-current={current === stage ? 'true' : undefined}
-              data-testid={`funnel-${stage}`}
-            >
-              <span className={styles.funnelCount}>{funnel[stage].toLocaleString('en-IN')}</span>
-              <span className={styles.funnelLabel}>{STAGE_LABEL[stage]}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      <p className={`${styles.small} ${styles.funnelSide}`}>
-        {side.map((stage, index) => (
-          <span key={stage}>
-            {index > 0 ? ' · ' : ''}
-            <Link href={`/tracker?stage=${stage}`}>
-              {STAGE_LABEL[stage]}: {funnel[stage].toLocaleString('en-IN')}
-            </Link>
-          </span>
-        ))}
-        {' · '}Each pitch is counted once, at the stage it is in now.
-      </p>
-    </>
-  );
-}
 
 /** Why nothing can be sent, and the way to fix it. `returnTo` is the page this is on. */
 function MailNotice({ mail, returnTo }: { mail: MailStatus; returnTo: string }) {

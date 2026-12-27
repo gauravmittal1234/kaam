@@ -15,9 +15,13 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         links={[
           { href: '/hiring', label: 'Home', icon: 'home', exact: true },
           { href: '/hiring/roles', label: 'Roles', icon: 'briefcase' },
-          { href: '/hiring/team', label: 'Team', icon: 'user' },
         ]}
-        accountHref="/hiring/account"
+        menu={[
+          [
+            { href: '/hiring/team', label: 'Team', icon: 'people' },
+            { href: '/hiring/account', label: 'Account', icon: 'gear' },
+          ],
+        ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
       />
       <Shell tabs>{children}</Shell>

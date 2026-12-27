@@ -1,5 +1,5 @@
 .hero {
-  padding: 20px;
+  padding: var(--pad);
   display: grid;
   gap: 4px;
 }
@@ -13,7 +13,7 @@
   padding: 0;
 }
 .lines li {
-  padding: 14px 20px;
+  padding: 14px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

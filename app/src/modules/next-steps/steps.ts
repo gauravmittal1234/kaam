@@ -1,0 +1,203 @@
+import type { IconName } from '@/components/ui';
+import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
+import type { OwnApplication } from '@/modules/hiring';
+import type { OwnInterview } from '@/modules/interviews';
+import type { OwnOffer } from '@/modules/offers';
+import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
+import type { PitchSummary } from '@/modules/pitch';
+import type { PrepSummary } from '@/modules/prep';
+
+/** One thing that waits for the candidate. */
+export interface NextStep {
+  /** Unique in a list, for React and for tests. */
+  key: string;
+  /** An application's own step, counted on Applications; a message is counted on Messages. */
+  section: 'applications' | 'messages';
+  icon: IconName;
+  title: string;
+  /** The role and the company. Untrusted text: shown as text only. */
+  about: string;
+  /** A deadline or a time, when there is one. */
+  when: string | null;
+  isUrgent: boolean;
+  action: string;
+  href: string;
+}
+
+export interface Facts {
+  offers: OwnOffer[];
+  interviews: OwnInterview[];
+  conversations: ConversationSummary[];
+  applications: OwnApplication[];
+  tracked: TrackerItem[];
+  pitches: PitchSummary[];
+  preps: PrepSummary[];
+  canPrepare: boolean;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long before an interview Rolish says "prepare". */
+const PREPARE_WITHIN_MS = 14 * DAY_MS;
+
+const aboutOf = (item: { roleTitle: string; companyName: string }) =>
+  [item.roleTitle, item.companyName].filter(Boolean).join(' · ');
+
+/**
+ * What waits for the candidate, most pressing first: an offer to answer, a time to choose,
+ * an interview to prepare for, someone who wrote back, and then their own drafts. Facts
+ * only: nothing is on the list because it would be good for them.
+ */
+export function nextSteps(facts: Facts, now: Date): NextStep[] {
+  const steps: NextStep[] = [];
+
+  const open = facts.offers
+    .filter((offer) => offer.status === 'open' && !offer.isPastDue && !offer.isOnHold)
+    .sort((a, b) => (a.answerBy ?? '9999').localeCompare(b.answerBy ?? '9999'));
+  for (const offer of open) {
+    steps.push({
+      key: `offer-${offer.id}`,
+      section: 'applications',
+      icon: 'star',
+      title: 'You have an offer to answer',
+      about: aboutOf(offer),
+      when: offer.answerBy ? `Answer by ${writeDay(offer.answerBy)}` : null,
+      isUrgent:
+        offer.answerBy !== null &&
+        offer.answerBy <= indiaDate(new Date(now.getTime() + 2 * DAY_MS)),
+      action: 'See the offer',
+      href: `/offers/${offer.id}`,
+    });
+  }
+
+  const own = (interview: OwnInterview) =>
+    interview.pitchId === null ? '/offers' : `/tracker/${interview.pitchId}`;
+  for (const interview of facts.interviews) {
+    const slots = interview.slots.filter((slot) => !slot.isPast);
+    if (interview.status !== 'proposed' || interview.isOnHold || slots.length === 0) continue;
+    steps.push({
+      key: `times-${interview.id}`,
+      section: 'applications',
+      icon: 'calendar',
+      title: 'Choose a time for your interview',
+      about: aboutOf(interview),
+      when: `${slots.length} ${slots.length === 1 ? 'time' : 'times'} offered, the first ${writeMoment(slots[0]?.startsAt as Date)}`,
+      isUrgent: (slots[0]?.startsAt.getTime() ?? 0) - now.getTime() < 2 * DAY_MS,
+      action: 'Choose a time',
+      href: own(interview),
+    });
+  }
+
+  const booked = facts.interviews
+    .filter(
+      (interview) =>
+        interview.status === 'booked' &&
+        interview.startsAt !== null &&
+        interview.startsAt > now &&
+        interview.startsAt.getTime() - now.getTime() < PREPARE_WITHIN_MS,
+    )
+    .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime());
+  for (const interview of booked) {
+    const prep = facts.preps.find(
+      (item) => item.startsAt?.getTime() === interview.startsAt?.getTime(),
+    );
+    const canStart = prep === undefined && facts.canPrepare;
+    steps.push({
+      key: `interview-${interview.id}`,
+      section: 'applications',
+      icon: 'calendar',
+      title: canStart ? 'Prepare for your interview' : 'You have an interview',
+      about: aboutOf(interview),
+      when: writeMoment(interview.startsAt as Date),
+      isUrgent: (interview.startsAt as Date).getTime() - now.getTime() < 2 * DAY_MS,
+      action: prep ? 'Open your preparation' : canStart ? 'Prepare' : 'See the details',
+      href: prep
+        ? `/prep/${prep.id}`
+        : canStart
+          ? `/prep/new?interview=${interview.id}`
+          : own(interview),
+    });
+  }
+
+  for (const item of facts.applications) {
+    if (item.unreadMessages === 0) continue;
+    steps.push({
+      key: `message-${item.applicationId}`,
+      section: 'messages',
+      icon: 'chat',
+      title: `${item.companyName} sent you a message`,
+      about: item.roleTitle,
+      when: null,
+      isUrgent: false,
+      action: 'Read it',
+      href: `/messages/hiring/${item.applicationId}`,
+    });
+  }
+  for (const item of facts.conversations) {
+    if (item.unreadCount === 0) continue;
+    steps.push({
+      key: `reply-${item.pitchId}`,
+      section: 'messages',
+      icon: 'chat',
+      title: `${item.companyName} replied to you`,
+      about: item.roleTitle,
+      when: null,
+      isUrgent: false,
+      action: 'Read the reply',
+      href: `/messages/${item.pitchId}`,
+    });
+  }
+
+  const pitchStep = (
+    item: { pitchId: number; roleTitle: string; companyName: string },
+    kind: string,
+    rest: Pick<NextStep, 'icon' | 'title' | 'action' | 'href'>,
+  ) =>
+    steps.push({
+      key: `${kind}-${item.pitchId}`,
+      section: 'applications',
+      about: aboutOf(item),
+      when: null,
+      isUrgent: false,
+      ...rest,
+    });
+  for (const item of facts.tracked) {
+    if (item.draftsToApprove === 0) continue;
+    pitchStep(item, 'follow-up', {
+      icon: 'text',
+      title: item.draftsToApprove === 1 ? 'Approve a follow-up' : 'Approve your follow-ups',
+      action: 'Review',
+      href: `/tracker/${item.pitchId}`,
+    });
+  }
+  const went = new Set(
+    facts.tracked.filter((item) => item.sentAt ?? item.appliedAt).map((item) => item.pitchId),
+  );
+  const waiting = facts.pitches
+    .filter((pitch) => !went.has(pitch.id))
+    .map((pitch) => ({ ...pitch, pitchId: pitch.id }));
+  for (const pitch of waiting.filter((item) => item.status === 'approved')) {
+    pitchStep(pitch, 'send', {
+      icon: 'send',
+      title: 'Send the pitch you approved',
+      action: 'Open and send',
+      href: `/pitches/${pitch.id}`,
+    });
+  }
+  for (const pitch of waiting.filter((item) => item.status === 'needs_review')) {
+    pitchStep(pitch, 'review', {
+      icon: 'text',
+      title: 'Review your pitch',
+      action: 'Review',
+      href: `/pitches/${pitch.id}`,
+    });
+  }
+  for (const pitch of waiting.filter((item) => item.status === 'failed')) {
+    pitchStep(pitch, 'failed', {
+      icon: 'alert',
+      title: 'A pitch did not finish',
+      action: 'Try again',
+      href: `/pitches/${pitch.id}`,
+    });
+  }
+  return steps;
+}

@@ -13,7 +13,7 @@
   overflow-wrap: anywhere;
 }
 .section {
-  padding: 16px 20px;
+  padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   gap: 10px;
@@ -124,7 +124,7 @@
   margin-right: 4px;
 }
 .filters {
-  padding: 12px 20px;
+  padding: 12px var(--pad);
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
@@ -137,7 +137,7 @@
   min-width: 0;
 }
 .bulk {
-  padding: 12px 20px;
+  padding: 12px var(--pad);
   border-top: 1px solid var(--line);
   background: var(--tint);
   display: flex;
@@ -156,7 +156,7 @@
   padding: 0;
 }
 .list > li {
-  padding: 14px 20px;
+  padding: 14px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   gap: 10px;
@@ -216,7 +216,7 @@
   min-width: 0;
 }
 .pager {
-  padding: 12px 20px;
+  padding: 12px var(--pad);
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;

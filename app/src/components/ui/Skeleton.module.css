@@ -1,0 +1,23 @@
+.block {
+  display: grid;
+  gap: 12px;
+  padding: 20px var(--pad);
+}
+.block span {
+  height: 14px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+.block span:first-child {
+  height: 20px;
+  width: 40%;
+}
+.block span:nth-child(odd):not(:first-child) {
+  width: 72%;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}

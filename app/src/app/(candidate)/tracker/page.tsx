@@ -2,30 +2,33 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Badge,
-  Button,
   ButtonLink,
   Card,
-  CardHeader,
+  CompanyMark,
   EmptyState,
-  SelectField,
+  PageHeader,
+  Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
+  FUNNEL_LINE,
   listTracker,
   STAGE_LABEL,
   TRACKER_STAGES,
   type TrackerItem,
   type TrackerStage,
 } from '@/modules/outreach';
-import { Funnel, outreachStyles as styles } from '@/modules/outreach/components';
+import { outreachStyles as styles } from '@/modules/outreach/components';
 import { formatDay, plural, STAGE_TONE } from '@/modules/outreach/format';
+import { listPitches, type PitchStatus } from '@/modules/pitch';
 
-export const metadata: Metadata = { title: 'Tracker' };
+export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-export default async function TrackerPage({
+export default async function ApplicationsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -38,132 +41,167 @@ export default async function TrackerPage({
     ? (rawStage as TrackerStage)
     : null;
   const companyId = rawCompany && /^[1-9]\d{0,9}$/.test(rawCompany) ? Number(rawCompany) : null;
-  const tracker = await listTracker(user.id, { stage, companyId });
-  const filtered = stage !== null || companyId !== null;
+  const [tracker, steps, pitches] = await Promise.all([
+    listTracker(user.id, { stage, companyId }),
+    listNextSteps(user.id),
+    listPitches(user.id),
+  ]);
+  const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
+  // An application with something waiting comes first. Its own steps are found by address.
+  const stepOf = (item: TrackerItem) =>
+    steps.find(
+      (step) =>
+        step.href.endsWith(`/pitches/${item.pitchId}`) ||
+        step.href.endsWith(`/tracker/${item.pitchId}`) ||
+        step.href.endsWith(`/messages/${item.pitchId}`),
+    ) ?? null;
+  const items = tracker.items
+    .map((item) => ({ item, step: stepOf(item) }))
+    .sort((a, b) => Number(b.step !== null) - Number(a.step !== null));
+  const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
+    (item) => tracker.funnel[item] > 0 || item === stage,
+  );
+  const company = tracker.companies.find((item) => item.id === companyId);
 
   return (
-    <Card>
-      <CardHeader
-        level={1}
-        title="Tracker"
-        subtitle="Every pitch and where it stands. “Sent” and “Replied” are set for you, and so are interviews and offers made on Rolish."
+    <Stack>
+      <PageHeader
+        title="Applications"
+        subtitle={
+          tracker.total > 0 ? 'Every job you pitched for, and what happens next.' : undefined
+        }
         actions={
           <>
-            <ButtonLink href="/offers" size="sm">
-              Interviews and offers
-            </ButtonLink>
-            <ButtonLink href="/prep" size="sm">
-              Interview prep
-            </ButtonLink>
-            <ButtonLink href="/notetaker" size="sm" variant="quiet">
-              Interview notes
+            <ButtonLink href="/offers">Interviews and offers</ButtonLink>
+            <ButtonLink href="/matches" variant="primary">
+              Find a job
             </ButtonLink>
           </>
         }
       />
-      {tracker.total === 0 ? (
-        <EmptyState
-          title="Nothing to track yet"
-          tall
-          action={
-            <ButtonLink href="/matches" variant="primary">
-              Go to your matches
-            </ButtonLink>
-          }
-        >
-          Start a pitch for a role in your matches. Once you approve and send it, its replies,
-          follow-ups and page views appear here.
-        </EmptyState>
-      ) : (
-        <>
-          <Funnel funnel={tracker.funnel} current={stage} />
-          <form className={styles.filters} method="get" action="/tracker" aria-label="Filter">
-            <SelectField name="stage" label="Stage" defaultValue={stage ?? ''}>
-              <option value="">All stages</option>
-              {TRACKER_STAGES.map((item) => (
-                <option key={item} value={item}>
+      <Card>
+        {tracker.total === 0 ? (
+          <EmptyState
+            icon="send"
+            title="No applications yet"
+            tall
+            action={<ButtonLink href="/matches">See jobs that fit you</ButtonLink>}
+          >
+            Choose a job and start a pitch: an email, a one-page case study and a resume written for
+            that role. You approve every word before it goes.
+          </EmptyState>
+        ) : (
+          <>
+            <nav className={styles.stageTabs} aria-label="Stage" data-testid="funnel">
+              <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
+                All<span>{tracker.total.toLocaleString('en-IN')}</span>
+              </Link>
+              {shownStages.map((item) => (
+                <Link
+                  key={item}
+                  href={`/tracker?stage=${item}`}
+                  aria-current={stage === item ? 'page' : undefined}
+                  data-testid={`funnel-${item}`}
+                >
                   {STAGE_LABEL[item]}
-                </option>
+                  <span>{tracker.funnel[item].toLocaleString('en-IN')}</span>
+                </Link>
               ))}
-            </SelectField>
-            <SelectField name="company" label="Company" defaultValue={companyId ?? ''}>
-              <option value="">All companies</option>
-              {tracker.companies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name}
-                </option>
-              ))}
-            </SelectField>
-            <Button type="submit" size="sm">
-              Apply
-            </Button>
-            {filtered ? (
-              <ButtonLink href="/tracker" size="sm" variant="ghost">
-                Clear
-              </ButtonLink>
-            ) : null}
-          </form>
-          {tracker.items.length === 0 ? (
-            <EmptyState
-              title="No pitch matches these filters"
-              action={
-                <ButtonLink href="/tracker" variant="quiet">
-                  Show all {plural(tracker.total, 'pitch', 'pitches')}
-                </ButtonLink>
-              }
-            >
-              {stage ? `Nothing is at “${STAGE_LABEL[stage]}” right now.` : 'Try another company.'}
-            </EmptyState>
-          ) : (
-            <ul className={styles.list} aria-label="Pitches">
-              {tracker.items.map((item) => (
-                <Row key={item.pitchId} item={item} />
-              ))}
-            </ul>
-          )}
-          {tracker.funnel.sent + tracker.funnel.replied === 0 && !filtered ? (
-            <div className={styles.section}>
-              <p className={styles.small}>
-                Nothing has been sent yet. Open an approved pitch and press Send, or review a draft
-                and approve it first.
+            </nav>
+            {company ? (
+              <p className={styles.filterLine}>
+                Only {company.name}. <Link href="/tracker">Show every company</Link>
               </p>
-            </div>
-          ) : null}
-        </>
-      )}
-    </Card>
+            ) : null}
+            {items.length === 0 ? (
+              <EmptyState
+                title="Nothing here"
+                action={
+                  <ButtonLink href="/tracker">
+                    Show all {plural(tracker.total, 'application')}
+                  </ButtonLink>
+                }
+              >
+                {stage
+                  ? `Nothing is at “${STAGE_LABEL[stage]}” right now.`
+                  : 'Try another company.'}
+              </EmptyState>
+            ) : (
+              <ul className={styles.rows} aria-label="Applications">
+                {items.map(({ item, step }) => (
+                  <Row
+                    key={item.pitchId}
+                    item={item}
+                    step={step}
+                    status={statusOf.get(item.pitchId)}
+                  />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Card>
+    </Stack>
   );
 }
 
-function Row({ item }: { item: TrackerItem }) {
+/** What is happening, when nothing waits for the candidate. */
+function standing(item: TrackerItem, status: PitchStatus | undefined): string {
+  if (status === 'drafting') return 'Your pitch is being written. It takes a minute or two.';
+  if (item.stage === 'sent' && item.openFollowUps > 0) {
+    return `Waiting for a reply. ${plural(item.openFollowUps, 'follow-up')} planned.`;
+  }
+  if (item.stage === 'sent') return 'Waiting for a reply.';
+  return '';
+}
+
+function Row({
+  item,
+  step,
+  status,
+}: {
+  item: TrackerItem;
+  step: NextStep | null;
+  status: PitchStatus | undefined;
+}) {
   const facts = [
-    item.sentAt ? `sent ${formatDay(item.sentAt)}` : null,
-    item.appliedAt ? `applied through Rolish ${formatDay(item.appliedAt)}` : null,
+    item.sentAt
+      ? `Sent ${formatDay(item.sentAt)}`
+      : item.appliedAt
+        ? `Applied through Rolish ${formatDay(item.appliedAt)}`
+        : `Updated ${formatDay(item.lastAt)}`,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
-    item.draftsToApprove > 0
-      ? `${plural(item.draftsToApprove, 'follow-up draft')} to approve`
-      : item.openFollowUps > 0
-        ? `${plural(item.openFollowUps, 'follow-up')} planned`
-        : null,
   ].filter(Boolean);
-  const href =
-    item.sentAt || item.appliedAt ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`;
+  const went = item.sentAt !== null || item.appliedAt !== null;
+  const next = step?.title ?? standing(item, status);
   return (
     <li data-testid="tracker-row" data-stage={item.stage}>
-      <div className={styles.listMain}>
-        <Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>
-        <p>
-          {item.companyName}
-          {facts.length > 0 ? ` · ${facts.join(' · ')}` : ''}
-        </p>
+      <CompanyMark name={item.companyName} />
+      <div className={styles.rowsMain}>
+        <h2>
+          <Link href={went ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`}>
+            {item.roleTitle}
+          </Link>
+        </h2>
+        <p>{item.companyName}</p>
+        <p className={styles.small}>{facts.join(' · ')}</p>
       </div>
-      <div className={styles.listSide}>
-        <Badge tone={STAGE_TONE[item.stage]}>{STAGE_LABEL[item.stage]}</Badge>
-        <ButtonLink href={href} size="sm" variant="quiet">
-          {item.stage === 'drafted' ? 'Review' : item.stage === 'approved' ? 'Send' : 'Open'}
-          <span className="visually-hidden"> the pitch for {item.roleTitle}</span>
-        </ButtonLink>
+      <div className={styles.rowsNext}>
+        <Badge tone={STAGE_TONE[item.stage]}>
+          {item.stage === 'drafted' && status === 'drafting'
+            ? 'Being written'
+            : STAGE_LABEL[item.stage]}
+        </Badge>
+        {next ? <p className={styles.small}>{next}</p> : null}
+      </div>
+      <div className={styles.rowsAction}>
+        {step ? (
+          <ButtonLink href={step.href} size="sm">
+            {step.action}
+            <span className="visually-hidden">: {item.roleTitle}</span>
+          </ButtonLink>
+        ) : null}
       </div>
     </li>
   );

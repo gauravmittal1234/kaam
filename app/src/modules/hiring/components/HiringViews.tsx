@@ -39,7 +39,7 @@ export function VerifyFirst({ title }: { title: string }) {
       <EmptyState
         title="Check your work email first"
         tall
-        icon={<Icon name="shield" />}
+        icon="shield"
         action={
           <ButtonLink href="/hiring/verify" variant="primary">
             Check my work email
@@ -61,7 +61,7 @@ export function CompanyOnHold({ title }: { title: string }) {
       <EmptyState
         title="Your company is on hold"
         tall
-        icon={<Icon name="shield" />}
+        icon="shield"
         action={<ButtonLink href="/hiring/team">Open the Team page</ButtonLink>}
       >
         Rolish is checking your company’s details. For now you cannot see applications, write to

@@ -86,7 +86,7 @@ export function StartPitchButton({
   const [pending, start] = useTransition();
   if (pitchId !== null) {
     return (
-      <ButtonLink href={`/pitches/${pitchId}`} size={size} variant="quiet">
+      <ButtonLink href={`/pitches/${pitchId}`} size={size} variant={variant}>
         Open pitch<span className="visually-hidden"> for {roleTitle}</span>
       </ButtonLink>
     );

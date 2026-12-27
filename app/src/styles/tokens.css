@@ -1,25 +1,29 @@
 /*
- * Design tokens: "Ink and Marigold", ported from demo/index.html (:root).
- * Change a colour here and nowhere else.
+ * Design tokens: "Ink and Marigold". Change a value here and nowhere else.
+ * The rules behind them are in docs/reviews/12-panel.md. Contrast ratios are on white
+ * unless said otherwise; text needs 4.5, the edge of a control needs 3.
  */
 :root {
   /* ink and surfaces */
-  --ink: #12142b;
-  --ink2: #3a3d55;
-  --mute: #63677a;
-  --line: #e2e4ec;
-  --line2: #cbced9;
-  --ground: #f1f2f7;
+  --ink: #12142b; /* 18.1 */
+  --ink2: #3a3d55; /* 10.6 */
+  --mute: #5a5e72; /* 6.4; 5.8 on the ground */
+  --line: #e2e4ec; /* dividers: decorative */
+  --line2: #cbced9; /* edges that carry no meaning */
+  --control: #868a9e; /* 3.4: edges of fields and buttons */
+  --ground: #f3f4f8;
   --surface: #ffffff;
   --tint: #f7f8fb;
+  --sunken: #eceef4;
 
   /* indigo: actions */
-  --ind: #3b3fd8;
+  --ind: #3b3fd8; /* 7.3 */
   --ind-press: #2a2da8;
+  --ind-deep: #20238a;
   --ind-soft: #ecedfc;
   --ind-band: #c9cbf5;
 
-  /* marigold: brand and attention */
+  /* marigold: the brand, or "this needs you". Nothing else. Never as text. */
   --mar: #ffb020;
   --mar-soft: #fff1d6;
   --mar-text: #6b4400;
@@ -30,41 +34,71 @@
   --red: #a3261b;
   --red-soft: #fce9e6;
 
-  /* avatar tints (background, text) */
+  /* tints for people and companies (background, text) */
   --tint-rose: #fbe4e6;
   --tint-rose-text: #8a1c2b;
   --tint-teal: #ddf1f2;
   --tint-teal-text: #0b5560;
+  --tint-sky: #dfecfb;
+  --tint-sky-text: #174a80;
+  --tint-plum: #f1e4f7;
+  --tint-plum-text: #6a2a82;
 
   /* type: the font variables are set by next/font in the root layout */
   --body: var(--font-inter), 'Inter', system-ui, sans-serif;
   --disp:
     var(--font-bricolage), 'Bricolage Grotesque', var(--font-inter), 'Inter', system-ui, sans-serif;
+  --t-page: 700 24px/32px var(--disp);
+  --t-section: 600 18px/24px var(--body);
+  --t-row: 600 16px/24px var(--body);
+  --t-body: 400 14px/20px var(--body);
+  --t-read: 400 16px/26px var(--body);
+  --t-label: 600 14px/20px var(--body);
+  --t-meta: 400 13px/18px var(--body);
+  --t-small: 500 12px/16px var(--body);
 
-  /* spacing scale used by the demo */
+  /* spacing */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 20px;
   --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  /** Inside a card: the space at its edges. */
+  --pad: 24px;
 
   /* shape */
   --r-sm: 6px;
   --r-md: 8px;
-  --r-lg: 10px;
-  --shadow-card: 0 1px 2px rgba(18, 20, 43, 0.05);
-  --shadow-pop: 0 12px 32px -10px rgba(18, 20, 43, 0.5);
+  --r-lg: 12px;
+  --r-full: 999px;
+  --shadow-card: none;
+  --shadow-pop: 0 8px 24px rgba(18, 20, 43, 0.14);
 
   /* layout */
   --page-max: 1176px;
   --nav-h: 56px;
+  --ctl: 40px;
+  --ctl-sm: 32px;
 
+  /* motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 120ms;
+  --menu: 180ms;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   :root {
     --nav-h: 52px;
+    --ctl: 44px;
+    --ctl-sm: 40px;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --t-page: 700 22px/28px var(--disp);
+    --pad: 16px;
   }
 }

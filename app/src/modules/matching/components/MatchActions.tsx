@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { setMatchStateAction } from '@/app/actions/matches';
-import { Button, useToast } from '@/components/ui';
+import { Button, Icon, useToast } from '@/components/ui';
 import type { MatchState } from '../types';
 import styles from './matches.module.css';
 
@@ -53,22 +53,24 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ change, pendingId }), [change, pendingId]);
   return (
     <ActionsContext.Provider value={value}>
-      <div role="status" aria-live="polite">
-        {undo ? (
-          <div className={styles.undo}>
-            <span>Dismissed “{undo.title}”. It will not show in your matches.</span>
-            <Button
-              size="sm"
-              variant="quiet"
-              busy={pendingId === undo.roleId}
-              onClick={() => change(undo.roleId, undo.title, undo.previous)}
-            >
-              Undo
-            </Button>
-          </div>
-        ) : null}
+      <div>
+        <div role="status" aria-live="polite">
+          {undo ? (
+            <div className={styles.undo}>
+              <span>Dismissed “{undo.title}”. It will not show in your matches.</span>
+              <Button
+                size="sm"
+                variant="quiet"
+                busy={pendingId === undo.roleId}
+                onClick={() => change(undo.roleId, undo.title, undo.previous)}
+              >
+                Undo
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        {children}
       </div>
-      {children}
     </ActionsContext.Provider>
   );
 }
@@ -78,10 +80,12 @@ export function MatchButtons({
   roleId,
   title,
   state,
+  size = 'sm',
 }: {
   roleId: number;
   title: string;
   state: MatchState;
+  size?: 'sm' | 'md';
 }) {
   const actions = useContext(ActionsContext);
   if (!actions) throw new Error('MatchButtons must be inside MatchActionsProvider.');
@@ -91,7 +95,7 @@ export function MatchButtons({
     <div className={styles.buttons}>
       {state === 'dismissed' ? (
         <Button
-          size="sm"
+          size={size}
           variant="quiet"
           disabled={busy}
           aria-label={`Put back ${title}`}
@@ -102,23 +106,27 @@ export function MatchButtons({
       ) : (
         <>
           <Button
-            size="sm"
-            variant={isSaved ? 'primary' : 'outline'}
+            size={size}
+            variant="outline"
             disabled={busy}
             aria-pressed={isSaved}
             aria-label={`${isSaved ? 'Saved' : 'Save'} ${title}`}
             onClick={() => actions.change(roleId, title, isSaved ? 'new' : 'saved')}
           >
+            <Icon name="bookmark" size="sm" />
             {isSaved ? 'Saved' : 'Save'}
           </Button>
           <Button
-            size="sm"
+            size={size}
             variant="ghost"
+            iconOnly
+            className={styles.dismiss}
             disabled={busy}
+            title="Dismiss"
             aria-label={`Dismiss ${title}`}
             onClick={() => actions.change(roleId, title, 'dismissed')}
           >
-            Dismiss
+            <Icon name="x" size="sm" />
           </Button>
         </>
       )}

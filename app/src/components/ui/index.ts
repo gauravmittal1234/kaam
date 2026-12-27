@@ -1,4 +1,4 @@
-export { Avatar, initialsFor, type AvatarProps } from './Avatar';
+export { Avatar, CompanyMark, initialsFor, type AvatarProps } from './Avatar';
 export { Badge, type BadgeTone } from './Badge';
 export {
   Button,
@@ -20,3 +20,5 @@ export {
 } from './Field';
 export { Icon, type IconName } from './Icon';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
+export { BackLink, Frame, PageHeader, Stack, type PageHeaderProps } from './Page';
+export { Skeleton } from './Skeleton';

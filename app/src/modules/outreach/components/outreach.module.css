@@ -17,7 +17,7 @@
   overflow-wrap: anywhere;
 }
 .section {
-  padding: 16px 20px;
+  padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   gap: 10px;
@@ -34,7 +34,7 @@
   align-items: center;
 }
 .head {
-  padding: 20px;
+  padding: var(--pad);
   display: grid;
   gap: 10px;
 }
@@ -104,60 +104,125 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- funnel ---- */
-.funnel {
+/* ---- applications ---- */
+.stageTabs {
+  display: flex;
+  gap: 24px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stageTabs::-webkit-scrollbar {
+  display: none;
+}
+.stageTabs a {
+  flex: none;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/20px var(--body);
+  color: var(--mute);
+  border-bottom: 2px solid transparent;
+}
+.stageTabs a:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+.stageTabs a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+.stageTabs a:focus-visible {
+  outline-offset: -2px;
+}
+.stageTabs span {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 500 12px/20px var(--body);
+  text-align: center;
+}
+.filterLine {
+  padding: 12px var(--pad);
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+}
+.rows {
   list-style: none;
   margin: 0;
-  padding: 16px 20px;
+  padding: 0;
+}
+.rows > li {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: 40px minmax(0, 5fr) minmax(0, 4fr) minmax(140px, auto);
+  gap: 16px;
+  align-items: center;
+  padding: 16px var(--pad);
+  transition: background-color var(--fast);
 }
-.funnel a {
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  color: var(--ink);
-  min-width: 0;
-}
-.funnel a:hover {
-  border-color: var(--ink);
-}
-.funnel a[aria-current] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-.funnelCount {
-  font: 700 22px/26px var(--disp);
-  font-variant-numeric: tabular-nums;
-}
-.funnelLabel {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--mute);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.funnelSide {
-  padding: 0 20px 16px;
-}
-
-/* ---- filters ---- */
-.filters {
-  padding: 12px 20px;
+.rows > li + li {
   border-top: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
 }
-.filters > div {
-  flex: 1 1 180px;
-  max-width: 280px;
+.rows > li:hover {
+  background: var(--tint);
+}
+.rowsMain {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rowsMain h2 {
+  font: var(--t-row);
+}
+.rowsMain a {
+  color: var(--ink);
+}
+.rowsMain a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.rowsMain a:focus-visible {
+  outline: 0;
+}
+.rowsMain a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+  border-radius: var(--r-md);
+}
+.rows > li:hover .rowsMain a {
+  color: var(--ind);
+}
+.rowsNext {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.rowsAction {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 960px) {
+  .rows > li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px 12px;
+    align-items: start;
+  }
+  .rowsNext,
+  .rowsAction {
+    grid-column: 2;
+    justify-content: start;
+  }
+  .rowsAction:empty {
+    display: none;
+  }
 }
 
 /* ---- lists ---- */
@@ -171,7 +236,7 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
+  padding: 14px var(--pad);
   border-top: 1px solid var(--line);
 }
 .listMain {
@@ -321,7 +386,7 @@
 }
 /* Sits inside .list, whose rows lie side by side: a follow-up stacks instead. */
 .list > li.followUp {
-  padding: 16px 20px;
+  padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -363,7 +428,7 @@
 .thread {
   list-style: none;
   margin: 0;
-  padding: 16px 20px;
+  padding: 16px var(--pad);
   display: grid;
   gap: 14px;
 }
@@ -454,7 +519,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .section,
   .list > li.followUp,
   .filters,

@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import {
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Frame,
+  PageHeader,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   DEFAULT_FILTERS,
@@ -21,14 +30,14 @@ import {
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
-import { COMPANY_SIZE_BANDS, FUNDING_STAGES, INDUSTRIES } from '@/modules/profile';
+import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 
-export const metadata: Metadata = { title: 'Matches' };
+export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
 
 const VIEW_LABEL: Record<MatchView, string> = {
-  fits: 'Fit your preferences',
+  fits: 'For you',
   outside: 'Outside your preferences',
   saved: 'Saved',
   dismissed: 'Dismissed',
@@ -44,57 +53,59 @@ export default async function MatchesPage({
 
   if (readiness.status !== 'ready') {
     return (
-      <Card>
-        <CardHeader level={1} title="Matches" />
-        {readiness.status === 'no_profile' ? (
-          <EmptyState
-            title="Your profile isn't confirmed yet"
-            tall
-            action={
-              <ButtonLink href="/onboarding" variant="primary">
-                Set up your profile
-              </ButtonLink>
-            }
-          >
-            Matches are worked out from a profile you have checked. Add your resume and confirm what
-            we read from it.
-          </EmptyState>
-        ) : readiness.status === 'no_preferences' ? (
-          <EmptyState
-            title="Say what you are looking for"
-            tall
-            action={
-              <ButtonLink href="/preferences" variant="primary">
-                Set your preferences
-              </ButtonLink>
-            }
-          >
-            Your profile is confirmed. Add the roles, places and pay you would consider, and matches
-            will be worked out from them.
-          </EmptyState>
-        ) : readiness.status === 'no_sync' ? (
-          <EmptyState title="No roles have been read yet" tall>
-            Roles come from companies’ public job boards. None has been read so far, so there is
-            nothing to match yet. Nothing is wrong with your profile.
-          </EmptyState>
-        ) : (
-          <>
-            <MatchesComputing />
+      <Stack>
+        <PageHeader title="Jobs" />
+        <Card>
+          {readiness.status === 'no_profile' ? (
             <EmptyState
-              title="Working out your matches"
+              title="Your profile isn't confirmed yet"
               tall
               action={
-                <ButtonLink href="/matches" variant="quiet">
-                  Check again
+                <ButtonLink href="/onboarding" variant="primary">
+                  Set up your profile
                 </ButtonLink>
               }
             >
-              Every open role is being compared with your profile and preferences. This usually
-              takes under a minute, and this page looks again by itself.
+              Matches are worked out from a profile you have checked. Add your resume and confirm
+              what we read from it.
             </EmptyState>
-          </>
-        )}
-      </Card>
+          ) : readiness.status === 'no_preferences' ? (
+            <EmptyState
+              title="Say what you are looking for"
+              tall
+              action={
+                <ButtonLink href="/preferences" variant="primary">
+                  Set your preferences
+                </ButtonLink>
+              }
+            >
+              Your profile is confirmed. Add the roles, places and pay you would consider, and
+              matches will be worked out from them.
+            </EmptyState>
+          ) : readiness.status === 'no_sync' ? (
+            <EmptyState title="No roles have been read yet" tall>
+              Roles come from companies’ public job boards. None has been read so far, so there is
+              nothing to match yet. Nothing is wrong with your profile.
+            </EmptyState>
+          ) : (
+            <>
+              <MatchesComputing />
+              <EmptyState
+                title="Working out your matches"
+                tall
+                action={
+                  <ButtonLink href="/matches" variant="quiet">
+                    Check again
+                  </ButtonLink>
+                }
+              >
+                Every open role is being compared with your profile and preferences. This usually
+                takes under a minute, and this page looks again by itself.
+              </EmptyState>
+            </>
+          )}
+        </Card>
+      </Stack>
     );
   }
 
@@ -110,107 +121,136 @@ export default async function MatchesPage({
   const canDraft = isPitchDraftingOn();
   const isFiltered = filtersToQuery({ ...shown, view: DEFAULT_FILTERS.view, page: 1 }) !== '';
 
+  const wants = await getPreferences(user.id);
+  const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
+
   return (
     <MatchActionsProvider>
-      <Card>
-        <CardHeader
-          level={1}
-          title="Matches"
-          subtitle={
+      <Stack>
+        <PageHeader
+          title="Jobs"
+          subtitle={`${readiness.consideredCount.toLocaleString('en-IN')} open roles compared with your profile`}
+        />
+        <Frame
+          kind="rail"
+          right={
             <>
-              {readiness.consideredCount.toLocaleString('en-IN')} open roles compared with your
-              profile.{' '}
-              {readiness.lastSyncAt
-                ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-                : 'These are sample roles: no company job board has been read yet.'}
+              <Card>
+                <CardHeader
+                  title="What you asked for"
+                  actions={
+                    <ButtonLink href="/preferences" variant="ghost" size="sm">
+                      Edit
+                    </ButtonLink>
+                  }
+                />
+                <CardBody>
+                  <dl className={styles.wants}>
+                    <div>
+                      <dt>Roles</dt>
+                      <dd>{wants.roleTitles.join(', ') || 'Any role'}</dd>
+                    </div>
+                    <div>
+                      <dt>Places</dt>
+                      <dd>{places.join(', ') || 'Anywhere in India'}</dd>
+                    </div>
+                  </dl>
+                </CardBody>
+              </Card>
+              <Card>
+                <CardHeader title="About the fit score" />
+                <CardBody>
+                  <p className={styles.small}>
+                    Fixed rules compare each role with your profile and preferences: the kind of
+                    role, skills, level and place, and pay and company where they are known. Open a
+                    role to see every reason.
+                  </p>
+                  <p className={styles.small}>
+                    {readiness.lastSyncAt
+                      ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
+                      : 'These are sample roles: no company job board has been read yet.'}
+                  </p>
+                </CardBody>
+              </Card>
             </>
           }
-          actions={
-            <ButtonLink href="/preferences" variant="ghost" size="sm">
-              Edit preferences
-            </ButtonLink>
-          }
-        />
-        <nav className={styles.views} aria-label="Which matches to show">
-          {MATCH_VIEWS.map((view) => (
-            <Link
-              key={view}
-              href={`/matches${filtersToQuery(shown, { view, page: 1 })}`}
-              aria-current={view === filters.view ? 'page' : undefined}
-            >
-              {VIEW_LABEL[view]}
-              <span>{list.counts[view]}</span>
-            </Link>
-          ))}
-        </nav>
-        <MatchFiltersForm
-          // A fresh form whenever the filters in the address change, so a cleared filter
-          // is not still sitting in a drop-down.
-          key={filtersToQuery(filters)}
-          filters={filters}
-          choices={{
-            cities: INDIA_CITIES,
-            fundingStages: FUNDING_STAGES,
-            companySizes: COMPANY_SIZE_BANDS,
-            industries: INDUSTRIES,
-          }}
-        />
-        {list.items.length > 0 ? (
-          <ol className={styles.list} aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}>
-            {list.items.map((item) => (
-              <MatchRow
-                key={item.roleId}
-                item={item}
-                now={now}
-                action={
-                  pitchIds.has(item.roleId) ||
-                  (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
-                    <StartPitchButton
-                      roleId={item.roleId}
-                      roleTitle={item.title}
-                      pitchId={pitchIds.get(item.roleId) ?? null}
-                    />
-                  ) : null
-                }
-              />
-            ))}
-          </ol>
-        ) : (
-          <NothingToShow view={filters.view} isFiltered={isFiltered} list={list} />
-        )}
-        {list.pageCount > 1 ? (
-          <nav className={styles.pager} aria-label="Pages">
-            <span>
-              Page {list.page} of {list.pageCount} · {list.total.toLocaleString('en-IN')} roles
-            </span>
-            <div>
-              {list.page > 1 ? (
-                <ButtonLink
-                  size="sm"
-                  variant="quiet"
-                  href={`/matches${filtersToQuery(shown, { page: list.page - 1 })}`}
+        >
+          <Card>
+            <nav className={styles.views} aria-label="Which matches to show">
+              {MATCH_VIEWS.map((view) => (
+                <Link
+                  key={view}
+                  href={`/matches${filtersToQuery(shown, { view, page: 1 })}`}
+                  aria-current={view === filters.view ? 'page' : undefined}
                 >
-                  Previous
-                </ButtonLink>
-              ) : null}
-              {list.page < list.pageCount ? (
-                <ButtonLink
-                  size="sm"
-                  variant="quiet"
-                  href={`/matches${filtersToQuery(shown, { page: list.page + 1 })}`}
-                >
-                  Next
-                </ButtonLink>
-              ) : null}
-            </div>
-          </nav>
-        ) : null}
-        <p className={styles.footNote}>
-          The fit score is worked out by fixed rules from your confirmed profile and preferences:
-          role, skills, level, place, and company and pay where they are known. Open a role to see
-          every reason. Worked out {formatDay(readiness.computedAt)}.
-        </p>
-      </Card>
+                  {VIEW_LABEL[view]}
+                  <span>{list.counts[view]}</span>
+                </Link>
+              ))}
+            </nav>
+            <MatchFiltersForm
+              // A fresh form whenever the filters in the address change, so a cleared filter
+              // is not still sitting in a drop-down.
+              key={filtersToQuery(filters)}
+              filters={filters}
+              choices={{
+                cities: INDIA_CITIES,
+                fundingStages: FUNDING_STAGES,
+                companySizes: COMPANY_SIZE_BANDS,
+                industries: INDUSTRIES,
+              }}
+            />
+            {list.items.length > 0 ? (
+              <ol className={styles.list} aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}>
+                {list.items.map((item) => (
+                  <MatchRow
+                    key={item.roleId}
+                    item={item}
+                    now={now}
+                    action={
+                      pitchIds.has(item.roleId) ||
+                      (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
+                        <StartPitchButton
+                          roleId={item.roleId}
+                          roleTitle={item.title}
+                          pitchId={pitchIds.get(item.roleId) ?? null}
+                        />
+                      ) : null
+                    }
+                  />
+                ))}
+              </ol>
+            ) : (
+              <NothingToShow view={filters.view} isFiltered={isFiltered} list={list} />
+            )}
+            {list.pageCount > 1 ? (
+              <nav className={styles.pager} aria-label="Pages">
+                <span>
+                  Page {list.page} of {list.pageCount} · {list.total.toLocaleString('en-IN')} roles
+                </span>
+                <div>
+                  {list.page > 1 ? (
+                    <ButtonLink
+                      size="sm"
+                      href={`/matches${filtersToQuery(shown, { page: list.page - 1 })}`}
+                    >
+                      Previous
+                    </ButtonLink>
+                  ) : null}
+                  {list.page < list.pageCount ? (
+                    <ButtonLink
+                      size="sm"
+                      href={`/matches${filtersToQuery(shown, { page: list.page + 1 })}`}
+                    >
+                      Next
+                    </ButtonLink>
+                  ) : null}
+                </div>
+              </nav>
+            ) : null}
+          </Card>
+        </Frame>
+      </Stack>
     </MatchActionsProvider>
   );
 }

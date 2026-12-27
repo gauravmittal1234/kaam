@@ -1,0 +1,190 @@
+/* ---- the person, at the left ---- */
+.me {
+  padding: 24px 16px 12px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+}
+.name {
+  font: var(--t-row);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.headline {
+  font: var(--t-meta);
+  color: var(--mute);
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.me ul {
+  list-style: none;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.me li a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  font: 500 13px/20px var(--body);
+  color: var(--ink2);
+}
+.me li a:hover {
+  background: var(--tint);
+  color: var(--ink);
+  text-decoration: none;
+}
+.me li a span {
+  margin-left: auto;
+  color: var(--mute);
+}
+
+/* ---- what waits ---- */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px var(--pad);
+}
+.steps li + li {
+  border-top: 1px solid var(--line);
+}
+.steps li > div {
+  flex: 1;
+  min-width: 0;
+}
+.stepIcon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.steps li[data-urgent] .stepIcon {
+  background: var(--mar);
+  color: var(--ink);
+}
+.stepTitle {
+  font: var(--t-label);
+}
+.stepAbout,
+.stepWhen {
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.steps li[data-urgent] .stepWhen {
+  color: var(--mar-text);
+  font-weight: 600;
+}
+
+/* ---- the side ---- */
+.side {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.side a {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.side span {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.quiet {
+  color: var(--mute);
+}
+.counts {
+  list-style: none;
+  margin: 0 -8px -8px;
+  padding: 0;
+}
+.counts a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  color: var(--ink2);
+}
+.counts a:hover {
+  background: var(--tint);
+  text-decoration: none;
+}
+
+/* ---- first run ---- */
+.setup {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.setup li {
+  display: flex;
+  gap: 16px;
+  padding: 20px var(--pad);
+}
+.setup li + li {
+  border-top: 1px solid var(--line);
+}
+.setup h2 {
+  font: var(--t-row);
+  color: var(--mute);
+}
+.setup p {
+  color: var(--mute);
+  max-width: 56ch;
+}
+.setup a {
+  margin-top: 16px;
+}
+.setup li[aria-current] h2,
+.setup li[data-done] h2 {
+  color: var(--ink);
+}
+.number {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--control);
+  color: var(--mute);
+  font: var(--t-small);
+}
+.setup li[aria-current] .number {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.setup li[data-done] .number {
+  background: var(--green-soft);
+  border-color: transparent;
+  color: var(--green);
+}
+@media (max-width: 640px) {
+  .steps li {
+    flex-wrap: wrap;
+  }
+  .steps li > a {
+    margin-left: 56px;
+  }
+}

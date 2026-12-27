@@ -1,0 +1,70 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { Icon } from './Icon';
+import styles from './Page.module.css';
+
+const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
+
+export interface PageHeaderProps {
+  title: string;
+  /** One line, only when the title does not already say it. */
+  subtitle?: ReactNode;
+  /** At most one solid button. */
+  actions?: ReactNode;
+  back?: { href: string; label: string };
+}
+
+/** The title of a page. It sits on the ground, not in a card. */
+export function PageHeader({ title, subtitle, actions, back }: PageHeaderProps) {
+  return (
+    <header className={styles.head}>
+      {back ? <BackLink {...back} /> : null}
+      <div className={styles.headIn}>
+        <div className={styles.titles}>
+          <h1>{title}</h1>
+          {subtitle ? <p>{subtitle}</p> : null}
+        </div>
+        {actions ? <div className={styles.actions}>{actions}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={styles.back}>
+      <Icon name="back" size="sm" />
+      {label}
+    </Link>
+  );
+}
+
+/** Things under each other, at the distance cards keep. */
+export function Stack({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={join(styles.stack, className)}>{children}</div>;
+}
+
+/**
+ * The frames every screen is built from; docs/reviews/12-panel.md says which uses which.
+ * `three`: left, main, right. `rail`: main, right. `work`: main and a wider tool panel.
+ * `single`: one column for forms and reading.
+ */
+export function Frame({
+  kind,
+  left,
+  right,
+  children,
+}: {
+  kind: 'three' | 'rail' | 'work' | 'single';
+  left?: ReactNode;
+  right?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={join(styles.frame, styles[kind])}>
+      {left ? <div className={join(styles.stack, styles.left)}>{left}</div> : null}
+      <div className={styles.stack}>{children}</div>
+      {right ? <div className={join(styles.stack, styles.right)}>{right}</div> : null}
+    </div>
+  );
+}

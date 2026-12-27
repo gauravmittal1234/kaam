@@ -27,7 +27,7 @@
   border-bottom-color: var(--ind);
 }
 .section {
-  padding: 16px 20px;
+  padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   gap: 12px;
@@ -91,7 +91,7 @@
   padding: 0;
 }
 .list > li {
-  padding: 16px 20px;
+  padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

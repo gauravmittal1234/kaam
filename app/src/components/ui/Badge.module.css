@@ -2,12 +2,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--r-sm);
-  background: var(--ground);
-  font-size: 12px;
-  font-weight: 500;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-small);
   color: var(--ink2);
   white-space: nowrap;
   flex: none;

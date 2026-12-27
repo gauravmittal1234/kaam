@@ -44,7 +44,10 @@ export function NavTabs({ links }: { links: NavLink[] }) {
             <Icon name={link.icon} />
             <span>{link.label}</span>
             {link.badge ? (
-              <span className={styles.badge} data-testid={`nav-badge-${link.label.toLowerCase()}`}>
+              <span
+                className={styles.badge}
+                data-testid={`nav-badge-${link.href.split('/').at(-1)}`}
+              >
                 {link.badge > 9 ? '9+' : link.badge}
                 <span className="visually-hidden"> {link.badgeLabel ?? 'waiting'}</span>
               </span>

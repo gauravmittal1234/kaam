@@ -94,7 +94,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-@media (max-width: 820px) {
+@media (max-width: 960px) {
   .seg label {
     min-height: 44px;
   }

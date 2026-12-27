@@ -1,29 +1,23 @@
 import type { ReactNode } from 'react';
+import { Icon, type IconName } from './Icon';
 import styles from './EmptyState.module.css';
 
 export interface EmptyStateProps {
   title: string;
   /** One or two plain sentences: what is missing and what happens next. */
   children?: ReactNode;
-  /** An SVG icon; defaults to a simple outline. */
-  icon?: ReactNode;
+  /** What the thing that is missing is: a file, a message. */
+  icon?: IconName;
   action?: ReactNode;
   /** More breathing room, for a screen that shows nothing else. */
   tall?: boolean;
   headingLevel?: 2 | 3;
 }
 
-const defaultIcon = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="8" />
-    <path d="M12 8v4M12 16h.01" />
-  </svg>
-);
-
 export function EmptyState({
   title,
   children,
-  icon = defaultIcon,
+  icon = 'search',
   action,
   tall,
   headingLevel = 2,
@@ -32,7 +26,7 @@ export function EmptyState({
   return (
     <div className={[styles.empty, tall && styles.tall].filter(Boolean).join(' ')}>
       <div className={styles.art} aria-hidden="true">
-        {icon}
+        <Icon name={icon} />
       </div>
       <Heading className={styles.title}>{title}</Heading>
       {children ? <p className={styles.text}>{children}</p> : null}

@@ -1,0 +1,100 @@
+.head {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.headIn {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.titles {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.titles h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.titles p {
+  margin-top: 4px;
+  color: var(--mute);
+  max-width: 72ch;
+}
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-left: -4px;
+  padding-right: 8px;
+  border-radius: var(--r-sm);
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ink2);
+}
+.back:hover {
+  color: var(--ind);
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.frame {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+}
+.three {
+  grid-template-columns: 224px minmax(0, 1fr) 300px;
+}
+.rail {
+  grid-template-columns: minmax(0, 1fr) 324px;
+}
+.work {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.single {
+  grid-template-columns: minmax(0, 680px);
+  justify-content: center;
+}
+/* The rails keep in view while the main column scrolls, when they are short enough to fit. */
+.left {
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+}
+@media (max-width: 1200px) {
+  .three {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .three .left {
+    display: none;
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+@media (max-width: 960px) {
+  .three,
+  .rail,
+  .work,
+  .single {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

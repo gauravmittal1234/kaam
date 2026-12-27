@@ -50,6 +50,8 @@ export type MatchSort = (typeof MATCH_SORTS)[number];
 export const POSTED_WITHIN_DAYS = [7, 14, 30] as const;
 
 export const PAGE_SIZE = 20;
+/** After this many days a posting is called old, and comes after fresher ones. */
+export const OLD_POSTING_DAYS = 90;
 
 export interface MatchFilters {
   view: MatchView;
@@ -82,6 +84,13 @@ export const DEFAULT_FILTERS: MatchFilters = {
   page: 1,
 };
 
+export interface PostedPay {
+  min: number | null;
+  max: number | null;
+  currency: string;
+  interval: string;
+}
+
 export interface MatchListItem {
   roleId: number;
   title: string;
@@ -104,7 +113,9 @@ export interface MatchListItem {
   score: number;
   isOutsidePreferences: boolean;
   state: MatchState;
-  /** The first reasons to show in the list. */
+  /** Exactly what the posting states. Null: it states none. */
+  pay: PostedPay | null;
+  /** What tells this role apart from the next one. */
   topReasons: MatchReason[];
 }
 
