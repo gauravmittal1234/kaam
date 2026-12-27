@@ -1,0 +1,38 @@
+# Payments
+
+Candidates pay for insider sessions through Razorpay. Today it can only run in Razorpay's test
+mode: no money moves. Insiders are not paid out by the system yet, only credited in the ledger.
+
+## Turning test mode on
+
+1. In the Razorpay dashboard switch on Test Mode, then Account & Settings, API keys, Generate Key.
+2. Put `RAZORPAY_KEY_ID` (it starts with `rzp_test_`) and `RAZORPAY_KEY_SECRET` in the environment
+   file, with `PAYMENTS_ADAPTER=razorpay`. Restart the app and the worker.
+3. On a server Razorpay can reach, add a webhook in the same mode: address
+   `APP_URL/api/payments/razorpay/notice`, events `payment.captured`, `order.paid` and
+   `refund.failed`, and a long random secret, also set as `RAZORPAY_WEBHOOK_SECRET`. Without one
+   payments still work: the worker finds what nobody told us, only later.
+
+## How it works
+
+- **One order for each session.** It is kept in `payment_orders` under a random receipt before
+  Razorpay is asked, so a lost answer leads to the same order. Razorpay takes one payment for an
+  order, so nobody can pay twice.
+- **The candidate pays on Razorpay's page.** Our page posts a form to it. No script of theirs runs
+  in ours, and no card or bank detail reaches Rolish.
+- **Only Razorpay's own records count.** The browser coming back and the webhook are both checked
+  for their signature, and then lead to a look at the order. They never book anything themselves.
+- **Late money goes back.** A payment for a time that was let go is refunded whole. The worker
+  looks at each pass for an hour, then every six hours for four days.
+- **Refunds** are asked for once, whatever is retried: each carries our reference, and Razorpay is
+  asked for its list first. A refund that Razorpay reports as failed is logged as an error
+  (`payments.refund_failed`) and a person has to look in the dashboard.
+
+## Before real money
+
+Real keys are refused unless `PAYMENTS_LIVE=yes`, and need the webhook secret. Before that:
+
+- the founder's yes, and Razorpay's approval of the website and of selling these sessions;
+- a decision on how insiders are paid, and advice on holding money meant for them;
+- the live keys limited to the server's address in the dashboard;
+- `payments.refund_failed` seen by a person.

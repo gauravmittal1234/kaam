@@ -13,13 +13,16 @@ import {
   setMeetingLinkAction,
 } from '@/app/actions/insiders';
 import { Button, Field, TextAreaField } from '@/components/ui';
+import type { Checkout } from '@/ports/payments';
 import {
   CANDIDATE_TERMS,
   COMMENT_MAX,
   formatPaise,
   LINK_MAX,
   REFERRAL_ANSWER_LABEL,
+  type PaymentsMode,
   REFERRAL_ANSWERS,
+  testMark,
 } from '../constants';
 import styles from './insiders.module.css';
 import { SlotPicker } from './SlotPicker';
@@ -33,7 +36,32 @@ function Problem({ error }: { error: string | null }) {
   ) : null;
 }
 
-export function PayPanel({ sessionId, pricePaise }: { sessionId: number; pricePaise: number }) {
+/** Leave for the payment page. It only takes a posted form, so one is made and sent. */
+function leaveFor({ action, fields }: Checkout): void {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = action;
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    form.append(input);
+  }
+  document.body.append(form);
+  form.submit();
+}
+
+export function PayPanel({
+  sessionId,
+  pricePaise,
+  mode,
+}: {
+  sessionId: number;
+  pricePaise: number;
+  mode: PaymentsMode;
+}) {
+  const [isLeaving, setLeaving] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const { pending, error, run } = useRun();
   return (
@@ -50,11 +78,21 @@ export function PayPanel({ sessionId, pricePaise }: { sessionId: number; pricePa
       <div className={styles.row}>
         <Button
           variant="primary"
-          busy={pending}
+          busy={pending || isLeaving}
           disabled={!agreed}
-          onClick={() => run(() => payForSessionAction(sessionId, agreed))}
+          onClick={() =>
+            run(
+              () => payForSessionAction(sessionId, agreed),
+              ({ checkout }) => {
+                if (!checkout) return;
+                setLeaving(true);
+                leaveFor(checkout);
+              },
+            )
+          }
         >
-          Pay {formatPaise(pricePaise)} (test) and book
+          Pay {formatPaise(pricePaise)}
+          {testMark(mode)} and book
         </Button>
         <Button
           variant="ghost"

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Badge, Icon, TabRow, type BadgeTone } from '@/components/ui';
-import { PAYMENTS_NOT_LIVE, type SessionStatus } from '../constants';
+import { PAYMENTS_NOTE, type PaymentsMode, type SessionStatus } from '../constants';
 import type { SessionView } from '../sessions';
 import styles from './insiders.module.css';
 
@@ -43,21 +43,20 @@ export function NetworkTabs({
  * On every insiders screen. No payment is real: with the stand-in payment service a booking
  * can be tried and nobody is charged; without one, nothing can be booked at all.
  */
-export function NotOpenYet({ isBookingOn }: { isBookingOn: boolean }) {
+export function NotOpenYet({ mode }: { mode: PaymentsMode }) {
+  const note = PAYMENTS_NOTE[mode];
+  if (!note) return null;
+  const isOff = mode === 'off';
   return (
     <div
       className={styles.notOpen}
       role="note"
-      data-testid={isBookingOn ? 'payments-not-live' : 'booking-off'}
+      data-testid={isOff ? 'booking-off' : 'payments-not-live'}
     >
-      <Icon name={isBookingOn ? 'info' : 'lock'} />
+      <Icon name={isOff ? 'lock' : 'info'} />
       <div>
         <strong>Booking is not open yet</strong>
-        <p>
-          {isBookingOn
-            ? `This is a test. ${PAYMENTS_NOT_LIVE}`
-            : 'Rolish cannot take payments, so nobody can book a session, pay for one or be paid for now.'}
-        </p>
+        <p>{note}</p>
       </div>
     </div>
   );

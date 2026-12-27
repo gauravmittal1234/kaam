@@ -4,15 +4,20 @@ import { NetworkTabs, NotOpenYet } from './Parts';
 
 describe('booking is said not to be open', () => {
   it('with the stand-in payment service: not open, a test, and nobody is charged', () => {
-    const html = renderToStaticMarkup(<NotOpenYet isBookingOn />);
+    const html = renderToStaticMarkup(<NotOpenYet mode="stand_in" />);
     expect(html).toContain('data-testid="payments-not-live"');
     expect(html).toContain('Booking is not open yet');
     expect(html).toContain('This is a test.');
     expect(html).toContain('nobody is charged or paid');
   });
 
+  it('with Razorpay’s test mode: which card to use. With real money: nothing', () => {
+    expect(renderToStaticMarkup(<NotOpenYet mode="test" />)).toContain('use its test card');
+    expect(renderToStaticMarkup(<NotOpenYet mode="live" />)).toBe('');
+  });
+
   it('without a payment service: not open, and nothing about a test', () => {
-    const html = renderToStaticMarkup(<NotOpenYet isBookingOn={false} />);
+    const html = renderToStaticMarkup(<NotOpenYet mode="off" />);
     expect(html).toContain('data-testid="booking-off"');
     expect(html).toContain('Booking is not open yet');
     expect(html).toContain('nobody can book a session');

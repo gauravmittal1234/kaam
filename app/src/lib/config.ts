@@ -113,7 +113,14 @@ const schema = z.object({
   HUNTER_API_KEY: optionalString,
   // Credits the finder may use in one month (in India), for everybody together. 50: the free plan.
   EMAIL_FINDER_CREDITS_PER_MONTH: z.coerce.number().int().min(0).max(100_000).default(50),
-  PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
+  PAYMENTS_ADAPTER: z.enum(['fake', 'razorpay', 'off']).optional(),
+  // Test keys start with rzp_test_ and move no money. Any other key is refused unless
+  // PAYMENTS_LIVE=yes says that real money is meant.
+  RAZORPAY_KEY_ID: optionalString,
+  RAZORPAY_KEY_SECRET: optionalString,
+  // The secret given to Razorpay with our notice address, /api/payments/razorpay/notice.
+  RAZORPAY_WEBHOOK_SECRET: optionalString,
+  PAYMENTS_LIVE: optionalString,
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
   NOTIFY_ADAPTER: z.enum(['dev', 'webhook', 'resend']).optional(),
   // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
@@ -213,11 +220,15 @@ export interface Config {
     webSearch: 'fake' | 'claude' | 'off';
     mail: 'dev' | 'gmail' | 'fake' | 'off';
     emailFinder: 'fake' | 'hunter' | 'off';
-    payments: 'fake' | 'off';
+    payments: 'fake' | 'razorpay' | 'off';
     storage: 'local';
     notify: 'dev' | 'webhook' | 'resend';
   };
   hunterApiKey: string | undefined;
+  /** Set when `adapters.payments` is "razorpay". */
+  razorpay:
+    | { keyId: string; keySecret: string; webhookSecret: string | undefined; isLive: boolean }
+    | undefined;
   emailFinderCreditsPerMonth: number;
   prepResearchPerDay: number;
   aiDollarsPerDay: number;
@@ -455,6 +466,22 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   if (values.EMAIL_FINDER_ADAPTER === 'hunter' && !values.HUNTER_API_KEY) {
     problems.push('HUNTER_API_KEY is required when EMAIL_FINDER_ADAPTER=hunter.');
   }
+  if (values.PAYMENTS_ADAPTER === 'razorpay') {
+    if (!values.RAZORPAY_KEY_ID || !values.RAZORPAY_KEY_SECRET) {
+      problems.push(
+        'RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are required when PAYMENTS_ADAPTER=razorpay.',
+      );
+    } else if (
+      !values.RAZORPAY_KEY_ID.startsWith('rzp_test_') &&
+      (values.PAYMENTS_LIVE !== 'yes' || !values.RAZORPAY_KEY_ID.startsWith('rzp_live_'))
+    ) {
+      problems.push(
+        'RAZORPAY_KEY_ID is not a test key (rzp_test_). Real money needs a rzp_live_ key and PAYMENTS_LIVE=yes.',
+      );
+    } else if (values.RAZORPAY_KEY_ID.startsWith('rzp_live_') && !values.RAZORPAY_WEBHOOK_SECRET) {
+      problems.push('RAZORPAY_WEBHOOK_SECRET is required to take real payments.');
+    }
+  }
   if (!values.GOOGLE_CLIENT_ID !== !values.GOOGLE_CLIENT_SECRET) {
     problems.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   } else if (values.MAIL_ADAPTER === 'gmail' && !values.GOOGLE_CLIENT_ID) {
@@ -548,6 +575,15 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       notify,
     },
     hunterApiKey: values.HUNTER_API_KEY,
+    razorpay:
+      values.PAYMENTS_ADAPTER === 'razorpay' && values.RAZORPAY_KEY_ID && values.RAZORPAY_KEY_SECRET
+        ? {
+            keyId: values.RAZORPAY_KEY_ID,
+            keySecret: values.RAZORPAY_KEY_SECRET,
+            webhookSecret: values.RAZORPAY_WEBHOOK_SECRET,
+            isLive: values.RAZORPAY_KEY_ID.startsWith('rzp_live_'),
+          }
+        : undefined,
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,
     prepResearchPerDay: values.PREP_RESEARCH_PER_DAY,
     aiDollarsPerDay: values.AI_DOLLARS_PER_DAY,

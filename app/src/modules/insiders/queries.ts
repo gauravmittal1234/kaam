@@ -597,6 +597,7 @@ export async function updateSession(
     payment_started_at: Date | null;
     charge_id: string;
     charge_checked_at: Date;
+    charge_looked_at: Date;
     paid_at: Date;
     meeting_link: string;
     starts_at: Date;
@@ -671,13 +672,18 @@ export async function loadUpcomingIdsAtCompany(companyId: number, now: Date): Pr
   return ids(rows);
 }
 
-/** Holds that ran out, and ended ones whose payment may still arrive. */
+/**
+ * Holds that ran out, and ended ones whose payment may still arrive: looked at each time in the
+ * first hour, and every six hours after it.
+ */
 export async function loadHoldsToEnd(now: Date, limit: number): Promise<number[]> {
   const { rows } = await sqlPool().query<{ id: number }>(
     `SELECT id FROM insider_sessions
      WHERE hold_expires_at <= $1 AND (status = 'held'
        OR (status = 'expired' AND payment_started_at IS NOT NULL AND charge_id IS NULL
-           AND charge_checked_at IS NULL))
+           AND charge_checked_at IS NULL
+           AND (hold_expires_at > $1::timestamptz - interval '1 hour' OR charge_looked_at IS NULL
+                OR charge_looked_at <= $1::timestamptz - interval '6 hours')))
      ORDER BY hold_expires_at, id LIMIT $2`,
     [now, limit],
   );

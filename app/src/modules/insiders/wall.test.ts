@@ -47,7 +47,9 @@ const STAFF = [
   'suspendInsider',
 ];
 /** Reads configuration only. */
-const PURE = ['isBookingOn'];
+const PURE = ['isBookingOn', 'paymentsMode'];
+/** The payment service speaking, not a person: what it may say is in `razorpay-flow.test.ts`. */
+const SERVICE = ['acceptPaymentNotice', 'finishReturn'];
 
 afterEach(() => resetPorts());
 afterAll(() => closeDb());
@@ -110,7 +112,7 @@ describe('a hiring account at the insider’s own company', () => {
     const exported = Object.entries(insiders)
       .filter(([name, value]) => typeof value === 'function' && !STAFF.includes(name))
       .map(([name]) => name)
-      .filter((name) => !PURE.includes(name));
+      .filter((name) => ![...PURE, ...SERVICE].includes(name));
     expect(Object.keys(calls).sort()).toEqual(exported.sort());
     for (const [name, call] of Object.entries(calls)) {
       expect((await rejection(call())).code, name).toBe('forbidden');
@@ -129,6 +131,7 @@ describe('who can reach the module', () => {
       'app/(candidate-records)/',
       'app/(staff)/',
       'app/actions/insiders.ts',
+      'app/api/payments/',
       // A candidate's own connected assistant: candidate accounts only, read only.
       'modules/assistant/',
       'worker/handlers.ts',

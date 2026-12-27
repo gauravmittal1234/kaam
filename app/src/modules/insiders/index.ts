@@ -7,7 +7,13 @@
  * takes a user refuses a hiring account. See `access.ts` and `wall.test.ts`.
  */
 export { getPayoutBalance, giveFeedback, reportProblem, type PayoutBalance } from './after';
-export { holdSlot, isBookingOn, payForSession, releaseHold } from './booking';
+export { holdSlot, isBookingOn, payForSession, paymentsMode, releaseHold } from './booking';
+export {
+  acceptPaymentNotice,
+  finishReturn,
+  PAYMENT_RESULTS,
+  type PaymentResult,
+} from './payment-news';
 export {
   countInsidersAt,
   getInsider,

@@ -12,7 +12,13 @@ import {
   type BadgeTone,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getOwnInsider, getPayoutBalance, isBookingOn, type OwnInsider } from '@/modules/insiders';
+import {
+  getOwnInsider,
+  getPayoutBalance,
+  isBookingOn,
+  paymentsMode,
+  type OwnInsider,
+} from '@/modules/insiders';
 import {
   HoursForm,
   insiderStyles as styles,
@@ -72,7 +78,7 @@ export default async function OfferPage() {
         actions={state ? <Badge tone={state[1]}>{state[0]}</Badge> : undefined}
       />
       <NetworkTabs current="/insiders/offer" isBookingOn={isOn} />
-      <NotOpenYet isBookingOn={isOn} />
+      <NotOpenYet mode={paymentsMode()} />
       <Frame
         kind="rail"
         right={

@@ -493,3 +493,7 @@
 | 507 | Pay on a role is typed in lakh for a year and shown back in full rupees. The server keeps the exact figure and refuses amounts above Rs 10 crore a year, Rs 1 crore a month, Rs 10 lakh a day and Rs 100 crore a project. The limits are our own. | A slip between rupees and lakh would publish a wrong figure. | Yes |
 | 508 | The Groups page names a Grievance Officer once there is one, and shows no line before that. Public sign-up must not open without it. | "To be named" helped nobody during a private test. | Yes |
 | 509 | One name for one state: "Needs your review", "Sent" and "Not moving forward" read the same in every list and on every page. | The same application had two names on two screens. | Yes |
+| 510 | Insider sessions are paid on Razorpay's own page, reached by a form post. None of its scripts run in ours. | No card or bank detail reaches Rolish, and the content policy stays closed to outside code. | Yes |
+| 511 | A payment counts only when Razorpay's own record says so. The return of the browser and the webhook each lead to a look at that record. | Either can be lost, repeated or forged. | Yes |
+| 512 | One order for each session, kept before Razorpay is asked. Money that comes after the time was let go is refunded whole. | Nobody pays twice, or for a time they do not have. | Yes |
+| 513 | Real keys are refused unless `PAYMENTS_LIVE=yes` is set and a webhook secret is there. | Real money must not start by pasting a key. | Yes |

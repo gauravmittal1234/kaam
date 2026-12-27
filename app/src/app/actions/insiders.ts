@@ -23,6 +23,7 @@ import {
   setPaused,
   stopBeingInsider,
 } from '@/modules/insiders';
+import type { Checkout } from '@/ports/payments';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -120,10 +121,12 @@ export async function holdSlotAction(input: unknown): Promise<ActionResult<{ ses
 export async function payForSessionAction(
   sessionId: unknown,
   agreed: unknown,
-): Promise<ActionResult> {
-  return onSession('insiders.pay_failed', sessionId, (userId, id) =>
-    payForSession(userId, id, { agreed: agreed === true }),
-  );
+): Promise<ActionResult<{ checkout: Checkout | null }>> {
+  return asCandidate('insiders.pay_failed', async (user) => {
+    const checkout = await payForSession(user.id, idOf(sessionId), { agreed: agreed === true });
+    if (!checkout) refresh();
+    return { checkout };
+  });
 }
 
 export async function releaseHoldAction(sessionId: unknown): Promise<ActionResult> {
