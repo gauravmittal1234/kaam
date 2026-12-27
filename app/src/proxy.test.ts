@@ -1,6 +1,7 @@
+import { unstable_doesMiddlewareMatch as reachesProxy } from 'next/experimental/testing/server';
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
-import { proxy } from './proxy';
+import { config, proxy } from './proxy';
 
 const headersOf = (path: string) => proxy(new NextRequest(`http://localhost:3100${path}`)).headers;
 
@@ -18,6 +19,40 @@ describe('the page that connects an app', () => {
   it('is the only one with those exceptions', () => {
     for (const path of ['/home', '/connect-ai', '/oauth/authorize/x', '/oauth/token']) {
       expect(headersOf(path).get('cross-origin-opener-policy'), path).toBe('same-origin');
+    }
+  });
+});
+
+describe('requests a browser makes ahead of time', () => {
+  const AHEAD = [
+    { 'next-router-prefetch': '1' },
+    { purpose: 'prefetch' },
+    { 'sec-purpose': 'prefetch;prerender' },
+  ];
+
+  it('go through the same policy as any other', () => {
+    for (const headers of [{}, ...AHEAD]) {
+      for (const path of ['/', '/home', '/staff', '/p/abc', '/waitlist/confirm/abc', '/sign-in']) {
+        const url = `http://localhost:3100${path}`;
+        expect(reachesProxy({ config, url, headers }), `${path} ${JSON.stringify(headers)}`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it('for a pitch or waitlist link are never stored, and never pass the address on', () => {
+    for (const path of ['/p/abc', '/waitlist/confirm/abc', '/waitlist/leave/abc']) {
+      const answer = headersOf(path);
+      expect(answer.get('cache-control'), path).toBe('private, no-store');
+      expect(answer.get('referrer-policy'), path).toBe('no-referrer');
+      expect(answer.get('x-frame-options'), path).toBe('DENY');
+    }
+  });
+
+  it('leave out only the files of the build', () => {
+    for (const path of ['/_next/static/chunks/a.js', '/favicon.ico']) {
+      expect(reachesProxy({ config, url: `http://localhost:3100${path}` }), path).toBe(false);
     }
   });
 });
