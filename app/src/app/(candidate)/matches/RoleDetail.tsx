@@ -8,6 +8,7 @@ import {
   Icon,
   Money,
 } from '@/components/ui';
+import { Fit } from '@/components/job-card';
 import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
@@ -20,10 +21,9 @@ import {
   NotForMeButton,
   ReasonList,
   SaveButton,
-  Score,
 } from '@/modules/matching/components';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { formatDay, isOldPosting, postedAgo } from '@/modules/matching/format';
+import { formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getPayView } from '@/modules/pay';
@@ -173,24 +173,6 @@ export async function RoleDetail({
             <div>
               <Title>{role.title}</Title>
               <p className={styles.roleCompany}>{role.companyName}</p>
-              <p className={styles.roleMeta}>
-                {where}
-                {kindOfWork ? ` · ${kindOfWork}` : ''}
-              </p>
-              <p className={styles.roleMeta}>
-                <span className={pay?.posted ? styles.pay : undefined}>
-                  {pay?.posted ? (
-                    <>
-                      <Money {...pay.posted} />, as posted
-                    </>
-                  ) : (
-                    'Pay not stated'
-                  )}
-                </span>
-                {' · '}
-                {postedAgo(role.postedAt, now)}
-                {isOldPosting(role.postedAt, now) ? ', may be filled' : ''}
-              </p>
               {known.total > 0 ? (
                 <a href="#known-people" className={styles.knownLink}>
                   <Icon name="people" size="sm" />
@@ -199,8 +181,33 @@ export async function RoleDetail({
                 </a>
               ) : null}
             </div>
-            {match.isOutsidePreferences ? null : <Score score={match.score} size="lg" />}
+            {match.isOutsidePreferences ? null : <Fit score={match.score} />}
           </div>
+          <dl className={styles.keyFacts}>
+            <div>
+              <dt>{pay?.posted ? 'Pay, as posted' : 'Pay'}</dt>
+              <dd data-none={!pay?.posted || undefined}>
+                {pay?.posted ? <Money {...pay.posted} /> : 'Not stated'}
+              </dd>
+            </div>
+            <div>
+              <dt>Place</dt>
+              <dd>{where}</dd>
+            </div>
+            {kindOfWork ? (
+              <div>
+                <dt>Kind of work</dt>
+                <dd>{kindOfWork}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Posted</dt>
+              <dd>
+                {postedWhen(role.postedAt, now)}
+                {isOldPosting(role.postedAt, now) ? ', may be filled' : ''}
+              </dd>
+            </div>
+          </dl>
           {!role.isOpen ||
           role.provider === 'kaam' ||
           match.isOutsidePreferences ||

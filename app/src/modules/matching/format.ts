@@ -25,6 +25,13 @@ export function postedAgo(postedAt: Date | null, now: Date): string {
   return `Posted ${formatDay(postedAt)}`;
 }
 
+/** The same under a label that already says "Posted". */
+export function postedWhen(postedAt: Date | null, now: Date): string {
+  if (!postedAt) return 'No date given';
+  const words = postedAgo(postedAt, now).replace(/^Posted /, '');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** The same in a list, where there is little room: "6d ago". */
 export function postedShort(postedAt: Date | null, now: Date): string | null {
   if (!postedAt) return null;

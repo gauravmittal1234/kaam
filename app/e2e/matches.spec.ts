@@ -82,7 +82,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // Something it asks for is missing, so it is never 100.
   await expect(best.getByTestId('match-score')).toContainText('95');
   await expect(best).toContainText('Tidewater Pay (fictional)');
-  await expect(best).toContainText('Bengaluru · ');
+  await expect(best).toContainText('Strong fit');
+  await expect(best).toContainText('Bengaluru');
   await expect(best).toContainText('Mentions 5 of your skills');
   // Their profile has "Experiment design": the same skill by another name is no gap.
   await expect(best).not.toContainText('A/B testing');
@@ -92,11 +93,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();
-  // On a wide screen the best one is open beside the list, with its pitch button. On a phone
-  // that is on the role's own page.
-  await expect(page.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toHaveCount(
-    (page.viewportSize()?.width ?? 0) >= 1100 ? 1 : 0,
-  );
+  // One pitch button for the best one, never two: on a wide screen in the job open beside the
+  // list, on a phone on its card.
+  await expect(page.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toHaveCount(1);
   // The candidate's own minimum pay is never printed on this screen.
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);

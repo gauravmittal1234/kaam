@@ -1,136 +1,96 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, CompanyMark, Money } from '@/components/ui';
+import { Fit, JobCard, JobFacts } from '@/components/job-card';
+import { Badge } from '@/components/ui';
 import { engagementText } from '@/lib/engagement';
 import { isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { NotForMeButton, SaveButton } from './MatchActions';
 import { PickLink } from './PickLink';
 import { ReasonList } from './Reasons';
-import styles from './matches.module.css';
 
-/** One role in a list. `brief` is for Home: no reasons and no buttons. */
+/** One open role in a list. `brief` is a row among a few: no reasons, and no saving. */
 export function MatchRow({
   item,
   now,
   action,
+  flag,
   brief,
   pane,
   logo,
 }: {
   item: MatchListItem;
   now: Date;
-  /** The next step for this role. On a phone it is on the page of the role only. */
+  /** The next step for this role. */
   action?: ReactNode;
+  /** Where the candidate's own pitch for it stands. */
+  flag?: ReactNode;
   brief?: boolean;
   /** In the list with a job open beside it: where a click goes, and whether this is the one. */
   pane?: { href: string; isPicked: boolean };
   logo?: string | null;
 }) {
-  const where = [
-    whereText(item.cities, item.remote),
-    // Full time is what people expect; anything else is said up front.
-    item.engagement && item.engagement !== 'full_time'
-      ? engagementText(item.engagement, item.contractMonths)
-      : null,
-  ].filter(Boolean);
+  const href = `/matches/${item.roleId}`;
+  const isOld = isOldPosting(item.postedAt, now);
   return (
-    <li
-      className={styles.row}
-      data-brief={brief || undefined}
-      data-scored={!item.isOutsidePreferences || undefined}
-      data-picked={pane?.isPicked || undefined}
+    <JobCard
+      look={brief ? 'row' : 'card'}
+      company={item.companyName}
+      companyNote={item.unreviewedDomain ? `(${item.unreviewedDomain})` : null}
+      logo={logo}
       data-testid="match-row"
-    >
-      <CompanyMark name={item.companyName} size={brief ? 'md' : 'lg'} logo={logo} />
-      <div className={styles.rowMain}>
-        <h2 className={styles.rowTitle}>
-          {pane ? (
-            <PickLink
-              href={`/matches/${item.roleId}`}
-              paneHref={pane.href}
-              isPicked={pane.isPicked}
-            >
-              {item.title}
-            </PickLink>
-          ) : (
-            <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
-          )}
-        </h2>
-        <p className={styles.rowCompany}>
-          {item.unreviewedDomain
-            ? `${item.companyName} (${item.unreviewedDomain})`
-            : item.companyName}
-        </p>
-        <p className={styles.rowMeta}>
-          {[...where, postedShort(item.postedAt, now)].filter(Boolean).join(' · ')}
-          {isOldPosting(item.postedAt, now) ? ', may be filled' : ''}
-        </p>
-        <p className={styles.rowMeta}>
-          {item.pay ? (
-            <span className={styles.pay}>
-              <Money {...item.pay} />
-            </span>
-          ) : (
-            'Pay not stated'
-          )}
-        </p>
-        {!item.isCompanyReviewed ? (
-          <p className={styles.rowBadge}>
-            <Badge tone="amber">Company not reviewed</Badge>
-          </p>
-        ) : null}
-      </div>
-      {item.isOutsidePreferences ? null : <Score score={item.score} />}
-      {brief ? null : (
-        <>
-          <div className={styles.rowIcons}>
+      opensBeside={Boolean(pane)}
+      isPicked={pane?.isPicked}
+      title={
+        pane ? (
+          <PickLink href={href} paneHref={pane.href} isPicked={pane.isPicked}>
+            {item.title}
+          </PickLink>
+        ) : (
+          <Link href={href}>{item.title}</Link>
+        )
+      }
+      detail={postedShort(item.postedAt, now)}
+      flags={
+        flag || isOld || !item.isCompanyReviewed ? (
+          <>
+            {flag}
+            {item.isCompanyReviewed ? null : <Badge tone="amber">Company not reviewed</Badge>}
+            {isOld ? <Badge>May be filled</Badge> : null}
+          </>
+        ) : null
+      }
+      facts={
+        <JobFacts
+          pay={item.pay}
+          place={whereText(item.cities, item.remote)}
+          // Full time is what people expect; anything else is said up front.
+          kind={
+            item.engagement && item.engagement !== 'full_time'
+              ? engagementText(item.engagement, item.contractMonths)
+              : null
+          }
+        />
+      }
+      fit={item.isOutsidePreferences ? null : <Fit score={item.score} />}
+      reasons={
+        brief || item.topReasons.length === 0 ? null : (
+          <ReasonList reasons={item.topReasons} isBrief />
+        )
+      }
+      actions={
+        brief ? (
+          action
+        ) : (
+          <>
+            {action}
             <SaveButton roleId={item.roleId} title={item.title} state={item.state} iconOnly />
             {item.state === 'dismissed' ? null : (
               <NotForMeButton roleId={item.roleId} title={item.title} iconOnly />
             )}
-          </div>
-          <div className={styles.rowMore}>
-            <ReasonList reasons={item.topReasons} isBrief />
-            {action ? <div className={styles.rowActions}>{action}</div> : null}
-          </div>
-        </>
-      )}
-    </li>
-  );
-}
-
-/** The ring's colour says how good a fit it is; the number always says it too. */
-const bandOf = (score: number) => (score >= 80 ? 'strong' : 'low');
-
-const RADIUS = 20;
-const AROUND = 2 * Math.PI * RADIUS;
-
-/** The fit score: how much of what could be compared lines up, out of 100. */
-export function Score({ score, size = 'md' }: { score: number; size?: 'md' | 'lg' }) {
-  return (
-    <span
-      className={styles.score}
-      data-size={size}
-      data-band={bandOf(score)}
-      data-testid="match-score"
-    >
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <circle cx="24" cy="24" r={RADIUS} />
-        <circle
-          cx="24"
-          cy="24"
-          r={RADIUS}
-          transform="rotate(-90 24 24)"
-          strokeDasharray={`${((AROUND * score) / 100).toFixed(1)} ${AROUND.toFixed(1)}`}
-        />
-      </svg>
-      <span className="visually-hidden">Fit score </span>
-      <b className="num">{score}</b>
-      <span className={styles.scoreWord}>
-        <span className="visually-hidden"> of 100</span>
-        <span aria-hidden="true">fit</span>
-      </span>
-    </span>
+          </>
+        )
+      }
+    />
   );
 }

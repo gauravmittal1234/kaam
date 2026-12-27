@@ -34,7 +34,8 @@ export function ReasonList({
           <Icon name={ICON[reason.kind]} size="sm" />
           <span>
             <span className="visually-hidden">{SPOKEN[reason.kind]} </span>
-            {isBrief ? briefReason(reason.text) : reason.text}
+            {/* Outside what they asked for: the reason is the point, so it is said in full. */}
+            {isBrief && reason.kind !== 'outside' ? briefReason(reason.text) : reason.text}
           </span>
         </li>
       ))}
