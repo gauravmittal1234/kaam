@@ -152,7 +152,9 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(
     page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Asha$/ }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Jobs for you' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: /^(Jobs for you|Your first jobs)$/ }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

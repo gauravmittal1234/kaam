@@ -8,7 +8,7 @@ import {
   requestWorkEmailCodeAction,
   saveHiringProfileAction,
 } from '@/app/actions/hiring';
-import { ConfirmButton, useRun } from '@/components/forms';
+import { ConfirmButton, useRun, reach } from '@/components/forms';
 import { Button, Dialog, Field, Icon, useToast } from '@/components/ui';
 import styles from './settings.module.css';
 
@@ -50,12 +50,14 @@ export function VerifyForm({
     const text = (name: string) => String(form.get(name) ?? '');
     setError(null);
     start(async () => {
-      const result = await requestWorkEmailCodeAction({
-        fullName: text('fullName'),
-        jobTitle: text('jobTitle'),
-        email: text('email'),
-        companyName: needsCompany ? text('companyName') : undefined,
-      });
+      const result = await reach(() =>
+        requestWorkEmailCodeAction({
+          fullName: text('fullName'),
+          jobTitle: text('jobTitle'),
+          email: text('email'),
+          companyName: needsCompany ? text('companyName') : undefined,
+        }),
+      );
       if (!result.ok) return setError(result.error);
       if (result.status === 'needs_company') return setNeedsCompany(result.domain);
       setNeedsCompany(null);
@@ -68,7 +70,7 @@ export function VerifyForm({
     const code = String(new FormData(event.currentTarget).get('code') ?? '');
     setError(null);
     start(async () => {
-      const result = await confirmWorkEmailCodeAction(code);
+      const result = await reach(() => confirmWorkEmailCodeAction(code));
       if (!result.ok) return setError(result.error);
       // Held for Rolish to look at: this same page says so once it is read again.
       if (result.held) setSentTo(null);
@@ -169,7 +171,7 @@ export function LeaveButton({ companyName }: { companyName: string }) {
       keepLabel="Stay"
       isDestructive
       action={async () => {
-        const result = await leaveCompanyAction();
+        const result = await reach(leaveCompanyAction);
         if (result.ok) router.push('/hiring/verify');
         return result;
       }}

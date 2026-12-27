@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { addCommentAction, createPostAction, editPostAction } from '@/app/actions/groups';
+import { reach } from '@/components/forms';
 import { Avatar, Button, Icon, TextAreaField } from '@/components/ui';
 import { COMMENT_MAX_CHARS, POST_MAX_CHARS, type SensitiveKind } from '../constants';
 import styles from './groups.module.css';
@@ -75,15 +76,17 @@ export function Composer({
       let result;
       let postId: number | null = null;
       if (target.kind === 'post') {
-        result = await createPostAction(target.groupId, {
-          ...input,
-          ...(target.sharedRoleId !== undefined ? { sharedRoleId: target.sharedRoleId } : {}),
-        });
+        result = await reach(() =>
+          createPostAction(target.groupId, {
+            ...input,
+            ...(target.sharedRoleId !== undefined ? { sharedRoleId: target.sharedRoleId } : {}),
+          }),
+        );
         if (result.ok) postId = result.postId;
       } else if (target.kind === 'comment') {
-        result = await addCommentAction(target.postId, input);
+        result = await reach(() => addCommentAction(target.postId, input));
       } else {
-        result = await editPostAction(target.postId, input);
+        result = await reach(() => editPostAction(target.postId, input));
       }
       if (!result.ok) {
         setError(result.error);

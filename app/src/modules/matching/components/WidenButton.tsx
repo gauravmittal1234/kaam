@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
+import { reach } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
 
 /** Adds one place or kind of work to what they asked for, and has the matches worked out again. */
@@ -24,7 +25,7 @@ export function WidenButton({
       busy={pending}
       onClick={() =>
         start(async () => {
-          const result = await widen();
+          const result = await reach(widen);
           toast(result.ok ? done : result.error);
           if (result.ok) router.refresh();
         })

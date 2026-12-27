@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { saveProfileAction } from '@/app/actions/profile';
+import { reach } from '@/components/forms';
 import { Button, Drawer, Icon, useToast } from '@/components/ui';
 import type { ProfileInput } from '../types';
 import { AboutFields, JobFields, SchoolFields, SkillFields } from './ProfileFields';
@@ -124,7 +125,7 @@ function PartDrawer({
   function save(input: ProfileInput, done: string) {
     setError(null);
     start(async () => {
-      const result = await saveProfileAction(input, null);
+      const result = await reach(() => saveProfileAction(input, null));
       if (!result.ok) {
         setError(result.error);
         return;

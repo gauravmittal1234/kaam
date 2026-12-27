@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useId, useState, type ReactNode } from 'react';
+import { isUnreached, reach } from '@/components/forms';
 import { Button, Dialog, useToast, type ButtonVariant } from '@/components/ui';
 import type { StaffFormState } from './run';
 import styles from './staff.module.css';
@@ -46,7 +47,8 @@ export function DecisionForm({
   const [isAsking, setAsking] = useState(false);
   const [state, send, isBusy] = useActionState<StaffFormState, FormData>(
     async (previous, formData) => {
-      const result = await action(previous, formData);
+      const result = await reach(() => action(previous, formData));
+      if (isUnreached(result)) return { error: result.error };
       if (result.ok) {
         // The row may leave the page with the answer, so it is said outside the row.
         toast(result.ok, { duration: 8000 });

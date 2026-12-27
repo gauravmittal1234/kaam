@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { isUnreached, reach } from './reach';
 import styles from './forms.module.css';
 
 export type ActionOutcome = { ok: true } | { ok: false; error: string };
@@ -17,11 +18,11 @@ export function useRun() {
   ) => {
     setError(null);
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (!result.ok) {
         setError(result.error);
         // What is on screen may be what went out of date, so it is read again too.
-        router.refresh();
+        if (!isUnreached(result)) router.refresh();
         return;
       }
       after?.(result as Extract<T, { ok: true }>);

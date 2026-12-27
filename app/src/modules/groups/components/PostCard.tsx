@@ -11,6 +11,7 @@ import {
   removePostAction,
 } from '@/app/actions/groups';
 import { JobCard } from '@/components/job-card';
+import { reach } from '@/components/forms';
 import { Avatar, Badge, Button, Dialog, Icon } from '@/components/ui';
 import { formatDayTime } from '../format';
 import type { CommentView, PostView } from '../posts';
@@ -28,7 +29,7 @@ function useAct(after?: () => void) {
   const [pending, startTransition] = useTransition();
   const act = (work: () => Promise<{ ok: boolean; error?: string }>) =>
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error ?? 'That did not work. Try again.');
         return;

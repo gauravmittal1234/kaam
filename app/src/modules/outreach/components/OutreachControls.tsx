@@ -19,6 +19,7 @@ import {
   setStageAction,
   settleSendAction,
 } from '@/app/actions/outreach';
+import { isUnreached, reach } from '@/components/forms';
 import {
   Button,
   Composer,
@@ -44,11 +45,11 @@ function useRun() {
   const run = (action: () => Promise<Result>, after?: () => void) => {
     setError(null);
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (!result.ok) {
         setError(result.error);
         // What is on screen may be what was refused: a draft that has changed since, say.
-        router.refresh();
+        if (!isUnreached(result)) router.refresh();
         return;
       }
       after?.();

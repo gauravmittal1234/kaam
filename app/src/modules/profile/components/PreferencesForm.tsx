@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
+import { reach } from '@/components/forms';
 import {
   ActionBar,
   Button,
@@ -256,7 +257,7 @@ export function PreferencesForm({
       currentPayInr: current,
     };
     start(async () => {
-      const result = await savePreferencesAction(input);
+      const result = await reach(() => savePreferencesAction(input));
       if (!result.ok) {
         setError(result.error);
         return;

@@ -15,7 +15,7 @@ import {
   sendHiringMessageAction,
   setRoleOpenAction,
 } from '@/app/actions/hiring';
-import { ConfirmButton } from '@/components/forms';
+import { ConfirmButton, reach } from '@/components/forms';
 import {
   Button,
   Composer,
@@ -41,7 +41,7 @@ function useRun() {
   const run = (action: () => Promise<Result>, after?: () => void) => {
     setError(null);
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (!result.ok) {
         setError(result.error);
         return;

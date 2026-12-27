@@ -20,7 +20,9 @@ test('a candidate signs in with an emailed code, lands on home and signs out', a
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Rolish' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Add your resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 

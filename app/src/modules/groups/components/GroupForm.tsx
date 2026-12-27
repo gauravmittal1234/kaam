@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { createGroupAction, updateGroupAction } from '@/app/actions/groups';
+import { reach } from '@/components/forms';
 import { Avatar, Button, Field, Icon, ProgressStrip, TextAreaField } from '@/components/ui';
 import {
   GROUP_DESCRIPTION_MAX,
@@ -130,7 +131,7 @@ export function GroupForm({ groupId, initial }: { groupId: number; initial: Valu
   };
   const save = () =>
     startTransition(async () => {
-      const result = await updateGroupAction(groupId, values);
+      const result = await reach(() => updateGroupAction(groupId, values));
       setError(result.ok ? null : result.error);
       setSaved(result.ok);
       if (result.ok) router.refresh();
@@ -185,7 +186,7 @@ export function StartGroup({ you, topic }: { you: string; topic: GroupTopic | nu
   };
   const create = () =>
     startTransition(async () => {
-      const result = await createGroupAction(values);
+      const result = await reach(() => createGroupAction(values));
       if (!result.ok) {
         setError(result.error);
         return;

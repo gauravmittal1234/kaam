@@ -8,6 +8,7 @@ import {
   setConnectionCompanyAction,
   setConnectionRoleGroupAction,
 } from '@/app/actions/network';
+import { reach } from '@/components/forms';
 import { Avatar, Button, EmptyState, Field, Icon, SelectField } from '@/components/ui';
 import { ROLE_GROUP_LABEL, ROLE_GROUPS, type RoleGroup } from '../constants';
 import { ConnectionNote } from './ConnectionNote';
@@ -87,14 +88,16 @@ export function ConnectionsBrowser({
 
   const load = useCallback((next: Filter, done?: () => void) => {
     startTransition(async () => {
-      const result = await listConnectionsAction({
-        companyKey: next.company && next.company !== NO_COMPANY ? next.company : undefined,
-        noCompany: next.company === NO_COMPANY || undefined,
-        roleGroup: next.roleGroup || undefined,
-        year: next.year ? Number(next.year) : undefined,
-        q: next.q || undefined,
-        page: next.page,
-      });
+      const result = await reach(() =>
+        listConnectionsAction({
+          companyKey: next.company && next.company !== NO_COMPANY ? next.company : undefined,
+          noCompany: next.company === NO_COMPANY || undefined,
+          roleGroup: next.roleGroup || undefined,
+          year: next.year ? Number(next.year) : undefined,
+          q: next.q || undefined,
+          page: next.page,
+        }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;
@@ -121,7 +124,7 @@ export function ConnectionsBrowser({
   const run = (work: () => Promise<{ ok: boolean; error?: string }>, message: string) => {
     setStatus(null);
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error ?? 'That did not work. Try again.');
         return;

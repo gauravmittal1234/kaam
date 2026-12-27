@@ -91,7 +91,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   // Practice: one question, the answer only when asked for, and what was said is counted.
   await page.getByRole('button', { name: 'Start practising' }).click();
   await expect(page.getByRole('timer')).toBeVisible();
-  await expect(page.getByText('What to say')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What to say' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Show what to say' }).click();
   await expect(page.getByRole('heading', { name: 'What to say' })).toBeVisible();
   await page.getByRole('button', { name: 'Got it' }).click();

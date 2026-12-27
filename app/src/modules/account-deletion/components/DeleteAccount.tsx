@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { deleteAccountAction, type DeleteAccountState } from '@/app/actions/account';
+import { reach } from '@/components/forms';
 import { Button, Dialog, Icon, type IconName } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
 import { CodeField } from '@/modules/accounts/components';
@@ -85,7 +86,13 @@ export function DeleteAccount({
 }) {
   const [isOpen, setOpen] = useState(false);
   // Kept here, so closing the dialog by mistake does not lose the code that was sent.
-  const [state, action, pending] = useActionState(deleteAccountAction, START);
+  const [state, action, pending] = useActionState(
+    async (previous: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> => {
+      const result = await reach(() => deleteAccountAction(previous, formData));
+      return 'isUnreached' in result ? { ...previous, error: result.error } : result;
+    },
+    START,
+  );
   const isCode = state.step === 'code';
   const close = () => setOpen(false);
 

@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { setMatchStateAction } from '@/app/actions/matches';
+import { reach } from '@/components/forms';
 import { Button, Icon, useToast } from '@/components/ui';
 import type { MatchState } from '../types';
 import styles from './matches.module.css';
@@ -42,7 +43,7 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
       pending.current = roleId;
       setPendingId(roleId);
       startTransition(async () => {
-        const result = await setMatchStateAction(roleId, next);
+        const result = await reach(() => setMatchStateAction(roleId, next));
         setPendingId(null);
         pending.current = null;
         if (!result.ok) {

@@ -378,7 +378,8 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-filter');
   await page.goto('/matches?work=project');
-  await expect(row).toHaveCount(0);
+  // What fits without the filters may still be offered below, under its own heading.
+  await expect(page.getByRole('heading', { name: 'Nothing fits these filters' })).toBeVisible();
 
   // ₹12,000 a day is far under a yearly minimum as a number: it is not held against the role.
   await page.goto(`/matches/${roleId}`);

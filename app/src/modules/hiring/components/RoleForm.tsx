@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition, type FormEvent, type InputHTMLAttributes } from 'react';
 import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
+import { reach } from '@/components/forms';
 import {
   Button,
   ButtonLink,
@@ -244,11 +245,11 @@ export function RoleForm({
     };
     start(async () => {
       if (roleId) {
-        const result = await updateRoleAction(roleId, input);
+        const result = await reach(() => updateRoleAction(roleId, input));
         if (!result.ok) return setError(result.error);
         router.push(`/hiring/roles/${roleId}`);
       } else {
-        const result = await postRoleAction(input);
+        const result = await reach(() => postRoleAction(input));
         if (!result.ok) return setError(result.error);
         router.push(`/hiring/roles/${result.roleId}`);
       }

@@ -97,7 +97,9 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
 
   await page.goto(`/notetaker/${id}`);
   await eventually(page, async () => {
-    await expect(page.getByText('What they asked')).toBeVisible({ timeout: 1000 });
+    await expect(page.getByRole('heading', { name: 'What they asked' })).toBeVisible({
+      timeout: 1000,
+    });
   });
   // Two sides in one order, with the piece that never arrived shown as a gap.
   const turns = page.getByTestId('turn');
@@ -177,7 +179,7 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
   await shot(page, 'list');
   await page.getByRole('link', { name: 'Not linked to a role' }).click();
   await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible();
-  await expect(page.getByText('What they asked')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What they asked' })).toHaveCount(0);
   await expect(page.getByText('No. You said you were wearing headphones')).toBeVisible();
 
   // Someone else gets the answer for something that does not exist, on screen and in the API.

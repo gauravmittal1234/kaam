@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 import { disconnectMailboxAction, startConnectAction } from '@/app/actions/mailbox';
+import { reach } from '@/components/forms';
 import { Button, Dialog } from '@/components/ui';
 import styles from './mailbox.module.css';
 
@@ -27,7 +28,7 @@ export function ConnectButton({ returnTo, children }: { returnTo: string; childr
         onClick={() => {
           setError(null);
           start(async () => {
-            const result = await startConnectAction(returnTo);
+            const result = await reach(() => startConnectAction(returnTo));
             if (result.ok) window.location.assign(result.url);
             else setError(result.error);
           });
@@ -53,7 +54,7 @@ export function DisconnectButton({ address }: { address: string }) {
   const disconnect = () => {
     setError(null);
     start(async () => {
-      const result = await disconnectMailboxAction();
+      const result = await reach(disconnectMailboxAction);
       if (!result.ok) {
         setError(result.error);
         return;

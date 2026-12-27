@@ -16,6 +16,7 @@ import {
   setMemberRoleAction,
   transferOwnershipAction,
 } from '@/app/actions/groups';
+import { reach } from '@/components/forms';
 import { Avatar, Badge, Button, Dialog, Field, Icon, SelectField } from '@/components/ui';
 import { DISPLAY_NAME_MAX, INVITE_EXPIRY_DAYS, type MemberRole } from '../constants';
 import { formatDay } from '../format';
@@ -31,7 +32,7 @@ function useAct() {
   const [pending, startTransition] = useTransition();
   const act = (work: () => Promise<Result>, after?: () => void) =>
     startTransition(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error ?? 'That did not work. Try again.');
         return;
@@ -350,7 +351,9 @@ function InviteLinks({
   const [working, startTransition] = useTransition();
   const make = () =>
     startTransition(async () => {
-      const result = await createInviteAction(groupId, days === '' ? null : Number(days));
+      const result = await reach(() =>
+        createInviteAction(groupId, days === '' ? null : Number(days)),
+      );
       if (!result.ok) {
         act(async () => result);
         return;

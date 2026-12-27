@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { saveProfileAction } from '@/app/actions/profile';
+import { reach } from '@/components/forms';
 import {
   ActionBar,
   Badge,
@@ -69,7 +70,7 @@ export function CheckProfile({
       return;
     }
     start(async () => {
-      const result = await saveProfileAction(draft.build(), resumeFileId);
+      const result = await reach(() => saveProfileAction(draft.build(), resumeFileId));
       if (!result.ok) {
         setError(result.error);
         return;

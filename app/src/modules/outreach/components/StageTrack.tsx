@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { setStageAction } from '@/app/actions/outreach';
+import { isUnreached, reach } from '@/components/forms';
 import { Button, Dialog, Icon } from '@/components/ui';
 import { MANUAL_STAGES, OUTREACH_STAGES } from '../constants';
 import { STAGE_LABEL, type TrackerStage } from '../types';
@@ -76,11 +77,11 @@ export function StageSteps({
   const move = (to: TrackerStage, canUndo: boolean) => {
     setError(null);
     start(async () => {
-      const result = await setStageAction(pitchId, to);
+      const result = await reach(() => setStageAction(pitchId, to));
       setAsking(null);
       if (!result.ok) setError(result.error);
       setUndo(result.ok && canUndo ? { from: current, to } : null);
-      router.refresh();
+      if (!isUnreached(result)) router.refresh();
     });
   };
   const press = (to: TrackerStage) => {

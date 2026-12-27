@@ -341,9 +341,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   const content = hiring.page.getByTestId('application-content');
   await expect(content).toContainText('An idea for your checkout team');
   await content.getByRole('tab', { name: 'Case study' }).click();
-  await expect(
-    content.getByRole('heading', { name: 'A first 90 days for your checkout' }),
-  ).toBeVisible();
+  await expect(content.getByTestId('their-idea')).toHaveText('A first 90 days for your checkout');
   await expect(content).toContainText('What I would do in the first 90 days');
   await expect(content).toContainText('Lantern Labs');
   expect(await hiring.page.locator('body').innerText()).not.toMatch(PRIVATE_PAY);

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { reportAction } from '@/app/actions/groups';
+import { reach } from '@/components/forms';
 import { Button, Dialog, SelectField, SuccessMark, TextAreaField } from '@/components/ui';
 import {
   REPORT_CATEGORIES,
@@ -29,12 +30,14 @@ export function ReportForm({
 
   const send = () =>
     startTransition(async () => {
-      const result = await reportAction({
-        kind,
-        id,
-        category,
-        ...(details.trim() ? { details } : {}),
-      });
+      const result = await reach(() =>
+        reportAction({
+          kind,
+          id,
+          category,
+          ...(details.trim() ? { details } : {}),
+        }),
+      );
       if (!result.ok) {
         setError(result.error);
         return;

@@ -16,6 +16,7 @@ import {
   setPitchVoiceIntroAction,
   startPitchAction,
 } from '@/app/actions/pitches';
+import { reach } from '@/components/forms';
 import {
   Button,
   ButtonLink,
@@ -44,7 +45,7 @@ function useRun() {
   const run = (action: () => Promise<Result>, after?: () => void) => {
     setError(null);
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -99,7 +100,7 @@ export function StartPitchButton({
       busy={pending}
       onClick={() =>
         start(async () => {
-          const result = await startPitchAction(roleId);
+          const result = await reach(() => startPitchAction(roleId));
           if (!result.ok) toast(result.error);
           else router.push(`/pitches/${result.pitchId}`);
         })
@@ -503,7 +504,7 @@ export function SizePicker({
     setChosen(value);
     setError(null);
     start(async () => {
-      const result = await setPitchSizeAction(pitchId, value);
+      const result = await reach(() => setPitchSizeAction(pitchId, value));
       if (!result.ok) {
         setChosen(tier);
         setError(result.error);
@@ -601,7 +602,9 @@ export function AddRecipientForm({
       onSubmit={(event) => {
         event.preventDefault();
         run(async () => {
-          const result = await addPitchRecipientAction(pitchId, { type, fullName, email });
+          const result = await reach(() =>
+            addPitchRecipientAction(pitchId, { type, fullName, email }),
+          );
           if (result.ok) {
             close();
             if (!result.hasEmail) {
@@ -687,7 +690,7 @@ export function SomeoneElse({
           disabled={disabled}
           onClick={() =>
             run(async () => {
-              const result = await otherPitchPeopleAction(pitchId, type);
+              const result = await reach(() => otherPitchPeopleAction(pitchId, type));
               if (result.ok) setOthers(result.people);
               return result;
             })
