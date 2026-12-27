@@ -70,7 +70,7 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 
 ## 6. Network, groups and insiders (5 minutes)
 
-- **Network:** upload a LinkedIn connections export if you have one.
+- **Network:** upload a LinkedIn connections export if you have one. The page says how to ask LinkedIn for it; it can take up to two days.
 - **Groups:** create one and post in it.
 - **Insiders:** open one and book a session. Payments are pretend.
 

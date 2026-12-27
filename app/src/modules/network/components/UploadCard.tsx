@@ -23,21 +23,29 @@ export function ExportGuide() {
     <>
       <ol className={styles.steps} data-testid="export-guide">
         <li>
-          On LinkedIn, open <strong>Settings &amp; Privacy</strong>, then{' '}
-          <strong>Data privacy</strong>, then <strong>Get a copy of your data</strong>.
+          On a computer, open LinkedIn’s <strong>Settings &amp; Privacy</strong>, then{' '}
+          <strong>Data privacy</strong>, then <strong>Download my data</strong>.
         </li>
         <li>
-          Choose <strong>Want something in particular?</strong>, tick <strong>Connections</strong>,
-          and press <strong>Request archive</strong>.
+          Choose the first option,{' '}
+          <strong>Download larger data archive, including connections</strong>, and press{' '}
+          <strong>Request archive</strong>. Connections are not in the list under “Want something in
+          particular?”.
         </li>
         <li>
-          LinkedIn emails you a download link, usually within a day. Download the zip file and open
-          it.
+          LinkedIn emails you a link. It can take up to two days, and the link works for 72 hours.
+          Download the zip file and open it.
         </li>
         <li>
-          Upload the file called <strong>Connections.csv</strong> here.
+          Upload only the file called <strong>Connections.csv</strong> here. The rest of the archive
+          is private to you; Rolish does not need it.
         </li>
       </ol>
+      <p className={styles.small}>
+        Since 20 December 2026 LinkedIn’s file has only names, profile addresses and the dates you
+        connected. You add companies here, for one person or many at once. If you kept a file from
+        before that date, upload it: it still says where people worked.
+      </p>
       <ul className={styles.promises}>
         <li>
           <Icon name="check" size="sm" />

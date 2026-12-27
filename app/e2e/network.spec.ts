@@ -53,7 +53,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await page.goto('/network');
     await expect(page.getByRole('heading', { level: 1, name: 'Network' })).toBeVisible();
     // The plain steps for asking LinkedIn for the file, and what Rolish never does.
-    await expect(page.getByTestId('export-guide')).toContainText('Get a copy of your data');
+    await expect(page.getByTestId('export-guide')).toContainText('Download larger data archive');
     await expect(
       page.getByText('Rolish never signs in to LinkedIn, and never reads'),
     ).toBeVisible();
