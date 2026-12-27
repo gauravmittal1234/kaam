@@ -19,8 +19,8 @@ import {
   setPostedRoleOpen,
 } from '@/modules/roles';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
-import { VERIFY_FIRST, type HiringActor } from './access';
-import { inTransaction, loadCompanyIdentity, lockKey, lockUser } from './queries';
+import type { HiringActor } from './access';
+import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
   countApplicationsByStage,
   countPostsSince,
@@ -37,6 +37,7 @@ import {
   type ApplyMethod,
   type WorkMode,
 } from './schema';
+import { assertNotOnHold, lockActorCompany } from './standing';
 import { DESCRIPTION_LIMIT, MAX_SKILLS, ROLE_POSTS_PER_DAY, emptyStageCounts } from './types';
 
 /**
@@ -230,13 +231,15 @@ async function companyDomainOf(actor: HiringActor): Promise<string> {
 /**
  * The guard ran when the request began. Ask again inside the change, holding the person's
  * row and the company's roles, so nobody changes a role after they have left and a close
- * cannot slip in between.
+ * cannot slip in between. A company on hold can only close a role.
  */
-async function lockForChange(tx: DbOrTx, actor: HiringActor): Promise<void> {
-  const person = await lockUser(tx, actor.userId);
-  if (!person?.isWorkEmailVerified || person.companyId !== actor.companyId) {
-    throw errors.forbidden(VERIFY_FIRST);
-  }
+async function lockForChange(
+  tx: DbOrTx,
+  actor: HiringActor,
+  options: { isClosing?: boolean } = {},
+): Promise<void> {
+  const standing = await lockActorCompany(tx, actor);
+  if (!options.isClosing) assertNotOnHold(standing);
   await lockCompanyRoles(tx, actor.companyId);
 }
 
@@ -329,7 +332,7 @@ export async function setRoleOpen(
   options: { now?: Date } = {},
 ): Promise<void> {
   await inTransaction(async (tx) => {
-    await lockForChange(tx, actor);
+    await lockForChange(tx, actor, { isClosing: !isOpen });
     const done = await setPostedRoleOpen(actor.companyId, roleId, isOpen, { ...options, tx });
     if (!done) throw errors.notFound(NOT_FOUND);
     await recordAudit(

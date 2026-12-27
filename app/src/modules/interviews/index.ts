@@ -308,7 +308,7 @@ const tellCandidate = (
     path: `/tracker/${application.pitchId}`,
   });
 
-/** Every interview of one application, open ones first. Empty for another company's. */
+/** Every interview of one application, open ones first. Empty for another company's, and on hold. */
 export async function listForApplication(
   actor: HiringActor,
   applicationId: number,
@@ -552,7 +552,7 @@ export async function listBookedInterviews(
 /**
  * The calendar file for one side of an interview: the entry while a time is booked, and
  * one that takes it out again once that time no longer stands. Null when there is neither,
- * and for a booked interview of a company on hold.
+ * and for a booked interview of a company on hold. That company's team is given none at all.
  */
 export async function getCalendarFile(
   reader: { kind: 'hiring'; actor: HiringActor } | { kind: 'candidate'; userId: number },
@@ -567,7 +567,8 @@ export async function getCalendarFile(
   if (!found) return null;
   const { interview: row, candidateName, mayAct } = found;
   const isCancelled = row.status !== 'booked';
-  if (!isCancelled && !mayAct) return null;
+  // The entry that goes away names the candidate too, so a team on hold gets neither.
+  if (!mayAct && (!isCancelled || reader.kind === 'hiring')) return null;
   const startsAt = row.startsAt ?? row.givenUpStartsAt;
   const endsAt = row.endsAt ?? row.givenUpEndsAt;
   if (!startsAt || !endsAt) return null;

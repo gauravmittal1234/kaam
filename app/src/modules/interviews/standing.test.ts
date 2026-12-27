@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
-import { markCompanyReviewed, moveStage } from '@/modules/hiring';
+import { liftCompanyHold } from '@/modules/companies';
+import { moveStage } from '@/modules/hiring';
 import { resetPorts } from '@/ports/registry';
-import { setUpApplicationWorld, withdrawReview, type ApplicationWorld } from '@/test/applications';
+import { setUpApplicationWorld, putOnHold, type ApplicationWorld } from '@/test/applications';
 import {
   acceptSlot,
   askForOtherTimes,
@@ -142,11 +143,11 @@ describe('closing an application', () => {
   });
 });
 
-describe('while the company is not reviewed', () => {
+describe('while the company is on hold', () => {
   it('a time cannot be accepted, and the interview can still be cancelled', async () => {
     const id = await propose();
     const slot = (await own(id)).slots[0]!.id;
-    await withdrawReview(world.priya);
+    await putOnHold(world.priya);
     for (const attempt of [
       () => acceptSlot(world.asha, id, slot, now),
       () => askForOtherTimes(world.asha, id, 'Later', now),
@@ -160,11 +161,11 @@ describe('while the company is not reviewed', () => {
     expect((await own(id)).status).toBe('cancelled');
   });
 
-  it('no link, reminder or calendar entry leads to the call, and all of it returns with the review', async () => {
+  it('no link, reminder or calendar entry leads to the call, and all of it returns with the company', async () => {
     const id = await propose();
     await book(id);
     world.notices.length = 0;
-    await withdrawReview(world.priya);
+    await putOnHold(world.priya);
     const held = await own(id);
     expect(held).toMatchObject({ status: 'booked', isOnHold: true });
     expect(JSON.stringify(held)).not.toContain('meet.example.test');
@@ -174,7 +175,7 @@ describe('while the company is not reviewed', () => {
     await runInterviewUpkeep(DAY_BEFORE);
     expect(world.notices).toEqual([]);
 
-    await markCompanyReviewed(world.priya.companyId, true);
+    await liftCompanyHold(world.priya.companyId, { by: 'staff:100' });
     expect(await own(id)).toMatchObject({ isOnHold: false, place: PROPOSAL.place });
     await runInterviewUpkeep(HOUR_BEFORE);
     expect(world.notices).toHaveLength(2);

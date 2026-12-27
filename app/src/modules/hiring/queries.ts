@@ -1,7 +1,14 @@
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, users } from '@/lib/db/schema';
-import { heldCompanies, hiringProfiles, workEmailCodes, type HeldCompanyStatus } from './schema';
+import { COMPANY_IS_REVIEWED } from '@/modules/companies';
+import {
+  heldCompanies,
+  hiringProfiles,
+  removedCompanyPeople,
+  workEmailCodes,
+  type HeldCompanyStatus,
+} from './schema';
 
 /**
  * Database access for hiring accounts and the work-email check. Applications and the
@@ -25,12 +32,10 @@ export interface CompanyIdentity {
   /** The domain a work email must sit under: the email domain, else the website's. */
   domain: string | null;
   reviewedAt: Date | null;
-  /** Curated and job-board companies count as reviewed; one a hiring user added does once Rolish says so. */
+  /** By the one rule in `@/modules/companies`. False while the company is on hold. */
   isReviewed: boolean;
+  isOnHold: boolean;
 }
-
-/** The one rule for "reviewed", for use in any query on `companies`. */
-export const COMPANY_IS_REVIEWED = sql<boolean>`(${companies.createdByUserId} IS NULL OR ${companies.reviewedAt} IS NOT NULL)`;
 
 const companyIdentity = {
   id: companies.id,
@@ -38,6 +43,7 @@ const companyIdentity = {
   domain: sql<string | null>`coalesce(${companies.emailDomain}, ${companies.websiteDomain})`,
   reviewedAt: companies.reviewedAt,
   isReviewed: COMPANY_IS_REVIEWED,
+  isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
 };
 
 export async function loadCompanyIdentity(
@@ -115,16 +121,35 @@ export async function insertCompany(
     .values({ ...values, reviewedAt })
     .returning({ id: companies.id, name: companies.name });
   if (!row) throw new Error('Company row was not created.');
-  return { ...row, domain: values.emailDomain, reviewedAt, isReviewed: reviewedAt !== null };
+  return {
+    ...row,
+    domain: values.emailDomain,
+    reviewedAt,
+    isReviewed: reviewedAt !== null,
+    isOnHold: false,
+  };
 }
 
-export async function setCompanyReviewedAt(id: number, reviewedAt: Date | null): Promise<boolean> {
-  const rows = await getDb()
-    .update(companies)
-    .set({ reviewedAt, updatedAt: new Date() })
+export async function lockCompany(tx: DbOrTx, id: number) {
+  const [row] = await tx
+    .select({
+      createdByUserId: companies.createdByUserId,
+      reviewedAt: companies.reviewedAt,
+      heldAt: companies.heldAt,
+    })
+    .from(companies)
     .where(and(eq(companies.id, id), isNull(companies.deletedAt)))
-    .returning({ id: companies.id });
-  return rows.length > 0;
+    .limit(1)
+    .for('update');
+  return row ?? null;
+}
+
+export async function setCompanyReviewedAt(
+  tx: DbOrTx,
+  id: number,
+  reviewedAt: Date | null,
+): Promise<void> {
+  await tx.update(companies).set({ reviewedAt, updatedAt: new Date() }).where(eq(companies.id, id));
 }
 
 /** Give a company its email domain. False when it already has one: that is never replaced. */
@@ -142,7 +167,7 @@ export async function setCompanyEmailDomain(
   return rows.length > 0;
 }
 
-/** Companies hiring users added that nobody has reviewed, oldest first. */
+/** Companies hiring users added that nobody has reviewed, oldest first. One on hold is listed apart. */
 export async function loadUnreviewedCompanies() {
   return getDb()
     .select({
@@ -157,7 +182,9 @@ export async function loadUnreviewedCompanies() {
         WHERE r.company_id = "companies"."id" AND r.closed_at IS NULL)`,
     })
     .from(companies)
-    .where(and(isNull(companies.deletedAt), sql`NOT ${COMPANY_IS_REVIEWED}`))
+    .where(
+      and(isNull(companies.deletedAt), isNull(companies.heldAt), sql`NOT ${COMPANY_IS_REVIEWED}`),
+    )
     .orderBy(asc(companies.id))
     .limit(500);
 }
@@ -392,6 +419,102 @@ export async function hadVerifiedUserAt(companyId: number, at: Date): Promise<bo
         eq(users.isWorkEmailVerified, true),
         isNull(users.deletedAt),
         sql`${hiringProfiles.workEmailVerifiedAt} <= ${at}`,
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+// --- people staff stopped from acting for a company ----------------------------
+
+/** For staff: who acts for a company now. */
+export async function loadVerifiedPeople(companyId: number) {
+  return getDb()
+    .select({
+      userId: users.id,
+      name: users.displayName,
+      jobTitle: hiringProfiles.jobTitle,
+      workEmail: hiringProfiles.workEmail,
+      verifiedAt: hiringProfiles.workEmailVerifiedAt,
+    })
+    .from(users)
+    .leftJoin(hiringProfiles, eq(hiringProfiles.userId, users.id))
+    .where(
+      and(
+        eq(users.companyId, companyId),
+        eq(users.kind, 'hiring'),
+        eq(users.isWorkEmailVerified, true),
+        isNull(users.deletedAt),
+      ),
+    )
+    .orderBy(asc(users.id))
+    .limit(500);
+}
+
+export async function loadRemovedPeople(companyId: number) {
+  return getDb()
+    .select({
+      userId: removedCompanyPeople.userId,
+      name: users.displayName,
+      removedAt: removedCompanyPeople.createdAt,
+      by: removedCompanyPeople.removedBy,
+    })
+    .from(removedCompanyPeople)
+    .innerJoin(users, eq(users.id, removedCompanyPeople.userId))
+    .where(
+      and(eq(removedCompanyPeople.companyId, companyId), isNull(removedCompanyPeople.liftedAt)),
+    )
+    .orderBy(asc(removedCompanyPeople.id))
+    .limit(500);
+}
+
+export async function insertRemovedPerson(
+  tx: DbOrTx,
+  values: { companyId: number; userId: number; workEmailHash: string | null; removedBy: string },
+  now: Date,
+): Promise<void> {
+  await tx
+    .insert(removedCompanyPeople)
+    .values({ ...values, createdAt: now, updatedAt: now })
+    .onConflictDoNothing();
+}
+
+/** False when this person was not removed from the company. */
+export async function liftRemovedPerson(
+  tx: DbOrTx,
+  who: { companyId: number; userId: number },
+  now: Date,
+): Promise<boolean> {
+  const rows = await tx
+    .update(removedCompanyPeople)
+    .set({ liftedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(removedCompanyPeople.companyId, who.companyId),
+        eq(removedCompanyPeople.userId, who.userId),
+        isNull(removedCompanyPeople.liftedAt),
+      ),
+    )
+    .returning({ id: removedCompanyPeople.id });
+  return rows.length > 0;
+}
+
+/** Was this person, or this mailbox under any account, removed from the company? */
+export async function isRemovedFrom(
+  tx: DbOrTx,
+  who: { companyId: number; userId: number; workEmailHash: string },
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: removedCompanyPeople.id })
+    .from(removedCompanyPeople)
+    .where(
+      and(
+        eq(removedCompanyPeople.companyId, who.companyId),
+        isNull(removedCompanyPeople.liftedAt),
+        or(
+          eq(removedCompanyPeople.userId, who.userId),
+          eq(removedCompanyPeople.workEmailHash, who.workEmailHash),
+        ),
       ),
     )
     .limit(1);

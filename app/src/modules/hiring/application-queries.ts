@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, interviews, pitches, roles, users } from '@/lib/db/schema';
-import { COMPANY_IS_REVIEWED } from './queries';
+import { COMPANY_IS_REVIEWED } from '@/modules/companies';
 import {
   applicationEvents,
   applicationMessages,
@@ -378,7 +378,10 @@ export async function markSeen(
     );
 }
 
-/** What a company should look at: new applications, and threads where the candidate wrote last. */
+/**
+ * What a company should look at: new applications, and threads where the candidate wrote last.
+ * Nothing while the company is on hold.
+ */
 export async function loadAttention(companyId: number) {
   const fresh = await getDb()
     .select({
@@ -390,7 +393,14 @@ export async function loadAttention(companyId: number) {
     })
     .from(applications)
     .innerJoin(roles, eq(roles.id, applications.roleId))
-    .where(and(eq(applications.companyId, companyId), eq(applications.stage, 'new')))
+    .innerJoin(companies, eq(companies.id, applications.companyId))
+    .where(
+      and(
+        eq(applications.companyId, companyId),
+        eq(applications.stage, 'new'),
+        COMPANY_IS_REVIEWED,
+      ),
+    )
     .orderBy(desc(applications.createdAt), desc(applications.id))
     .limit(50);
   const unanswered = await getDb()
@@ -404,9 +414,11 @@ export async function loadAttention(companyId: number) {
     .from(applicationMessages)
     .innerJoin(applications, eq(applications.id, applicationMessages.applicationId))
     .innerJoin(roles, eq(roles.id, applications.roleId))
+    .innerJoin(companies, eq(companies.id, applications.companyId))
     .where(
       and(
         eq(applications.companyId, companyId),
+        COMPANY_IS_REVIEWED,
         eq(applicationMessages.senderSide, 'candidate'),
         // The newest message of its thread.
         sql`${applicationMessages.id} = (SELECT max(m.id) FROM application_messages m
@@ -429,6 +441,7 @@ const ownColumns = {
   receivedAt: applications.createdAt,
   candidateName: applications.candidateName,
   repliesOpenedAt: applications.repliesOpenedAt,
+  isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
 };
 
 export async function loadOwnApplications(
@@ -454,7 +467,11 @@ export async function loadOwnApplications(
 /** Row lock for a change the candidate makes in one of their own applications' threads. */
 export async function lockOwnApplication(tx: DbOrTx, userId: number, applicationId: number) {
   const [row] = await tx
-    .select({ id: applications.id, repliesOpenedAt: applications.repliesOpenedAt })
+    .select({
+      id: applications.id,
+      companyId: applications.companyId,
+      repliesOpenedAt: applications.repliesOpenedAt,
+    })
     .from(applications)
     .where(and(eq(applications.id, applicationId), eq(applications.candidateUserId, userId)))
     .limit(1)

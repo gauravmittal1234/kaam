@@ -58,6 +58,18 @@ export const heldCompanies = pgTable('held_companies', {
   updatedAt: updatedAt(),
 });
 
+/** People staff stopped from acting for a company. Only a keyed hash of the address is kept. */
+export const removedCompanyPeople = pgTable('removed_company_people', {
+  id: id(),
+  companyId: integer('company_id').notNull(),
+  userId: integer('user_id').notNull(),
+  workEmailHash: char('work_email_hash', { length: 64 }),
+  removedBy: varchar('removed_by', { length: 60 }).notNull(),
+  liftedAt: ts('lifted_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const workEmailCodes = pgTable('work_email_codes', {
   id: id(),
   userId: integer('user_id').notNull(),

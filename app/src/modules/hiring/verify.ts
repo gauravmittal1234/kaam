@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import { formatCode } from '@/lib/auth/codes';
@@ -24,14 +25,20 @@ import {
   inTransaction,
   insertCompany,
   insertHeldCompany,
+  insertRemovedPerson,
+  isRemovedFrom,
   isWorkEmailTaken,
+  liftRemovedPerson,
   loadCompanyIdentity,
   loadCompanyNames,
   loadHiringProfile,
   loadLapsedUsers,
   loadPendingCode,
   loadOwnHeldCompany,
+  loadRemovedPeople,
   loadTeam,
+  loadVerifiedPeople,
+  lockCompany,
   lockKey,
   lockUser,
   setCompanyReviewedAt,
@@ -64,6 +71,8 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const TAKEN = 'That address has already been used to verify another account.';
+const REMOVED =
+  'This account cannot act for that company on Rolish. If you think this is a mistake, write to us.';
 const ALREADY = 'You are already verified for a company. Leave it first to verify for another.';
 
 const text = (max: number, message: string) =>
@@ -84,7 +93,13 @@ export interface HiringAccount {
   /** The address whose check passed. Null until then. */
   workEmail: string | null;
   verifiedAt: Date | null;
-  company: { id: number; name: string; domain: string | null; isReviewed: boolean } | null;
+  company: {
+    id: number;
+    name: string;
+    domain: string | null;
+    isReviewed: boolean;
+    isOnHold: boolean;
+  } | null;
   /** When the work email has to be checked again, and whether to start asking. */
   recheck: { by: Date; isDueSoon: boolean } | null;
   /** A company they asked to add whose name was already on Rolish, and what became of it. */
@@ -118,6 +133,7 @@ export async function getHiringAccount(
           name: company.name,
           domain: company.domain,
           isReviewed: company.isReviewed,
+          isOnHold: company.isOnHold,
         }
       : null,
     recheck: by && {
@@ -312,6 +328,10 @@ export async function confirmWorkEmailCode(
       if (!company.domain || !domainBelongsTo(domain, company.domain)) {
         throw errors.conflict('That address does not belong to the company’s domain.');
       }
+      const workEmailHash = hashOf(row.email);
+      if (await isRemovedFrom(tx, { companyId: company.id, userId: user.id, workEmailHash })) {
+        throw errors.conflict(REMOVED);
+      }
 
       await setUserCompany(tx, user.id, company.id, now);
       await upsertHiringProfile(tx, user.id, {
@@ -356,6 +376,81 @@ async function endCheck(
   });
   if ((await countVerifiedUsers(who.companyId, tx)) > 0) return 0;
   return closeCompanyPostedRoles(tx, who.companyId, now);
+}
+
+/** Lets the same mailbox be recognised later without keeping the address. */
+const hashOf = (email: string): string =>
+  createHmac('sha256', getConfig().authSecret).update(`removed-work-email:${email}`).digest('hex');
+
+/** For staff only: who acts for a company, and who was stopped from doing so. */
+export async function listCompanyPeople(companyId: number) {
+  const [verified, removed] = await Promise.all([
+    loadVerifiedPeople(companyId),
+    loadRemovedPeople(companyId),
+  ]);
+  return { verified, removed };
+}
+
+/**
+ * For staff only: end one person's check for a company. Neither they nor the same mailbox
+ * under another account can pass it again until staff let them back. Their colleagues and
+ * the company's review stay as they are.
+ */
+export async function removeCompanyPerson(
+  who: { companyId: number; userId: number },
+  options: { by: string; now?: Date },
+): Promise<void> {
+  const now = options.now ?? new Date();
+  const closed = await inTransaction(async (tx) => {
+    await lockKey(tx, `work-email:user:${who.userId}`);
+    const person = await lockUser(tx, who.userId);
+    if (
+      person?.kind !== 'hiring' ||
+      !person.isWorkEmailVerified ||
+      person.companyId !== who.companyId
+    ) {
+      throw errors.notFound('That person does not act for that company.');
+    }
+    const email = (await loadHiringProfile(who.userId, tx))?.workEmail;
+    const closedRoles = await endCheck(tx, who, now);
+    await insertRemovedPerson(
+      tx,
+      { ...who, workEmailHash: email ? hashOf(email) : null, removedBy: options.by },
+      now,
+    );
+    await recordAudit(
+      {
+        action: 'hiring.person_removed',
+        subjectType: 'company',
+        subjectId: who.companyId,
+        detail: { userId: who.userId, by: options.by },
+      },
+      tx,
+    );
+    return closedRoles;
+  });
+  if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB);
+}
+
+/** For staff only: let a removed person check their work email for the company again. */
+export async function letPersonBack(
+  who: { companyId: number; userId: number },
+  options: { by: string; now?: Date },
+): Promise<void> {
+  await inTransaction(async (tx) => {
+    if (!(await liftRemovedPerson(tx, who, options.now ?? new Date()))) {
+      throw errors.notFound('That person was not removed from that company.');
+    }
+    await recordAudit(
+      {
+        action: 'hiring.person_let_back',
+        subjectType: 'company',
+        subjectId: who.companyId,
+        detail: { userId: who.userId, by: options.by },
+      },
+      tx,
+    );
+  });
 }
 
 /** Stop acting for the company. The check ends at once. */
@@ -444,23 +539,32 @@ export async function canReceiveOnRolish(companyId: number): Promise<boolean> {
 }
 
 /**
- * Mark a company reviewed, or take that back. There is no admin screen in this build:
- * `npm run review:companies` calls this once a person has checked the company is what it
- * says it is.
+ * Mark a company a hiring user added as reviewed, or as not looked at yet. Returns whether
+ * that changed anything: when it did not, nothing is written, the audit log included. To
+ * stop a company, put it on hold (`holdCompany` in `@/modules/companies`).
  */
 export async function markCompanyReviewed(
   companyId: number,
   isReviewed: boolean,
   options: { now?: Date } = {},
-): Promise<void> {
-  const done = await setCompanyReviewedAt(
-    companyId,
-    isReviewed ? (options.now ?? new Date()) : null,
-  );
-  if (!done) throw errors.notFound('That company does not exist.');
-  await recordAudit({
-    action: isReviewed ? 'company.reviewed' : 'company.review_removed',
-    subjectType: 'company',
-    subjectId: companyId,
+): Promise<boolean> {
+  return inTransaction(async (tx) => {
+    const company = await lockCompany(tx, companyId);
+    if (!company) throw errors.notFound('That company does not exist.');
+    if (company.heldAt) throw errors.conflict('That company is on hold. Lift the hold first.');
+    // One that Rolish listed itself always counts as reviewed.
+    if (company.createdByUserId === null || (company.reviewedAt !== null) === isReviewed) {
+      return false;
+    }
+    await setCompanyReviewedAt(tx, companyId, isReviewed ? (options.now ?? new Date()) : null);
+    await recordAudit(
+      {
+        action: isReviewed ? 'company.reviewed' : 'company.review_removed',
+        subjectType: 'company',
+        subjectId: companyId,
+      },
+      tx,
+    );
+    return true;
   });
 }

@@ -57,6 +57,7 @@ export const APPLICATION_TABLES = [
   'application_events',
   'applications',
   'posted_role_skills',
+  'removed_company_people',
   'posted_roles',
   'held_companies',
   'work_email_codes',
