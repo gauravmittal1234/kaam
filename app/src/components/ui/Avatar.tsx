@@ -40,8 +40,35 @@ export function Avatar({ name, size = 'md' }: AvatarProps) {
   );
 }
 
-/** A company's first letter on a tint of its own. Decorative: put the name next to it. */
-export function CompanyMark({ name, size = 'md' }: AvatarProps) {
+export interface CompanyMarkProps extends AvatarProps {
+  /** The address of the company's logo, from `getCompanyLogos`. Without one: its letter. */
+  logo?: string | null;
+}
+
+const MARK_SIDE = { sm: 32, md: 40, lg: 48, xl: 64 } as const;
+
+/**
+ * A company's logo, or its first letter on a tint of its own, at the same size. Decorative:
+ * put the name next to it.
+ */
+export function CompanyMark({ name, size = 'md', logo }: CompanyMarkProps) {
+  if (logo) {
+    return (
+      // Already small and kept by the browser for a year: nothing for next/image to add.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className={[styles.av, size !== 'md' && styles[size], styles.mark, styles.logo]
+          .filter(Boolean)
+          .join(' ')}
+        src={logo}
+        alt=""
+        width={MARK_SIDE[size]}
+        height={MARK_SIDE[size]}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
   const letter = /[\p{L}\p{N}]/u.exec(name)?.[0]?.toUpperCase() ?? '?';
   return (
     <span

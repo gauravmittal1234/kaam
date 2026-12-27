@@ -495,8 +495,10 @@ export function TrackerDetail({
   children,
   after,
   rail,
+  logo,
 }: {
   view: TrackerPitch;
+  logo?: string | null;
   mail: MailStatus;
   /** Message id to app name, for drafts a connected assistant wrote. */
   assistantDrafts?: Record<number, string>;
@@ -519,7 +521,7 @@ export function TrackerDetail({
       <div className={own.headRow}>
         <BackLink href="/tracker" label="Applications" />
         <div className={own.top}>
-          <CompanyMark name={view.companyName} size="lg" />
+          <CompanyMark name={view.companyName} size="lg" logo={logo} />
           <PageHeader
             title={view.roleTitle}
             subtitle={view.companyName}

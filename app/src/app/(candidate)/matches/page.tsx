@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { ButtonLink, Card, EmptyState, PageHeader, Skeleton, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import {
   DEFAULT_FILTERS,
   getMatchReadiness,
@@ -114,6 +115,7 @@ export default async function MatchesPage({
     user.id,
     list.items.map((item) => item.roleId),
   );
+  const logos = await getCompanyLogos(list.items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
   const isFiltered = filtersToQuery({ ...shown, view: DEFAULT_FILTERS.view, page: 1 }) !== '';
 
@@ -174,6 +176,7 @@ export default async function MatchesPage({
                     key={item.roleId}
                     item={item}
                     now={now}
+                    logo={logos.get(item.companyId)}
                     pane={{
                       href: paneHref(item.roleId),
                       isPicked: item.roleId === picked,

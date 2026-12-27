@@ -21,8 +21,10 @@ export function ConversationView({
   mail,
   canUseAi,
   assistantDrafts = {},
+  logo,
 }: {
   conversation: Conversation;
+  logo?: string | null;
   mail: MailStatus;
   canUseAi: boolean;
   /** Message id to app name, for drafts a connected assistant wrote. */
@@ -51,7 +53,7 @@ export function ConversationView({
       <Card className={own.conversation}>
         {hasUnread ? <SeenMarker pitchId={conversation.pitchId} /> : null}
         <div className={own.head}>
-          <CompanyMark name={conversation.companyName} />
+          <CompanyMark name={conversation.companyName} logo={logo} />
           <div className={own.headWords}>
             <h1>{conversation.roleTitle}</h1>
             <p className={styles.small}>{conversation.companyName}</p>

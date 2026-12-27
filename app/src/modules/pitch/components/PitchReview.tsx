@@ -95,8 +95,10 @@ export function PitchReview({
   aside,
   below,
   known = null,
+  logo,
 }: {
   pitch: PitchView;
+  logo?: string | null;
   /** When the candidate applied with this pitch through Rolish, if they did. */
   appliedAt?: Date | null;
   /** The address it goes from. Null while no mailbox is connected: it is not known yet. */
@@ -124,7 +126,7 @@ export function PitchReview({
     <PitchWorkspace>
       <BringToSending stage={isSent ? 'sent' : isApproved ? 'approved' : 'review'} />
       <Stack>
-        <Head pitch={pitch} appliedAt={appliedAt} />
+        <Head pitch={pitch} appliedAt={appliedAt} logo={logo} />
         <Frame
           kind="work"
           after={
@@ -179,12 +181,20 @@ export function PitchReview({
   );
 }
 
-function Head({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date | null }) {
+function Head({
+  pitch,
+  appliedAt,
+  logo,
+}: {
+  pitch: PitchView;
+  appliedAt: Date | null;
+  logo?: string | null;
+}) {
   return (
     <header className={styles.head}>
       <BackLink href="/tracker" label="Applications" />
       <div className={styles.headIn}>
-        <CompanyMark name={pitch.company.name} size="lg" />
+        <CompanyMark name={pitch.company.name} size="lg" logo={logo} />
         <div className={styles.headText}>
           <h1>
             <span className="visually-hidden">Pitch for </span>

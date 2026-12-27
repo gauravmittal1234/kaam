@@ -73,6 +73,11 @@ describe.skipIf(!hasOpenssl)('https transport against a local server', () => {
         response.end('<title>Local</title><p>नमस्ते from the local server</p>');
         return;
       }
+      if (request.url === '/picture') {
+        response.writeHead(200, { 'Content-Type': 'image/png' });
+        response.end(Buffer.from([0x89, 0x00, 0xff, 0xfe]));
+        return;
+      }
       if (request.url === '/moved') {
         response.writeHead(302, { Location: '/page' });
         response.end('ignored');
@@ -128,6 +133,16 @@ describe.skipIf(!hasOpenssl)('https transport against a local server', () => {
       url: '/page',
       encoding: 'identity',
     });
+  });
+
+  it('gives a picture back byte for byte when bytes are asked for', async () => {
+    const transport = createHttpsTransport({ ca });
+    const url = `https://${HOST}:${port}/picture`;
+    const response = await transport(url, { ...options(), binary: true });
+    expect(response.body).toBe('');
+    expect([...(response.bytes ?? [])]).toEqual([0x89, 0x00, 0xff, 0xfe]);
+    const limited = transport(url, { ...options(), binary: true, maxBytes: 3 });
+    await expect(limited).rejects.toMatchObject({ kind: 'too_large' });
   });
 
   it('checks the certificate against the name in the URL', async () => {

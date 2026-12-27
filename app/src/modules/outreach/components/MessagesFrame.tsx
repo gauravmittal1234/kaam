@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Card, CompanyMark } from '@/components/ui';
+import type { CompanyLogos } from '@/modules/companies';
 import { formatDay } from '../format';
 import type { ConversationSummary } from '../types';
 import styles from './outreach.module.css';
@@ -11,6 +12,7 @@ export type ConversationItem = ConversationSummary;
 export interface HiringThreadItem {
   applicationId: number;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   unreadMessages: number;
   needsAnswer: boolean;
@@ -29,6 +31,7 @@ function Row({
   isWaiting = false,
   isCurrent,
   testId,
+  logo,
 }: {
   href: string;
   roleTitle: string;
@@ -40,10 +43,11 @@ function Row({
   isWaiting?: boolean;
   isCurrent: boolean;
   testId: string;
+  logo: string | undefined;
 }) {
   return (
     <li data-testid={testId} data-current={isCurrent ? '' : undefined}>
-      <CompanyMark name={companyName} />
+      <CompanyMark name={companyName} logo={logo} />
       <div className={own.rowMain}>
         <div className={own.rowTop}>
           <span>{companyName}</span>
@@ -77,12 +81,14 @@ export function MessagesFrame({
   conversations,
   threads,
   current,
+  logos,
   children,
 }: {
   conversations: ConversationItem[];
   threads: HiringThreadItem[];
   /** The address of the conversation that is open. None on the list's own page. */
   current: string | null;
+  logos?: CompanyLogos;
   children: ReactNode;
 }) {
   return (
@@ -103,6 +109,7 @@ export function MessagesFrame({
                 <Row
                   key={thread.applicationId}
                   testId="hiring-thread-row"
+                  logo={logos?.get(thread.companyId)}
                   href={`/messages/hiring/${thread.applicationId}`}
                   roleTitle={thread.roleTitle}
                   companyName={thread.companyName}
@@ -133,6 +140,7 @@ export function MessagesFrame({
                 <Row
                   key={item.pitchId}
                   testId="conversation-row"
+                  logo={logos?.get(item.companyId)}
                   href={`/messages/${item.pitchId}`}
                   roleTitle={item.roleTitle}
                   companyName={item.companyName}

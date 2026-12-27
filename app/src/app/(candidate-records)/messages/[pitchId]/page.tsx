@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
+import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications } from '@/modules/hiring';
 import { getConversation, listConversations, mailState } from '@/modules/outreach';
 import { ConversationView, MessagesFrame } from '@/modules/outreach/components';
@@ -29,14 +30,18 @@ export default async function ConversationPage({
     listConversations(user.id),
     listOwnApplications(user.id),
   ]);
+  const threads = applications.filter((item) => item.messageCount > 0);
+  const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   return (
     <MessagesFrame
       conversations={conversations}
-      threads={applications.filter((item) => item.messageCount > 0)}
+      threads={threads}
       current={`/messages/${conversation.pitchId}`}
+      logos={logos}
     >
       <ConversationView
         conversation={conversation}
+        logo={logos.get(conversation.companyId)}
         mail={mail}
         canUseAi={isPitchDraftingOn()}
         assistantDrafts={assistantDrafts}

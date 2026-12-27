@@ -193,11 +193,13 @@ export function HiringHomeView({
   account,
   home,
   aside,
+  logo,
 }: {
   account: HiringAccount;
   home: HiringHome;
   /** Cards for the side from other modules: coming interviews. */
   aside?: ReactNode;
+  logo?: string | null;
 }) {
   const { company } = account;
   const open = home.roles.filter((role) => role.isOpen);
@@ -211,7 +213,7 @@ export function HiringHomeView({
           {company ? (
             <Card>
               <div className={styles.company}>
-                <CompanyMark name={company.name} size="lg" />
+                <CompanyMark name={company.name} size="lg" logo={logo} />
                 <div>
                   <p>{company.name}</p>
                   {company.domain ? <p className={styles.quiet}>{company.domain}</p> : null}

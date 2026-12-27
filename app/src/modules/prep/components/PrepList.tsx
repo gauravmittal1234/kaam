@@ -11,10 +11,11 @@ import {
 } from '@/components/ui';
 import { panelStyles as panel } from '@/components/forms';
 import { writeMoment } from '@/lib/india-time';
+import type { CompanyLogos } from '@/modules/companies';
 import type { OwnInterview } from '@/modules/interviews';
 import type { PitchSummary } from '@/modules/pitch';
 import { PrepareForRoleButton } from './PrepControls';
-import type { PrepSummary } from '../types';
+import type { PrepListItem, PrepSummary } from '../types';
 import styles from './prep.module.css';
 
 const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> = {
@@ -24,10 +25,10 @@ const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> =
   failed: { text: 'Did not finish', tone: 'red' },
 };
 
-export function PrepList({ preps }: { preps: PrepSummary[] }) {
+export function PrepList({ preps, logos }: { preps: PrepListItem[]; logos?: CompanyLogos }) {
   return preps.map((prep) => (
     <section key={prep.id} className={styles.row} data-testid="prep-item">
-      <CompanyMark name={prep.companyName} />
+      <CompanyMark name={prep.companyName} logo={logos?.get(prep.companyId ?? 0)} />
       <div className={styles.rowWords}>
         <h3>
           <Link href={`/prep/${prep.id}`}>{prep.roleTitle}</Link>
@@ -42,13 +43,19 @@ export function PrepList({ preps }: { preps: PrepSummary[] }) {
   ));
 }
 
-export function UpcomingInterviews({ interviews }: { interviews: OwnInterview[] }) {
+export function UpcomingInterviews({
+  interviews,
+  logos,
+}: {
+  interviews: OwnInterview[];
+  logos?: CompanyLogos;
+}) {
   return (
     <Card data-testid="prep-upcoming">
       <CardHeader title="Your coming interviews" />
       {interviews.map((interview) => (
         <section key={interview.id} className={styles.row}>
-          <CompanyMark name={interview.companyName} />
+          <CompanyMark name={interview.companyName} logo={logos?.get(interview.companyId ?? 0)} />
           <div className={styles.rowWords}>
             <h3>{interview.roleTitle}</h3>
             <p>{interview.companyName}</p>
@@ -68,13 +75,13 @@ export function UpcomingInterviews({ interviews }: { interviews: OwnInterview[] 
 }
 
 /** Jobs they wrote to and have prepared nothing for: the likeliest next interviews. */
-export function PitchedJobs({ pitches }: { pitches: PitchSummary[] }) {
+export function PitchedJobs({ pitches, logos }: { pitches: PitchSummary[]; logos?: CompanyLogos }) {
   return (
     <Card data-testid="prep-pitched">
       <CardHeader title="Jobs you pitched for" subtitle="Be ready before they call." />
       {pitches.map((pitch) => (
         <section key={pitch.id} className={styles.row}>
-          <CompanyMark name={pitch.companyName} />
+          <CompanyMark name={pitch.companyName} logo={logos?.get(pitch.companyId)} />
           <div className={styles.rowWords}>
             <h3>{pitch.roleTitle}</h3>
             <p>{pitch.companyName}</p>

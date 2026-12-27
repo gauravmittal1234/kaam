@@ -432,11 +432,11 @@ describe('researchCompany', () => {
 
   it('does not hide a reader that is switched off as a finding about the site', async () => {
     overridePorts({
-      webResearch: {
+      webResearch: Object.assign(new FakeWebResearch(), {
         fetchPage: async () => {
           throw new Error('The web research service is switched off in this environment.');
         },
-      },
+      }),
     });
     await expect(researchCompany(companyId, { now: T0, sleep })).rejects.toThrow(/switched off/);
     expect(await runRows(companyId)).toEqual([]);

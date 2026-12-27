@@ -246,6 +246,12 @@ export interface PrepSummary {
   writtenAt: Date | null;
 }
 
+/** In the list of a person's packs. */
+export interface PrepListItem extends PrepSummary {
+  /** The company of its role or its interview. Null: one that is not on Rolish. */
+  companyId: number | null;
+}
+
 export interface PrepView extends PrepSummary {
   roleId: number | null;
   failure: string | null;

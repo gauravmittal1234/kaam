@@ -178,6 +178,25 @@ export async function listOwnPreps(userId: number): Promise<PrepRow[]> {
     .limit(100);
 }
 
+/** The company on Rolish each pack is about, where its role or its interview names one. */
+export async function loadPrepCompanies(
+  userId: number,
+  preps: Pick<PrepRow, 'id'>[],
+): Promise<Map<number, number>> {
+  if (preps.length === 0) return new Map();
+  const { rows } = await getDb().execute<{ prep_id: number; company_id: number }>(sql`
+    SELECT p.id AS prep_id, COALESCE(r.company_id, i.company_id) AS company_id
+    FROM interview_preps p
+    LEFT JOIN roles r ON r.id = p.role_id
+    LEFT JOIN interviews i ON i.id = p.interview_id AND i.candidate_user_id = p.user_id
+    WHERE p.user_id = ${userId} AND COALESCE(r.company_id, i.company_id) IS NOT NULL
+      AND p.id IN (${sql.join(
+        preps.map((prep) => sql`${prep.id}`),
+        sql`, `,
+      )})`);
+  return new Map(rows.map((row) => [row.prep_id, row.company_id]));
+}
+
 /** The next time this person meets this company about this role, for the packs given. */
 export async function loadStartTimes(
   userId: number,

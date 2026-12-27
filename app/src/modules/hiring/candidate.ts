@@ -38,6 +38,7 @@ export interface OwnApplication {
   applicationId: number;
   pitchId: number;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   source: ApplicationSource;
   receivedAt: Date;

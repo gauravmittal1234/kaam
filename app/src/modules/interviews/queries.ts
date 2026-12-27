@@ -246,7 +246,12 @@ export async function loadOwn(
   );
   return shown.map((each, index) => {
     const { interview, mayAct } = rows[index]!;
-    const own = { ...each, pitchId: interview.pitchId, isOnHold: !mayAct };
+    const own = {
+      ...each,
+      companyId: interview.companyId,
+      pitchId: interview.pitchId,
+      isOnHold: !mayAct,
+    };
     // Any of these can hold a link, so none of them is given out while the company is on hold.
     return mayAct ? own : { ...own, place: '', attendees: '', note: '' };
   });

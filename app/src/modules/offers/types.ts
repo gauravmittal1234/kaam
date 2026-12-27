@@ -47,6 +47,8 @@ export interface Offer extends OfferTerms {
   isPastDue: boolean;
 }
 export interface OwnOffer extends Offer {
+  /** Null: a company that is not on Rolish. */
+  companyId: number | null;
   pitchId: number | null;
   /** Rolish has not finished reviewing the company: the offer cannot be accepted for now. */
   isOnHold: boolean;

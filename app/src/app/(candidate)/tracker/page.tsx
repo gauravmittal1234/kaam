@@ -14,6 +14,7 @@ import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
 import { getMatchReadiness } from '@/modules/matching';
 import { MatchRow, matchStyles } from '@/modules/matching/components';
+import { getCompanyLogos } from '@/modules/companies';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
@@ -60,6 +61,9 @@ export default async function ApplicationsPage({
       ? await getMatchReadiness(user.id)
       : null;
   const more = readiness?.status === 'ready' ? await freshMatches(user.id, now) : null;
+  const logos = await getCompanyLogos(
+    [...tracker.items, ...(more?.fresh.slice(0, ROLES_SHOWN) ?? [])].map((item) => item.companyId),
+  );
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
   const stepOf = (item: TrackerItem) => steps.findIndex((step) => step.pitchId === item.pitchId);
@@ -146,6 +150,7 @@ export default async function ApplicationsPage({
                     step={step}
                     status={statusOf.get(item.pitchId)}
                     now={now}
+                    logo={logos.get(item.companyId)}
                   />
                 ))}
               </ul>
@@ -165,7 +170,13 @@ export default async function ApplicationsPage({
           />
           <ol className={matchStyles.list} aria-label="More jobs that fit you">
             {more.fresh.slice(0, ROLES_SHOWN).map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} brief />
+              <MatchRow
+                key={item.roleId}
+                item={item}
+                now={now}
+                logo={logos.get(item.companyId)}
+                brief
+              />
             ))}
           </ol>
         </Card>
@@ -190,8 +201,10 @@ function Row({
   step,
   status,
   now,
+  logo,
 }: {
   item: TrackerItem;
+  logo: string | undefined;
   now: Date;
   step: NextStep | null;
   status: PitchStatus | undefined;
@@ -212,7 +225,7 @@ function Row({
   const next = step?.title ?? standing(item, status);
   return (
     <li data-testid="tracker-row" data-stage={item.stage}>
-      <CompanyMark name={item.companyName} />
+      <CompanyMark name={item.companyName} logo={logo} />
       <div className={styles.rowsMain}>
         <h2>
           <Link href={went ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`}>

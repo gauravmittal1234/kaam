@@ -10,6 +10,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listPitches } from '@/modules/pitch';
 import { findPrepIdForRole, isPrepOn, listPreps } from '@/modules/prep';
@@ -30,6 +31,9 @@ export default async function PrepListPage() {
   );
   // An interview is the nearer thing to prepare for, so jobs only stand in where none is coming.
   const pitched = isOn && coming.length === 0 ? await notPrepared(user.id) : [];
+  const logos = await getCompanyLogos(
+    [...preps, ...coming, ...pitched].map((item) => item.companyId),
+  );
   return (
     <Stack>
       <PageHeader
@@ -49,12 +53,14 @@ export default async function PrepListPage() {
             Interview preparation is switched off right now.
           </p>
         )}
-        {isOn && coming.length > 0 ? <UpcomingInterviews interviews={coming} /> : null}
+        {isOn && coming.length > 0 ? (
+          <UpcomingInterviews interviews={coming} logos={logos} />
+        ) : null}
         <Card data-testid="prep-list">
           {preps.length > 0 ? (
             <>
               <CardHeader title="Your preparation" />
-              <PrepList preps={preps} />
+              <PrepList preps={preps} logos={logos} />
             </>
           ) : (
             <EmptyState
@@ -74,7 +80,7 @@ export default async function PrepListPage() {
             </EmptyState>
           )}
         </Card>
-        {pitched.length > 0 ? <PitchedJobs pitches={pitched} /> : null}
+        {pitched.length > 0 ? <PitchedJobs pitches={pitched} logos={logos} /> : null}
       </Frame>
     </Stack>
   );

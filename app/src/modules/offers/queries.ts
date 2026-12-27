@@ -164,6 +164,7 @@ export async function loadOwn(userId: number, now: Date, where?: SQL): Promise<O
     .limit(LISTED);
   return rows.map(({ offer, mayAct }) => ({
     ...toOffer(offer, now),
+    companyId: offer.companyId,
     pitchId: offer.pitchId,
     isOnHold: !mayAct,
     isTeamTold: offer.teamToldAt !== null,

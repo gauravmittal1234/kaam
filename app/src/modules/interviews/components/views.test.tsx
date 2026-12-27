@@ -12,6 +12,7 @@ const interview = (overrides: Partial<OwnInterview>): OwnInterview => ({
   status: 'booked',
   applicationId: 100,
   pitchId: 100,
+  companyId: 100,
   companyName: 'Tidewater Pay (fictional)',
   roleTitle: 'Senior Product Manager',
   format: 'video',

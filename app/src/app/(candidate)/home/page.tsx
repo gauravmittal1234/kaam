@@ -16,6 +16,7 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaClock, writeMoment } from '@/lib/india-time';
+import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
@@ -65,6 +66,8 @@ export default async function CandidateHomePage() {
     listOwnInterviews(user.id, { now }),
     getFunnelView(user.id, { now }),
   ]);
+  const shown = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
+  const logos = await getCompanyLogos(shown.map((item) => item.companyId));
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const upcoming = interviews
     .filter((item) => item.status === 'booked' && item.startsAt && item.startsAt > now)
@@ -187,8 +190,14 @@ export default async function CandidateHomePage() {
           </EmptyState>
         ) : (
           <ol className={matchStyles.list} aria-label="Your best matches">
-            {matches.fresh.slice(0, ROLES_SHOWN).map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} brief />
+            {shown.map((item) => (
+              <MatchRow
+                key={item.roleId}
+                item={item}
+                now={now}
+                brief
+                logo={logos.get(item.companyId)}
+              />
             ))}
           </ol>
         )}

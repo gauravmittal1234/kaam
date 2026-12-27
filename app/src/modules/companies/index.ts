@@ -37,6 +37,14 @@ export {
   lockCompanyStanding,
   type CompanyStanding,
 } from './standing';
+export {
+  COMPANY_LOGO_JOB,
+  COMPANY_LOGOS_SWEEP_JOB,
+  getCompanyLogos,
+  loadLogoImage,
+  queueCompanyLogo,
+  type CompanyLogos,
+} from './logos';
 export { FACT_FIELDS, type FactField } from './schema';
 export {
   BOARD_PROVIDERS,

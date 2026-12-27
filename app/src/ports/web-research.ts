@@ -34,7 +34,9 @@ export type WebResearchErrorKind =
   | 'unreachable'
   | 'timeout'
   | 'too_large'
-  | 'not_text';
+  | 'not_text'
+  /** Asked for a picture and got something else, or a kind that is never read (SVG). */
+  | 'not_image';
 
 /** A page that could not be read. The message is ours; it never carries page content. */
 export class WebResearchError extends Error {
@@ -47,7 +49,32 @@ export class WebResearchError extends Error {
   }
 }
 
+/** An icon the home page names in its head. Its words are the site's own: check before use. */
+export interface SiteIcon {
+  /** Absolute, https and on the allowed site. */
+  url: string;
+  isApple: boolean;
+  /** What the page says of it: the media type, and sizes such as "192x192". */
+  type: string | null;
+  sizes: string | null;
+}
+
+export interface SiteIcons {
+  /** The address the page finally came from (after any same-site redirect). */
+  url: string;
+  icons: SiteIcon[];
+}
+
+export interface SiteImage {
+  /** As the site sent it: decode it within limits and never store or serve these bytes. */
+  bytes: Uint8Array;
+}
+
 export interface WebResearchPort {
   /** Read one page as plain text. Rejects with WebResearchError. Honours robots.txt. */
   fetchPage(request: WebPageRequest): Promise<WebPage>;
+  /** The icons one page names. The same rules, bounds and errors as `fetchPage`. */
+  fetchIcons(request: WebPageRequest): Promise<SiteIcons>;
+  /** Read one small picture, never an SVG. The same rules and errors as `fetchPage`. */
+  fetchImage(request: WebPageRequest): Promise<SiteImage>;
 }

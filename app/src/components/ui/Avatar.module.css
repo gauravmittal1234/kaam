@@ -68,3 +68,9 @@
   font-size: 28px;
   border-radius: var(--r-lg);
 }
+/* Its own logo: drawn on white when it is stored, so the tile is white in every theme. */
+.logo {
+  border: 1px solid var(--line);
+  background: #fff;
+  object-fit: contain;
+}

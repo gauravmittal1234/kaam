@@ -10,7 +10,7 @@ import {
 } from '@/components/ui';
 import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { hostOfLink } from '@/lib/web-link';
-import { getCompany, type Fact } from '@/modules/companies';
+import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
 import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
 import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import { getMatchForRole, type MatchReason } from '@/modules/matching';
@@ -53,6 +53,7 @@ export async function RoleDetail({
   const role = match ? await getRole(roleId) : null;
   if (!role || !match) return null;
   const company = await getCompany(role.companyId);
+  const logo = (await getCompanyLogos([role.companyId])).get(role.companyId);
   const pitchId = (await getPitchIdsForRoles(userId, [role.id])).get(role.id) ?? null;
   // A role posted on Rolish that takes applications here has no outside posting to open.
   const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
@@ -167,7 +168,7 @@ export async function RoleDetail({
       <Card>
         <div className={styles.roleHead}>
           <div className={styles.roleTop}>
-            <CompanyMark name={role.companyName} size="xl" />
+            <CompanyMark name={role.companyName} size="xl" logo={logo} />
             <div>
               <Title>{role.title}</Title>
               <p className={styles.roleCompany}>{role.companyName}</p>
