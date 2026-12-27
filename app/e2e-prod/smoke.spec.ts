@@ -136,7 +136,12 @@ test('no insider session can be booked in production, and the screens say so', a
 
 test('an AI assistant connects to the production build and reads', async ({ page, baseURL }) => {
   const problems = await watchForProblems(page);
-  const assistant = await ScriptedAssistant.start(baseURL as string, 'Production Assistant');
+  const assistant = await ScriptedAssistant.start(
+    PRODUCTION_SERVER_ENV.APP_URL,
+    'Production Assistant',
+    'auto',
+    baseURL as string,
+  );
   try {
     await page.goto(await assistant.askToConnect());
     const email = fictionalEmail('prod.assistant');
@@ -242,13 +247,39 @@ test('without an AI no browser can be connected for interview notes, and the scr
   expect(wrong.status()).toBe(400);
 });
 
+test('a page fetched ahead of time carries the same policy, and a secret link is never kept', async ({
+  request,
+}) => {
+  const ahead: Record<string, string>[] = [
+    {},
+    { purpose: 'prefetch' },
+    { rsc: '1', 'next-router-prefetch': '1' },
+  ];
+  for (const headers of ahead) {
+    const how = JSON.stringify(headers);
+    const plain = (await request.get('/sign-in', { headers })).headers();
+    expect(plain['content-security-policy'], how).toContain("frame-ancestors 'none'");
+    expect(plain['x-frame-options'], how).toBe('DENY');
+    expect(plain['x-content-type-options'], how).toBe('nosniff');
+    expect(plain['strict-transport-security'], how).toContain('max-age=');
+    expect(plain['referrer-policy'], how).toBe('strict-origin-when-cross-origin');
+    for (const path of ['/p/not-a-real-link', '/waitlist/confirm/abc', '/waitlist/leave/abc']) {
+      const secret = (await request.get(path, { headers })).headers();
+      expect(secret['cache-control'], `${path} ${how}`).toContain('no-store');
+      expect(secret['referrer-policy'], `${path} ${how}`).toBe('no-referrer');
+      expect(secret['x-robots-tag'], `${path} ${how}`).toContain('noindex');
+      expect(secret['x-frame-options'], `${path} ${how}`).toBe('DENY');
+    }
+  }
+});
+
 test('the development mailbox does not exist in production', async ({ page }) => {
   const response = await page.goto('/dev/mailbox');
   expect(response?.status()).toBe(404);
   await expect(page.getByText('Dev mailbox')).toHaveCount(0);
 });
 
-test('a production server refuses to start with development adapters', async () => {
+test('a production server refuses to start with development adapters, or without its addresses', async () => {
   const child = spawn('npx', ['next', 'start', '--port', String(REFUSED_PORT)], {
     env: {
       ...process.env,
@@ -256,6 +287,8 @@ test('a production server refuses to start with development adapters', async () 
       NOTIFY_ADAPTER: 'dev',
       LLM_ADAPTER: 'fake',
       DEV_TOOLS: '1',
+      APP_URL: '',
+      DATABASE_URL: '',
     },
   });
   let output = '';
@@ -272,6 +305,8 @@ test('a production server refuses to start with development adapters', async () 
     });
   });
   expect(output).toContain('Production cannot start');
-  for (const name of ['NOTIFY_ADAPTER', 'LLM_ADAPTER', 'DEV_TOOLS']) expect(output).toContain(name);
+  for (const name of ['NOTIFY_ADAPTER', 'LLM_ADAPTER', 'DEV_TOOLS', 'APP_URL', 'DATABASE_URL']) {
+    expect(output).toContain(name);
+  }
   expect(exitCode).toBe(1);
 });

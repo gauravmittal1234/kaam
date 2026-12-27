@@ -22,8 +22,6 @@ export const durationText = (minutes: number): string =>
 export const MAX_SLOTS = 5;
 export const MIN_NOTICE_MINUTES = 60;
 export const MAX_DAYS_AHEAD = 90;
-/** Emails a candidate gets in 24 hours about changed details for one application. The tracker shows every change. */
-export const DETAIL_NOTICES_PER_DAY = 3;
 /** Times a team may offer afresh for one interview. */
 export const MAX_ROUNDS = 20;
 export const MAX_PER_APPLICATION = 30;

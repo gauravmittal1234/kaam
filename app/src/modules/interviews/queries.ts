@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { applications, auditLogs, companies, pitches, roles, users } from '@/lib/db/schema';
+import { applications, companies, pitches, roles, users } from '@/lib/db/schema';
 import { CLOSED_STAGES, COMPANY_MAY_ACT } from '@/modules/hiring';
 import { interviews, interviewSlots } from './schema';
 import type { OwnInterview, TeamInterview } from './types';
@@ -64,29 +64,6 @@ export async function countForApplication(tx: DbOrTx, applicationId: number) {
     .from(interviews)
     .where(eq(interviews.applicationId, applicationId));
   return row ?? { total: 0, open: 0 };
-}
-
-/** How often the details of any interview of this application changed since a moment. */
-export async function countDetailChangesSince(
-  tx: DbOrTx,
-  applicationId: number,
-  since: Date,
-): Promise<number> {
-  const [row] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(auditLogs)
-    .innerJoin(
-      interviews,
-      and(eq(auditLogs.subjectType, 'interview'), eq(auditLogs.subjectId, interviews.id)),
-    )
-    .where(
-      and(
-        eq(interviews.applicationId, applicationId),
-        eq(auditLogs.action, 'interview.details_changed'),
-        gt(auditLogs.createdAt, since),
-      ),
-    );
-  return row?.n ?? 0;
 }
 
 export async function countOutside(tx: DbOrTx, userId: number): Promise<number> {

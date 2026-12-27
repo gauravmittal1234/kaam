@@ -3,6 +3,7 @@ import type { MemoryStorage } from '@/adapters/fakes/memory-storage';
 import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { resetPorts } from '@/ports/registry';
+import { addOutsideInterview, removeOutsideInterview } from '@/modules/interviews';
 import { setStage } from '@/modules/outreach';
 import { resetDatabase } from '@/test/db';
 import {
@@ -19,6 +20,7 @@ import { RolishApi } from '../../../../extension/src/api';
 import { MemoryChunkStore } from '../../../../extension/src/chunk-store';
 import { ChunkUploader } from '../../../../extension/src/uploader';
 import { chunkPath, LIMITS, PATHS } from './contract';
+import { listNotes } from './notes';
 import { createPairingCode, listBrowsers, removeBrowser } from './pairing';
 import { SESSIONS_PER_DAY, STORED_BYTES_LIMIT } from './limits';
 
@@ -242,6 +244,85 @@ describe('interviews and employers', () => {
     expect(await api.listInterviews()).toHaveLength(1);
     await setStage(world.asha, world.pitchId, 'not_a_fit');
     expect(await api.listInterviews()).toEqual([]);
+  });
+
+  describe('booked interviews that were arranged elsewhere', () => {
+    const DAY = 86_400_000;
+    /** A time in India, in the form a date field gives it. */
+    const inDays = (days: number) =>
+      new Date(Date.now() + days * DAY + 5.5 * 3_600_000).toISOString().slice(0, 16);
+    const add = async (input: object = {}, at = new Date()) =>
+      (
+        await addOutsideInterview(
+          world.asha,
+          {
+            companyName: 'Orchard Labs (fictional)',
+            roleTitle: 'Group Product Manager',
+            startsAt: inDays(2),
+            durationMinutes: 60,
+            format: 'video',
+            place: 'https://meet.example.test/private',
+            attendees: '',
+            note: '',
+            ...input,
+          },
+          { now: at },
+        )
+      ).interviewId;
+
+    it('can be chosen, and the recording shows the company and role', async () => {
+      const api = await paired(world.asha);
+      const booked = await add();
+      const list = await api.listInterviews();
+      expect(list).toEqual([
+        {
+          id: `booked_${booked}`,
+          companyName: 'Orchard Labs (fictional)',
+          roleTitle: 'Group Product Manager',
+        },
+      ]);
+      expect((await api.employerCheck(list[0]!.id)).policy).toBe('no_known_rule');
+      await api.createSession(sessionRequest({ interviewId: list[0]!.id }));
+      expect(await listNotes(world.asha)).toMatchObject([
+        {
+          pitchId: null,
+          companyName: 'Orchard Labs (fictional)',
+          roleTitle: 'Group Product Manager',
+        },
+      ]);
+      // Taken off the candidate's list: the recording stays, without the names.
+      await removeOutsideInterview(world.asha, booked);
+      expect(await api.listInterviews()).toEqual([]);
+      expect(await listNotes(world.asha)).toMatchObject([{ companyName: null }]);
+    });
+
+    it('that belong to a pitch are offered once, as that pitch', async () => {
+      const api = await paired(world.asha);
+      await add({ pitchId: world.pitchId });
+      expect((await api.listInterviews()).map((item) => item.id)).toEqual([`int_${world.pitchId}`]);
+      await sendPitch(world);
+      expect(await api.listInterviews()).toHaveLength(1);
+      await api.createSession(sessionRequest({ interviewId: `int_${world.pitchId}` }));
+      expect(await listNotes(world.asha, { pitchId: world.pitchId })).toHaveLength(1);
+    });
+
+    it('are left out a week after they took place, and are nobody else’s', async () => {
+      const api = await paired(world.asha);
+      const old = await add();
+      await getPool().query(
+        `UPDATE interviews SET starts_at = now() - interval '8 days',
+           ends_at = now() - interval '8 days' + interval '1 hour' WHERE id = $1`,
+        [old],
+      );
+      expect(await api.listInterviews()).toEqual([]);
+      const interviewId = `booked_${await add()}`;
+      const other = await paired(ravi);
+      expect(await other.listInterviews()).toEqual([]);
+      await expect(other.employerCheck(interviewId)).rejects.toMatchObject({ code: 'not_found' });
+      await expect(other.createSession(sessionRequest({ interviewId }))).rejects.toMatchObject({
+        code: 'not_found',
+      });
+    });
   });
 
   it('answers 404 for another candidate’s interview, everywhere it can be named', async () => {

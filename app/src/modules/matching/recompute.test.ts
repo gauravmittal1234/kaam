@@ -17,7 +17,8 @@ import {
   recomputeMatchesForUser,
   setMatchState,
 } from './index';
-import { loadTopFitsWithoutNote, writeAiNote } from './queries';
+import { claimNote, loadTopFitsWithoutNote, writeAiNote } from './queries';
+import { MATCH_NOTES_PER_DAY } from './types';
 
 const PREFERENCES = {
   roleTitles: ['Senior Product Manager'],
@@ -163,9 +164,9 @@ describe('getMatchReadiness', () => {
 describe('recomputeMatchesForUser', () => {
   it('does nothing until the profile is confirmed and preferences are saved', async () => {
     await seedRoles();
-    expect(await recompute()).toEqual({ status: 'skipped', considered: 0 });
+    expect(await recompute()).toMatchObject({ status: 'skipped', considered: 0 });
     await saveProfile(asha, PROFILE, {});
-    expect(await recompute()).toEqual({ status: 'skipped', considered: 0 });
+    expect(await recompute()).toMatchObject({ status: 'skipped', considered: 0 });
     const { rows } = await getPool().query('SELECT id FROM role_matches');
     expect(rows).toHaveLength(0);
   });
@@ -174,7 +175,7 @@ describe('recomputeMatchesForUser', () => {
     await ready();
     await seedRoles();
     // The role outside India is stored but not scored.
-    expect(await recompute()).toEqual({ status: 'done', considered: 4 });
+    expect(await recompute()).toMatchObject({ status: 'done', considered: 4 });
 
     const fits = await listMatches(asha, {});
     expect(fits.items.map((item) => item.title)).toEqual([
@@ -476,7 +477,7 @@ describe('the optional AI note', () => {
   it('ignores an answer that breaks the rules, and carries on when the AI fails', async () => {
     llm.script({ note: 'Great', adjustment: 50 });
     llm.scriptError(new LlmError('unavailable', 'down'));
-    expect(await recompute()).toEqual({ status: 'done', considered: 4 });
+    expect(await recompute()).toMatchObject({ status: 'done', considered: 4 });
     const { rows } = await getPool().query<{ ai_note: string | null; ai_adjustment: number }>(
       'SELECT ai_note, ai_adjustment FROM role_matches WHERE user_id = $1',
       [asha],
@@ -487,7 +488,7 @@ describe('the optional AI note', () => {
 
   it('can be told to leave the AI out', async () => {
     llm.script({ note: 'Unused.', adjustment: 0 });
-    expect(await recomputeMatchesForUser(asha, { now: NOW, explain: false })).toEqual({
+    expect(await recomputeMatchesForUser(asha, { now: NOW, explain: false })).toMatchObject({
       status: 'done',
       considered: 4,
     });
@@ -508,6 +509,92 @@ describe('the optional AI note', () => {
     llm.scriptError(new LlmError('unavailable', 'down'));
     await recompute();
     expect((await getMatchForRole(asha, await roleId('pm-blr')))?.aiNote).toBeNull();
+  });
+});
+
+describe('the daily limit on AI notes', () => {
+  beforeEach(async () => {
+    await ready();
+    await seedRoles();
+  });
+  const used = async () =>
+    (await getPool().query<{ n: number }>('SELECT count(*)::int AS n FROM match_note_usage'))
+      .rows[0]!.n;
+  /** Leave room for this many more notes today. */
+  const leave = (room: number, at = NOW) =>
+    getPool().query(
+      `INSERT INTO match_note_usage (user_id, created_at)
+       SELECT $1, $2 FROM generate_series(1, $3::int)`,
+      [asha, at, MATCH_NOTES_PER_DAY - room],
+    );
+  const NOTE = { note: 'A note.', adjustment: 0 };
+
+  it('stops the calls however often the headline changes, and keeps the matches', async () => {
+    for (let n = 0; n < MATCH_NOTES_PER_DAY; n += 1) {
+      llm.script({ note: 'One.', adjustment: 0 }, { note: 'Two.', adjustment: 0 });
+      await saveProfile(asha, { ...PROFILE, headline: `Product Manager ${n}` }, {});
+      await recompute();
+    }
+    // Two roles fit, so without a limit this would be twice as many.
+    expect(llm.requests).toHaveLength(MATCH_NOTES_PER_DAY);
+    const list = await listMatches(asha, {});
+    expect(list.items).toHaveLength(2);
+    expect((await getMatchForRole(asha, list.items[0]!.roleId))?.aiNote).toBeNull();
+    expect((await getMatchForRole(asha, list.items[0]!.roleId))?.reasons).not.toEqual([]);
+  });
+
+  it('counts a call before it is made, so one that fails counts too', async () => {
+    llm.scriptError(new LlmError('unavailable', 'down'));
+    await recompute();
+    expect(llm.requests).toHaveLength(1);
+    expect(await used()).toBe(1);
+  });
+
+  it('holds when two workers ask at the same moment', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    await leave(3);
+    const matches = await loadTopFitsWithoutNote(asha, 10);
+    const asked = await Promise.all(
+      Array.from({ length: 10 }, (_, n) => claimNote(asha, matches[n % matches.length]!, NOW)),
+    );
+    expect(asked.filter((answer) => answer === 'ask')).toHaveLength(3);
+    expect(asked.filter((answer) => answer === 'used_up')).toHaveLength(7);
+    expect(await used()).toBe(MATCH_NOTES_PER_DAY);
+  });
+
+  it('is per person, and frees up after 24 hours', async () => {
+    await leave(0);
+    await recompute();
+    expect(llm.requests).toHaveLength(0);
+
+    await ready(ravi);
+    llm.script(NOTE, NOTE);
+    await recompute(ravi);
+    expect(llm.requests).toHaveLength(2);
+
+    llm.script(NOTE, NOTE);
+    await recomputeMatchesForUser(asha, { now: new Date(NOW.getTime() + DAY + 1000) });
+    expect(llm.requests).toHaveLength(4);
+  });
+
+  it('asks nothing about a match that changed while the notes were being written', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const [match] = await loadTopFitsWithoutNote(asha, 10);
+    await saveProfile(asha, { ...PROFILE, headline: 'Chef' }, {});
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    expect(await claimNote(asha, match!, NOW)).toBe('stale');
+    expect(await used()).toBe(0);
+  });
+
+  it('keeps a note when a new skill changes nothing about the match', async () => {
+    llm.script({ note: 'One.', adjustment: 1 }, { note: 'Two.', adjustment: 0 });
+    const skills = ['SQL', 'Pricing', 'Figma', 'Hindi'].map((name) => ({ name }));
+    await saveProfile(asha, { ...PROFILE, skills }, {});
+    await recompute();
+    await saveProfile(asha, { ...PROFILE, skills: [...skills, { name: 'Falconry' }] }, {});
+    await recompute();
+    expect(llm.requests).toHaveLength(2);
+    expect((await getMatchForRole(asha, await roleId('pm-blr')))?.aiNote).toBe('One.');
   });
 });
 

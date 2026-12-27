@@ -4,6 +4,9 @@ import { MATCH_STATES, type MatchState } from './schema';
 
 /** Shapes for matches. Safe to import from client components. */
 
+/** AI notes asked for one person's matches in 24 hours: three full sets of ten. */
+export const MATCH_NOTES_PER_DAY = 30;
+
 export const DIMENSIONS = [
   'title',
   'skills',

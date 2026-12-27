@@ -947,3 +947,16 @@ Every main flow was done by hand on a copy of the development database, with rea
 Worked as built: a two-column PDF resume read correctly in 17 seconds and 342 real roles matched a few seconds later; reply sorting; the AI reply; work-email check; application, interview, offer and counter message. Not walked by hand: interview notes on a real call, a real assistant, real Gmail.
 
 The Gmail browser tests then stood still for 20 minutes. The staff alerts job held a transaction open while it read over a second connection, and the tests' clean-up of the tables came in between, so each waited for the other. That job now reads first, no statement waits longer than 60 seconds for a lock, and a dropped database connection no longer ends the app or the worker (decisions 354 and 355).
+
+## Fixes for review 11, findings 5, 6, 8, 9 and 10 (27 Dec 2026, `lane/fix11b`)
+
+What was done is under each finding in `docs/reviews/11-whole-app.md`; the reasons are decisions 380 to 389. Findings 1, 2, 3, 4 and 7 are on another lane.
+
+- New: `modules/application-notices` (`askToNotify` inside the transaction that holds the application's lock, then `notifyWithLeave`). Use it for any new email to a candidate about an interview or offer. `safeErrorText(error)` in `@/lib/logger` for an error kept outside the log. Job `matching.explain_user` for the delayed AI notes.
+- The notetaker also offers booked interviews that have no pitch on Rolish. The extension did not change.
+- Migrations `20261227_1200` to `_1230`. The first deletes text from stored job errors and cannot be undone.
+- A production process now needs `APP_URL` (https) and `DATABASE_URL`. `next build` needs neither.
+
+Verified: lint and typecheck clean; 2,607 unit and database tests passed, 14 skipped; 107 development and 10 production browser tests passed, 1 skipped; a `next build` with no settings works. Everything ran against stand-ins. The Gmail and extension browser tests were not run.
+
+Not done: stage changes and messages keep their own email limits, apart from the new one. When the day's AI notes are used up, the missing ones come only with a later recompute.

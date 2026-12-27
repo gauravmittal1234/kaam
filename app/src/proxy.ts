@@ -54,16 +54,7 @@ function isStaffPathWithoutCookie(request: NextRequest): boolean {
 }
 
 export const config = {
-  matcher: [
-    // Always, prefetches included: see isStaffPathWithoutCookie.
-    '/staff/:path*',
-    {
-      // Everything except static assets, which need no page policy.
-      source: '/((?!_next/static|_next/image|favicon.ico).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
-    },
-  ],
+  // Everything except the files of the build, which need no page policy. Requests a browser
+  // makes ahead of time (prefetches) are not left out: their answers are pages too.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

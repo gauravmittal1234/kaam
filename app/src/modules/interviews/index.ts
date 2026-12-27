@@ -11,6 +11,7 @@ import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { writeMoment } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
+import { askToNotify, notifyWithLeave, type NoticeLeave } from '@/modules/application-notices';
 import {
   CLOSED_STAGES,
   moveStageForward,
@@ -27,7 +28,6 @@ import { writeCalendarFile } from './calendar';
 import { checkPlace, readChangeNote, readDetails, readOutside, readProposal } from './input';
 import {
   claimReminders,
-  countDetailChangesSince,
   countForApplication,
   countOutside,
   insertInterview,
@@ -48,7 +48,6 @@ import {
   type InterviewRow,
 } from './queries';
 import {
-  DETAIL_NOTICES_PER_DAY,
   FORMAT_LABEL,
   MAX_PER_APPLICATION,
   MAX_ROUNDS,
@@ -68,8 +67,6 @@ interface Clock {
   now?: Date;
 }
 const NOT_FOUND = 'That interview was not found.';
-
-const DAY_MS = 86_400_000;
 
 /** An application that is closed, or a company on hold, leaves only cancelling. */
 function assertGoingOn(application: SharedApplication): void {
@@ -188,9 +185,9 @@ export async function proposeInterview(
     await moveStageForward(tx, application, 'interview', actor.userId, now);
     await followStage(tx, application.candidateUserId, application.pitchId, 'interview', now);
     await audit(tx, actor.userId, 'proposed', interviewId, { times: slots.length });
-    return { interviewId, application };
+    return { interviewId, application, leave: await askToNotify(tx, applicationId, { now }) };
   });
-  await tellCandidate(made.application, {
+  await tellCandidate(made, {
     subject: 'a hiring team proposed interview times',
     body: 'A hiring team has proposed times for an interview. Open your tracker to choose one or ask for others.',
   });
@@ -205,12 +202,12 @@ export async function proposeNewTimes(
   { now = new Date() }: Clock = {},
 ): Promise<void> {
   const { slots, ...proposal } = readProposal(input, now);
-  const application = await asTeam(actor, interviewId, now, async (tx, row, found) => {
-    assertNotClosed(found);
+  const changed = await asTeam(actor, interviewId, now, async (tx, row, application) => {
+    assertNotClosed(application);
     if (row.round >= MAX_ROUNDS) {
       throw errors.conflict('This one has moved too many times. Cancel it and propose another.');
     }
-    if (row.status === 'booked' && (await countForApplication(tx, found.id)).open > 0) {
+    if (row.status === 'booked' && (await countForApplication(tx, application.id)).open > 0) {
       throw errors.conflict('Times are already on offer for this application. Settle those first.');
     }
     await updateInterview(
@@ -231,9 +228,9 @@ export async function proposeNewTimes(
     await audit(tx, actor.userId, 'times_changed', interviewId, {
       wasBooked: row.startsAt !== null,
     });
-    return found;
+    return { application, leave: await askAbout(tx, row, now) };
   });
-  await tellCandidate(application, {
+  await tellCandidate(changed, {
     subject: 'a hiring team proposed new interview times',
     body: 'A hiring team has proposed new times for an interview. Any earlier time no longer stands. Open your tracker to choose one.',
   });
@@ -257,22 +254,19 @@ export async function updateDetails(
   { now = new Date() }: Clock = {},
 ): Promise<void> {
   const details = readDetails(input);
-  const application = await asTeam(actor, interviewId, now, async (tx, row, found) => {
+  const changed = await asTeam(actor, interviewId, now, async (tx, row, application) => {
     checkPlace(row.format, details.place);
     const isSame =
       details.place === row.place &&
       details.attendees === row.attendees &&
       details.note === row.note;
     if (isSame) return null;
-    const since = new Date(now.getTime() - DAY_MS);
-    const changes = await countDetailChangesSince(tx, found.id, since);
     await updateInterview(tx, interviewId, { ...details, sequence: row.sequence + 1 }, now);
     await audit(tx, actor.userId, 'details_changed', interviewId);
-    // Every change is on the tracker. Only the first few of a day are emailed about.
-    return changes < DETAIL_NOTICES_PER_DAY ? found : null;
+    return { application, leave: await askToNotify(tx, application.id, { now }) };
   });
-  if (!application) return;
-  await tellCandidate(application, {
+  if (!changed) return;
+  await tellCandidate(changed, {
     subject: 'the details of an interview changed',
     body: 'A hiring team has changed the details of an interview, such as the link or who will be there. The time is the same. Open your tracker to see them.',
   });
@@ -283,7 +277,7 @@ export async function cancelAsHiring(
   interviewId: number,
   { now = new Date() }: Clock = {},
 ): Promise<void> {
-  const application = await asTeam(actor, interviewId, now, async (tx, row, found) => {
+  const cancelled = await asTeam(actor, interviewId, now, async (tx, row, application) => {
     await updateInterview(
       tx,
       interviewId,
@@ -291,19 +285,23 @@ export async function cancelAsHiring(
       now,
     );
     await audit(tx, actor.userId, 'cancelled', interviewId, { side: 'hiring' });
-    return found;
+    return { application, leave: await askAbout(tx, row, now) };
   });
-  await tellCandidate(application, {
+  await tellCandidate(cancelled, {
     subject: 'an interview was cancelled',
     body: 'A hiring team has cancelled an interview. Open your tracker to see which one.',
   });
 }
 
+/** Leave for an email about an interview that was cancelled or moved: always, if it was booked. */
+const askAbout = (tx: DbOrTx, row: InterviewRow, now: Date): Promise<NoticeLeave> =>
+  askToNotify(tx, row.applicationId as number, { now, isTimeLost: row.status === 'booked' });
+
 const tellCandidate = (
-  application: SharedApplication,
+  { application, leave }: { application: SharedApplication; leave: NoticeLeave },
   notice: { subject: string; body: string },
 ): Promise<void> =>
-  notifyCandidateOfApplication(application.candidateUserId, {
+  notifyWithLeave(leave, application.candidateUserId, {
     ...notice,
     path: `/tracker/${application.pitchId}`,
   });

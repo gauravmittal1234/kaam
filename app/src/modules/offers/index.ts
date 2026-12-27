@@ -10,9 +10,9 @@ import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { indiaDate } from '@/lib/india-time';
+import { askToNotify, notifyWithLeave } from '@/modules/application-notices';
 import {
   moveStageForward,
-  notifyCandidateOfApplication,
   notifyHiringTeam,
   openReplies,
   withCompanyApplication,
@@ -106,9 +106,14 @@ export async function makeOffer(
     await moveStageForward(tx, application, 'offer', actor.userId, now);
     await followStage(tx, application.candidateUserId, application.pitchId, 'offer', now);
     await audit(tx, actor.userId, live ? 'changed' : 'made', offerId);
-    return { offerId, candidateUserId: application.candidateUserId, isChange: live !== null };
+    return {
+      offerId,
+      candidateUserId: application.candidateUserId,
+      isChange: live !== null,
+      leave: await askToNotify(tx, applicationId, { now }),
+    };
   });
-  await notifyCandidateOfApplication(made.candidateUserId, {
+  await notifyWithLeave(made.leave, made.candidateUserId, {
     subject: made.isChange ? 'a hiring team changed its offer' : 'a hiring team made you an offer',
     body: made.isChange
       ? 'A hiring team has changed the terms of its offer. The earlier terms no longer stand. Open it to read the new ones.'
@@ -125,15 +130,18 @@ export async function withdrawOffer(
 ): Promise<void> {
   const applicationId = await loadApplicationIdOf(offerId, { companyId: actor.companyId });
   if (applicationId === null) throw errors.notFound(NOT_FOUND);
-  const candidateUserId = await withCompanyApplication(actor, applicationId, async (tx, found) => {
+  const withdrawn = await withCompanyApplication(actor, applicationId, async (tx, found) => {
     const offer = await lockOffer(tx, applicationId, offerId);
     if (!offer) throw errors.notFound(NOT_FOUND);
     if (offer.status !== 'open') throw errors.conflict(CLOSED_FOR_TEAM[offer.status]);
     await updateOffer(tx, offerId, { status: 'withdrawn' }, now);
     await audit(tx, actor.userId, 'withdrawn', offerId);
-    return found.candidateUserId;
+    return {
+      candidateUserId: found.candidateUserId,
+      leave: await askToNotify(tx, applicationId, { now }),
+    };
   });
-  await notifyCandidateOfApplication(candidateUserId, {
+  await notifyWithLeave(withdrawn.leave, withdrawn.candidateUserId, {
     subject: 'a hiring team withdrew an offer',
     body: 'A hiring team has withdrawn an offer. Open Rolish to see which one.',
     path: `/offers/${offerId}`,

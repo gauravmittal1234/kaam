@@ -221,8 +221,20 @@ export function defaultEnvFiles(cwd: string = process.cwd()): string[] {
  * sign-in codes readable in the database), so each is refused by name. Every problem
  * is listed at once; values are never printed.
  */
-function productionProblems(values: z.infer<typeof schema>): string[] {
+function productionProblems(
+  values: z.infer<typeof schema>,
+  given: Record<string, string | undefined>,
+): string[] {
   const problems: string[] = [];
+  // Both have a default that is right only on a developer's machine.
+  if (!given.APP_URL) {
+    problems.push(
+      'APP_URL is required: the https address people open. Links in emails point to it.',
+    );
+  } else if (new URL(values.APP_URL).protocol !== 'https:') {
+    problems.push('APP_URL must use HTTPS: links in emails and the assistant sign-in use it.');
+  }
+  if (!given.DATABASE_URL) problems.push('DATABASE_URL is required.');
   if (!values.AUTH_SECRET) {
     problems.push('AUTH_SECRET is required (at least 32 characters).');
   }
@@ -258,11 +270,6 @@ function productionProblems(values: z.infer<typeof schema>): string[] {
     if (!values.TOKEN_ENCRYPTION_KEY) {
       problems.push(
         'TOKEN_ENCRYPTION_KEY is required when MAIL_ADAPTER=gmail (32 random bytes in base64: openssl rand -base64 32).',
-      );
-    }
-    if (new URL(values.APP_URL).protocol !== 'https:') {
-      problems.push(
-        'APP_URL must use HTTPS when MAIL_ADAPTER=gmail: Google sends candidates back to it.',
       );
     }
   }
@@ -374,7 +381,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       );
     }
   }
-  if (isProduction) problems.push(...productionProblems(values));
+  if (isProduction) problems.push(...productionProblems(values, cleaned));
   if (problems.length > 0) {
     const lead = isProduction ? 'Production cannot start' : 'Invalid configuration';
     throw new ConfigError(`${lead}:\n- ${problems.join('\n- ')}\nSee app/.env.example.`);

@@ -71,9 +71,9 @@ export interface NotesView extends NotesSummary {
 
 const summaryOf = (
   row: SessionRow,
-  names: Awaited<ReturnType<typeof interviewNames>>,
+  nameOf: Awaited<ReturnType<typeof interviewNames>>,
 ): NotesSummary => {
-  const interview = row.pitchId === null ? undefined : names.get(row.pitchId);
+  const interview = nameOf(row);
   return {
     id: row.id,
     pitchId: row.pitchId,

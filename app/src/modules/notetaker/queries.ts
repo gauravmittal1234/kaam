@@ -215,6 +215,8 @@ export interface SessionRow {
   id: number;
   userId: number;
   pitchId: number | null;
+  /** A booked interview without a pitch. Never set together with one. */
+  bookedInterviewId: number | null;
   mode: 'everyone' | 'mic_only';
   platform: Platform;
   chunkSeconds: number;
@@ -237,7 +239,8 @@ export interface SessionRow {
   thankYouText: string | null;
 }
 
-const SESSION = `id, user_id AS "userId", pitch_id AS "pitchId", mode, platform,
+const SESSION = `id, user_id AS "userId", pitch_id AS "pitchId",
+  interview_id AS "bookedInterviewId", mode, platform,
   chunk_seconds AS "chunkSeconds", started_at AS "startedAt", ended_at AS "endedAt",
   finish_reason AS "finishReason", finished_at AS "finishedAt", status,
   transcript_ready_at AS "transcriptReadyAt", consent_notice_mode AS "noticeMode",
@@ -262,6 +265,7 @@ export async function insertSession(
   row: {
     userId: number;
     pitchId: number | null;
+    bookedInterviewId: number | null;
     request: CreateSessionRequest;
     employerPolicy: EmployerCheckRecord['result'];
     now: Date;
@@ -273,8 +277,8 @@ export async function insertSession(
        extension_version, chunk_seconds, started_at, consent_notice_mode, consent_confirmed_at,
        consent_notice_version, consent_notice_sha256, is_consent_notice_copied,
        consent_received_at, employer_result, employer_policy, employer_override_at, created_at,
-       mic_only_basis)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14, $18)
+       mic_only_basis, interview_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $14, $18, $19)
      RETURNING id`,
     [
       row.userId,
@@ -295,6 +299,7 @@ export async function insertSession(
       row.employerPolicy,
       request.employerCheck.overrideConfirmedAt,
       request.consent.micOnlyBasis,
+      row.bookedInterviewId,
     ],
   );
   return (rows[0] as { id: number }).id;

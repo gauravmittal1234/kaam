@@ -330,12 +330,6 @@ describe('loadConfig: Google', () => {
       }).tokenKeys,
     ).toEqual([TOKEN_KEY, old]);
   });
-
-  it('needs an https address in production, because Google does', () => {
-    expect(
-      messageOf({ ...PRODUCTION_ENV, ...GMAIL_ENV, APP_URL: 'http://rolish.example.test' }),
-    ).toMatch(/APP_URL must use HTTPS/);
-  });
 });
 
 describe('loadConfig: production', () => {
@@ -373,6 +367,26 @@ describe('loadConfig: production', () => {
 
   it('requires AUTH_SECRET', () => {
     expect(messageOf({ AUTH_SECRET: undefined })).toMatch(/AUTH_SECRET/);
+  });
+
+  it.each(['APP_URL', 'DATABASE_URL'])(
+    'requires %s, whose default is this machine, and says so in plain words',
+    (name) => {
+      for (const missing of [undefined, '', '  ']) {
+        expect(messageOf({ [name]: missing })).toMatch(
+          new RegExp(`Production cannot start[^]*${name} is required`),
+        );
+      }
+    },
+  );
+
+  it('requires an https address, with or without Gmail, even on this machine', () => {
+    for (const address of ['http://rolish.example.test', 'http://localhost:3100']) {
+      const message = messageOf({ APP_URL: address });
+      expect(message).toMatch(/APP_URL must use HTTPS/);
+      expect(message).not.toContain(address);
+    }
+    expect(messageOf({ APP_URL: 'https://localhost:3120' })).toBe('started');
   });
 
   it('refuses the development mailbox, which would store sign-in codes in plain text', () => {

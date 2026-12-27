@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { getPool, type DbOrTx } from '@/lib/db';
 import type { Job, JobStatus } from '@/lib/db/schema';
+import { safeErrorText } from '@/lib/logger';
 
 /**
  * A small job queue on the `jobs` table.
@@ -191,7 +192,7 @@ export async function claim(workerId: string, options: ClaimOptions = {}): Promi
   }
 }
 
-/** Finish a job. False means this worker no longer holds it and nothing was changed. */
+/** Finish a job; the error of an earlier try goes. False means this worker no longer holds it and nothing was changed. */
 export async function complete(
   id: number,
   workerId: string,
@@ -199,7 +200,7 @@ export async function complete(
 ): Promise<boolean> {
   const now = options.now ?? new Date();
   const { rowCount } = await getPool().query(
-    `UPDATE jobs SET status = 'done', locked_at = NULL, locked_by = NULL,
+    `UPDATE jobs SET status = 'done', locked_at = NULL, locked_by = NULL, last_error = NULL,
             finished_at = $2, updated_at = $2
      WHERE id = $1 AND status = 'running' AND locked_by = $3`,
     [id, now, workerId],
@@ -208,7 +209,7 @@ export async function complete(
 }
 
 /**
- * Record a failed attempt. Returns the job's new status, or 'lost' when this worker
+ * Record a failed attempt, with the error cleaned as in the log. Returns the job's new status, or 'lost' when this worker
  * no longer holds the job, in which case nothing was changed.
  */
 export async function fail(
@@ -218,10 +219,7 @@ export async function fail(
   options: { now?: Date } = {},
 ): Promise<'queued' | 'dead' | 'lost'> {
   const now = options.now ?? new Date();
-  const message = (error instanceof Error ? error.message : String(error)).slice(
-    0,
-    MAX_ERROR_LENGTH,
-  );
+  const message = safeErrorText(error).slice(0, MAX_ERROR_LENGTH);
   const { rows } = await getPool().query<{ status: 'queued' | 'dead' }>(
     `UPDATE jobs SET
        status      = CASE WHEN attempt_count >= max_attempts THEN 'dead' ELSE 'queued' END,

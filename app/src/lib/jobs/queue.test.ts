@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetDatabase } from '@/test/db';
@@ -159,6 +161,72 @@ describe('fail', () => {
     await claim('w1', { now: NOW });
     await fail(id, 'w1', 'x'.repeat(5000), { now: NOW });
     expect((await getJob(id))?.lastError).toHaveLength(2000);
+  });
+});
+
+describe('what is kept of an error', () => {
+  const failed = new Error(
+    'Failed query: update "outreach_messages" set "body" = $1\nparams: Dear Priya, my private reply text,asha@example.test',
+  );
+  const failWith = async (error: unknown) => {
+    const id = await enqueue('a', {}, { runAt: NOW });
+    await claim('w1', { now: NOW });
+    await fail(id, 'w1', error, { now: NOW });
+    return id;
+  };
+
+  it('leaves the values out of a failed database query, and says which query it was', async () => {
+    const id = await failWith(failed);
+    expect((await getJob(id))?.lastError).toBe(
+      'Failed query: update "outreach_messages" set "body" = $1 [values left out]',
+    );
+  });
+
+  it('leaves them out when the error is wrapped in another, or is only text', async () => {
+    for (const error of [new Error(`Sending failed. ${failed.message}`), failed.message]) {
+      const kept = (await getJob(await failWith(error)))?.lastError ?? '';
+      expect(kept).toContain('Failed query:');
+      expect(kept).not.toMatch(/Dear Priya|private|asha/);
+    }
+  });
+
+  it('masks addresses and removes sign-in values', async () => {
+    const id = await failWith(
+      new Error('No mailbox asha.k@example.test at /cb?code=4/0abcdefghij'),
+    );
+    expect((await getJob(id))?.lastError).toBe(
+      'No mailbox a***@example.test at /cb?code=[redacted]',
+    );
+  });
+
+  it('is gone once the job completes', async () => {
+    const id = await failWith(new Error('upstream 503'));
+    const now = new Date(NOW.getTime() + backoffSeconds(1) * 1000);
+    await claim('w1', { now });
+    await complete(id, 'w1', { now });
+    expect(await getJob(id)).toMatchObject({ status: 'done', lastError: null });
+  });
+
+  it('was cut from the rows stored before, by the migration', async () => {
+    const add = async (status: string, error: string) =>
+      (
+        await getPool().query<{ id: number }>(
+          `INSERT INTO jobs (kind, status, last_error) VALUES ('old', $1, $2) RETURNING id`,
+          [status, error],
+        )
+      ).rows[0]!.id;
+    const dead = await add('dead', failed.message);
+    const waiting = await add('queued', `Wrapped. ${failed.message}\nparams: twice`);
+    const plain = await add('dead', 'upstream 503');
+    const done = await add('done', 'a first try that failed');
+    const file = path.resolve('drizzle/20261227_1200_clean_errors_of_jobs.sql');
+    const [statements] = readFileSync(file, 'utf8').split('INSERT INTO schema_migrations');
+    await getPool().query(statements!);
+    const cut = 'Failed query: update "outreach_messages" set "body" = $1 [values left out]';
+    expect((await getJob(dead))?.lastError).toBe(cut);
+    expect((await getJob(waiting))?.lastError).toBe(`Wrapped. ${cut}`);
+    expect((await getJob(plain))?.lastError).toBe('upstream 503');
+    expect((await getJob(done))?.lastError).toBeNull();
   });
 });
 

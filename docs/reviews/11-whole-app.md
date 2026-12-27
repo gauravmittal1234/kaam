@@ -12,6 +12,8 @@ Paths are relative to `app/` unless they start with `docs/` or `extension/`.
 
 **Counts: 1 high, 5 medium, 4 low.**
 
+Status: findings 5, 6, 8, 9 and 10 FIXED on `lane/fix11b` (27 Dec 2026). Findings 1, 2, 3, 4 and 7 are being fixed on another lane.
+
 ## High
 
 1. **A company whose review is withdrawn keeps its applicants' data and can still act in Rolish's name.** `src/modules/hiring/access.ts:26`, `src/modules/hiring/applications.ts:147-398`, `src/modules/hiring/application-queries.ts:133,175`
@@ -49,12 +51,14 @@ Paths are relative to `app/` unless they start with `docs/` or `extension/`.
    - **Scenario:** a script changes one word in the headline every minute. That is up to about 14,000 calls a day from one free account.
    - **Confirmed by test:** five headline changes, each followed by a recompute, made 10, 20, 30, 40 and 50 calls.
    - **Fix:** give each person a daily limit on match notes, counted before the call. When it is used up, keep the fixed-rule matches without a note. Also delay the AI part a few minutes after a save so that quick edits share one run.
+   - **FIXED** (11dfb44). 30 notes a day for each person, counted under a lock before the call. After a save the notes wait 5 minutes; the first ones come at once. A note survives a change of skills that leaves the match the same (decisions 380 to 382).
 
 6. **Failed jobs keep private text in the database, unredacted.** `src/lib/jobs/queue.ts:221,233`
    - **Cause:** when a query fails, the database layer puts every value into the error text. The logger cuts those values out (`src/lib/logger.ts`). The queue stores the same message, up to 2,000 characters, in `jobs.last_error`. Finishing the job later does not clear it, and I found no code that deletes old jobs.
    - **Scenario:** saving a Gmail reply fails once and is retried. The reply text and address now sit in `jobs`. Disconnecting Gmail erases reply text elsewhere but not there. The same applies to draft text and to address details in any job.
    - **Confirmed by test:** a failing job stored `params: Dear Priya, my private reply text asha@example.test`. The log line for the same error did not contain it.
    - **Fix:** share the logger's cleaning step and use it in `fail`. Clear `last_error` when a job completes. Add a migration that cuts everything after `params:` from stored rows.
+   - **FIXED** (85782c1). The queue uses the logger's cleaning, which now also catches a failed query wrapped in another error. The error is cleared on completion. Migration `20261227_1200` cleans stored rows (decision 383).
 
 ## Low
 
@@ -68,16 +72,19 @@ Paths are relative to `app/` unless they start with `docs/` or `extension/`.
    - **Scenario:** a hiring user proposes and cancels over and over. Stage changes and detail changes stop emailing after three a day, but these do not.
    - **Confirmed by test:** 30 rounds sent one candidate 60 emails at once, for one application. By reading, `proposeNewTimes` can add up to 20 rounds per interview, and offers allow 30 per application.
    - **Fix:** use one daily limit of notices per application across interviews and offers. Always let through the cancelling of a booked interview.
+   - **FIXED** (196651f). Five emails a day for each application, shared by interviews and offers. A booked interview that is cancelled or moved is always emailed about (decisions 384 and 385).
 
 9. **Production starts without `APP_URL` or `DATABASE_URL`.** `src/lib/config.ts:53-54,224`
    - **Scenario:** one setting is forgotten on deploy. The app starts, and links in emails and the assistant sign-in address point to `http://localhost:3100`. Without the database setting it looks for a local `kaam_dev`. A plain-http `APP_URL` is refused only when Gmail is on.
    - **Confirmed by test:** production settings without both loaded cleanly with those two defaults.
    - **Fix:** require both in `productionProblems`, and require https for `APP_URL` always.
+   - **FIXED** (e65ab89). Both are required, and `APP_URL` must be https, with no exception for this machine (decision 386).
 
 10. **Requests marked as prefetch get no security headers.** `src/proxy.ts` (`config.matcher`)
     - **Cause:** a request with `next-router-prefetch` or `purpose: prefetch` skips the proxy. `next.config.ts` sets no headers of its own. The answer has no content policy, no frame protection, and none of the no-store and no-referrer rules for `/p/` and `/waitlist/` links.
     - Read only. I found no direct attack.
     - **Fix:** set the headers that need no nonce in `next.config.ts` for every path, or drop the `missing` rule.
+    - **FIXED** (68c877b). The rule is dropped (decision 387).
 
 ## Looked at and found sound
 
