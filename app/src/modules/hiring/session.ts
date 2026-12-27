@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCurrentUser, requirePageUser } from '@/lib/auth';
 import type { User } from '@/lib/db/schema';
+import { loadCompanyStanding } from '@/modules/companies';
 import { assertVerifiedHiring, type HiringActor } from './access';
 
 /** Request-scoped forms of the hiring guard. The user always comes from the session. */
@@ -15,19 +16,37 @@ export async function requireVerifiedHiring(companyId?: number): Promise<HiringA
   return assertVerifiedHiring(await getCurrentUser(), companyId);
 }
 
-/** For pages: signed out goes to sign-in, a candidate to their home, an unverified user to the check. */
-export async function requireVerifiedHiringPage(): Promise<{ user: User; actor: HiringActor }> {
+const isOnHold = async (actor: HiringActor): Promise<boolean> =>
+  (await loadCompanyStanding(actor.companyId))?.isOnHold ?? false;
+
+/**
+ * For pages: signed out goes to sign-in, a candidate to their home, an unverified user to the
+ * check. When `isOnHold`, show `CompanyOnHold` and load nothing else.
+ */
+export async function requireVerifiedHiringPage(): Promise<{
+  user: User;
+  actor: HiringActor;
+  isOnHold: boolean;
+}> {
   const user = await requirePageUser('hiring');
   if (!user.isWorkEmailVerified || user.companyId === null) redirect(VERIFY_PATH);
-  return { user, actor: assertVerifiedHiring(user) };
+  const actor = assertVerifiedHiring(user);
+  return { user, actor, isOnHold: await isOnHold(actor) };
 }
 
 /**
  * For hiring pages that explain themselves to an unverified user instead of redirecting:
- * `actor` is null until the work email is checked.
+ * `actor` is null until the work email is checked. When `isOnHold`, as above.
  */
-export async function getHiringPageActor(): Promise<{ user: User; actor: HiringActor | null }> {
+export async function getHiringPageActor(): Promise<{
+  user: User;
+  actor: HiringActor | null;
+  isOnHold: boolean;
+}> {
   const user = await requirePageUser('hiring');
-  const verified = user.isWorkEmailVerified && user.companyId !== null;
-  return { user, actor: verified ? assertVerifiedHiring(user) : null };
+  if (!user.isWorkEmailVerified || user.companyId === null) {
+    return { user, actor: null, isOnHold: false };
+  }
+  const actor = assertVerifiedHiring(user);
+  return { user, actor, isOnHold: await isOnHold(actor) };
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCompanyRole, requireVerifiedHiringPage } from '@/modules/hiring';
-import { RoleFormView } from '@/modules/hiring/components';
+import { CompanyOnHold, RoleFormView } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Edit role' };
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,8 @@ const idOf = (raw: string): number | null => {
 };
 
 export default async function EditRolePage({ params }: { params: Promise<{ id: string }> }) {
-  const { actor } = await requireVerifiedHiringPage();
+  const { actor, isOnHold } = await requireVerifiedHiringPage();
+  if (isOnHold) return <CompanyOnHold title="Edit role" />;
   const roleId = idOf((await params).id);
   const role = roleId ? await getCompanyRole(actor, roleId) : null;
   // A role read from a job board, and a closed one, cannot be edited: same answer as none.

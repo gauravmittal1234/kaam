@@ -15,7 +15,7 @@ import { lockCompanyStanding } from '@/modules/companies';
 import { assertUnderMessageLimit, parseText, threadFor, type ThreadMessage } from './applications';
 import { inTransaction } from './queries';
 import type { ApplicationSource, ApplicationStage } from './schema';
-import { MESSAGE_LIMIT, STAGE_NOTICE } from './types';
+import { MESSAGE_LIMIT, STAGE_NOTICE, THREAD_ON_HOLD } from './types';
 
 /**
  * What a candidate sees of their own applications: where each stands, in our words, and
@@ -25,9 +25,6 @@ import { MESSAGE_LIMIT, STAGE_NOTICE } from './types';
  */
 
 const NOT_FOUND = 'That conversation was not found.';
-/** The same words as for an interview or offer of a company on hold. */
-export const THREAD_ON_HOLD =
-  'This conversation is on hold while Rolish checks the company’s details. You can still read it.';
 
 export interface OwnApplicationEvent {
   id: number;

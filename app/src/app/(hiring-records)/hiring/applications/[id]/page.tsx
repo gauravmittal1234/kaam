@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getApplication, getCompanyRole, requireVerifiedHiringPage } from '@/modules/hiring';
-import { ApplicationView } from '@/modules/hiring/components';
+import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
 import { listForApplication } from '@/modules/interviews';
 import { TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication } from '@/modules/offers';
@@ -16,7 +16,8 @@ const idOf = (raw: string): number | null => {
 };
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
-  const { actor } = await requireVerifiedHiringPage();
+  const { actor, isOnHold } = await requireVerifiedHiringPage();
+  if (isOnHold) return <CompanyOnHold title="Application" />;
   const applicationId = idOf((await params).id);
   // Only an application to the caller's own company is ever loaded.
   const application = applicationId ? await getApplication(actor, applicationId) : null;

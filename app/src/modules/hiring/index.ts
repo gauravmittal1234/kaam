@@ -112,5 +112,4 @@ export {
   type SharedApplication,
 } from './together';
 export { COMPANY_ON_HOLD } from './standing';
-export { THREAD_ON_HOLD } from './candidate';
 export * from './types';

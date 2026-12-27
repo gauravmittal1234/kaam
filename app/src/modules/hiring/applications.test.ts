@@ -316,8 +316,9 @@ describe('a company nobody at Rolish has reviewed', () => {
     ]);
 
   it('is given no sent pitch until it is reviewed', async () => {
-    await unreview();
+    // Sent while it counted as reviewed: nothing can be sent to it now.
     await sendPitch(world, NOW);
+    await unreview();
     const later = new Date(NOW.getTime() + 60_000);
     expect(await runIntakeSweep({ now: later })).toBe(0);
     expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
