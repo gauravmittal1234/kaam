@@ -1,0 +1,363 @@
+/* The hiring home: one applicant to decide on, who else waits, and the open roles. */
+.none {
+  padding: 24px var(--pad);
+  color: var(--mute);
+}
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink2);
+}
+.strip[data-needs] {
+  border-color: transparent;
+  background: var(--mar-soft);
+}
+.strip > svg {
+  flex: none;
+}
+.strip p {
+  flex: 1;
+  min-width: 0;
+}
+.strip b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---- the one to read ---- */
+.triage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+/* Marigold along the top: this one needs you. */
+.read {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--mar);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.read > header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 32px 0;
+}
+.read > header > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.read h2 {
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.read h2 a {
+  color: var(--ink);
+}
+.read h2 a:hover {
+  color: var(--ind);
+}
+.read > header p {
+  color: var(--mute);
+}
+.read > header b {
+  font-weight: 500;
+  color: var(--ink2);
+}
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.turn span:first-child {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.words {
+  padding: 20px 32px 20px;
+  animation: in 320ms var(--ease) both;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.idea {
+  max-width: 22em;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.opening {
+  max-width: 68ch;
+  margin-top: 12px;
+  font: var(--t-read);
+  color: var(--ink2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.claims {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.claims li {
+  display: flex;
+  gap: 8px;
+  max-width: 76ch;
+}
+.claims svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--green);
+}
+.claims span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin-top: 8px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.more svg {
+  transition: transform var(--menu) var(--ease);
+}
+.more:hover svg {
+  transform: translateX(3px);
+}
+.read > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 16px 32px;
+  border-top: 1px solid var(--line);
+}
+.read > footer > p {
+  flex: 1 1 240px;
+  font: var(--t-meta);
+  color: var(--mute);
+  text-align: right;
+  text-wrap: balance;
+}
+.decide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.decide > div:first-child {
+  min-width: 128px;
+}
+
+/* ---- who else waits ---- */
+.line {
+  padding: 8px 0;
+}
+.all {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.all:hover {
+  background: var(--tint);
+}
+
+/* ---- roles ---- */
+.roles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.roles h2 {
+  font: var(--t-row);
+}
+.roles > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+/* Beside the side column there is no room to say how long each is listed, or where. */
+@media (min-width: 641px) {
+  .roles :is(th, td):is(:nth-child(2), :last-child) {
+    display: none;
+  }
+}
+
+/* ---- everyone by stage, at the side ---- */
+.pipeline {
+  padding: 20px 12px 12px;
+}
+.pipeline h2 {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 12px 8px;
+  font: var(--t-row);
+}
+.pipeline ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.pipeline li > * {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  color: var(--ink2);
+}
+.pipeline li > * > :not(svg) {
+  position: relative;
+}
+.pipeline li b {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pipeline svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pipeline rect {
+  fill: var(--ind-soft);
+}
+.pipeline [data-stage='new'] rect {
+  fill: var(--mar-soft);
+}
+.pipeline :is([data-stage='offer'], [data-stage='hired']) rect {
+  fill: var(--green-soft);
+}
+.pipeline [data-stage='not_moving_forward'] rect {
+  fill: var(--sunken);
+}
+.pipeline a:hover {
+  background: var(--tint);
+  color: var(--ink);
+  text-decoration: none;
+}
+.pipeline li > span,
+.pipeline li > span b {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+/* ---- nothing posted yet ---- */
+.first {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding: 40px;
+}
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--t-meta);
+  color: var(--green);
+}
+.first h2 {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+}
+.sentence {
+  font: 400 20px/36px var(--body);
+  color: var(--ink2);
+}
+.sentence span {
+  padding: 2px 12px;
+  border-bottom: 2px solid var(--ind);
+  border-radius: 6px 6px 0 0;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .words {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .strip {
+    flex-wrap: wrap;
+  }
+  .strip p {
+    flex-basis: calc(100% - 40px);
+  }
+  .strip > a {
+    margin-left: 28px;
+  }
+  .read > header {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px var(--pad) 0;
+  }
+  .turn {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .turn span:first-child {
+    margin-right: auto;
+  }
+  .turn button {
+    min-height: 40px;
+  }
+  .words {
+    padding: 16px var(--pad) 12px;
+  }
+  .idea {
+    font: 600 24px/32px var(--disp);
+  }
+  .read > footer {
+    padding: 12px var(--pad) 16px;
+  }
+  .read > footer > p {
+    text-align: left;
+  }
+  .decide {
+    width: 100%;
+  }
+  .decide > * {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .decide > div:first-child {
+    min-width: 0;
+  }
+  .first {
+    padding: 24px var(--pad);
+  }
+  .first h2 {
+    font: 600 28px/36px var(--disp);
+  }
+}

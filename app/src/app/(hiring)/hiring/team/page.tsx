@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getConfig } from '@/lib/config';
 import { getHiringAccount, getHiringPageActor, listTeam } from '@/modules/hiring';
 import { TeamView, VerifyFirst } from '@/modules/hiring/components';
 
@@ -14,6 +15,7 @@ export default async function TeamPage() {
       companyName={account.company?.name ?? 'your company'}
       domain={account.company?.domain ?? null}
       team={team}
+      joinUrl={`${getConfig().appUrl}/sign-in`}
     />
   );
 }

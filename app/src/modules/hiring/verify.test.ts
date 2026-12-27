@@ -305,7 +305,7 @@ describe('company review flag, team and leaving', () => {
     expect(await canReceiveOnRolish(companyId)).toBe(false);
   });
 
-  it('lists verified people of the same company by name and title only', async () => {
+  it('lists verified people of the same company, and never an address', async () => {
     const a = await addVerifiedHiringUser('meera2', WORK, {
       companyName: 'Harbourline (fictional)',
     });
@@ -316,8 +316,20 @@ describe('company review flag, team and leaving', () => {
     await addHiringUser('unverified');
     const team = await listTeam(a.actor);
     expect(team).toEqual([
-      { name: 'Meera2 Example', jobTitle: 'Head of Product', isYou: true },
-      { name: 'Ravi Example', jobTitle: 'Recruiter', isYou: false },
+      {
+        name: 'Meera2 Example',
+        jobTitle: 'Head of Product',
+        isYou: true,
+        checkedAt: expect.any(Date),
+        openRoles: 0,
+      },
+      {
+        name: 'Ravi Example',
+        jobTitle: 'Recruiter',
+        isYou: false,
+        checkedAt: expect.any(Date),
+        openRoles: 0,
+      },
     ]);
     expect(JSON.stringify(team)).not.toMatch(/@|example\.test/);
   });

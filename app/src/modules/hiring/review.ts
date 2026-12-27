@@ -33,13 +33,19 @@ export const companiesQueue: StaffQueue = {
   key: 'companies',
   label: 'Companies to review',
   quietMinutes: 30,
-  load: async () => (await loadUnreviewedCompanies()).map(({ id }) => ({ id, clocks: [] })),
+  load: async () =>
+    (await loadUnreviewedCompanies()).map(({ id, createdAt }) => ({
+      id,
+      since: createdAt,
+      clocks: [],
+    })),
 };
 export const heldCompaniesQueue: StaffQueue = {
   key: 'held_companies',
   label: 'Held company names',
   quietMinutes: 30,
-  load: async () => (await loadHeldCompanies()).map(({ id }) => ({ id, clocks: [] })),
+  load: async () =>
+    (await loadHeldCompanies()).map(({ id, createdAt }) => ({ id, since: createdAt, clocks: [] })),
 };
 
 export const HELD_DECISIONS = ['attached', 'created', 'refused'] as const;

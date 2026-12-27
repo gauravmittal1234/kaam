@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition, type FormEvent } from 'react';
+import { useId, useState, useTransition, type FormEvent, type InputHTMLAttributes } from 'react';
 import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
 import {
   Button,
@@ -13,7 +13,6 @@ import {
   TextAreaField,
 } from '@/components/ui';
 import {
-  ENGAGEMENT_LABEL,
   ENGAGEMENTS,
   MAX_CONTRACT_MONTHS,
   PAY_PERIODS_FOR,
@@ -44,11 +43,23 @@ export interface RoleFormValues {
   applyLink: string | null;
 }
 
-const PAY_PERIOD_CHOICE: Record<PostedPayPeriod, string> = {
-  year: 'A year',
-  month: 'A month',
-  day: 'A day',
-  project: 'The whole project',
+/** The choices as they read inside the sentence. */
+const KIND_WORDS: Record<Engagement, string> = {
+  full_time: 'full time',
+  contract: 'on contract',
+  project: 'for a one-off project',
+};
+const PERIOD_WORDS: Record<PostedPayPeriod, string> = {
+  year: 'lakh a year',
+  month: 'a month',
+  day: 'a day',
+  project: 'for the whole project',
+};
+const PAY_EXAMPLE: Record<PostedPayPeriod, [string, string]> = {
+  year: ['18', '22'],
+  month: ['1,50,000', '1,80,000'],
+  day: ['9,000', '12,000'],
+  project: ['2,00,000', '3,00,000'],
 };
 
 const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
@@ -96,6 +107,57 @@ export type TypedRole = ReturnType<typeof startFrom>;
 
 type Place = 'skills' | 'yearsTo' | 'payFrom' | 'payTo';
 
+/** A gap in the sentence to type in. It is as wide as what is in it. */
+function Blank({
+  label,
+  onChange,
+  ...input
+}: { label: string; onChange: (value: string) => void } & Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'onChange'
+>) {
+  return (
+    <input
+      {...input}
+      className={styles.blank}
+      aria-label={label}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
+/** A word in the sentence to choose. */
+function Choice<Value extends string>({
+  label,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  value: Value;
+  options: (readonly [Value, string])[];
+  onChange: (value: Value) => void;
+}) {
+  return (
+    <select
+      className={styles.blank}
+      aria-label={label}
+      name={name}
+      value={value}
+      onChange={(event) => onChange(event.target.value as Value)}
+    >
+      {options.map(([key, words]) => (
+        <option key={key} value={key}>
+          {words}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Post a role, or edit one, with what candidates will see beside it. `roleId` set means edit. */
 export function RoleForm({
   roleId,
@@ -127,6 +189,12 @@ export function RoleForm({
   const payMinInr = readPay(payPeriod, typed[payFromKey]);
   const payMaxInr = readPay(payPeriod, typed[payToKey]);
 
+  // The figures in full, so that a wrong one shows.
+  const payText = ([payFromKey, payToKey] as const)
+    .filter((key, index) => ([payMinInr, payMaxInr][index] ?? 0) > 0 && typed[key])
+    .map((key) => payReadBack(payPeriod, typed[key]))
+    .join(' to ');
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // A skill that was typed and not added yet counts too.
@@ -137,14 +205,14 @@ export function RoleForm({
     const found: Partial<Record<Place, string>> = {};
     if (skills.length > MAX_SKILLS) found.skills = `List at most ${MAX_SKILLS} skills.`;
     if (yearsFrom !== null && yearsTo !== null && yearsFrom > yearsTo) {
-      found.yearsTo = 'This is less than where it starts.';
+      found.yearsTo = 'The second number of years is less than the first.';
     }
     const from = payProblem(payPeriod, payMinInr);
     const to = payProblem(payPeriod, payMaxInr);
     if (from) found.payFrom = from;
     if (to) found.payTo = to;
     if (!from && !to && payMinInr !== null && payMaxInr !== null && payMinInr > payMaxInr) {
-      found.payTo = 'This is less than where it starts.';
+      found.payTo = 'The second pay figure is less than the first.';
     }
     setError(null);
     setWrong(found);
@@ -188,85 +256,175 @@ export function RoleForm({
     });
   };
 
+  const inYears = payPeriod === 'year';
+  const problems = [wrong.yearsTo, wrong.payFrom, wrong.payTo].filter(Boolean);
+  const describe = (place: Place) =>
+    wrong[place]
+      ? { 'aria-invalid': true, 'aria-describedby': `${id}-wrong` }
+      : { 'aria-describedby': undefined };
+
   return (
     <form className={styles.form} onSubmit={submit} data-testid="role-form">
       <Card className={styles.fields}>
-        <section aria-labelledby={`${id}-what`}>
-          <h2 id={`${id}-what`}>The role</h2>
-          <Field
-            label="Role title"
-            name="title"
-            value={typed.title}
-            onChange={(event) => set({ title: event.target.value })}
-            maxLength={200}
-            autoComplete="off"
-            required
-          />
-          <div className={styles.choices}>
-            <SelectField
-              label="Kind of work"
-              name="engagement"
-              value={engagement}
-              onChange={(event) => {
-                const next = event.target.value as Engagement;
-                // A salary is not a day rate: each kind of work has its own ways to quote pay.
-                set({ engagement: next, payPeriod: PAY_PERIODS_FOR[next][0] as PostedPayPeriod });
-              }}
-            >
-              {ENGAGEMENTS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {ENGAGEMENT_LABEL[kind]}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
+        <section aria-labelledby={`${id}-need`}>
+          <h2 id={`${id}-need`} className="visually-hidden">
+            The role in a sentence
+          </h2>
+          <div className={styles.sentence}>
+            <span>We need a</span>{' '}
+            <Blank
+              label="Role title"
+              name="title"
+              size={24}
+              value={typed.title}
+              onChange={(title) => set({ title })}
+              placeholder="Product Manager, Refunds"
+              maxLength={200}
+              required
+            />{' '}
+            <span className={engagement === 'contract' ? undefined : styles.kept}>
+              <Choice
+                label="Kind of work"
+                name="engagement"
+                value={engagement}
+                options={ENGAGEMENTS.map((kind) => [kind, KIND_WORDS[kind]])}
+                onChange={(next) => {
+                  // A salary is not a day rate: each kind of work has its own ways to quote pay.
+                  set({ engagement: next, payPeriod: PAY_PERIODS_FOR[next][0] as PostedPayPeriod });
+                }}
+              />
+              {engagement === 'contract' ? null : ','}
+            </span>
+            {engagement === 'contract' ? (
+              <>
+                {' '}
+                <span>for</span>{' '}
+                <Blank
+                  label="Length of the contract (months)"
+                  name="contractMonths"
+                  type="number"
+                  size={3}
+                  min={1}
+                  max={MAX_CONTRACT_MONTHS}
+                  value={typed.contractMonths}
+                  onChange={(contractMonths) => set({ contractMonths })}
+                  placeholder="3"
+                  required
+                />{' '}
+                <span>months,</span>
+              </>
+            ) : null}{' '}
+            <Choice
               label="Where the work happens"
               name="workMode"
               value={typed.workMode}
-              onChange={(event) => set({ workMode: event.target.value as WorkMode })}
-            >
-              {(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => (
-                <option key={mode} value={mode}>
-                  {WORK_MODE_LABEL[mode]}
-                </option>
-              ))}
-            </SelectField>
-            {engagement === 'contract' ? (
-              <Field
-                label="Length of the contract (months)"
-                name="contractMonths"
-                type="number"
-                min={1}
-                max={MAX_CONTRACT_MONTHS}
-                step={1}
-                value={typed.contractMonths}
-                onChange={(event) => set({ contractMonths: event.target.value })}
-                required
+              options={(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => [
+                mode,
+                WORK_MODE_LABEL[mode].toLowerCase(),
+              ])}
+              onChange={(workMode) => set({ workMode })}
+            />{' '}
+            <span>in</span>{' '}
+            <Blank
+              label="Location"
+              name="location"
+              size={typed.workMode === 'remote' ? 6 : 10}
+              value={typed.location}
+              onChange={(location) => set({ location })}
+              placeholder={typed.workMode === 'remote' ? 'India' : 'Bengaluru'}
+              maxLength={200}
+              required
+            />
+            <span>, with</span>{' '}
+            <Blank
+              label="Experience from"
+              name="experienceMinYears"
+              type="number"
+              size={3}
+              min={0}
+              max={50}
+              value={typed.yearsFrom}
+              onChange={(yearsFrom) => set({ yearsFrom })}
+              placeholder="3"
+            />{' '}
+            <span>to</span>{' '}
+            <Blank
+              id={`${id}-yearsTo`}
+              label="Experience to"
+              name="experienceMaxYears"
+              type="number"
+              size={3}
+              min={0}
+              max={50}
+              value={typed.yearsTo}
+              onChange={(yearsTo) => set({ yearsTo })}
+              placeholder="6"
+              {...describe('yearsTo')}
+            />{' '}
+            <span>years behind them. We can pay</span>{' '}
+            <span className={styles.kept}>
+              ₹
+              <Blank
+                id={`${id}-payFrom`}
+                label="Pay from"
+                name="payFrom"
+                size={inYears ? 4 : 7}
+                inputMode={inYears ? 'decimal' : 'numeric'}
+                maxLength={20}
+                value={typed[payFromKey]}
+                onChange={(value) => set({ [payFromKey]: value })}
+                placeholder={PAY_EXAMPLE[payPeriod][0]}
+                {...describe('payFrom')}
               />
-            ) : null}
+            </span>{' '}
+            <span>to</span>{' '}
+            <span className={styles.kept}>
+              ₹
+              <Blank
+                id={`${id}-payTo`}
+                label="Pay to"
+                name="payTo"
+                size={inYears ? 4 : 7}
+                inputMode={inYears ? 'decimal' : 'numeric'}
+                maxLength={20}
+                value={typed[payToKey]}
+                onChange={(value) => set({ [payToKey]: value })}
+                placeholder={PAY_EXAMPLE[payPeriod][1]}
+                {...describe('payTo')}
+              />
+            </span>{' '}
+            <Choice
+              label="Pay is for"
+              name="payPeriod"
+              value={payPeriod}
+              options={PAY_PERIODS_FOR[engagement].map((period) => [
+                period as PostedPayPeriod,
+                PERIOD_WORDS[period as PostedPayPeriod],
+              ])}
+              onChange={(next) => set({ payPeriod: next })}
+            />
+            <span>.</span>
           </div>
-          <Field
-            label="Location"
-            name="location"
-            value={typed.location}
-            onChange={(event) => set({ location: event.target.value })}
-            maxLength={200}
-            autoComplete="off"
-            required
-            hint="A city, or “India” for a role that is remote within India."
-          />
+          <div className={styles.under}>
+            <p id={`${id}-wrong`} role="alert" hidden={problems.length === 0}>
+              {problems.join(' ')}
+            </p>
+            {payText ? <p>Pay reads as {payText}.</p> : null}
+            <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
+          </div>
         </section>
         <section aria-labelledby={`${id}-who`}>
-          <h2 id={`${id}-who`}>What they will do, and who fits</h2>
+          <h2 id={`${id}-who`}>The work itself</h2>
           <TextAreaField
             label="Description"
             name="description"
             value={typed.description}
             onChange={(event) => set({ description: event.target.value })}
-            rows={10}
+            rows={8}
             maxLength={DESCRIPTION_LIMIT}
             required
-            hint="Plain text. Candidates see it exactly as typed."
+            placeholder="What will they make better in the first six months?"
+            hint="Candidates see it exactly as typed."
           />
           <div id={`${id}-skills`}>
             <TagInput
@@ -280,100 +438,32 @@ export function RoleForm({
               error={wrong.skills}
             />
           </div>
-          <div className={styles.pair}>
-            <Field
-              label="Experience from"
-              name="experienceMinYears"
-              type="number"
-              min={0}
-              max={50}
-              step={1}
-              value={typed.yearsFrom}
-              onChange={(event) => set({ yearsFrom: event.target.value })}
-              hint="Years, optional"
-            />
-            <Field
-              id={`${id}-yearsTo`}
-              label="Experience to"
-              name="experienceMaxYears"
-              type="number"
-              min={0}
-              max={50}
-              step={1}
-              value={typed.yearsTo}
-              onChange={(event) => set({ yearsTo: event.target.value })}
-              hint="Years, optional"
-              error={wrong.yearsTo}
-            />
-          </div>
-        </section>
-        <section aria-labelledby={`${id}-pay`}>
-          <h2 id={`${id}-pay`}>Pay</h2>
-          <p>Candidates see it with the role. Leave both empty to publish no pay.</p>
-          <SelectField
-            className={styles.half}
-            label="Pay is for"
-            name="payPeriod"
-            value={payPeriod}
-            onChange={(event) => set({ payPeriod: event.target.value as PostedPayPeriod })}
-          >
-            {PAY_PERIODS_FOR[engagement].map((period) => (
-              <option key={period} value={period}>
-                {PAY_PERIOD_CHOICE[period]}
-              </option>
-            ))}
-          </SelectField>
-          <div className={styles.pair}>
-            <Field
-              id={`${id}-payFrom`}
-              label="Pay from"
-              name="payFrom"
-              inputMode={payPeriod === 'year' ? 'decimal' : 'numeric'}
-              autoComplete="off"
-              maxLength={20}
-              value={typed[payFromKey]}
-              onChange={(event) => set({ [payFromKey]: event.target.value })}
-              hint={payReadBack(payPeriod, typed[payFromKey])}
-              error={wrong.payFrom}
-            />
-            <Field
-              id={`${id}-payTo`}
-              label="Pay to"
-              name="payTo"
-              inputMode={payPeriod === 'year' ? 'decimal' : 'numeric'}
-              autoComplete="off"
-              maxLength={20}
-              value={typed[payToKey]}
-              onChange={(event) => set({ [payToKey]: event.target.value })}
-              hint={payReadBack(payPeriod, typed[payToKey])}
-              error={wrong.payTo}
-            />
-          </div>
         </section>
         <section aria-labelledby={`${id}-apply`}>
           <h2 id={`${id}-apply`}>Applying</h2>
-          <SelectField
-            className={styles.half}
-            label="How candidates apply"
-            name="applyMethod"
-            value={applyMethod}
-            onChange={(event) => set({ applyMethod: event.target.value as ApplyMethod })}
-          >
-            <option value="kaam">Apply through Rolish</option>
-            <option value="link">Our own apply link</option>
-          </SelectField>
-          {applyMethod === 'link' ? (
-            <Field
-              label="Apply link"
-              name="applyLink"
-              type="url"
-              value={typed.applyLink}
-              onChange={(event) => set({ applyLink: event.target.value })}
-              maxLength={1000}
-              required
-              hint="Must start with https://"
-            />
-          ) : null}
+          <div className={styles.pair}>
+            <SelectField
+              label="How candidates apply"
+              name="applyMethod"
+              value={applyMethod}
+              onChange={(event) => set({ applyMethod: event.target.value as ApplyMethod })}
+            >
+              <option value="kaam">Apply through Rolish</option>
+              <option value="link">Our own apply link</option>
+            </SelectField>
+            {applyMethod === 'link' ? (
+              <Field
+                label="Apply link"
+                name="applyLink"
+                type="url"
+                value={typed.applyLink}
+                onChange={(event) => set({ applyLink: event.target.value })}
+                maxLength={1000}
+                required
+                hint="Must start with https://"
+              />
+            ) : null}
+          </div>
         </section>
       </Card>
       <RolePreview

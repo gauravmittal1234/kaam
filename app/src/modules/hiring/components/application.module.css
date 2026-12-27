@@ -1,0 +1,268 @@
+/* One application: a page to read, and what the team does with it beside. */
+.quiet {
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.anchor {
+  /* Stays clear of the bar at the top when a button leads here. */
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.top {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 32px;
+}
+.who > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.who h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.headline {
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.decide {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.main {
+  min-width: 128px;
+}
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 32px;
+  border-top: 1px solid var(--line);
+}
+.stage > p {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink2);
+}
+.stage > p[data-yours] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.path {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+.path li {
+  width: 28px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--line2);
+}
+.path li[data-done] {
+  background: var(--ind);
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+/* The idea is the title of the page they wrote. */
+.idea {
+  padding: 36px 48px 20px;
+}
+.idea > p {
+  font: 600 13px/18px var(--body);
+  color: var(--mute);
+}
+.idea h2 {
+  max-width: 20em;
+  margin-top: 8px;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+}
+.voice h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.voice audio {
+  flex: 1 1 260px;
+  max-width: 420px;
+  height: 40px;
+}
+.all {
+  padding: 16px 48px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.reply {
+  padding: 16px var(--pad) 20px;
+}
+ol + .reply {
+  border-top: 1px solid var(--line);
+}
+.claims {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+.claims > li {
+  border-top: 1px solid var(--line);
+}
+.claims summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--pad);
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.claims summary::-webkit-details-marker {
+  display: none;
+}
+.claims summary:hover {
+  background: var(--tint);
+}
+.claims summary:focus-visible {
+  outline-offset: -2px;
+}
+.claims summary span {
+  min-width: 0;
+}
+.claims summary svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
+}
+.claims details[open] summary svg {
+  transform: rotate(180deg);
+}
+.claims details > p {
+  padding: 0 var(--pad);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.claims details > p:last-child {
+  padding-bottom: 16px;
+}
+.notes {
+  display: grid;
+  gap: 16px;
+}
+.notes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.notes li {
+  padding-left: 12px;
+  border-left: 2px solid var(--line2);
+}
+.notes li p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notes li span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+@media (max-width: 1200px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+  }
+  .idea {
+    padding: 28px 32px 16px;
+  }
+  .all {
+    padding: 16px 32px;
+  }
+}
+@media (max-width: 960px) {
+  /* The bar at the foot has the buttons. */
+  .who .decide {
+    display: none;
+  }
+  .main {
+    flex: 1;
+  }
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .who {
+    padding: 20px var(--pad);
+  }
+  .stage {
+    padding: 12px var(--pad);
+  }
+}
+@media (max-width: 640px) {
+  .who {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .stage {
+    flex-wrap: wrap;
+  }
+  .stage > p {
+    order: 5;
+    flex: 1 0 100%;
+  }
+  .stage > button {
+    margin-left: auto;
+    min-height: 40px;
+  }
+  .path li {
+    width: 18px;
+  }
+  .idea {
+    padding: 20px var(--pad) 12px;
+  }
+  .idea h2 {
+    font: 600 24px/32px var(--disp);
+  }
+  .all {
+    padding: 14px var(--pad);
+  }
+  .who > :first-child {
+    width: 56px;
+    height: 56px;
+    font-size: 18px;
+  }
+}

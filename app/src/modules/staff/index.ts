@@ -6,9 +6,13 @@
  * Who is staff is `@/lib/auth/staff`; the screens are `src/app/(staff)`.
  */
 export {
+  findInsiders,
+  listDailySpend,
   listStaffActions,
+  listStaffActors,
   recordOpened,
   runStaffAction,
+  type FoundInsider,
   type StaffActionEntry,
   type StaffActionRow,
 } from './actions';

@@ -27,7 +27,7 @@ export interface CompanyStanding {
   isDeclined: boolean;
 }
 
-const columns = {
+export const standingColumns = {
   id: companies.id,
   domain: sql<string | null>`coalesce(${companies.emailDomain}, ${companies.websiteDomain})`,
   isReviewed: COMPANY_IS_REVIEWED,
@@ -39,7 +39,7 @@ const columns = {
 export async function loadCompanyStandings(ids: number[]): Promise<Map<number, CompanyStanding>> {
   if (ids.length === 0) return new Map();
   const rows = await getDb()
-    .select(columns)
+    .select(standingColumns)
     .from(companies)
     .where(and(inArray(companies.id, [...new Set(ids)]), isNull(companies.deletedAt)));
   return new Map(rows.map(({ id, ...standing }) => [id, standing]));
@@ -57,7 +57,7 @@ export async function loadCompanyStanding(id: number): Promise<CompanyStanding |
  */
 export async function lockCompanyStanding(tx: DbOrTx, id: number): Promise<CompanyStanding | null> {
   const [row] = await tx
-    .select(columns)
+    .select(standingColumns)
     .from(companies)
     .where(and(eq(companies.id, id), isNull(companies.deletedAt)))
     .limit(1)

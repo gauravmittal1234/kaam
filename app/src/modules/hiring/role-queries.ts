@@ -213,3 +213,37 @@ export async function countApplicationsByStage(
   }
   return byRole;
 }
+
+/** How many applied for each role on each of the last `days` days, in India's days, oldest first. */
+export async function countArrivalsByDay(
+  companyId: number,
+  days: number,
+  now: Date,
+): Promise<Map<number, number[]>> {
+  const at = now.toISOString();
+  const rows = await getDb()
+    .select({
+      roleId: applications.roleId,
+      ago: sql<number>`((${at}::timestamptz at time zone 'Asia/Kolkata')::date
+        - (${applications.createdAt} at time zone 'Asia/Kolkata')::date)::int`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(applications)
+    .innerJoin(companies, eq(companies.id, applications.companyId))
+    .where(
+      and(
+        eq(applications.companyId, companyId),
+        COMPANY_IS_REVIEWED,
+        sql`${applications.createdAt} > ${at}::timestamptz - make_interval(days => ${days}::int)`,
+      ),
+    )
+    .groupBy(applications.roleId, sql`2`);
+  const byRole = new Map<number, number[]>();
+  for (const { roleId, ago, n } of rows) {
+    if (ago < 0 || ago >= days) continue;
+    const counts = byRole.get(roleId) ?? Array.from({ length: days }, () => 0);
+    counts[days - 1 - ago] = n;
+    byRole.set(roleId, counts);
+  }
+  return byRole;
+}

@@ -24,6 +24,7 @@ import { payProblem } from './posted-pay';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
   countApplicationsByStage,
+  countArrivalsByDay,
   countPostsSince,
   loadApplyMethod,
   loadCompanyRoleRows,
@@ -50,6 +51,7 @@ import { DESCRIPTION_LIMIT, MAX_SKILLS, ROLE_POSTS_PER_DAY, emptyStageCounts } f
 
 const NOT_FOUND = 'That role was not found.';
 const DAY_MS = 24 * 60 * 60 * 1000;
+const ARRIVAL_DAYS = 14;
 
 const line = (min: number, max: number, message: string) =>
   z
@@ -427,6 +429,14 @@ export async function listCompanyRoles(actor: HiringActor): Promise<CompanyRoleS
     countApplicationsByStage(actor.companyId),
   ]);
   return rows.map((row) => summarise(row, places, counts));
+}
+
+/** New applicants on each of the last 14 days, oldest first. Roles without any are not in it. */
+export async function listArrivals(
+  actor: HiringActor,
+  { now = new Date() }: { now?: Date } = {},
+): Promise<Map<number, number[]>> {
+  return countArrivalsByDay(actor.companyId, ARRIVAL_DAYS, now);
 }
 
 /** One role of the caller's company. Null for any other company's role. */

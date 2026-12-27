@@ -19,5 +19,5 @@ export default async function HiringRolePage({ params }: { params: Promise<{ id:
   const role = roleId ? await getCompanyRole(actor, roleId) : null;
   if (!role) notFound();
   const { items } = await listApplicants(actor, { roleId: role.roleId });
-  return <RoleDetailView role={role} applicants={items} />;
+  return <RoleDetailView role={role} applicants={items} now={new Date()} />;
 }

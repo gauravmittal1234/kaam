@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, type ReactNode } from 'react';
-import { Button, useToast, type ButtonVariant } from '@/components/ui';
+import { useActionState, useId, useState, type ReactNode } from 'react';
+import { Button, Dialog, useToast, type ButtonVariant } from '@/components/ui';
 import type { StaffFormState } from './run';
 import styles from './staff.module.css';
 
@@ -14,17 +14,24 @@ export interface DecisionFormProps {
   /** The button that does it. */
   submit: string;
   variant?: ButtonVariant;
-  /** For something that cannot be undone: a first press opens this text and the button. */
-  confirm?: { open: string; text: ReactNode };
+  /**
+   * For something that cannot be undone: the button opens a dialog with this question, what
+   * will happen, and the button that does it.
+   */
+  confirm?: {
+    open: string;
+    title: string;
+    text: ReactNode;
+    /** It takes something away: the button that does it is red. */
+    isDestructive?: boolean;
+  };
   /** What it is about, for a screen reader: "report 104". */
   about: string;
+  /** The choices the decision needs. */
   children?: ReactNode;
 }
 
-/**
- * One staff decision. The confirm step is the browser's own disclosure: Enter or Space opens
- * it, Tab goes on to the choices and the button. The server asks for the confirmation too.
- */
+/** One staff decision. The server asks for the confirmation as well. */
 export function DecisionForm({
   action,
   values,
@@ -34,28 +41,42 @@ export function DecisionForm({
   about,
   children,
 }: DecisionFormProps) {
+  const id = useId();
   const toast = useToast();
+  const [isAsking, setAsking] = useState(false);
   const [state, send, isBusy] = useActionState<StaffFormState, FormData>(
     async (previous, formData) => {
       const result = await action(previous, formData);
-      // The row may leave the page with the answer, so it is said outside the row.
-      if (result.ok) toast(result.ok, { duration: 8000 });
+      if (result.ok) {
+        // The row may leave the page with the answer, so it is said outside the row.
+        toast(result.ok, { duration: 8000 });
+        setAsking(false);
+      }
       return result;
     },
     {},
   );
+  const button = (
+    <Button
+      type="submit"
+      form={id}
+      size={confirm ? 'md' : 'sm'}
+      variant={confirm ? (confirm.isDestructive ? 'danger' : 'primary') : variant}
+      busy={isBusy}
+    >
+      {submit}
+      <span className="visually-hidden"> {about}</span>
+    </Button>
+  );
   const form = (
-    <form action={send} className={styles.form}>
+    <form id={id} action={send} className={confirm ? styles.ask : styles.form}>
       {Object.entries(values).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {confirm ? <input type="hidden" name="confirmed" value="yes" /> : null}
-      {confirm ? <p className={styles.warn}>{confirm.text}</p> : null}
+      {confirm ? <p>{confirm.text}</p> : null}
       {children}
-      <Button type="submit" size="sm" variant={confirm ? 'primary' : variant} busy={isBusy}>
-        {submit}
-        <span className="visually-hidden"> {about}</span>
-      </Button>
+      {confirm ? null : button}
       {state.error ? (
         <p role="alert" className={styles.error}>
           {state.error}
@@ -65,12 +86,35 @@ export function DecisionForm({
   );
   if (!confirm) return form;
   return (
-    <details className={styles.confirm}>
-      <summary>
+    <>
+      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={() => setAsking(true)}>
         {confirm.open}
         <span className="visually-hidden"> {about}</span>
-      </summary>
-      {form}
-    </details>
+      </Button>
+      <Dialog
+        isAlert
+        size="small"
+        title={confirm.title}
+        isOpen={isAsking}
+        isLocked={isBusy}
+        onClose={() => setAsking(false)}
+        actions={
+          <>
+            {button}
+            {/* Without a choice to make first, the keyboard starts on the way back. */}
+            <Button
+              variant="quiet"
+              data-autofocus={children ? undefined : true}
+              disabled={isBusy}
+              onClick={() => setAsking(false)}
+            >
+              Go back
+            </Button>
+          </>
+        }
+      >
+        {form}
+      </Dialog>
+    </>
   );
 }

@@ -1,10 +1,11 @@
-import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, ilike, isNotNull, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '@/lib/audit';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, HOLD_REASONS } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
 import { enqueueIn } from '@/lib/jobs/queue';
+import { standingColumns } from './standing';
 
 /**
  * A hold: staff stop a company from acting on Rolish, whoever added it. It overrides the
@@ -140,4 +141,19 @@ export async function listCompaniesOnHold() {
     .where(and(isNotNull(companies.heldAt), isNull(companies.deletedAt)))
     .orderBy(asc(companies.heldAt), asc(companies.id))
     .limit(500);
+}
+
+/** A name typed by a person, as a pattern: what it holds means itself. */
+const contains = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
+/** For staff only: any company, reviewed or not, by a part of its name. The shortest name first. */
+export async function findCompaniesByName(text: string) {
+  const wanted = text.trim().slice(0, 120);
+  if (!wanted) return [];
+  return getDb()
+    .select({ name: companies.name, ...standingColumns })
+    .from(companies)
+    .where(and(ilike(companies.name, contains(wanted)), isNull(companies.deletedAt)))
+    .orderBy(sql`length(${companies.name})`, asc(companies.id))
+    .limit(25);
 }

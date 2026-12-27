@@ -1,0 +1,67 @@
+/* Choosing a stage: the stages as a set of choices, then what the candidate is told. */
+.mover {
+  display: grid;
+  gap: 16px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  font: var(--t-label);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.choices button::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--control);
+}
+.choices button:hover:not(:disabled) {
+  border-color: var(--control);
+  background: var(--tint);
+}
+.choices button[aria-pressed='true']:not(:disabled) {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.choices button[aria-pressed='true']:not(:disabled)::before {
+  background: var(--ind);
+}
+.choices button[data-stage='not_moving_forward'][aria-pressed='true'] {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+}
+.choices button[data-stage='not_moving_forward'][aria-pressed='true']::before {
+  background: var(--red);
+}
+.choices button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+.choices small {
+  margin-left: auto;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.told {
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+}

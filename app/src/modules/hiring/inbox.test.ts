@@ -15,6 +15,7 @@ import { getApplication, markHiringThreadSeen, moveStage, sendHiringMessage } fr
 import { sendCandidateMessage } from './candidate';
 import { countHiringWaiting, getHiringHome, listApplicants, listConversations } from './inbox';
 import { needsOf, nextMove } from './next-move';
+import { listArrivals } from './roles';
 
 /** What waits for a company, across its roles, and that no other company is told any of it. */
 
@@ -301,5 +302,29 @@ describe('another company', () => {
     expect(await listConversations(world.priya.actor)).toEqual([]);
     expect(await badges()).toEqual({ applicants: 0, messages: 0 });
     expect(await kinds()).toEqual([]);
+  });
+});
+
+describe('arrivals by day', () => {
+  const daysOf = async (now: string) =>
+    (await listArrivals(world.priya.actor, { now: new Date(now) })).get(world.roleId);
+
+  it('counts an application on the day it came in, in India time', async () => {
+    // The world's application came in on 26 December.
+    const today = await daysOf('2026-12-26T18:00:00Z');
+    expect(today).toHaveLength(14);
+    expect(today?.at(-1)).toBe(1);
+    // Half past midnight in India: already the next day.
+    const next = await daysOf('2026-12-26T19:00:00Z');
+    expect(next?.slice(-2)).toEqual([1, 0]);
+    expect(await daysOf('2027-01-20T06:00:00Z')).toBeUndefined();
+  });
+
+  it('tells another company nothing', async () => {
+    const other = await listArrivals(
+      { ...world.priya.actor, companyId: world.companyId + 999 },
+      LATE,
+    );
+    expect(other.size).toBe(0);
   });
 });

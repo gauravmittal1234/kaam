@@ -367,6 +367,11 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(hiring.page.getByTestId('note')).toContainText(note);
   await hiring.page.getByText('Change stage', { exact: true }).click();
   await hiring.page.getByTestId('stage-mover').getByRole('button', { name: 'Shortlisted' }).click();
+  // The words the candidate gets are on the screen before anything is sent.
+  await expect(hiring.page.getByTestId('stage-mover')).toContainText(
+    'The hiring team shortlisted your application.',
+  );
+  await hiring.page.getByRole('button', { name: 'Move to Shortlisted' }).click();
   await expect(hiring.page.getByTestId('application-stage')).toHaveText('Shortlisted');
   const message = 'Could we talk on Tuesday? <b>bold</b>';
   await hiring.page

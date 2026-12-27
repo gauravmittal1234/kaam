@@ -7,6 +7,8 @@ export interface StaffClock {
 
 export interface StaffQueueItem {
   id: number;
+  /** When it came in, where its module says so. */
+  since?: Date;
   /** Only the clocks still running for this item. */
   clocks: StaffClock[];
 }

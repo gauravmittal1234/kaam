@@ -386,10 +386,18 @@ export async function loadLapsedUsers(
   return rows.flatMap((row) => (row.companyId ? [{ ...row, companyId: row.companyId }] : []));
 }
 
-/** Verified hiring users of one company: name and title, nothing else. */
+/** Verified hiring users of one company: name, title, and what they posted. No address. */
 export async function loadTeam(companyId: number) {
   return getDb()
-    .select({ userId: users.id, name: users.displayName, jobTitle: hiringProfiles.jobTitle })
+    .select({
+      userId: users.id,
+      name: users.displayName,
+      jobTitle: hiringProfiles.jobTitle,
+      checkedAt: hiringProfiles.workEmailVerifiedAt,
+      openRoles: sql<number>`(SELECT count(*)::int FROM posted_roles p JOIN roles r ON r.id = p.role_id
+        WHERE p.posted_by_user_id = "users"."id" AND p.company_id = ${companyId}
+          AND r.closed_at IS NULL)`,
+    })
     .from(users)
     .leftJoin(hiringProfiles, eq(hiringProfiles.userId, users.id))
     .where(

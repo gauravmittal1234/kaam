@@ -1,14 +1,4 @@
-import {
-  Badge,
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Field,
-  Frame,
-  PageHeader,
-  SelectField,
-} from '@/components/ui';
+import { Avatar, Badge, Button, Card, Field, PageHeader, Stack } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { recordOpened } from '@/modules/staff';
 import { KIND_LABEL, listWaitlist, MAX_INVITES, WAITLIST_KINDS } from '@/modules/waitlist';
@@ -31,126 +21,127 @@ export default async function StaffWaitlistPage() {
   await recordOpened(staff, { action: 'waitlist.open' });
   const { confirmed, unconfirmed, entries, toInvite } = await listWaitlist({ limit: LIMIT });
   return (
-    <>
+    <Stack>
       <PageHeader
         title="Waitlist"
         subtitle={`${confirmed} confirmed, ${unconfirmed} not confirmed yet. Only those who confirmed are listed: anyone could have typed the others.`}
         actions={
-          <form action="/staff/waitlist/export" method="post">
-            <Button type="submit">Export confirmed</Button>
-          </form>
-        }
-      />
-      <Frame
-        kind="rail"
-        right={
           <>
-            <Card>
-              <CardHeader
-                title="Let people in"
-                subtitle="Tells the next people in line, by email, that they can sign in. Each person is told once."
-              />
-              <CardBody>
-                <DecisionForm
-                  action={inviteWaitlistAction}
-                  values={{}}
-                  submit="Yes, send the emails"
-                  confirm={{
-                    open: 'Invite…',
-                    text: 'The emails go out at once and cannot be taken back.',
-                  }}
-                  about="to the people chosen"
-                >
-                  <SelectField label="Group" name="kind" defaultValue="candidate">
-                    {WAITLIST_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {`${KIND_LABEL[kind]}: ${toInvite[kind]} waiting`}
-                      </option>
-                    ))}
-                  </SelectField>
-                  <Field
-                    label="How many people"
-                    name="count"
-                    type="number"
-                    min={1}
-                    max={MAX_INVITES}
-                    hint="Those who confirmed first go first."
-                    required
-                  />
-                </DecisionForm>
-              </CardBody>
-            </Card>
-            <Card>
-              <CardHeader
-                title="Delete by address"
-                subtitle="For someone who wrote to us. Answer them that it is done."
-              />
-              <CardBody>
-                <DecisionForm
-                  action={deleteWaitlistByEmailAction}
-                  values={{}}
-                  submit="Yes, delete it"
-                  confirm={{ open: 'Delete by address…', text: GONE }}
-                  about="for this address"
-                >
-                  <Field label="Email" name="email" type="email" autoComplete="off" required />
-                </DecisionForm>
-              </CardBody>
-            </Card>
+            <DecisionForm
+              action={deleteWaitlistByEmailAction}
+              values={{}}
+              submit="Yes, delete it"
+              variant="ghost"
+              confirm={{
+                open: 'Delete by address…',
+                title: 'Delete the entry of an address?',
+                text: `For someone who wrote to us. ${GONE} Answer them that it is done.`,
+                isDestructive: true,
+              }}
+              about="for this address"
+            >
+              <Field label="Email" name="email" type="email" autoComplete="off" required />
+            </DecisionForm>
+            <form action="/staff/waitlist/export" method="post">
+              <Button type="submit" size="sm">
+                Export confirmed
+              </Button>
+            </form>
           </>
         }
-      >
-        {entries.length === 0 ? (
-          <NoneWaiting>Nobody has confirmed yet.</NoneWaiting>
-        ) : (
-          <Card>
-            <Table label="Confirmed entries" columns={['Person', 'Wants', 'Agreed', 'State', '']}>
-              {entries.map((entry) => (
-                <tr key={entry.id} data-testid="waitlist-entry">
-                  <Cell>
+      />
+      <ul className={styles.lines} aria-label="People to invite">
+        {WAITLIST_KINDS.map((kind) => (
+          <li key={kind} data-testid={`to-invite-${kind}`}>
+            <p>
+              <strong>{toInvite[kind].toLocaleString('en-IN')}</strong>
+              <span>{KIND_LABEL[kind]}, not invited yet</span>
+            </p>
+            {toInvite[kind] > 0 ? (
+              <DecisionForm
+                action={inviteWaitlistAction}
+                values={{ kind }}
+                submit="Yes, send the emails"
+                confirm={{
+                  open: 'Invite…',
+                  title: `Invite the next in line: ${KIND_LABEL[kind]}`,
+                  text: 'Each is told once, by email, that they can sign in. Those who confirmed first go first. The emails go out at once and cannot be taken back.',
+                }}
+                about={KIND_LABEL[kind]}
+              >
+                <Field
+                  label="How many people"
+                  name="count"
+                  type="number"
+                  min={1}
+                  max={Math.min(MAX_INVITES, toInvite[kind])}
+                  defaultValue={Math.min(10, toInvite[kind])}
+                  required
+                />
+              </DecisionForm>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {entries.length === 0 ? (
+        <NoneWaiting>Nobody has confirmed yet.</NoneWaiting>
+      ) : (
+        <Card>
+          <Table label="Confirmed entries" columns={['Person', 'Wants', 'Agreed', 'State', '']}>
+            {entries.map((entry) => (
+              <tr key={entry.id} data-testid="waitlist-entry">
+                <Cell kind="main">
+                  <div className={styles.record}>
+                    <Avatar name={entry.name} />
                     <span>
                       <strong>{entry.name}</strong>
                       <small>{entry.email}</small>
                     </span>
-                  </Cell>
-                  <Cell label="Wants">
-                    <span>
-                      {KIND_LABEL[entry.kind]}
-                      {entry.wanted ? <small>{entry.wanted}</small> : null}
-                    </span>
-                  </Cell>
-                  <Cell label="Agreed">
-                    <span>
-                      {formatWhen(entry.consentedAt)}
-                      <small>Notice {entry.noticeVersion}</small>
-                    </span>
-                  </Cell>
-                  <Cell label="State">
-                    <div className={styles.badges}>
-                      <Badge tone="green">Confirmed</Badge>
-                      {entry.invitedAt ? <Badge tone="indigo">Invited</Badge> : null}
-                    </div>
-                  </Cell>
-                  <Cell>
-                    <DecisionForm
-                      action={deleteWaitlistEntryAction}
-                      values={{ entryId: entry.id }}
-                      submit="Yes, delete it"
-                      confirm={{ open: 'Delete…', text: GONE }}
-                      about={`entry ${entry.id}`}
-                    />
-                  </Cell>
-                </tr>
-              ))}
-            </Table>
-            {entries.length === LIMIT ? (
-              <div className={styles.pager}>
-                The newest {LIMIT} are shown. The export has everyone who confirmed.
-              </div>
-            ) : null}
-          </Card>
-        )}
-      </Frame>
-    </>
+                  </div>
+                </Cell>
+                <Cell>
+                  <span>
+                    {KIND_LABEL[entry.kind]}
+                    {entry.wanted ? <small>{entry.wanted}</small> : null}
+                  </span>
+                </Cell>
+                <Cell label="Agreed">
+                  <time title={`Notice ${entry.noticeVersion}`}>
+                    {formatWhen(entry.consentedAt)}
+                  </time>
+                </Cell>
+                <Cell>
+                  {entry.invitedAt ? (
+                    <Badge tone="indigo">Invited</Badge>
+                  ) : (
+                    <Badge tone="green">Confirmed</Badge>
+                  )}
+                </Cell>
+                <Cell kind="actions">
+                  <DecisionForm
+                    action={deleteWaitlistEntryAction}
+                    values={{ entryId: entry.id }}
+                    submit="Yes, delete it"
+                    variant="ghost"
+                    confirm={{
+                      open: 'Delete…',
+                      title: `Delete the entry of ${entry.name}?`,
+                      text: GONE,
+                      isDestructive: true,
+                    }}
+                    about={`entry ${entry.id}`}
+                  />
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+          {entries.length === LIMIT ? (
+            <p className={styles.pager}>
+              The newest {LIMIT} are shown. The export has everyone who confirmed.
+            </p>
+          ) : null}
+        </Card>
+      )}
+    </Stack>
   );
 }

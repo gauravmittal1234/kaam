@@ -1,15 +1,5 @@
-import { redirect } from 'next/navigation';
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Card,
-  CardBody,
-  CardHeader,
-  Field,
-  Frame,
-  PageHeader,
-} from '@/components/ui';
+import Link from 'next/link';
+import { Avatar, Badge, ButtonLink, Card, Field, PageHeader, Stack, Tabs } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import {
   listInsiderReports,
@@ -18,7 +8,7 @@ import {
   type WaitingSession,
 } from '@/modules/insiders';
 import { formatPaise, PAYMENTS_NOTE, REPORT_CATEGORY_LABEL } from '@/modules/insiders/constants';
-import { recordOpened } from '@/modules/staff';
+import { findInsiders, recordOpened } from '@/modules/staff';
 import {
   closeInsiderReportAction,
   liftSuspensionAction,
@@ -26,8 +16,8 @@ import {
   suspendInsiderAction,
 } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
-import { formatWhen, parsePageId } from '../../format';
-import { Facts, Quote } from '../../parts';
+import { formatAge, formatWhen } from '../../format';
+import { Cell, NoneWaiting, Quote, Search, Table } from '../../parts';
 import styles from '../../staff.module.css';
 
 const WAITS_BECAUSE: Record<WaitingSession['reason'], string> = {
@@ -38,201 +28,287 @@ const WAITS_BECAUSE: Record<WaitingSession['reason'], string> = {
   payment_unchecked: 'Its payment cannot be looked up while payments are off.',
 };
 
+const VIEWS = ['reports', 'sessions', 'suspended'] as const;
+type View = (typeof VIEWS)[number];
+const ABOUT: Record<View, string> = {
+  reports: 'Settle the session, if there is one, before you close the report.',
+  sessions: 'The money of these waits until a person decides.',
+  suspended: 'Hidden from candidates until you let them back.',
+};
+
+/** What each side said about who came, for a report or a session. */
+function Said({
+  candidateSaysAbsent,
+  insiderSaysAbsent,
+  candidateObjected,
+  insiderObjected,
+}: {
+  candidateSaysAbsent: boolean;
+  insiderSaysAbsent: boolean;
+  candidateObjected?: boolean;
+  insiderObjected?: boolean;
+}) {
+  const lines = [
+    candidateSaysAbsent ? 'Candidate: insider did not come' : null,
+    insiderObjected ? 'Insider: “I was there”' : null,
+    insiderSaysAbsent ? 'Insider: candidate did not come' : null,
+    candidateObjected ? 'Candidate: “I was there”' : null,
+  ].filter((line) => line !== null);
+  if (lines.length === 0) return null;
+  return (
+    <ul className={styles.said}>
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function StaffInsidersPage({ searchParams }: PageProps<'/staff/insiders'>) {
   const staff = await requireStaff();
-  const wanted = (await searchParams).session;
-  const sessionId = parsePageId(wanted);
-  if (sessionId !== null) redirect(`/staff/insiders/sessions/${sessionId}`);
   // Private words of both sides: who read them is on the record.
   await recordOpened(staff, { action: 'insider.open_reports' });
-  const [reports, waiting] = await Promise.all([listInsiderReports(), listWaitingSessions()]);
+  const query = await searchParams;
+  const text = typeof query.company === 'string' ? query.company.trim().slice(0, 120) : '';
+  const view = VIEWS.find((item) => item === query.show) ?? 'reports';
+  const [reports, waiting, suspended, found] = await Promise.all([
+    listInsiderReports(),
+    listWaitingSessions(),
+    findInsiders(),
+    text ? findInsiders(text) : [],
+  ]);
+  const now = new Date();
+  const insiders = text ? found : suspended;
+  const tab = (value: View, label: string, count: number) => ({
+    value,
+    label,
+    count,
+    href: value === 'reports' ? '/staff/insiders' : `/staff/insiders?show=${value}`,
+  });
   return (
-    <>
-      <PageHeader title="Insiders" />
-      <Frame
-        kind="rail"
-        right={
-          <>
-            <Card>
-              <CardHeader
-                title="Open a session"
-                subtitle={PAYMENTS_NOTE[paymentsMode()] ?? undefined}
-              />
-              <CardBody>
-                <form method="get" className={styles.form}>
-                  <Field
-                    label="Session number"
-                    name="session"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    error={wanted === undefined ? null : 'Give a session’s number.'}
-                    required
-                  />
-                  <Button type="submit" size="sm" variant="quiet">
-                    Open
-                  </Button>
-                </form>
-              </CardBody>
-            </Card>
-            <Card>
-              <CardHeader
-                title="Let a suspended insider back"
-                subtitle="The insider’s number is in the log, beside the suspension."
-              />
-              <CardBody>
-                <DecisionForm
-                  action={liftSuspensionAction}
-                  values={{}}
-                  submit="Lift the suspension"
-                  variant="quiet"
-                  about="of an insider"
-                >
-                  <Field
-                    label="Insider number"
-                    name="insiderId"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    required
-                  />
-                </DecisionForm>
-              </CardBody>
-            </Card>
-          </>
+    <Stack>
+      <PageHeader
+        title="Insiders"
+        subtitle={PAYMENTS_NOTE[paymentsMode()] ?? undefined}
+        actions={
+          <Search
+            action="/staff/insiders"
+            name="company"
+            label="Find insiders by company"
+            value={text}
+          />
         }
-      >
-        <Card>
-          <CardHeader
-            title="Insider reports"
-            subtitle="Oldest first. Settle the session, if there is one, before you close the report."
+      />
+      {text ? (
+        <p className={styles.about}>
+          {found.length === 0
+            ? `No insider works at a company called “${text}”.`
+            : `Insiders at companies called something like “${text}”.`}{' '}
+          <Link href="/staff/insiders">Back to the queue</Link>
+        </p>
+      ) : (
+        <>
+          <Tabs
+            label="Which queue"
+            current={view}
+            options={[
+              tab('reports', 'Reports', reports.length),
+              tab('sessions', 'Sessions to decide', waiting.length),
+              tab('suspended', 'Suspended', suspended.length),
+            ]}
           />
-          {reports.length === 0 ? <CardBody>None waiting.</CardBody> : null}
-          <ul className={styles.rows}>
+          <p className={styles.about}>{ABOUT[view]}</p>
+        </>
+      )}
+
+      {!text && view === 'reports' ? (
+        reports.length === 0 ? (
+          <NoneWaiting>No report is waiting.</NoneWaiting>
+        ) : (
+          <ul className={styles.cases}>
             {reports.map((report) => (
-              <li key={report.id} className={styles.row} data-testid="insider-report">
-                <div className={styles.main}>
-                  <div className={styles.title}>
-                    Report {report.id}: {REPORT_CATEGORY_LABEL[report.category]}
+              <li key={report.id} data-testid="insider-report">
+                <Card>
+                  <div className={styles.case}>
+                    <header>
+                      <h2>{REPORT_CATEGORY_LABEL[report.category]}</h2>
+                      {report.isSuspended ? <Badge tone="red">Insider suspended</Badge> : null}
+                      <p>
+                        <span>Report {report.id}</span>
+                        <time title={formatWhen(report.createdAt)}>
+                          {formatAge(report.createdAt, now)} ago
+                        </time>
+                        <span>
+                          By person {report.reporterUserId}, about person {report.aboutUserId}
+                        </span>
+                        {report.sessionId ? (
+                          <Link
+                            href={`/staff/insiders/sessions/${report.sessionId}`}
+                            prefetch={false}
+                          >
+                            Session {report.sessionId}
+                          </Link>
+                        ) : null}
+                      </p>
+                    </header>
+                    {report.details ? <Quote>{report.details}</Quote> : null}
+                    <Said {...report} />
                   </div>
-                  <Facts>
-                    <span>Made {formatWhen(report.createdAt)}</span>
-                    <span>
-                      By person {report.reporterUserId}, about person {report.aboutUserId}
-                    </span>
-                    {report.insiderId ? <span>Insider {report.insiderId}</span> : null}
-                    {report.candidateSaysAbsent ? (
-                      <span>Candidate: insider did not come</span>
-                    ) : null}
-                    {report.insiderSaysAbsent ? <span>Insider: candidate did not come</span> : null}
-                  </Facts>
-                  {report.details ? <Quote>{report.details}</Quote> : null}
-                </div>
-                <div className={styles.side}>
-                  {report.isSuspended ? <Badge tone="red">Insider suspended</Badge> : null}
-                  {report.sessionId ? (
-                    <ButtonLink
-                      href={`/staff/insiders/sessions/${report.sessionId}`}
-                      size="sm"
-                      variant="quiet"
-                      prefetch={false}
-                    >
-                      Session {report.sessionId}
-                    </ButtonLink>
-                  ) : null}
-                </div>
-                <div className={styles.actions}>
-                  <DecisionForm
-                    action={closeInsiderReportAction}
-                    values={{ reportId: report.id, resolution: 'action_taken' }}
-                    submit="Close: action taken"
-                    about={`report ${report.id}`}
-                  />
-                  <DecisionForm
-                    action={closeInsiderReportAction}
-                    values={{ reportId: report.id, resolution: 'no_action' }}
-                    submit="Close: nothing to do"
-                    variant="quiet"
-                    about={`report ${report.id}`}
-                  />
-                  {report.insiderId && !report.isSuspended ? (
+                  <div className={styles.decisions}>
                     <DecisionForm
-                      action={suspendInsiderAction}
-                      values={{ insiderId: report.insiderId }}
-                      submit="Yes, suspend"
-                      confirm={{
-                        open: 'Suspend the insider…',
-                        text: 'They are hidden at once, and every session they have coming is cancelled with a full refund. Letting them back does not bring those sessions back.',
-                      }}
-                      about={`insider ${report.insiderId}`}
-                    >
-                      <Field
-                        label="Reason, for our own record"
-                        name="reason"
-                        minLength={3}
-                        maxLength={200}
-                        autoComplete="off"
-                        required
-                      />
-                    </DecisionForm>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card>
-          <CardHeader
-            title="Sessions to decide"
-            subtitle="Oldest first. Their money waits until a person decides."
-          />
-          {waiting.length === 0 ? <CardBody>None waiting.</CardBody> : null}
-          <ul className={styles.rows}>
-            {waiting.map((session) => (
-              <li key={session.sessionId} className={styles.row} data-testid="waiting-session">
-                <div className={styles.main}>
-                  <div className={styles.title}>Session {session.sessionId}</div>
-                  <p>{WAITS_BECAUSE[session.reason]}</p>
-                  <Facts>
-                    <span>Started {formatWhen(session.startsAt)}</span>
-                    <span>Insider {session.insiderId}</span>
-                    <span>Price {formatPaise(session.pricePaise)}</span>
-                    {session.candidateSaysAbsent ? (
-                      <span>Candidate: insider did not come</span>
-                    ) : null}
-                    {session.insiderObjected ? <span>Insider: “I was there”</span> : null}
-                    {session.insiderSaysAbsent ? (
-                      <span>Insider: candidate did not come</span>
-                    ) : null}
-                    {session.candidateObjected ? <span>Candidate: “I was there”</span> : null}
-                    {session.hasFeedback ? <span>Candidate left feedback</span> : null}
-                  </Facts>
-                </div>
-                <div className={styles.actions}>
-                  {session.reason === 'payment_unchecked' ? (
-                    <DecisionForm
-                      action={releaseHoldAction}
-                      values={{ sessionId: session.sessionId }}
-                      submit="Yes, let it go"
-                      confirm={{
-                        open: 'Let the time go…',
-                        text: 'The time can be booked again. If a payment is found later, it goes back in full.',
-                      }}
-                      about={`session ${session.sessionId}`}
+                      action={closeInsiderReportAction}
+                      values={{ reportId: report.id, resolution: 'action_taken' }}
+                      submit="Close: action taken"
+                      about={`report ${report.id}`}
                     />
-                  ) : (
-                    <ButtonLink
-                      href={`/staff/insiders/sessions/${session.sessionId}`}
-                      size="sm"
-                      prefetch={false}
-                    >
-                      Decide
-                    </ButtonLink>
-                  )}
-                </div>
+                    <DecisionForm
+                      action={closeInsiderReportAction}
+                      values={{ reportId: report.id, resolution: 'no_action' }}
+                      submit="Close: nothing to do"
+                      about={`report ${report.id}`}
+                    />
+                    {report.insiderId && !report.isSuspended ? (
+                      <DecisionForm
+                        action={suspendInsiderAction}
+                        values={{ insiderId: report.insiderId }}
+                        submit="Yes, suspend"
+                        variant="ghost"
+                        confirm={{
+                          open: 'Suspend the insider…',
+                          title: 'Suspend this insider?',
+                          text: 'They are hidden at once, and every session they have coming is cancelled with a full refund. Letting them back does not bring those sessions back.',
+                          isDestructive: true,
+                        }}
+                        about={`insider ${report.insiderId}`}
+                      >
+                        <Field
+                          label="Reason, for our own record"
+                          name="reason"
+                          minLength={3}
+                          maxLength={200}
+                          autoComplete="off"
+                          required
+                        />
+                      </DecisionForm>
+                    ) : null}
+                  </div>
+                </Card>
               </li>
             ))}
           </ul>
+        )
+      ) : null}
+
+      {!text && view === 'sessions' ? (
+        waiting.length === 0 ? (
+          <NoneWaiting>No session waits for a decision.</NoneWaiting>
+        ) : (
+          <Card>
+            <Table label="Sessions to decide" columns={['Session', 'Why it waits', 'Price', '']}>
+              {waiting.map((session) => (
+                <tr key={session.sessionId} data-testid="waiting-session">
+                  <Cell kind="main">
+                    <span>
+                      <Link href={`/staff/insiders/sessions/${session.sessionId}`} prefetch={false}>
+                        Session {session.sessionId}
+                      </Link>
+                      <small>Started {formatWhen(session.startsAt)}</small>
+                    </span>
+                  </Cell>
+                  <Cell>
+                    <div>
+                      {WAITS_BECAUSE[session.reason]}
+                      <Said {...session} />
+                      {session.hasFeedback ? <small>The candidate left feedback.</small> : null}
+                    </div>
+                  </Cell>
+                  <Cell label="Price" isNumber>
+                    {formatPaise(session.pricePaise)}
+                  </Cell>
+                  <Cell kind="actions">
+                    {session.reason === 'payment_unchecked' ? (
+                      <DecisionForm
+                        action={releaseHoldAction}
+                        values={{ sessionId: session.sessionId }}
+                        submit="Yes, let it go"
+                        confirm={{
+                          open: 'Let the time go…',
+                          title: 'Let this time go?',
+                          text: 'The time can be booked again. If a payment is found later, it goes back in full.',
+                        }}
+                        about={`session ${session.sessionId}`}
+                      />
+                    ) : (
+                      <ButtonLink
+                        href={`/staff/insiders/sessions/${session.sessionId}`}
+                        size="sm"
+                        prefetch={false}
+                      >
+                        Decide
+                      </ButtonLink>
+                    )}
+                  </Cell>
+                </tr>
+              ))}
+            </Table>
+          </Card>
+        )
+      ) : null}
+
+      {!text && view === 'suspended' && suspended.length === 0 ? (
+        <NoneWaiting>Nobody is suspended.</NoneWaiting>
+      ) : null}
+      {insiders.length > 0 && (text || view === 'suspended') ? (
+        <Card>
+          <Table label="Insiders" columns={['Insider', 'Sessions', 'Status', '']}>
+            {insiders.map((insider) => (
+              <tr key={insider.insiderId} data-testid="insider-found">
+                <Cell kind="main">
+                  <div className={styles.record}>
+                    <Avatar name={insider.firstName} />
+                    <span>
+                      <strong>{insider.firstName}</strong>
+                      <small>
+                        {[insider.roleTitle, insider.companyName].filter(Boolean).join(', ')}
+                      </small>
+                    </span>
+                  </div>
+                </Cell>
+                <Cell label="Sessions" isNumber>
+                  {insider.sessions}
+                </Cell>
+                <Cell>
+                  {insider.isSuspended ? (
+                    <Badge tone="red">Suspended</Badge>
+                  ) : (
+                    <Badge tone="green">Active</Badge>
+                  )}
+                </Cell>
+                <Cell kind="actions">
+                  {insider.lastSessionId ? (
+                    <ButtonLink
+                      href={`/staff/insiders/sessions/${insider.lastSessionId}`}
+                      size="sm"
+                      variant="ghost"
+                      prefetch={false}
+                    >
+                      Newest session
+                    </ButtonLink>
+                  ) : null}
+                  {insider.isSuspended ? (
+                    <DecisionForm
+                      action={liftSuspensionAction}
+                      values={{ insiderId: insider.insiderId }}
+                      submit="Lift the suspension"
+                      about={`of ${insider.firstName}`}
+                    />
+                  ) : null}
+                </Cell>
+              </tr>
+            ))}
+          </Table>
         </Card>
-      </Frame>
-    </>
+      ) : null}
+    </Stack>
   );
 }

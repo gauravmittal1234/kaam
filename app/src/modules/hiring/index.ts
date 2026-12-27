@@ -61,6 +61,7 @@ export {
 export {
   getCompanyRole,
   getPostedRoleInfo,
+  listArrivals,
   listCompanyRoles,
   postRole,
   setRoleOpen,

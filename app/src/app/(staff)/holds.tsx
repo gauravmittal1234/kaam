@@ -2,7 +2,6 @@ import { SelectField } from '@/components/ui';
 import { HOLD_REASONS } from '@/modules/companies';
 import { declineCompanyAction, holdCompanyAction, liftHoldAction } from './actions';
 import { DecisionForm } from './DecisionForm';
-import type { ReactNode } from 'react';
 
 export const HOLD_REASON_LABEL: Record<string, string> = {
   identity: 'It may not be who it says it is',
@@ -13,20 +12,21 @@ export const HOLD_REASON_LABEL: Record<string, string> = {
   review_withdrawn: 'Its approval was taken back before holds existed',
 };
 
-/** Put a company on hold: one known already, or one whose number is typed in (`children`). */
-export function HoldForm({ companyId, children }: { companyId?: number; children?: ReactNode }) {
+/** Put a company on hold, whoever added it. */
+export function HoldForm({ companyId, name }: { companyId: number; name: string }) {
   return (
     <DecisionForm
       action={holdCompanyAction}
-      values={companyId === undefined ? {} : { companyId }}
+      values={{ companyId }}
       submit="Yes, put it on hold"
       confirm={{
-        open: 'Take back…',
+        open: 'Put on hold…',
+        title: `Put ${name} on hold?`,
         text: 'Its team stops seeing applications and messages at once. Nobody can pitch or apply to it. Follow-ups that wait are cancelled, and booked sessions with its insiders are cancelled with a full refund. Lifting the hold does not bring those back.',
+        isDestructive: true,
       }}
-      about={companyId === undefined ? 'a company' : `company ${companyId}`}
+      about={`company ${companyId}`}
     >
-      {children}
       <SelectField label="Reason" name="reason" defaultValue="" required>
         <option value="" disabled>
           Choose a reason
@@ -48,9 +48,12 @@ export function DeclineForm({ companyId, name }: { companyId: number; name: stri
       action={declineCompanyAction}
       values={{ companyId }}
       submit="Yes, decline it"
+      variant="ghost"
       confirm={{
         open: 'Decline…',
+        title: `Decline ${name}?`,
         text: 'Its team is told by email that Rolish did not accept the company, without a reason. Its open roles close. You can undo this under “On hold”, but the roles stay closed.',
+        isDestructive: true,
       }}
       about={name}
     />

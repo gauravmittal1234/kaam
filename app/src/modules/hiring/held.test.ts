@@ -95,6 +95,7 @@ const ANSWERS_EMPTY: Record<string, () => Promise<unknown>> = {
   listUpcomingForCompany: () => interviews.listUpcomingForCompany(world.priya.actor, now),
   getCalendarFile: () =>
     interviews.getCalendarFile({ kind: 'hiring', actor: world.priya.actor }, interviewId),
+  listArrivals: async () => [...(await hiring.listArrivals(world.priya.actor, now)).values()],
   listOffersForApplication: () =>
     offers.listOffersForApplication(world.priya.actor, world.applicationId, now),
 };
