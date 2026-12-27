@@ -8,6 +8,7 @@ import { getConfig } from '@/lib/config';
  * `npm run site`: build the public website for this machine and serve it at SITE_URL
  * (http://localhost:3105), so that its forms work with `npm run dev`. The site is built with
  * the app's own address, legal name and contact, so its notice is the one the app expects.
+ * Without a legal name and a contact it is the private-testing site, which has no form.
  */
 
 const TYPES: Record<string, string> = {
@@ -31,6 +32,7 @@ if (site.protocol !== 'http:' || !['localhost', '127.0.0.1'].includes(site.hostn
 const port = Number(site.port || 80);
 const root = path.join(storageDir, `site-${port}`);
 
+const hasForm = Boolean(waitlist.legalName && waitlist.contactEmail);
 execFileSync('python3', [path.resolve(process.cwd(), '../site/build.py')], {
   env: {
     ...process.env,
@@ -38,6 +40,7 @@ execFileSync('python3', [path.resolve(process.cwd(), '../site/build.py')], {
     COMPANY_LEGAL_NAME: waitlist.legalName ?? '',
     PRIVACY_CONTACT_EMAIL: waitlist.contactEmail ?? '',
     ROLISH_SITE_OUT: root,
+    ROLISH_SIGNUPS: hasForm ? 'open' : '',
   },
   stdio: 'inherit',
 });
@@ -63,5 +66,7 @@ createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   createReadStream(file).pipe(response);
 }).listen(port, site.hostname, () => {
-  process.stdout.write(`The website is at ${site.origin}. Its forms post to ${appUrl}.\n`);
+  process.stdout.write(
+    `The website is at ${site.origin}. ${hasForm ? `Its forms post to ${appUrl}.` : 'It has no form: set COMPANY_LEGAL_NAME and PRIVACY_CONTACT_EMAIL to get one.'}\n`,
+  );
 });

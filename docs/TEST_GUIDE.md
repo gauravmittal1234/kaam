@@ -117,7 +117,9 @@ In a third terminal:
 cd /Users/macbook/code/Project_Hiring/app && npm run site
 ```
 
-Open http://localhost:3105 and join the waitlist. The confirmation is in `/dev/mailbox`.
+Open http://localhost:3105. This is the private-testing website, as it is live: it has no form.
+
+To try the waitlist form as well, put any made-up `COMPANY_LEGAL_NAME` and `PRIVACY_CONTACT_EMAIL` in `.env`, restart the app and run `npm run site` again. Then join the waitlist. The confirmation is in `/dev/mailbox`.
 
 ## Separate tests, each with its own guide
 
@@ -133,7 +135,7 @@ Open http://localhost:3105 and join the waitlist. The confirmation is in `/dev/m
 - **Payments:** pretend.
 - **Finding a hiring manager's address:** you type it. A paid finder service is not connected.
 - **LinkedIn and WhatsApp:** Rolish writes the message and opens the app. You press send there.
-- **Drafts only:** the privacy, terms, refund and complaints pages. No page links to them. With the website running, open http://localhost:3105/privacy.html, `terms.html`, `refunds.html` and `grievance.html`. The marked parts wait for you, a lawyer or an accountant.
+- **Not published:** the privacy, terms, refund and complaints pages. They are built only on your machine and no page links to them. With the website running, open http://localhost:3105/privacy.html, `terms.html`, `refunds.html` and `grievance.html`. What is still open in them is in `docs/LEGAL_NOTES.md`.
 
 ## When something is wrong
 
