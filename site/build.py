@@ -222,7 +222,7 @@ PREP = f'''<div class="ui prep" id="prep">
     </div>
     <div class="pane" role="tabpanel" id="p-q" aria-labelledby="t-q">
       <p class="q">“You cut failed mandates from 18% to 12%. How much of that was your change, and how do you know?”</p>
-      <p class="basis">Your CV: “Cut failed UPI mandates from 18% to 12%”</p>
+      <p class="basis">Your resume: “Cut failed UPI mandates from 18% to 12%”</p>
       <div class="fact"><span class="chip a">How to answer</span><p>Say what you changed, what else moved in the same weeks, and how you told the two apart.</p></div>
       <div class="fact"><span class="chip">The trap</span><p>Taking credit for the whole drop.</p></div>
     </div>
@@ -246,12 +246,17 @@ OFFER = f'''<div class="ui">
 </div>'''
 
 INS = [('Karthik', 'Engineering Manager, Lumen Pay', 'The team'), ('Ananya', 'Senior PM, Opal Cloud', 'Interview process'), ('Vikram', 'Product Lead, Rivet Freight', 'What the role is like'), ('Neha', 'Design Manager, Kettle Commerce', 'A look at your profile'), ('Imran', 'Staff Engineer, Harbor Insure', 'Interview practice')]
+RESUME = f'''<div class="ui rez"><div class="ui-h"><b style="flex:1">Your resume</b><span class="chip g">Saved</span></div>
+      <div class="sheets" aria-hidden="true"><span class="sh c1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sh c2 on"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sh c3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="sh c4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="urow"><span class="bd"><b>Modern</b><span>Also Classic, Compact and Impact</span></span><span class="chip i">PDF</span><span class="chip i">Word</span></div>
+      <div class="urow"><span class="bd"><b>Your page</b><span>Not published yet. Only you can see it.</span></span></div></div>'''
+
 def insiders(n): return f'''<div class="ui"><div class="ui-h"><b style="flex:1">Insiders</b><span class="chip a">{ic('clock')}Not open yet</span></div>{''.join(f'<div class="urow">{ini(name, *TONES[i % 5])}<span class="bd"><b>{name}</b><span>{role}</span></span><span class="chip hide-s">{topic}</span></div>' for i, (name, role, topic) in enumerate(INS[:n]))}</div>'''
 
 FAQ = [
  ('What access to my Gmail does Rolish need?', 'Two permissions: to send, and to read. Google offers nothing narrower for reading replies, so its screen will say that Rolish can read all your email. Rolish opens only the conversations it started for you. You can disconnect at any time, and that deletes the replies we read.'),
  ('Will my current employer find out?', 'Rolish writes only to the people you approve, about jobs you chose. It never posts anything publicly, and hiring teams cannot search for candidates. They see you only when you send them a pitch or apply.'),
- ('Is this AI spam?', 'No. AI writes the draft from your profile, the job post and what the company says about itself, and a second check removes claims about you that your profile does not back. You read it and send it. Through Rolish, one address gets at most one new pitch a week, whoever is sending.'),
+ ('Is this AI spam?', 'No. AI writes the draft from your profile, the job post and public pages about the company, and a second check removes claims about you that your profile does not back. You read it and send it. Through Rolish, one address gets at most one new pitch a week, whoever is sending.'),
  ('How does Rolish know who to write to?', 'If the job post names the hiring manager or gives a careers address, Rolish picks it up. If not, it tells you who to look for at a company of that size, and you add the person and their address. It does not look up or guess email addresses.'),
  ('Who sees what I earn?', 'Only you. What you earn now and the least you would accept are never shown to a hiring team and never given to an AI model.'),
  ('What does it cost?', f'Nothing during {STAGE}, for candidates and for hiring teams.'),
@@ -284,21 +289,23 @@ f'''<section class="hero dark"><div class="wrap hero-g">
 </div></section>
 
 <section id="how" class="light"><div class="wrap">
-  <div class="head"><h2>Six jobs you were doing by hand. Rolish does them, and shows its work.</h2><p class="lede">Try the examples below. Drag the sliders, open the tabs.</p></div>
+  <div class="head"><h2>Seven jobs you were doing by hand. Rolish does them, and shows its work.</h2><p class="lede">Try the examples below. Drag the sliders, open the tabs.</p></div>
   <div class="split"><div><h3>It finds the roles worth your time</h3><p>Tell Rolish the role, the place and the least you will accept. It reads companies’ public job boards and compares every open role with your profile. Each match comes with its reasons, and roles that miss something you asked for are set aside, never hidden.</p><ul class="ticks"><li>{ic('check')}Posted pay shown whenever the company states it</li><li>{ic('check')}Filter by city, remote, company stage and size</li></ul></div>{MATCHES}</div>
   <div class="split flip"><div><h3>It writes the pitch, and backs every claim</h3><p>For each role you pick, Rolish drafts a short email, a one-page case study and a resume for that job. Each claim about you links to a line in your profile, and what cannot be backed is taken out. If you edit the text, the lines you changed are marked “not checked” until you ask for a new check.</p><a class="tlink" href="trust.html">How we work{ic('right', 's')}</a></div>
     <div class="ui"><div class="ui-h"><b style="flex:1">Where each claim comes from</b><span class="chip g">{ic('shield')}3 of 3</span></div>
       <div class="urow"><span class="chip a step">1</span><span class="bd"><b>Payments growth at Kite Lending</b><span>Your profile · Current job</span></span></div>
       <div class="urow"><span class="chip a step">2</span><span class="bd"><b>Failed mandates down by a third</b><span>Your profile · “from 18% to 12%”</span></span></div>
       <div class="urow"><span class="chip a step">3</span><span class="bd"><b>The role owns mandate retries</b><span>Lumen Pay’s job post</span></span></div></div></div>
-  <div class="split"><div><h3>It goes to people, the right way on each channel</h3><p>If the job post names the hiring manager or a careers address, Rolish fills it in. If not, it tells you who to look for and you add them. The email goes from your own Gmail. For LinkedIn and WhatsApp, Rolish gets a message ready and you send it there yourself.</p></div><div class="ui"><div class="ui-h"><b style="flex:1">Your pitch to Lumen Pay</b><small>Three ways to reach them</small></div>
+  <div class="split" id="prepare"><div><h3>It gets you ready for the interview</h3><p>Rolish reads up on the company on the web and puts a source beside every fact. Then it writes the questions you are likely to get, from your own resume and the job, with how to answer them. And sharp ones to ask back.</p><ul class="ticks"><li>{ic('check')}What is going on at the company, and where that was said</li><li>{ic('check')}Your gaps named plainly, with an honest way to handle each</li><li>{ic('check')}Estimates and cases for the role, worked through</li></ul></div>{PREP}</div>
+  <div class="split flip"><div><h3>It goes to people, the right way on each channel</h3><p>If the job post names the hiring manager or a careers address, Rolish fills it in. If not, it tells you who to look for and you add them. The email goes from your own Gmail. For LinkedIn and WhatsApp, Rolish gets a message ready and you send it there yourself.</p></div><div class="ui"><div class="ui-h"><b style="flex:1">Your pitch to Lumen Pay</b><small>Three ways to reach them</small></div>
       <div class="urow">{ic('mail')}<span class="bd"><b>Email</b><span>From your Gmail, after you approve</span></span><span class="chip g">Rolish sends</span></div>
       <div class="urow">{ic('li')}<span class="bd"><b>LinkedIn</b><span>Message copied, LinkedIn opened</span></span><span class="chip i">You send</span></div>
       <div class="urow">{ic('wa')}<span class="bd"><b>WhatsApp</b><span>Message filled in, to a number you type</span></span><span class="chip i">You send</span></div></div></div>
-  <div class="split flip"><div><h3>It keeps every conversation moving</h3><p>Replies to your pitches and messages from hiring teams land in one place, sorted by what they need from you. Rolish drafts an answer when you want one, and you approve it. When a hiring team on Rolish offers times, you pick one and the interview is booked.</p></div>
+  <div class="split"><div><h3>It keeps every conversation moving</h3><p>Replies to your pitches and messages from hiring teams land in one place, sorted by what they need from you. Rolish drafts an answer when you want one, and you approve it. When a hiring team on Rolish offers times, you pick one and the interview is booked.</p></div>
     {INBOX}</div>
-  <div class="split" id="prepare"><div><h3>It gets you ready for the interview</h3><p>Rolish reads up on the company on the web and puts a source beside every fact. Then it writes the questions you are likely to get, from your own resume and the job, with how to answer them. And sharp ones to ask back.</p><ul class="ticks"><li>{ic('check')}What is going on at the company, and where that was said</li><li>{ic('check')}Your gaps named plainly, with an honest way to handle each</li><li>{ic('check')}Estimates and cases for the role, worked through</li></ul></div>{PREP}</div>
   <div class="split flip"><div><h3>It helps you answer an offer</h3><p>Rolish adds up the first year on paper and sets the fixed pay against what similar open roles state. If too few of them state pay, it says so. Tell it what you want and why, and it drafts the message. You send it.</p><ul class="ticks"><li>{ic('check')}The ESOP questions people forget to ask</li><li>{ic('check')}Only figures you typed, or that a posting states</li></ul></div>{OFFER}</div>
+  <div class="split"><div><h3>One resume, four designs, and a page of your own</h3><p>Upload the resume you have, or bring in your LinkedIn download. Pick a design, hide the lines that do not matter, and take it away as a PDF or a Word file. You can also publish it as a web page with its own link. Nothing is public until you press publish.</p><ul class="ticks"><li>{ic('check')}Your phone and email stay off the page unless you tick them</li><li>{ic('check')}Take the page down whenever you like</li></ul></div>
+    {RESUME}</div>
 </div></section>
 
 <section class="tinted" id="more"><div class="wrap">

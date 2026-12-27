@@ -205,6 +205,11 @@ section{padding:88px 0}
 .split h3{font-size:clamp(26px,2.4vw,34px);line-height:1.12;letter-spacing:-.02em}
 .split p{margin-top:16px;color:var(--ink2);max-width:46ch}
 .split .tlink{margin-top:20px}
+.sheets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:20px 20px 16px}
+.sh{display:flex;flex-direction:column;gap:6px;aspect-ratio:3/4;padding:12px 10px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.sh i{height:4px;border-radius:2px;background:#D5D8E2}.sh i:first-child{width:62%;height:7px;background:#14143A}.sh i:nth-child(5n+4){width:64%}.sh i:nth-child(5n){width:40%;background:#8A8FA6;margin-top:4px}
+.sh.on{outline:2px solid var(--ind);outline-offset:2px}.sh.c2 i:first-child{width:auto;height:24%;margin:-12px -10px 4px;border-radius:0;background:var(--ind)}
+.sh.c3{gap:4px}.sh.c3 i:nth-child(3){width:85%}.sh.c4 i:nth-child(2){height:16%;background:#FBE7BD;border-left:3px solid #F5A524}
 .ticks{list-style:none;padding:0;margin-top:20px;display:grid;gap:10px;font-size:16px;line-height:24px;color:var(--ink2)}
 .ticks li{display:flex;gap:10px;align-items:flex-start}
 .ticks .ic{margin-top:2px;color:var(--green)}
