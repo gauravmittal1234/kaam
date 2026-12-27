@@ -21,6 +21,7 @@ export function LinkCard({
   doneArt,
   dead,
   next,
+  home,
 }: {
   action: (previous: LinkState, formData: FormData) => Promise<LinkState>;
   token: string;
@@ -35,6 +36,8 @@ export function LinkCard({
   dead: Said;
   /** What to do about a link that no longer works. */
   next?: ReactNode;
+  /** The way on once there is nothing left to do here. */
+  home: ReactNode;
 }) {
   const [state, send, isBusy] = useActionState<LinkState, FormData>(action, {});
   if (isDead || state.result !== undefined) {
@@ -46,7 +49,7 @@ export function LinkCard({
           title={said.title}
           art={isDone && doneArt ? doneArt : 'nothing'}
           tone={isDone ? 'good' : 'plain'}
-          action={isDone ? undefined : next}
+          action={isDone ? home : (next ?? home)}
         >
           {said.body}
         </StatusPage>

@@ -170,6 +170,10 @@ export function WebPageManager({
         </div>
       </fieldset>
       <div className={styles.send}>
+        <p className={styles.sendTo} aria-hidden="true">
+          {shownBase}
+          {address}
+        </p>
         <Problem error={error ?? saveError} />
         <Button
           type="submit"

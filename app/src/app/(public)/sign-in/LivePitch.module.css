@@ -123,19 +123,22 @@
     right: 16px;
   }
 }
-/* A phone: only the top of it, looking over the edge of the band. */
+/* A phone: a shorter pitch, whole. */
 @media (max-width: 800px) {
   .letter {
     gap: 8px;
     padding: 16px;
-    border-radius: 12px 12px 0 0;
+    border-radius: 12px;
   }
   :global(#sign-in):has([data-step='code']) .letter {
     transform: none;
   }
   .to,
   .fact,
-  .state {
+  .state,
+  .words span:nth-child(1),
+  .words span:nth-child(4),
+  .words span:nth-child(5) {
     display: none;
   }
   .words {

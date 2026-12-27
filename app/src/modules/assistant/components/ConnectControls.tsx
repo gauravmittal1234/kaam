@@ -52,7 +52,7 @@ function CopyLine({
 /** Pick the assistant by its tile and see only its own steps. */
 export function SetupSteps({ address, isLocal }: { address: string; isLocal: boolean }) {
   const id = useId();
-  const [key, setKey] = useState<Setup['key']>(isLocal ? 'claude-code' : 'claude');
+  const [key, setKey] = useState<Setup['key']>('claude');
   const setup = SETUPS.find((one) => one.key === key) ?? SETUPS[0]!;
   // Left and right move between tabs, as in any tab list.
   const move = (event: KeyboardEvent) => {

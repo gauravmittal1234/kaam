@@ -78,7 +78,7 @@ export function ResumeStudio({
   ownEmail: string;
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
-  const [part, setPart] = useState<Part | null>('contact');
+  const [part, setPart] = useState<Part | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);

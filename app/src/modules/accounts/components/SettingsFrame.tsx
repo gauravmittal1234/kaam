@@ -5,8 +5,8 @@ import styles from './settings.module.css';
 
 const PAGES: { href: string; label: string; icon: IconName }[] = [
   { href: '/preferences', label: 'What you want', icon: 'sliders' },
-  { href: '/connect-ai', label: 'Your assistant', icon: 'plug' },
-  { href: '/account', label: 'Your account', icon: 'user' },
+  { href: '/connect-ai', label: 'Assistant', icon: 'plug' },
+  { href: '/account', label: 'Account', icon: 'user' },
 ];
 
 export interface SettingsSection {

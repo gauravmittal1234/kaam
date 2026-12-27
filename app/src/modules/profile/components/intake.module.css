@@ -55,7 +55,7 @@
   justify-items: center;
   align-content: center;
   gap: 20px;
-  min-height: 340px;
+  min-height: 400px;
   padding: 40px 24px;
   border-radius: 16px;
   background: var(--surface);
@@ -164,9 +164,91 @@
 }
 
 /* ---- the words, pasted on a sheet ---- */
+.page[data-pasting] {
+  max-width: 1080px;
+}
 .pasted {
   display: grid;
-  gap: 16px;
+  grid-template: auto auto / minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+.pasted > * {
+  grid-column: 1;
+}
+/* The words as a page, forming beside the box. */
+.forming {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  gap: 12px;
+}
+.forming ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.forming li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--r-full);
+  background: var(--green-soft);
+  color: var(--green);
+  font: var(--t-label);
+  animation: come var(--enter) var(--ease);
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.sheetNow {
+  height: 440px;
+  padding: 32px 28px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-pop);
+  overflow: hidden;
+  font: 400 12px/18px var(--body);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.sheetNow b {
+  display: block;
+  margin: 12px 0 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line2);
+  font: 600 12px/16px var(--body);
+  color: var(--ink);
+}
+.sheetNow b:first-child {
+  margin-top: 0;
+  border: 0;
+  font: 600 20px/28px var(--disp);
+}
+.sheetNow span {
+  display: grid;
+  gap: 12px;
+}
+.sheetNow i {
+  width: 88%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunken);
+}
+.sheetNow i:nth-child(1) {
+  width: 48%;
+  height: 16px;
+}
+.sheetNow i:nth-child(4) {
+  width: 64%;
 }
 .pasted textarea {
   min-height: 340px;
@@ -395,7 +477,22 @@
   .others {
     grid-template-columns: minmax(0, 1fr);
   }
+  .pasted {
+    grid-template: none / minmax(0, 1fr);
+  }
+  /* The box already shows the words. What was recognised in them is enough. */
+  .forming {
+    grid-area: auto;
+    order: 1;
+  }
+  .pasteFoot {
+    order: 2;
+  }
+  .sheetNow {
+    display: none;
+  }
   .pasted textarea {
+    min-height: 260px;
     padding: 20px;
   }
   .pasteFoot > button:last-child {

@@ -198,6 +198,26 @@
   color: var(--mute);
 }
 
+.skills {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.skills li {
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: 500 13px/20px var(--body);
+  overflow-wrap: anywhere;
+}
+.skills li[data-unsure] {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+
 @media (max-width: 960px) {
   .page,
   .page[data-paper] {

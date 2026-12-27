@@ -4,14 +4,62 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.form > [id] {
+/* ---- a part: one line until it is opened ---- */
+.part {
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
-.group {
+.part + .part {
+  border-top: 1px solid var(--line);
+}
+.part h2 button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 80px;
+  padding: 16px var(--pad);
+  text-align: left;
+  transition: background-color var(--fast);
+}
+.part h2 button:hover {
+  background: var(--tint);
+}
+.part h2 button:focus-visible {
+  outline-offset: -2px;
+}
+.part h2 span {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.part h2 small {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.part h2 svg {
+  flex: none;
+  color: var(--mute);
+}
+.part h2 svg:first-child {
+  color: var(--ind);
+}
+.part h2 svg:last-child {
+  transition: transform var(--menu) var(--ease);
+}
+.part[data-open] h2 svg:last-child {
+  transform: rotate(180deg);
+}
+.parts {
+  overflow: hidden;
+}
+.group:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  padding: 0 var(--pad) var(--pad);
+  padding: 4px var(--pad) 28px;
 }
 .pair {
   display: flex;

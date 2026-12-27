@@ -3,18 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
+import { flushSync } from 'react-dom';
 import { reach } from '@/components/forms';
 import {
   ActionBar,
   Button,
   Card,
-  CardHeader,
   Field,
   Icon,
   SelectField,
   StepView,
   TagInput,
   useToast,
+  type IconName,
 } from '@/components/ui';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
@@ -140,6 +141,22 @@ const STEPS = [
 /** The step each answer is asked in. */
 const STEP_OF: Record<Place, number> = { roles: 0, places: 1, minimum: 2, current: 2 };
 
+const PARTS = ['roles', 'places', 'pay', 'companies'] as const;
+type PartName = (typeof PARTS)[number];
+const PART_OF: Record<Place, PartName> = {
+  roles: 'roles',
+  places: 'places',
+  minimum: 'pay',
+  current: 'pay',
+};
+
+const PART_ICON: Record<PartName, IconName> = {
+  roles: 'briefcase',
+  places: 'pin',
+  pay: 'rupee',
+  companies: 'people',
+};
+
 const SECTIONS = [
   { href: '#roles', label: 'Roles' },
   { href: '#places', label: 'Places' },
@@ -210,6 +227,20 @@ export function PreferencesForm({
   ]);
   const [saved, setSaved] = useState(answers);
   const isEdited = answers !== saved;
+  // What is filled in is one line each; the first time, every part is open.
+  const [opened, setOpened] = useState<readonly PartName[]>(initial.isSaved ? [] : PARTS);
+  const toggle = (part: PartName) =>
+    setOpened(opened.includes(part) ? opened.filter((it) => it !== part) : [...opened, part]);
+  // A link to a part, from the side of the page or from elsewhere, opens it.
+  useEffect(() => {
+    const look = () => {
+      const part = PARTS.find((it) => `#${it}` === window.location.hash);
+      if (part) setOpened((now) => [...new Set([...now, part])]);
+    };
+    look();
+    window.addEventListener('hashchange', look);
+    return () => window.removeEventListener('hashchange', look);
+  }, []);
 
   function check() {
     const minimum = toRupees(minimumPay);
@@ -241,6 +272,8 @@ export function PreferencesForm({
     if (minimum === null || minimum === 'bad' || current === 'bad' || Object.keys(found).length) {
       // The first message may be far from the button that was pressed.
       const [first] = Object.keys(found);
+      const closed = Object.keys(found).map((place) => PART_OF[place as Place]);
+      flushSync(() => setOpened([...new Set([...opened, ...closed])]));
       document.getElementById(`${id}-${first}`)?.scrollIntoView({ block: 'center' });
       return;
     }
@@ -263,6 +296,7 @@ export function PreferencesForm({
         return;
       }
       setSaved(answers);
+      setOpened([]);
       toast('Preferences saved.');
       if (hasProfile) router.push('/matches');
       router.refresh();
@@ -498,30 +532,66 @@ export function PreferencesForm({
           submit();
         }}
       >
-        <Card id="roles">
-          <CardHeader title="Roles" />
-          <div className={styles.group}>
+        <Card className={styles.parts}>
+          <Part
+            id="roles"
+            title="Roles"
+            says={[
+              roleTitles.join(', ') || 'No role yet',
+              engagements.map((it) => ENGAGEMENT_LABEL[it]).join(', '),
+              notice === '' ? '' : `${notice === '0' ? 'No' : `${notice} days’`} notice`,
+            ]}
+            isOpen={opened.includes('roles')}
+            onToggle={() => toggle('roles')}
+          >
             {roles}
             <div className={styles.pair}>
               {kinds}
               {noticePeriod}
             </div>
-          </div>
-        </Card>
-        <Card id="places">
-          <CardHeader title="Places" />
-          <div className={styles.group}>{places}</div>
-        </Card>
-        <Card id="pay">
-          <CardHeader title="Pay" />
-          <div className={styles.group}>{payFields}</div>
-        </Card>
-        <Card id="companies">
-          <CardHeader
-            title="Narrow by company"
-            subtitle="Leave a line empty to see every kind of company."
-          />
-          <div className={styles.group}>{companies}</div>
+          </Part>
+          <Part
+            id="places"
+            title="Places"
+            says={[
+              [...locations, ...(isOpenToRemote ? ['Remote'] : [])].join(', ') || 'No place yet',
+            ]}
+            isOpen={opened.includes('places')}
+            onToggle={() => toggle('places')}
+          >
+            {places}
+          </Part>
+          <Part
+            id="pay"
+            title="Pay"
+            says={[
+              typeof toRupees(minimumPay) === 'number'
+                ? `At least ₹${minimumPay.trim()} lakh a year`
+                : 'No minimum yet',
+              'Hidden from hiring teams',
+            ]}
+            isOpen={opened.includes('pay')}
+            onToggle={() => toggle('pay')}
+          >
+            {payFields}
+          </Part>
+          <Part
+            id="companies"
+            title="Companies"
+            says={[
+              industries.join(', '),
+              fundingStages.join(', '),
+              companySizes.length > 0 ? `${companySizes.join(', ')} people` : '',
+              industries.length + fundingStages.length + companySizes.length === 0
+                ? 'Every kind'
+                : '',
+            ]}
+            isOpen={opened.includes('companies')}
+            onToggle={() => toggle('companies')}
+          >
+            <p>Leave a line empty to see every kind of company.</p>
+            {companies}
+          </Part>
         </Card>
         {isEdited || error || toFix > 0 || !initial.isSaved ? (
           <ActionBar
@@ -546,6 +616,47 @@ export function PreferencesForm({
       </form>
       {isMailboxFirst ? null : mailbox}
     </SettingsFrame>
+  );
+}
+
+/** One part of the settings: a line that says what is chosen, and opens to change it. */
+function Part({
+  id,
+  title,
+  says,
+  isOpen,
+  onToggle,
+  children,
+}: {
+  id: PartName;
+  title: string;
+  /** What is chosen now, in words. Empty ones are left out. */
+  says: string[];
+  isOpen: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className={styles.part} data-open={isOpen || undefined}>
+      <h2>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={`${id}-fields`}
+          onClick={onToggle}
+        >
+          <Icon name={PART_ICON[id]} />
+          <span>
+            {title}
+            {isOpen ? null : <small>{says.filter(Boolean).join(' · ')}</small>}
+          </span>
+          <Icon name="down" size="sm" />
+        </button>
+      </h2>
+      <div id={`${id}-fields`} hidden={!isOpen} className={styles.group}>
+        {children}
+      </div>
+    </section>
   );
 }
 

@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { submitResumeTextAction } from '@/app/actions/profile';
+import { reach } from '@/components/forms';
 import { Button, Icon, PageHeader, TextAreaField } from '@/components/ui';
 import { LIMITS } from '../types';
+import { PastedSheet } from './PastedSheet';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
 
@@ -117,14 +119,18 @@ export function ResumeIntake({
       return;
     }
     startPaste(async () => {
-      const result = await submitResumeTextAction(text);
+      const result = await reach(() => submitResumeTextAction(text));
       if (!result.ok) setTextError(result.error);
       else router.refresh();
     });
   }
 
   return (
-    <div className={styles.page} data-over={over || undefined}>
+    <div
+      className={styles.page}
+      data-over={over || undefined}
+      data-pasting={isPasting || undefined}
+    >
       <div className={styles.top}>
         {isSetup ? <SetupStep step={1} /> : null}
         <PageHeader
@@ -140,6 +146,7 @@ export function ResumeIntake({
 
       {isPasting ? (
         <div className={styles.pasted}>
+          <PastedSheet text={text} />
           <TextAreaField
             label="Resume text"
             name="resumeText"

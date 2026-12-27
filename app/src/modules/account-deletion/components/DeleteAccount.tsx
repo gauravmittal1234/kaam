@@ -71,6 +71,19 @@ const STAYS: Record<AccountKind, string[]> = {
   ],
 };
 
+/** The same in a line each. The whole of it is one press away, before anything is asked for. */
+const STAYS_SHORT: Record<AccountKind, string[]> = {
+  candidate: [
+    'Emails you sent from your own Gmail.',
+    `Your email address and name, sealed for ${REGISTRATION_KEPT_DAYS} days by Indian law.`,
+    'Payment records, and posts or reports that somebody still has to decide on.',
+  ],
+  hiring: [
+    'The company’s roles, messages and notes, without your name.',
+    `Your email address and name, sealed for ${REGISTRATION_KEPT_DAYS} days by Indian law.`,
+  ],
+};
+
 /**
  * The way out, in a dialog: what goes and what stays, then the emailed code. Nothing is deleted
  * by the first press.
@@ -195,10 +208,18 @@ export function DeleteAccount({
                 What stays
               </h3>
               <ul>
-                {STAYS[kind].map((line) => (
+                {STAYS_SHORT[kind].map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+              <details>
+                <summary>Exactly what, and why</summary>
+                <ul>
+                  {STAYS[kind].map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </details>
             </section>
           </div>
         )}

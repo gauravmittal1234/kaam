@@ -125,6 +125,8 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
+  // A long address does not push the page, and the bar under it, off a phone.
+  await expectNoSidewaysScroll(page);
 
   // Anybody can read it, on a phone too, and search engines are kept out.
   const visitor = await browser.newContext({ baseURL, viewport: { width: 375, height: 812 } });

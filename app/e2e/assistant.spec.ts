@@ -76,6 +76,13 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   await page.getByRole('link', { name: 'Connect your AI' }).first().click();
   await expect(page).toHaveURL(/\/connect-ai$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Connect your AI' })).toBeVisible();
+  // It opens on what most people use, with nothing to type in a terminal.
+  await expect(page.getByRole('tab', { name: 'Claude', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
+  await page.getByRole('tab', { name: 'Claude Code', exact: true }).click();
   await expect(page.getByTestId('copy-command')).toHaveText(
     `claude mcp add --transport http rolish ${origin}/mcp`,
   );

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Avatar, Badge, Card, CardHeader, Frame, Icon, PageHeader } from '@/components/ui';
+import { Avatar, Badge, Card, Frame, Icon, PageHeader } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
 import { SettingsFrame } from '@/modules/accounts/components';
 import { DeleteAccount } from './DeleteAccount';
@@ -31,32 +31,29 @@ export function AccountView({
   hasComingBooking?: boolean;
 }) {
   const parts = (
-    <>
-      <Card>
-        <div className={styles.who}>
-          <Avatar name={name ?? email} size="lg" />
-          <div className={styles.text}>
-            {name ? <p className={styles.name}>{name}</p> : null}
-            <p className={name ? styles.quiet : styles.name}>{email}</p>
-          </div>
-          <SignOutButton />
+    <Card className={styles.account}>
+      <div className={styles.band} aria-hidden="true" />
+      <div className={styles.who}>
+        <Avatar name={name ?? email} size="lg" />
+        <div className={styles.text}>
+          {name ? <p className={styles.name}>{name}</p> : null}
+          <p className={name ? styles.quiet : styles.name}>{email}</p>
         </div>
-        <p className={styles.how}>
-          <Icon name="lock" size="sm" />
-          You sign in with a code sent to this address. There is no password to lose.
-        </p>
-      </Card>
+        <SignOutButton />
+      </div>
+      <p className={styles.how}>
+        <Icon name="lock" size="sm" />
+        You sign in with a code sent to this address. There is no password to lose.
+      </p>
       {connections ? <Connections {...connections} /> : null}
-      <Card data-testid="delete-account">
-        <div className={styles.leave}>
-          <div className={styles.text}>
-            <h2>Delete my account</h2>
-            <p>You see what goes and what stays before anything happens.</p>
-          </div>
-          <DeleteAccount email={email} kind={kind} hasComingBooking={hasComingBooking} />
+      <div className={styles.leave} data-testid="delete-account">
+        <div className={styles.text}>
+          <h2>Delete my account</h2>
+          <p>You see what goes and what stays before anything happens.</p>
         </div>
-      </Card>
-    </>
+        <DeleteAccount email={email} kind={kind} hasComingBooking={hasComingBooking} />
+      </div>
+    </Card>
   );
   if (kind === 'hiring')
     return (
@@ -75,35 +72,32 @@ export function AccountView({
 function Connections({ mailbox, assistants }: AccountConnections) {
   const [first, ...more] = assistants;
   return (
-    <Card>
-      <CardHeader title="Connected to Rolish" />
-      <ul className={styles.connections}>
-        <Connection
-          href="/preferences#mailbox"
-          mark={<Envelope />}
-          title="Gmail"
-          text={mailbox ? mailbox.address : 'Send pitches from your own address'}
-          state={
-            mailbox ? (
-              <Badge tone={mailbox.isEnded ? 'amber' : 'green'}>
-                {mailbox.isEnded ? 'Reconnect' : 'Connected'}
-              </Badge>
-            ) : null
-          }
-        />
-        <Connection
-          href="/connect-ai"
-          mark={<Icon name="plug" />}
-          title="Your AI assistant"
-          text={
-            first
-              ? `${first}${more.length > 0 ? ` and ${more.length} more` : ''}`
-              : 'Ask it about your job hunt. It never sends.'
-          }
-          state={first ? <Badge tone="green">Connected</Badge> : null}
-        />
-      </ul>
-    </Card>
+    <ul className={styles.connections} aria-label="Connected to Rolish">
+      <Connection
+        href="/preferences#mailbox"
+        mark={<Envelope />}
+        title="Gmail"
+        text={mailbox ? mailbox.address : 'Send pitches from your own address'}
+        state={
+          mailbox ? (
+            <Badge tone={mailbox.isEnded ? 'amber' : 'green'}>
+              {mailbox.isEnded ? 'Reconnect' : 'Connected'}
+            </Badge>
+          ) : null
+        }
+      />
+      <Connection
+        href="/connect-ai"
+        mark={<Icon name="plug" />}
+        title="Your AI assistant"
+        text={
+          first
+            ? `${first}${more.length > 0 ? ` and ${more.length} more` : ''}`
+            : 'Ask it about your job hunt. It never sends.'
+        }
+        state={first ? <Badge tone="green">Connected</Badge> : null}
+      />
+    </ul>
   );
 }
 

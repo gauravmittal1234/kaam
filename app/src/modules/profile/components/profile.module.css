@@ -332,14 +332,38 @@
   .schools > li {
     gap: 0 12px;
   }
+  /* The best number leads, on the dark band; the others share a row under it. */
   .proof {
     grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 0;
+    background: var(--ind-deep);
   }
-  .proof li {
-    padding-block: 12px;
-  }
+  .proof li,
   .proof li + li {
-    border-top: 1px solid var(--line);
-    border-left: 0;
+    padding: 12px 16px;
+    border: 0;
+  }
+  .proof li:first-child {
+    grid-column: 1 / -1;
+    padding-top: 20px;
+  }
+  .proof li:last-child:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .proof b {
+    color: var(--mar);
+  }
+  .proof li:first-child b {
+    font: 600 36px/42px var(--disp);
+  }
+  .proof li:first-child p {
+    font: var(--t-body);
+  }
+  .proof p {
+    color: #fff;
+  }
+  .proof small {
+    color: var(--ind-band);
   }
 }

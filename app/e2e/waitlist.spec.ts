@@ -91,6 +91,8 @@ test('join from the website, confirm by a press, and leave from the website', as
     await page.goto(link);
     await expect(page.getByRole('heading', { name: says })).toBeVisible();
     await expect(page.getByRole('button', { name: /confirm|delete/i })).toHaveCount(0);
+    // Never the end of the road.
+    await expect(page.getByRole('main').getByRole('link')).not.toHaveCount(0);
   }
 });
 

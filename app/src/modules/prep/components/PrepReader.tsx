@@ -1,12 +1,11 @@
 import Link from 'next/link';
-import { panelStyles as panel } from '@/components/forms';
 import {
   Avatar,
   Badge,
-  Bars,
   Card,
   CompanyMark,
   Icon,
+  Segmented,
   Stack,
   BackLink,
   type BadgeTone,
@@ -14,7 +13,7 @@ import {
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import { countdown } from '../countdown';
 import { firstSentence } from '../first-sentence';
-import { PARTS, type Part } from '../parts';
+import { TABS, type Part } from '../parts';
 import { sayResume } from '../say-resume';
 import type {
   AskQuestion,
@@ -31,7 +30,6 @@ import type {
 import { AskPicks } from './AskPicks';
 import { Calculator } from './Calculator';
 import { Deck, type Slide } from './Deck';
-import { PartsNav } from './PartsNav';
 import {
   Basis,
   Block,
@@ -47,8 +45,10 @@ import {
   type Ready,
 } from './pieces';
 import { Practise } from './Practise';
-import { PrepProgress, PrepUpkeep, RetryPrepButton } from './PrepControls';
+import { PrepProgress, PrepUpkeep, UnfinishedPrep } from './PrepControls';
 import { PrintAll } from './PrintAll';
+import { SheetPart } from './SheetPart';
+import { MoneyColumns } from './MoneyColumns';
 import { keyOf } from './store-key';
 import styles from './prep.module.css';
 
@@ -97,17 +97,8 @@ export function PrepReader({
   now?: Date;
 }) {
   const isWorking = prep.status === 'researching' || prep.status === 'writing';
+  const isFailed = prep.status === 'failed';
   const { ready } = prep;
-  const upkeep = isWorking ? null : (
-    <div className={ready ? styles.upkeep : undefined}>
-      <PrepUpkeep
-        isOpen={prep.status === 'failed' && !prep.hasJobText && prep.roleId === null}
-        prepId={prep.id}
-        canAddJob={prep.roleId === null}
-        aboutInterview={prep.aboutInterview}
-      />
-    </div>
-  );
   const off = prep.startsAt ? countdown(prep.startsAt, now) : null;
   return (
     <Stack>
@@ -130,20 +121,26 @@ export function PrepReader({
           <PrepProgress prepId={prep.id} status={prep.status} />
         </Card>
       ) : null}
-      {prep.status === 'failed' ? (
-        <Card>
-          <div className={styles.failed}>
-            <p className={styles.alert} role="alert" data-testid="prep-failure">
-              <Icon name="alert" size="sm" />
-              <span>{prep.failure ?? 'Preparing this did not work.'}</span>
-            </p>
-            {ready ? <p className={panel.small}>What you had before is still below.</p> : null}
-            <RetryPrepButton prepId={prep.id} />
-          </div>
-        </Card>
+      {isFailed ? (
+        <UnfinishedPrep
+          prepId={prep.id}
+          failure={prep.failure}
+          canAddJob={prep.roleId === null}
+          needsJob={prep.roleId === null && !prep.hasJobText}
+          aboutInterview={prep.aboutInterview}
+          hasOld={ready !== null}
+        />
       ) : null}
       {ready ? <Reader prep={prep} ready={ready} part={part} /> : null}
-      {upkeep}
+      {isWorking || isFailed ? null : (
+        <div className={styles.upkeep}>
+          <PrepUpkeep
+            prepId={prep.id}
+            canAddJob={prep.roleId === null}
+            aboutInterview={prep.aboutInterview}
+          />
+        </div>
+      )}
     </Stack>
   );
 }
@@ -153,27 +150,40 @@ function Reader({ prep, ready: stored, part }: { prep: PrepView; ready: Ready; p
   const ready = { ...stored, pack: sayResume(stored.pack) };
   const cite = { prepId: prep.id, sources: ready.sources };
   const { pack, brief } = ready;
-  const count: Partial<Record<Part, number>> = {
-    questions: pack.questions.length,
-    ask: pack.ask.length,
-    practice: pack.practice.guesstimates.length + pack.practice.cases.length,
-    sources: ready.sources.length,
-  };
+  const to = (id: Part) => `/prep/${prep.id}?part=${id}`;
+  const asked = part === 'ask' || part === 'questions';
   return (
     <>
       <PrintAll />
-      <PartsNav key={part} className={styles.parts}>
-        {PARTS.map((each) => (
+      <nav className={styles.parts} aria-label="Parts of your preparation">
+        {TABS.map((tab) => (
           <Link
-            key={each.id}
-            href={`/prep/${prep.id}?part=${each.id}`}
-            aria-current={each.id === part ? 'page' : undefined}
+            key={tab.id}
+            href={to(tab.id)}
+            aria-current={tab.holds.includes(part) ? 'page' : undefined}
           >
-            {each.label}{' '}
-            {count[each.id] ? <span className={styles.count}>{count[each.id]}</span> : null}
+            {tab.label}
           </Link>
         ))}
-      </PartsNav>
+      </nav>
+      {asked ? (
+        <div className={styles.column}>
+          <Segmented
+            isBlock
+            label="Who asks"
+            current={part}
+            options={[
+              {
+                value: 'questions',
+                label: 'They may ask',
+                count: pack.questions.length,
+                href: to('questions'),
+              },
+              { value: 'ask', label: 'You ask them', count: pack.ask.length, href: to('ask') },
+            ]}
+          />
+        </div>
+      ) : null}
       {brief.isRightCompany ? null : (
         <p className={styles.alert} role="status">
           <Icon name="alert" size="sm" />
@@ -183,7 +193,7 @@ function Reader({ prep, ready: stored, part }: { prep: PrepView; ready: Ready; p
           </span>
         </p>
       )}
-      {part === 'start' ? <Deck slides={slidesOf(pack, cite)} /> : null}
+      {part === 'start' ? <Deck slides={slidesOf(pack, brief, cite)} /> : null}
       {part === 'company' ? <Company brief={brief} cite={cite} /> : null}
       {part === 'questions' ? (
         <Questions
@@ -201,7 +211,16 @@ function Reader({ prep, ready: stored, part }: { prep: PrepView; ready: Ready; p
         {part === 'sources' ? null : (
           <CitedHere numbers={numbersIn(part, ready)} sources={ready.sources} />
         )}
-        <p>Company researched on {writeDay(indiaDate(ready.researchedAt))}.</p>
+        <p>
+          Researched {writeDay(indiaDate(ready.researchedAt))}.{' '}
+          {part === 'sources' || ready.sources.length === 0 ? null : (
+            <Link href={to('sources')}>
+              {ready.sources.length === 1
+                ? 'The one source'
+                : `All ${ready.sources.length} sources`}
+            </Link>
+          )}
+        </p>
       </div>
     </>
   );
@@ -209,7 +228,7 @@ function Reader({ prep, ready: stored, part }: { prep: PrepView; ready: Ready; p
 
 // --- the briefing ------------------------------------------------------------------
 
-function slidesOf(pack: PrepPack, cite: Cite): Slide[] {
+function slidesOf(pack: PrepPack, brief: CompanyBrief, cite: Cite): Slide[] {
   const { start } = pack;
   const to = (id: Part) => `/prep/${cite.prepId}?part=${id}`;
   const { first, rest } = firstSentence(start.oneThing);
@@ -233,9 +252,12 @@ function slidesOf(pack: PrepPack, cite: Cite): Slide[] {
               ) : null}
             </div>
           ) : null}
-          <Block title="Know these before you walk in" isEmpty={start.essentials.length === 0}>
-            <Points points={start.essentials} cite={cite} isShort />
-          </Block>
+          <div className={styles.know}>
+            <Block title="Know these before you walk in" isEmpty={start.essentials.length === 0}>
+              <Points points={start.essentials} cite={cite} isShort />
+            </Block>
+            <MoneyColumns table={brief.moneyTable} />
+          </div>
         </>
       ),
     },
@@ -342,70 +364,40 @@ function slidesOf(pack: PrepPack, cite: Cite): Slide[] {
 
 // --- the company -------------------------------------------------------------------
 
-/** "68", "1,240.5", "(12)": the figure of a cell, or null when it holds none. */
-const figure = (cell: string | undefined) => {
-  const found = /-?\d[\d,]*(?:\.\d+)?/.exec(cell ?? '');
-  return found && !/[(-]/.test((cell ?? '').trim().charAt(0))
-    ? Number(found[0].replace(/,/g, ''))
-    : null;
-};
-
-/** The first line of the table that can be drawn: a figure in every period, two or more. */
-function MoneyChart({ table }: { table: CompanyBrief['moneyTable'] }) {
-  const row = table.rows.find(
-    ({ values }) =>
-      table.periods.length > 1 && table.periods.every((_, index) => figure(values[index]) !== null),
-  );
-  if (!row) return null;
-  return (
-    <div className={styles.chart}>
-      <h3>
-        {row.label}
-        {table.unit ? <span>{table.unit}</span> : null}
-      </h3>
-      <Bars
-        label={row.label}
-        items={table.periods.map((period, index) => ({
-          key: `${index}`,
-          label: period,
-          value: figure(row.values[index]) ?? 0,
-          text: row.values[index],
-          isMain: index === table.periods.length - 1,
-        }))}
-      />
-    </div>
-  );
-}
-
 function Company({ brief, cite }: { brief: CompanyBrief; cite: Cite }) {
   const listing = LISTING_LABEL[brief.listing];
   return (
-    <div className={styles.snapshot}>
-      <div className={styles.main}>
-        <Block title="In short" subtitle={listing}>
+    <div className={styles.company}>
+      <section className={styles.short}>
+        <div>
+          {listing ? <p className={styles.listing}>{listing}</p> : null}
+          <h2>In short</h2>
           <p className={styles.big}>
             {brief.summary.text} <Cites numbers={brief.summary.sources} cite={cite} />
           </p>
           <div className={styles.thesis}>
             <h3>What to make of it</h3>
-            <p className={styles.body}>
+            <p>
               {brief.thesis.text} <Cites numbers={brief.thesis.sources} cite={cite} />
             </p>
           </div>
-        </Block>
-        <Block
+        </div>
+        <MoneyColumns table={brief.moneyTable} isDark />
+      </section>
+      <div className={styles.sheet}>
+        <SheetPart
           title="The numbers"
-          subtitle="“Reported” is from filings or results. Say which when you quote one."
+          note="“Reported” is from filings or results. Say which when you quote one."
           isEmpty={brief.money.length + brief.moneyTable.rows.length === 0}
+          isOpen
         >
-          <MoneyChart table={brief.moneyTable} />
           <MoneyTable table={brief.moneyTable} cite={cite} />
           <Facts facts={brief.money} cite={cite} />
-        </Block>
-        <Block title="How it makes money" isEmpty={brief.business.length === 0}>
+        </SheetPart>
+        <SheetPart title="How it makes money" isEmpty={brief.business.length === 0}>
           <Facts facts={brief.business} cite={cite} />
-        </Block>
-        <Block title="In the news" isEmpty={brief.news.length === 0}>
+        </SheetPart>
+        <SheetPart title="In the news" isEmpty={brief.news.length === 0}>
           <ol className={styles.timeline}>
             {brief.news.map((item, index) => (
               <li key={index}>
@@ -420,13 +412,23 @@ function Company({ brief, cite }: { brief: CompanyBrief; cite: Cite }) {
               </li>
             ))}
           </ol>
-        </Block>
-        <Block title="Risks and open questions" isEmpty={brief.risks.length === 0}>
-          <Facts facts={brief.risks} cite={cite} />
-        </Block>
-      </div>
-      <div className={styles.side}>
-        <Block title="Founders and leaders" isEmpty={brief.people.length === 0}>
+        </SheetPart>
+        <SheetPart title="Projects, now and coming" isEmpty={brief.projects.length === 0}>
+          {brief.projects.map((project, index) => (
+            <Section key={index}>
+              <div className={styles.named}>
+                <p className={styles.strong}>{project.name}</p>
+                <Badge tone={STATE_LABEL[project.state].tone}>
+                  {STATE_LABEL[project.state].text}
+                </Badge>
+              </div>
+              <p className={styles.body}>
+                {project.detail} <Cites numbers={project.sources} cite={cite} />
+              </p>
+            </Section>
+          ))}
+        </SheetPart>
+        <SheetPart title="Founders and leaders" isEmpty={brief.people.length === 0}>
           {brief.people.map((person, index) => (
             <Section key={index}>
               <div className={styles.person}>
@@ -447,42 +449,28 @@ function Company({ brief, cite }: { brief: CompanyBrief; cite: Cite }) {
               ) : null}
             </Section>
           ))}
-        </Block>
-        <Block title="Projects, now and coming" isEmpty={brief.projects.length === 0}>
-          {brief.projects.map((project, index) => (
-            <Section key={index}>
-              <div className={panel.between}>
-                <p className={styles.strong}>{project.name}</p>
-                <Badge tone={STATE_LABEL[project.state].tone}>
-                  {STATE_LABEL[project.state].text}
-                </Badge>
-              </div>
-              <p className={styles.body}>
-                {project.detail} <Cites numbers={project.sources} cite={cite} />
-              </p>
-            </Section>
-          ))}
-        </Block>
-        <Block title="Who they compete with" isEmpty={brief.competitors.length === 0}>
+        </SheetPart>
+        <SheetPart title="Who they compete with" isEmpty={brief.competitors.length === 0}>
           {brief.competitors.map((competitor, index) => (
-            <Section key={index}>
-              <p className={styles.strong}>{competitor.name}</p>
-              <p className={styles.body}>
-                {competitor.difference} <Cites numbers={competitor.sources} cite={cite} />
-              </p>
-            </Section>
+            <p key={index} className={styles.body}>
+              <strong>{competitor.name}: </strong>
+              {competitor.difference} <Cites numbers={competitor.sources} cite={cite} />
+            </p>
           ))}
-        </Block>
-        <Block
-          title="What people say about interviewing here"
-          subtitle="Posted by candidates, so take it as a hint."
+        </SheetPart>
+        <SheetPart title="Risks and open questions" isEmpty={brief.risks.length === 0}>
+          <Facts facts={brief.risks} cite={cite} />
+        </SheetPart>
+        <SheetPart
+          title="Interviewing here"
+          note="Posted by candidates, so take it as a hint."
           isEmpty={brief.interviewReports.length === 0}
         >
           <Facts facts={brief.interviewReports} cite={cite} />
-        </Block>
-        <Block
+        </SheetPart>
+        <SheetPart
           title="What we could not find"
-          subtitle="Do not guess at these in the room. Some make good questions."
+          note="Do not guess at these in the room. Some make good questions."
           isEmpty={brief.gaps.length === 0}
         >
           <ul className={styles.points}>
@@ -490,7 +478,7 @@ function Company({ brief, cite }: { brief: CompanyBrief; cite: Cite }) {
               <li key={index}>{gap}</li>
             ))}
           </ul>
-        </Block>
+        </SheetPart>
       </div>
     </div>
   );

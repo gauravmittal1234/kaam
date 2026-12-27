@@ -2,12 +2,23 @@ import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ui';
 import { getConfig } from '@/lib/config';
 
-/** The way back to the website with the form. Nothing where no website is set. */
+/** The way back to the website with the form. Without a website, the app's front door. */
 export function WebsiteLink({ children }: { children: ReactNode }) {
   const { siteOrigin } = getConfig().waitlist;
   return siteOrigin ? (
     <ButtonLink href={siteOrigin} variant="primary">
       {children}
     </ButtonLink>
-  ) : null;
+  ) : (
+    <HomeLink />
+  );
+}
+
+/** For a page that ends here: the way on to Rolish. */
+export function HomeLink() {
+  return (
+    <ButtonLink href={getConfig().waitlist.siteOrigin ?? '/'} variant="primary">
+      Go to Rolish
+    </ButtonLink>
+  );
 }

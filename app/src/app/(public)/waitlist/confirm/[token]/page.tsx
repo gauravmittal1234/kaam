@@ -2,7 +2,7 @@ import { StatusPage } from '@/components/ui';
 import { KIND_LABEL, readConfirmLink } from '@/modules/waitlist';
 import { confirmPlaceAction } from '../../actions';
 import { LinkCard } from '../../LinkCard';
-import { WebsiteLink } from '../../WebsiteLink';
+import { HomeLink, WebsiteLink } from '../../WebsiteLink';
 import styles from '../../waitlist.module.css';
 
 const DONE = {
@@ -20,7 +20,7 @@ export default async function ConfirmPage({ params }: PageProps<'/waitlist/confi
   const link = await readConfirmLink(token);
   if (link.state === 'confirmed') {
     return (
-      <StatusPage title={DONE.title} art="welcome" tone="good">
+      <StatusPage title={DONE.title} art="welcome" tone="good" action={<HomeLink />}>
         {DONE.body}
       </StatusPage>
     );
@@ -65,6 +65,7 @@ export default async function ConfirmPage({ params }: PageProps<'/waitlist/confi
       done={DONE}
       doneArt="welcome"
       dead={DEAD}
+      home={<HomeLink />}
       next={<WebsiteLink>Open the form</WebsiteLink>}
     />
   );

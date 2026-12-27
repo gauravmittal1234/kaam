@@ -2,12 +2,19 @@
   flex: 1;
   min-width: 0;
 }
+.account {
+  overflow: hidden;
+}
 /* ---- who they are signed in as ---- */
+.band {
+  height: 72px;
+  background: var(--cover);
+}
 .who {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 24px var(--pad) 20px;
+  padding: 20px var(--pad);
 }
 .name {
   font: var(--t-section);
@@ -33,7 +40,8 @@
 .connections {
   list-style: none;
   margin: 0;
-  padding: 0 calc(var(--pad) - 12px) 12px;
+  padding: 8px calc(var(--pad) - 12px);
+  border-top: 1px solid var(--line);
 }
 .connections li {
   position: relative;
@@ -102,7 +110,8 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 20px var(--pad);
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
 }
 .leave h2 {
   font: var(--t-row);
@@ -178,6 +187,18 @@
   gap: 10px;
   font: var(--t-meta);
 }
+.stays summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ind);
+  cursor: pointer;
+}
+.stays details ul {
+  margin-top: 4px;
+}
 .ask {
   flex: 1;
   display: flex;
@@ -245,16 +266,11 @@
   }
 }
 @media (max-width: 480px) {
+  .band {
+    height: 56px;
+  }
   .who {
-    flex-wrap: wrap;
-  }
-  .who .text {
-    flex-basis: calc(100% - 64px);
-  }
-  .who form {
-    width: 100%;
-  }
-  .who form button {
-    width: 100%;
+    gap: 12px;
+    padding: 16px;
   }
 }

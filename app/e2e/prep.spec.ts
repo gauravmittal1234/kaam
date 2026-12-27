@@ -72,15 +72,18 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expect(page.getByRole('heading', { name: 'Tell me about yourself' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Know these before you walk in' })).toBeHidden();
 
-  await openPart(page, 'The company');
+  await openPart(page, 'Company');
   await expect(page.getByRole('table')).toContainText('68');
   const source = page.getByRole('link', { name: /^Source \d+ ?, news\.example/ }).first();
   await expect(source).toHaveAttribute('href', /^https:\/\/news\.example\//);
   await expect(source).toHaveAttribute('rel', /noopener/);
+  // On a phone each part of the company opens from its name.
+  const projects = page.getByRole('button', { name: 'Projects, now and coming' });
+  if (await projects.isVisible()) await projects.click();
   await expect(page.getByText('Late', { exact: true })).toBeVisible();
   await shot(page, 'company');
 
-  await openPart(page, 'Questions to expect');
+  await openPart(page, 'Questions');
   const question = page.getByTestId('prep-question').first();
   await expect(question.getByText('What to say')).toBeHidden();
   await question.locator('summary').first().click();
@@ -99,14 +102,17 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expect(page.getByRole('img', { name: /^Said aloud: 1 of/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Carry on' })).toBeVisible();
 
-  await openPart(page, 'Questions to ask');
+  await page
+    .getByRole('navigation', { name: 'Who asks' })
+    .getByRole('link', { name: /^You ask them/ })
+    .click();
   await expect(page.getByTestId('prep-ask')).toHaveCount(2);
   await page.getByRole('button', { name: 'Take this one' }).first().click();
   const first = await page.getByTestId('prep-ask').first().innerText();
   await expect(page.getByRole('complementary', { name: 'Your card' })).toContainText(first);
   await shot(page, 'ask');
 
-  await openPart(page, 'Estimates and cases');
+  await openPart(page, 'Estimates');
   const estimate = page.getByTestId('prep-estimate');
   await expect(estimate).toHaveCount(1);
   await estimate.locator('summary').first().click();
@@ -120,7 +126,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expectNoSidewaysScroll(page);
   await shot(page, 'practice');
 
-  await openPart(page, 'Sources');
+  await page.getByRole('link', { name: /^All \d+ sources/ }).click();
   await expect(page.getByRole('listitem').getByRole('link', { name: /pilot/ })).toBeVisible();
 
   // The role now opens it, and it is listed.
@@ -160,6 +166,8 @@ test('a candidate prepares for a company typed in by hand', async ({ page, brows
   const form = page.getByTestId('prep-form');
   await form.getByLabel('Company', { exact: true }).fill('Harbour Money');
   await form.getByLabel('Job title').fill('Product Lead');
+  // What can be left out waits behind one press.
+  await form.getByText('Add more, if you have it').click();
   await form.getByLabel('Company website').fill('not a site');
   await form.getByRole('button', { name: 'Prepare me' }).click();
   await expect(form.getByRole('alert')).toContainText('Check the website');

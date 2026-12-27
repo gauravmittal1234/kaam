@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { discardResumeAction } from '@/app/actions/profile';
+import { Problem, reach } from '@/components/forms';
 import { Button, ButtonLink, Icon } from '@/components/ui';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
@@ -30,6 +31,7 @@ export function ReadingProgress({
 }) {
   const router = useRouter();
   const [elapsed, setElapsed] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
   const [cancelling, startCancel] = useTransition();
 
   useEffect(() => {
@@ -117,13 +119,16 @@ export function ReadingProgress({
               busy={cancelling}
               onClick={() =>
                 startCancel(async () => {
-                  await discardResumeAction();
-                  router.refresh();
+                  setProblem(null);
+                  const result = await reach(discardResumeAction);
+                  if (!result.ok) setProblem(result.error);
+                  else router.refresh();
                 })
               }
             >
               Cancel and start over
             </Button>
+            <Problem error={problem} />
           </div>
         ) : null}
       </div>

@@ -32,28 +32,23 @@
   font: var(--t-label);
 }
 
-/* ---- the parts, in one line that stays in reach ---- */
+/* ---- the parts: four, so that a phone shows them all ---- */
 .parts {
   position: sticky;
   top: var(--nav-h);
   z-index: 4;
   display: flex;
-  gap: 24px;
+  gap: 32px;
   margin: 0 calc(50% - 50vw);
   padding: 0 calc(50vw - 50%);
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
   background: var(--ground);
   border-bottom: 1px solid var(--line);
-}
-.parts::-webkit-scrollbar {
-  display: none;
 }
 .parts a {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
   min-height: 48px;
   border-bottom: 2px solid transparent;
   font: 500 14px/20px var(--body);
@@ -69,10 +64,6 @@
   color: var(--ink);
   font-weight: 600;
 }
-.count {
-  font: var(--t-small);
-  color: var(--mute);
-}
 .under {
   display: flex;
   flex-wrap: wrap;
@@ -84,6 +75,10 @@
   margin: 8px auto 0;
   color: var(--mute);
   font: var(--t-meta);
+}
+.under a {
+  color: var(--ind);
+  font-weight: 600;
 }
 .under:has(.cited[open]) {
   display: grid;
@@ -101,59 +96,180 @@
   max-width: 760px;
   margin: 0 auto;
 }
-.column > .block,
-.snapshot .block {
+.column > .block {
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
 }
 
-/* ---- the company at a glance ---- */
-.snapshot {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.main,
-.side {
+/* ---- the company: what matters on top, the rest on one sheet ---- */
+.company {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.side .block {
-  padding: 20px 24px;
+.short {
+  display: flex;
+  align-items: stretch;
+  gap: 48px;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--ind-deep);
+  color: #fff;
 }
-.side .block h2 {
-  font: var(--t-section);
+.short > div {
+  flex: 1.4;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
 }
-.side .body,
-.side .why,
-.side .points li {
-  font: var(--t-body);
+.short h2 {
+  font: var(--t-label);
+  color: var(--mar);
+}
+.listing {
+  font: var(--t-meta);
+  color: var(--ind-band);
 }
 .big {
-  font: 400 18px/28px var(--body);
+  font: 600 20px/30px var(--disp);
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 .thesis {
   display: grid;
   gap: 4px;
+  margin-top: 12px;
   padding: 16px 20px;
-  border-radius: var(--r-md);
-  background: var(--ind-soft);
+  border-radius: var(--r-lg);
+  background: var(--mar);
+  color: var(--ink);
 }
-.chart {
+.thesis h3 {
+  font: var(--t-label);
+}
+.thesis p {
+  font: var(--t-read);
+  overflow-wrap: anywhere;
+}
+/* Money over the years, as columns. */
+.money {
+  flex: 1;
   display: grid;
-  gap: 12px;
-  padding: 20px;
-  border-radius: var(--r-md);
-  background: var(--tint);
+  align-content: end;
+  gap: 24px;
+  min-width: 0;
+  margin: 0;
 }
-.chart h3 span {
-  margin-left: 8px;
+.money figcaption {
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.money figcaption strong {
+  display: block;
+  font: 600 36px/44px var(--disp);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.money ol {
+  list-style: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+.money li {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
   font: var(--t-meta);
   color: var(--mute);
+}
+.money b {
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink2);
+}
+.money svg {
+  display: block;
+  fill: var(--ind-band);
+  transform-origin: bottom;
+  animation: grow var(--move) var(--ease) backwards;
+}
+.money li[data-last] svg {
+  fill: var(--ind);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+.money[data-dark] figcaption,
+.money[data-dark] li,
+.money[data-dark] b {
+  color: var(--ind-band);
+}
+.money[data-dark] figcaption strong,
+.money[data-dark] li[data-last] b {
+  color: #fff;
+}
+.money[data-dark] svg {
+  fill: #6a6ee6;
+}
+.money[data-dark] li[data-last] svg {
+  fill: var(--mar);
+}
+.sheet {
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sheetPart {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding: 24px 32px;
+}
+.sheetPart + .sheetPart {
+  border-top: 1px solid var(--line);
+}
+.sheetPart h2 {
+  font: var(--t-row);
+}
+.sheetPart h2 button {
+  display: none;
+}
+.sheetPart > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 720px;
+}
+.sheetPart .facts {
+  gap: 12px;
+}
+.sheetPart .facts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.note {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
 }
 .timeline {
   list-style: none;
@@ -205,14 +321,76 @@
   font: var(--t-row);
   color: var(--ink);
 }
-.failed {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  padding: var(--pad);
-}
 .alert {
   composes: notice needs from '../../../components/ui/Notice.module.css';
+}
+
+/* ---- starting, and starting again ---- */
+.startForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.jobText textarea {
+  min-height: 200px;
+}
+.more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+  list-style: none;
+  cursor: pointer;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary svg {
+  transition: transform var(--menu) var(--ease);
+}
+.more[open] summary svg {
+  transform: rotate(45deg);
+}
+.more > div {
+  display: grid;
+  gap: 20px;
+  padding-top: 12px;
+}
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.go > span {
+  color: var(--mute);
+}
+/* One thing is wanted, so it has the panel to itself. */
+.unfinished {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  border-radius: 16px;
+  background: var(--mar);
+  overflow: hidden;
+}
+.unfinished > div {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 32px;
+  color: var(--ink);
+  font: var(--t-read);
+}
+.unfinished h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.unfinished > form {
+  padding: 32px;
+  background: var(--surface);
 }
 
 /* ---- one titled piece ---- */
@@ -406,6 +584,20 @@
 }
 
 /* ---- read this first ---- */
+.know {
+  display: flex;
+  align-items: stretch;
+}
+.know > section {
+  flex: 1.5;
+  min-width: 0;
+}
+.know > .money {
+  margin: 28px 32px 28px 0;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
 .lead {
   padding: 24px 32px;
   display: grid;
@@ -797,7 +989,7 @@
   font: var(--t-meta);
   color: var(--mute);
 }
-.knobs input {
+.knobs input:not([type='range']) {
   width: 128px;
   min-height: 40px;
   padding: 0 12px;
@@ -840,13 +1032,31 @@
   font: var(--t-label);
   font-variant-numeric: tabular-nums;
 }
-.workings li[data-last] {
+.workings li:last-child {
   border: 0;
-  padding-top: 20px;
 }
-.workings li[data-last] strong {
-  font: 600 24px/32px var(--disp);
-  color: var(--ind);
+.answerNow {
+  grid-column: 1 / -1;
+  padding: 16px 20px;
+  background: var(--ind-deep);
+  color: var(--ind-band);
+  overflow-wrap: anywhere;
+}
+.answerNow strong {
+  display: block;
+  font: 600 32px/40px var(--disp);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.knobs input[type='range'] {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  accent-color: var(--ind);
+  cursor: pointer;
 }
 .approach,
 .sources {
@@ -909,8 +1119,8 @@
 }
 
 @media (max-width: 960px) {
-  .snapshot,
-  .picks {
+  .picks,
+  .unfinished {
     grid-template-columns: minmax(0, 1fr);
   }
   /* What is picked comes first: the list under it is long. */
@@ -925,15 +1135,79 @@
   .lead {
     padding: 20px 16px;
   }
-  .side .block {
-    padding: 20px 16px;
-  }
   .leadText {
     font-size: 18px;
     line-height: 26px;
   }
   .big {
-    font: var(--t-read);
+    font-size: 18px;
+    line-height: 26px;
+  }
+  .short {
+    flex-direction: column;
+    gap: 24px;
+    padding: 20px 16px;
+  }
+  .thesis {
+    padding: 12px 16px;
+  }
+  .know {
+    display: block;
+  }
+  .know > .money {
+    margin: 0 16px 20px;
+  }
+  .parts {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .unfinished > div,
+  .unfinished > form {
+    padding: 20px 16px;
+  }
+  .unfinished h2 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .go > button:first-child {
+    flex: 1 0 100%;
+  }
+  .go > span {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+  /* The sheet as a list of names, each opening in its place. */
+  .sheetPart {
+    display: block;
+    padding: 0 16px;
+  }
+  .sheetPart h2 > span {
+    display: none;
+  }
+  .sheetPart h2 button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: 56px;
+    font: inherit;
+    text-align: left;
+  }
+  .sheetPart h2 button svg {
+    flex: none;
+    color: var(--mute);
+    transition: transform var(--menu) var(--ease);
+  }
+  .sheetPart[data-open] h2 button svg {
+    transform: rotate(180deg);
+  }
+  .sheetPart > div {
+    display: none;
+    padding-bottom: 20px;
+  }
+  .sheetPart[data-open] > div {
+    display: grid;
   }
   .index h2 {
     padding-inline: 16px;
@@ -956,7 +1230,15 @@
     gap: 12px;
   }
 }
+@media print {
+  .sheetPart > div {
+    display: grid;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .money svg {
+    animation: none;
+  }
   .progress li[data-state='now'] .dot {
     animation: none;
     background: var(--ind-soft);

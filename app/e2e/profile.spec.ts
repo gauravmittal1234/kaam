@@ -42,7 +42,9 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   expect(new URL(page.url()).search).toBe('');
 
   // Every section is there to check, each with the resume line it came from.
-  await expect(page.getByLabel('Full name')).toHaveValue('Asha Sample');
+  // What was read well is a finished card, with nothing to fill in.
+  await expect(page.getByRole('heading', { name: 'Asha Sample' })).toBeVisible();
+  await expect(page.getByLabel('Full name')).toHaveCount(0);
   const job = page.getByRole('group', { name: 'Job 1' });
   await expect(job.getByRole('heading', { name: 'Senior Product Manager' })).toBeVisible();
   await expect(job.getByText('Lantern Labs (fictional)', { exact: true })).toBeVisible();
@@ -77,7 +79,10 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await other.close();
 
   // Correct a line, drop a skill, add one, then confirm.
+  await page.getByRole('button', { name: 'Edit about you' }).click();
+  await expect(page.getByLabel('Full name')).toHaveValue('Asha Sample');
   await page.getByLabel('Headline').fill('Senior Product Manager, payments');
+  await page.getByRole('button', { name: 'Edit skills' }).click();
   await page.getByRole('button', { name: 'Remove skill Pricing' }).click();
   await page.getByLabel('Add a skill').fill('Roadmapping');
   await page.getByLabel('Add a skill').press('Enter');
@@ -176,8 +181,18 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByText('Preferences saved.')).toBeVisible();
 
-  // Edit: another role, an industry, notice period, current pay.
+  // Edit: another role, an industry, notice period, current pay. What is filled in is one line
+  // each, and opens to be changed.
   await page.reload();
+  const openPart = async (name: string) => {
+    const part = page.getByRole('button', { name: new RegExp(`^${name}`) });
+    await expect(part).toHaveAttribute('aria-expanded', 'false');
+    await part.click();
+    await expect(part).toHaveAttribute('aria-expanded', 'true');
+  };
+  await expect(page.getByRole('button', { name: /^Roles.*Data Analyst/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Pay.*18\.5 lakh/ })).toBeVisible();
+  for (const name of ['Roles', 'Pay', 'Companies']) await openPart(name);
   await expect(page.getByRole('button', { name: 'Remove role Data Analyst' })).toBeVisible();
   await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('18.5');
   await page.getByLabel('Roles you want').fill('Analytics Lead');
@@ -190,6 +205,9 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await expect(page.getByText('Preferences saved.')).toBeVisible();
 
   await page.reload();
+  // The pay now is not said on the closed line.
+  await expect(page.getByRole('button', { name: /^Pay/ })).not.toContainText('16');
+  for (const name of ['Roles', 'Places', 'Pay', 'Companies']) await openPart(name);
   await expect(page.getByRole('button', { name: 'Remove role Analytics Lead' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fintech', exact: true })).toHaveAttribute(
     'aria-pressed',

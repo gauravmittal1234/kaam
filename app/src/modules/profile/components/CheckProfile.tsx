@@ -29,6 +29,7 @@ import styles from './check.module.css';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const ABOUT = ['fullName', 'headline', 'location', 'summary'];
+const ABOUT_FIELDS: string[] = [FIELD.name, FIELD.headline, FIELD.location, FIELD.summary];
 
 /**
  * What was read from a resume, beside the resume's own words. Only what is doubtful asks for an
@@ -50,6 +51,8 @@ export function CheckProfile({
   const toast = useToast();
   const draft = useProfileDraft(initial, sources);
   const [open, setOpen] = useState<string | null>(null);
+  // What was read well is a finished card. It opens to be changed, or when something in it is asked.
+  const [editing, setEditing] = useState({ about: false, skills: false });
   const [active, setActive] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -59,6 +62,9 @@ export function CheckProfile({
   /** Open the job it is in, if any, and put the cursor on the control that settles it. */
   function goTo({ entry, target }: Pick<Check, 'entry' | 'target'>) {
     if (entry) flushSync(() => setOpen(entry));
+    else if (ABOUT_FIELDS.includes(target))
+      flushSync(() => setEditing({ ...editing, about: true }));
+    else if (target === FIELD.skill) flushSync(() => setEditing({ ...editing, skills: true }));
     goToField(target);
   }
 
@@ -120,9 +126,29 @@ export function CheckProfile({
 
           <div {...look(ABOUT)}>
             <Card>
-              <CardHeader title="About you" />
+              <CardHeader
+                title="About you"
+                actions={
+                  <EditToggle
+                    what="about you"
+                    isOpen={editing.about}
+                    onPress={() => setEditing({ ...editing, about: !editing.about })}
+                  />
+                }
+              />
               <div className={styles.pad}>
-                <AboutFields draft={draft} />
+                {editing.about ? (
+                  <AboutFields draft={draft} />
+                ) : (
+                  <div className={styles.says}>
+                    <h3>{draft.about.fullName || 'No name yet'}</h3>
+                    {draft.about.headline ? <p>{draft.about.headline}</p> : null}
+                    {draft.about.location ? (
+                      <p className={styles.meta}>{draft.about.location}</p>
+                    ) : null}
+                    {draft.about.summary ? <p>{draft.about.summary}</p> : null}
+                  </div>
+                )}
                 <div className={styles.quotes}>
                   <Quotes quotes={ABOUT.flatMap((ref) => sources[ref] ?? [])} />
                 </div>
@@ -226,9 +252,41 @@ export function CheckProfile({
 
           <div {...look(draft.skills.flatMap(refsOf))}>
             <Card>
-              <CardHeader title="Skills" />
+              <CardHeader
+                title="Skills"
+                actions={
+                  <EditToggle
+                    what="skills"
+                    isOpen={editing.skills}
+                    onPress={() => setEditing({ ...editing, skills: !editing.skills })}
+                  />
+                }
+              />
               <div className={styles.pad}>
-                <SkillFields draft={draft} />
+                {editing.skills ? (
+                  <SkillFields draft={draft} />
+                ) : (
+                  <>
+                    {draft.skills.length > 0 ? (
+                      <ul className={styles.skills} aria-label="Skills">
+                        {draft.skills.map((skill) => (
+                          <li key={skill.uid} data-unsure={draft.isUnsure(skill.ref) || undefined}>
+                            {skill.name}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>No skills yet.</p>
+                    )}
+                    <div className={styles.quotes}>
+                      <Quotes
+                        quotes={draft.skills.flatMap((skill) =>
+                          skill.ref ? (sources[skill.ref] ?? []) : [],
+                        )}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             </Card>
           </div>
@@ -254,6 +312,29 @@ export function CheckProfile({
       </div>
       <EntryDrawer draft={draft} entry={open} onClose={() => setOpen(null)} />
     </form>
+  );
+}
+
+function EditToggle({
+  what,
+  isOpen,
+  onPress,
+}: {
+  what: string;
+  isOpen: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-expanded={isOpen}
+      aria-label={isOpen ? `Close ${what}` : `Edit ${what}`}
+      onClick={onPress}
+    >
+      <Icon name={isOpen ? 'check' : 'edit'} size="sm" />
+      {isOpen ? 'Close' : 'Edit'}
+    </Button>
   );
 }
 

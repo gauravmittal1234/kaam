@@ -1,11 +1,18 @@
 import type { Metadata } from 'next';
 import { panelStyles as styles } from '@/components/forms';
-import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { listPitches } from '@/modules/pitch';
-import { findPrepIdForInterview, findPrepIdForRole, isPrepOn, listPreps } from '@/modules/prep';
+import {
+  findPrepIdForInterview,
+  findPrepIdForRole,
+  getPrep,
+  isPrepOn,
+  listPreps,
+  type PrepListItem,
+} from '@/modules/prep';
 import { ComingList, PitchedJobs } from '@/modules/prep/components';
 
 export const metadata: Metadata = { title: 'Interview prep' };
@@ -21,9 +28,10 @@ export default async function PrepListPage() {
   const coming = isOn ? await stillToPrepare(user.id, interviews) : [];
   // An interview is the nearer thing to prepare for, so jobs only stand in where none is coming.
   const pitched = isOn && coming.length === 0 ? await notPrepared(user.id) : [];
-  const logos = await getCompanyLogos(
-    [...preps, ...coming, ...pitched].map((item) => item.companyId),
-  );
+  const [logos, needsJob] = await Promise.all([
+    getCompanyLogos([...preps, ...coming, ...pitched].map((item) => item.companyId)),
+    withoutJob(user.id, preps),
+  ]);
   const items = [
     ...coming.map((interview) => ({ kind: 'interview' as const, interview })),
     ...preps.map((prep) => ({ kind: 'prep' as const, prep })),
@@ -35,8 +43,9 @@ export default async function PrepListPage() {
         subtitle="Walk in knowing the company, the questions and your own answers."
         actions={
           isOn && items.length > 0 ? (
-            <ButtonLink href="/prep/new" variant="primary">
-              Prepare for an interview
+            <ButtonLink href="/prep/new">
+              <Icon name="plus" size="sm" />
+              Another interview
             </ButtonLink>
           ) : undefined
         }
@@ -47,7 +56,7 @@ export default async function PrepListPage() {
         </p>
       )}
       {items.length > 0 ? (
-        <ComingList items={items} logos={logos} now={new Date()} />
+        <ComingList items={items} logos={logos} now={new Date()} needsJob={needsJob} />
       ) : (
         <Card>
           <EmptyState
@@ -89,4 +98,13 @@ async function notPrepared(userId: number) {
     .slice(0, PITCHED_SHOWN);
   const preps = await Promise.all(live.map((pitch) => findPrepIdForRole(userId, pitch.roleId)));
   return live.filter((_, index) => preps[index] === null);
+}
+
+/** The ones that did not finish and were never told what the job is. */
+async function withoutJob(userId: number, preps: PrepListItem[]): Promise<Set<number>> {
+  const failed = preps.filter((prep) => prep.status === 'failed');
+  const whole = await Promise.all(failed.map((prep) => getPrep(userId, prep.id)));
+  return new Set(
+    whole.flatMap((prep) => (prep && prep.roleId === null && !prep.hasJobText ? [prep.id] : [])),
+  );
 }

@@ -15,6 +15,7 @@ export interface Setup {
   plan: string;
 }
 
+/** The ones most people have first. The last two start in a terminal. */
 export const SETUPS: Setup[] = [
   {
     key: 'claude',
@@ -27,6 +28,18 @@ export const SETUPS: Setup[] = [
       'In a conversation, press + and switch Rolish on under Connectors.',
     ],
     plan: 'Works on every Claude plan. The Free plan allows one custom connector. On Team and Enterprise plans, an owner adds it first.',
+  },
+  {
+    key: 'chatgpt',
+    name: 'ChatGPT',
+    needsPublicAddress: true,
+    steps: [
+      'In ChatGPT on the web, open Plugins, press + and choose Add custom MCP server.',
+      'Give it the name Rolish, paste the server address above and choose OAuth.',
+      'Confirm that you understand, then press Create as a plugin and install it. ChatGPT opens a Rolish page where you approve what it may do.',
+      'In a chat, type @ and pick Rolish.',
+    ],
+    plan: 'Needs a paid work plan: ChatGPT’s documentation describes this for Business (admins and owners), Enterprise and Edu. We could not confirm it for Free, Go, Plus or Pro.',
   },
   {
     key: 'claude-code',
@@ -50,18 +63,6 @@ export const SETUPS: Setup[] = [
       'Start Codex and type /mcp to see that Rolish is connected.',
     ],
     plan: 'Needs the Codex command-line tool on your computer.',
-  },
-  {
-    key: 'chatgpt',
-    name: 'ChatGPT',
-    needsPublicAddress: true,
-    steps: [
-      'In ChatGPT on the web, open Plugins, press + and choose Add custom MCP server.',
-      'Give it the name Rolish, paste the server address above and choose OAuth.',
-      'Confirm that you understand, then press Create as a plugin and install it. ChatGPT opens a Rolish page where you approve what it may do.',
-      'In a chat, type @ and pick Rolish.',
-    ],
-    plan: 'Needs a paid work plan: ChatGPT’s documentation describes this for Business (admins and owners), Enterprise and Edu. We could not confirm it for Free, Go, Plus or Pro.',
   },
 ];
 

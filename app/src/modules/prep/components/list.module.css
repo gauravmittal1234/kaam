@@ -101,9 +101,18 @@
   font: 600 24px/32px var(--disp);
   color: #fff;
 }
-.card[data-next] p,
-.card[data-next] .go {
+.card[data-next] p {
   color: var(--ind-band);
+}
+/* The one thing to press. */
+.card[data-next] .go {
+  min-height: 48px;
+  margin-left: 0;
+  padding: 0 24px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--ind-press);
+  font: var(--t-row);
 }
 .card[data-next] .off {
   background: var(--mar);
@@ -114,6 +123,35 @@
 .card[data-next] .foot svg[role='img'] {
   border-radius: 50%;
   background: var(--surface);
+}
+/* With room, how long is left stands on its own at the side. */
+@media (min-width: 641px) {
+  .card[data-next] {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 32px;
+    padding: 32px 0 32px 32px;
+    overflow: hidden;
+  }
+  .card[data-next] .top {
+    display: contents;
+  }
+  .card[data-next] .off {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: grid;
+    place-items: center;
+    margin: -32px 0;
+    padding: 32px;
+    border-radius: 0;
+    font-size: 36px;
+    line-height: 44px;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+  .card[data-next] > div:not(.top) {
+    grid-column: 1;
+  }
 }
 .jobs {
   list-style: none;
@@ -210,14 +248,72 @@
   flex: none;
   color: var(--ind);
 }
+.get small {
+  display: block;
+  font: var(--t-meta);
+}
 .get strong {
   display: block;
   font: var(--t-label);
   color: var(--ink);
 }
+@media (max-width: 960px) {
+  /* Under the form, it is enough to name the parts. */
+  .get {
+    padding: 20px;
+  }
+  .get ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .get li {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .get small {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
+  .picks {
+    gap: 8px;
+  }
+  .picks a {
+    padding: 8px 12px;
+  }
+  /* One line for each interview: the company and when. */
+  .picks small:nth-of-type(1):not(:last-child) {
+    display: none;
+  }
+  .cards {
+    gap: 12px;
+  }
+  /* Beside the mark, not under it: more than one interview to a screen. */
+  .card:not([data-next]) {
+    gap: 12px;
+  }
+  .card:not([data-next]) .top {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+  }
+  .card:not([data-next]) .top > strong {
+    display: none;
+  }
+  .card:not([data-next]) .top + div {
+    min-height: 48px;
+    padding-left: 60px;
+  }
+  .foot {
+    min-height: 40px;
+  }
+  .card[data-next] .go {
+    flex: 1;
+    justify-content: center;
+    padding: 0 16px;
+  }
   .card,
   .card[data-next] {
-    padding: 20px;
+    padding: 16px;
   }
 }

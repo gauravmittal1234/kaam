@@ -20,11 +20,13 @@ import { PrepareForRoleButton } from './PrepControls';
 import { keyOf } from './store-key';
 import styles from './list.module.css';
 
-const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> = {
+const STATUS: Record<
+  Exclude<PrepSummary['status'], 'failed'>,
+  { text: string; tone: BadgeTone }
+> = {
   researching: { text: 'Researching', tone: 'indigo' },
   writing: { text: 'Writing', tone: 'indigo' },
   ready: { text: 'Ready', tone: 'green' },
-  failed: { text: 'Did not finish', tone: 'red' },
 };
 
 /** One thing to walk into: an interview still to prepare for, or a pack already made. */
@@ -46,14 +48,26 @@ export function inOrder(items: Coming[], now: Date): Coming[] {
   });
 }
 
+/** What pressing a card leads to, in the words of its button. */
+function wayOn(item: Coming, needsJob: ReadonlySet<number>): string {
+  if (item.kind === 'interview') return 'Prepare me';
+  if (item.prep.status === 'failed') {
+    return needsJob.has(item.prep.id) ? 'Add the job description' : 'Try again';
+  }
+  return item.prep.status === 'ready' ? 'Open' : 'See how far it is';
+}
+
 export function ComingList({
   items,
   logos,
   now,
+  needsJob,
 }: {
   items: Coming[];
   logos: CompanyLogos;
   now: Date;
+  /** The preparations that failed for want of a job description. */
+  needsJob: ReadonlySet<number>;
 }) {
   return (
     <ul className={styles.cards} aria-label="Your interviews" data-testid="prep-list">
@@ -61,6 +75,8 @@ export function ComingList({
         const it = item.kind === 'prep' ? item.prep : item.interview;
         const off = it.startsAt ? countdown(it.startsAt, now) : null;
         const isNext = index === 0 && off !== null && off !== 'Done';
+        const state =
+          item.kind === 'prep' && item.prep.status !== 'failed' ? STATUS[item.prep.status] : null;
         const ready = item.kind === 'prep' && item.prep.status === 'ready' ? item.prep : null;
         return (
           <li
@@ -98,14 +114,10 @@ export function ComingList({
               </p>
             </div>
             <div className={styles.foot}>
-              {item.kind === 'prep' ? (
-                <Badge tone={STATUS[item.prep.status].tone}>{STATUS[item.prep.status].text}</Badge>
-              ) : (
-                <Badge tone="amber">Not prepared</Badge>
-              )}
+              {state ? <Badge tone={state.tone}>{state.text}</Badge> : null}
               {ready ? <SaidRing storeKey={keyOf(ready.id, ready.writtenAt, 'said')} /> : null}
               <span className={styles.go} aria-hidden="true">
-                {item.kind === 'prep' ? 'Open' : 'Prepare'}
+                {wayOn(item, needsJob)}
                 <Icon name="next" size="sm" />
               </span>
             </div>
@@ -211,7 +223,7 @@ export function WhatYouGet() {
             <Icon name={item.icon} />
             <span>
               <strong>{item.title}</strong>
-              {item.text}
+              <small>{item.text}</small>
             </span>
           </li>
         ))}

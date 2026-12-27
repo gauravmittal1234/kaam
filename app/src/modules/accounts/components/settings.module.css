@@ -85,18 +85,13 @@
     position: static;
   }
   .pages {
-    display: flex;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    margin: 0 calc(var(--gutter) * -1);
-    padding: 1px var(--gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .page {
-    flex: none;
   }
   .page > a {
+    justify-content: center;
     gap: 8px;
+    padding: 0 4px;
     border-radius: var(--r-full);
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--line2);
@@ -113,5 +108,16 @@
   }
   .page ul {
     display: none;
+  }
+}
+@media (max-width: 480px) {
+  .page > a svg {
+    display: none;
+  }
+}
+/* "What you want" keeps its room on the narrowest phones. */
+@media (max-width: 380px) {
+  .page > a {
+    font-size: 13px;
   }
 }

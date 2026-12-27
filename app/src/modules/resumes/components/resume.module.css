@@ -462,6 +462,8 @@
   align-items: center;
   gap: 8px 12px;
   min-width: 0;
+  /* The header does not shrink what is in it: a long address would widen a phone's whole page. */
+  max-width: calc(100vw - 2 * var(--gutter));
 }
 .live a {
   min-width: 0;
@@ -510,6 +512,9 @@
   gap: 8px;
   align-content: center;
   align-self: stretch;
+}
+.sendTo {
+  display: none;
 }
 .stage {
   position: relative;
@@ -598,6 +603,36 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+  /* The way to publish stays in reach, with the address it goes to. */
+  .send {
+    position: fixed;
+    right: 0;
+    bottom: var(--foot-h);
+    left: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .send > button {
+    flex: 1;
+    width: auto;
+  }
+  .sendTo {
+    display: block;
+    flex: 1 0 100%;
+    overflow: hidden;
+    font: var(--t-meta);
+    color: var(--ink2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .webPage:has(.send) {
+    padding-bottom: 96px;
+  }
   /* Seen before it is published, without having to be scrolled past every time. */
   .stage {
     order: -1;
@@ -620,6 +655,14 @@
   }
 }
 @media (max-width: 640px) {
+  /* Large enough to tell one design from another. */
+  .formats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .thumb {
+    aspect-ratio: 16 / 10;
+  }
   .downloads {
     width: calc(100vw - 24px);
   }

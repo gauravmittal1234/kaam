@@ -181,15 +181,36 @@
   }
 }
 @media (max-width: 960px) {
+  /* The question, the part of the resume it makes, and the way on. */
   .page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .preview {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
   }
   .ask {
-    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
-    gap: 28px;
+    display: contents;
+  }
+  .question {
+    flex: none;
+  }
+  .preview {
+    position: static;
+    order: 1;
+    margin-bottom: auto;
+  }
+  .foot {
+    order: 2;
+  }
+  .sheet {
+    gap: 12px;
+    min-height: 0;
+    max-height: none;
+    padding: 16px 20px;
+  }
+  .sheet section:not([data-now]) {
+    display: none;
   }
   .question h1 {
     font-size: 24px;
