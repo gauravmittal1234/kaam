@@ -382,7 +382,7 @@ describe('what may back a claim', () => {
     await checkUnits(UNITS, SOURCES);
     const pairs = llm.requests.find((request) => request.task === 'pitch.verify')!.data![0]!.text;
     expect(pairs).toMatch(/Evidence \(from the candidate’s own confirmed profile\): Cut checkout/);
-    expect(pairs).toMatch(/Evidence \(from the company’s own website\): serves 12,000/);
+    expect(pairs).toMatch(/Evidence \(from a public web page: [^)]+\): serves 12,000/);
   });
 
   it('does not accept a scrap of a few characters as a quote', async () => {

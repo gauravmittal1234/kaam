@@ -1,6 +1,6 @@
 import { getCompany, type CompanyRecord } from '@/modules/companies';
 import { getConfirmedProfile, type ConfirmedProfile } from '@/modules/profile';
-import { getCompanyResearch, type CompanyResearch } from '@/modules/research';
+import { getCompanyResearch, getKnownFacts, type CompanyResearch } from '@/modules/research';
 import { getRole, type RoleDetail } from '@/modules/roles';
 import type { PitchRow } from './queries';
 import { resumeCheckLines, resumeCheckUnits } from './resume';
@@ -29,13 +29,16 @@ export async function loadContext(
     getCompany(pitch.companyId),
   ]);
   if (!profile || !role) return null;
-  const pages = research === undefined ? await getCompanyResearch(pitch.companyId) : research;
+  const [pages, facts] = await Promise.all([
+    research === undefined ? getCompanyResearch(pitch.companyId) : research,
+    company ? getKnownFacts(company) : [],
+  ]);
   return {
     profile,
     role,
     company,
     research: pages,
-    sources: buildSources({ profile, role, company, research: pages }),
+    sources: buildSources({ profile, role, company, research: pages, facts }),
   };
 }
 

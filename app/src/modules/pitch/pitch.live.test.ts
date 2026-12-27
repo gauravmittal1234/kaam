@@ -3,7 +3,8 @@ import { closeDb } from '@/lib/db';
 import type { LlmPort } from '@/ports/llm';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { LIVE_LLM, liveLlm } from '@/test/live-llm';
-import { latestRunId, setUpPitchWorld } from '@/test/pitch';
+import { addKnownFacts, latestRunId, setUpPitchWorld } from '@/test/pitch';
+import type { PitchDraft } from './generate';
 import { getPitch, runPitchGeneration, startPitch } from './index';
 import { containsQuote } from './text';
 
@@ -19,6 +20,7 @@ describe.skipIf(!LIVE_LLM)('a pitch drafted by the real model', () => {
 
   it('ends in needs review with every claim backed by a literal quote, or fails saying why', async () => {
     const world = await setUpPitchWorld();
+    await addKnownFacts();
     const calls: Record<string, unknown>[] = [];
     const real = liveLlm((entry) => calls.push(entry));
     // What each checking pass said, in numbers, for the run report.
@@ -26,6 +28,11 @@ describe.skipIf(!LIVE_LLM)('a pitch drafted by the real model', () => {
     const watched = Object.create(real) as LlmPort;
     watched.generateStructured = async (request) => {
       const answer = await real.generateStructured(request);
+      if (request.task === 'pitch.write') {
+        const { idea, email } = answer as PitchDraft;
+        rounds.push(`idea=${JSON.stringify(idea)} first email=${JSON.stringify(email.paragraphs)}`);
+      }
+      if (request.task === 'pitch.screen') rounds.push(`screen: ${JSON.stringify(answer)}`);
       if (request.task === 'pitch.claims') {
         const { sentences } = answer as { sentences: { claims: { sourceId: string }[] }[] };
         const ids = sentences.flatMap((item) => item.claims.map((claim) => claim.sourceId));
@@ -76,6 +83,8 @@ describe.skipIf(!LIVE_LLM)('a pitch drafted by the real model', () => {
         `claim ${claim.number} [${claim.doc}/${claim.sourceKind}] ${JSON.stringify(claim.claim)} <= ${JSON.stringify(claim.quote)}`,
       );
     }
+    // The email says what the candidate would do, not only who they are.
+    expect(email.body).toMatch(/\bI(\s+would|['’]d)\b/);
     expect(pitch.counts.flagged).toBe(0);
     expect(pitch.counts.notChecked).toBe(0);
     expect(pitch.claims.length).toBeGreaterThan(0);

@@ -81,7 +81,7 @@ const SOURCE_KIND_TEXT: Record<EvidenceSource['kind'], string> = {
   profile: 'the candidate’s own confirmed profile',
   job_post: 'the company’s job post',
   company_facts: 'facts on file about the company',
-  web_page: 'the company’s own website',
+  web_page: 'a public web page: the company’s own, or somebody else’s about it',
 };
 
 const VERIFY_SYSTEM = [
