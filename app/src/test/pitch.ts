@@ -171,6 +171,7 @@ export async function setUpPitchWorld(
 
   const draft: PitchWorld['draft'] = (change) => {
     const value: PitchDraft = {
+      idea: 'Measure where merchants drop off, then run one pricing test.',
       email: {
         subject: S.subject,
         paragraphs: [`${S.who} ${S.result}`, `${S.role} ${S.attached}`, S.ask],
@@ -219,6 +220,27 @@ export async function draftedPitch(
   world.llm.script(world.draft(), claimsFrom(), verdictsFrom());
   await runPitchGeneration(pitchId, await latestRunId(pitchId));
   return pitchId;
+}
+
+/** What an earlier interview preparation found about the standard company. Made up. */
+export const KNOWN_FACTS = [
+  'Tidewater Pay said failed UPI mandates cost its subscription merchants one renewal in nine last year.',
+  'In November 2026 Tidewater Pay opened recurring payments to coaching classes and gyms in Tier 2 cities.',
+  'Merchants on the Tidewater Pay forum ask for a way to retry a failed mandate without calling the customer.',
+];
+
+export async function addKnownFacts(quotes: string[] = KNOWN_FACTS): Promise<void> {
+  const sources = quotes.map((quote, index) => ({
+    url: `https://news.example/tidewater-${index + 1}`,
+    title: `Tidewater story ${index + 1}`,
+    quote,
+  }));
+  await getPool().query(
+    `INSERT INTO company_briefs
+       (company_key, company_name, website_domain, status, content, sources, researched_at)
+     VALUES ('tidewater pay|tidewater.example', 'Tidewater Pay', 'tidewater.example', 'ready', '{}', $1, now())`,
+    [JSON.stringify(sources)],
+  );
 }
 
 export async function latestRunId(pitchId: number): Promise<number> {

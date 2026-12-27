@@ -1,6 +1,6 @@
 import type { CompanyRecord } from '@/modules/companies';
 import type { ConfirmedProfile } from '@/modules/profile';
-import type { CompanyResearch } from '@/modules/research';
+import type { CompanyResearch, KnownFact } from '@/modules/research';
 import type { RoleDetail } from '@/modules/roles';
 import { profileSourceText } from './resume';
 import type { EvidenceSource } from './types';
@@ -31,8 +31,10 @@ export function buildSources(input: {
   role: RoleDetail;
   company: CompanyRecord | null;
   research: CompanyResearch | null;
+  /** Lines of public pages, kept from somebody's interview preparation. */
+  facts?: KnownFact[];
 }): EvidenceSource[] {
-  const { profile, role, company, research } = input;
+  const { profile, role, company, research, facts = [] } = input;
   const sources: EvidenceSource[] = [
     {
       id: 'profile',
@@ -88,6 +90,19 @@ export function buildSources(input: {
       url,
       fetchedAt: page.fetchedAt,
       text: page.text.slice(0, PAGE_CHARS),
+    });
+  }
+
+  for (const [index, fact] of facts.entries()) {
+    const url = httpsOnly(fact.url);
+    if (!url) continue;
+    sources.push({
+      id: `news-${index + 1}`,
+      kind: 'web_page',
+      label: `${hostOf(url)}: ${fact.title}`.slice(0, 200),
+      url,
+      fetchedAt: fact.foundAt,
+      text: fact.quote,
     });
   }
   return sources;

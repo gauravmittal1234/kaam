@@ -87,6 +87,7 @@
     "adjustment": 0
   },
   "pitch.write": {
+    "idea": "Measure where merchants drop off, then run one pricing test.",
     "email": {
       "subject": "An idea for your checkout team",
       "paragraphs": [

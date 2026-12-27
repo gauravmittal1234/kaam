@@ -22,6 +22,8 @@ import {
 } from './queries';
 import type { ResearchPageKind, ResearchStatus } from './schema';
 
+export { getKnownFacts, type KnownFact } from './known-facts';
+
 /** A read newer than this is reused. */
 export const RESEARCH_MAX_AGE_DAYS = 14;
 /**

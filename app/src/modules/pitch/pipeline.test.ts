@@ -6,6 +6,7 @@ import { resetPorts } from '@/ports/registry';
 import {
   ABOUT_TEXT,
   addCandidate,
+  addKnownFacts,
   claimsFrom,
   draftedPitch,
   EVIDENCE,
@@ -116,6 +117,27 @@ describe('drafting a pitch', () => {
     const write = world.llm.requests[0]!;
     expect(write.quality).toBe('quality');
     expect(write.data?.some((section) => section.text === ABOUT_TEXT)).toBe(true);
+  });
+
+  it('gives the AI what an earlier preparation found about the company, and may quote it as evidence', async () => {
+    await addKnownFacts(['Tidewater Pay opened recurring payments to gyms in November 2026.']);
+    const said = 'Tidewater Pay opened recurring payments to gyms in November 2026.';
+    const { pitchId } = await startPitch(world.asha, world.roleId);
+    world.llm.script(
+      world.draft((draft) => {
+        draft.caseStudy.sections[0]!.paragraphs = [said];
+      }),
+      claimsFrom({ ...EVIDENCE, [said]: 'opened recurring payments to gyms' }),
+      verdictsFrom(),
+    );
+    await run(pitchId);
+    const pitch = await view(pitchId);
+    const claim = pitch.claims.find((item) => item.quote === 'opened recurring payments to gyms');
+    expect(claim).toMatchObject({
+      status: 'supported',
+      sourceKind: 'web_page',
+      sourceUrl: 'https://news.example/tidewater-1',
+    });
   });
 
   it('removes a sentence whose claim the verifier rejects, then checks the rest again', async () => {
