@@ -54,14 +54,6 @@
   padding: 4px 0 8px;
   min-width: 0;
 }
-/* The marigold edge: this is what needs them. */
-.panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--mar);
-}
 .panel a:focus-visible {
   outline-color: var(--mar);
 }
