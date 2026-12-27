@@ -295,10 +295,7 @@
   color: var(--ind);
 }
 .notice {
-  padding: 12px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  composes: notice needs from '../../../components/ui/Notice.module.css';
 }
 .address {
   overflow-wrap: anywhere;

@@ -28,7 +28,7 @@
   min-width: 0;
 }
 .head h1 {
-  font: 700 26px/32px var(--disp);
+  font: 700 24px/32px var(--disp);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -44,28 +44,13 @@
   color: var(--mute);
 }
 .notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--ind-soft);
-  color: var(--ind-press);
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice from '../../../components/ui/Notice.module.css';
 }
 .good {
-  background: var(--green-soft);
-  color: var(--green);
+  composes: good from '../../../components/ui/Notice.module.css';
 }
 .warn {
-  background: var(--mar-soft);
-  color: var(--mar-text);
+  composes: needs from '../../../components/ui/Notice.module.css';
 }
 .formError {
   color: var(--red);
@@ -184,7 +169,7 @@
     padding: 16px;
   }
   .head h1 {
-    font-size: 22px;
+    font-size: 24px;
     line-height: 28px;
   }
   .pair {

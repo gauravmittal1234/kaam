@@ -29,37 +29,21 @@
   gap: 10px;
 }
 .head h1 {
-  font: 700 26px/32px var(--disp);
+  font: 700 24px/32px var(--disp);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
 .notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice needs from '../../../components/ui/Notice.module.css';
 }
 .good {
-  background: var(--green-soft);
-  color: var(--green);
+  composes: good from '../../../components/ui/Notice.module.css';
 }
 .bad {
-  background: var(--red-soft);
-  color: var(--red);
+  composes: bad from '../../../components/ui/Notice.module.css';
 }
 .info {
-  background: var(--ind-soft);
-  color: var(--ind-press);
+  composes: info from '../../../components/ui/Notice.module.css';
 }
 .settle {
   display: grid;
@@ -96,46 +80,9 @@
 
 /* ---- applications ---- */
 .stageTabs {
-  display: flex;
-  gap: 24px;
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.stageTabs::-webkit-scrollbar {
-  display: none;
-}
-.stageTabs a {
-  flex: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-}
-.stageTabs a:hover {
-  color: var(--ink);
-  text-decoration: none;
-}
-.stageTabs a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.stageTabs a:focus-visible {
-  outline-offset: -2px;
-}
-.stageTabs span {
-  min-width: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  color: var(--ink2);
-  font: 500 12px/20px var(--body);
-  text-align: center;
 }
 .filterLine {
   padding: 12px var(--pad);
@@ -340,7 +287,7 @@
   justify-content: space-between;
 }
 .followUpHead h3 {
-  font: 600 15px/22px var(--body);
+  font: 600 16px/24px var(--body);
   overflow-wrap: anywhere;
 }
 .editor {
@@ -385,7 +332,7 @@
     padding: 16px;
   }
   .head h1 {
-    font-size: 22px;
+    font-size: 24px;
     line-height: 28px;
   }
   .list > li {

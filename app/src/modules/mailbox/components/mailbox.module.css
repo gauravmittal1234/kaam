@@ -61,23 +61,10 @@
   align-items: center;
 }
 .notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font: var(--t-body);
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice needs from '../../../components/ui/Notice.module.css';
 }
 .good {
-  background: var(--green-soft);
-  color: var(--green);
+  composes: good from '../../../components/ui/Notice.module.css';
 }
 .formError {
   color: var(--red);

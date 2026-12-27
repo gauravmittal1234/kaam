@@ -1,4 +1,5 @@
-/* One look for underlined tabs, links or buttons. Modules take it with `composes`. */
+/* One look for underlined tabs: links or buttons, with a count in a span. Modules take it
+   with `composes`. */
 .tabs {
   display: flex;
   gap: 24px;
@@ -8,7 +9,7 @@
 .tabs::-webkit-scrollbar {
   display: none;
 }
-.tab {
+.tabs > :is(a, button) {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -19,20 +20,20 @@
   font: 500 14px/20px var(--body);
   white-space: nowrap;
 }
-.tab:hover {
+.tabs > :is(a, button):hover {
   color: var(--ink);
   text-decoration: none;
 }
-.tab[aria-current],
-.tab[aria-selected='true'] {
+.tabs > :is(a, button)[aria-current],
+.tabs > :is(a, button)[aria-selected='true'] {
   color: var(--ink);
   font-weight: 600;
   border-bottom-color: var(--ink);
 }
-.tab:focus-visible {
+.tabs > :is(a, button):focus-visible {
   outline-offset: -2px;
 }
-.count {
+.tabs > :is(a, button) > span {
   min-width: 24px;
   padding: 0 8px;
   border-radius: var(--r-full);

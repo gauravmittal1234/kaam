@@ -17,7 +17,7 @@
 }
 .figure,
 .none {
-  font: 600 17px/24px var(--body);
+  font: 600 18px/24px var(--body);
   overflow-wrap: anywhere;
 }
 .none {

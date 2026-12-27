@@ -36,6 +36,12 @@
 .needs > svg {
   color: var(--mar-text);
 }
+.info {
+  background: var(--ind-soft);
+}
+.info > svg {
+  color: var(--ind-press);
+}
 .notice[data-tone='good'],
 .good {
   background: var(--green-soft);

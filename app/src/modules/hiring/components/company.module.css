@@ -20,28 +20,7 @@
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
 .notice {
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
-}
-.notice[data-tone='needs'] {
-  border-color: transparent;
-  background: var(--mar-soft);
-  color: var(--mar-text);
-}
-.notice[data-tone='good'] {
-  border-color: transparent;
-  background: var(--green-soft);
-  color: var(--green);
+  composes: notice from '../../../components/ui/Notice.module.css';
 }
 
 /* ---- steps to begin with ---- */
@@ -376,47 +355,9 @@
   max-width: 100%;
 }
 .stageTabs {
-  display: flex;
-  gap: 24px;
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.stageTabs::-webkit-scrollbar {
-  display: none;
-}
-.stageTabs a {
-  flex: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-}
-.stageTabs a:hover {
-  color: var(--ink);
-  text-decoration: none;
-}
-.stageTabs a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.stageTabs a:focus-visible,
-.tabs button:focus-visible {
-  outline-offset: -2px;
-}
-.stageTabs span {
-  min-width: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  color: var(--ink2);
-  font: 500 12px/20px var(--body);
-  text-align: center;
 }
 .rows {
   list-style: none;
@@ -620,24 +561,9 @@ li:hover > .rowMain a {
   max-width: 420px;
 }
 .tabs {
-  display: flex;
-  gap: 24px;
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-}
-.tabs button {
-  min-height: 44px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-}
-.tabs button:hover {
-  color: var(--ink);
-}
-.tabs button[aria-selected='true'] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
 }
 .paper {
   padding: 24px var(--pad) 28px;
