@@ -12,6 +12,9 @@ import type { EvidenceSource } from './types';
  * data section. Never the resume file, never pay, never a recipient.
  */
 
+/** Three documents in one answer: the real model takes 30 to 70 seconds, sometimes more. */
+const WRITE_TIMEOUT_MS = 180_000;
+
 const line = (max: number) => z.string().trim().min(1).max(max);
 
 export const pitchDraftSchema = z.object({
@@ -86,5 +89,6 @@ export async function writeDraft(
     ],
     schema: pitchDraftSchema,
     maxOutputTokens: 6000,
+    timeoutMs: WRITE_TIMEOUT_MS,
   });
 }

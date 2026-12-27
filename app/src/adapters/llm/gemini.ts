@@ -120,7 +120,7 @@ export class GeminiLlm implements LlmPort {
   constructor(options: GeminiOptions) {
     if (!options.apiKey) throw new Error('GeminiLlm needs an API key.');
     this.options = {
-      timeoutMs: 60_000,
+      timeoutMs: 120_000,
       maxRetries: 2,
       fetch: globalThis.fetch,
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

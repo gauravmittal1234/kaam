@@ -58,7 +58,7 @@ const schema = z.object({
   // Only adapters that exist are accepted. Later phases widen these lists.
   GEMINI_MODEL_FAST: z.string().trim().min(1).max(100).default('gemini-helium'),
   GEMINI_MODEL_QUALITY: z.string().trim().min(1).max(100).default('gemini-4-carbon'),
-  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(60_000),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(120_000),
   // A JSON file of canned answers for the fake AI, keyed by task. Never in production.
   FAKE_LLM_FIXTURES: optionalString,
   // "off" is a port that refuses every call; the feature using it must say so on screen.

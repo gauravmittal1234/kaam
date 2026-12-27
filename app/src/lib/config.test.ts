@@ -164,7 +164,7 @@ describe('loadConfig: AI provider', () => {
     expect(defaults.gemini).toEqual({
       fastModel: 'gemini-helium',
       qualityModel: 'gemini-4-carbon',
-      timeoutMs: 60_000,
+      timeoutMs: 120_000,
     });
     const custom = loadConfig({
       env: {
