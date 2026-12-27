@@ -44,6 +44,7 @@ async function signInAsStaff(page: Page, browser: Browser, baseURL: string): Pro
 const PAGES = [
   '/staff',
   '/staff/companies',
+  '/staff/companies/100',
   '/staff/groups',
   '/staff/groups/100',
   '/staff/insiders',
@@ -111,6 +112,22 @@ test('staff work through every queue, and each decision is on the record', async
   await company.getByRole('button', { name: /^Approve/ }).focus();
   await page.keyboard.press('Enter');
   await expect(company).toHaveCount(0);
+
+  // Take it back: a hold, with a reason, from the company's own page. Then lift it.
+  await page.goto(`/staff/companies/${made.companyId}`);
+  await expect(page.getByText('Reviewed', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Yes, put it on hold/ })).toBeHidden();
+  await page.getByText('Take back…').click();
+  await page.getByLabel('Reason').selectOption('identity');
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: /^Yes, put it on hold/ }).click();
+  await expect(page.getByText('On hold', { exact: true })).toBeVisible();
+  await page.goto('/staff/companies');
+  const onHold = page.getByTestId('company-held').filter({ hasText: word });
+  await expect(onHold).toContainText('It may not be who it says it is');
+  await expectNoSidewaysScroll(page);
+  await onHold.getByRole('button', { name: /^Lift the hold/ }).click();
+  await expect(onHold).toHaveCount(0);
 
   // A group report whose first clock has run out.
   await page.goto('/staff/groups');

@@ -75,6 +75,21 @@ export async function signInAsNew(
   return email;
 }
 
+/** The number of a company, by its name, in the test database only. */
+export async function companyIdOf(name: string): Promise<string> {
+  const connectionString = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';
+  const pool = new Pool({ connectionString });
+  try {
+    const { rows } = await pool.query<{ id: number }>('SELECT id FROM companies WHERE name = $1', [
+      name,
+    ]);
+    if (rows.length !== 1) throw new Error(`Not one company called ${name}.`);
+    return String(rows[0]?.id);
+  } finally {
+    await pool.end();
+  }
+}
+
 /** Close every role a hiring account posted on Rolish, in the test database only. */
 export async function closePostedRoles(): Promise<void> {
   const connectionString = process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test';

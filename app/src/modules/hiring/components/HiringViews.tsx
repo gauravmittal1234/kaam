@@ -1035,6 +1035,7 @@ export function ApplyThroughRolishCard({
   applied,
   canPitch,
   isCompanyReviewed,
+  isCompanyOnHold = false,
 }: {
   pitchId: number | null;
   /** The pitch has its email, case study and resume. */
@@ -1043,6 +1044,7 @@ export function ApplyThroughRolishCard({
   canPitch: boolean;
   /** Until Rolish has reviewed the company, nothing can be applied for here. */
   isCompanyReviewed: boolean;
+  isCompanyOnHold?: boolean;
 }) {
   return (
     <Card data-testid="apply-rolish-card">
@@ -1064,7 +1066,9 @@ export function ApplyThroughRolishCard({
           </div>
         ) : !isCompanyReviewed ? (
           <p className={styles.small}>
-            Not open yet: Rolish has not reviewed this company. When it has, you can apply here.
+            {isCompanyOnHold
+              ? 'Not open for now: this company is on hold while Rolish checks its details.'
+              : 'Not open yet: Rolish has not reviewed this company. When it has, you can apply here.'}
           </p>
         ) : pitchId && isDrafted ? (
           <div className={styles.row}>

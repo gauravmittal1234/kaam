@@ -192,6 +192,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 applied={(preview?.applicationId ?? null) !== null}
                 canPitch={isPitchDraftingOn()}
                 isCompanyReviewed={standing?.isReviewed ?? false}
+                isCompanyOnHold={standing?.isOnHold ?? false}
               />
             ) : null}
 
