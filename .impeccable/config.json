@@ -17,6 +17,15 @@
         ],
         "createdAt": "2026-12-25T05:18:10.610Z",
         "reason": "agent: false positive on the .demo bar, a fixed-height flex row with centred children; rendered screenshots show clear space above and below the text"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "site/site.css"
+        ],
+        "createdAt": "2026-12-27T20:54:20.132Z",
+        "reason": "agent: false positive on .blank, a word to fill in inside a sentence; the thick bottom border is its underline, corners are square, and only the focus outline is rounded"
       }
     ]
   }
