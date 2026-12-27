@@ -217,9 +217,17 @@ export function htmlOf(bodyText: string): string {
     .join(CRLF)}</div>`;
 }
 
+/**
+ * The outermost boundary of the message with this id. Gmail puts its own Message-ID in place
+ * of ours and drops ours (seen 27 Dec 2026), but keeps this, so a sent message can be known by it.
+ */
+export function boundaryOf(messageId: string): string {
+  // Base64 has no '-', so no line of any part can be mistaken for the boundary.
+  return `rolish-${sha256Hex(`boundary:${messageId}`).slice(0, 32)}`;
+}
+
 /** The approved text twice: as it is, and as simple HTML. A reader shows one of them. */
-function bodyPart(bodyText: string, messageId: string): string[] {
-  const boundary = `rolish-${sha256Hex(`body:${messageId}`).slice(0, 32)}`;
+function bodyPart(bodyText: string, boundary: string): string[] {
   return [
     'Content-Type: multipart/alternative;',
     ` boundary="${boundary}"`,
@@ -249,16 +257,16 @@ export function buildMimeMessage(input: MimeMessageInput): string {
   }
   lines.push('MIME-Version: 1.0');
 
+  const boundary = boundaryOf(messageId);
   const attachments = input.attachments ?? [];
   if (attachments.length === 0) {
-    lines.push(...bodyPart(input.bodyText, messageId), '');
+    lines.push(...bodyPart(input.bodyText, boundary), '');
     return lines.join(CRLF);
   }
 
-  // Base64 has no '-', so no line of any part can be mistaken for the boundary.
-  const boundary = `rolish-${sha256Hex(`boundary:${messageId}`).slice(0, 32)}`;
+  const inner = `rolish-${sha256Hex(`body:${messageId}`).slice(0, 32)}`;
   lines.push('Content-Type: multipart/mixed;', ` boundary="${boundary}"`, '');
-  lines.push(`--${boundary}`, ...bodyPart(input.bodyText, messageId));
+  lines.push(`--${boundary}`, ...bodyPart(input.bodyText, inner));
   for (const attachment of attachments) lines.push(`--${boundary}`, attachmentPart(attachment));
   lines.push(`--${boundary}--`, '');
   return lines.join(CRLF);

@@ -2,17 +2,14 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import { mailSendAttempts } from '@/lib/db/schema';
 import type { SentMail } from '@/ports/mail';
-import type { SendAttemptStore } from './gmail';
+import type { SendAttempt, SendAttemptStore } from './gmail';
 
 /**
  * Sends in flight, kept in `mail_send_attempts`. Every statement here runs on its own and
  * is committed when it returns: the record must outlive the process that wrote it.
  */
 export class DbSendAttempts implements SendAttemptStore {
-  async begin(
-    accountId: number,
-    key: string,
-  ): Promise<{ isFirst: boolean; done: SentMail | null }> {
+  async begin(accountId: number, key: string): Promise<SendAttempt> {
     const db = getDb();
     // The unique index on live rows decides who is first, also between two workers.
     const inserted = await db
@@ -22,10 +19,11 @@ export class DbSendAttempts implements SendAttemptStore {
         target: [mailSendAttempts.userId, mailSendAttempts.idempotencyKey],
         where: sql`deleted_at IS NULL`,
       })
-      .returning({ id: mailSendAttempts.id });
-    if (inserted.length > 0) return { isFirst: true, done: null };
+      .returning({ startedAt: mailSendAttempts.createdAt });
+    if (inserted[0]) return { isFirst: true, startedAt: inserted[0].startedAt, done: null };
     const [row] = await db
       .select({
+        startedAt: mailSendAttempts.createdAt,
         finishedAt: mailSendAttempts.finishedAt,
         messageId: mailSendAttempts.providerMessageId,
         threadId: mailSendAttempts.providerThreadId,
@@ -38,7 +36,8 @@ export class DbSendAttempts implements SendAttemptStore {
       row?.finishedAt && row.messageId && row.threadId
         ? { messageId: row.messageId, threadId: row.threadId, rfcMessageId: row.rfcMessageId }
         : null;
-    return { isFirst: false, done };
+    // Set aside between the two statements: treated as begun now.
+    return { isFirst: false, startedAt: row?.startedAt ?? new Date(), done };
   }
 
   async finish(accountId: number, key: string, sent: SentMail): Promise<void> {

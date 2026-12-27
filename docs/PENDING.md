@@ -4,7 +4,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 
 ## Start here
 1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
-2. Approve the first real Gmail test (`docs/GMAIL_TEST.md`).
+2. Reply to the first real Gmail test and see it arrive in Messages (`docs/GMAIL_TEST.md`).
 3. Decide who runs Rolish until a company exists. None is registered yet (27 Dec 2026): it is the founder alone. The mailbox part is done: rolish.in receives mail through Google. The waitlist, the policies and the Gmail review still wait for a legal name.
 4. Book a lawyer. The questions are under "Company and legal" below.
 
@@ -41,13 +41,13 @@ Everything else here can wait until after those.
 - [ ] Roles: decide whether reading these public job-board feeds every 6 hours and showing the postings inside Rolish is acceptable under each provider's terms (lawyer, with the items below). The reader identifies itself as `RolishJobFeedSync/0.1` with no contact address; add a contact address once the domain exists.
 - [ ] Matching: the AI note on top matches uses Claude when `LLM_ADAPTER=claude`. It sends the posting, the profile headline, skills and wanted roles (no name, no pay). Covered by the terms check above.
 
-- [ ] Pitches: open a free Hunter account (50 lookups a month) and put its key in `.env` as `HUNTER_API_KEY`. The adapter is written and off until then. First measure it with `npm run people:test -- --limit 20`, see `docs/plans/finding-people.md`. Ask the lawyer about looking up work addresses before it is switched on for candidates.
+- [x] Pitches: Hunter is on for invited testers, 20 credits a month (decision 516). Legal advice is still wanted before public sign-up: `docs/plans/finding-people.md`.
 - [ ] Pitches: switch on real company-website reading (`WEB_RESEARCH_ADAPTER=live`) after a look. It has only been run against test servers on this machine, never a real site. It reads at most 4 pages per company every 14 days and names itself `RolishCompanyResearch/0.1` with no contact address; add one once there is a company email.
 - [ ] Pitches: the do-not-contact list has no screen. Entries are added with `addDoNotContact(...)` by a developer. Decide who may add entries and how someone asks to be on it (a public form or an address).
 - [ ] Pitches use Claude when `LLM_ADAPTER=claude`: the profile without the name, the job post and the company's pages are sent. Same terms check as resumes, above. One draft is about 5 to 7 calls; the trial took 42 seconds.
 - [ ] Pitches: the worker must also run for pitches (drafting and re-checks happen there).
 
-- [ ] Outreach: **Connect Gmail is built but has never talked to Google.** It is tested only against a stand-in for Google on this computer. Follow `docs/GMAIL_TEST.md` (about 15 minutes) to connect the test account and send one real email to an address you own.
+- [ ] Outreach: Connect Gmail works for real: one pitch sent and received on 27 Dec 2026. Left: a reply, and Disconnect (`docs/GMAIL_TEST.md`).
 - [ ] Before launch, Connect Gmail needs: a second Google project for production with an `https` redirect address; Google's review for reading mail (until then each connection ends after 7 days and only listed test users can connect); `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`), kept safe: if it is lost, every candidate has to connect again.
 - [ ] Outreach: confirm decisions 183 (switching Gmail means disconnecting first) and 185 (what disconnecting deletes and keeps).
 - [ ] Outreach: things in the Gmail adapter that only a real mailbox can settle (review 04 changed the code for the first four; none of it has been run against Google): whether Gmail keeps our Message-ID (it is now read back after a send, and a lost answer is never sent again, only looked for in Sent); how fast a just-sent message shows in a search of Sent (until it does, a send whose answer was lost stays "could not confirm"); whether the reason codes Rolish reads for "too many requests" are the ones Gmail sends; whether the email lands in spam; the ~5 MB limit; and how bounces and auto-replies are recognised.

@@ -74,6 +74,13 @@ Open **http://localhost:3100** and not `127.0.0.1:3100`. Google sends you back t
 | "Reconnect your Gmail" after a week | Google ends every connection after 7 days while the project is in testing. |
 | "Did this email go?" | Gmail's answer to a send was lost. Look in Sent and choose. |
 
+## Done for real on 27 December 2026
+
+- Connected the test account, approved one pitch and sent it to one address we own. It arrived in the **inbox**, with the case study and resume attached, a minute after Send. Opening its page was counted.
+- Gmail does **not** keep our Message-ID: the one it stores ends in `@mail.gmail.com`. Replies are read by thread, so they are not affected. Finding a send after a lost answer was: fixed (decision 515).
+- Gmail cut the plain text into short lines. Fixed (decision 514). The new layout has not been sent through Gmail yet.
+- Still to see: a reply coming into Messages, and Disconnect.
+
 ## Please note down
 
 - Whether each step went as described, with a screenshot of anything that did not. Hide the address bar if it shows `code=`.

@@ -55,7 +55,7 @@ describe('Gmail through a connected mailbox', () => {
     const sent = await mail.send(message);
     expect(await mail.send(message)).toEqual(sent);
     expect(google.mail).toHaveLength(1);
-    expect(sent.rfcMessageId).toMatch(/@mail\.rolish\.in>$/);
+    expect(sent.rfcMessageId).toMatch(/@mail\.gmail\.com>$/);
     google.receive(sent.threadId, { from: 'Priya <priya@tidewater.example>', body: 'Let us talk' });
     const replies = await mail.listThreadReplies({
       accountId: asha,

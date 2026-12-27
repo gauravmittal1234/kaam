@@ -17,7 +17,7 @@ import {
   type SentMail,
   type ThreadReply,
 } from '@/ports/mail';
-import { buildMimeMessage } from './mime';
+import { boundaryOf, buildMimeMessage } from './mime';
 
 const DEFAULT_BASE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -34,13 +34,20 @@ const UNREADABLE = 'Gmail sent an answer that could not be read.';
 export interface SendAttemptStore {
   /**
    * Note that a send under this key is starting. `isFirst` is false when one was noted
-   * before; `done` holds what that one ended with, if it is known to have gone.
+   * before; `done` holds what that one ended with, if it is known to have gone, and
+   * `startedAt` when it began.
    */
-  begin(accountId: number, key: string): Promise<{ isFirst: boolean; done: SentMail | null }>;
+  begin(accountId: number, key: string): Promise<SendAttempt>;
   /** The mailbox has the message. */
   finish(accountId: number, key: string, sent: SentMail): Promise<void>;
   /** It is certain that nothing went: a later send under this key may start afresh. */
   abandon(accountId: number, key: string): Promise<void>;
+}
+
+export interface SendAttempt {
+  isFirst: boolean;
+  startedAt: Date;
+  done: SentMail | null;
 }
 
 export interface TokenRequest {
@@ -133,6 +140,8 @@ const storedSchema = z.object({
 });
 /** One `<…>` with no spaces: what a Message-ID header holds. */
 const MESSAGE_ID = /^<[\x21-\x3b\x3d\x3f-\x7e]{1,250}>$/;
+/** A send is over, one way or the other, long before this. */
+const SEND_WINDOW_SECONDS = 15 * 60;
 const searchSchema = z.object({ messages: z.array(messageRefSchema).optional() });
 
 interface GmailPart {
@@ -349,7 +358,7 @@ export class GmailMail implements MailPort {
     let earlier: SentMail | null;
     try {
       session = await this.open(mail);
-      earlier = await this.findSent(session, mail.idempotencyKey, requestedId);
+      earlier = await this.findSent(session, mail.idempotencyKey, requestedId, attempt);
     } catch (error) {
       // An earlier attempt may have gone, and this call could not find out: still not known.
       if (!attempt.isFirst) throw new MailDeliveryUnknownError();
@@ -418,7 +427,7 @@ export class GmailMail implements MailPort {
     const attempt = await this.attempts.begin(query.accountId, query.idempotencyKey);
     if (attempt.done) return attempt.done;
     const requestedId = keyedMessageId(this.secret, query.accountId, query.idempotencyKey);
-    return this.findSent(await this.open(query), query.idempotencyKey, requestedId);
+    return this.findSent(await this.open(query), query.idempotencyKey, requestedId, attempt);
   }
 
   private async open(query: { accountId: number; mailboxId?: number | null }): Promise<Session> {
@@ -433,11 +442,16 @@ export class GmailMail implements MailPort {
   /**
    * The message with this id in Sent, noted as gone if it is there. Only a message we sent
    * counts: one that merely carries the id, in the inbox, is not ours.
+   *
+   * Gmail puts its own id in place of ours, so an earlier attempt is also looked for by the
+   * boundary it was built with, among what was sent around that time. Of those messages only
+   * the Content-Type is read.
    */
   private async findSent(
     session: Session,
     key: string,
     requestedId: string,
+    attempt: SendAttempt,
   ): Promise<SentMail | null> {
     const found = await this.request(
       session,
@@ -446,7 +460,28 @@ export class GmailMail implements MailPort {
       searchSchema,
     );
     const first = found.messages?.[0];
-    return first ? this.finish(session, key, requestedId, first) : null;
+    if (first) return this.finish(session, key, requestedId, first);
+    if (attempt.isFirst) return null;
+
+    const began = Math.floor(attempt.startedAt.getTime() / 1000);
+    const near = await this.request(
+      session,
+      `/messages?q=${encodeURIComponent(`after:${began - 60} before:${began + SEND_WINDOW_SECONDS}`)}&labelIds=SENT&maxResults=50`,
+      undefined,
+      searchSchema,
+    );
+    const boundary = boundaryOf(requestedId);
+    for (const message of near.messages ?? []) {
+      const { payload } = await this.request(
+        session,
+        `/messages/${encodeURIComponent(message.id)}?format=metadata&metadataHeaders=Content-Type`,
+        undefined,
+        storedSchema,
+      );
+      const type = payload?.headers?.find((header) => header.name.toLowerCase() === 'content-type');
+      if (type?.value.includes(boundary)) return this.finish(session, key, requestedId, message);
+    }
+    return null;
   }
 
   private async finish(

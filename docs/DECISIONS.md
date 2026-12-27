@@ -498,3 +498,5 @@
 | 512 | One order for each session, kept before Razorpay is asked. Money that comes after the time was let go is refunded whole. | Nobody pays twice, or for a time they do not have. | Yes |
 | 513 | Real keys are refused unless `PAYMENTS_LIVE=yes` is set and a webhook secret is there. | Real money must not start by pasting a key. | Yes |
 | 514 | An email carries the approved words twice: as plain text and as simple HTML made from the same words, with no styles, images or tracking. | Gmail cut the plain text into short lines, so the first real pitch filled half the window. | Yes |
+| 515 | After a lost answer a sent email is found by the MIME boundary it was built with, among what was sent in those minutes. Only the Content-Type of those messages is read. | Gmail replaces our Message-ID and drops it, so a search by id finds nothing. The boundary is kept. | Yes |
+| 516 | Hunter is on for the invited testers before legal advice, at the founder's decision, with 20 credits a month for the whole service. Advice is still wanted before public sign-up. | The founder chose not to wait. The free plan has 50 credits. | Yes |

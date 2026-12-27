@@ -7,7 +7,7 @@ import {
   type SentMail,
 } from '@/ports/mail';
 import { GmailMail, keyedMessageId, type SendAttemptStore } from './gmail';
-import { deterministicMessageId } from './mime';
+import { boundaryOf, deterministicMessageId } from './mime';
 
 const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const TOKEN = 'ya29.fake-token-for-tests-only';
@@ -56,9 +56,10 @@ class MemoryAttempts implements SendAttemptStore {
     const id = `${accountId}:${key}`;
     const row = this.rows.get(id);
     this.log.push(`begin ${id}`);
-    if (row) return { isFirst: false, done: row.done };
+    const startedAt = new Date('2026-12-27T17:10:00Z');
+    if (row) return { isFirst: false, startedAt, done: row.done };
     this.rows.set(id, { done: null });
-    return { isFirst: true, done: null };
+    return { isFirst: true, startedAt, done: null };
   }
   async finish(accountId: number, key: string, sent: SentMail) {
     this.log.push(`finish ${accountId}:${key}`);
@@ -279,6 +280,41 @@ describe('GmailMail.send', () => {
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
   });
 
+  it('finds an earlier send although Gmail put its own Message-ID on it', async () => {
+    const attempts = new MemoryAttempts();
+    await attempts.begin(7, MAIL.idempotencyKey);
+    const type = (boundary: string) =>
+      json({
+        id: 'x',
+        threadId: 't',
+        payload: {
+          headers: [
+            { name: 'Content-Type', value: `multipart/mixed; boundary="${boundary}"` },
+            { name: 'Message-Id', value: '<CAOwn@mail.gmail.com>' },
+          ],
+        },
+      });
+    const { calls, fetchFn } = recorder((call) => {
+      if (call.url.includes('rfc822msgid')) return json({ resultSizeEstimate: 0 });
+      if (isSearch(call)) {
+        return json({
+          messages: [
+            { id: 'other', threadId: 't-other' },
+            { id: 'ours', threadId: 't-ours' },
+          ],
+        });
+      }
+      return type(call.url.includes('/ours?') ? boundaryOf(rfcId) : 'someone-else');
+    });
+    expect(await adapter(fetchFn, [], attempts).send(MAIL)).toEqual({
+      messageId: 'ours',
+      threadId: 't-ours',
+      rfcMessageId: '<CAOwn@mail.gmail.com>',
+    });
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+    expect(decodeURIComponent(calls[1]!.url)).toContain('after:1798391340 before:1798392300');
+  });
+
   it('does not send when an earlier attempt was started and never finished (the process died)', async () => {
     const attempts = new MemoryAttempts();
     await attempts.begin(7, MAIL.idempotencyKey);
@@ -286,7 +322,8 @@ describe('GmailMail.send', () => {
     await expect(adapter(fetchFn, [], attempts).send(MAIL)).rejects.toBeInstanceOf(
       MailDeliveryUnknownError,
     );
-    expect(lines(calls)).toEqual([`GET ${searchUrl}`]);
+    expect(lines(calls)[0]).toBe(`GET ${searchUrl}`);
+    expect(calls.every((call) => call.method === 'GET')).toBe(true);
   });
 
   it.each([500, 502, 503, 504])('treats a %i on the send itself as "not known"', async (status) => {
