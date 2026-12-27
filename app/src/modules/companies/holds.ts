@@ -16,7 +16,7 @@ import { enqueueIn } from '@/lib/jobs/queue';
 
 /** Cancels follow-ups to the company and tells their candidates. Handled in `@/modules/outreach`. */
 export const COMPANY_HELD_OUTREACH_JOB = 'outreach.company_held';
-/** Cancels and refunds booked sessions with its insiders. Handled in `@/modules/insiders`. */
+/** Cancels and refunds booked sessions with its insiders. Handled by the module that sells them. */
 export const COMPANY_HELD_INSIDERS_JOB = 'insiders.company_held';
 
 const NOT_FOUND = 'That company does not exist.';

@@ -78,6 +78,7 @@ export interface SessionView {
   status: SessionStatus;
   otherName: string;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   minutes: number;
   startsAt: Date;
@@ -138,6 +139,7 @@ function toView(session: SessionRow, side: SessionSide): SessionView {
     status: session.status,
     otherName: side === 'candidate' ? session.insiderName : firstNameOf(session.candidateName),
     roleTitle: session.roleTitle,
+    companyId: session.companyId,
     companyName: session.companyName,
     minutes: session.minutes,
     startsAt: session.startsAt,
@@ -484,8 +486,22 @@ export async function cancelAllOf(
   now: Date,
 ): Promise<number> {
   await inSqlTransaction((tx) => expireHoldsOfInsider(tx, insiderId));
+  const cancelled = await cancelEach(await loadUpcomingIds(insiderId, now), cause, now);
+  getLogger().info('insiders.sessions_cancelled', { insiderId, cancelled });
+  return cancelled;
+}
+
+/** Cancel these sessions, whoever gives them. Each candidate gets the whole price back. */
+export const cancelByRolish = (ids: number[], now: Date): Promise<number> =>
+  cancelEach(ids, 'rolish_cancelled', now);
+
+async function cancelEach(
+  ids: number[],
+  cause: Extract<SettlementCause, 'insider_cancelled' | 'rolish_cancelled'>,
+  now: Date,
+): Promise<number> {
   let cancelled = 0;
-  for (const id of await loadUpcomingIds(insiderId, now)) {
+  for (const id of ids) {
     const session = await inSqlTransaction(async (tx) => {
       const row = await lockSession(tx, id);
       if (row?.status !== 'confirmed') return null;
@@ -497,7 +513,6 @@ export async function cancelAllOf(
     await tellCancelled(session, 'candidate', false);
     if (cause === 'rolish_cancelled') await tellCancelled(session, 'insider', false);
   }
-  getLogger().info('insiders.sessions_cancelled', { insiderId, cancelled });
   return cancelled;
 }
 
