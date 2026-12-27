@@ -91,6 +91,13 @@ const everyAction = (ids: { followUpId: number; replyId: number }) =>
     ['cancelFollowUpsAction', () => actions.cancelFollowUpsAction(world.pitchId)],
     ['setReplyCategoryAction', () => actions.setReplyCategoryAction(ids.replyId, 'interested')],
     ['setStageAction', () => actions.setStageAction(world.pitchId, 'offer')],
+    [
+      'markSelfSentAction',
+      () => actions.markSelfSentAction(world.pitchId, { via: 'linkedin', on: '2026-12-27' }),
+    ],
+    ['undoSelfSentAction', () => actions.undoSelfSentAction(world.pitchId)],
+    ['discardPitchAction', () => actions.discardPitchAction(world.pitchId)],
+    ['dismissAnswerAction', () => actions.dismissAnswerAction(world.pitchId)],
     ['setPageEnabledAction', () => actions.setPageEnabledAction(world.pitchId, false)],
     ['markConversationSeenAction', () => actions.markConversationSeenAction(world.pitchId)],
   ] as const;

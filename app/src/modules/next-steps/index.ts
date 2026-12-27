@@ -5,7 +5,7 @@
 import { listOwnApplications } from '@/modules/hiring';
 import { listOwnInterviews } from '@/modules/interviews';
 import { listOwnOffers } from '@/modules/offers';
-import { listConversations, listTracker } from '@/modules/outreach';
+import { listConversations, listTracker, mailState } from '@/modules/outreach';
 import { listPitches } from '@/modules/pitch';
 import { isPrepOn, listPreps } from '@/modules/prep';
 import { nextSteps, type NextStep } from './steps';
@@ -16,7 +16,7 @@ export async function listNextSteps(
   userId: number,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<NextStep[]> {
-  const [offers, interviews, conversations, applications, tracker, pitches, preps] =
+  const [offers, interviews, conversations, applications, tracker, pitches, preps, mail] =
     await Promise.all([
       listOwnOffers(userId),
       listOwnInterviews(userId, { now }),
@@ -25,6 +25,7 @@ export async function listNextSteps(
       listTracker(userId),
       listPitches(userId),
       listPreps(userId),
+      mailState(userId),
     ]);
   return nextSteps(
     {
@@ -36,6 +37,7 @@ export async function listNextSteps(
       pitches,
       preps,
       canPrepare: isPrepOn(),
+      isGmailLost: mail.state === 'needs_reconnect',
     },
     now,
   );
@@ -43,6 +45,7 @@ export async function listNextSteps(
 
 /** The numbers beside the sections: one for each thing that waits. */
 export function countSteps(steps: NextStep[]): { applications: number; messages: number } {
-  const messages = steps.filter((step) => step.section === 'messages').length;
-  return { applications: steps.length - messages, messages };
+  const count = (section: NextStep['section']) =>
+    steps.filter((step) => step.section === section).length;
+  return { applications: count('applications'), messages: count('messages') };
 }

@@ -6,10 +6,12 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { getMailbox, holdConnected } from '@/modules/mailbox';
 import type { SentMail, ThreadReply } from '@/ports/mail';
-import { mayPitchTo } from '@/modules/pitch';
+import { mapAppliedPitches } from '@/modules/hiring';
+import { lockSelfSentStage, mayPitchTo, setSelfSentStage } from '@/modules/pitch';
 import { getPorts } from '@/ports/registry';
 import {
   MANUAL_STAGES,
+  OUTREACH_STAGES,
   REPLY_CATEGORIES,
   type OutreachStage,
   type ReplyCategory,
@@ -24,6 +26,7 @@ import {
   listMessages,
   listReplies,
   loadOutreach,
+  loadOwnOutreach,
   lockMessage,
   lockOwnOutreach,
   lockOwnReply,
@@ -329,28 +332,45 @@ export async function setReplyCategory(
   });
 }
 
-/** The candidate says where a sent pitch stands now. Pending follow-ups stop. */
+/**
+ * The candidate says where a sent pitch stands now. Pending follow-ups stop. For one they
+ * sent themself they set every stage, "Replied" too: Rolish cannot see any of it.
+ */
 export async function setStage(
   userId: number,
   pitchId: number,
-  stage: ManualStage,
+  stage: OutreachStage,
   options: { now?: Date } = {},
 ): Promise<void> {
   const now = options.now ?? new Date();
-  const parsed = z.enum(MANUAL_STAGES).safeParse(stage);
+  const isByRolish = Boolean((await loadOwnOutreach(userId, pitchId))?.pagePublishedAt);
+  const parsed = z.enum(isByRolish ? MANUAL_STAGES : OUTREACH_STAGES).safeParse(stage);
   if (!parsed.success) throw errors.validation('Choose one of the listed stages.');
+  if (!isByRolish) {
+    if ((await mapAppliedPitches(userId)).has(pitchId)) {
+      throw errors.conflict('The hiring team sets the stage of this application.');
+    }
+    await inTransaction(async (tx) => {
+      const from = await lockSelfSentStage(tx, userId, pitchId);
+      if (!from) throw errors.notFound('That pitch was not found.');
+      if (from !== parsed.data) {
+        await moveSelfSent(tx, userId, pitchId, parsed.data, 'stage_changed', now);
+      }
+    });
+    return;
+  }
   await inTransaction(async (tx) => {
     const outreach = await lockOwnOutreach(tx, userId, pitchId);
     if (!outreach?.pagePublishedAt) throw errors.notFound('That pitch was not found.');
     if (outreach.stage === parsed.data) return;
-    await moveStage(tx, userId, pitchId, parsed.data, 'stage_changed', now);
+    await moveStage(tx, userId, pitchId, parsed.data as ManualStage, 'stage_changed', now);
   });
 }
 
 /**
  * Move a sent pitch on because an interview was arranged or an offer came, inside the
  * caller's transaction. Never back, and never out of a stage where the candidate closed
- * it. A pitch that was not sent by email has no stage here, so nothing happens.
+ * it. A pitch that has not been sent has no stage here, so nothing happens.
  */
 export async function followStage(
   tx: DbOrTx,
@@ -359,11 +379,30 @@ export async function followStage(
   to: 'interview' | 'offer',
   now: Date,
 ): Promise<void> {
-  const outreach = await lockOwnOutreach(tx, userId, pitchId);
   const from: OutreachStage[] =
     to === 'offer' ? ['sent', 'replied', 'interview'] : ['sent', 'replied'];
-  if (!outreach?.pagePublishedAt || !from.includes(outreach.stage)) return;
+  if (!(await loadOwnOutreach(userId, pitchId, tx))?.pagePublishedAt) {
+    const stage = await lockSelfSentStage(tx, userId, pitchId);
+    if (stage && from.includes(stage)) {
+      await moveSelfSent(tx, userId, pitchId, to, 'stage_followed', now);
+    }
+    return;
+  }
+  const outreach = await lockOwnOutreach(tx, userId, pitchId);
+  if (!outreach || !from.includes(outreach.stage)) return;
   await moveStage(tx, userId, pitchId, to, 'stage_followed', now);
+}
+
+async function moveSelfSent(
+  tx: DbOrTx,
+  userId: number,
+  pitchId: number,
+  to: OutreachStage,
+  kind: 'stage_changed' | 'stage_followed',
+  now: Date,
+): Promise<void> {
+  await setSelfSentStage(tx, pitchId, to);
+  await insertEvent(tx, { pitchId, userId, kind, detail: STAGE_LABEL[to], occurredAt: now });
 }
 
 async function moveStage(

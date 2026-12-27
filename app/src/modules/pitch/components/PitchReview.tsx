@@ -29,8 +29,10 @@ import {
   STATUS_TONE,
   type PlanStep,
 } from '../format';
+import { writeDay } from '@/lib/india-time';
 import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
+import { SELF_SENT_TEXT } from '../types';
 import type {
   ClaimView,
   ContactHelp,
@@ -77,6 +79,7 @@ export function PitchReview({
   appliedAt = null,
   isSending = false,
   sendSlot,
+  ownWay,
   aside,
   below,
 }: {
@@ -90,14 +93,17 @@ export function PitchReview({
   isSending?: boolean;
   /** What follows approval: sending. Owned by outreach, shown at the top of the panel. */
   sendSlot?: ReactNode;
+  /** For one that has not gone: sent another way, or thrown away. Owned by outreach. */
+  ownWay?: ReactNode;
   /** At the end of the panel, such as pay. */
   aside?: ReactNode;
   /** Under the documents, such as people the candidate knows there. */
   below?: ReactNode;
 }) {
   const isSent = pitch.sentAt !== null;
-  const isApproved = pitch.status === 'approved' && !isSent;
-  const isLocked = isSent || isSending;
+  const isSelfSent = pitch.selfSent !== null;
+  const isApproved = pitch.status === 'approved' && !isSent && !isSelfSent;
+  const isLocked = isSent || isSelfSent || isSending;
   const canChange = !isLocked && pitch.checkStatus !== 'running';
   return (
     <PitchWorkspace>
@@ -110,10 +116,16 @@ export function PitchReview({
               {isApproved || isSent ? <SendPanel pitch={pitch} sendSlot={sendSlot} /> : null}
               {pitch.documents ? (
                 <>
-                  <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} />
+                  {/* Who Rolish would have written to says nothing about one they sent themself. */}
+                  {isSelfSent ? null : (
+                    <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} />
+                  )}
+                  {ownWay}
                   <EvidenceCard pitch={pitch} isLocked={isLocked} />
                 </>
-              ) : null}
+              ) : (
+                ownWay
+              )}
               {aside}
             </>
           }
@@ -171,6 +183,10 @@ function Head({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date | null }
             <Badge tone="green">
               <span data-testid="pitch-status">Sent {formatDay(pitch.sentAt)}</span>
             </Badge>
+          ) : pitch.selfSent ? (
+            <Badge tone="indigo">
+              <span data-testid="pitch-status">Sent by you</span>
+            </Badge>
           ) : // A review is no longer waited for once the pitch has gone to the hiring team.
           appliedAt && pitch.status === 'needs_review' ? null : (
             <Badge tone={STATUS_TONE[pitch.status]}>
@@ -183,6 +199,12 @@ function Head({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date | null }
         <p className={styles.headNote}>
           Kept exactly as it went out.{' '}
           <Link href={`/tracker/${pitch.id}`}>See replies and follow-ups</Link>
+        </p>
+      ) : pitch.selfSent ? (
+        <p className={styles.headNote}>
+          You sent this yourself {SELF_SENT_TEXT[pitch.selfSent.via]} on{' '}
+          {writeDay(pitch.selfSent.on)}. Rolish did not send it. It is kept as it was then.{' '}
+          <Link href={`/tracker/${pitch.id}`}>Follow this application</Link>
         </p>
       ) : appliedAt ? (
         <p className={styles.headNote}>
@@ -267,24 +289,29 @@ function Documents({
           <EmailSheet
             subject={titleUnit(email)}
             blocks={email.blocks}
-            lines={[
-              {
-                label: 'From',
-                value: fromEmail ?? (
-                  <span className={styles.mute}>The Gmail you connect before sending</span>
-                ),
-              },
-              {
-                label: 'To',
-                testId: 'mail-to',
-                value: plan?.to ? (
-                  <Person recipient={plan.to} />
-                ) : (
-                  <a href="#recipients">Choose who gets it</a>
-                ),
-              },
-              ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
-            ]}
+            // From and to whom is only known for mail that goes out by Rolish.
+            lines={
+              pitch.selfSent
+                ? []
+                : [
+                    {
+                      label: 'From',
+                      value: fromEmail ?? (
+                        <span className={styles.mute}>The Gmail you connect before sending</span>
+                      ),
+                    },
+                    {
+                      label: 'To',
+                      testId: 'mail-to',
+                      value: plan?.to ? (
+                        <Person recipient={plan.to} />
+                      ) : (
+                        <a href="#recipients">Choose who gets it</a>
+                      ),
+                    },
+                    ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
+                  ]
+            }
           >
             <div className={styles.attachments} role="group" aria-label="Attached to this email">
               <OpenDocument kind="case_study">

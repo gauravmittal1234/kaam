@@ -3,7 +3,7 @@ import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui
 import { requirePageUser } from '@/lib/auth';
 import { listOwnApplications } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
-import { MessagesFrame } from '@/modules/outreach/components';
+import { MessagesFrame, OpenNewest } from '@/modules/outreach/components';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -16,15 +16,20 @@ export default async function MessagesPage() {
   ]);
   const threads = applications.filter((item) => item.messageCount > 0);
   const isEmpty = conversations.length === 0 && threads.length === 0;
-  const unread =
-    conversations.reduce((sum, item) => sum + item.unreadCount, 0) +
-    threads.reduce((sum, item) => sum + item.unreadMessages, 0);
+  const [newest] = [
+    ...conversations.map((item) => ({ href: `/messages/${item.pitchId}`, at: item.lastAt })),
+    ...threads.map((item) => ({
+      href: `/messages/hiring/${item.applicationId}`,
+      at: item.lastMessageAt ?? new Date(0),
+    })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
   return (
     <Stack>
       <PageHeader
         title="Messages"
         subtitle="Rolish reads replies only on the threads it started for you."
       />
+      {newest ? <OpenNewest href={newest.href} /> : null}
       {isEmpty ? (
         <Card>
           <EmptyState
@@ -44,13 +49,14 @@ export default async function MessagesPage() {
       ) : (
         <MessagesFrame conversations={conversations} threads={threads} current={null}>
           <Card>
+            {/* Seen for a moment on a wide screen; a phone shows only the list. */}
             <EmptyState
-              title={unread > 0 ? 'You have something new to read' : 'Choose a conversation'}
+              title="Opening your newest conversation"
               icon="chat"
               tall
+              action={newest ? <ButtonLink href={newest.href}>Open it</ButtonLink> : undefined}
             >
-              Each application you send has one: what you wrote, what came back, and your next
-              reply. Nothing goes out until you approve it and press Send.
+              Nothing goes out until you approve it and press Send.
             </EmptyState>
           </Card>
         </MessagesFrame>

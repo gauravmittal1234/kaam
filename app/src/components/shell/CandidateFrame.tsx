@@ -30,7 +30,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             label: 'Messages',
             icon: 'chat',
             badge: waiting.messages,
-            badgeLabel: 'unread conversations',
+            badgeLabel: 'waiting for you',
           },
           { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile'] },
         ]}

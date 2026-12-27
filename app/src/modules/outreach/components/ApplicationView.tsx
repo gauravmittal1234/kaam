@@ -12,10 +12,13 @@ import {
   Stack,
   type IconName,
 } from '@/components/ui';
+import { writeDay } from '@/lib/india-time';
+import { SELF_SENT_TEXT } from '@/modules/pitch/types';
 import type { EventKind } from '../constants';
 import { EVENT_LABEL, formatDay, formatDayTime, plural } from '../format';
 import {
   FUNNEL_LINE,
+  RECONNECT_PATH,
   STAGE_LABEL,
   type MailStatus,
   type MessageView,
@@ -24,6 +27,7 @@ import {
 } from '../types';
 import { FollowUp } from './FollowUp';
 import { ActionButton, ChannelButtons, PageToggle, StageForm } from './OutreachControls';
+import { UndoSelfSent } from './SelfSent';
 import { MailNotice, RECIPIENT_LABEL, SETTLED_TEXT } from './parts';
 import styles from './outreach.module.css';
 import own from './application.module.css';
@@ -33,11 +37,16 @@ const ENDED: TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
 
 /** The stages to show: the usual line, or, once it has ended, what happened and the end. */
 function stagesOf(view: TrackerPitch): TrackerStage[] {
+  // One they sent themself may never have been approved here: that step says nothing.
+  const before = view.selfSent ? [] : (['approved'] as const);
   if (ENDED.includes(view.stage)) {
-    return ['approved', 'sent', ...(view.replyCount > 0 ? (['replied'] as const) : []), view.stage];
+    return [...before, 'sent', ...(view.replyCount > 0 ? (['replied'] as const) : []), view.stage];
   }
   return FUNNEL_LINE.filter(
-    (stage) => stage !== 'closed' && (stage !== 'drafted' || view.stage === 'drafted'),
+    (stage) =>
+      stage !== 'closed' &&
+      (stage !== 'drafted' || view.stage === 'drafted') &&
+      (stage !== 'approved' || !view.selfSent),
   );
 }
 
@@ -54,7 +63,7 @@ function Stepper({ view }: { view: TrackerPitch }) {
   const at = stages.indexOf(view.stage);
   const replied = view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt;
   const dates: Partial<Record<TrackerStage, Date | null | undefined>> = {
-    sent: view.sentAt ?? view.appliedAt,
+    sent: view.sentAt ?? view.appliedAt ?? (view.selfSent ? new Date(view.selfSent.on) : null),
     replied,
   };
   return (
@@ -100,8 +109,34 @@ interface NextUp {
   testId?: string;
 }
 
+/** Why no reply can be seen right now, with what to do about it. Null: Rolish can see them. */
+function blind(view: TrackerPitch, mail: MailStatus): Pick<NextUp, 'text' | 'action'> | null {
+  if (mail.state === 'needs_reconnect' || mail.state === 'not_connected') {
+    const isLost = mail.state === 'needs_reconnect';
+    return {
+      text: `Your Gmail is not connected, so Rolish cannot see replies. Check your own inbox, and ${
+        isLost ? 'reconnect' : 'connect'
+      } Gmail to see new ones here.`,
+      action: {
+        label: isLost ? 'Reconnect Gmail' : 'Connect Gmail',
+        href: RECONNECT_PATH,
+        isMain: true,
+      },
+    };
+  }
+  if (mail.state === 'off' || view.areRepliesUnseen) {
+    return { text: 'Rolish cannot see replies to this one right now. Check your own inbox.' };
+  }
+  return null;
+}
+
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
-function standing(view: TrackerPitch, hasInterview: boolean, hasOffer: boolean): NextUp {
+function standing(
+  view: TrackerPitch,
+  mail: MailStatus,
+  hasInterview: boolean,
+  hasOffer: boolean,
+): NextUp {
   const pitch = `/pitches/${view.pitchId}`;
   const conversation = `/messages/${view.pitchId}`;
   if (ENDED.includes(view.stage)) {
@@ -139,6 +174,21 @@ function standing(view: TrackerPitch, hasInterview: boolean, hasOffer: boolean):
       testId: 'applied-on-rolish',
     };
   }
+  if (view.selfSent) {
+    const { on, via } = view.selfSent;
+    return view.stage === 'replied'
+      ? {
+          icon: 'chat',
+          title: `${view.companyName} replied to you`,
+          text: 'You set this stage yourself. Once a time is agreed, add the interview below.',
+        }
+      : {
+          icon: 'send',
+          title: 'You sent this yourself',
+          text: `You sent it ${SELF_SENT_TEXT[via]} on ${writeDay(on)}. Rolish did not send it, so it plans no follow-ups and cannot see replies. When you hear back, set the stage above.`,
+          testId: 'self-sent',
+        };
+  }
   if (view.sentAt === null) {
     return view.stage === 'approved'
       ? {
@@ -154,14 +204,32 @@ function standing(view: TrackerPitch, hasInterview: boolean, hasOffer: boolean):
           action: { label: 'Review and approve it', href: pitch, isMain: true },
         };
   }
-  if (view.replyCount > 0) {
+  const unseen = blind(view, mail);
+  if (view.lastWriter === 'you') {
+    return {
+      icon: 'chat',
+      title: `You answered ${view.companyName}`,
+      text:
+        unseen?.text ??
+        'It is their turn. We tell you when they write again. Once a time is agreed, add the interview below.',
+      action: unseen?.action ?? {
+        label: 'Open the conversation',
+        href: conversation,
+        isMain: false,
+      },
+    };
+  }
+  if (view.lastWriter === 'them') {
     return {
       icon: 'chat',
       title: `${view.companyName} wrote back`,
-      text: 'Answer from the conversation. Once a time is agreed, add the interview below.',
-      action: { label: 'Open the conversation', href: conversation, isMain: true },
+      text: view.needsAnswer
+        ? 'Answer from the conversation. Once a time is agreed, add the interview below.'
+        : 'Nothing is waiting for you. Once a time is agreed, add the interview below.',
+      action: { label: 'Open the conversation', href: conversation, isMain: view.needsAnswer },
     };
   }
+  if (unseen) return { icon: 'alert', title: 'Waiting for a reply', ...unseen };
   const next = view.followUps.find((item) => item.status === 'planned');
   return {
     icon: 'clock',
@@ -176,11 +244,13 @@ function standing(view: TrackerPitch, hasInterview: boolean, hasOffer: boolean):
 
 function NextCard({
   view,
+  mail,
   step,
   hasInterview,
   hasOffer,
 }: {
   view: TrackerPitch;
+  mail: MailStatus;
   step: ApplicationStep | null;
   hasInterview: boolean;
   hasOffer: boolean;
@@ -192,7 +262,7 @@ function NextCard({
         text: step.when ?? '',
         action: step.action ? { ...step.action, isMain: true } : undefined,
       }
-    : standing(view, hasInterview, hasOffer);
+    : standing(view, mail, hasInterview, hasOffer);
   return (
     <Card data-testid={next.testId ?? 'next-step'}>
       <div className={own.next} data-needs-you={step ? '' : undefined}>
@@ -209,6 +279,23 @@ function NextCard({
           </ButtonLink>
         ) : null}
       </div>
+      {view.needsAnswer ? (
+        <div className={own.nextNote}>
+          <ActionButton
+            action="dismissAnswer"
+            id={view.pitchId}
+            variant="ghost"
+            testId="dismiss-answer"
+          >
+            No answer needed
+          </ActionButton>
+        </div>
+      ) : null}
+      {view.selfSent && !view.appliedAt && view.stage === 'sent' ? (
+        <div className={own.nextNote}>
+          <UndoSelfSent pitchId={view.pitchId} />
+        </div>
+      ) : null}
       {view.first?.isSettled ? (
         <p className={own.nextNote} data-testid="settled">
           {SETTLED_TEXT}
@@ -220,6 +307,8 @@ function NextCard({
 
 const EVENT_ICON: Partial<Record<EventKind, IconName>> = {
   sent: 'send',
+  self_sent: 'send',
+  self_sent_undone: 'x',
   follow_up_sent: 'send',
   reply_sent: 'send',
   reply_received: 'chat',
@@ -238,7 +327,13 @@ const EVENT_ICON: Partial<Record<EventKind, IconName>> = {
   opened_whatsapp: 'external',
 };
 /** The ones that change where the application stands: they stand out in the list. */
-const TURNING_POINTS: EventKind[] = ['sent', 'follow_up_sent', 'reply_received', 'reply_sent'];
+const TURNING_POINTS: EventKind[] = [
+  'sent',
+  'self_sent',
+  'follow_up_sent',
+  'reply_received',
+  'reply_sent',
+];
 
 function Timeline({ view }: { view: TrackerPitch }) {
   return (
@@ -323,9 +418,11 @@ function PeopleCard({ view, first }: { view: TrackerPitch; first: MessageView })
 /** What was sent, and the page behind the link in the email. */
 function DocumentsCard({ view }: { view: TrackerPitch }) {
   const { page } = view;
+  // What of it they sent another way is theirs to know.
+  const isKnown = view.sentAt !== null || view.appliedAt !== null;
   return (
     <Card data-testid="pitch-page-card">
-      <CardHeader title="What you sent" />
+      <CardHeader title={isKnown ? 'What you sent' : 'Your pitch'} />
       <ul className={own.links}>
         <li>
           <ButtonLink href={`/pitches/${view.pitchId}`} variant="ghost">
@@ -414,6 +511,8 @@ export function TrackerDetail({
   rail?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
+  // Once a hiring team on Rolish has it, they say where it stands.
+  const isSelfSent = view.selfSent !== null && view.appliedAt === null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
   return (
     <Stack>
@@ -437,14 +536,15 @@ export function TrackerDetail({
       </div>
       <Card>
         <Stepper view={view} />
-        {sent ? (
+        {sent || isSelfSent ? (
           <details className={own.setStage}>
             <summary data-testid="open-stage">Set the stage yourself</summary>
             <p className={styles.small}>
-              “Sent” and “Replied” are set for you, and so are interviews and offers made on Rolish.
-              The rest you set yourself.
+              {isSelfSent
+                ? 'You sent this yourself, so you say how it goes on. Interviews and offers you add move it on too.'
+                : '“Sent” and “Replied” are set for you, and so are interviews and offers made on Rolish. The rest you set yourself.'}
             </p>
-            <StageForm pitchId={view.pitchId} current={view.stage} />
+            <StageForm pitchId={view.pitchId} current={view.stage} isSelfSent={isSelfSent} />
           </details>
         ) : null}
       </Card>
@@ -454,12 +554,18 @@ export function TrackerDetail({
         right={
           <>
             {sent && view.first ? <PeopleCard view={view} first={view.first} /> : null}
-            {sent ? <DocumentsCard view={view} /> : null}
+            {sent || view.selfSent ? <DocumentsCard view={view} /> : null}
             {rail}
           </>
         }
       >
-        <NextCard view={view} step={step} hasInterview={hasInterview} hasOffer={hasOffer} />
+        <NextCard
+          view={view}
+          mail={mail}
+          step={step}
+          hasInterview={hasInterview}
+          hasOffer={hasOffer}
+        />
 
         {children}
 
@@ -513,7 +619,7 @@ export function TrackerDetail({
           </Card>
         ) : null}
 
-        {sent ? <Timeline view={view} /> : null}
+        {view.timeline.length > 0 ? <Timeline view={view} /> : null}
 
         {after}
 

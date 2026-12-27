@@ -1,6 +1,7 @@
 import {
   boolean,
   char,
+  date,
   integer,
   jsonb,
   pgTable,
@@ -47,6 +48,18 @@ export type RecipientType = (typeof RECIPIENT_TYPES)[number];
 export type NameSource = 'job_post' | 'candidate' | 'finder';
 export type EmailSource = 'job_post' | 'company_site' | 'candidate' | 'finder';
 export type ApprovedSlot = 'to' | 'cc' | 'follow_up';
+/** How a candidate sent a pitch themself. */
+export const SELF_SENT_WAYS = [
+  'company_page',
+  'linkedin',
+  'whatsapp',
+  'own_email',
+  'other',
+] as const;
+export type SelfSentWay = (typeof SELF_SENT_WAYS)[number];
+/** Where they say it stands since. The same words as a pitch Rolish sent. */
+export type SelfSentStage =
+  'sent' | 'replied' | 'interview' | 'offer' | 'closed' | 'not_a_fit' | 'withdrawn';
 export type RunKind = 'generate' | 'recheck';
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed';
 
@@ -74,6 +87,10 @@ export const pitches = pgTable('pitches', {
   /** The candidate was told, on the screen they pressed Send on, that it also goes to Rolish. */
   isRolishNoticeShown: boolean('is_kaam_notice_shown').notNull().default(false),
   sentAt: ts('sent_at'),
+  /** The candidate's word that they sent it themself. Rolish sent nothing: `sentAt` stays null. */
+  selfSentOn: date('self_sent_on', { mode: 'string' }),
+  selfSentVia: varchar('self_sent_via', { length: 12 }).$type<SelfSentWay>(),
+  selfSentStage: varchar('self_sent_stage', { length: 10 }).$type<SelfSentStage>(),
   /** Set while the first email is being sent: nothing about the pitch may change. */
   sendLockedAt: ts('send_locked_at'),
   createdAt: ts('created_at').notNull().defaultNow(),

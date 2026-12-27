@@ -40,6 +40,7 @@ const conversation: Conversation = {
   stage: 'replied',
   entries: [],
   draft,
+  needsAnswer: true,
   // Someone else wrote after the draft was saved.
   replyTo: { replyId: 9, address: 'ravi@tidewater.example', name: 'Ravi Example' },
 };

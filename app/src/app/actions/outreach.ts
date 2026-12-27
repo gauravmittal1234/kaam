@@ -1,14 +1,18 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import {
   approveDraft,
   cancelFollowUps,
   discardDraft,
-  MANUAL_STAGES,
+  discardPitch,
+  dismissAnswer,
   markConversationSeen,
+  markSelfSent,
+  OUTREACH_STAGES,
   REPLY_CATEGORIES,
   requestDraft,
   requestSend,
@@ -21,6 +25,7 @@ import {
   SETTLE_ANSWERS,
   settleSend,
   type SettleResult,
+  undoSelfSent,
 } from '@/modules/outreach';
 import { asCandidate, type ActionResult } from './as-candidate';
 
@@ -191,8 +196,49 @@ export async function setReplyCategoryAction(
 export async function setStageAction(pitchId: unknown, stage: unknown): Promise<ActionResult> {
   return asCandidate('outreach.set_stage_failed', async (user) => {
     const id = pitchIdOf(pitchId);
-    const value = parse(z.enum(MANUAL_STAGES), stage, 'Choose one of the listed stages.');
+    const value = parse(z.enum(OUTREACH_STAGES), stage, 'Choose one of the listed stages.');
     await setStage(user.id, id, value);
+    refresh(id);
+    return {};
+  });
+}
+
+/** The candidate sent the pitch themself: how, and on which day. Rolish sends nothing. */
+export async function markSelfSentAction(pitchId: unknown, input: unknown): Promise<ActionResult> {
+  return asCandidate('outreach.self_sent_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await markSelfSent(user.id, id, input);
+    refresh(id);
+    return {};
+  });
+}
+
+export async function undoSelfSentAction(pitchId: unknown): Promise<ActionResult> {
+  return asCandidate('outreach.self_sent_undo_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await undoSelfSent(user.id, id);
+    refresh(id);
+    return {};
+  });
+}
+
+/** Throw away a pitch that never went. Its page is gone, so this ends on the applications. */
+export async function discardPitchAction(pitchId: unknown): Promise<ActionResult> {
+  const result = await asCandidate('outreach.discard_pitch_failed', async (user) => {
+    await discardPitch(user.id, pitchIdOf(pitchId));
+    refresh();
+    revalidatePath('/matches');
+    return {};
+  });
+  if (result.ok) redirect('/tracker');
+  return result;
+}
+
+/** The last reply needs no answer: it leaves the list of what waits. */
+export async function dismissAnswerAction(pitchId: unknown): Promise<ActionResult> {
+  return asCandidate('outreach.dismiss_answer_failed', async (user) => {
+    const id = idOf(pitchId);
+    await dismissAnswer(user.id, id);
     refresh(id);
     return {};
   });

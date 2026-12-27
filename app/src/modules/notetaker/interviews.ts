@@ -42,7 +42,10 @@ async function linkable(userId: number): Promise<Linkable[]> {
   const pitches = tracker.items
     .filter(
       (item) =>
-        item.sentAt !== null || reached.has(item.pitchId) || withInterview.has(item.pitchId),
+        item.sentAt !== null ||
+        item.selfSent !== null ||
+        reached.has(item.pitchId) ||
+        withInterview.has(item.pitchId),
     )
     .map((item): Linkable => {
       const application = reached.get(item.pitchId);

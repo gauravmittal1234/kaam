@@ -150,10 +150,10 @@
 .rows > li {
   position: relative;
   display: grid;
-  grid-template-columns: 40px minmax(0, 5fr) minmax(0, 4fr) minmax(140px, auto);
+  grid-template-columns: 40px minmax(0, 5fr) minmax(340px, 4fr) minmax(140px, auto);
   gap: 16px;
   align-items: center;
-  padding: 16px var(--pad);
+  padding: 20px var(--pad);
   transition: background-color var(--fast);
 }
 .rows > li + li {
@@ -193,6 +193,42 @@
   gap: 4px;
   justify-items: start;
 }
+/* Sent, Replied, Interview, Offer. The bar is over the words; the current step is also named. */
+.track {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  gap: 4px;
+}
+/* Each step is as wide as its words need, so the named one never runs into the next. */
+.track li {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 4px solid var(--line);
+  font: var(--t-small);
+  color: var(--mute);
+  white-space: nowrap;
+}
+.track svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.track li[data-state='done'] {
+  border-top-color: var(--ink);
+  color: var(--ink2);
+}
+.track li[data-state='now'] {
+  border-top-color: var(--ind);
+  color: var(--ink);
+  font-weight: 700;
+}
 .rowsAction {
   position: relative;
   z-index: 1;
@@ -205,9 +241,17 @@
     gap: 8px 12px;
     align-items: start;
   }
+  .rowsNext {
+    justify-items: stretch;
+  }
+  .rowsNext > :not(ol) {
+    justify-self: start;
+  }
   .rowsNext,
   .rowsAction {
     grid-column: 2;
+  }
+  .rowsAction {
     justify-content: start;
   }
   .rowsAction:empty {

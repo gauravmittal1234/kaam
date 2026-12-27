@@ -110,6 +110,8 @@ export const outreachReplies = pgTable('outreach_replies', {
   category: varchar('category', { length: 12 }).$type<ReplyCategory>().notNull(),
   categorySource: varchar('category_source', { length: 10 }).$type<CategorySource>().notNull(),
   seenAt: ts('seen_at'),
+  /** The candidate said it needs no answer. */
+  answerDismissedAt: ts('answer_dismissed_at'),
   /** Set when its mailbox was disconnected: text, name and address are gone. */
   bodyDeletedAt: ts('body_deleted_at'),
   createdAt: ts('created_at').notNull().defaultNow(),

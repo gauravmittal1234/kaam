@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { countSteps } from './index';
 import { nextSteps, type Facts } from './steps';
 
 const NOW = new Date('2026-12-27T06:00:00Z');
@@ -14,6 +15,7 @@ const NONE: Facts = {
   pitches: [],
   preps: [],
   canPrepare: true,
+  isGmailLost: false,
 };
 // Only the fields the list reads. The rest of each shape is not its business.
 const facts = (some: Record<string, unknown>) => ({ ...NONE, ...some }) as unknown as Facts;
@@ -52,6 +54,41 @@ describe('nextSteps', () => {
     ]);
   });
 
+  it('puts a lost Gmail connection before everything, counted on no section', () => {
+    const steps = nextSteps(facts({ isGmailLost: true, offers: [offer] }), NOW);
+    expect(steps.map((step) => step.key)).toEqual(['reconnect-gmail', 'offer-1']);
+    expect(steps[0]).toMatchObject({ title: 'Reconnect Gmail', pitchId: null, isUrgent: true });
+    expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
+  });
+
+  it('says which application each step belongs to', () => {
+    const steps = nextSteps(
+      facts({
+        offers: [{ ...offer, pitchId: 11 }],
+        interviews: [{ ...interview, status: 'booked', startsAt: inDays(3) }],
+        applications: [{ applicationId: 5, pitchId: 12, ...JOB, unreadMessages: 1 }],
+        conversations: [{ pitchId: 7, ...JOB, unreadCount: 1 }],
+        pitches: [{ ...pitch, id: 13 }],
+      }),
+      NOW,
+    );
+    expect(steps.map((step) => step.pitchId)).toEqual([11, 9, 12, 7, 13]);
+  });
+
+  it('keeps a reply that was read until it is answered', () => {
+    const read = { pitchId: 7, ...JOB, unreadCount: 0, needsAnswer: true };
+    expect(nextSteps(facts({ conversations: [read] }), NOW)).toMatchObject([
+      {
+        key: 'answer-7',
+        title: `Answer ${JOB.companyName}`,
+        action: 'Answer',
+        section: 'messages',
+      },
+    ]);
+    expect(keys({ conversations: [{ ...read, unreadCount: 1 }] })).toEqual(['reply-7']);
+    expect(keys({ conversations: [{ ...read, needsAnswer: false }] })).toEqual([]);
+  });
+
   it('leaves out what the candidate can do nothing about', () => {
     expect(
       keys({
@@ -76,6 +113,8 @@ describe('nextSteps', () => {
     expect(keys({ pitches: [approved], tracked: [tracked] })).toEqual(['send-9']);
     expect(keys({ pitches: [approved], tracked: [{ ...tracked, sentAt: NOW }] })).toEqual([]);
     expect(keys({ pitches: [approved], tracked: [{ ...tracked, appliedAt: NOW }] })).toEqual([]);
+    const selfSent = { on: '2026-12-27', via: 'linkedin', stage: 'sent' };
+    expect(keys({ pitches: [approved], tracked: [{ ...tracked, selfSent }] })).toEqual([]);
   });
 
   it('opens the preparation that exists, offers one that does not, and is silent when it is off', () => {
