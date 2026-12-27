@@ -11,7 +11,7 @@ import { SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
-import { PitchReview } from '@/modules/pitch/components';
+import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
 
 export const metadata: Metadata = { title: 'Pitch' };
 export const dynamic = 'force-dynamic';
@@ -67,14 +67,19 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
         ) : null
       }
       aside={pay ? <PayCard view={pay} title="Pay for this role" /> : null}
+      known={known}
       below={
-        <KnownPeopleCard
-          companyId={pitch.company.id}
-          companyName={pitch.company.name}
-          total={known.total}
-          people={known.people}
-          role={{ title: pitch.role.title, companyName: pitch.company.name }}
-        />
+        known.total > 0 ? (
+          <div id={KNOWN_PEOPLE_ID}>
+            <KnownPeopleCard
+              companyId={pitch.company.id}
+              companyName={pitch.company.name}
+              total={known.total}
+              people={known.people}
+              role={{ title: pitch.role.title, companyName: pitch.company.name }}
+            />
+          </div>
+        ) : null
       }
     />
   );

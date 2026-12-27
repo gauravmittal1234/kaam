@@ -477,6 +477,16 @@
   gap: var(--sp-2);
   padding: 0 var(--pad) var(--sp-4);
 }
+.factCount {
+  display: flex;
+  gap: var(--sp-2);
+  font: var(--t-body);
+}
+.factCount svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--green);
+}
 .groupHead {
   padding: var(--sp-4) var(--pad) var(--sp-1);
   border-top: 1px solid var(--line);
@@ -639,6 +649,10 @@
 .nobody {
   display: grid;
   gap: var(--sp-2);
+}
+.nobody + .nobody {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
 }
 .nobody h3 {
   font: var(--t-label);

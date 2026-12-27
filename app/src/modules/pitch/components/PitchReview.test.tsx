@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui';
 import type { DocumentView, PitchView, RecipientView } from '../types';
-import { PitchReview } from './PitchReview';
+import { PitchReview, type KnownThere } from './PitchReview';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: () => undefined, push: () => undefined }),
@@ -92,7 +92,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   ...over,
 });
 
-const render = (pitch: PitchView, props: { isSending?: boolean } = {}) =>
+const render = (pitch: PitchView, props: { isSending?: boolean; known?: KnownThere } = {}) =>
   renderToStaticMarkup(
     <ToastProvider>
       <PitchReview pitch={pitch} fromEmail="asha@gmail.example" now={at} {...props} />
@@ -127,6 +127,40 @@ describe('a pitch still in review', () => {
     expect(out).toContain('careers@tidewater.example');
     expect(out).toContain('href="https://jobs.tidewater.example/7"');
     expect(out).toContain('Copy the email');
+  });
+});
+
+describe('the numbers beside a sentence', () => {
+  it('are kept apart: claims 1 and 2 do not read as 12', () => {
+    const blocks: DocumentView['blocks'] = [
+      [{ text: 'I cut drop-off.', state: 'supported', claimNumbers: [1, 2] }],
+    ];
+    const documents = { ...pitchOf().documents!, email: documentOf({ blocks }) };
+    const words = render(pitchOf({ documents })).replace(/<[^>]+>/g, '');
+    expect(words).toContain('I cut drop-off.1, 2');
+  });
+});
+
+describe('somebody the candidate knows at the company', () => {
+  const plan = { ...pitchOf().plan!, to: null };
+  const contactHelp = { reason: 'finder_off' as const, options: [] };
+  const person = (id: number) => ({ id, name: `Friend ${id}`, position: 'Engineer' });
+  const known = { total: 5, people: [1, 2, 3, 4].map(person) };
+
+  it('comes before the instructions when there is no address', () => {
+    const out = render(pitchOf({ recipients: [], plan, contactHelp }), { known });
+    expect(out).toContain('You know 5 people at');
+    expect(out).toContain('And 2 more.');
+    expect(out).toContain('href="#known-people"');
+    expect(out.indexOf('known-there')).toBeLessThan(out.indexOf('nobody-found'));
+  });
+
+  it('is left out when there is an address, or nobody is known', () => {
+    expect(render(pitchOf(), { known })).not.toContain('known-there');
+    const nobody = { total: 0, people: [] };
+    const out = render(pitchOf({ recipients: [], plan, contactHelp }), { known: nobody });
+    expect(out).not.toContain('known-there');
+    expect(out).toContain('nobody-found');
   });
 });
 
