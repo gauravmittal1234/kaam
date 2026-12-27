@@ -193,8 +193,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await row(page, RANKED[2] as string)
     .getByRole('link', { name: RANKED[2] })
     .click();
-  await expect(page.getByText('The posting gives no pay range.')).toBeVisible();
-  await expect(page.getByText('We do not estimate pay.')).toBeVisible();
+  await expect(page.getByTestId('pay-card').getByText('Not stated')).toBeVisible();
+  await expect(page.getByText(/^We never estimate pay\./)).toBeVisible();
   await expect(page.getByRole('link', { name: /^Pune, India/ })).toHaveAttribute(
     'href',
     'https://jobs.tidewater.example/gpm-growth-pune',

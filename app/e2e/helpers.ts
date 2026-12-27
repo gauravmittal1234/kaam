@@ -25,6 +25,8 @@ export async function readSignInCode(
     await page.goto('/dev/mailbox');
     const body = page
       .locator(`[data-testid="dev-mail"][data-to="${email}"] [data-testid="dev-mail-body"]`)
+      // Other mail can arrive in between, such as the note to staff that a company waits.
+      .filter({ hasText: /\b\d{4} \d{4}\b/ })
       .first();
     await expect(body).toBeVisible();
     return codeIn(await body.innerText());
