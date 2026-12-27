@@ -17,7 +17,7 @@ SEEN_BEFORE_TOLD = 3
 REMIND_AFTER = 24 * HOUR
 OFF_AFTER = 15 * MINUTE
 BACKUP_AGE = 26 * HOUR
-DISK_PERCENT = 85
+DISK_PERCENT = int(os.environ.get('ALERT_DISK_PERCENT') or 85)
 CERTIFICATE_DAYS = 10
 
 # key: (what to say, may it pass by itself)
