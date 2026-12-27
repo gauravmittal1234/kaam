@@ -111,6 +111,11 @@
 .wide {
   width: 880px;
 }
+/* A long form scrolls behind the buttons: a line says where it goes on. */
+.wide .actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
 /* One question reads as a statement: the words a step larger. */
 .small .body {
   font: 400 16px/24px var(--body);
