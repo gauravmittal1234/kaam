@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, CardBody, CardHeader, Field } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, Field, Icon } from '@/components/ui';
 import { MAX_LINKS, type ResumeSettings } from '../types';
 import styles from './resume.module.css';
 
@@ -11,11 +11,14 @@ export function ContactFields({
   contact,
   place,
   problems,
+  ownEmail,
   onChange,
 }: {
   contact: Contact;
   place: string | null;
   problems: Record<string, string> | null;
+  /** The address they sign in with. Offered, and used only if they choose it. */
+  ownEmail: string;
   onChange: (contact: Contact) => void;
 }) {
   const set = (change: Partial<Contact>) => onChange({ ...contact, ...change });
@@ -41,6 +44,12 @@ export function ContactFields({
           error={problems?.email}
           onChange={(event) => set({ email: event.target.value.trim() })}
         />
+        {contact.email ? null : (
+          <Button size="sm" className={styles.useOwn} onClick={() => set({ email: ownEmail })}>
+            <Icon name="plus" size="sm" />
+            <span>Use {ownEmail}</span>
+          </Button>
+        )}
         <Field
           label="Phone"
           name="phone"

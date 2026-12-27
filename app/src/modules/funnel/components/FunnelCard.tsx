@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ButtonLink, Card, CardHeader } from '@/components/ui';
 import type { NextStep } from '@/modules/next-steps';
 import type { FunnelView } from '../index';
-import { headline, STEP_LABEL, STEPS, targetFor } from '../targets';
+import { headline, homeHeadline, STEP_LABEL, STEPS, targetFor } from '../targets';
 import { stepActions } from '../words';
 import { Funnel } from './Funnel';
 import styles from './funnel.module.css';
@@ -38,6 +38,7 @@ export function FunnelCard({
       </Card>
     );
   }
+  const sent = view.weeks.at(-1)?.count ?? 0;
   return (
     <Card data-testid="home-funnel">
       <CardHeader
@@ -48,18 +49,20 @@ export function FunnelCard({
           </ButtonLink>
         }
       />
+      {/* What they can do this week comes first; the long way after it. */}
+      <WeekLine sent={sent} goal={view.weeklyGoal} />
       <div className={styles.body}>
         <p className={styles.headline} data-testid="funnel-headline">
-          {headline(counts, target)}
+          {homeHeadline(counts, target, sent, view.weeklyGoal)}
         </p>
         <Funnel
           counts={counts}
           target={target}
+          isBrief
           actions={stepActions(waiting, counts, { canPrepare })}
         />
         <FunnelKey target={target} />
       </div>
-      <WeekLine sent={view.weeks.at(-1)?.count ?? 0} goal={view.weeklyGoal} />
     </Card>
   );
 }

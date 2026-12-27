@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { ButtonLink } from '@/components/ui';
+import { Button, ButtonLink } from '@/components/ui';
 import { DOC_KINDS, type DocKind } from '../schema';
 import styles from './pitch.module.css';
 
@@ -141,6 +141,25 @@ export function ApprovalRegion({ children }: { children: ReactNode }) {
     >
       {children}
     </section>
+  );
+}
+
+/** From the approval bar to the question that is in the way, with the keyboard on it. */
+export function GoToQuestion({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <div className={styles.approve}>
+      <Button
+        variant="primary"
+        onClick={() => {
+          const place = document.getElementById(id);
+          const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          place?.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'center' });
+          place?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+        }}
+      >
+        {children}
+      </Button>
+    </div>
   );
 }
 

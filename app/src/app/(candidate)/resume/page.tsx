@@ -39,6 +39,7 @@ export default async function ResumePage() {
     <ResumeStudio
       source={source}
       initial={settings}
+      ownEmail={user.email}
       today={new Date().getTime()}
       web={{
         isLive: web.isLive,

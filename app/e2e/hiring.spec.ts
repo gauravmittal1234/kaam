@@ -282,19 +282,20 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // Three named people, as in the outreach flow: the careers inbox is then not needed.
   const run = unique();
   const to = `ravi.${run}@tidewater.example`;
-  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
-  await recipients.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Ravi Example', to],
     ['recruiter', 'Rhea Example', `rhea.${run}@tidewater.example`],
     ['founder', 'Farah Example', `farah.${run}@tidewater.example`],
   ] as const) {
+    await recipients.getByRole('button', { name: 'Add someone' }).click();
     await recipients.getByLabel('Who is this?').selectOption(type);
     await recipients.getByLabel('Their name').fill(name);
     await recipients.getByLabel(/Their work email/).fill(address);
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  // Asked only now that the answer decides who is first.
+  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   // Before Send, the candidate is told the company's hiring team on Rolish will see it too.

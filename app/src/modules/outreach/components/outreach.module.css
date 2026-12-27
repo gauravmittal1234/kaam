@@ -150,9 +150,10 @@
   display: flex;
   gap: 4px;
 }
-/* Each step is as wide as its words need, so the named one never runs into the next. */
+/* Every row's steps line up with the row above. */
 .track li {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -407,4 +408,58 @@
 }
 .more > ul {
   margin-top: 8px;
+}
+
+/* ---- a pitch that has gone: the one moment worth a picture ---- */
+.gone {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 88px 20px 20px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--line);
+  font: var(--t-meta);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.goneTitle {
+  font: var(--t-section);
+  color: var(--surface);
+}
+.flight {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  width: min(280px, 100% - 40px);
+  height: 72px;
+}
+.trail {
+  fill: none;
+  stroke: var(--ind-band);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 900ms var(--ease) both;
+}
+.plane {
+  fill: var(--mar);
+  animation: fly 900ms var(--ease) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fly {
+  from {
+    transform: translate(-240px, 48px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail,
+  .plane {
+    animation: none;
+  }
 }

@@ -675,34 +675,27 @@ label.pill:focus-within {
     padding-top: 12px;
     padding-bottom: 12px;
   }
-  /* In the list of jobs the score takes the place of the company's mark. */
+  /* The company's mark, the job, the score. Saving goes on the line of the reasons. */
   .row:not([data-brief]) {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
   }
-  .row[data-scored]:not([data-brief]) > :first-child {
-    display: none;
+  .row:not([data-brief]) > :first-child {
+    width: 40px;
+    height: 40px;
   }
   .row:not([data-brief]) .score {
-    grid-column: 1;
-    grid-row: 1;
     width: 44px;
     height: 44px;
   }
-  /* The words go under the icon buttons; only the title and the company make room for them. */
-  .row:not([data-brief]) .rowMain {
-    grid-column: 2 / -1;
-    grid-row: 1;
-  }
-  .row:not([data-brief]) :is(.rowTitle, .rowCompany) {
-    padding-right: 76px;
-  }
   .rowIcons {
     grid-column: 3;
-    align-self: start;
-    margin: -8px -12px 0 -8px;
+    grid-row: 2;
+    align-self: center;
+    margin: -8px -12px -8px 0;
   }
   .rowMore {
-    grid-column: 2 / -1;
+    grid-column: 2;
+    grid-row: 2;
   }
   .row:not([data-brief]) .rowTitle {
     line-height: 20px;

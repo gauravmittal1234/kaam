@@ -3,6 +3,7 @@ import {
   findCareersInbox,
   findContactsInPosting,
   planRecipients,
+  sizeThatDoesNotMatter,
   tierForSizeBand,
   type PlanRecipient,
 } from './recipients';
@@ -157,5 +158,31 @@ describe('findCareersInbox', () => {
       ),
     ).toBeNull();
     expect(findCareersInbox(['careers@tidewater.example'], null)).toBeNull();
+  });
+});
+
+describe('sizeThatDoesNotMatter', () => {
+  const person = (
+    id: number,
+    type: 'hiring_manager' | 'recruiter' | 'founder' | 'careers_inbox',
+  ) => ({
+    id,
+    type,
+    email: `p${id}@acme.example`,
+  });
+  it('is a size when every size writes to the same people in the same order', () => {
+    expect(sizeThatDoesNotMatter([person(1, 'careers_inbox')])).toBe('mid');
+    expect(sizeThatDoesNotMatter([person(1, 'hiring_manager')])).toBe('mid');
+  });
+  it('is null when the answer decides who is first, or who is left out', () => {
+    expect(
+      sizeThatDoesNotMatter([person(1, 'careers_inbox'), person(2, 'hiring_manager')]),
+    ).toBeNull();
+    // A large company's founder is not written to at all.
+    expect(sizeThatDoesNotMatter([person(1, 'founder')])).toBeNull();
+  });
+  it('is null with nobody to write to', () => {
+    expect(sizeThatDoesNotMatter([])).toBeNull();
+    expect(sizeThatDoesNotMatter([{ ...person(1, 'hiring_manager'), email: null }])).toBeNull();
   });
 });

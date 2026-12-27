@@ -57,7 +57,7 @@ export const FUNNEL_LINE: TrackerStage[] = [
 ];
 
 export const STAGE_LABEL: Record<TrackerStage, string> = {
-  drafted: 'Drafted',
+  drafted: 'Needs your review',
   approved: 'Approved',
   sent: 'Sent',
   replied: 'Replied',

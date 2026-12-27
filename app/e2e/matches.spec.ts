@@ -93,7 +93,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   ).toBeVisible();
   // On a wide screen the best one is open beside the list, with its pitch button. On a phone
   // that is on the role's own page.
-  await expect(page.getByRole('button', { name: `Start pitch for ${CHECKOUT}` })).toHaveCount(
+  await expect(page.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toHaveCount(
     (page.viewportSize()?.width ?? 0) >= 1100 ? 1 : 0,
   );
   // The candidate's own minimum pay is never printed on this screen.

@@ -3,6 +3,7 @@ import { PUBLISHED, ROLE_TYPES } from './rates';
 import {
   currentStep,
   headline,
+  homeHeadline,
   paceOf,
   projected,
   targetFor,
@@ -104,5 +105,23 @@ describe('weeks', () => {
       { monday: '2026-12-28', count: 2 },
       { monday: '2027-01-04', count: 1 },
     ]);
+  });
+});
+
+describe('homeHeadline', () => {
+  const target = targetFor('product', at(1));
+  it('says a long way as what is left of this week', () => {
+    expect(homeHeadline(at(1), target, 1, 10)).toBe(
+      '9 more applications to reach your goal this week',
+    );
+    expect(homeHeadline(at(1), target, 9, 10)).toBe(
+      '1 more application to reach your goal this week',
+    );
+    expect(homeHeadline(at(12), target, 12, 10)).toContain('You reached your goal');
+  });
+  it('says the way itself when it is short, or nothing has gone yet', () => {
+    expect(homeHeadline(at(0), target, 0, 10)).toBe(headline(at(0), target));
+    expect(homeHeadline(at(27), target, 1, 10)).toBe(headline(at(27), target));
+    expect(homeHeadline(at(60, 5, 3, 1), target, 1, 10)).toBe(headline(at(60, 5, 3, 1), target));
   });
 });

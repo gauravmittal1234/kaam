@@ -127,7 +127,7 @@ const schema = z.object({
     .max(320)
     .regex(/^(?:[^<>"\r\n]+ <[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/)
     .optional(),
-  // The Grievance Officer shown in Groups (IT Rules). Until both are set the screen says "to be named".
+  // The Grievance Officer shown in Groups (IT Rules). Set both before public sign-up opens.
   GRIEVANCE_OFFICER_NAME: z.string().trim().min(1).max(120).optional(),
   GRIEVANCE_OFFICER_EMAIL: z.email().max(320).optional(),
   // Connect-your-AI. "0" is the kill switch: /mcp and its sign-in answer "switched off".
@@ -177,7 +177,7 @@ export interface Config {
   devToolsEnabled: boolean;
   appName: string;
   appUrl: string;
-  /** Who complaints about groups go to. Null until the founder names one: screens then say "to be named". */
+  /** Who complaints about groups go to. Null until the founder names one, and then no line shows. */
   grievanceOfficer: { name: string; email: string } | null;
   /** Connect-your-AI: the kill switch, the limits, and whether Gmail text may be read. */
   mcp: { isEnabled: boolean; callsPerMinute: number; callsPerDay: number; shareGmailText: boolean };

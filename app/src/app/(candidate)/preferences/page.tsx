@@ -5,11 +5,26 @@ import { getMailbox, MAILBOX_NOTES, safeReturnPath } from '@/modules/mailbox';
 import { MailboxCard } from '@/modules/mailbox/components';
 import { mailState } from '@/modules/outreach';
 import { formatDay } from '@/modules/outreach/format';
-import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
+import {
+  getConfirmedProfile,
+  getOwnPay,
+  getPreferences,
+  type ConfirmedProfile,
+} from '@/modules/profile';
 import { PreferencesForm } from '@/modules/profile/components';
 
 export const metadata: Metadata = { title: 'Preferences' };
 export const dynamic = 'force-dynamic';
+
+/** The titles they have held, the newest first, each once. */
+function titlesOf(profile: ConfirmedProfile | null): string[] {
+  const titles = [profile?.headline, ...(profile?.experience.map((job) => job.title) ?? [])]
+    // A headline can be a whole sentence; only a title is worth asking for.
+    .map((title) => title?.trim() ?? '')
+    .filter((title) => title.length > 0 && title.length <= 40);
+  const byName = new Map(titles.map((title) => [title.toLowerCase(), title]));
+  return [...byName.values()].slice(0, 3);
+}
 
 /**
  * What the candidate wants, and their own pay figures. This is the candidate's own
@@ -49,6 +64,10 @@ export default async function PreferencesPage({
         pay={pay}
         firstRun={firstRun}
         hasProfile={profile !== null}
+        fromProfile={{
+          roles: titlesOf(profile),
+          city: profile?.location?.split(',')[0]?.trim() || null,
+        }}
       />
       {/* Not a step of the first run: connecting is asked for when there is a pitch to send. */}
       {firstRun || note ? null : mailboxCard}

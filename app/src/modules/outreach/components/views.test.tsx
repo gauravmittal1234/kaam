@@ -212,7 +212,7 @@ describe('the track on a row', () => {
     renderToStaticMarkup(<StageTrack stage={stage} replyCount={replyCount} />);
 
   it('names the current step in words, and marks one step only', () => {
-    expect(track('interview')).toContain('Now: Interview');
+    expect(track('interview')).toContain('Now: </span>Interview');
     expect(track('interview').match(/aria-current="step"/g)).toHaveLength(1);
     expect(track('drafted')).not.toContain('aria-current');
     // Ended: only what is known to have happened.

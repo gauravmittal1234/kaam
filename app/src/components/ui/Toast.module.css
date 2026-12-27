@@ -39,8 +39,9 @@
 }
 @media (max-width: 960px) {
   .toast {
-    /* Under the top bar: what is pressed next is at the bottom, and stays clear. */
-    top: calc(var(--nav-h) + 12px);
+    /* Over the top bar, which is not needed for the moment it shows: the title of the page and
+       the buttons at the bottom both stay clear. */
+    top: 4px;
     left: 12px;
     right: 12px;
     min-height: 44px;

@@ -5,7 +5,7 @@ import { GROUP_OF, OWN_RATE_FROM, PUBLISHED, ROLE_TYPE_LABEL, type RoleType } fr
 export const STEPS = ['applied', 'replied', 'interview', 'offer'] as const;
 export type Step = (typeof STEPS)[number];
 export const STEP_LABEL: Record<Step, string> = {
-  applied: 'Applied',
+  applied: 'Sent',
   replied: 'Replied',
   interview: 'Interview',
   offer: 'Offer',
@@ -75,6 +75,21 @@ export function headline(counts: Counts, target: Target): string {
     return `${plural(left, 'more interview')} to your next likely offer`;
   }
   return `${plural(toNextInterview(counts.applied, target), 'more application')} to your next likely interview`;
+}
+
+/**
+ * The headline on Home. A long way to go is said as this week's part of it, which a person can
+ * do something about; the whole way is on Your plan.
+ */
+export function homeHeadline(counts: Counts, target: Target, sent: number, goal: number): string {
+  const isFar =
+    counts.offer === 0 &&
+    !(counts.interview > 0 && interviewsToOffer(counts, target) <= OFFER_IS_NEAR) &&
+    toNextInterview(counts.applied, target) > goal;
+  if (!isFar || counts.applied === 0) return headline(counts, target);
+  return sent < goal
+    ? `${plural(goal - sent, 'more application')} to reach your goal this week`
+    : 'You reached your goal for this week. Every one more counts.';
 }
 
 export interface Pace {

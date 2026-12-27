@@ -148,7 +148,6 @@
 }
 .foot {
   margin: 0 var(--pad);
-  padding: 12px 0 8px;
   color: var(--line);
 }
 
@@ -168,6 +167,23 @@
   display: block;
   font: var(--t-meta);
   color: var(--mute);
+}
+
+.prep {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: var(--pad);
+}
+.prep h2 {
+  font: var(--t-row);
+}
+.prep p {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.prep > a {
+  margin-top: 8px;
 }
 
 /* ---- first run ---- */
@@ -281,4 +297,9 @@
     flex: 1 0 100%;
     padding-left: 56px;
   }
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

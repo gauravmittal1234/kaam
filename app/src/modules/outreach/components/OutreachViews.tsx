@@ -45,13 +45,21 @@ export function SendCard({
     return (
       <>
         {sentAt ? null : <AutoRefresh />}
-        <p className={`${styles.notice} ${styles.good}`} role="status" data-testid="sent">
-          <Icon name="check" size="sm" />
-          <span>
+        <div className={styles.gone} role="status" data-testid="sent">
+          <svg className={styles.flight} viewBox="0 0 280 72" aria-hidden="true">
+            <path
+              className={styles.trail}
+              pathLength="1"
+              d="M4 62C70 70 96 22 150 34s70 10 96-12"
+            />
+            <path className={styles.plane} d="M276 6 238 20l14 6 6 14z" />
+          </svg>
+          <p className={styles.goneTitle}>Your pitch is on its way</p>
+          <p>
             Sent on {formatDayTime(wentAt)}
             {first ? ` to ${who(first)}` : ''}. This pitch can no longer be changed.
-          </span>
-        </p>
+          </p>
+        </div>
         {first?.isSettled ? (
           <p className={styles.notice} data-testid="settled">
             <Icon name="info" size="sm" />

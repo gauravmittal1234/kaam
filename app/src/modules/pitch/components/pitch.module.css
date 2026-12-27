@@ -787,11 +787,25 @@
   }
 }
 @media (max-width: 640px) {
+  /* One line above the tabs: what it goes to, and the button. */
   .bar:not(.phoneOnly) {
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+    font: var(--t-small);
+  }
+  .barText h2 {
+    font: var(--t-meta);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .bar .barMore {
+    display: none;
+  }
+  /* More to say than fits beside a button. */
+  .bar:has([data-testid='approval-blockers']) {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--sp-2);
-    font: var(--t-meta);
+    padding: var(--sp-3) var(--sp-4);
   }
   .approve {
     max-width: none;

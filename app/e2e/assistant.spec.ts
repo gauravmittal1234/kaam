@@ -146,19 +146,20 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     const unique = `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
     const priya = `priya.${unique}@tidewater.example`;
     const recipients = page.getByTestId('recipients');
-    await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
-    await recipients.getByRole('button', { name: 'Add someone' }).click();
     for (const [type, name, address] of [
       ['hiring_manager', 'Priya Example', priya],
       ['recruiter', 'Ravi Example', `ravi.${unique}@tidewater.example`],
       ['founder', 'Farah Example', `farah.${unique}@tidewater.example`],
     ] as const) {
+      await recipients.getByRole('button', { name: 'Add someone' }).click();
       await recipients.getByLabel('Who is this?').selectOption(type);
       await recipients.getByLabel('Their name').fill(name);
       await recipients.getByLabel(/Their work email/).fill(address);
       await recipients.getByRole('button', { name: 'Add this person' }).click();
       await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
     }
+    // Asked only now that the answer decides who is first.
+    await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
     const approval = page.getByTestId('approval');
     await approval.getByRole('button', { name: 'Approve this pitch' }).click();
     await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');

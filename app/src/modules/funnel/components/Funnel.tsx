@@ -30,6 +30,8 @@ export interface FunnelProps {
   /** Null: no link is shown, because the button beside the funnel is the only thing to do. */
   actions: Record<Step, StepAction> | null;
   isLarge?: boolean;
+  /** Leaves out how many an offer usually takes: on Home that only discourages. */
+  isBrief?: boolean;
   step?: Step;
   onStep?: (step: Step) => void;
 }
@@ -38,7 +40,16 @@ export interface FunnelProps {
  * Four steps in one tapering shape: the filled part is theirs, the outline is what one
  * offer usually takes. Each step is a button, and choosing one changes the words below.
  */
-export function Funnel({ counts, target, ahead, actions, isLarge, step, onStep }: FunnelProps) {
+export function Funnel({
+  counts,
+  target,
+  ahead,
+  actions,
+  isLarge,
+  isBrief,
+  step,
+  onStep,
+}: FunnelProps) {
   const [own, setOwn] = useState<Step>(() => currentStep(counts));
   const chosen = step ?? own;
   const at = STEPS.indexOf(chosen);
@@ -133,7 +144,7 @@ export function Funnel({ counts, target, ahead, actions, isLarge, step, onStep }
               >
                 <span className={styles.label}>{STEP_LABEL[item]}</span>{' '}
                 <span className={styles.count}>{counts[item].toLocaleString('en-IN')}</span>{' '}
-                <span className={styles.usual}>{usual[item]}</span>
+                {isBrief ? null : <span className={styles.usual}>{usual[item]}</span>}
               </button>
             </li>
           ))}

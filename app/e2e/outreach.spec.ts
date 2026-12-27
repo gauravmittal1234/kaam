@@ -46,7 +46,7 @@ function people(): People {
 }
 
 async function addPerson(page: Page, type: string, name: string, email: string): Promise<void> {
-  // Closed until it is asked for; it then stays open.
+  // Closed until it is asked for; and again after each person.
   const add = recipients(page).getByRole('button', { name: 'Add someone' });
   if (await add.isVisible()) await add.click();
   await recipients(page).getByLabel('Who is this?').selectOption(type);
@@ -75,10 +75,10 @@ async function sendAPitch(
   });
 
   const to = people();
-  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   await addPerson(page, 'hiring_manager', 'Priya Example', to.priya);
   await addPerson(page, 'recruiter', 'Ravi Example', to.ravi);
   await addPerson(page, 'founder', 'Farah Example', to.farah);
+  await recipients(page).getByLabel('About 50 to 500 people').check();
 
   await approval(page).getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');

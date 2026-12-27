@@ -35,12 +35,14 @@ const MAY_HAVE_LOGO = sql.raw(
   `c.deleted_at IS NULL AND c.website_domain IS NOT NULL AND ${companyIsReviewedSql('c')}`,
 );
 
-const showable = and(
-  isNull(companies.deletedAt),
-  COMPANY_IS_REVIEWED,
-  eq(companyLogos.websiteDomain, companies.websiteDomain),
-  isNotNull(companyLogos.contentHash),
-);
+/** Built on each use: the tables may still be loading when this file is read. */
+const showable = () =>
+  and(
+    isNull(companies.deletedAt),
+    COMPANY_IS_REVIEWED,
+    eq(companyLogos.websiteDomain, companies.websiteDomain),
+    isNotNull(companyLogos.contentHash),
+  );
 
 /** For lists: one query, whatever the number of companies. Missing and null ids are fine. */
 export async function getCompanyLogos(
@@ -52,7 +54,7 @@ export async function getCompanyLogos(
     .select({ id: companyLogos.companyId, hash: companyLogos.contentHash })
     .from(companyLogos)
     .innerJoin(companies, eq(companies.id, companyLogos.companyId))
-    .where(and(inArray(companyLogos.companyId, ids), showable));
+    .where(and(inArray(companyLogos.companyId, ids), showable()));
   return new Map(rows.map(({ id, hash }) => [id, `/api/logos/${hash}`]));
 }
 
@@ -63,7 +65,7 @@ export async function loadLogoImage(hash: string): Promise<Uint8Array | null> {
     .select({ image: companyLogos.image })
     .from(companyLogos)
     .innerJoin(companies, eq(companies.id, companyLogos.companyId))
-    .where(and(eq(companyLogos.contentHash, hash), showable))
+    .where(and(eq(companyLogos.contentHash, hash), showable()))
     .limit(1);
   return row?.image ?? null;
 }

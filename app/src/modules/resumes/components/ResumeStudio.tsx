@@ -53,12 +53,14 @@ export function ResumeStudio({
   initial,
   web,
   today,
+  ownEmail,
 }: {
   source: ResumeSource;
   initial: ResumeSettings;
   web: WebPageSummary;
   /** Milliseconds, from the server, so both sides count the same months. */
   today: number;
+  ownEmail: string;
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
   const [isLarge, setIsLarge] = useState(false);
@@ -150,6 +152,7 @@ export function ResumeStudio({
               contact={settings.contact}
               place={source.location}
               problems={problems}
+              ownEmail={ownEmail}
               onChange={(contact) => change((now) => ({ ...now, contact }))}
             />
             <ContentChoices source={source} settings={settings} change={change} />

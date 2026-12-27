@@ -394,3 +394,12 @@
     flex: none;
   }
 }
+.useOwn {
+  justify-self: start;
+  max-width: 100%;
+}
+.useOwn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

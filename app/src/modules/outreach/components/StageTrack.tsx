@@ -25,7 +25,8 @@ export function StageTrack({ stage, replyCount }: { stage: TrackerStage; replyCo
             data-state={isNow ? 'now' : isDone(index) ? 'done' : 'next'}
           >
             {isDone(index) ? <Icon name="check" size="sm" /> : null}
-            {isNow ? `Now: ${STAGE_LABEL[step]}` : STAGE_LABEL[step]}
+            {isNow ? <span className="visually-hidden">Now: </span> : null}
+            {STAGE_LABEL[step]}
             {isDone(index) ? <span className="visually-hidden"> (done)</span> : null}
           </li>
         );

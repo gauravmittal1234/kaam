@@ -74,19 +74,20 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
   });
   const recipients = page.getByTestId('recipients');
   const run = unique();
-  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
-  await recipients.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Ravi Example', `ravi.${run}@tidewater.example`],
     ['recruiter', 'Rhea Example', `rhea.${run}@tidewater.example`],
     ['founder', 'Farah Example', `farah.${run}@tidewater.example`],
   ] as const) {
+    await recipients.getByRole('button', { name: 'Add someone' }).click();
     await recipients.getByLabel('Who is this?').selectOption(type);
     await recipients.getByLabel('Their name').fill(name);
     await recipients.getByLabel(/Their work email/).fill(address);
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  // Asked only now that the answer decides who is first.
+  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toBeVisible({ timeout: 60_000 });
@@ -378,7 +379,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expect(page.getByText('Preferences saved.')).toBeVisible();
   await expect(async () => {
     await page.goto('/matches?view=outside&work=contract');
-    await expect(row).toContainText('You asked for full time', { timeout: 1000 });
+    await expect(row).toContainText('Outside your preferences: Contract', { timeout: 1000 });
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
 
   // Closed again: other tests count the open roles at this sample company.

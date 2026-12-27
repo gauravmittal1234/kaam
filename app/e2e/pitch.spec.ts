@@ -29,7 +29,7 @@ const approval = (page: Page) => page.getByTestId('approval');
 const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 /** Counted once each, however many sentences and documents rest on them. */
 const FACTS =
-  '6 facts about you, each from your profile. 2 about Tidewater Pay (fictional), each with a source.';
+  'In all three documents: 6 facts about you, each from your profile. 2 about Tidewater Pay (fictional), each with a source.';
 const NEW_SENTENCE = 'I led a team of 6 across design and engineering.';
 
 /** Change the email text in the editor and save it. */
@@ -174,18 +174,15 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(resume).toContainText('31% to 22%');
   await tab(page, 'Email').click();
 
-  // Recipients. The company's size is not settled by what we hold, so the candidate is asked.
-  await expect(approval(page).getByTestId('approval-blockers')).toContainText(
-    'How many people work at this company?',
-  );
-  await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeDisabled();
+  // Recipients. Only the careers inbox is known, so the company's size changes nothing and is
+  // not asked for yet.
+  await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeEnabled();
   // The careers inbox came from the company's own website, and says so.
   const inbox = recipients(page).getByTestId('recipient').filter({ hasText: 'Careers inbox' });
   await expect(inbox).toContainText('careers@tidewater.example');
   await expect(inbox.getByTestId('recipient-sources')).toContainText(
     'printed on the company’s own website',
   );
-  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · To');
   await expect(recipients(page).getByTestId('recipients-missing')).toContainText(
     'hiring manager, recruiter, founder',
@@ -202,11 +199,18 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   );
   await expect(manager.getByTestId('recipient-sources')).toContainText('Name: named by you');
   // With an address from the candidate they become the main recipient; the inbox is copied.
+  await recipients(page).getByRole('button', { name: 'Add someone' }).click();
   await recipients(page).getByLabel('Their name').fill('Priya Example');
   await recipients(page)
     .getByLabel(/Their work email/)
     .fill('priya.example@tidewater.example');
   await recipients(page).getByRole('button', { name: 'Add this person' }).click();
+  // Now the size decides who is first, and the bar leads to the question.
+  await expect(approval(page)).toContainText('How many people work at');
+  await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toHaveCount(0);
+  await approval(page).getByRole('button', { name: 'Choose the size' }).click();
+  await expect(recipients(page).getByLabel('Under about 50 people')).toBeFocused();
+  await recipients(page).getByLabel('About 50 to 500 people').check();
   await expect(manager.getByTestId('recipient-slot')).toHaveText('First email · To');
   await expect(manager.getByTestId('recipient-sources')).toContainText('Address: given by you');
   await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · CC');

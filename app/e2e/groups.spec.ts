@@ -33,7 +33,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     // The owner creates an invite-only group.
     await page.goto('/groups');
     await expect(page.getByRole('heading', { level: 1, name: 'Groups' })).toBeVisible();
-    await expect(page.getByTestId('grievance-officer')).toContainText('to be named');
+    await expect(page.getByTestId('grievance-note')).toContainText('Use Report');
     await expectNoSidewaysScroll(page);
     await page.getByRole('link', { name: /Create (a|the first) group/ }).click();
     await page.getByLabel('Group name').fill(groupName);

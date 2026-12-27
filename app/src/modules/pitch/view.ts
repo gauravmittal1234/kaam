@@ -17,12 +17,13 @@ import {
   findCareersInbox,
   findContactsInPosting,
   planRecipients,
+  sizeThatDoesNotMatter,
   RECIPIENT_LABELS,
   SIZE_BLOCKER,
   type RecipientPlan,
 } from './recipients';
 import { guardResumeText, resumeCheckLines } from './resume';
-import { DOC_KINDS, type DocKind } from './schema';
+import { DOC_KINDS, type DocKind, type SizeTier } from './schema';
 import { selfSentOf } from './self-sent';
 import { paragraphsOf, resumeLines, sentencesOf } from './text';
 import {
@@ -56,12 +57,14 @@ export function toRecipientView(row: RecipientRow): RecipientView {
   };
 }
 
+/** The size on file or as answered, or any size when it changes nothing. Null: ask. */
+const tierToPlanWith = (pitch: PitchRow, recipients: RecipientRow[]): SizeTier | null =>
+  pitch.sizeTier ?? sizeThatDoesNotMatter(recipients);
+
 export function buildPlan(pitch: PitchRow, recipients: RecipientRow[]): PlanView | null {
-  if (!pitch.sizeTier) return null;
-  const plan: RecipientPlan<RecipientView> = planRecipients(
-    pitch.sizeTier,
-    recipients.map(toRecipientView),
-  );
+  const tier = tierToPlanWith(pitch, recipients);
+  if (!tier) return null;
+  const plan: RecipientPlan<RecipientView> = planRecipients(tier, recipients.map(toRecipientView));
   return plan;
 }
 
@@ -155,7 +158,9 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
   if (!context.role.isOpen) blockers.push('This role is no longer listed by the company.');
   if (!held.email || !held.case_study || !held.resume)
     blockers.push('The pitch is not drafted yet.');
-  if (!pitch.sizeTier) blockers.push(SIZE_BLOCKER);
+  const tier = tierToPlanWith(pitch, loaded.recipients);
+  // With nobody to write to, the first thing is a person, not the company's size.
+  if (!tier && loaded.recipients.some((recipient) => recipient.email)) blockers.push(SIZE_BLOCKER);
   else if (!plan?.to) blockers.push('Add someone to send this to, with an address.');
   if (pitch.isVoiceIntroIncluded && !voice) {
     blockers.push('Your voice intro is no longer saved. Record one again or leave it out.');
@@ -179,7 +184,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
   }
 
   const content: ApprovalContent | null =
-    held.email && held.case_study && held.resume && pitch.sizeTier && plan?.to
+    held.email && held.case_study && held.resume && tier && plan?.to
       ? {
           subject: held.email.title ?? '',
           body: held.email.body,
@@ -188,7 +193,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
             { kind: 'resume', title: null, body: held.resume.body },
           ],
           voiceIntroId: voice?.id ?? null,
-          sizeTier: pitch.sizeTier,
+          sizeTier: tier,
           to: asApprovalRecipient(plan.to),
           cc: plan.cc ? asApprovalRecipient(plan.cc) : null,
           followUps: plan.followUps.map((item) => ({

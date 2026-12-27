@@ -43,6 +43,8 @@ export default async function InsidersPage({
   const isOn = isBookingOn();
   const isFiltered =
     filters.companyId || filters.topic || filters.language || filters.minutes || filters.mine;
+  // Nothing to book and nobody to see: one card says so, not three.
+  const isSoon = !isOn && !isFiltered && insiders.length === 0;
   const pageLink = (page: number) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries({ ...filters, page })) {
@@ -57,7 +59,7 @@ export default async function InsidersPage({
         subtitle="Conversations with people who work at a company, about the team, the role and how interviews run there."
       />
       <NetworkTabs current="/insiders" isBookingOn={isOn} />
-      <NotOpenYet isBookingOn={isOn} />
+      {isSoon ? null : <NotOpenYet isBookingOn={isOn} />}
       <Frame
         kind="rail"
         right={
@@ -157,7 +159,24 @@ export default async function InsidersPage({
               </div>
             </form>
           ) : null}
-          {insiders.length === 0 ? (
+          {isSoon ? (
+            <div data-testid="booking-off">
+              <EmptyState
+                art="interview"
+                icon="people"
+                title="Booking is not open yet"
+                tall
+                action={
+                  <ButtonLink href="/matches" variant="primary">
+                    See your jobs
+                  </ButtonLink>
+                }
+              >
+                Later you can book a call with somebody who works where you want to work. Nobody can
+                be booked or paid yet.
+              </EmptyState>
+            </div>
+          ) : insiders.length === 0 ? (
             <EmptyState
               art="groups"
               title={isFiltered ? 'No insider fits these filters' : 'No insiders yet'}

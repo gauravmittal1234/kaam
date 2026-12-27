@@ -45,20 +45,21 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   const to = `priya.${Date.now()}@tidewater.example`;
   const people = page.getByTestId('recipients');
-  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   // Two people of this test's own, so the shared careers inbox is not copied: an address
   // may have one new pitch a week.
-  await people.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Priya Example', to],
     ['recruiter', 'Ravi Example', to.replace('priya', 'ravi')],
   ] as const) {
+    await people.getByRole('button', { name: 'Add someone' }).click();
     await people.getByLabel('Who is this?').selectOption(type);
     await people.getByLabel('Their name').fill(name);
     await people.getByLabel(/Their work email/).fill(address);
     await people.getByRole('button', { name: 'Add this person' }).click();
     await expect(people.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  // Asked only now that the answer decides who is first.
+  await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   await page.getByTestId('send-pitch').click();

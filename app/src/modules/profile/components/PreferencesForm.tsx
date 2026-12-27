@@ -29,6 +29,12 @@ import { SetupStep } from './SetupStep';
 import { TagInput } from './TagInput';
 import styles from './form.module.css';
 
+/** Most people want their present kind of role, where they are. Offered, never filled in. */
+export interface FromProfile {
+  roles: string[];
+  city: string | null;
+}
+
 const CITY_SUGGESTIONS = [
   'Bengaluru',
   'Mumbai',
@@ -113,9 +119,16 @@ export interface PreferencesFormProps {
   firstRun: boolean;
   /** There is a profile to match with, so saving leads to the jobs it finds. */
   hasProfile: boolean;
+  fromProfile?: FromProfile;
 }
 
-export function PreferencesForm({ initial, pay, firstRun, hasProfile }: PreferencesFormProps) {
+export function PreferencesForm({
+  initial,
+  pay,
+  firstRun,
+  hasProfile,
+  fromProfile = { roles: [], city: null },
+}: PreferencesFormProps) {
   const router = useRouter();
   const toast = useToast();
   const id = useId();
@@ -186,6 +199,10 @@ export function PreferencesForm({ initial, pay, firstRun, hasProfile }: Preferen
     });
   }
 
+  const { city } = fromProfile;
+  const cities = city
+    ? [city, ...CITY_SUGGESTIONS.filter((name) => name.toLowerCase() !== city.toLowerCase())]
+    : CITY_SUGGESTIONS;
   const toFix = Object.keys(wrong).length;
   return (
     <form
@@ -214,6 +231,7 @@ export function PreferencesForm({ initial, pay, firstRun, hasProfile }: Preferen
               onChange={setRoleTitles}
               max={LIMITS.preferenceValues}
               placeholder="For example, Product Manager"
+              suggestions={fromProfile.roles}
               hint={`Up to ${LIMITS.preferenceValues} job titles. Press Enter after each.`}
               error={wrong.roles}
             />
@@ -251,7 +269,7 @@ export function PreferencesForm({ initial, pay, firstRun, hasProfile }: Preferen
               onChange={setLocations}
               max={LIMITS.preferenceValues}
               placeholder="Type a city"
-              suggestions={CITY_SUGGESTIONS}
+              suggestions={cities}
               error={wrong.places}
             />
             <label className={styles.check}>

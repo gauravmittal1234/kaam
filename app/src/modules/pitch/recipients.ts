@@ -101,6 +101,24 @@ export function planRecipients<T extends PlanRecipient>(
   };
 }
 
+const SIZES = Object.keys(RECIPIENT_ORDER) as SizeTier[];
+
+/**
+ * The size to plan with when nobody has said it: any, if every size gives the same people in
+ * the same order (only the careers inbox is known, say). Null: the answer matters, so ask.
+ */
+export function sizeThatDoesNotMatter(recipients: PlanRecipient[]): SizeTier | null {
+  const outcomes = new Set(
+    SIZES.map((tier) => {
+      const plan = planRecipients(tier, recipients);
+      return [plan.to, plan.cc, ...plan.followUps.map((item) => item.recipient)]
+        .map((recipient) => recipient?.id ?? '')
+        .join();
+    }),
+  );
+  return outcomes.size === 1 && planRecipients('mid', recipients).to ? 'mid' : null;
+}
+
 const EMAIL =
   /[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}/gi;
 
@@ -169,5 +187,5 @@ export function findCareersInbox(emails: string[], companyDomain: string | null)
   );
 }
 
-/** The one thing in the way that is answered in the approval bar itself. */
+/** Answered under Recipients; the approval bar leads there. */
 export const SIZE_BLOCKER = 'Choose the company’s size, so we know who to write to first.';

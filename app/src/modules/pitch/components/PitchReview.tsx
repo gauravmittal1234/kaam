@@ -8,6 +8,7 @@ import {
   Card,
   CardHeader,
   CompanyMark,
+  EmptyState,
   Frame,
   Icon,
   Stack,
@@ -63,6 +64,7 @@ import {
   ApprovalRegion,
   BringToSending,
   DocumentTabs,
+  GoToQuestion,
   OpenDocument,
   PitchWorkspace,
   SendBar,
@@ -78,6 +80,7 @@ export interface KnownThere {
 }
 export const KNOWN_PEOPLE_ID = 'known-people';
 const KNOWN_SHOWN = 3;
+const SIZE_ID = 'company-size';
 
 /**
  * The pitch as the candidate reviews it: the three documents as they will read, who they
@@ -160,6 +163,9 @@ export function PitchReview({
             />
           ) : null}
           {pitch.status === 'failed' ? <Failed pitch={pitch} /> : null}
+          {!pitch.documents && (pitch.status === 'needs_review' || pitch.status === 'approved') ? (
+            <Unreadable roleId={pitch.role.id} />
+          ) : null}
           {pitch.documents ? (
             <Documents
               pitch={pitch}
@@ -260,6 +266,22 @@ function Failed({ pitch }: { pitch: PitchView }) {
           drafts.
         </p>
       </div>
+    </Card>
+  );
+}
+
+/** It should never happen, but a page that says "review this" with nothing on it is worse. */
+function Unreadable({ roleId }: { roleId: number }) {
+  return (
+    <Card data-testid="pitch-unreadable">
+      <EmptyState
+        art="nothing"
+        icon="file"
+        title="We could not load this draft"
+        action={<ButtonLink href={`/matches/${roleId}`}>See the job</ButtonLink>}
+      >
+        Its text is missing on our side. Discard it below, then start a new pitch from the job.
+      </EmptyState>
     </Card>
   );
 }
@@ -470,9 +492,9 @@ function RecipientsCard({
             : 'One person first, one copied. The rest only as follow-ups you approve.'
         }
       />
-      {/* Until it is answered it is asked in the approval bar, where it stands in the way. */}
-      {!isLocked && !size && pitch.sizeTier ? (
-        <div className={styles.section}>
+      {/* Asked only when the answer changes who is written to first. */}
+      {!isLocked && !size && (pitch.sizeTier || pitch.approval.blockers.includes(SIZE_BLOCKER)) ? (
+        <div id={SIZE_ID} className={`${styles.section} ${styles.anchor}`}>
           <SizePicker pitchId={pitch.id} tier={pitch.sizeTier} disabled={isChecking} />
         </div>
       ) : null}
@@ -813,7 +835,6 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
   return (
     <ApprovalRegion>
       <div className={styles.barText}>
-        {asksSize ? <SizePicker pitchId={pitch.id} tier={null} disabled={isChecking} /> : null}
         {blockers.length > 0 ? (
           <div data-testid="approval-blockers">
             <h2>Before you can approve</h2>
@@ -828,7 +849,12 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
               </a>
             ) : null}
           </div>
-        ) : asksSize ? null : (
+        ) : asksSize ? (
+          <>
+            <h2>One question left</h2>
+            <p>How many people work at {pitch.company.name}?</p>
+          </>
+        ) : (
           <>
             {isOpen ? (
               <p className={styles.barWarning} data-testid="approval-warning">
@@ -851,14 +877,18 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
                   : 'Ready to approve'}
               </h2>
             )}
-            <p>
+            <p className={styles.barMore}>
               You approve the words{voice.isIncluded ? ' and your voice intro' : ''} exactly as
               written. Nothing is sent until you press Send.
             </p>
           </>
         )}
       </div>
-      <ApproveButton pitchId={pitch.id} disabled={approval.blockers.length > 0 || isChecking} />
+      {asksSize && blockers.length === 0 ? (
+        <GoToQuestion id={SIZE_ID}>Choose the size</GoToQuestion>
+      ) : (
+        <ApproveButton pitchId={pitch.id} disabled={approval.blockers.length > 0 || isChecking} />
+      )}
     </ApprovalRegion>
   );
 }

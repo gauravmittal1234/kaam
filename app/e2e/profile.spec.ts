@@ -92,6 +92,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
 
   await page.getByLabel('Where').fill('Bengaluru');
   await page.getByRole('button', { name: 'Add location' }).click();
+  await page.getByText('Narrow by company').click();
   await page.getByRole('button', { name: 'Series A', exact: true }).click();
   await page.getByLabel(/Minimum fixed pay/).fill('32');
   await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();

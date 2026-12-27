@@ -121,6 +121,14 @@ export default async function CandidateHomePage() {
               </li>
             </ul>
           </Card>
+          {isPrepOn() ? (
+            <Card className={styles.prep}>
+              <Art name="interview" />
+              <h2>Interview preparation</h2>
+              <p>What the company does, what they may ask and what to answer from your own work.</p>
+              <ButtonLink href="/prep">Prepare</ButtonLink>
+            </Card>
+          ) : null}
         </>
       }
     >
@@ -134,7 +142,7 @@ export default async function CandidateHomePage() {
             isReady={matches !== null}
           />
         }
-        foot={isPrepOn() ? <PrepareLine pitchId={prepare} interviews={interviews} /> : null}
+        foot={prepare ? <PrepareLine pitchId={prepare} interviews={interviews} /> : null}
       />
       <Card>
         <CardHeader
@@ -227,21 +235,8 @@ async function toPrepare(
   return null;
 }
 
-/** At the foot of the panel. Loud only when an interview has nothing prepared for it. */
-function PrepareLine({
-  pitchId,
-  interviews,
-}: {
-  pitchId: number | null;
-  interviews: OwnInterview[];
-}) {
-  if (pitchId === null) {
-    return (
-      <p className={styles.foot}>
-        <Link href="/prep">Interview preparation</Link>
-      </p>
-    );
-  }
+/** At the foot of the panel, when an interview has nothing prepared for it. */
+function PrepareLine({ pitchId, interviews }: { pitchId: number; interviews: OwnInterview[] }) {
   const booked = interviews.find((item) => item.pitchId === pitchId && item.status === 'booked');
   return (
     <p className={styles.foot} data-testid="prepare-line">
