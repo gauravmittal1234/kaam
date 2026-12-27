@@ -193,6 +193,20 @@ describe('loadConfig: AI provider', () => {
     expect(config.adapters.llm).toBe('gemini');
   });
 
+  it('accepts the claude adapter only with both keys: Gemini still writes down recordings', () => {
+    const load = (env: Record<string, string>) =>
+      loadConfig({ env: { NODE_ENV: 'development', LLM_ADAPTER: 'claude', ...env }, envFiles: [] });
+    expect(() => load({ GEMINI_API_KEY: 'k-123456789' })).toThrow(/ANTHROPIC_API_KEY/);
+    expect(() => load({ ANTHROPIC_API_KEY: 'k-123456789' })).toThrow(/GEMINI_API_KEY/);
+    const config = load({ ANTHROPIC_API_KEY: 'k-123456789', GEMINI_API_KEY: 'k-987654321' });
+    expect(config.adapters.llm).toBe('claude');
+    expect(config.claude).toEqual({
+      fastModel: 'claude-opus-5-6',
+      qualityModel: 'claude-opus-5-6',
+      timeoutMs: 180_000,
+    });
+  });
+
   it('reads a fake-AI fixtures path, and refuses it in production', () => {
     const config = loadConfig({
       env: { NODE_ENV: 'development', FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json' },

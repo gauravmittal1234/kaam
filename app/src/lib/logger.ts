@@ -120,6 +120,7 @@ function configuredSecrets(): string[] {
   return [
     config.authSecret,
     config.geminiApiKey,
+    config.anthropicApiKey,
     config.notifyWebhook?.secret,
     config.resend?.apiKey,
     config.google?.clientSecret,

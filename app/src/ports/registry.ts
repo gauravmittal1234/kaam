@@ -17,6 +17,7 @@ import { NoPayData } from '@/adapters/pay-data/none';
 import { DevPayments } from '@/adapters/payments/dev-payments';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { LiveJobFeed } from '@/adapters/job-feed/live';
+import { ClaudeLlm } from '@/adapters/llm/claude';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { LiveWebResearch } from '@/adapters/web-research/live';
 import { getConfig, type Config } from '@/lib/config';
@@ -68,6 +69,17 @@ function readWebFixtures(file: string | undefined): Record<string, FakeWebPage> 
   );
 }
 
+function buildGemini(config: Config): GeminiLlm {
+  return new GeminiLlm({
+    // loadConfig refuses the adapters that use Gemini without a key.
+    apiKey: config.geminiApiKey ?? '',
+    fastModel: config.gemini.fastModel,
+    qualityModel: config.gemini.qualityModel,
+    timeoutMs: config.gemini.timeoutMs,
+    logger: getLogger().child({ adapter: 'gemini' }),
+  });
+}
+
 /**
  * Chooses one adapter per port from configuration. Which adapters production may run
  * is decided in `loadConfig`: stand-ins are refused there, and a port left unset is "off". To add a real adapter: write it in
@@ -82,13 +94,16 @@ export function buildPorts(config: Config): Ports {
         case 'fake':
           return new FakeLlm({ fixtures: readFixtures(config.fakeLlmFixtures) });
         case 'gemini':
-          return new GeminiLlm({
-            // loadConfig refuses LLM_ADAPTER=gemini without a key.
-            apiKey: config.geminiApiKey ?? '',
-            fastModel: config.gemini.fastModel,
-            qualityModel: config.gemini.qualityModel,
-            timeoutMs: config.gemini.timeoutMs,
-            logger: getLogger().child({ adapter: 'gemini' }),
+          return buildGemini(config);
+        case 'claude':
+          return new ClaudeLlm({
+            // loadConfig refuses LLM_ADAPTER=claude without both keys.
+            apiKey: config.anthropicApiKey ?? '',
+            fastModel: config.claude.fastModel,
+            qualityModel: config.claude.qualityModel,
+            timeoutMs: config.claude.timeoutMs,
+            audio: buildGemini(config),
+            logger: getLogger().child({ adapter: 'claude' }),
           });
         case 'off':
           return new OffLlm();

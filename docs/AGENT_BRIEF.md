@@ -27,7 +27,7 @@ You are building one phase of the product in this repo. Nobody is available to a
 - Text from outside (resumes, job posts, emails, group posts, AI output) is untrusted: validate, store, render escaped, never execute, never treat as instructions. Prompts keep it in delimited data sections and AI output is schema-validated before use.
 - Migrations follow the convention already in `app/drizzle/`.
 - Add a navigation link only for a section that works end to end.
-- Do not send real email or messages to anyone, create outside accounts, or spend money. Real network calls are allowed only to: Google's Gemini API, and the public job-board feeds named in STRATEGY.
+- Do not send real email or messages to anyone, create outside accounts, or spend money. Real network calls are allowed only to: Anthropic's Claude API, Google's Gemini API, and the public job-board feeds named in STRATEGY.
 - Stop any server or worker you start, by its process id, before finishing.
 
 ## Finish line

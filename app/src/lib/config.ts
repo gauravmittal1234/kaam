@@ -70,15 +70,19 @@ const schema = z.object({
   // Who may use Rolish: "everyone", or a list of addresses while it is private.
   INVITED_EMAILS: invitedEmails,
   GEMINI_API_KEY: optionalString,
+  ANTHROPIC_API_KEY: optionalString,
   // Only adapters that exist are accepted. Later phases widen these lists.
   GEMINI_MODEL_FAST: z.string().trim().min(1).max(100).default('gemini-helium'),
   GEMINI_MODEL_QUALITY: z.string().trim().min(1).max(100).default('gemini-4-carbon'),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(120_000),
+  ANTHROPIC_MODEL_FAST: z.string().trim().min(1).max(100).default('claude-opus-5-6'),
+  ANTHROPIC_MODEL_QUALITY: z.string().trim().min(1).max(100).default('claude-opus-5-6'),
+  ANTHROPIC_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(180_000),
   // A JSON file of canned answers for the fake AI, keyed by task. Never in production.
   FAKE_LLM_FIXTURES: optionalString,
   // "off" is a port that refuses every call; the feature using it must say so on screen.
   // Unset means the fake (or dev) adapter outside production, and "off" in production.
-  LLM_ADAPTER: z.enum(['fake', 'gemini', 'off']).optional(),
+  LLM_ADAPTER: z.enum(['fake', 'claude', 'gemini', 'off']).optional(),
   // "live" reads the public Greenhouse, Lever and Ashby job boards. No key is needed.
   JOB_FEED_ADAPTER: z.enum(['fake', 'live', 'off']).optional(),
   // "live" reads a company's own public web pages over https. No key is needed.
@@ -181,17 +185,19 @@ export interface Config {
   /** The only addresses that may use Rolish, or null when it is open to everyone. */
   invitedEmails: ReadonlySet<string> | null;
   geminiApiKey: string | undefined;
+  anthropicApiKey: string | undefined;
   /** Set when a Google client is configured. */
   google: GoogleConfig | undefined;
   /** Base64 keys for stored tokens: the first seals, all open. Empty only in production without Gmail. */
   tokenKeys: string[];
   gemini: { fastModel: string; qualityModel: string; timeoutMs: number };
+  claude: { fastModel: string; qualityModel: string; timeoutMs: number };
   /** Absolute path of the fake AI's canned answers, if any. */
   fakeLlmFixtures: string | undefined;
   /** Absolute path of the fake web reader's pages, if any. */
   fakeWebFixtures: string | undefined;
   adapters: {
-    llm: 'fake' | 'gemini' | 'off';
+    llm: 'fake' | 'claude' | 'gemini' | 'off';
     jobFeed: 'fake' | 'live' | 'off';
     webResearch: 'fake' | 'live' | 'off';
     mail: 'dev' | 'gmail' | 'fake' | 'off';
@@ -293,7 +299,7 @@ function productionProblems(
   }
   const fakes = (
     [
-      ['LLM_ADAPTER', 'gemini or off'],
+      ['LLM_ADAPTER', 'claude, gemini or off'],
       ['JOB_FEED_ADAPTER', 'live or off'],
       ['WEB_RESEARCH_ADAPTER', 'live or off'],
       ['MAIL_ADAPTER', 'gmail or off'],
@@ -417,6 +423,16 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   if (values.LLM_ADAPTER === 'gemini' && !values.GEMINI_API_KEY) {
     problems.push('GEMINI_API_KEY is required when LLM_ADAPTER=gemini.');
   }
+  if (values.LLM_ADAPTER === 'claude') {
+    if (!values.ANTHROPIC_API_KEY) {
+      problems.push('ANTHROPIC_API_KEY is required when LLM_ADAPTER=claude.');
+    }
+    if (!values.GEMINI_API_KEY) {
+      problems.push(
+        'GEMINI_API_KEY is required when LLM_ADAPTER=claude too: Claude cannot write down recordings.',
+      );
+    }
+  }
   if (!values.GOOGLE_CLIENT_ID !== !values.GOOGLE_CLIENT_SECRET) {
     problems.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   } else if (values.MAIL_ADAPTER === 'gmail' && !values.GOOGLE_CLIENT_ID) {
@@ -476,12 +492,18 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
         ? null
         : new Set(values.INVITED_EMAILS),
     geminiApiKey: values.GEMINI_API_KEY,
+    anthropicApiKey: values.ANTHROPIC_API_KEY,
     google: googleConfig(values, appUrl),
     tokenKeys: tokenKeys(values),
     gemini: {
       fastModel: values.GEMINI_MODEL_FAST,
       qualityModel: values.GEMINI_MODEL_QUALITY,
       timeoutMs: values.GEMINI_TIMEOUT_MS,
+    },
+    claude: {
+      fastModel: values.ANTHROPIC_MODEL_FAST,
+      qualityModel: values.ANTHROPIC_MODEL_QUALITY,
+      timeoutMs: values.ANTHROPIC_TIMEOUT_MS,
     },
     fakeLlmFixtures: values.FAKE_LLM_FIXTURES
       ? path.resolve(cwd, values.FAKE_LLM_FIXTURES)

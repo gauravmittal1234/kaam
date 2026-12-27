@@ -6,8 +6,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
 2. Approve the first real Gmail test (`docs/GMAIL_TEST.md`).
 3. Decide who runs Rolish until a company exists. None is registered yet (27 Dec 2026): it is the founder alone. The mailbox part is done: rolish.in receives mail through Google. The waitlist, the policies and the Gmail review still wait for a legal name.
-4. Confirm the budget alert's email (the link AWS sent to the Rolish mailbox). Until then no spending alert arrives.
-5. Book a lawyer. The questions are under "Company and legal" below.
+4. Book a lawyer. The questions are under "Company and legal" below.
 
 Everything else here can wait until after those.
 
@@ -33,18 +32,18 @@ Everything else here can wait until after those.
 - [x] A GitHub remote exists. The first CI run failed two browser tests; causes and fixes are in `docs/BUILD_LOG.md`, phase 6c. CI has not run on the fixes yet.
 - [ ] Tell the app how many of the host's own proxies sit in front of it: `TRUSTED_PROXY_HOPS` (usually 1 behind a single load balancer; ask the host). Production will not start until it is set. If it is set too low or to 0, the sign-in limits per network address do not apply, and one script can stop new people from joining the waitlist, and new assistant apps from registering, for as long as it runs; if too high, a caller can fake their address.
 - [ ] For production, in the host's secret store: `RESEND_API_KEY`, with `NOTIFY_ADAPTER=resend` and `NOTIFY_FROM`.
-- [ ] Gemini for real resumes: confirm the Google account behind `GEMINI_API_KEY` is on a paid plan whose terms say prompts are not used to train models, and that it may process personal data of people in India. Until you say so, real candidates' resumes should not be sent (the default adapter is the fake; set `LLM_ADAPTER=gemini` to turn reading on).
+- [ ] AI terms: Rolish writes and reads with Claude (your key, 27 Dec 2026); Gemini only writes down recordings. Have the lawyer confirm that Anthropic's commercial terms and the paid Gemini terms allow personal data of people in India and rule out training on it. Claude Opus 5.6 keeps requests for 30 days; that cannot be turned off for this model.
 - [ ] File storage for production (resumes and voice recordings). Today they are written to a folder on the server's disk.
 - [ ] The background worker (`npm run worker`) must run beside the web app wherever it is hosted; without it resumes are never read.
 - [ ] Roles: production must run the worker with `JOB_FEED_ADAPTER=live`, or no job board is ever read and Matches says "No roles have been read yet". Unset means off.
 - [ ] Roles: review the curated company list (`app/src/modules/companies/seed-list.ts`, 39 companies). Industry, headquarters and stage were written from public knowledge and not re-checked; size is blank for all. Add sources or corrections, and add or remove companies.
 - [ ] Roles: decide whether reading these public job-board feeds every 6 hours and showing the postings inside Rolish is acceptable under each provider's terms (lawyer, with the items below). The reader identifies itself as `RolishJobFeedSync/0.1` with no contact address; add a contact address once the domain exists.
-- [ ] Matching: the AI note on top matches uses Gemini when `LLM_ADAPTER=gemini`. It sends the posting, the profile headline, skills and wanted roles (no name, no pay). Covered by the same Gemini terms check as resumes, above.
+- [ ] Matching: the AI note on top matches uses Claude when `LLM_ADAPTER=claude`. It sends the posting, the profile headline, skills and wanted roles (no name, no pay). Covered by the terms check above.
 
 - [ ] Pitches: an email-finder service and its key (Hunter, Apollo or similar). Today the finder is a stand-in that finds nothing, so a named hiring manager has no address unless the job post prints one or the candidate types it. The adapter for a real service is not written; tell me which service.
 - [ ] Pitches: switch on real company-website reading (`WEB_RESEARCH_ADAPTER=live`) after a look. It has only been run against test servers on this machine, never a real site. It reads at most 4 pages per company every 14 days and names itself `RolishCompanyResearch/0.1` with no contact address; add one once there is a company email.
 - [ ] Pitches: the do-not-contact list has no screen. Entries are added with `addDoNotContact(...)` by a developer. Decide who may add entries and how someone asks to be on it (a public form or an address).
-- [ ] Pitches use Gemini when `LLM_ADAPTER=gemini`: the profile without the name, the job post and the company's pages are sent. Same terms check as resumes, above. One draft is about 5 to 7 calls and took about two minutes in the trial.
+- [ ] Pitches use Claude when `LLM_ADAPTER=claude`: the profile without the name, the job post and the company's pages are sent. Same terms check as resumes, above. One draft is about 5 to 7 calls; the trial took 42 seconds.
 - [ ] Pitches: the worker must also run for pitches (drafting and re-checks happen there).
 
 - [ ] Outreach: **Connect Gmail is built but has never talked to Google.** It is tested only against a stand-in for Google on this computer. Follow `docs/GMAIL_TEST.md` (about 15 minutes) to connect the test account and send one real email to an address you own.
@@ -55,7 +54,7 @@ Everything else here can wait until after those.
 - [ ] Outreach: confirm decision 63 (one line with the pitch-page link is added under the approved email) and decision 65 (20 messages per candidate per day).
 - [ ] Outreach: attachments are plain text files, not PDF (decision 64). Say if a PDF is needed before launch.
 - [ ] Outreach: a re-recorded voice intro replaces the old recording, so a pitch page that included the old one stops playing it (the page still works). Decide whether old recordings should be kept for pages already sent.
-- [ ] Outreach: the worker must run for sending, follow-up drafts and reply checks. AI-drafted follow-ups and replies and reply sorting use Gemini when `LLM_ADAPTER=gemini` (the reply text is sent as untrusted data); same terms check as resumes.
+- [ ] Outreach: the worker must run for sending, follow-up drafts and reply checks. AI-drafted follow-ups and replies and reply sorting use Claude when `LLM_ADAPTER=claude` (the reply text is sent as untrusted data); same terms check as resumes.
 - [x] Outreach: a send Rolish could not confirm shows "We could not confirm that this was sent. Rolish is checking and will not send it twice." and is looked at again every 10 minutes. After 10 minutes the candidate can settle it by hand (decisions 189 to 191).
 - [ ] Outreach: Gmail Message-IDs are made with `AUTH_SECRET`. Changing that secret while a send is in doubt means that send can no longer be found in Sent and stays "could not confirm". Change it only when nothing is sending.
 - [ ] Outreach, with the first real Gmail test: two review items were left for then (review 04, items 20 and 26): a bounce of the copy address blocks the To address instead, and a reply answers our own message rather than theirs, which threads badly in Outlook and Apple Mail.
@@ -65,7 +64,7 @@ Everything else here can wait until after those.
 - [ ] Roles: a saved or dismissed role can come back as new when its posting closes and a duplicate posting takes its place (review 04, item 33). Rare; not fixed.
 
 - [ ] **Run `extension/MANUAL_TEST.md` on real calls** (about 45 minutes, needs a second person): Google Meet, Zoom web client and Teams web, in Chrome and ideally Edge. The whole path now works in a test browser with computer voices and real Gemini, but no real call has been recorded yet, and the click on the toolbar button is replaced by a test switch there. It runs against the real app.
-- [ ] **To try interview notes, turn the AI on**: `LLM_ADAPTER=gemini` in `app/.env.local`, and keep `npm run worker` running. This sends the interview's audio to Google. Without it every piece becomes a gap.
+- [ ] **To try interview notes, turn the AI on**: `LLM_ADAPTER=claude` in `app/.env.local`, and keep `npm run worker` running. This sends the interview's audio to Google. Without it every piece becomes a gap.
 - [ ] **Chrome Web Store listing** (nothing was published). Needed: a Chrome Web Store developer account (one-time US$5 fee, verified email, and for a company listing a verified publisher); the production Rolish address to build with (`ROLISH_ORIGIN`); a public privacy policy page; the store's privacy form (single purpose, a justification for each of `tabCapture`, `offscreen`, `storage`, `activeTab`, `scripting` and the host permission, and the data-use declarations for audio and account data); screenshots and a 128-pixel icon (a placeholder icon is in `extension/static/icons/`); then Google's review, which is slower for audio-capturing extensions. Edge Add-ons is a separate, similar listing.
 - [x] The final product name appears in the extension: Rolish.
 
@@ -78,7 +77,7 @@ Everything else here can wait until after those.
 - [ ] Payments lawyer: does "Rolish sells the session, then pays the insider as a contractor" keep Rolish outside the RBI payment aggregator rules? The research note infers it and could not confirm it.
 - [ ] Lawyer, insider terms: the four statements an insider ticks (outside work allowed, employer not excluded, nothing confidential, no sale of referrals), the candidate's statement, and what Rolish owes if an insider breaks an employment contract by doing this. The words are in `app/src/modules/insiders/constants.ts`.
 - [ ] Privacy Policy must cover insiders: a keyed hash of the work address, the company and check date, session notes, private feedback and reports. The draft covers this. Deleting an account removes them; decide whether old ones need an end date before that.
-- [ ] Privacy Policy must say that resumes are read by Google's Gemini and how long resume files and voice recordings are kept; the draft covers this, and deleting an account removes them. Decide whether old files need an end date before that.
+- [ ] Privacy Policy must say that resumes are read by Anthropic's Claude and how long resume files and voice recordings are kept; the draft covers this, and deleting an account removes them. Decide whether old files need an end date before that.
 - [ ] Privacy Policy, Terms, Refund and Cancellation, Grievance Officer name and contact.
 - [ ] Quotes for the yearly Gmail security assessment.
 - [ ] Hiring: read decision 88 and 89 with the lawyer's advice on pitches: a pitch sent by email is also shown, inside Rolish, to everyone at that company whose work email is checked. The candidate is told before Send. Decide whether that should instead be a choice the candidate makes per pitch.

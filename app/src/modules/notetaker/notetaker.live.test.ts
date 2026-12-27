@@ -3,12 +3,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { GeminiLlm } from '@/adapters/llm/gemini';
-import { getConfig } from '@/lib/config';
 import { closeDb } from '@/lib/db';
-import { getLogger } from '@/lib/logger';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
+import { LIVE_LLM, liveLlm } from '@/test/live-llm';
 import { sessionRequest, sha256 } from '@/test/notetaker';
 import { useTestPorts } from '@/test/ports';
 import { createTestUser } from '@/test/users';
@@ -21,12 +19,10 @@ import { runTranscription } from './transcribe';
 import { formatClock, wordsOf } from './transcript';
 
 /**
- * Writes up one made-up interview with the real Gemini service: four pieces of audio and
- * one summary, so five calls. Skipped unless LIVE_LLM=1. Needs macOS `say` and `ffmpeg`.
- *
- *   LIVE_LLM=1 npx vitest run src/modules/notetaker/notetaker.live.test.ts
+ * Writes up one made-up interview with the real AI: four pieces of audio and
+ * one summary, so five calls. Needs macOS `say` and `ffmpeg`.
+ * How: src/test/live-llm.ts.
  */
-const live = process.env.LIVE_LLM === '1';
 
 /** Seconds from the start, and what a computer voice says. Everyone and everything is made up. */
 const TALK: Record<Track, { voice: string; lines: [number, string][] }> = {
@@ -95,8 +91,8 @@ function pieces(track: Track, dir: string): Uint8Array[] {
   });
 }
 
-describe.skipIf(!live)('the notetaker with real Gemini', () => {
-  const dir = live ? mkdtempSync(path.join(tmpdir(), 'rolish-notes-')) : '';
+describe.skipIf(!LIVE_LLM)('the notetaker with the real AI', () => {
+  const dir = LIVE_LLM ? mkdtempSync(path.join(tmpdir(), 'rolish-notes-')) : '';
   afterAll(async () => {
     if (dir) rmSync(dir, { recursive: true, force: true });
     resetPorts();
@@ -106,11 +102,7 @@ describe.skipIf(!live)('the notetaker with real Gemini', () => {
   it('writes up a short interview', { timeout: 300_000 }, async () => {
     await resetDatabase();
     const { storage } = useTestPorts();
-    const { geminiApiKey: apiKey, gemini } = getConfig();
-    if (!apiKey) throw new Error('GEMINI_API_KEY is not set.');
-    overridePorts({
-      llm: new GeminiLlm({ apiKey, ...gemini, logger: getLogger() }),
-    });
+    overridePorts({ llm: liveLlm() });
     const asha = await createTestUser('asha');
     const { sessionId } = await createRecording(asha, sessionRequest());
     const id = sessionIdFrom(sessionId);

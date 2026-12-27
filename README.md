@@ -46,7 +46,7 @@ A production process (`next start`, or the worker with `NODE_ENV=production`) ch
 
 To send from candidates' own Gmail, set `MAIL_ADAPTER=gmail` with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `TOKEN_ENCRYPTION_KEY`. To try it on this machine, see `docs/GMAIL_TEST.md`.
 
-Test stand-ins (`fake` adapters, `FAKE_LLM_FIXTURES`, `DEV_TOOLS=1`) are refused. A service with no real adapter chosen is "off" and the screens that need it say so; for AI, set `LLM_ADAPTER=gemini` to turn resume reading on.
+Test stand-ins (`fake` adapters, `FAKE_LLM_FIXTURES`, `DEV_TOOLS=1`) are refused. A service with no real adapter chosen is "off" and the screens that need it say so; for AI, set `LLM_ADAPTER=claude` with both AI keys.
 
 ## Run
 
@@ -58,7 +58,7 @@ npm run worker   # background jobs, in a second terminal; resumes are read here
 
 `npm run dev` listens on 127.0.0.1 because the development mailbox at `/dev/mailbox` shows sign-in codes without a sign-in. `npm run worker` sets `NODE_ENV=development` when it is not set.
 
-Reading resumes with AI is off by default (`LLM_ADAPTER=fake`): an uploaded resume ends in "did not work" and you type the profile in. To read resumes with Gemini, put `LLM_ADAPTER=gemini` in `app/.env.local`; `GEMINI_API_KEY` is taken from the root `.env`. This sends the resume to Google. `LIVE_LLM=1 npx vitest run src/adapters/llm/gemini.live.test.ts` runs the opt-in live check.
+Reading resumes with AI is off by default (`LLM_ADAPTER=fake`): an uploaded resume ends in "did not work" and you type the profile in. To use the real AI, put `LLM_ADAPTER=claude` in `app/.env.local`; `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` are taken from the root `.env`. This sends resumes to Anthropic, and recordings to Google, because Claude does not take sound. (`LLM_ADAPTER=gemini` uses Gemini for everything.) `LIVE_LLM=1 npx vitest run src/adapters/llm/llm.live.test.ts` runs the opt-in live check.
 
 To sign in locally:
 

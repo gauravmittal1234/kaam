@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { getConfig } from '@/lib/config';
-import { createLogger } from '@/lib/logger';
 import { toResumeDraft } from '@/modules/profile/draft';
 import {
   PARSE_RESUME_PDF_PROMPT,
@@ -10,39 +8,15 @@ import {
 } from '@/modules/profile/prompts';
 import { aiPdfResumeSchema, aiResumeSchema } from '@/modules/profile/types';
 import { FICTIONAL_RESUME_LINES, FICTIONAL_RESUME_TEXT } from '@/test/fixtures/resume';
+import { LIVE_LLM, liveLlm } from '@/test/live-llm';
 import { makePdf } from '@/test/pdf';
-import { GeminiLlm } from './gemini';
 
-/**
- * Calls the real Gemini service. Skipped unless LIVE_LLM=1:
- *
- *   LIVE_LLM=1 npx vitest run src/adapters/llm/gemini.live.test.ts
- *
- * Needs GEMINI_API_KEY in the root .env. Sends only the fictional resume in
- * src/test/fixtures. Costs a few paise per run.
- */
-const live = process.env.LIVE_LLM === '1';
-
-describe.skipIf(!live)('GeminiLlm against the real service', () => {
-  const lines: string[] = [];
-  const build = () => {
-    const config = getConfig();
-    if (!config.geminiApiKey) throw new Error('GEMINI_API_KEY is not set.');
-    return new GeminiLlm({
-      apiKey: config.geminiApiKey,
-      fastModel: config.gemini.fastModel,
-      qualityModel: config.gemini.qualityModel,
-      timeoutMs: 120_000,
-      logger: createLogger({
-        level: 'info',
-        secretValues: [config.geminiApiKey],
-        write: (line) => lines.push(line),
-      }),
-    });
-  };
-  const lastLog = () => JSON.parse(lines.at(-1) ?? '{}') as Record<string, unknown>;
+/** Calls the real AI service with the made-up resume in src/test/fixtures. How: src/test/live-llm.ts. */
+describe.skipIf(!LIVE_LLM)('the AI against the real service', () => {
+  let last: Record<string, unknown> = {};
+  const build = () => liveLlm((entry) => (last = entry));
   const report = (label: string) =>
-    process.stdout.write(`live: ${label} ${JSON.stringify(lastLog())}\n`);
+    process.stdout.write(`live: ${label} ${JSON.stringify(last)}\n`);
 
   it('generates text with the fast model and with the quality model', async () => {
     const llm = build();

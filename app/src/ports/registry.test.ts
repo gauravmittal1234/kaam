@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { FakeWebResearch } from '@/adapters/fakes/fake-web-research';
+import { ClaudeLlm } from '@/adapters/llm/claude';
 import { GeminiLlm } from '@/adapters/llm/gemini';
 import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
@@ -39,7 +40,7 @@ describe('ports registry', () => {
     );
   });
 
-  it('builds the Gemini adapter when asked, and the fake by default', () => {
+  it('builds the Gemini or Claude adapter when asked, and the fake by default', () => {
     const gemini = buildPorts(
       loadConfig({
         env: { NODE_ENV: 'test', LLM_ADAPTER: 'gemini', GEMINI_API_KEY: 'k-123456789' },
@@ -47,6 +48,18 @@ describe('ports registry', () => {
       }),
     );
     expect(gemini.llm).toBeInstanceOf(GeminiLlm);
+    const claude = buildPorts(
+      loadConfig({
+        env: {
+          NODE_ENV: 'test',
+          LLM_ADAPTER: 'claude',
+          ANTHROPIC_API_KEY: 'k-123456789',
+          GEMINI_API_KEY: 'k-123456789',
+        },
+        envFiles: [],
+      }),
+    );
+    expect(claude.llm).toBeInstanceOf(ClaudeLlm);
     const fake = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
     expect(fake.llm).toBeInstanceOf(FakeLlm);
   });

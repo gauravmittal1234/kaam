@@ -1,25 +1,17 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { GeminiLlm } from '@/adapters/llm/gemini';
-import { getConfig } from '@/lib/config';
 import { closeDb } from '@/lib/db';
-import { createLogger } from '@/lib/logger';
+import type { LlmPort } from '@/ports/llm';
 import { overridePorts, resetPorts } from '@/ports/registry';
+import { LIVE_LLM, liveLlm } from '@/test/live-llm';
 import { latestRunId, setUpPitchWorld } from '@/test/pitch';
 import { getPitch, runPitchGeneration, startPitch } from './index';
 import { containsQuote } from './text';
 
 /**
- * Drafts one pitch with the real Gemini service. Skipped unless LIVE_LLM=1:
- *
- *   LIVE_LLM=1 npx vitest run src/modules/pitch/pitch.live.test.ts
- *
- * Needs GEMINI_API_KEY in the root .env. Sends only the fictional candidate, the
- * fictional company and its made-up website from src/test/pitch.ts; the website is the
- * fake reader, so nothing but Gemini is called. Costs a few rupees per run.
+ * Drafts one pitch with the real AI (how: src/test/live-llm.ts). It sees only the fictional
+ * candidate and company from src/test/pitch.ts; the website is the fake reader.
  */
-const live = process.env.LIVE_LLM === '1';
-
-describe.skipIf(!live)('a pitch drafted by the real model', () => {
+describe.skipIf(!LIVE_LLM)('a pitch drafted by the real model', () => {
   afterAll(async () => {
     resetPorts();
     await closeDb();
@@ -27,25 +19,13 @@ describe.skipIf(!live)('a pitch drafted by the real model', () => {
 
   it('ends in needs review with every claim backed by a literal quote, or fails saying why', async () => {
     const world = await setUpPitchWorld();
-    const config = getConfig();
-    if (!config.geminiApiKey) throw new Error('GEMINI_API_KEY is not set.');
     const calls: Record<string, unknown>[] = [];
-    const gemini = new GeminiLlm({
-      apiKey: config.geminiApiKey,
-      fastModel: config.gemini.fastModel,
-      qualityModel: config.gemini.qualityModel,
-      timeoutMs: 180_000,
-      logger: createLogger({
-        level: 'info',
-        secretValues: [config.geminiApiKey],
-        write: (line) => calls.push(JSON.parse(line) as Record<string, unknown>),
-      }),
-    });
+    const real = liveLlm((entry) => calls.push(entry));
     // What each checking pass said, in numbers, for the run report.
     const rounds: string[] = [];
-    const watched = Object.create(gemini) as GeminiLlm;
+    const watched = Object.create(real) as LlmPort;
     watched.generateStructured = async (request) => {
-      const answer = await gemini.generateStructured(request);
+      const answer = await real.generateStructured(request);
       if (request.task === 'pitch.claims') {
         const { sentences } = answer as { sentences: { claims: { sourceId: string }[] }[] };
         const ids = sentences.flatMap((item) => item.claims.map((claim) => claim.sourceId));
@@ -74,7 +54,7 @@ describe.skipIf(!live)('a pitch drafted by the real model', () => {
     );
     for (const call of calls) {
       say(
-        `call ${JSON.stringify({ task: call.task, model: call.model, ms: call.ms, msg: call.msg, kind: call.kind })}`,
+        `call ${JSON.stringify({ task: call.task, model: call.model, ms: call.ms, in: call.inputUnits, out: call.outputUnits, msg: call.msg, kind: call.kind })}`,
       );
     }
     for (const round of rounds) say(round);
@@ -89,6 +69,7 @@ describe.skipIf(!live)('a pitch drafted by the real model', () => {
     say(`subject=${JSON.stringify(email.title)}`);
     say(`email=${JSON.stringify(email.body)}`);
     say(`caseStudyTitle=${JSON.stringify(caseStudy.title)} chars=${caseStudy.body.length}`);
+    say(`caseStudy=${JSON.stringify(caseStudy.body)}`);
     say(`claims=${JSON.stringify(pitch.counts)}`);
     for (const claim of pitch.claims) {
       say(

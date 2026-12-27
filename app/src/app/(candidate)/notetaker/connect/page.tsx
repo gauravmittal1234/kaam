@@ -68,7 +68,8 @@ export default async function ConnectPage() {
                 </li>
                 <li>
                   The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted
-                  from Rolish as soon as its words are saved, and never kept past 72 hours.
+                  from Rolish as soon as its words are saved, and never kept past 72 hours. The
+                  notes are made from those words by Claude, Anthropic’s AI.
                 </li>
                 <li>
                   It hears calls in a browser tab. It cannot hear the Zoom or Teams desktop apps, or

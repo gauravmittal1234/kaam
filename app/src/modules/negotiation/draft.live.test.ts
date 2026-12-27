@@ -1,20 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GeminiLlm } from '@/adapters/llm/gemini';
-import { getConfig } from '@/lib/config';
-import { createLogger } from '@/lib/logger';
 import type { OwnOffer } from '@/modules/offers';
+import type { LlmPort } from '@/ports/llm';
 import { figureProblems, statesAmount } from '@/test/figures';
+import { LIVE_LLM, liveLlm } from '@/test/live-llm';
 import { composeCounter, sectionsFor, writeAsk, type Asks } from './draft';
 
 /**
- * Drafts counters with the real Gemini service, from made-up offers only. Skipped unless
- * LIVE_LLM=1:
- *
- *   LIVE_LLM=1 npx vitest run src/modules/negotiation/draft.live.test.ts
- *
+ * Drafts counters with the real AI, from made-up offers only (how: src/test/live-llm.ts).
  * Two calls. Prints the drafts, to be read by a person.
  */
-const live = process.env.LIVE_LLM === '1';
 const OFFER: OwnOffer = {
   id: 100,
   source: 'rolish',
@@ -68,28 +62,16 @@ const CASES: [string, OwnOffer, Asks][] = [
   ],
 ];
 
-describe.skipIf(!live)('a counter drafted by the real model', () => {
+describe.skipIf(!LIVE_LLM)('a counter drafted by the real model', () => {
   it.each(CASES)(
     '%s: is one call and says only what was given',
     async (name, offer, asks) => {
-      const config = getConfig();
-      if (!config.geminiApiKey) throw new Error('GEMINI_API_KEY is not set.');
-      const gemini = new GeminiLlm({
-        apiKey: config.geminiApiKey,
-        fastModel: config.gemini.fastModel,
-        qualityModel: config.gemini.qualityModel,
-        timeoutMs: 60_000,
-        logger: createLogger({
-          level: 'error',
-          secretValues: [config.geminiApiKey],
-          write: () => undefined,
-        }),
-      });
+      const real = liveLlm();
       let calls = 0;
-      const counted = Object.create(gemini) as GeminiLlm;
+      const counted = Object.create(real) as LlmPort;
       counted.generateStructured = (request) => {
         calls += 1;
-        return gemini.generateStructured(request);
+        return real.generateStructured(request);
       };
       const text = await writeAsk(counted, offer, null, asks);
       process.stdout.write(

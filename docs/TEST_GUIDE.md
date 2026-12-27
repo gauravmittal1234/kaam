@@ -2,7 +2,7 @@
 
 For the founder. About 45 minutes for steps 1 to 8. Nothing here sends a real email, costs a customer anything, or leaves this computer, except what the AI reads: that goes to Google.
 
-Use made-up people where you can. If you upload your own resume, its text goes to Google's Gemini.
+Use made-up people where you can. If you upload your own resume, its text goes to Anthropic's Claude.
 
 ## Start it
 

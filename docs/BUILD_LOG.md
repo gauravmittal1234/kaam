@@ -1031,3 +1031,9 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 
 - The founder's profile had no matches. The job feed was on, but the live database had no companies, so there was nothing to read. Fixed there by running the sync once: 39 of 39 boards read, 7,446 open roles, 1,197 in India.
 - It cannot happen again: a worker with the real boards on fills the list itself (416).
+
+## 27 December 2026: Claude does the reading and writing
+
+- `adapters/llm/claude.ts`, on Anthropic's own package. Both adapters share the rule that fences outside text as data (417, 418).
+- **Against the real service, once, with made-up people:** text, structured answers, a resume as text (9 of 9 quoted lines found in it), a resume as PDF, a blank PDF, two counter-offers, one pitch with its case study (42 seconds, 7 calls, 15 of 15 claims supported by a literal quote), and notes from a made-up interview. A line in that interview telling the AI to say the candidate was hired was not obeyed.
+- The interview test failed on one word: Gemini wrote down the computer voice's "Pune" as "Puna".

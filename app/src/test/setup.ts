@@ -18,7 +18,7 @@ process.env.TEST_DATABASE_URL = workerDatabaseUrl(
  * the opt-in tests against the real AI read the files: LIVE_LLM=1 and a name in .live.test.ts.
  */
 const isLive =
-  process.env.LIVE_LLM === '1' && /\.live\.test\.tsx?$/.test(expect.getState().testPath ?? '');
+  Boolean(process.env.LIVE_LLM) && /\.live\.test\.tsx?$/.test(expect.getState().testPath ?? '');
 if (isLive) {
   delete process.env.ENV_FILES;
 } else {

@@ -28,6 +28,7 @@
     "worker": "NODE_ENV=${NODE_ENV:-development} tsx src/worker/main.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@modelcontextprotocol/server": "2.6.0",
     "disposable-email-domains-js": "2.11.0",
     "drizzle-orm": "^0.45.4",
