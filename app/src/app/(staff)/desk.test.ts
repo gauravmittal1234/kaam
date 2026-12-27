@@ -458,6 +458,26 @@ describe('the waitlist', () => {
   });
 });
 
+it('a page on the web is taken down after a confirm step, for a reason that is on the record', async () => {
+  const { rows } = await getPool().query<{ id: number }>(
+    'INSERT INTO resume_pages (user_id) VALUES ($1) RETURNING id',
+    [world.asha],
+  );
+  const pageId = rows[0]!.id;
+  const fields = { pageId, reason: 'abuse' };
+  expect((await act(actions.takeDownPageAction, fields)).error).toMatch(/confirm/i);
+  expect((await act(actions.takeDownPageAction, { pageId, ...YES })).error).toMatch(/reason/);
+  expect((await act(actions.takeDownPageAction, { ...fields, ...YES })).ok).toMatch(/is down/);
+  expect(await lastAction()).toMatchObject({
+    action: 'web_page.take_down',
+    outcome: 'done',
+    subjectId: pageId,
+    detail: { reason: 'abuse' },
+  });
+  expect((await act(actions.allowPageAction, { pageId })).ok).toMatch(/may be published/);
+  expect((await act(actions.allowPageAction, { pageId })).error).toMatch(/not held down/);
+});
+
 it('signing out ends the session in the database', async () => {
   await expect(actions.staffSignOutAction()).rejects.toThrow('REDIRECT /sign-in');
   const { rows } = await getPool().query('SELECT revoked_at FROM staff_sessions');
