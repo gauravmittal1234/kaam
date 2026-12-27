@@ -443,6 +443,45 @@ describe('loadConfig: production', () => {
     expect(production({ DEV_TOOLS: '0' }).devToolsEnabled).toBe(false);
   });
 
+  it('requires a choice of who may use Rolish', () => {
+    expect(messageOf({ INVITED_EMAILS: undefined })).toMatch(/INVITED_EMAILS must be set/);
+    expect(messageOf({ INVITED_EMAILS: '' })).toMatch(/INVITED_EMAILS/);
+    expect(production({ INVITED_EMAILS: 'everyone' }).invitedEmails).toBeNull();
+    expect([
+      ...(production({ INVITED_EMAILS: ' Asha@Example.test, ravi@example.test,' }).invitedEmails ??
+        []),
+    ]).toEqual(['asha@example.test', 'ravi@example.test']);
+  });
+
+  it.each([
+    'asha',
+    '*@example.test',
+    'everyone, asha@example.test',
+    ',',
+    'a@example.test b@x.test',
+  ])('refuses the invited list %j without repeating it', (value) => {
+    const message = messageOf({ INVITED_EMAILS: value });
+    expect(message).toMatch(/INVITED_EMAILS/);
+    if (value.length > 1) expect(message).not.toContain(value);
+  });
+
+  it('needs a checked, encrypted link to a database on another machine', () => {
+    const remote = 'postgres://app:hidden@db.example.test:5432/postgres';
+    for (const end of ['', '?sslmode=require', '?sslmode=verify-full&sslmode=disable']) {
+      const message = messageOf({ DATABASE_URL: remote + end });
+      expect(message).toMatch(/verify-full/);
+      expect(message).not.toContain('hidden');
+    }
+    expect(messageOf({ DATABASE_URL: `${remote}?sslmode=verify-full` })).toBe('started');
+    expect(messageOf({ DATABASE_URL: 'postgres://127.0.0.1/rolish' })).toBe('started');
+  });
+
+  it('reads how many database connections each process may open', () => {
+    expect(production().databasePoolSize).toBe(10);
+    expect(production({ DATABASE_POOL_SIZE: '7' }).databasePoolSize).toBe(7);
+    expect(messageOf({ DATABASE_POOL_SIZE: '1' })).toMatch(/DATABASE_POOL_SIZE/);
+  });
+
   it('requires the number of trusted proxies to be stated', () => {
     expect(messageOf({ TRUSTED_PROXY_HOPS: undefined })).toMatch(/TRUSTED_PROXY_HOPS/);
     expect(production({ TRUSTED_PROXY_HOPS: '0' }).trustedProxyHops).toBe(0);

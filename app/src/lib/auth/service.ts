@@ -23,6 +23,7 @@ import {
   isKnownDevice,
   normalizeEmail,
 } from './codes';
+import { isInvited } from './invited';
 import { createSession, revokeSession } from './sessions';
 import { createStaffSession, findStaffByEmail, type StaffMember } from './staff';
 
@@ -226,6 +227,9 @@ export async function verifySignInCode(
   const parsedCode = codeSchema.safeParse(input.code);
   if (!parsedEmail.success || !parsedCode.success) throw errors.validation(INVALID_CODE);
   const email = parsedEmail.data;
+  // Nobody else was sent a code (see InvitedOnlyNotify), so this only stops a lucky guess
+  // and a code from before the address left the list.
+  if (!isInvited(email)) throw errors.validation(INVALID_CODE);
   const code = parsedCode.data;
   const { authSecret } = getConfig();
 

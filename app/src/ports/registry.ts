@@ -9,6 +9,7 @@ import { DevMailboxMail } from '@/adapters/mail/dev-mailbox';
 import { GmailMail } from '@/adapters/mail/gmail';
 import { DbSendAttempts } from '@/adapters/mail/send-attempts';
 import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
+import { InvitedOnlyNotify } from '@/adapters/notify/invited-only';
 import { ResendNotify } from '@/adapters/notify/resend';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
@@ -171,27 +172,33 @@ export function buildPorts(config: Config): Ports {
           throw new Error(`Unknown storage adapter: ${String(name satisfies never)}`);
       }
     })(adapters.storage),
-    notify: ((name) => {
-      switch (name) {
-        case 'dev':
-          return new DevMailboxNotify();
-        case 'webhook':
-          // loadConfig refuses NOTIFY_ADAPTER=webhook without both values.
-          return new WebhookNotify({
-            url: config.notifyWebhook?.url ?? '',
-            secret: config.notifyWebhook?.secret ?? '',
-          });
-        case 'resend':
-          // loadConfig refuses NOTIFY_ADAPTER=resend without both values.
-          return new ResendNotify({
-            apiKey: config.resend?.apiKey ?? '',
-            from: config.resend?.from ?? '',
-          });
-        default:
-          throw new Error(`Unknown notify adapter: ${String(name satisfies never)}`);
-      }
-    })(adapters.notify),
+    notify: chooseNotify(config),
   };
+}
+
+function chooseNotify(config: Config): Ports['notify'] {
+  const adapter = ((name) => {
+    switch (name) {
+      case 'dev':
+        return new DevMailboxNotify();
+      case 'webhook':
+        // loadConfig refuses NOTIFY_ADAPTER=webhook without both values.
+        return new WebhookNotify({
+          url: config.notifyWebhook?.url ?? '',
+          secret: config.notifyWebhook?.secret ?? '',
+        });
+      case 'resend':
+        // loadConfig refuses NOTIFY_ADAPTER=resend without both values.
+        return new ResendNotify({
+          apiKey: config.resend?.apiKey ?? '',
+          from: config.resend?.from ?? '',
+        });
+      default:
+        throw new Error(`Unknown notify adapter: ${String(name satisfies never)}`);
+    }
+  })(config.adapters.notify);
+  // While Rolish is private, no email of ours reaches anyone who is not invited.
+  return config.invitedEmails ? new InvitedOnlyNotify(adapter, config.invitedEmails) : adapter;
 }
 
 const holder = globalThis as typeof globalThis & { __rolishPorts?: Ports };

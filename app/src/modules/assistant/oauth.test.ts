@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
 import { createSession } from '@/lib/auth/sessions';
 import { resetDatabase } from '@/test/db';
@@ -176,6 +177,22 @@ describe('exchanging a code', () => {
     const tokens = await connect(asha, { client: app, allowDrafts: false, ...at });
     expect(tokens.scope).toBe('rolish:read');
     expect(await verifyAccessToken(tokens.access_token, at)).toMatchObject({ canDraft: false });
+  });
+
+  it('stops working, and cannot be renewed, once the person is not on the invited list', async () => {
+    const tokens = await connect(asha, { client: app, ...at });
+    process.env.INVITED_EMAILS = 'ravi@example.test';
+    resetConfig();
+    try {
+      expect(await verifyAccessToken(tokens.access_token, at)).toBeNull();
+      await expect(exchangeToken(refreshForm(app, tokens.refresh_token), at)).rejects.toMatchObject(
+        { code: 'invalid_grant' },
+      );
+    } finally {
+      delete process.env.INVITED_EMAILS;
+      resetConfig();
+    }
+    expect(await verifyAccessToken(tokens.access_token, at)).toMatchObject({ userId: asha });
   });
 
   it('and cannot add drafting the app did not ask for', async () => {

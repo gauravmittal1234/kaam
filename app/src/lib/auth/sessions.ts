@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { sessions, users, type User } from '@/lib/db/schema';
+import { isInvited } from './invited';
 
 /**
  * Server sessions. The browser holds a random token in an httpOnly cookie; the
@@ -80,7 +81,7 @@ export async function getSessionUser(
       ),
     )
     .limit(1);
-  return row?.user ?? null;
+  return row && isInvited(row.user.email) ? row.user : null;
 }
 
 export async function revokeSession(token: string, options: { now?: Date } = {}): Promise<void> {

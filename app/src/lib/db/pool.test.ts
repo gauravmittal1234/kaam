@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { closeDb, getDb, getPool, LOCK_TIMEOUT_MS, MAX_TRANSACTIONS } from './index';
+import { closeDb, getDb, getPool, LOCK_TIMEOUT_MS, maxTransactions } from './index';
+import { getConfig } from '../config';
 import { inSqlTransaction } from './tx';
 
 afterAll(closeDb);
@@ -8,6 +9,13 @@ const pidOf = async (sql: { query: (text: string) => Promise<{ rows: unknown[] }
   ((await sql.query('SELECT pg_backend_pid() AS pid')).rows[0] as { pid: number }).pid;
 
 describe('the database pool', () => {
+  it('always leaves a connection for what a transaction reads outside itself', () => {
+    for (let size = 2; size <= 50; size += 1) {
+      expect(maxTransactions(size)).toBeGreaterThanOrEqual(1);
+      expect(maxTransactions(size)).toBeLessThan(size);
+    }
+  });
+
   it('limits how long a statement waits for a lock', async () => {
     const { rows } = await getPool().query(
       "SELECT setting::int AS ms FROM pg_settings WHERE name = 'lock_timeout'",
@@ -60,7 +68,7 @@ describe('the database pool', () => {
       ),
     );
     expect(all).toEqual(Array.from({ length: 30 }, () => 'done'));
-    expect(most).toBe(MAX_TRANSACTIONS);
+    expect(most).toBe(maxTransactions(getConfig().databasePoolSize));
   });
 
   it('gives the place back when a transaction fails', async () => {

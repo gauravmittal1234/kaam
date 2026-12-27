@@ -22,6 +22,17 @@ export class ConfigError extends Error {
 const DEV_AUTH_SECRET = 'development-only-secret-do-not-use-in-production';
 
 const optionalString = z.string().trim().min(1).optional();
+/** "everyone", or email addresses separated by commas. Never echoes a bad entry. */
+const invitedEmails = z
+  .string()
+  .transform((value) => value.split(',').map((part) => part.trim().toLowerCase()))
+  .transform((parts) => parts.filter((part) => part !== ''))
+  .refine(
+    (parts) =>
+      (parts.length === 1 && parts[0] === 'everyone') ||
+      (parts.length > 0 && parts.every((part) => z.email().safeParse(part).success)),
+  )
+  .optional();
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** 32 random bytes in base64, as `openssl rand -base64 32` prints them. */
@@ -52,8 +63,12 @@ const schema = z.object({
   APP_NAME: z.string().trim().min(1).max(40).default('Rolish'),
   APP_URL: z.url().default('http://localhost:3100'),
   DATABASE_URL: z.string().trim().min(1).default('postgres://localhost/kaam_dev'),
+  // Connections each process may open. The web server and the worker each have their own set.
+  DATABASE_POOL_SIZE: z.coerce.number().int().min(2).max(50).default(10),
   TEST_DATABASE_URL: z.string().trim().min(1).default('postgres://localhost/kaam_test'),
   AUTH_SECRET: z.string().min(32).optional(),
+  // Who may use Rolish: "everyone", or a list of addresses while it is private.
+  INVITED_EMAILS: invitedEmails,
   GEMINI_API_KEY: optionalString,
   // Only adapters that exist are accepted. Later phases widen these lists.
   GEMINI_MODEL_FAST: z.string().trim().min(1).max(100).default('gemini-helium'),
@@ -161,7 +176,10 @@ export interface Config {
     contactEmail: string | null;
   };
   databaseUrl: string;
+  databasePoolSize: number;
   authSecret: string;
+  /** The only addresses that may use Rolish, or null when it is open to everyone. */
+  invitedEmails: ReadonlySet<string> | null;
   geminiApiKey: string | undefined;
   /** Set when a Google client is configured. */
   google: GoogleConfig | undefined;
@@ -244,8 +262,18 @@ function productionProblems(
     problems.push('APP_URL must use HTTPS: links in emails and the assistant sign-in use it.');
   }
   if (!given.DATABASE_URL) problems.push('DATABASE_URL is required.');
+  else if (!isDatabaseLinkSafe(values.DATABASE_URL)) {
+    problems.push(
+      'DATABASE_URL must end in sslmode=verify-full when the database is on another machine, so that nothing in between can read it or stand in for it.',
+    );
+  }
   if (!values.AUTH_SECRET) {
     problems.push('AUTH_SECRET is required (at least 32 characters).');
+  }
+  if (!values.INVITED_EMAILS) {
+    problems.push(
+      'INVITED_EMAILS must be set: the addresses that may use Rolish, separated by commas, or "everyone".',
+    );
   }
   if (!values.NOTIFY_ADAPTER || values.NOTIFY_ADAPTER === 'dev') {
     problems.push(
@@ -302,6 +330,16 @@ function productionProblems(
     );
   }
   return problems;
+}
+
+/** On this machine, or encrypted with the server's certificate checked. */
+function isDatabaseLinkSafe(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const url = new URL(address);
+  return (
+    LOOPBACK_HOSTS.has(url.hostname) ||
+    (url.hostname !== '' && url.searchParams.getAll('sslmode').join() === 'verify-full')
+  );
 }
 
 function googleConfig(values: z.infer<typeof schema>, appUrl: string): GoogleConfig | undefined {
@@ -431,7 +469,12 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     },
     waitlist: waitlistConfig(values),
     databaseUrl: values.NODE_ENV === 'test' ? values.TEST_DATABASE_URL : values.DATABASE_URL,
+    databasePoolSize: values.DATABASE_POOL_SIZE,
     authSecret: values.AUTH_SECRET ?? DEV_AUTH_SECRET,
+    invitedEmails:
+      !values.INVITED_EMAILS || values.INVITED_EMAILS[0] === 'everyone'
+        ? null
+        : new Set(values.INVITED_EMAILS),
     geminiApiKey: values.GEMINI_API_KEY,
     google: googleConfig(values, appUrl),
     tokenKeys: tokenKeys(values),

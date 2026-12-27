@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { isInvited } from '@/lib/auth/invited';
 import { getConfig } from '@/lib/config';
 import { first, inSqlTransaction, lockKey, sqlPool, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
@@ -439,12 +440,13 @@ interface TokenRow {
   client_key: string;
   client_name: string;
   is_open_account: boolean;
+  email: string;
 }
 
 const TOKEN_SQL = `
   SELECT t.id, t.kind, t.expires_at, t.used_at, g.id AS grant_id, g.user_id, g.can_draft,
          g.resource, g.revoked_at, a.client_key, a.name AS client_name,
-         (u.deleted_at IS NULL AND u.kind = 'candidate') AS is_open_account
+         (u.deleted_at IS NULL AND u.kind = 'candidate') AS is_open_account, u.email
     FROM oauth_tokens t
     JOIN oauth_grants g ON g.id = t.oauth_grant_id
     JOIN oauth_clients a ON a.id = g.oauth_client_id
@@ -471,7 +473,8 @@ async function refresh(
       row.client_key !== clientKey ||
       row.revoked_at !== null ||
       row.expires_at <= now ||
-      !row.is_open_account
+      !row.is_open_account ||
+      !isInvited(row.email)
     ) {
       return expired('sign-in');
     }
@@ -518,7 +521,8 @@ export async function verifyAccessToken(token: string, options: At = {}): Promis
     row.kind !== 'access' ||
     row.revoked_at !== null ||
     row.expires_at <= now ||
-    !row.is_open_account
+    !row.is_open_account ||
+    !isInvited(row.email)
   ) {
     return null;
   }

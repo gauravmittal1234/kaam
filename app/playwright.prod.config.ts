@@ -29,6 +29,7 @@ export const PRODUCTION_SERVER_ENV = {
   APP_URL: `https://localhost:${PORT}`,
   AUTH_SECRET: 'smoke-test-auth-secret-not-a-real-one-0123456789',
   TRUSTED_PROXY_HOPS: '0',
+  INVITED_EMAILS: 'everyone',
   NOTIFY_ADAPTER: 'webhook',
   NOTIFY_WEBHOOK_URL: `${SINK_URL}/notices`,
   NOTIFY_WEBHOOK_SECRET: SINK_SECRET,

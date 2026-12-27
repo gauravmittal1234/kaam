@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { recordAudit } from '@/lib/audit';
 import { hashIp } from '@/lib/auth/codes';
+import { isInvited } from '@/lib/auth/invited';
 import { getConfig } from '@/lib/config';
 import { inSqlTransaction, lockKey } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
@@ -135,7 +136,7 @@ export async function authenticateToken(
   const now = options.now ?? new Date();
   const token = /^Bearer ([A-Za-z0-9_-]{43,200})$/.exec(authorization ?? '')?.[1];
   const row = token ? await loadToken(hashToken(token), now) : null;
-  if (!row) throw refuse.unauthorised();
+  if (!row || !isInvited(row.email)) throw refuse.unauthorised();
   if (!row.lastUsedAt || now.getTime() - row.lastUsedAt.getTime() > TOUCH_EVERY_MS) {
     await touchToken(row.id, now);
   }

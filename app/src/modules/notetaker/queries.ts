@@ -151,10 +151,10 @@ export async function insertToken(
 export async function loadToken(
   tokenHash: string,
   now: Date,
-): Promise<{ id: number; userId: number; lastUsedAt: Date | null } | null> {
+): Promise<{ id: number; userId: number; email: string; lastUsedAt: Date | null } | null> {
   return first(
-    await sqlPool().query<{ id: number; userId: number; lastUsedAt: Date | null }>(
-      `SELECT t.id, t.user_id AS "userId", t.last_used_at AS "lastUsedAt"
+    await sqlPool().query<{ id: number; userId: number; email: string; lastUsedAt: Date | null }>(
+      `SELECT t.id, t.user_id AS "userId", u.email, t.last_used_at AS "lastUsedAt"
        FROM notetaker_tokens t JOIN users u ON u.id = t.user_id
        WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND t.expires_at > $2
          AND u.kind = 'candidate' AND u.deleted_at IS NULL`,

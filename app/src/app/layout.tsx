@@ -21,10 +21,12 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export function generateMetadata(): Metadata {
-  const { appName } = getConfig();
+  const { appName, invitedEmails } = getConfig();
   return {
     title: { default: appName, template: `%s · ${appName}` },
     referrer: 'strict-origin-when-cross-origin',
+    // While Rolish is private, search engines are asked to leave it out.
+    ...(invitedEmails ? { robots: { index: false, follow: false } } : {}),
   };
 }
 

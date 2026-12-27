@@ -6,6 +6,7 @@ import type { DbOrTx } from '@/lib/db';
 import { first, inSqlTransaction, lockKey, sqlPool, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { normalizeEmail } from './codes';
+import { isInvited } from './invited';
 import { hashSessionToken } from './sessions';
 
 /**
@@ -125,7 +126,7 @@ export async function getSessionStaff(
   { now = new Date() }: { now?: Date } = {},
 ): Promise<StaffMember | null> {
   if (!token) return null;
-  return first(
+  const member = first(
     await sqlPool().query<StaffMember>(
       `SELECT m.id, m.email, m.name
        FROM staff_sessions s JOIN staff_members m ON m.id = s.staff_member_id
@@ -134,6 +135,7 @@ export async function getSessionStaff(
       [hashSessionToken(token), now],
     ),
   );
+  return member && isInvited(member.email) ? member : null;
 }
 
 export async function revokeStaffSession(

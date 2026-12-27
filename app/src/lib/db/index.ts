@@ -15,20 +15,22 @@ export type DbOrTx = Db | Parameters<Parameters<Db['transaction']>[0]>[0];
  */
 export const LOCK_TIMEOUT_MS = 60_000;
 
-const POOL_SIZE = 10;
 /**
  * How many transactions may be open at once in this process. Code inside a transaction may
  * read through `getDb()`, which takes a second connection. If transactions could hold every
  * connection, each would wait for one that only another could give back. The rest of the pool
  * is always left for single statements, which end by themselves.
  */
-export const MAX_TRANSACTIONS = 6;
+export const maxTransactions = (poolSize: number): number =>
+  Math.max(1, Math.floor(poolSize * 0.6));
 /** Waiting longer than this for a connection is an error, not a page that never loads. */
 const CONNECTION_TIMEOUT_MS = 30_000;
 
 interface DbState {
   pool: Pool;
   db: Db;
+  /** How many transactions may be open at once. */
+  places: number;
   /** Transactions open now, and the work waiting for a place. */
   open: number;
   waiting: (() => void)[];
@@ -41,7 +43,7 @@ export async function inTransactionPlace<T>(work: () => Promise<T>): Promise<T> 
   const current = state();
   if (current.inside.getStore()) return work();
   // A place that is given back goes straight to the first in line, so `open` stays the same.
-  if (current.open >= MAX_TRANSACTIONS) {
+  if (current.open >= current.places) {
     await new Promise<void>((resolve) => current.waiting.push(resolve));
   } else {
     current.open += 1;
@@ -60,11 +62,16 @@ const holder = globalThis as typeof globalThis & { __rolishDb?: DbState };
 
 function state(): DbState {
   if (!holder.__rolishDb) {
+    const { databaseUrl, databasePoolSize } = getConfig();
     const pool = new Pool({
-      connectionString: getConfig().databaseUrl,
-      max: POOL_SIZE,
+      connectionString: databaseUrl,
+      max: databasePoolSize,
       connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
-      lock_timeout: LOCK_TIMEOUT_MS,
+      // A statement, not a start-up setting: Supabase's connection pooler drops those silently.
+      // The pool waits for it before anybody gets the connection.
+      onConnect: async (client) => {
+        await client.query(`SET lock_timeout = ${LOCK_TIMEOUT_MS}`);
+      },
     });
     // Without a listener, a connection that drops while nobody is using it (the database
     // restarts, the network blinks) would end the whole process. The pool opens a new one.
@@ -75,7 +82,14 @@ function state(): DbState {
     const db = drizzle(pool, { schema });
     const transaction = db.transaction.bind(db);
     db.transaction = (work, config) => inTransactionPlace(() => transaction(work, config));
-    holder.__rolishDb = { pool, db, open: 0, waiting: [], inside: new AsyncLocalStorage() };
+    holder.__rolishDb = {
+      pool,
+      db,
+      places: maxTransactions(databasePoolSize),
+      open: 0,
+      waiting: [],
+      inside: new AsyncLocalStorage(),
+    };
   }
   return holder.__rolishDb;
 }

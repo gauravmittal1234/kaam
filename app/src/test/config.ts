@@ -5,6 +5,7 @@ export const PRODUCTION_ENV: Record<string, string> = {
   DATABASE_URL: 'postgres://localhost/rolish_example_test',
   APP_URL: 'https://rolish.example.test',
   TRUSTED_PROXY_HOPS: '1',
+  INVITED_EMAILS: 'everyone',
   NOTIFY_ADAPTER: 'webhook',
   NOTIFY_WEBHOOK_URL: 'https://relay.example.test/notices',
   NOTIFY_WEBHOOK_SECRET: 'w'.repeat(32),

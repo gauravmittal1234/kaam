@@ -76,6 +76,7 @@ afterEach(async () => {
   await server.close();
   resetPorts();
   delete process.env.TRUSTED_PROXY_HOPS;
+  delete process.env.INVITED_EMAILS;
   resetConfig();
 });
 afterAll(() => closeDb());
@@ -183,6 +184,11 @@ describe('the token', () => {
     await getPool().query(`UPDATE notetaker_tokens SET expires_at = now() - interval '1 second'`);
     await refused(`Bearer ${reply.token}`);
     await getPool().query(`UPDATE notetaker_tokens SET expires_at = now() + interval '1 day'`);
+    process.env.INVITED_EMAILS = 'ravi@example.test';
+    resetConfig();
+    await refused(`Bearer ${reply.token}`);
+    delete process.env.INVITED_EMAILS;
+    resetConfig();
     await getPool().query('UPDATE users SET deleted_at = now() WHERE id = $1', [asha]);
     await refused(`Bearer ${reply.token}`);
   });

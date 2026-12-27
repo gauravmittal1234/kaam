@@ -23,7 +23,11 @@ export default async function SignInPage() {
           <CardHeader
             level={1}
             title="Sign in"
-            subtitle="We email you a one-time code. There is no password."
+            subtitle={
+              config.invitedEmails
+                ? `${config.appName} is private for now. Codes go only to invited email addresses.`
+                : 'We email you a one-time code. There is no password.'
+            }
           />
           <CardBody>
             <SignInForm showDevMailboxLink={config.devToolsEnabled} />
