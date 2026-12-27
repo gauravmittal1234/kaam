@@ -105,6 +105,24 @@
   background: var(--tint);
   color: var(--ink);
 }
+/* Tall enough for a finger, although the picture is small. */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 4px;
+  justify-content: center;
+  border-radius: var(--r-md);
+}
+.account:hover {
+  background: var(--tint);
+}
+.name,
+.role {
+  display: block;
+}
 .who {
   min-width: 0;
   max-width: 220px;

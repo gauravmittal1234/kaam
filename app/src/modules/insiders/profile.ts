@@ -90,7 +90,7 @@ const profileSchema = z.object({
   ),
 });
 
-const lockInsider = (userId: number) => `insider-profile:${userId}`;
+export const lockInsider = (userId: number) => `insider-profile:${userId}`;
 
 export async function saveInsiderProfile(
   userId: number,

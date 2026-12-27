@@ -30,6 +30,7 @@ export {
   askToMove,
   cancelSession,
   getSession,
+  hasComingBooking,
   listSessions,
   moveSession,
   objectToAbsence,

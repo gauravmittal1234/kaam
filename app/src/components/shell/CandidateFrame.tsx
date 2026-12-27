@@ -40,6 +40,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
           { href: '/preferences', label: 'Preferences', icon: 'sliders' },
         ]}
         aside={{ href: '/connect-ai', label: 'Connect your AI', icon: 'plug' }}
+        accountHref="/account"
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
       />
       <Shell tabs>{children}</Shell>

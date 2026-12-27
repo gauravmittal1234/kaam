@@ -1,0 +1,66 @@
+import { inSqlTransaction, type Sql } from '@/lib/db/tx';
+import type { AccountKind } from '@/lib/db/schema';
+
+/**
+ * What each module does when a person has deleted their account. Every module erases its own
+ * records and registers that here, from a file the worker imports, so this module never
+ * reaches into another's tables (groups and insiders do not allow it).
+ *
+ * A step must be safe to run again: it runs once when the account closes, once more later,
+ * and again whenever any step failed.
+ */
+
+export interface ClosedPerson {
+  userId: number;
+  kind: AccountKind;
+  /** The address they signed in with. Null once its 180 days are over. */
+  email: string | null;
+  now: Date;
+}
+export type EraseStep = (person: ClosedPerson) => Promise<void>;
+
+/** In this order: a record goes before the one it points at. */
+export const STEP_ORDER = [
+  'assistant',
+  'interviews', // tells the hiring team that a coming interview is off
+  'notetaker',
+  'offers',
+  'interview-rows',
+  'hiring',
+  'outreach',
+  'pitch',
+  'matching',
+  'pay',
+  'network',
+  'groups',
+  'insiders',
+  'mailbox',
+  'profile',
+  'waitlist',
+  'sign-in',
+] as const;
+export type StepName = (typeof STEP_ORDER)[number];
+
+const steps = new Map<StepName, EraseStep>();
+
+/** Registering the same step again changes nothing. */
+export function registerEraseStep(name: StepName, step: EraseStep): void {
+  steps.set(name, step);
+}
+
+/** Every step, in order. Throws if one is missing, so that nothing is skipped in silence. */
+export function eraseSteps(): [StepName, EraseStep][] {
+  return STEP_ORDER.map((name) => {
+    const step = steps.get(name);
+    if (!step) throw new Error(`No account step is registered for "${name}".`);
+    return [name, step];
+  });
+}
+
+/** Run statements that each take the person's id as $1, all or none. */
+export const runForPerson = (userId: number, statements: string[]): Promise<void> =>
+  inSqlTransaction((tx) => runIn(tx, userId, statements));
+
+export async function runIn(tx: Sql, userId: number, statements: string[]): Promise<void> {
+  for (const statement of statements) await tx.query(statement, [userId]);
+}

@@ -83,6 +83,7 @@ describe('a hiring account at the insider’s own company', () => {
       getPayoutBalance: () => insiders.getPayoutBalance(h),
       getSession: () => insiders.getSession(h, sessionId, at),
       giveFeedback: () => insiders.giveFeedback(h, sessionId, feedback, at),
+      hasComingBooking: () => insiders.hasComingBooking(h),
       holdSlot: () =>
         insiders.holdSlot(
           h,

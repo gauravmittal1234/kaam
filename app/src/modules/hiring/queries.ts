@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
@@ -287,6 +287,16 @@ export async function lockUser(tx: DbOrTx, userId: number) {
     .limit(1)
     .for('update');
   return row ?? null;
+}
+
+/** The company a person acted for when they closed their account. */
+export async function loadCompanyOfClosedUser(tx: DbOrTx, userId: number): Promise<number | null> {
+  const [row] = await tx
+    .select({ companyId: users.companyId })
+    .from(users)
+    .where(and(eq(users.id, userId), isNotNull(users.deletedAt)))
+    .limit(1);
+  return row?.companyId ?? null;
 }
 
 export async function setUserCompany(

@@ -242,6 +242,7 @@ export async function verifySignInCode(
             and(
               eq(loginCodes.email, email),
               eq(loginCodes.requestTokenHash, tokenHash),
+              eq(loginCodes.purpose, 'sign_in'),
               isNull(loginCodes.consumedAt),
             ),
           )

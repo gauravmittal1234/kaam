@@ -1,0 +1,86 @@
+import { Card, CardHeader, Icon } from '@/components/ui';
+import type { AccountKind } from '@/lib/db/schema';
+import { REGISTRATION_KEPT_DAYS } from '../constants';
+import { DeleteAccountForm } from './DeleteAccountForm';
+import styles from './account.module.css';
+
+const GOES: Record<AccountKind, string[]> = {
+  candidate: [
+    'Your profile, resumes, voice intro, preferences and pay figures.',
+    'Your matches, pitches, tracker, interviews, offers and interview notes.',
+    'Your applications on Rolish. The hiring teams lose their copy too, with their notes on you.',
+    'Your LinkedIn connections list, your Gmail connection and any connected AI app.',
+    'Your group posts and comments. A group you own passes to another member, or closes if there is none.',
+    'Your insider profile. Anyone who booked you gets a full refund.',
+  ],
+  hiring: [
+    'Your name, your work email check and your sign-in.',
+    'Your place on the company’s team. If nobody else on it is verified, its roles on Rolish close.',
+  ],
+};
+const STAYS: Record<AccountKind, string[]> = {
+  candidate: [
+    'Emails sent from your own Gmail. They are in your mailbox and with the people who got them.',
+    `Your email address and name, sealed for ${REGISTRATION_KEPT_DAYS} days because Indian law asks for it. After that they are erased too, once any money Rolish owes you is paid.`,
+    `The text of a group post that somebody reported, out of sight for ${REGISTRATION_KEPT_DAYS} days.`,
+    'Records of payments and sessions, without your name.',
+  ],
+  hiring: [
+    'The company’s roles, and the messages and notes you wrote for it, without your name.',
+    `Your email address and name, sealed for ${REGISTRATION_KEPT_DAYS} days because Indian law asks for it. After that they are erased too.`,
+  ],
+};
+
+/** The person's own account: who they are signed in as, and the way out. */
+export function AccountView({
+  email,
+  kind,
+  hasComingBooking = false,
+}: {
+  email: string;
+  kind: AccountKind;
+  /** They paid for an insider session that is still to come. */
+  hasComingBooking?: boolean;
+}) {
+  return (
+    <div className={styles.stack}>
+      <Card>
+        <CardHeader level={1} title="Your account" />
+        <div className={styles.section}>
+          <p className={styles.small}>You sign in with</p>
+          <p className={styles.address}>{email}</p>
+        </div>
+      </Card>
+      <Card data-testid="delete-account">
+        <CardHeader title="Delete my account" subtitle="This cannot be undone." />
+        <div className={styles.section}>
+          <h3>What is deleted</h3>
+          <ul className={styles.points}>
+            {GOES[kind].map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <h3>What stays</h3>
+          <ul className={styles.points}>
+            {STAYS[kind].map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {hasComingBooking ? (
+            <p className={styles.notice} role="note">
+              <Icon name="alert" size="sm" />
+              <span>
+                You have booked an insider session. Deleting your account cancels it, with the
+                refund you would get by cancelling it yourself now. The session’s page shows the
+                amount.
+              </span>
+            </p>
+          ) : null}
+        </div>
+        <div className={styles.section}>
+          <DeleteAccountForm email={email} />
+        </div>
+      </Card>
+    </div>
+  );
+}

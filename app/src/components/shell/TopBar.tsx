@@ -22,6 +22,8 @@ export interface TopBarProps {
   user?: { displayName: string | null; email: string; roleLabel: string };
   /** A section kept beside the person's name instead of among the main sections. */
   aside?: { href: string; label: string; icon: IconName };
+  /** The person's own account page. Staff have none. */
+  accountHref?: string;
   /** For someone whose session is not an ordinary one (the staff desk). */
   signOut?: () => Promise<void>;
 }
@@ -33,8 +35,18 @@ export function TopBar({
   links,
   user,
   aside,
+  accountHref,
   signOut = signOutAction,
 }: TopBarProps) {
+  const person = user ? (
+    <>
+      <Avatar name={user.displayName ?? user.email} size="sm" />
+      <span className={styles.who}>
+        <span className={styles.name}>{user.displayName ?? user.email}</span>
+        <span className={styles.role}>{user.roleLabel}</span>
+      </span>
+    </>
+  ) : null;
   return (
     <header className={styles.nav}>
       <div className={styles.navIn}>
@@ -49,11 +61,14 @@ export function TopBar({
                 <span className="visually-hidden">{aside.label}</span>
               </Link>
             ) : null}
-            <Avatar name={user.displayName ?? user.email} size="sm" />
-            <div className={styles.who}>
-              <div className={styles.name}>{user.displayName ?? user.email}</div>
-              <div className={styles.role}>{user.roleLabel}</div>
-            </div>
+            {accountHref ? (
+              <Link className={styles.account} href={accountHref} title="Your account">
+                {person}
+                <span className="visually-hidden">Your account</span>
+              </Link>
+            ) : (
+              person
+            )}
             <form action={signOut} className={styles.signOut}>
               <Button type="submit" variant="quiet" size="sm">
                 Sign out

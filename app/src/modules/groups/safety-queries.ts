@@ -340,7 +340,7 @@ export async function loadReportForStaff(
 export async function loadReporterEmail(reportId: number): Promise<string | null> {
   const row = first(
     await sqlPool().query<{ email: string }>(
-      `SELECT u.email FROM group_reports r JOIN users u ON u.id = r.reporter_user_id
+      `SELECT u.email FROM group_reports r JOIN users u ON u.id = r.reporter_user_id AND u.deleted_at IS NULL
        WHERE r.id = $1`,
       [reportId],
     ),

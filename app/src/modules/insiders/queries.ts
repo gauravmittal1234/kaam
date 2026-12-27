@@ -630,6 +630,15 @@ export async function loadUpcomingIds(profileId: number, now: Date): Promise<num
   return ids(rows);
 }
 
+export async function loadComingBookings(candidateUserId: number, now: Date): Promise<number[]> {
+  const { rows } = await sqlPool().query<{ id: number }>(
+    `SELECT id FROM insider_sessions
+     WHERE candidate_user_id = $1 AND status = 'confirmed' AND starts_at > $2 ORDER BY id`,
+    [candidateUserId, now],
+  );
+  return ids(rows);
+}
+
 /** Sessions sold as one company's, and those of whoever is checked at it now. */
 const AT_COMPANY = `(s.company_id = $1 OR EXISTS (
   SELECT 1 FROM insider_profiles p WHERE p.id = s.insider_profile_id AND p.company_id = $1))`;

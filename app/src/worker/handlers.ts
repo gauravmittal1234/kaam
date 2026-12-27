@@ -1,6 +1,7 @@
 /**
  * Job handlers are registered here, one import per module that has background work.
  */
+import '@/modules/account-deletion/jobs';
 import '@/modules/groups/jobs';
 import '@/modules/hiring/jobs';
 import '@/modules/insiders/jobs';
@@ -13,5 +14,22 @@ import '@/modules/profile/jobs';
 import '@/modules/roles/jobs';
 import '@/modules/staff/jobs';
 import '@/modules/waitlist/jobs';
+
+// What each module erases when somebody deletes their account.
+import '@/modules/assistant/account';
+import '@/modules/groups/account';
+import '@/modules/hiring/account';
+import '@/modules/insiders/account';
+import '@/modules/interviews/account';
+import '@/modules/mailbox/account';
+import '@/modules/matching/account';
+import '@/modules/network/account';
+import '@/modules/notetaker/account';
+import '@/modules/offers/account';
+import '@/modules/outreach/account';
+import '@/modules/pay/account';
+import '@/modules/pitch/account';
+import '@/modules/profile/account';
+import '@/modules/waitlist/account';
 
 export {};

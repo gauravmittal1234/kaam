@@ -30,6 +30,7 @@ import {
   isWorkEmailTaken,
   liftRemovedPerson,
   loadCompanyIdentity,
+  loadCompanyOfClosedUser,
   loadCompanyNames,
   loadHiringProfile,
   loadLapsedUsers,
@@ -476,6 +477,16 @@ export async function leaveCompany(
       tx,
     );
     return closedRoles;
+  });
+  if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB);
+}
+
+/** For account deletion, once the account is closed: they no longer act for any company. */
+export async function endCheckOfClosedAccount(userId: number, now: Date): Promise<void> {
+  const closed = await inTransaction(async (tx) => {
+    await lockKey(tx, `work-email:user:${userId}`);
+    const companyId = await loadCompanyOfClosedUser(tx, userId);
+    return companyId === null ? 0 : endCheck(tx, { userId, companyId }, now);
   });
   if (closed > 0) await enqueueUnique(ROLES_CHANGED_JOB);
 }

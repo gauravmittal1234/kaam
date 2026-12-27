@@ -29,6 +29,7 @@ import {
   loadHours,
   loadSession,
   loadSessionsOf,
+  loadComingBookings,
   loadUpcomingIds,
   lockSession,
   updateSession,
@@ -489,6 +490,27 @@ export async function cancelAllOf(
   const cancelled = await cancelEach(await loadUpcomingIds(insiderId, now), cause, now);
   getLogger().info('insiders.sessions_cancelled', { insiderId, cancelled });
   return cancelled;
+}
+
+/** Cancel every coming session a person booked, as if they had cancelled each now. For account deletion. */
+export async function cancelBookingsOf(candidateUserId: number, now: Date): Promise<void> {
+  for (const id of await loadComingBookings(candidateUserId, now)) {
+    const done = await inSqlTransaction(async (tx) => {
+      const session = await lockSession(tx, id);
+      if (session?.status !== 'confirmed') return null;
+      return { session, settlement: await settle(tx, session, 'candidate_cancelled', now) };
+    });
+    if (done) await tellCancelled(done.session, 'insider', done.settlement.payoutPaise > 0);
+  }
+}
+
+/** Whether the person has a paid session still to come. They see its refund before they leave. */
+export async function hasComingBooking(
+  userId: number,
+  { now = new Date() }: At = {},
+): Promise<boolean> {
+  await assertCandidate(userId);
+  return (await loadComingBookings(userId, now)).length > 0;
 }
 
 /** Cancel these sessions, whoever gives them. Each candidate gets the whole price back. */

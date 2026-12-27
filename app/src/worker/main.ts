@@ -6,6 +6,7 @@ import { getLogger } from '@/lib/logger';
 import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
 import { enqueueUnique } from '@/lib/jobs/queue';
+import { ACCOUNT_UPKEEP_JOB } from '@/modules/account-deletion';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
@@ -23,6 +24,7 @@ const GROUPS_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const INSIDERS_EVERY_MS = 60 * 1000;
 const STAFF_ALERTS_EVERY_MS = 60 * 1000;
 const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
+const ACCOUNT_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
@@ -117,6 +119,14 @@ async function main(): Promise<void> {
     Math.min(INSIDERS_EVERY_MS, getConfig().outreachTickSeconds * 1000),
   );
   interviews();
+  // Deleted accounts: finish what was not erased, and drop what the law asked to keep in time.
+  const accounts = () => {
+    enqueueUnique(ACCOUNT_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('account.upkeep_not_queued', { err: error }),
+    );
+  };
+  const accountsTimer = setInterval(accounts, ACCOUNT_UPKEEP_EVERY_MS);
+  accounts();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -136,6 +146,7 @@ async function main(): Promise<void> {
     clearInterval(waitlistTimer);
     clearInterval(notetakerTimer);
     clearInterval(interviewsTimer);
+    clearInterval(accountsTimer);
     await closeDb();
   }
 }

@@ -76,6 +76,10 @@ export const loginCodes = pgTable('login_codes', {
   email: varchar('email', { length: 320 }).notNull(),
   codeHash: char('code_hash', { length: 64 }).notNull(),
   accountKind: varchar('account_kind', { length: 20 }).$type<AccountKind>().notNull(),
+  purpose: varchar('purpose', { length: 20 })
+    .$type<'sign_in' | 'delete_account'>()
+    .notNull()
+    .default('sign_in'),
   ipHash: char('ip_hash', { length: 64 }),
   requestTokenHash: char('request_token_hash', { length: 64 }),
   isKnownDevice: boolean('is_known_device').notNull().default(false),

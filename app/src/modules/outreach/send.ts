@@ -22,6 +22,7 @@ import {
   releasePitchSendLock,
   type ApprovalContent,
 } from '@/modules/pitch';
+import { isAccountOpen } from '@/modules/account-deletion';
 import { getMailbox } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
 import {
@@ -573,6 +574,8 @@ export async function runSend(
   const now = options.now ?? new Date();
   const seen = await loadMessage(messageId);
   if (!seen || (seen.status !== 'queued' && seen.status !== 'sending')) return;
+  // They deleted their account while this waited. It is erased with the rest.
+  if (!(await isAccountOpen(seen.userId))) return;
   const log = getLogger().child({ messageId, pitchId: seen.pitchId });
 
   /**

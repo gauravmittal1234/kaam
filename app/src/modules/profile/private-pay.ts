@@ -52,6 +52,11 @@ export async function setOwnPay(userId: number, pay: OwnPay, tx: DbOrTx = getDb(
     });
 }
 
+/** Remove the figures. For account deletion. */
+export async function erasePay(userId: number, tx: DbOrTx = getDb()): Promise<void> {
+  await tx.delete(candidatePrivatePay).where(eq(candidatePrivatePay.userId, userId));
+}
+
 /**
  * Where a year's fixed pay stands against the candidate's own minimum. The figure itself
  * does not leave this file. Null when they set no minimum. For the candidate only.
