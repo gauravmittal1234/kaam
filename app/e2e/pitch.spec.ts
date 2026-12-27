@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -27,6 +27,9 @@ const claims = (page: Page) => page.getByTestId('claims');
 const recipients = (page: Page) => page.getByTestId('recipients');
 const approval = (page: Page) => page.getByTestId('approval');
 const tab = (page: Page, name: string) => page.getByRole('tab', { name });
+/** Counted once each, however many sentences and documents rest on them. */
+const FACTS =
+  '6 facts about you, each from your profile. 2 about Tidewater Pay (fictional), each with a source.';
 const NEW_SENTENCE = 'I led a team of 6 across design and engineering.';
 
 /** Change the email text in the editor and save it. */
@@ -56,10 +59,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(page.getByText('No applications yet')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // Start from a row in Matches.
-  await page.goto('/matches');
-  await expectNoSidewaysScroll(page);
-  await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+  await startPitchFromJobs(page, ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   await expect(page.getByRole('heading', { level: 1, name: `Pitch for ${ROLE}` })).toBeVisible();
 
@@ -106,7 +106,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await tab(page, 'Email').click();
 
   // Every claim sits beside its evidence: the quoted words and where they are from.
-  await expect(page.getByTestId('count-supported')).toHaveText('10 claims backed');
+  await expect(page.getByTestId('fact-count')).toHaveText(FACTS);
   await expect(page.getByTestId('count-flagged')).toHaveCount(0);
   await expect(page.getByTestId('count-not-checked')).toHaveCount(0);
   const aboutMe = claims(page)
@@ -133,14 +133,11 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(page.getByTestId('count-not-checked')).toHaveText('1 sentence not checked');
   await expect(emailCard(page)).toContainText('Edited by you · 1 not checked');
   // What was checked before stays checked.
-  await expect(page.getByTestId('count-supported')).toHaveText('10 claims backed');
+  await expect(page.getByTestId('fact-count')).toHaveText(FACTS);
 
   // Re-check: the new sentence is checked against the profile, and the page updates itself.
   await claims(page).getByRole('button', { name: 'Re-check my edits' }).click();
-  await expect(page.getByTestId('count-supported')).toHaveText('11 claims backed', {
-    timeout: 60_000,
-  });
-  await expect(page.getByTestId('count-not-checked')).toHaveCount(0);
+  await expect(page.getByTestId('count-not-checked')).toHaveCount(0, { timeout: 60_000 });
   await expect(body.locator('[data-state="not_checked"]')).toHaveCount(0);
   await expect(
     claims(page).getByTestId('claim').filter({ hasText: NEW_SENTENCE }).getByTestId('claim-quote'),

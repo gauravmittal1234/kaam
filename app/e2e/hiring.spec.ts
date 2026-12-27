@@ -1,14 +1,20 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { companyIdOf, expectNoSidewaysScroll, readSignInCode, signInAsNew } from './helpers';
+import {
+  companyIdOf,
+  expectNoSidewaysScroll,
+  readSignInCode,
+  signInAsNew,
+  startPitchFromJobs,
+} from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
 const COMPANY = 'Tidewater Pay (fictional)';
 /** The candidate's private figures in the sample preferences, however they might be written. */
 const PRIVATE_PAY =
-  /42,00,000|36,00,000|4,200,000|3,600,000|4200000|3600000|minimum pay|current pay/i;
+  /42,00,000|36,00,000|4,200,000|3,600,000|4200000|3600000|42 lakh|₹42 to|36 lakh|minimum pay|current pay/i;
 /** The same words the sample role uses, so the made-up AI answers still quote the posting. */
 const DESCRIPTION = [
   'Own the checkout that small businesses use to take payments.',
@@ -266,8 +272,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   });
 
   // The candidate drafts, approves and sends a pitch for the sample role.
-  await page.goto('/matches');
-  await page.getByRole('button', { name: `Start pitch for ${SAMPLE_ROLE}` }).click();
+  await startPitchFromJobs(page, SAMPLE_ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {

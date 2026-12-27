@@ -46,6 +46,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   // From the role itself.
   await page.goto('/matches');
   await page.getByRole('link', { name: ROLE, exact: true }).first().click();
+  await page.getByRole('button', { name: /^More/ }).click();
   await page.getByRole('button', { name: /^Prepare for the interview/ }).click();
   await expect(page).toHaveURL(/\/prep\/\d+$/);
   const address = page.url();
@@ -75,7 +76,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expect(question.getByText('What to say')).toBeHidden();
   await question.locator('summary').click();
   await expect(question.getByText('What to say')).toBeVisible();
-  await expect(question).toContainText('Your CV: “Cut checkout drop-off from 31% to 22%');
+  await expect(question).toContainText('Your resume: “Cut checkout drop-off from 31% to 22%');
   await shot(page, 'questions');
 
   await openPart(page, 'Questions to ask');
