@@ -182,7 +182,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(facts).toContainText('Fintech');
   await expect(facts.getByText('Sample data. This company is made up.')).toHaveCount(1);
   await expect(page.getByText('Posted', { exact: true })).toBeVisible();
-  await expect(page.getByText('Last checked', { exact: true })).toBeVisible();
+  // Said in one line with the facts, each with its own day.
+  await expect(facts).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);
+  await expect(facts).toContainText(/Last checked \d{1,2} \w{3,4} \d{4}/);
   // The description, as text.
   await expect(page.getByTestId('role-description').getByRole('listitem').first()).toHaveText(
     'Decide what the checkout team builds next and why',

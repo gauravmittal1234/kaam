@@ -39,6 +39,7 @@ export function PrepList({ preps, logos }: { preps: PrepListItem[]; logos?: Comp
           detail={
             prep.startsAt ? `Interview on ${writeMoment(prep.startsAt)}, India time` : undefined
           }
+          hasLongDetail
           status={<Badge tone={STATUS[prep.status].tone}>{STATUS[prep.status].text}</Badge>}
         />
       ))}
@@ -70,6 +71,7 @@ export function UpcomingInterviews({
                 ? `${writeMoment(interview.startsAt)}, India time`
                 : 'Time not fixed yet'
             }
+            hasLongDetail
             actions={
               <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm">
                 Prepare<span className="visually-hidden"> for {interview.companyName}</span>

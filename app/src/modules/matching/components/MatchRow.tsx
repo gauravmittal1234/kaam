@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Fit, JobCard, JobFacts } from '@/components/job-card';
+import { Fit, JobCard } from '@/components/job-card';
 import { Badge } from '@/components/ui';
 import { engagementText } from '@/lib/engagement';
 import { isOldPosting, postedShort, whereText } from '../format';
@@ -9,7 +9,7 @@ import { NotForMeButton, SaveButton } from './MatchActions';
 import { PickLink } from './PickLink';
 import { ReasonList } from './Reasons';
 
-/** One open role in a list. `brief` is a row among a few: no reasons, and no saving. */
+/** One open role in a list. `brief` is a row among a few: one reason at most, and no saving. */
 export function MatchRow({
   item,
   now,
@@ -32,6 +32,8 @@ export function MatchRow({
 }) {
   const href = `/matches/${item.roleId}`;
   const isOld = isOldPosting(item.postedAt, now);
+  // Among a few there is room for one, where the pay would be.
+  const reasons = brief ? (item.pay ? [] : item.topReasons.slice(0, 1)) : item.topReasons;
   return (
     <JobCard
       look={brief ? 'row' : 'card'}
@@ -50,34 +52,21 @@ export function MatchRow({
           <Link href={href}>{item.title}</Link>
         )
       }
-      detail={postedShort(item.postedAt, now)}
-      flags={
-        flag || isOld || !item.isCompanyReviewed ? (
-          <>
-            {flag}
-            {item.isCompanyReviewed ? null : <Badge tone="amber">Company not reviewed</Badge>}
-            {isOld ? <Badge>May be filled</Badge> : null}
-          </>
-        ) : null
+      place={whereText(item.cities, item.remote)}
+      // Full time is what people expect; anything else is said up front.
+      kind={
+        item.engagement && item.engagement !== 'full_time'
+          ? engagementText(item.engagement, item.contractMonths)
+          : null
       }
-      facts={
-        <JobFacts
-          pay={item.pay}
-          place={whereText(item.cities, item.remote)}
-          // Full time is what people expect; anything else is said up front.
-          kind={
-            item.engagement && item.engagement !== 'full_time'
-              ? engagementText(item.engagement, item.contractMonths)
-              : null
-          }
-        />
-      }
+      detail={`${postedShort(item.postedAt, now)}${isOld ? ', may be filled' : ''}`}
+      hasLongDetail={isOld}
+      pay={item.pay}
       fit={item.isOutsidePreferences ? null : <Fit score={item.score} />}
-      reasons={
-        brief || item.topReasons.length === 0 ? null : (
-          <ReasonList reasons={item.topReasons} isBrief />
-        )
-      }
+      reasons={reasons.map((reason) => (
+        <ReasonList key={`${reason.dimension}:${reason.text}`} reasons={[reason]} isBrief />
+      ))}
+      status={item.isCompanyReviewed ? flag : <Badge tone="amber">Company not reviewed</Badge>}
       actions={
         brief ? (
           action

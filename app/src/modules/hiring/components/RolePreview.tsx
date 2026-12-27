@@ -1,5 +1,5 @@
 import { Badge, Card, CardHeader } from '@/components/ui';
-import { JobCard, JobFacts } from '@/components/job-card';
+import { JobCard } from '@/components/job-card';
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { engagementText } from '@/lib/engagement';
 import type { MoneyRange } from '@/lib/rupees';
@@ -60,17 +60,13 @@ export function RolePreview({
             </span>
           }
           detail={isNew ? 'Today' : null}
-          flags={company.isReviewed ? null : <Badge tone="amber">Company not reviewed</Badge>}
-          facts={
-            <JobFacts
-              pay={pay.min !== null || pay.max !== null ? pay : null}
-              place={typed.location.trim() ? placeOf(typed) : 'Place'}
-              kind={
-                typed.engagement === 'full_time'
-                  ? null
-                  : engagementText(typed.engagement, months > 0 ? months : null)
-              }
-            />
+          status={company.isReviewed ? null : <Badge tone="amber">Company not reviewed</Badge>}
+          pay={pay.min !== null || pay.max !== null ? pay : null}
+          place={typed.location.trim() ? placeOf(typed) : 'Place'}
+          kind={
+            typed.engagement === 'full_time'
+              ? null
+              : engagementText(typed.engagement, months > 0 ? months : null)
           }
         />
       </div>

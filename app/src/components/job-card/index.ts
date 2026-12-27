@@ -1,1 +1,2 @@
-export { Fit, JobCard, JobFacts, type JobCardLook, type JobCardProps } from './JobCard';
+export { Fit, JobCard, JobCardSkeleton } from './JobCard';
+export type { JobCardLook, JobCardProps } from './JobCard';

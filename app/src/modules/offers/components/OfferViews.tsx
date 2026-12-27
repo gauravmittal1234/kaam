@@ -220,6 +220,7 @@ export function OwnOfferList({
           logo={logos?.get(offer.companyId ?? 0)}
           title={<Link href={`/offers/${offer.id}`}>{offer.roleTitle}</Link>}
           detail={`${offerLine(offer)} · ${rest}`}
+          hasLongDetail
           status={<Badge tone={state.tone}>{state.text}</Badge>}
         />
       );

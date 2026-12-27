@@ -226,8 +226,8 @@ export function PostCard({
               title={
                 <Link href={`/matches/${post.sharedRole.roleId}`}>{post.sharedRole.title}</Link>
               }
-              flags={post.sharedRole.isOpen ? null : <Badge>No longer open</Badge>}
-              status={
+              status={post.sharedRole.isOpen ? null : <Badge>No longer open</Badge>}
+              foot={
                 <>
                   Opens if the role is in your own matches.
                   {post.sharedRole.postingUrl ? (

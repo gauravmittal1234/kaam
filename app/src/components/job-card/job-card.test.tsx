@@ -1,20 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Fit, JobCard, JobFacts } from './JobCard';
+import { Fit, JobCard } from './JobCard';
 
 const html = renderToStaticMarkup;
 
 describe('JobCard', () => {
-  it('keeps the reading order: job, company, facts, fit, reasons, actions', () => {
+  it('keeps the reading order: job, company, place, pay, verdict, reason, actions', () => {
     const shown = html(
       <JobCard
         company="Lantern"
         companyNote="(lantern.example)"
         title={<a href="https://jobs.example/1">Product Lead</a>}
         detail="2d ago"
-        facts={<JobFacts pay={null} place="Pune" kind="Contract for 3 months" />}
+        place="Pune"
+        kind="Contract for 3 months"
+        pay={{ min: 4500000, max: 6000000, interval: 'year' }}
         fit={<Fit score={85} />}
-        reasons="Mentions 2 of your skills"
+        reasons={[<p key="a">Mentions 2 of your skills</p>]}
         actions={<button>Save</button>}
       />,
     );
@@ -22,10 +24,10 @@ describe('JobCard', () => {
       'Product Lead',
       '>Lantern<',
       '(lantern.example)',
-      '2d ago',
-      'Pay not stated',
       'Pune',
       'Contract for 3 months',
+      '2d ago',
+      '45 to 60 lakh',
       '>85<',
       'Mentions 2',
       'Save',
@@ -35,6 +37,21 @@ describe('JobCard', () => {
     expect(shown).toMatch(/<h2[^>]*><a href="https:\/\/jobs\.example\/1">/);
     // The security policy blocks inline styles.
     expect(shown).not.toContain('style=');
+  });
+
+  it('says there is no pay in the quiet line, and puts the first reason where it would be', () => {
+    const shown = html(
+      <JobCard
+        company="A"
+        title="B"
+        pay={null}
+        fit={<Fit score={64} />}
+        reasons={[<p key="a">First</p>, <p key="b">Second</p>]}
+      />,
+    );
+    const at = ['Pay not stated', 'First', 'Good fit', 'Second'].map((text) => shown.indexOf(text));
+    expect(at.every((index) => index >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
   it('is not a heading when it is a mention inside something else', () => {

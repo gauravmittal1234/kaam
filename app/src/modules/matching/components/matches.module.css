@@ -143,6 +143,9 @@ label.pill:focus-within {
   font-size: 13px;
   line-height: 18px;
 }
+.reasonsBrief li {
+  gap: 6px;
+}
 .reasonsBrief li > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -283,7 +286,7 @@ label.pill:focus-within {
   gap: 16px;
   align-items: flex-start;
 }
-.roleTop > div:not([data-band]) {
+.roleTop > div {
   flex: 1;
   min-width: 0;
 }
@@ -489,7 +492,7 @@ label.pill:focus-within {
     grid-template-columns: 1fr auto;
     align-items: center;
   }
-  .roleTop > div:not([data-band]) {
+  .roleTop > div {
     grid-column: 1 / -1;
     grid-row: 2;
   }

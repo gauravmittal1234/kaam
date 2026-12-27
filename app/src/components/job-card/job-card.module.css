@@ -1,4 +1,4 @@
-/* One job, wherever a job is listed. See JobCard.tsx for the order things are read in. */
+/* One job, wherever a job is listed. See JobCard.tsx for the four lines and their order. */
 
 .job {
   position: relative;
@@ -9,41 +9,42 @@
   background: var(--surface);
   transition:
     background-color var(--fast),
-    border-color var(--fast);
+    border-color var(--fast),
+    box-shadow var(--menu) var(--ease),
+    transform var(--menu) var(--ease);
 }
-/*
- * Two columns: a rail with the company's mark and under it the fit, and the words. So the
- * marks, the figures and the words each make one straight line down a list.
- */
 .body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px 12px;
+  column-gap: 12px;
   min-width: 0;
 }
-.body > * {
-  grid-column: 2;
-}
-.body > .mark {
+.mark {
   grid-area: 1 / 1;
+  padding-top: 1px;
 }
-.body > .who {
+.who {
   grid-area: 1 / 2;
+  min-width: 0;
 }
-.body > .facts {
-  grid-area: 2 / 2;
+.first,
+.last {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
 }
-/* The last of the words takes what is left beside the fit. */
-.body:has(> .fit) {
-  grid-template-rows: auto auto 1fr;
+/* Nothing before it: the verdict starts the line. */
+.first > .fit:first-child {
+  margin-left: 0;
 }
-/* Always the same step under the mark, however many lines the words take. */
-.body > .fit {
-  grid-area: 2 / 1 / span 2;
-  align-self: start;
+.first {
+  min-height: 24px;
+  margin-top: 6px;
 }
-.body > .reasons {
-  grid-area: 3 / 2;
+.last {
+  margin-top: 2px;
 }
 
 /* ---- the three looks ---- */
@@ -52,8 +53,7 @@
   border-radius: var(--r-lg);
 }
 .job[data-look='card'] > .body {
-  grid-template-columns: 56px minmax(0, 1fr);
-  padding: 16px 12px 12px;
+  padding: 12px 12px 6px;
 }
 .job[data-look='row'] {
   border-top: 1px solid var(--line);
@@ -62,31 +62,19 @@
   border-radius: 0 0 var(--r-lg) var(--r-lg);
 }
 .job[data-look='row'] > .body {
-  padding: 16px var(--pad);
-}
-.job[data-look='row'] > .body:has(> .fit) {
-  grid-template-columns: 56px minmax(0, 1fr);
+  padding: 14px var(--pad);
 }
 .job[data-look='inset'] {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
 }
 .job[data-look='inset'] > .body {
-  padding: 16px;
+  padding: 14px 16px;
 }
 
-/* As wide as the rail, over the fit. */
-.job[data-look='card'] .mark > * {
-  width: 56px;
-  height: 56px;
-}
-
-/* ---- what and who ---- */
-.who {
-  min-width: 0;
-}
+/* ---- what, who, where ---- */
 .title {
-  font: var(--t-row);
+  font: 600 16px/22px var(--body);
   color: var(--ink);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -98,6 +86,7 @@
 }
 .title a {
   color: inherit;
+  transition: color var(--fast);
 }
 /* The whole card opens the job; the buttons on it stay above. */
 .title a::after {
@@ -117,170 +106,218 @@
   outline-offset: -2px;
   border-radius: var(--r-md);
 }
-.company {
+/* One quiet line. The name of the company gives way first, then the place. */
+.meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  font: var(--t-body);
-  color: var(--ink2);
-}
-.company > span {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.company > .name {
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--mute);
   white-space: nowrap;
+  /* Every part brings its own dot; the one that starts a line is cut off. */
+  margin-left: -14px;
+  clip-path: inset(0 0 0 14px);
+}
+.meta > span {
+  flex: none;
+  position: relative;
+  padding-left: 14px;
+}
+.meta > span::before {
+  content: '·';
+  position: absolute;
+  left: 5px;
+}
+.meta > .name {
+  flex: 0 100 auto;
+  min-width: 110px;
+  color: var(--ink2);
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.company > .detail {
-  font: var(--t-meta);
-  line-height: 20px;
-  color: var(--mute);
-}
-
-/* ---- pay and place: the same two spots on every card ---- */
-.facts {
-  display: grid;
-  gap: 2px 16px;
+.meta > .place {
+  flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-/* Side by side, with the place at one spot down the list; a longer pay pushes it below. */
-@container (min-width: 400px) {
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .pay {
-    min-width: 160px;
-  }
+/* Something out of the ordinary is said in full, on a second line if it must be. */
+.meta[data-long] {
+  flex-wrap: wrap;
 }
-.pay {
-  font: 600 15px/20px var(--body);
-  color: var(--ink);
-}
-.pay[data-none] {
-  font: var(--t-body);
-  color: var(--mute);
-}
-.place {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-  font: var(--t-body);
-  color: var(--ink2);
+.meta[data-long] > span {
+  max-width: 100%;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.place svg {
-  margin-top: 2px;
-  color: var(--mute);
+.meta[data-long] > .name {
+  max-width: 62%;
+  white-space: nowrap;
 }
 
-/* ---- how well it fits, and why ---- */
-.reasons {
-  align-self: start;
+/* ---- the pay, and the verdict at the edge ---- */
+.lead {
+  flex: 1;
   min-width: 0;
+}
+.pay {
+  font: 500 13px/24px var(--body);
+  color: var(--ink2);
+}
+.pay b {
+  font: 700 18px/24px var(--body);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+@container (max-width: 599px) {
+  /* Said by its absence: there is no room to spare for it, only to hear it. */
+  .meta > .noPay {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  /* A long amount stays on one line with the verdict. */
+  .pay[data-long] b {
+    font-size: 15px;
+    letter-spacing: -0.03em;
+  }
 }
 .fit {
   flex: none;
-  width: 56px;
-  color: var(--mute);
-}
-.fit p {
-  font: 600 12px/16px var(--body);
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 9px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 600 13px/24px var(--body);
   white-space: nowrap;
 }
-.fit p:first-child {
-  font: 400 11px/20px var(--body);
-}
 .fit b {
-  font: 700 20px/20px var(--body);
-  letter-spacing: -0.03em;
-  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.fit svg {
-  display: block;
-  width: 100%;
-  height: 4px;
-  margin: 2px 0;
-  border-radius: 2px;
-  fill: var(--sunken);
-}
-.fit rect + rect {
-  fill: var(--mute);
-}
-.fit[data-band='strong'] rect + rect {
-  fill: var(--green);
-}
-.fit[data-band='strong'] p:last-child {
+.fit[data-band='strong'] {
+  background: var(--green-soft);
   color: var(--green);
 }
-.fit[data-band='good'] p:last-child {
-  color: var(--ink2);
-}
 
-/* ---- where an application stands ---- */
+/* ---- the reason, where it stands, and what to do ---- */
+.reasons {
+  flex: 1;
+  min-width: 0;
+  /* One line: the second reason shows only where all of it fits. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  height: 18px;
+  overflow: hidden;
+}
+.reasons:has([data-kind='outside']) {
+  height: auto;
+  max-height: 36px;
+}
+.status {
+  flex: none;
+  min-width: 0;
+}
 .track {
+  flex: 1;
   min-width: 0;
   display: grid;
   gap: 4px;
   justify-items: start;
 }
-.status {
-  min-width: 0;
+.actions {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.actions:empty {
+  display: none;
+}
+.last > .fit + .actions {
+  margin-left: auto;
+}
+.last > .fit {
+  margin-left: 0;
+}
+.foot {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
   font: var(--t-meta);
   color: var(--mute);
 }
-
-.status a {
+.foot a {
   position: relative;
   z-index: 1;
   color: var(--ind);
   font-weight: 600;
 }
-.job[data-look='inset'] .status {
-  grid-column: 1 / -1;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
 
-/* ---- what to do ---- */
-.actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  max-width: 100%;
-}
-/* With no main step the small buttons stay where they are on every other card. */
+/* On a card: the main step tinted, the small ones without a box. */
 .job[data-look='card'] .actions {
-  justify-content: flex-end;
+  gap: 0;
+  margin-right: -8px;
 }
-.actions:empty {
-  display: none;
+.job[data-look='card'] .actions > :not([data-corner]) {
+  order: 1;
+  margin: 0 8px 0 4px;
 }
-/* The main step takes the room there is, and the small ones sit beside it. */
-.job[data-look='card'] .actions {
-  grid-column: 1 / -1;
-  width: 100%;
-  margin-top: 4px;
+.job:is([data-look='card'], [data-look='row']) .actions > :not([data-corner]) {
+  border-color: transparent;
+  background: var(--ind-soft);
+  color: var(--ind-press);
 }
-.job[data-look='card'] .actions > :first-child:not([data-corner='icon']) {
-  flex: 1;
+.job:is([data-look='card'], [data-look='row']) .actions > :not([data-corner]):hover {
+  background: var(--ind);
+  color: #fff;
 }
-.actions [data-corner='icon'] {
-  color: var(--ink2);
+/* As tall to a finger as the rest, and lighter to the eye. */
+@media (max-width: 960px) {
+  .job:is([data-look='card'], [data-look='row']) .actions > :not([data-corner]) {
+    border-width: 4px;
+    border-radius: var(--r-lg);
+    background-clip: padding-box;
+  }
 }
-.actions [data-corner='icon'][aria-pressed='true'] {
+.actions > [data-corner='icon'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mute);
+}
+.actions > [data-corner='icon']:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.actions > [data-corner='icon'][aria-pressed='true'] {
   color: var(--ind);
 }
-.actions [data-corner='icon'][aria-pressed='true'] svg {
+.actions > [data-corner='icon'][aria-pressed='true'] svg {
   fill: currentColor;
+}
+/* Saved just now: the mark jumps once. */
+.actions > [data-corner='icon'][data-just] svg {
+  animation: pop 320ms var(--ease);
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+.last:has(.actions > [data-corner='words']) {
+  margin-top: 6px;
+}
+.actions > [data-corner='words'] {
+  margin-right: 8px;
 }
 
 @media (hover: hover) {
@@ -288,120 +325,262 @@
     color: var(--ind);
   }
   .job[data-look='card']:has(.title a):hover {
-    border-color: var(--control);
+    border-color: var(--line2);
+    box-shadow: 0 6px 18px rgba(18, 20, 43, 0.1);
+    transform: translateY(-2px);
   }
   .job[data-look='row']:has(.title a):hover {
     background: var(--tint);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .job[data-look='card']:has(.title a):hover {
+    transform: none;
+  }
+}
+
+/* ---- narrow: the last two lines use the whole width ---- */
+@container (max-width: 399px) {
+  .body:has(.fit) > :is(.first, .last) {
+    grid-column: 1 / -1;
+  }
+  .job[data-look='card'] > .body > :is(.first, .last) {
+    grid-column: 1 / -1;
+  }
+  .pay:not([data-long]) b {
+    font-size: 17px;
+  }
+  .track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  /* A job already pitched for: where that stands matters more than why it fits. */
+  .job[data-look='card'] .last:has(.status):has(.actions > :not([data-corner])) .reasons {
+    position: absolute;
+    width: 1px;
+    clip-path: inset(50%);
+  }
+  /* Beside the buttons a reason may take two short lines, and there is one of them. */
+  .job[data-look='card'] .last .reasons {
+    display: block;
+    height: auto;
+    max-height: 36px;
+  }
+  .job[data-look='card'] .last .reasons > :nth-child(n + 2) {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  /* Why it is outside what they asked for needs the room. */
+  .job[data-look='card'] .last:has([data-kind='outside']) {
+    flex-wrap: wrap;
+  }
+  .last .reasons:has([data-kind='outside']) {
+    flex-basis: 100%;
+  }
+}
 
 /* ---- where there is room: columns that line up from one job to the next ---- */
 @container (min-width: 600px) {
+  .job > .body:has(> :is(.first, .last)) > :is(.first, .last) {
+    display: contents;
+  }
   .job[data-look='card'] > .body {
-    grid-template-columns: 56px minmax(0, 1fr) 264px;
-    gap: 12px 20px;
-    padding: 20px var(--pad);
+    grid-template-columns: 48px minmax(200px, auto) minmax(0, 1fr) 148px 216px;
+    align-items: center;
+    padding: 16px 20px;
   }
-  .job[data-look='card'] .facts,
-  .job[data-look='row'] .facts {
-    grid-area: 1 / 3;
-    display: grid;
-    align-content: start;
+  .job[data-look='card'] .mark {
+    grid-row: 1 / span 2;
+    align-self: start;
   }
-  .job[data-look='card'] > .body:has(> .fit) {
-    grid-template-rows: auto auto;
+  .job[data-look='card'] .who {
+    grid-area: 1 / 2 / auto / span 2;
   }
-  .job[data-look='card'] .fit {
-    grid-area: 2 / 1;
+  .job[data-look='card'] .lead {
+    grid-area: 2 / 2;
+    margin-top: 6px;
   }
   .job[data-look='card'] .reasons {
-    grid-area: 2 / 2;
-    align-self: center;
+    grid-area: 2 / 3;
+    margin-top: 6px;
+  }
+  .job[data-look='card'] .fit {
+    grid-area: 1 / 4 / span 2;
+    justify-self: end;
+  }
+  .job[data-look='card'] .status {
+    grid-area: 2 / 4;
+    justify-self: end;
+    margin-top: 6px;
+  }
+  .job[data-look='card'] > .body:has(.status) .fit {
+    grid-row: 1;
   }
   .job[data-look='card'] .actions {
-    grid-area: 2 / 3;
-    align-self: center;
-    margin: 0;
+    grid-area: 1 / 5 / span 2;
+    justify-self: end;
   }
 
-  .job[data-look='row'] > .body {
+  .job:not([data-look='card']) > .body {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 24px;
+    column-gap: 24px;
   }
-  .job[data-look='row'] .mark {
+  .job:not([data-look='card']) .mark {
     margin-right: -12px;
   }
-  .job[data-look='row'] .who {
+  .job:not([data-look='card']) .who {
     flex: 1;
   }
-  .job[data-look='row'] .facts {
-    flex: 0 0 176px;
+  .job:not([data-look='card']) .lead {
+    flex: 0 0 220px;
   }
-  .job[data-look='row'] .fit {
-    align-self: center;
+  .job:not([data-look='card']) .fit {
+    order: 1;
+    margin: 0;
   }
-  .job[data-look='row'] .track {
+  .job:not([data-look='card']) .track {
     flex: 0 1 340px;
   }
+  .job:not([data-look='card']) .actions {
+    order: 2;
+    margin: 0;
+  }
   /* Kept free where there is nothing to do, so that the column before it stays in line. */
-  .job[data-look='row'] :is(.facts, .track) ~ .actions {
+  .job:not([data-look='card']) .track ~ .actions {
     display: flex;
     flex: 0 0 104px;
     justify-content: flex-end;
   }
-  .job[data-look='row'] .status {
-    text-align: right;
+  .foot {
+    flex: 0 0 100%;
   }
 }
 
-@container (min-width: 760px) {
-  .job[data-look='row'] .facts {
-    flex-basis: 248px;
+/* A row with pay or a track needs more than this for its columns: lines instead. */
+@container (min-width: 600px) and (max-width: 719px) {
+  .job[data-look='row'] > .body:has(:is(.lead, .track)) {
+    display: grid;
+    column-gap: 12px;
+  }
+  .job[data-look='row'] > .body:has(:is(.lead, .track)) > :is(.first, .last) {
+    display: flex;
+  }
+  .job[data-look='row'] > .body:has(:is(.lead, .track)) .mark {
+    margin: 0;
+  }
+  .job[data-look='row'] > .body:has(.lead) .lead {
+    flex: 1;
   }
 }
 
-/* ---- the job opens beside the list: the pitch is there, so only the small ones stay ---- */
+/* ---- the job opens beside the list: the pitch is there, and here on hover ---- */
 @media (min-width: 1100px) {
   .job[data-beside] > .body {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    padding: 16px;
+    padding: 12px 14px 6px;
   }
-  .job[data-beside] > .body > :is(.facts, .reasons) {
-    grid-column: 2 / -1;
+  .job[data-beside] .first {
+    margin-top: 4px;
   }
-  .job[data-beside] > .body > .actions {
-    grid-area: 1 / 3;
-    width: auto;
-    flex-wrap: nowrap;
-    align-self: start;
-    gap: 0;
-    margin: -4px -6px -4px -4px;
-  }
-  .job[data-beside] .actions > :not([data-corner]) {
-    display: none;
-  }
-  .job[data-beside] .actions > [data-corner='words'] {
+  .job[data-beside] .actions > [data-corner] {
     min-height: 32px;
-    margin-right: 6px;
   }
   .job[data-beside] .actions > [data-corner='icon'] {
     width: 32px;
+  }
+  .job[data-beside] .actions > :not([data-corner]) {
+    display: none;
     min-height: 32px;
-    border-color: transparent;
-    background: transparent;
-    color: var(--mute);
+    padding: 0 12px;
+    order: 0;
+    margin: 0 4px 0 0;
   }
-  .job[data-beside] .actions > [data-corner='icon']:hover {
-    background: var(--sunken);
-    color: var(--ink);
+  .job[data-beside]:not([data-picked]):is(:hover, :focus-within) .actions > :not([data-corner]) {
+    display: inline-flex;
+    animation: appear var(--menu) var(--ease);
   }
-  .job[data-beside] .actions > [data-corner='icon'][aria-pressed='true'] {
-    color: var(--ind);
+  /* "Open pitch" says what the badge said. */
+  .job[data-beside]:not([data-picked]):is(:hover, :focus-within)
+    .last:has(.actions > :not([data-corner]))
+    .status {
+    display: none;
   }
   .job[data-look='card'][data-picked],
   .job[data-look='card'][data-picked]:hover {
     border-color: var(--ind);
-    box-shadow: inset 0 0 0 1px var(--ind);
+    box-shadow:
+      inset 0 0 0 1px var(--ind),
+      0 6px 18px rgba(59, 63, 216, 0.14);
+    transform: none;
+  }
+  .job[data-picked] .title a {
+    color: var(--ind-press);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+
+/* ---- on its way ---- */
+.waiting {
+  display: grid;
+  gap: 12px;
+}
+.waiting i {
+  display: block;
+  height: 14px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+.waiting .mark i {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+}
+.waiting .who i {
+  width: 62%;
+  margin: 4px 0 8px;
+}
+.waiting .who i + i {
+  width: 44%;
+  height: 12px;
+  margin: 0;
+}
+.waiting .first {
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+.waiting .first i {
+  width: 150px;
+  height: 18px;
+}
+.waiting .first i + i {
+  width: 92px;
+  height: 24px;
+}
+@container (min-width: 600px) {
+  .waiting .first i {
+    grid-area: 2 / 2;
+    margin-top: 10px;
+  }
+  .waiting .first i + i {
+    grid-area: 1 / 4 / span 2;
+    justify-self: end;
+    margin: 0;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
   }
 }
