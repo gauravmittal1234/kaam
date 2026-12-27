@@ -29,13 +29,13 @@ Landing 9 / 9, hiring teams 8.5 / 8.5, insiders 8 / 8, how we work 8.5 / 8, pric
 - A failed action comes into view above the phone's bottom bar.
 - Saved jobs on a phone show the edge of the next one. The side pane on Jobs fades out at the bottom.
 - The company page says "See all 5" when it lists four roles.
+- Interviews and offers: an offer is on the page once. The calendar shows whole names, and times on a phone.
+- Rows show two lines before anything is cut: hiring home, messages, and the network sample.
+- Planning an interview: a line marks where the form goes on under the Send button.
 
 ## Still open
 
-- Interviews and offers: offers are listed and then compared again. The phone calendar shows no names or times.
-- Hiring home cuts the idea to one line. Two role titles are cut in the network sample on a phone.
 - Staff tabs do not fit a phone; they scroll and fade.
-- Plan an interview on a phone: fields run under the Send button.
 - Mostly letters for companies and people. Real logos come with real companies; photos of people are a new feature.
 - The two lowest screens set up browser extensions that are not in the Chrome store yet.
 

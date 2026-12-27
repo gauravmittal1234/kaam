@@ -23,7 +23,12 @@ import {
   type DayMark,
 } from '@/modules/interviews/components';
 import { listOwnOffers } from '@/modules/offers';
-import { AddOutsideOffer, CompareOffers, OwnOfferList } from '@/modules/offers/components';
+import {
+  AddOutsideOffer,
+  comparable,
+  CompareOffers,
+  OwnOfferList,
+} from '@/modules/offers/components';
 import { isPrepOn } from '@/modules/prep';
 import { marksOf } from './marks';
 import styles from './offers.module.css';
@@ -59,6 +64,8 @@ export default async function OffersPage() {
   const isOnDay = (item: OwnInterview) =>
     isAhead(item) && item.startsAt !== null && indiaDate(item.startsAt) <= end;
   const others = interviews.filter((item) => !isAsked(item) && !isOnDay(item));
+  // Side by side says all the list would, so an offer is never on the page twice.
+  const isAllCompared = toAnswer.length > 1 && comparable(toAnswer).length === toAnswer.length;
   const otherOffers = offers.filter((offer) => !toAnswer.includes(offer));
   const restCount = others.length + otherOffers.length;
   const next = ahead
@@ -141,11 +148,19 @@ export default async function OffersPage() {
         </Card>
         {toAnswer.length > 0 ? (
           <Stack>
-            <Card data-testid="offers-list">
-              <CardHeader title={toAnswer.length === 1 ? 'Offer to answer' : 'Offers to answer'} />
-              <OwnOfferList offers={toAnswer} withTitle logos={logos} />
-            </Card>
-            <CompareOffers offers={offers} logos={logos} />
+            {isAllCompared ? null : (
+              <Card data-testid="offers-list">
+                <CardHeader
+                  title={toAnswer.length === 1 ? 'Offer to answer' : 'Offers to answer'}
+                />
+                <OwnOfferList offers={toAnswer} withTitle logos={logos} />
+              </Card>
+            )}
+            <CompareOffers
+              offers={offers}
+              logos={logos}
+              title={isAllCompared ? 'Offers to answer' : undefined}
+            />
           </Stack>
         ) : null}
       </div>
