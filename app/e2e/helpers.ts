@@ -120,7 +120,11 @@ export async function openRole(page: Page, title: string): Promise<void> {
   await link.click();
   if ((page.viewportSize()?.width ?? 0) >= 1100) {
     await expect(page).toHaveURL(new RegExp(`[?&]role=${address.split('/').pop()}(&|$)`));
-    await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole('complementary', { name: 'The job' })
+        .getByRole('heading', { level: 2, name: title, exact: true }),
+    ).toBeVisible();
     await page.goto(address);
   }
   await expect(page).toHaveURL(/\/matches\/\d+$/);

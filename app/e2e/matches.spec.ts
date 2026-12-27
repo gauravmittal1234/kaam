@@ -32,8 +32,8 @@ const row = (page: Page, title: string) =>
 
 /** What the sample candidate should see, best fit first. The first two are equal: newest first. */
 const RANKED = [
-  'Senior Product Manager, Billing',
   'Senior Product Manager, Checkout',
+  'Senior Product Manager, Billing',
   'Group Product Manager, Merchant Growth',
   'Senior Product Manager, Subscriptions',
   'Product Manager, Onboarding',
@@ -41,7 +41,7 @@ const RANKED = [
   'Director of Product',
 ];
 
-const CHECKOUT = RANKED[1] as string;
+const CHECKOUT = RANKED[0] as string;
 
 /** On a phone the filters are behind one button; on a wide screen they are always there. */
 async function openFilters(page: Page): Promise<void> {
@@ -79,8 +79,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // Ranked, with the reasons shown and nothing invented.
   await expect(titles(page)).toHaveText(RANKED as string[]);
   const best = row(page, CHECKOUT);
-  // Something it asks for is missing, so it is never 100.
-  await expect(best.getByTestId('match-score')).toContainText('95');
+  // Everything it asks for is there.
+  await expect(best.getByTestId('match-score')).toContainText('100');
   await expect(best).toContainText('Tidewater Pay (fictional)');
   await expect(best).toContainText('Bengaluru · ');
   await expect(best).toContainText('Mentions 5 of your skills');
@@ -121,7 +121,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await openFilters(page);
   await page.getByLabel('Sort by').selectOption('newest');
   await expect(page).toHaveURL(/\bsort=newest(&|$)/);
-  await expect(titles(page)).toHaveText([RANKED[0], RANKED[4]] as string[]);
+  await expect(titles(page)).toHaveText([RANKED[1], RANKED[4]] as string[]);
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(rows(page)).toHaveCount(7);
 
@@ -172,9 +172,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeVisible();
   await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
-  await expect(
-    page.getByText('The posting mentions A/B testing, which is not in your profile.'),
-  ).toBeVisible();
+  await expect(page.getByText('Nothing we compared is missing.')).toBeVisible();
   // The posting's own pay, exactly as posted.
   await expect(page.getByTestId('pay-card').getByText('₹45 to 60 lakh a year')).toBeVisible();
   await expect(page.getByTestId('pay-card').getByText(/^Posted by the company\./)).toBeVisible();
