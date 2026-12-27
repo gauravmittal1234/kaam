@@ -78,7 +78,7 @@
   background: var(--tint);
 }
 .table tbody th {
-  font: 600 15px/22px var(--body);
+  font: 600 14px/20px var(--body);
   color: var(--ink);
 }
 .table tbody th a::after {
