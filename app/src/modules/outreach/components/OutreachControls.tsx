@@ -6,6 +6,7 @@ import {
   approveDraftAction,
   cancelFollowUpsAction,
   discardDraftAction,
+  dismissAnswerAction,
   markConversationSeenAction,
   requestDraftAction,
   requestReplyDraftAction,
@@ -26,7 +27,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@/components/ui';
-import { MANUAL_STAGES, REPLY_CATEGORIES, type ReplyCategory } from '../constants';
+import { MANUAL_STAGES, OUTREACH_STAGES, REPLY_CATEGORIES, type ReplyCategory } from '../constants';
 import { MESSAGE_BODY_LIMIT, REPLY_CATEGORY_LABEL, STAGE_LABEL } from '../types';
 import styles from './outreach.module.css';
 
@@ -108,6 +109,7 @@ const ACTIONS = {
   sendDraft: sendDraftAction,
   discardDraft: discardDraftAction,
   cancelFollowUps: cancelFollowUpsAction,
+  dismissAnswer: dismissAnswerAction,
 } as const;
 
 /**
@@ -309,12 +311,19 @@ export function ReplyBox({
   );
 }
 
-/** Set where a sent pitch stands. */
-export function StageForm({ pitchId, current }: { pitchId: number; current: string }) {
+/** Set where a sent pitch stands. One they sent themself takes every stage from them. */
+export function StageForm({
+  pitchId,
+  current,
+  isSelfSent = false,
+}: {
+  pitchId: number;
+  current: string;
+  isSelfSent?: boolean;
+}) {
+  const stages: readonly string[] = isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES;
   const { pending, error, run } = useRun();
-  const [stage, setStage] = useState<string>(
-    (MANUAL_STAGES as readonly string[]).includes(current) ? current : 'interview',
-  );
+  const [stage, setStage] = useState<string>(stages.includes(current) ? current : 'interview');
   return (
     <form
       className={styles.editorBody}
@@ -327,10 +336,14 @@ export function StageForm({ pitchId, current }: { pitchId: number; current: stri
         name="stage"
         label="Where does this stand now?"
         value={stage}
-        hint="Setting a stage here stops any follow-ups that have not gone out."
+        hint={
+          isSelfSent
+            ? undefined
+            : 'Setting a stage here stops any follow-ups that have not gone out.'
+        }
         onChange={(event) => setStage(event.target.value)}
       >
-        {MANUAL_STAGES.map((item) => (
+        {(isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES).map((item) => (
           <option key={item} value={item}>
             {STAGE_LABEL[item]}
           </option>

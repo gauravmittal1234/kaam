@@ -53,6 +53,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   checkStatus: 'idle',
   createdAt: at,
   sentAt: null,
+  selfSent: null,
   role: { id: 7, title: 'Senior Product Manager', isOpen: true },
   company: {
     id: 3,

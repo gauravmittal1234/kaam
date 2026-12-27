@@ -133,6 +133,18 @@ export function ConversationView({
           ) : (
             <>
               <h2 data-testid="reply-to">{`To ${addressee}, on the same thread.`}</h2>
+              {conversation.needsAnswer && !isWritten ? (
+                <div>
+                  <ActionButton
+                    action="dismissAnswer"
+                    id={conversation.pitchId}
+                    variant="ghost"
+                    testId="dismiss-answer"
+                  >
+                    No answer needed
+                  </ActionButton>
+                </div>
+              ) : null}
               <MailNotice mail={mail} returnTo={`/messages/${conversation.pitchId}`} />
               {hasNewerReply ? (
                 <p className={`${styles.notice} ${styles.info}`} data-testid="newer-reply">
