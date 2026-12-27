@@ -1,16 +1,17 @@
-import { MessagePage } from '@/components/forms/MessagePage';
+import { StatusPage } from '@/components/ui';
 import { KIND_LABEL, readConfirmLink } from '@/modules/waitlist';
 import { confirmPlaceAction } from '../../actions';
 import { LinkCard } from '../../LinkCard';
+import { WebsiteLink } from '../../WebsiteLink';
 import styles from '../../waitlist.module.css';
 
 const DONE = {
   title: 'You are on the list',
-  body: 'We will write to you when your group opens. Every email from us has a link for leaving the list.',
+  body: 'We will write to you when your group opens. Every email has a link for leaving the list.',
 };
 const DEAD = {
   title: 'This link does not work any more',
-  body: 'It may be older than 2 days, replaced by a newer email, or its request may have been deleted. You can fill in the form on our website again.',
+  body: 'It may be older than 2 days, or replaced by a newer email. You can fill in the form again.',
 };
 
 /** Opening this page changes nothing: mail scanners open links. The button confirms. */
@@ -19,9 +20,9 @@ export default async function ConfirmPage({ params }: PageProps<'/waitlist/confi
   const link = await readConfirmLink(token);
   if (link.state === 'confirmed') {
     return (
-      <MessagePage title={DONE.title} icon="check" tone="good">
+      <StatusPage title={DONE.title} art="welcome" tone="good">
         {DONE.body}
-      </MessagePage>
+      </StatusPage>
     );
   }
   return (
@@ -31,7 +32,7 @@ export default async function ConfirmPage({ params }: PageProps<'/waitlist/confi
       isDead={link.state === 'dead'}
       ask={{
         title: 'Confirm your place',
-        body: 'One more step: check these details, then press the button to join the early-access list with the address this link was sent to.',
+        body: 'Check these details, then join the list with the address this link was sent to.',
       }}
       details={
         link.state === 'ready' ? (
@@ -54,15 +55,17 @@ export default async function ConfirmPage({ params }: PageProps<'/waitlist/confi
               ) : null}
             </dl>
             <p className={styles.not}>
-              Not what you typed? Then someone else used your address. Do not confirm: fill in the
-              form on our website again and use the link in the new email.
+              Not what you typed? Then someone else used your address: do not confirm. Fill in the
+              form again and use the link in the new email.
             </p>
           </>
         ) : null
       }
       button="Confirm my place"
       done={DONE}
+      doneArt="welcome"
       dead={DEAD}
+      next={<WebsiteLink>Open the form</WebsiteLink>}
     />
   );
 }

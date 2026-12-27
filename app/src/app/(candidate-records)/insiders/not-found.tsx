@@ -1,4 +1,4 @@
-import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Stack, StatusPage } from '@/components/ui';
 import { paymentsMode } from '@/modules/insiders';
 import { NotOpenYet } from '@/modules/insiders/components';
 
@@ -6,22 +6,18 @@ import { NotOpenYet } from '@/modules/insiders/components';
 export default function InsiderNotFound() {
   return (
     <Stack>
-      <PageHeader title="Not found" />
       <NotOpenYet mode={paymentsMode()} />
-      <Card>
-        <EmptyState
-          art="nothing"
-          title="This is not here"
-          tall
-          action={
-            <ButtonLink href="/insiders" variant="primary">
-              Go to insiders
-            </ButtonLink>
-          }
-        >
-          The link may be wrong, or the insider may have stopped offering sessions.
-        </EmptyState>
-      </Card>
+      <StatusPage
+        title="This is not here"
+        art="nothing"
+        action={
+          <ButtonLink href="/insiders" variant="primary">
+            Go to insiders
+          </ButtonLink>
+        }
+      >
+        The link may be wrong, or the insider may have stopped offering sessions.
+      </StatusPage>
     </Stack>
   );
 }

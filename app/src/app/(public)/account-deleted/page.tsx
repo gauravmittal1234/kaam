@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { MessagePage } from '@/components/forms/MessagePage';
+import Link from 'next/link';
 import { Shell } from '@/components/shell/Shell';
 import { TopBar } from '@/components/shell/TopBar';
+import { StatusPage } from '@/components/ui';
 import { getConfig } from '@/lib/config';
 
 export const metadata: Metadata = {
@@ -16,10 +17,15 @@ export default function AccountDeletedPage() {
     <>
       <TopBar appName={appName} homeHref="/" />
       <Shell>
-        <MessagePage title="Your account is deleted" icon="check">
-          You are signed out everywhere, and your data is being erased now. We have sent you an
-          email that says what is kept and for how long.
-        </MessagePage>
+        <StatusPage
+          title="Your account is deleted"
+          art="nothing"
+          tone="good"
+          other={<Link href="/sign-in">Start again with a new account</Link>}
+        >
+          You are signed out, and your data is being erased. Our email says what is kept and for how
+          long.
+        </StatusPage>
       </Shell>
     </>
   );
