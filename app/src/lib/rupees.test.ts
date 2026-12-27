@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatRupees, parseRupees, shortRupees } from './rupees';
+import {
+  formatRupees,
+  moneyInWords,
+  parseRupees,
+  shortRupees,
+  writeMoney,
+  type MoneyRange,
+} from './rupees';
 
 describe('rupees', () => {
   it.each([
@@ -26,4 +33,41 @@ describe('rupees', () => {
     ['12.5', Number.NaN],
     ['38 lakh', Number.NaN],
   ])('reads %j', (text, amount) => expect(parseRupees(text)).toBe(amount));
+
+  const yearly = (min: number | null, max: number | null): MoneyRange => ({
+    min,
+    max,
+    interval: 'year',
+  });
+  it.each<[MoneyRange, string]>([
+    [yearly(4_500_000, 6_000_000), '₹45 to 60 lakh a year'],
+    [yearly(4_550_000, 4_550_000), '₹45.5 lakh a year'],
+    [yearly(null, 6_000_000), 'Up to ₹60 lakh a year'],
+    [yearly(4_500_000, null), 'From ₹45 lakh a year'],
+    [yearly(9_000_000, 12_000_000), '₹90 lakh to ₹1.2 crore a year'],
+    [yearly(10_000_000, 12_500_000), '₹1 to 1.25 crore a year'],
+    [yearly(80_000, 120_000), '₹80,000 to ₹1.2 lakh a year'],
+    [{ min: 300_000, max: 300_000, interval: 'project' }, '₹3 lakh for the project'],
+    [{ min: 300_000, max: 300_000 }, '₹3 lakh'],
+    [yearly(null, null), ''],
+    // Monthly and shorter pay stays in rupees.
+    [{ min: null, max: 400_000, interval: 'month' }, 'Up to ₹4,00,000 a month'],
+    [{ min: 9_000, max: 12_000, interval: 'day' }, '₹9,000 to ₹12,000 a day'],
+    // Other currencies are never turned into lakh.
+    [{ min: 90_000, max: null, currency: 'USD', interval: 'year' }, 'From US$90,000 a year'],
+    [{ min: 50, max: 50, currency: 'EUR', interval: 'hour' }, '€50 an hour'],
+  ])('writes %j without losing anything', (range, text) =>
+    expect(writeMoney(range)).toEqual({ text, exact: null }),
+  );
+
+  it.each<[MoneyRange, string, string]>([
+    [yearly(4_512_345, 6_000_000), '₹45.12 to 60 lakh a year', '₹45,12,345 to ₹60,00,000 a year'],
+    // Two figures that round to one are said once.
+    [yearly(4_500_100, 4_500_200), '₹45 lakh a year', '₹45,00,100 to ₹45,00,200 a year'],
+    // Never "₹100 lakh".
+    [yearly(9_999_900, 9_999_900), '₹1 crore a year', '₹99,99,900 a year'],
+  ])('keeps the exact rupees beside %j', (range, text, exact) => {
+    expect(writeMoney(range)).toEqual({ text, exact });
+    expect(moneyInWords(range)).toBe(exact);
+  });
 });

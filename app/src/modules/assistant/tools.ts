@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { engagementText } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
+import { moneyInWords } from '@/lib/rupees';
 import { loadCompanyStandings } from '@/modules/companies';
 import { listSessions, type SessionView } from '@/modules/insiders';
 import {
@@ -11,7 +12,7 @@ import {
   type MatchReadiness,
   type MatchReason,
 } from '@/modules/matching';
-import { formatPay, whereText } from '@/modules/matching/format';
+import { whereText } from '@/modules/matching/format';
 import {
   getConversation,
   getTrackerPitch,
@@ -383,7 +384,7 @@ export const TOOLS: Tool[] = [
           locations: role.locations.slice(0, 20).map((place) => line(place.name)),
           is_open: role.isOpen,
           posted_at: time(role.postedAt),
-          posted_pay: role.pay ? formatPay(role.pay) : 'The post does not state pay.',
+          posted_pay: role.pay ? moneyInWords(role.pay) : 'The post does not state pay.',
           match_score: match.score,
           about_scores: PAY_LEFT_OUT,
           reasons: reasonsOf(match.reasons),
@@ -425,7 +426,7 @@ export const TOOLS: Tool[] = [
             role_id: item.roleId,
             title: line(item.title),
             ...named(item),
-            posted_pay: role?.pay ? formatPay(role.pay) : null,
+            posted_pay: role?.pay ? moneyInWords(role.pay) : null,
           };
         }),
       );
