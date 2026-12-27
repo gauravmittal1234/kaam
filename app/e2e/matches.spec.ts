@@ -84,7 +84,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(best).toContainText('Tidewater Pay (fictional)');
   await expect(best).toContainText('Bengaluru · ');
   await expect(best).toContainText('Mentions 5 of your skills');
-  await expect(best).toContainText('Also asks for A/B testing');
+  // Their profile has "Experiment design": the same skill by another name is no gap.
+  await expect(best).not.toContainText('A/B testing');
   await expect(best).toContainText('₹45 to 60 lakh a year');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');

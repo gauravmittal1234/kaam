@@ -83,6 +83,8 @@ export const pitches = pgTable('pitches', {
   /** The name and voice intro the approval covered. Null: approved before these were kept. */
   approvedCandidateName: varchar('approved_candidate_name', { length: 120 }),
   approvedVoiceIntroId: integer('approved_voice_intro_id'),
+  /** The contact line approved with the resume. Null: approved before it had one. */
+  approvedContact: jsonb('approved_contact').$type<unknown>(),
   approvalVoidedAt: ts('approval_voided_at'),
   /** The candidate was told, on the screen they pressed Send on, that it also goes to Rolish. */
   isRolishNoticeShown: boolean('is_kaam_notice_shown').notNull().default(false),

@@ -3,6 +3,7 @@ import { loadCompanyStanding } from '@/modules/companies';
 import { creditsLeft } from '@/modules/finder-credits';
 import { getVoiceIntro } from '@/modules/profile';
 import { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
+import { resumeContactOf } from './contact';
 import type { PitchContext } from './context';
 import { isExemptUnit } from './context';
 import {
@@ -192,6 +193,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
             { kind: 'case_study', title: held.case_study.title, body: held.case_study.body },
             { kind: 'resume', title: null, body: held.resume.body },
           ],
+          resumeContact: await resumeContactOf(pitch),
           voiceIntroId: voice?.id ?? null,
           sizeTier: tier,
           to: asApprovalRecipient(plan.to),
@@ -235,7 +237,8 @@ async function contactHelp(loaded: Loaded, context: PitchContext): Promise<Conta
   )
     return null;
   const { adapters, emailFinderCreditsPerMonth } = getConfig();
-  const options: ContactOption[] = [];
+  // A named person is the best way, so it is offered first.
+  const options: ContactOption[] = [{ kind: 'type_address' }];
   const domain = context.company?.websiteDomain ?? null;
   const printed =
     findContactsInPosting(context.role.descriptionText, domain).find(
@@ -248,7 +251,6 @@ async function contactHelp(loaded: Loaded, context: PitchContext): Promise<Conta
   if (/^https?:\/\//.test(context.role.applyUrl)) {
     options.push({ kind: 'apply_link', url: context.role.applyUrl });
   }
-  options.push({ kind: 'type_address' });
   const email = currentVersions(loaded.versions).email;
   if (email) options.push({ kind: 'copy_text', subject: email.title ?? '', body: email.body });
   const reason =
@@ -325,6 +327,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     sizeTier: pitch.sizeTier,
     sizeTierSource: pitch.sizeTierSource,
     documents,
+    resumeContact: (await resumeContactOf(pitch)).map((item) => item.text),
     claims: claimViews,
     counts: {
       supported: claimViews.filter((claim) => claim.status === 'supported').length,

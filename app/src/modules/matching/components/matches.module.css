@@ -8,50 +8,9 @@
 
 /* ---- which roles: fit, outside, saved, dismissed ---- */
 .views {
-  display: flex;
-  gap: 24px;
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.views::-webkit-scrollbar {
-  display: none;
-}
-.views a {
-  flex: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color var(--fast);
-}
-.views a:hover {
-  color: var(--ink);
-  text-decoration: none;
-}
-.views a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.views a:focus-visible {
-  outline-offset: -2px;
-}
-.views a span {
-  font: var(--t-small);
-  padding: 0 8px;
-  min-width: 24px;
-  line-height: 20px;
-  text-align: center;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  color: var(--ink2);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---- search, sort and filters ---- */
@@ -460,9 +419,10 @@ label.pill:focus-within {
   }
   /* The reasons in full are in the open job. */
   .split[data-pane] .reasonsBrief li > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   /* The next step is in the open job, right beside it. */
   .split[data-pane] .rowActions {
@@ -684,6 +644,7 @@ label.pill:focus-within {
     height: 40px;
   }
   .row:not([data-brief]) .score {
+    justify-self: end;
     width: 44px;
     height: 44px;
   }
@@ -708,9 +669,10 @@ label.pill:focus-within {
     margin-top: 6px;
   }
   .reasonsBrief li > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .roleTop {
     display: grid;

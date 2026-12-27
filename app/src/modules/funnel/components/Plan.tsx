@@ -151,7 +151,10 @@ export function Plan(props: PlanProps) {
                     </div>
                     <p className={styles.reached}>
                       {STEP_LABEL[item.steps.at(-1) as Step]}
-                      <span>Sent {writeDay(item.day)}</span>
+                      <span>
+                        {item.steps.length > 1 ? 'Sent ' : ''}
+                        {writeDay(item.day)}
+                      </span>
                     </p>
                   </li>
                 ))}

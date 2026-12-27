@@ -36,6 +36,7 @@ export function readArguments(args: string[]): { limit: number; mayAsk: boolean 
 /** The newest open role in India at each of this many companies, and what trying them could cost. */
 export async function planCoverage(
   limit: number,
+  { isReal = false } = {},
 ): Promise<{ roles: RoleToTry[]; mostCredits: number }> {
   const { rows } = await getPool().query<{ id: number }>(
     `SELECT id FROM (
@@ -45,11 +46,13 @@ export async function planCoverage(
        WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
          AND r.india_fit IN ('india', 'remote_india')
          AND c.deleted_at IS NULL AND c.held_at IS NULL AND c.website_domain IS NOT NULL
+         -- The real finder knows nothing about the made-up companies.
+         AND NOT ($2 AND c.website_domain LIKE '%.example')
        ORDER BY r.company_id, r.posted_at DESC NULLS LAST, r.id DESC
      ) newest
      ORDER BY last_seen_at DESC, id
      LIMIT $1`,
-    [limit],
+    [limit, isReal],
   );
   const roles: RoleToTry[] = [];
   let mostCredits = 0;

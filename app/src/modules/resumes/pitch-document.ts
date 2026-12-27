@@ -1,5 +1,5 @@
 import { isHeadingLine, paragraphsOf, resumeLines } from '@/modules/pitch/text';
-import type { ResumeDocSection, ResumeDocument, ResumeJob } from './types';
+import type { ContactItem, ResumeDocSection, ResumeDocument, ResumeJob } from './types';
 
 /**
  * The approved words of a pitch as documents to lay out. Nothing is added, re-worded or left
@@ -71,8 +71,8 @@ function section(heading: Heading, lines: string[]): ResumeDocSection | null {
   return { kind: 'experience', title: heading, jobs };
 }
 
-/** The approved resume text of a pitch. */
-export function resumeFromPitch(body: string): ResumeDocument {
+/** The approved resume text of a pitch, with the contact line approved beside it. */
+export function resumeFromPitch(body: string, contact: ContactItem[] = []): ResumeDocument {
   const [name = '', ...lines] = resumeLines(body);
   const top: string[] = [];
   const groups: { heading: Heading; lines: string[] }[] = [];
@@ -85,7 +85,7 @@ export function resumeFromPitch(body: string): ResumeDocument {
   return {
     name,
     headline,
-    contact: [],
+    contact,
     sections: [
       ...(others.length > 0 ? [{ kind: 'text' as const, title: '', lines: others }] : []),
       ...groups.map((group) => section(group.heading, group.lines)).filter((part) => part !== null),

@@ -119,7 +119,10 @@ export default async function ApplicationPage({
             </Card>
           ) : null}
           {notes.length > 0 ? <TrackerNotesCard items={notes} /> : null}
-          {pay ? <PayCard view={pay} /> : null}
+          {/* While nobody has answered, pay is on the page of the job. */}
+          {pay && ['replied', 'interview', 'offer'].includes(view.stage) ? (
+            <PayCard view={pay} />
+          ) : null}
         </>
       }
     >

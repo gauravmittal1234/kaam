@@ -3,10 +3,10 @@ import { DOCX_TYPE, fileNameFor, PDF_TYPE } from './files';
 import { caseStudyPdf, resumePdf } from './pdf';
 import { caseStudyFromPitch, resumeFromPitch } from './pitch-document';
 import type { MadeFile } from './settings';
-import type { ResumeLook } from './types';
+import type { ContactItem, ResumeLook } from './types';
 
 /**
- * The documents of a pitch as files. They depend on the approved words and the name alone, never
+ * The documents of a pitch as files. They depend on the approved words, name and contact line alone, never
  * on the person's own settings, so that the same approval always makes the same bytes.
  */
 const LOOK: ResumeLook = { format: 'classic', accent: 'ink' };
@@ -16,6 +16,7 @@ export interface PitchWords {
   caseStudyTitle: string | null;
   caseStudyBody: string;
   resumeBody: string;
+  resumeContact: ContactItem[];
 }
 
 export const pitchFileNames = (candidateName: string): [string, string] => [
@@ -24,7 +25,7 @@ export const pitchFileNames = (candidateName: string): [string, string] => [
 ];
 
 export async function pitchResumeFile(words: PitchWords, kind: 'pdf' | 'docx'): Promise<MadeFile> {
-  const document = resumeFromPitch(words.resumeBody);
+  const document = resumeFromPitch(words.resumeBody, words.resumeContact);
   const name = fileNameFor(words.candidateName, 'Resume', kind);
   return kind === 'pdf'
     ? { name, type: PDF_TYPE, bytes: await resumePdf(document, LOOK) }

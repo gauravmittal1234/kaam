@@ -222,7 +222,8 @@ function Row({
   ].filter(Boolean);
   const went = item.sentAt !== null || item.appliedAt !== null || item.selfSent !== null;
   const isOnTrack = ['sent', 'replied', 'interview', 'offer'].includes(item.stage);
-  const next = step?.title ?? standing(item, status);
+  // The badge and the button already say what a draft waits for.
+  const next = item.stage === 'drafted' && step ? null : (step?.title ?? standing(item, status));
   return (
     <li data-testid="tracker-row" data-stage={item.stage}>
       <CompanyMark name={item.companyName} logo={logo} />
@@ -238,7 +239,11 @@ function Row({
       <div className={styles.rowsNext}>
         {/* A stage the track has no step for is named beside it. */}
         {isOnTrack ? null : (
-          <Badge tone={STAGE_TONE[item.stage]}>
+          <Badge
+            tone={
+              item.stage === 'drafted' && status === 'drafting' ? 'indigo' : STAGE_TONE[item.stage]
+            }
+          >
             {item.stage === 'drafted' && status === 'drafting'
               ? 'Being written'
               : STAGE_LABEL[item.stage]}

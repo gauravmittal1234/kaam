@@ -2,15 +2,16 @@ import { recordAudit } from '@/lib/audit';
 import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { getConfirmedProfile } from '@/modules/profile';
-import { buildResume, toResumeSource } from './build';
+import { buildResume, contactItems, toResumeSource } from './build';
 import { toDocx } from './docx';
 import { DOCX_TYPE, fileNameFor, PDF_TYPE, TEXT_TYPE } from './files';
 import { resumePdf } from './pdf';
 import { toPlainText } from './plain-text';
-import { loadSettings, storeSettings } from './queries';
+import { loadSettings, loadSignInEmail, storeSettings } from './queries';
 import {
   DEFAULT_SETTINGS,
   resumeSettingsSchema,
+  type ContactItem,
   type ResumeSettings,
   type ResumeSource,
 } from './types';
@@ -21,6 +22,21 @@ export async function getResumeSettings(userId: number): Promise<ResumeSettings>
   // Settings from before a change of shape fall back to the defaults: nothing is lost but a choice.
   const stored = resumeSettingsSchema.safeParse(await loadSettings(userId));
   return stored.success ? stored.data : DEFAULT_SETTINGS;
+}
+
+/**
+ * How a company reaches the person from the resume that goes with a pitch: what they typed on
+ * the Resume page, with the address they sign in with when they left the email empty. The place
+ * is left out: the tailored resume already has it under the name.
+ */
+export async function getPitchContact(userId: number): Promise<ContactItem[]> {
+  const { contact } = await getResumeSettings(userId);
+  const email = contact.email || ((await loadSignInEmail(userId)) ?? '');
+  // As words, not links: a file that opens addresses is one a company's mail filter distrusts.
+  return contactItems({ ...contact, email, city: '' }, null).map((item) => ({
+    ...item,
+    href: null,
+  }));
 }
 
 export async function saveResumeSettings(userId: number, input: unknown): Promise<void> {

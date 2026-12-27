@@ -20,6 +20,15 @@ export async function loadSettings(userId: number): Promise<unknown> {
   return row?.settings ?? null;
 }
 
+export async function loadSignInEmail(userId: number): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return row?.email ?? null;
+}
+
 export async function storeSettings(tx: DbOrTx, userId: number, settings: unknown): Promise<void> {
   await tx
     .insert(resumeSettings)

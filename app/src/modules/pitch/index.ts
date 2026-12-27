@@ -564,9 +564,10 @@ export async function approvePitch(
       status: 'approved',
       approvedAt: now,
       approvedHash: hash,
-      // What the hash stands for can change afterwards; these two say what it was.
+      // What the hash stands for can change afterwards; these three say what it was.
       approvedCandidateName: context.profile.fullName.slice(0, 120),
       approvedVoiceIntroId: state.content.voiceIntroId,
+      approvedContact: state.content.resumeContact,
       approvalVoidedAt: null,
     });
     await recordAudit(

@@ -136,7 +136,9 @@ export function ApplicantRow({
         <p className={styles.rowIdea} data-testid="applicant-idea">
           {applicant.idea}
         </p>
-        {applicant.headline ? (
+        {withRole ? (
+          <p className={styles.quiet}>For {applicant.roleTitle}</p>
+        ) : applicant.headline ? (
           <Headline text={applicant.headline} className={`${styles.quiet} ${styles.headlineRow}`} />
         ) : null}
       </div>
@@ -148,7 +150,7 @@ export function ApplicantRow({
         <DotLine
           className={styles.quiet}
           items={[
-            withRole ? applicant.roleTitle : SOURCE_TEXT[applicant.source],
+            ...(withRole ? [] : [SOURCE_TEXT[applicant.source]]),
             <When key="day" at={applicant.receivedAt} text={formatDay(applicant.receivedAt)} />,
           ]}
         />

@@ -254,6 +254,8 @@ export interface PitchView {
   sizeTier: SizeTier | null;
   sizeTierSource: 'company' | 'candidate' | null;
   documents: { email: DocumentView; caseStudy: DocumentView; resume: DocumentView } | null;
+  /** How the attached resume says the candidate can be reached. */
+  resumeContact: string[];
   claims: ClaimView[];
   counts: { supported: number; flagged: number; notChecked: number };
   recipients: RecipientView[];

@@ -62,6 +62,7 @@ describe('the files of a pitch', () => {
     caseStudyTitle: 'An idea',
     caseStudyBody: 'The problem\nPeople leave.',
     resumeBody: 'Asha Sample\nSummary\nEight years in payments.',
+    resumeContact: [{ kind: 'email' as const, text: 'asha@example.test', href: null }],
   };
   it('change when a word changes, and not otherwise', async () => {
     const [study, resume] = await pitchAttachments(words);
@@ -73,6 +74,9 @@ describe('the files of a pitch', () => {
     const other = await pitchAttachments({ ...words, caseStudyBody: 'The problem\nPeople left.' });
     expect(other[0]?.bytes).not.toEqual(study?.bytes);
     expect(other[1]).toEqual(resume);
+    const moved = await pitchAttachments({ ...words, resumeContact: [] });
+    expect(moved[0]).toEqual(study);
+    expect(moved[1]?.bytes).not.toEqual(resume?.bytes);
   });
 });
 

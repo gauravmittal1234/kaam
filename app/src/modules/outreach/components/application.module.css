@@ -236,9 +236,6 @@
   .top {
     grid-template-columns: minmax(0, 1fr);
   }
-  .top > :first-child {
-    display: none;
-  }
   .steps {
     padding: 16px 4px;
   }
@@ -284,4 +281,8 @@
 }
 .add > form {
   flex: 1 1 100%;
+}
+/* Clear of the bar at the top when a link leads here. */
+.anchor {
+  scroll-margin-top: 80px;
 }

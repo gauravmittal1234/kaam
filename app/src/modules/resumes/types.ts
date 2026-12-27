@@ -187,6 +187,8 @@ export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;
 export type ResumeDocSection = ResumeDocument['sections'][number];
 export type ResumeJob = z.infer<typeof job>;
 export type ContactItem = z.infer<typeof contactItem>;
+/** A contact line as it is stored with an approval. */
+export const contactLineSchema = z.array(contactItem);
 
 /** The copy kept for a public page. */
 export const publicContentSchema = z.object({

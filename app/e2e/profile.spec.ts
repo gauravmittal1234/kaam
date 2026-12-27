@@ -84,14 +84,15 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page.getByRole('heading', { level: 1, name: 'What you want' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
+  // What the profile says now is already there, and can be taken away.
+  await expect(page.getByRole('button', { name: /^Remove role / })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
   // The minimum pay is required, with a plain reason.
   await page.getByLabel('Roles you want').fill('Product Manager');
   await page.getByLabel('Roles you want').press('Enter');
   await page.getByRole('button', { name: 'Save preferences' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'least fixed pay' })).toBeVisible();
 
-  await page.getByLabel('Where').fill('Bengaluru');
-  await page.getByRole('button', { name: 'Add location' }).click();
   await page.getByText('Narrow by company').click();
   await page.getByRole('button', { name: 'Series A', exact: true }).click();
   await page.getByLabel(/Minimum fixed pay/).fill('32');

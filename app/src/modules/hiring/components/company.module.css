@@ -205,7 +205,7 @@
 .sideLinks {
   list-style: none;
   margin: 0;
-  padding: 8px 16px;
+  padding: 8px calc(var(--pad) - 8px);
   border-top: 1px solid var(--line);
 }
 .sideLinks a {
@@ -356,7 +356,7 @@
 .pipeline {
   list-style: none;
   margin: 0;
-  padding: 0 16px 12px;
+  padding: 0 calc(var(--pad) - 8px) 12px;
 }
 .pipeline li > * {
   display: grid;

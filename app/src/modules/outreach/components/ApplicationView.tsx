@@ -238,7 +238,12 @@ function standing(
       ? `If nobody answers, a follow-up to ${next.toName ?? next.toEmail} is drafted${
           next.dueAt ? ` on ${formatDay(next.dueAt)}` : ' when it is due'
         }. It goes only if you approve it.`
-      : 'Nothing is needed from you. We tell you when someone answers.',
+      : view.channelText
+        ? 'We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to them on LinkedIn.'
+        : 'Nothing is needed from you. We tell you when someone answers.',
+    ...(!next && view.channelText
+      ? { action: { label: 'Write on LinkedIn', href: '#channels', isMain: false } }
+      : {}),
   };
 }
 
@@ -626,7 +631,7 @@ export function TrackerDetail({
         {after}
 
         {view.channelText ? (
-          <Card>
+          <Card id="channels" className={own.anchor}>
             <CardHeader
               title="Write on LinkedIn or WhatsApp"
               subtitle="You send these yourself, from your own account. Rolish does not log in to, read or send on either. It only notes that you pressed the button."

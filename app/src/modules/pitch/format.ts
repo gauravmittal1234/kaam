@@ -38,7 +38,7 @@ export const STATUS_TONE: Record<PitchStatus, 'neutral' | 'green' | 'amber' | 'r
 
 /** The steps of drafting, in order, as the progress display names them. */
 export const DRAFTING_STEPS: { stage: PitchStage; label: string }[] = [
-  { stage: 'queued', label: 'Waiting to start' },
+  { stage: 'queued', label: 'In the queue' },
   { stage: 'research', label: 'Reading the job post and the company’s own website' },
   { stage: 'writing', label: 'Writing the email, case study and resume' },
   { stage: 'checking', label: 'Checking every claim against its source' },

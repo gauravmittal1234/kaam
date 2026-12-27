@@ -64,6 +64,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   },
   sizeTier: 'mid',
   sizeTierSource: 'candidate',
+  resumeContact: ['asha@example.test'],
   documents: {
     email: documentOf({}),
     caseStudy: documentOf({ kind: 'case_study', title: 'A first 90 days' }),

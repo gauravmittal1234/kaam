@@ -277,6 +277,15 @@
   letter-spacing: -0.01em;
   margin-bottom: var(--sp-1);
 }
+.addedLine {
+  margin-top: var(--sp-4);
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.resume .contact {
+  margin-bottom: var(--sp-1);
+  color: var(--mute);
+}
 .resume h4 {
   margin: var(--sp-6) 0 10px;
   padding-bottom: 6px;

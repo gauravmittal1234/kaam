@@ -340,6 +340,11 @@ function Documents({
           <EmailSheet
             subject={titleUnit(email)}
             blocks={email.blocks}
+            addedLine={
+              pitch.sentAt || pitch.selfSent
+                ? null
+                : 'Rolish adds one line here when you send: “The case study is also online:” and a link to it.'
+            }
             // From and to whom is only known for mail that goes out by Rolish.
             lines={
               pitch.selfSent
@@ -399,7 +404,17 @@ function Documents({
           <PitchDownloads pitchId={pitch.id} files={['case-study.pdf']} />
         </DocumentPanel>
         <DocumentPanel {...common(resume)}>
-          <ResumeSheet body={resume.body} units={resume.blocks.flat()} />
+          <ResumeSheet
+            body={resume.body}
+            units={resume.blocks.flat()}
+            contact={pitch.resumeContact}
+          />
+          {pitch.sentAt ? null : (
+            <p className={styles.small}>
+              How to reach you comes from your Resume page.{' '}
+              <Link href="/resume#contact">Change it there</Link>
+            </p>
+          )}
           <PitchDownloads pitchId={pitch.id} files={['resume.pdf', 'resume.docx']} />
         </DocumentPanel>
       </Card>

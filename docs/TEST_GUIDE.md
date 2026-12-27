@@ -55,7 +55,7 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. Drafting takes one to three minutes.
 2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
 3. Edit a sentence and add something untrue. It is marked "not checked", and a re-check says it is not backed. Put it back.
-4. Under **Recipients**, choose the company size and add a made-up person at `tidewater.example`.
+4. Under **Recipients**, add a made-up person at `tidewater.example`. Rolish then asks how big the company is, because that decides who is written to first.
 5. Press **Approve this pitch**, then send. It goes to the pretend mailbox, never to a person. After that the pitch is locked exactly as it went out.
 
 **Look for:** would you send this email in your own name? This is the most important question in the whole test.

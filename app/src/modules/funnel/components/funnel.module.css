@@ -221,7 +221,7 @@
 /* ---- the plan ---- */
 .plan {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 324px;
   gap: 16px 24px;
   align-items: start;
 }

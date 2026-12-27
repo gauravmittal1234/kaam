@@ -43,6 +43,7 @@ export async function voidApproval(tx: DbOrTx, pitch: PitchRow, now: Date): Prom
     approvedHash: null,
     approvedCandidateName: null,
     approvedVoiceIntroId: null,
+    approvedContact: null,
     approvalVoidedAt: now,
   });
   await clearApprovedSlots(tx, pitch.id, now);

@@ -136,8 +136,17 @@ export function PreferencesForm({
   const [wrong, setWrong] = useState<Wrong>({});
   const [error, setError] = useState<string | null>(null);
 
-  const [roleTitles, setRoleTitles] = useState(initial.roleTitles);
-  const [locations, setLocations] = useState(initial.locations);
+  const [roleTitles, setRoleTitles] = useState(
+    // The first time, what the profile says now is a start they can take away.
+    firstRun && initial.roleTitles.length === 0
+      ? fromProfile.roles.slice(0, 1)
+      : initial.roleTitles,
+  );
+  const [locations, setLocations] = useState(
+    firstRun && initial.locations.length === 0 && fromProfile.city
+      ? [fromProfile.city]
+      : initial.locations,
+  );
   const [isOpenToRemote, setRemote] = useState(initial.isOpenToRemote);
   const [industries, setIndustries] = useState(
     initial.industries as PreferencesInput['industries'],
@@ -297,6 +306,8 @@ export function PreferencesForm({
               <Field
                 id={`${id}-minimum`}
                 label="Minimum fixed pay you would accept"
+                before="₹"
+                after="lakh a year"
                 name="minimumPayLakhs"
                 value={minimumPay}
                 onChange={(event) => setMinimumPay(event.target.value)}
@@ -309,6 +320,8 @@ export function PreferencesForm({
               <Field
                 id={`${id}-current`}
                 label="Current fixed pay (optional)"
+                before="₹"
+                after="lakh a year"
                 name="currentPayLakhs"
                 value={currentPay}
                 onChange={(event) => setCurrentPay(event.target.value)}

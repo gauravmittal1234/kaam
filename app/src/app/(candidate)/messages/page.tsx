@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, OpenNewest, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
-import { MessagesFrame, OpenNewest } from '@/modules/outreach/components';
+import { MessagesFrame } from '@/modules/outreach/components';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';

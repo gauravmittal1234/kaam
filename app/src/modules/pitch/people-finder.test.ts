@@ -239,9 +239,9 @@ describe('when nobody was found', () => {
     expect(contactHelp).toEqual({
       reason: 'nobody_found',
       options: [
+        { kind: 'type_address' },
         { kind: 'careers_inbox', email: 'careers@tidewater.example' },
         { kind: 'apply_link', url: 'https://jobs.tidewater.example/spm-checkout' },
-        { kind: 'type_address' },
         { kind: 'copy_text', subject: documents!.email.title, body: documents!.email.body },
       ],
     });

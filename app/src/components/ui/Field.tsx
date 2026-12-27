@@ -62,13 +62,36 @@ function Shell({
 
 export interface FieldProps extends InputHTMLAttributes<HTMLInputElement>, Common {
   name: string;
+  /** A unit inside the box, such as "₹" before a sum or "lakh" after it. */
+  before?: string;
+  after?: string;
 }
 
 /** A labelled text input with an optional hint and error. */
-export function Field({ label, hint, error, hideLabel, id, className, ...rest }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  hideLabel,
+  id,
+  className,
+  before,
+  after,
+  ...rest
+}: FieldProps) {
   return (
     <Shell {...{ label, hint, error, hideLabel, id, className }}>
-      {(wiring) => <input {...rest} {...wiring} className={styles.input} />}
+      {(wiring) => {
+        const input = <input {...rest} {...wiring} className={styles.input} />;
+        if (!before && !after) return input;
+        return (
+          <span className={styles.withUnit}>
+            {before ? <span aria-hidden="true">{before}</span> : null}
+            {input}
+            {after ? <span aria-hidden="true">{after}</span> : null}
+          </span>
+        );
+      }}
     </Shell>
   );
 }

@@ -374,7 +374,7 @@
 .ownWay {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-6);
   padding: 0 var(--pad) var(--sp-4);
@@ -393,6 +393,8 @@
 
 /* Throwing a pitch away is not a next step: it is said in red, at the end. */
 .discard button {
+  /* The words, not the button's own padding, stand on the edge. */
+  margin-left: -12px;
   color: var(--red);
 }
 .discard button:hover {

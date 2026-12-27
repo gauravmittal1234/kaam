@@ -354,7 +354,13 @@ export function topReasons(reasons: MatchReason[], isOutside: boolean): MatchRea
     fits.find((reason) => !SAME_FOR_ALL.has(reason.dimension)) ??
     fits[0];
   const outside = isOutside ? reasons.find((reason) => reason.kind === 'outside') : undefined;
-  const against = outside ?? reasons.find((reason) => reason.kind === 'gap');
+  const against =
+    outside ??
+    reasons.find((reason) => reason.kind === 'gap') ??
+    // Pay in another currency: nobody has compared it, and the row shows the sum.
+    reasons.find(
+      (reason) => reason.dimension === 'pay' && reason.text.startsWith('Pay is posted in'),
+    );
   return (outside ? [outside, fit] : [fit, against]).filter((reason) => reason !== undefined);
 }
 
