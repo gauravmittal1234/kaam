@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from '../e2e/helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from '../e2e/helpers';
 import { FAKE_GOOGLE_URL } from '../playwright.gmail.config';
 
 /** Connect Gmail, end to end, against the stand-in for Google. */
@@ -63,8 +63,7 @@ async function noTokens(page: Page): Promise<void> {
 async function approvedPitch(page: Page, browser: Browser, baseURL: string, label: string) {
   const email = await signInAsNew(page, browser, baseURL, label);
   runScript('e2e-seed-matches', email);
-  await page.goto('/matches');
-  await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+  await startPitchFromJobs(page, ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
