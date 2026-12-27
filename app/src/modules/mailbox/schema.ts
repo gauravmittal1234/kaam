@@ -17,6 +17,8 @@ export const mailboxes = pgTable('mailboxes', {
   accessTokenExpiresAt: ts('access_token_expires_at'),
   connectedAt: ts('connected_at').notNull(),
   disconnectedAt: ts('disconnected_at'),
+  /** When the candidate was emailed that Google ended it. Cleared on connecting again. */
+  reconnectToldAt: ts('reconnect_told_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });

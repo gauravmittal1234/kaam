@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
 import { COMPANY_HELD_OUTREACH_JOB } from '@/modules/companies';
+import { MAILBOX_ENDED_JOB } from '@/modules/mailbox';
 import { DRAFT_ATTEMPTS, OUTREACH_DRAFT_JOB, runDraft } from './drafts';
 import { cancelFollowUpsOfHeldCompany } from './hold';
+import { runReconnectNotice } from './reconnect';
 import { checkReplies } from './replies';
 import { OUTREACH_SEND_JOB, runSend } from './send';
 import { OUTREACH_CHECK_JOB, OUTREACH_TICK_JOB, runTick } from './tick';
@@ -58,4 +60,15 @@ if (!registeredHandlers()[COMPANY_HELD_OUTREACH_JOB]) {
 
 if (!registeredHandlers()[OUTREACH_TICK_JOB]) {
   registerJobHandler(OUTREACH_TICK_JOB, async () => void (await runTick()), { timeoutMs: 60_000 });
+}
+
+if (!registeredHandlers()[MAILBOX_ENDED_JOB]) {
+  registerJobHandler(
+    MAILBOX_ENDED_JOB,
+    async (payload) => {
+      const { mailboxId } = z.object({ mailboxId: z.number().int().positive() }).parse(payload);
+      await runReconnectNotice(mailboxId);
+    },
+    { timeoutMs: 60_000 },
+  );
 }

@@ -546,6 +546,31 @@ export async function restoreReplyCancelled(
   return rows.length;
 }
 
+/** Whether something else hangs on a pitch: an application, an interview, an offer or notes. */
+export async function isPitchInUse(tx: DbOrTx, pitchId: number): Promise<boolean> {
+  // Asked in SQL: those modules import this one.
+  const { rows } = await tx.execute<{ used: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM applications WHERE pitch_id = ${pitchId})
+        OR EXISTS (SELECT 1 FROM interviews WHERE pitch_id = ${pitchId} AND deleted_at IS NULL)
+        OR EXISTS (SELECT 1 FROM offers WHERE pitch_id = ${pitchId} AND deleted_at IS NULL)
+        OR EXISTS (SELECT 1 FROM notetaker_sessions WHERE pitch_id = ${pitchId}) AS used`);
+  return rows[0]?.used ?? false;
+}
+
+/** The candidate needs to answer nothing on this pitch. A reply that comes later is not covered. */
+export async function dismissAnswers(userId: number, pitchId: number, now: Date): Promise<void> {
+  await getDb()
+    .update(outreachReplies)
+    .set({ answerDismissedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(outreachReplies.userId, userId),
+        eq(outreachReplies.pitchId, pitchId),
+        isNull(outreachReplies.answerDismissedAt),
+      ),
+    );
+}
+
 // --- replies -----------------------------------------------------------------------
 
 export async function listReplies(pitchId: number, tx: DbOrTx = getDb()): Promise<ReplyRow[]> {

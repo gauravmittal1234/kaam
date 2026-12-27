@@ -56,7 +56,12 @@ export async function upsertMailbox(
   >,
 ): Promise<number> {
   const { userId, address, ...rest } = values;
-  const state = { ...rest, status: 'connected' as const, disconnectedAt: null };
+  const state = {
+    ...rest,
+    status: 'connected' as const,
+    disconnectedAt: null,
+    reconnectToldAt: null,
+  };
   const [row] = await tx
     .insert(mailboxes)
     .values({ userId, address, ...state })
@@ -154,4 +159,31 @@ export async function holdConnected(
     .limit(1)
     .for('share');
   return row !== undefined;
+}
+
+/**
+ * Take on telling the owner of this mailbox that its connection ended. Null when they were
+ * told, or have connected again since: then nobody is written to.
+ */
+export async function claimEndedNotice(mailboxId: number, now: Date): Promise<number | null> {
+  const [row] = await getDb()
+    .update(mailboxes)
+    .set({ reconnectToldAt: now })
+    .where(
+      and(
+        eq(mailboxes.id, mailboxId),
+        eq(mailboxes.status, 'needs_reconnect'),
+        isNull(mailboxes.reconnectToldAt),
+      ),
+    )
+    .returning({ userId: mailboxes.userId });
+  return row?.userId ?? null;
+}
+
+/** The email did not go: the next try may send it. */
+export async function releaseEndedNotice(mailboxId: number, at: Date): Promise<void> {
+  await getDb()
+    .update(mailboxes)
+    .set({ reconnectToldAt: null })
+    .where(and(eq(mailboxes.id, mailboxId), eq(mailboxes.reconnectToldAt, at)));
 }

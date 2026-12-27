@@ -4,6 +4,7 @@ import type { OwnApplication } from '@/modules/hiring';
 import type { OwnInterview } from '@/modules/interviews';
 import type { OwnOffer } from '@/modules/offers';
 import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
+import { RECONNECT_PATH } from '@/modules/outreach/types';
 import type { PitchSummary } from '@/modules/pitch';
 import type { PrepSummary } from '@/modules/prep';
 
@@ -11,8 +12,13 @@ import type { PrepSummary } from '@/modules/prep';
 export interface NextStep {
   /** Unique in a list, for React and for tests. */
   key: string;
-  /** An application's own step, counted on Applications; a message is counted on Messages. */
-  section: 'applications' | 'messages';
+  /**
+   * An application's own step, counted on Applications; a message is counted on Messages.
+   * What concerns the account belongs to neither.
+   */
+  section: 'applications' | 'messages' | 'account';
+  /** The application it belongs to. Null: none, or one that is not on Rolish. */
+  pitchId: number | null;
   icon: IconName;
   title: string;
   /** The role and the company. Untrusted text: shown as text only. */
@@ -33,6 +39,8 @@ export interface Facts {
   pitches: PitchSummary[];
   preps: PrepSummary[];
   canPrepare: boolean;
+  /** Google ended the connection to their Gmail. */
+  isGmailLost: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -43,12 +51,28 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
   [item.roleTitle, item.companyName].filter(Boolean).join(' · ');
 
 /**
- * What waits for the candidate, most pressing first: an offer to answer, a time to choose,
+ * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
+ * and no reply shows without it, an offer to answer, a time to choose,
  * an interview to prepare for, someone who wrote back, and then their own drafts. Facts
  * only: nothing is on the list because it would be good for them.
  */
 export function nextSteps(facts: Facts, now: Date): NextStep[] {
   const steps: NextStep[] = [];
+
+  if (facts.isGmailLost) {
+    steps.push({
+      key: 'reconnect-gmail',
+      section: 'account',
+      pitchId: null,
+      icon: 'alert',
+      title: 'Reconnect Gmail',
+      about: 'Google ended the connection. Nothing can be sent and no new reply shows here.',
+      when: null,
+      isUrgent: true,
+      action: 'Reconnect Gmail',
+      href: RECONNECT_PATH,
+    });
+  }
 
   const open = facts.offers
     .filter((offer) => offer.status === 'open' && !offer.isPastDue && !offer.isOnHold)
@@ -57,6 +81,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     steps.push({
       key: `offer-${offer.id}`,
       section: 'applications',
+      pitchId: offer.pitchId,
       icon: 'star',
       title: 'You have an offer to answer',
       about: aboutOf(offer),
@@ -77,6 +102,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     steps.push({
       key: `times-${interview.id}`,
       section: 'applications',
+      pitchId: interview.pitchId,
       icon: 'calendar',
       title: 'Choose a time for your interview',
       about: aboutOf(interview),
@@ -104,6 +130,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     steps.push({
       key: `interview-${interview.id}`,
       section: 'applications',
+      pitchId: interview.pitchId,
       icon: 'calendar',
       title: canStart ? 'Prepare for your interview' : 'You have an interview',
       about: aboutOf(interview),
@@ -123,6 +150,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     steps.push({
       key: `message-${item.applicationId}`,
       section: 'messages',
+      pitchId: item.pitchId,
       icon: 'chat',
       title: `${item.companyName} sent you a message`,
       about: item.roleTitle,
@@ -137,12 +165,30 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     steps.push({
       key: `reply-${item.pitchId}`,
       section: 'messages',
+      pitchId: item.pitchId,
       icon: 'chat',
       title: `${item.companyName} replied to you`,
       about: item.roleTitle,
       when: null,
       isUrgent: false,
       action: 'Read the reply',
+      href: `/messages/${item.pitchId}`,
+    });
+  }
+
+  // Read, and still the candidate's turn: it stays until they answer or say it needs none.
+  for (const item of facts.conversations) {
+    if (item.unreadCount > 0 || !item.needsAnswer) continue;
+    steps.push({
+      key: `answer-${item.pitchId}`,
+      section: 'messages',
+      pitchId: item.pitchId,
+      icon: 'chat',
+      title: `Answer ${item.companyName}`,
+      about: item.roleTitle,
+      when: null,
+      isUrgent: false,
+      action: 'Answer',
       href: `/messages/${item.pitchId}`,
     });
   }
@@ -155,6 +201,7 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     steps.push({
       key: `${kind}-${item.pitchId}`,
       section: 'applications',
+      pitchId: item.pitchId,
       about: aboutOf(item),
       when: null,
       isUrgent: false,
@@ -170,7 +217,9 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
   const went = new Set(
-    facts.tracked.filter((item) => item.sentAt ?? item.appliedAt).map((item) => item.pitchId),
+    facts.tracked
+      .filter((item) => item.sentAt ?? item.appliedAt ?? item.selfSent)
+      .map((item) => item.pitchId),
   );
   const waiting = facts.pitches
     .filter((pitch) => !went.has(pitch.id))

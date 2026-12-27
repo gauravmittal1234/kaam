@@ -56,6 +56,8 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   stage_followed: 'Stage moved by an interview or offer',
   page_turned_off: 'Pitch page turned off',
   page_turned_on: 'Pitch page turned on',
+  self_sent: 'You sent it yourself',
+  self_sent_undone: 'You took back that you sent it',
 };
 
 export const MESSAGE_STATUS_LABEL: Record<MessageStatus, string> = {

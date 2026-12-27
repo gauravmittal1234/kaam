@@ -10,6 +10,8 @@ import type {
   PitchStage,
   PitchStatus,
   RecipientType,
+  SelfSentStage,
+  SelfSentWay,
   SizeTier,
   SourceKind,
 } from './schema';
@@ -186,6 +188,31 @@ export interface PlanView {
   skipped: RecipientType[];
 }
 
+/** The candidate says they sent it themself. Rolish did not, and cannot see what came of it. */
+export interface SelfSent {
+  /** The day, written YYYY-MM-DD. */
+  on: string;
+  via: SelfSentWay;
+  stage: SelfSentStage;
+}
+export type { SelfSentStage, SelfSentWay };
+
+export const SELF_SENT_LABEL: Record<SelfSentWay, string> = {
+  company_page: 'On the company’s page',
+  linkedin: 'On LinkedIn',
+  whatsapp: 'On WhatsApp',
+  own_email: 'From my own email',
+  other: 'Another way',
+};
+/** The same, inside a sentence that starts with "You sent this yourself". */
+export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
+  company_page: 'on the company’s page',
+  linkedin: 'on LinkedIn',
+  whatsapp: 'on WhatsApp',
+  own_email: 'from your own email',
+  other: 'another way',
+};
+
 export interface PitchSummary {
   id: number;
   roleId: number;
@@ -198,6 +225,7 @@ export interface PitchSummary {
   approvedAt: Date | null;
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
+  selfSent: SelfSent | null;
 }
 
 /** For a company that is not reviewed or is on hold. The candidate is not told which, or why. */
@@ -213,6 +241,7 @@ export interface PitchView {
   createdAt: Date;
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
+  selfSent: SelfSent | null;
   role: { id: number; title: string; isOpen: boolean };
   company: {
     id: number;

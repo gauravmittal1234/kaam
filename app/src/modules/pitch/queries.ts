@@ -136,7 +136,7 @@ export async function updatePitch(
 }
 
 export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
-  return getDb()
+  const rows = await getDb()
     .select({
       id: pitches.id,
       roleId: pitches.roleId,
@@ -148,6 +148,9 @@ export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
       updatedAt: pitches.updatedAt,
       approvedAt: pitches.approvedAt,
       sentAt: pitches.sentAt,
+      selfSentOn: pitches.selfSentOn,
+      selfSentVia: pitches.selfSentVia,
+      selfSentStage: pitches.selfSentStage,
     })
     .from(pitches)
     .innerJoin(roles, eq(roles.id, pitches.roleId))
@@ -155,6 +158,10 @@ export async function listOwnPitches(userId: number): Promise<PitchSummary[]> {
     .where(and(eq(pitches.userId, userId), isNull(pitches.deletedAt)))
     .orderBy(desc(pitches.updatedAt), desc(pitches.id))
     .limit(200);
+  return rows.map(({ selfSentOn: on, selfSentVia: via, selfSentStage: stage, ...row }) => ({
+    ...row,
+    selfSent: on && via && stage ? { on, via, stage } : null,
+  }));
 }
 
 /** The caller's pitch for each of these roles, for "Start pitch" or "Open pitch" on a list. */
