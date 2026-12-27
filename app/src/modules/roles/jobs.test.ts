@@ -4,7 +4,12 @@ import { closeDb, getPool } from '@/lib/db';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { enqueue } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
-import { COMPANY_SEED_LIST, listBoardCompanies, upsertBoardCompany } from '@/modules/companies';
+import {
+  COMPANY_LOGO_JOB,
+  COMPANY_SEED_LIST,
+  listBoardCompanies,
+  upsertBoardCompany,
+} from '@/modules/companies';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { ROLES_CHANGED_JOB, SCHEDULE_SYNC_JOB, SYNC_COMPANY_JOB } from './index';
@@ -160,7 +165,12 @@ describe('ensureSyncScheduled', () => {
     expect(await jobs()).toEqual([]);
     expect(await ensureSyncScheduled('live')).toBe(true);
     expect(await ensureSyncScheduled('live')).toBe(false);
-    expect((await jobs()).map((job) => job.kind)).toEqual([SCHEDULE_SYNC_JOB]);
+    // Each company it added also gets a look for its logo.
+    const kinds = (await jobs()).map((job) => job.kind);
+    expect(kinds.filter((kind) => kind !== COMPANY_LOGO_JOB)).toEqual([SCHEDULE_SYNC_JOB]);
+    expect(kinds.filter((kind) => kind === COMPANY_LOGO_JOB)).toHaveLength(
+      COMPANY_SEED_LIST.filter((company) => company.websiteDomain).length,
+    );
   });
 
   it('fills an empty company list, so a new server has jobs to match against', async () => {

@@ -2,6 +2,7 @@
  * Job handlers are registered here, one import per module that has background work.
  */
 import '@/modules/account-deletion/jobs';
+import '@/modules/companies/jobs';
 import '@/modules/groups/jobs';
 import '@/modules/hiring/jobs';
 import '@/modules/insiders/jobs';

@@ -7,6 +7,7 @@ import { checkStartup } from '@/lib/startup';
 import { getConfig } from '@/lib/config';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { ACCOUNT_UPKEEP_JOB } from '@/modules/account-deletion';
+import { COMPANY_LOGO_JOB, COMPANY_LOGOS_SWEEP_JOB } from '@/modules/companies';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
 import { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB, HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
@@ -29,6 +30,7 @@ const STAFF_ALERTS_EVERY_MS = 60 * 1000;
 const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const ACCOUNT_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const PEOPLE_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
+const LOGOS_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
@@ -155,6 +157,14 @@ async function main(): Promise<void> {
   };
   const peopleTimer = setInterval(people, PEOPLE_UPKEEP_EVERY_MS);
   people();
+  // Company logos: look for the ones never looked for, a few a day.
+  const logos = () => {
+    enqueueUnique(COMPANY_LOGOS_SWEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('companies.logos_sweep_not_queued', { err: error }),
+    );
+  };
+  const logosTimer = setInterval(logos, LOGOS_SWEEP_EVERY_MS);
+  logos();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -162,6 +172,8 @@ async function main(): Promise<void> {
     const all = Object.entries(registeredHandlers());
     const isLong = ([kind]: [string, unknown]) =>
       kind === PREP_RESEARCH_JOB || kind === PREP_WRITE_JOB;
+    // Waits for other people's websites, so a slow one must not hold up emails either.
+    const isLogo = ([kind]: [string, unknown]) => kind === COMPANY_LOGO_JOB;
     const lane = (name: string, handlers: typeof all) =>
       runWorker({
         workerId: `${workerId}:${name}`,
@@ -172,8 +184,9 @@ async function main(): Promise<void> {
     await Promise.all([
       lane(
         'main',
-        all.filter((entry) => !isLong(entry)),
+        all.filter((entry) => !isLong(entry) && !isLogo(entry)),
       ),
+      lane('logos', all.filter(isLogo)),
       // Each mostly waits for the AI, so a few people can be served at once.
       ...['prep-1', 'prep-2', 'prep-3'].map((name) => lane(name, all.filter(isLong))),
     ]);
@@ -191,6 +204,7 @@ async function main(): Promise<void> {
     clearInterval(interviewsTimer);
     clearInterval(accountsTimer);
     clearInterval(peopleTimer);
+    clearInterval(logosTimer);
     await closeDb();
   }
 }

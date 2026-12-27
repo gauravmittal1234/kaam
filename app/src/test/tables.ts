@@ -94,6 +94,7 @@ export const APPLICATION_TABLES = [
   'role_sync_runs',
   'role_locations',
   'roles',
+  'company_logos',
   'company_fact_sources',
   'company_research_pages',
   'company_research_runs',
