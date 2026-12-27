@@ -8,9 +8,9 @@ export const metadata: Metadata = { title: 'Hiring' };
 export const dynamic = 'force-dynamic';
 
 export default async function HiringHomePage() {
-  const { user, actor, isOnHold } = await getHiringPageActor();
+  const { user, actor, isOnHold, isDeclined } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Hiring" />;
-  if (isOnHold) return <CompanyOnHold title="Hiring" />;
+  if (isOnHold) return <CompanyOnHold title="Hiring" isDeclined={isDeclined} />;
   // A hiring member only ever sees their own company.
   const [account, home, interviews] = await Promise.all([
     getHiringAccount(user),

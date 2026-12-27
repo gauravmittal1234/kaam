@@ -35,6 +35,7 @@ export interface CompanyIdentity {
   /** By the one rule in `@/modules/companies`. False while the company is on hold. */
   isReviewed: boolean;
   isOnHold: boolean;
+  isDeclined: boolean;
 }
 
 const companyIdentity = {
@@ -44,6 +45,7 @@ const companyIdentity = {
   reviewedAt: companies.reviewedAt,
   isReviewed: COMPANY_IS_REVIEWED,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
+  isDeclined: sql<boolean>`${companies.holdReason} IS NOT DISTINCT FROM 'declined'`,
 };
 
 export async function loadCompanyIdentity(
@@ -127,6 +129,7 @@ export async function insertCompany(
     reviewedAt,
     isReviewed: reviewedAt !== null,
     isOnHold: false,
+    isDeclined: false,
   };
 }
 

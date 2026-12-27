@@ -12,8 +12,8 @@ const idOf = (raw: string): number | null => {
 };
 
 export default async function HiringRolePage({ params }: { params: Promise<{ id: string }> }) {
-  const { actor, isOnHold } = await requireVerifiedHiringPage();
-  if (isOnHold) return <CompanyOnHold title="Role" />;
+  const { actor, isOnHold, isDeclined } = await requireVerifiedHiringPage();
+  if (isOnHold) return <CompanyOnHold title="Role" isDeclined={isDeclined} />;
   const roleId = idOf((await params).id);
   // Only the caller's own company's role is ever loaded. Another company's is the same as none.
   const role = roleId ? await getCompanyRole(actor, roleId) : null;

@@ -3,7 +3,7 @@ import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/compone
 import type { OwnApplication, OwnThread } from '../candidate';
 import { formatDayTime, plural, STAGE_TONE } from '../format';
 import { STAGE_LABEL, THREAD_ON_HOLD } from '../types';
-import { CandidateMessageForm, ThreadSeenMarker } from './HiringControls';
+import { CandidateMessageForm, NoAnswerNeeded, ThreadSeenMarker } from './HiringControls';
 import styles from './hiring.module.css';
 import { Thread } from './parts';
 
@@ -73,9 +73,11 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
                 ? 'Open messages with the hiring team'
                 : application.unreadMessages > 0
                   ? `Read ${plural(application.unreadMessages, 'new message')}`
-                  : application.messageCount > 0
-                    ? 'Open messages with the hiring team'
-                    : 'Write to the hiring team'}
+                  : application.needsAnswer
+                    ? 'Answer the hiring team'
+                    : application.messageCount > 0
+                      ? 'Open messages with the hiring team'
+                      : 'Write to the hiring team'}
             </ButtonLink>
           </div>
         </div>
@@ -84,7 +86,14 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
   );
 }
 
-export function OwnThreadView({ thread }: { thread: OwnThread }) {
+export function OwnThreadView({
+  thread,
+  needsAnswer,
+}: {
+  thread: OwnThread;
+  /** The team wrote last and waits for the candidate. */
+  needsAnswer: boolean;
+}) {
   const isOlder = thread.messagesBefore !== undefined;
   const unread = !isOlder && thread.messages.some((message) => message.isUnread);
   return (
@@ -124,6 +133,7 @@ export function OwnThreadView({ thread }: { thread: OwnThread }) {
         )}
         {thread.canReply ? (
           <div className={styles.section}>
+            {needsAnswer ? <NoAnswerNeeded applicationId={thread.applicationId} /> : null}
             <CandidateMessageForm applicationId={thread.applicationId} />
           </div>
         ) : thread.isOnHold ? (

@@ -29,8 +29,11 @@ export const JOB_STATUSES = ['queued', 'running', 'done', 'dead'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const HOLD_REASONS = ['identity', 'misuse', 'reports', 'other'] as const;
-/** `review_withdrawn`: set once, for reviews taken back before there were holds. */
-export type HoldReason = (typeof HOLD_REASONS)[number] | 'review_withdrawn';
+/**
+ * `review_withdrawn`: set once, for reviews taken back before there were holds.
+ * `declined`: staff said no to a company that waited for review.
+ */
+export type HoldReason = (typeof HOLD_REASONS)[number] | 'review_withdrawn' | 'declined';
 
 export const companies = pgTable('companies', {
   id: id(),

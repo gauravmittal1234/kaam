@@ -160,6 +160,8 @@ export const applicationMessages = pgTable('application_messages', {
   senderSide: varchar('sender_side', { length: 10 }).$type<MessageSide>().notNull(),
   body: varchar('body', { length: 4000 }).notNull(),
   seenAt: ts('seen_at'),
+  /** The candidate said it needs no answer. */
+  answerDismissedAt: ts('answer_dismissed_at'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

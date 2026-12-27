@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Looks at the server every two minutes and emails ALERT_EMAILS when something is wrong.
+
+One email when a problem starts, one a day while it lasts, and one when it is over. What can
+pass by itself (a restart, an update) has to be seen three times in a row first. It cannot tell
+anybody while the whole machine is off: it says so afterwards, with the times.
+  watch            one look
+  watch --test     send one email that says alerts work
+"""
+import json, os, socket, ssl, subprocess, sys, time, urllib.request, uuid
+from urllib.parse import urlsplit
+
+STATE = '/var/lib/rolish-watch/state.json'
+BACKUPS = '/var/lib/rolish-backups'
+MINUTE, HOUR = 60, 3600
+SEEN_BEFORE_TOLD = 3
+REMIND_AFTER = 24 * HOUR
+OFF_AFTER = 15 * MINUTE
+BACKUP_AGE = 26 * HOUR
+DISK_PERCENT = 85
+CERTIFICATE_DAYS = 10
+
+# key: (what to say, may it pass by itself)
+PROBLEMS = {
+    'app': ('The app does not answer, or cannot reach its database.', True),
+    'worker': ('Background work has stopped: reminders, follow-ups and emails wait.', True),
+    'app-address': ('The app cannot be opened at its public address.', True),
+    'website': ('The website cannot be opened at its public address.', True),
+    'certificate': ('The HTTPS certificate runs out soon and was not renewed.', False),
+    'backup': ('There is no good backup of the database from the last day.', False),
+    'disk': ('The disk is almost full.', False),
+}
+
+
+def tls(host):
+    context = ssl.create_default_context()
+    if host.endswith('.test'):  # The throwaway test server signs its own.
+        context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
+    return context
+
+
+class Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+
+def answers(address):
+    host = urlsplit(address).hostname or ''
+    opener = urllib.request.build_opener(Stay, urllib.request.HTTPSHandler(context=tls(host)))
+    try:
+        with opener.open(address, timeout=15) as reply:
+            return reply.status == 200
+    except (OSError, ValueError):
+        return False
+
+
+def certificate_days(address, now):
+    """Days left. None: could not be read, which the address checks report."""
+    host = urlsplit(address).hostname or ''
+    if host.endswith('.test'):
+        return None
+    try:
+        with socket.create_connection((host, 443), timeout=15) as raw:
+            with tls(host).wrap_socket(raw, server_hostname=host) as secure:
+                return (ssl.cert_time_to_seconds(secure.getpeercert()['notAfter']) - now) / 86400
+    except OSError:
+        return None
+
+
+def is_active(unit):
+    return subprocess.run(['/usr/bin/systemctl', 'is-active', '--quiet', unit]).returncode == 0
+
+
+def backup_is_good(now):
+    failed = subprocess.run(['/usr/bin/systemctl', 'is-failed', '--quiet', 'rolish-backup.service'])
+    if failed.returncode == 0:
+        return False
+    times = [os.path.getmtime(os.path.join(BACKUPS, name))
+             for name in os.listdir(BACKUPS) if name.endswith('.dump')]
+    return bool(times) and now - max(times) < BACKUP_AGE
+
+
+def look(settings, now):
+    """The keys of what is wrong now."""
+    wrong = set()
+    if not answers('http://127.0.0.1:3100/api/health'):
+        wrong.add('app')
+    if not is_active('rolish-worker.service'):
+        wrong.add('worker')
+    app, site = settings.get('APP_URL', '').rstrip('/'), settings.get('SITE_URL', '').rstrip('/')
+    # One cause, one line: the address cannot work while the app does not.
+    if app and 'app' not in wrong and not answers(app + '/api/health'):
+        wrong.add('app-address')
+    if site and not answers(site + '/'):
+        wrong.add('website')
+    for address in (app, site):
+        days = certificate_days(address, now) if address else None
+        if days is not None and days < CERTIFICATE_DAYS:
+            wrong.add('certificate')
+    if not backup_is_good(now):
+        wrong.add('backup')
+    disk = os.statvfs('/')
+    if 100 * (1 - disk.f_bavail / disk.f_blocks) > DISK_PERCENT:
+        wrong.add('disk')
+    return wrong
+
+
+def clock(at):
+    return time.strftime('%-d %b, %H:%M', time.gmtime(at + 5.5 * HOUR)) + ' in India'
+
+
+def decide(state, wrong, now):
+    """The next state, and the lines to email: (started or still there, over)."""
+    before = state.get('problems', {})
+    problems, bad, good = {}, [], []
+    for key in sorted(set(before) | wrong):
+        old = before.get(key, {'since': now, 'seen': 0, 'told': None})
+        text, may_pass = PROBLEMS.get(key, (key, False))
+        if key not in wrong:
+            if old['told'] is not None:
+                good.append(f'Over since {clock(now)}: {text}')
+            continue
+        item = {**old, 'seen': old['seen'] + 1}
+        if item['told'] is None:
+            if item['seen'] >= (SEEN_BEFORE_TOLD if may_pass else 1):
+                bad.append(f'Since {clock(item["since"])}: {text}')
+                item['told'] = now
+        elif now - item['told'] >= REMIND_AFTER:
+            bad.append(f'Still, since {clock(item["since"])}: {text}')
+            item['told'] = now
+        problems[key] = item
+    last = state.get('looked')
+    if last and now - last > OFF_AFTER:
+        good.append(f'The whole server was off from about {clock(last)} to {clock(now)}.')
+    return {'looked': now, 'problems': problems}, bad, good
+
+
+def send(settings, subject, lines):
+    people = [item.strip() for item in settings.get('ALERT_EMAILS', '').split(',') if item.strip()]
+    body = json.dumps({
+        'from': settings['NOTIFY_FROM'], 'to': people, 'subject': f'Rolish server: {subject}',
+        'text': '\n'.join(lines) + '\n\nTo look: sudo rolish status, on the server. See docs/SERVER.md.',
+    }).encode()
+    request = urllib.request.Request(
+        settings.get('ALERT_ENDPOINT') or 'https://api.resend.com/emails', data=body, method='POST',
+        headers={'Authorization': f'Bearer {settings["RESEND_API_KEY"]}',
+                 'Content-Type': 'application/json', 'User-Agent': 'Rolish/1.0',
+                 'Idempotency-Key': str(uuid.uuid4())})
+    urllib.request.build_opener(Stay).open(request, timeout=20).close()
+
+
+def main():
+    settings, now = os.environ, int(time.time())
+    if not settings.get('ALERT_EMAILS') and sys.argv[1:] != ['--test']:
+        return None
+    if not all(settings.get(name) for name in ('ALERT_EMAILS', 'RESEND_API_KEY', 'NOTIFY_FROM')):
+        sys.exit('Alerts need ALERT_EMAILS, RESEND_API_KEY and NOTIFY_FROM.')
+    if sys.argv[1:] == ['--test']:
+        send(settings, 'alerts work', ['This is a test. Nothing is wrong.'])
+        return print('Sent.')
+    try:
+        with open(STATE) as file:
+            state = json.load(file)
+    except (OSError, ValueError):
+        state = {}
+    wrong = look(settings, now)
+    after, bad, good = decide(state, wrong, now)
+    if wrong:
+        print('Wrong: ' + ', '.join(sorted(wrong)))
+    if bad or good:
+        subject = 'something is wrong' if bad else 'well again' if not wrong else 'partly well again'
+        # Not sent: the state stays as it was, and the next look tries again.
+        send(settings, subject, bad + good)
+        print(f'Told: {len(bad)} wrong, {len(good)} over')
+    with open(STATE + '.new', 'w') as file:
+        json.dump(after, file)
+    os.replace(STATE + '.new', STATE)
+    return None
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except OSError as error:
+        # Never the address or the key: only what kind of failure it was.
+        sys.exit(f'Not finished: {type(error).__name__} {getattr(error, "code", "")}'.strip())

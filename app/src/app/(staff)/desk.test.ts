@@ -194,6 +194,20 @@ describe('companies', () => {
     }
   });
 
+  it('a company that waits is declined after a confirmation, and one that does not is refused', async () => {
+    const companyId = await added();
+    expect((await act(actions.declineCompanyAction, { companyId })).error).toMatch(/confirm/i);
+    expect((await act(actions.declineCompanyAction, { companyId, ...YES })).ok).toMatch(/declined/);
+    expect(await lastAction()).toMatchObject({ action: 'company.decline', subjectId: companyId });
+    expect(await getCompanyStanding(companyId)).toMatchObject({ isOnHold: true, isDeclined: true });
+    expect((await act(actions.approveCompanyAction, { companyId })).error).toMatch(/on hold/);
+    const { rows } = await getPool().query(
+      `INSERT INTO companies (name) VALUES ('Curated (fictional)') RETURNING id`,
+    );
+    const listed = { companyId: rows[0].id as number, ...YES };
+    expect((await act(actions.declineCompanyAction, listed)).error).toMatch(/does not wait/);
+  });
+
   it('a hold needs one of the reasons', async () => {
     const companyId = await added();
     const fields = { companyId, reason: 'because', ...YES };

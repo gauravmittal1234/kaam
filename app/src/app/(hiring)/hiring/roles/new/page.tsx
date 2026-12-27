@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: 'Post a role' };
 export const dynamic = 'force-dynamic';
 
 export default async function NewRolePage() {
-  const { user, actor, isOnHold } = await getHiringPageActor();
+  const { user, actor, isOnHold, isDeclined } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Post a role" />;
-  if (isOnHold) return <CompanyOnHold title="Post a role" />;
+  if (isOnHold) return <CompanyOnHold title="Post a role" isDeclined={isDeclined} />;
   const [account, roles] = await Promise.all([getHiringAccount(user), listCompanyRoles(actor)]);
   return (
     <RoleFormView

@@ -3,7 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
-import { applyThroughRolish, markThreadSeen, sendCandidateMessage } from '@/modules/hiring';
+import {
+  applyThroughRolish,
+  dismissHiringAnswer,
+  markThreadSeen,
+  sendCandidateMessage,
+} from '@/modules/hiring';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -55,6 +60,16 @@ export async function sendApplicationMessageAction(
   return asCandidate('applications.message_failed', async (user) => {
     const id = threadIdOf(applicationId);
     await sendCandidateMessage(user.id, id, body);
+    refresh(id);
+    return {};
+  });
+}
+
+/** The last message needs no answer: it leaves the list of what waits. */
+export async function dismissHiringAnswerAction(applicationId: unknown): Promise<ActionResult> {
+  return asCandidate('applications.dismiss_answer_failed', async (user) => {
+    const id = threadIdOf(applicationId);
+    await dismissHiringAnswer(user.id, id);
     refresh(id);
     return {};
   });

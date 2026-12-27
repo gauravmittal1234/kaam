@@ -38,6 +38,7 @@ import {
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,
+  dismissHiringAnswer,
   markThreadSeen,
   sendCandidateMessage,
 } from './candidate';
@@ -704,7 +705,15 @@ describe('messages', () => {
     await markThreadSeen(world.asha, id);
     expect(await getHiringAttention(world.asha)).toEqual({ unreadMessages: 0 });
 
+    // Read is not answered: it waits until they write back or say it needs no answer.
+    const waits = async () => (await listOwnApplications(world.asha))[0]?.needsAnswer;
+    expect(await waits()).toBe(true);
+    await dismissHiringAnswer(world.asha, id);
+    expect(await waits()).toBe(false);
+    await sendHiringMessage(priya.actor, id, 'Or Wednesday?');
+    expect(await waits()).toBe(true);
     await sendCandidateMessage(world.asha, id, 'Tuesday works.');
+    expect(await waits()).toBe(false);
     const home = await getHiringHome(priya.actor);
     expect(home.attention).toEqual([
       expect.objectContaining({
@@ -721,7 +730,7 @@ describe('messages', () => {
     ]);
     expect(
       (await getApplication(priya.actor, id))?.messages.map((message) => message.side),
-    ).toEqual(['hiring', 'candidate', 'hiring']);
+    ).toEqual(['hiring', 'hiring', 'candidate', 'hiring']);
   });
 
   it('goes back through a long thread and long notes, page by page, for both sides', async () => {
@@ -771,6 +780,7 @@ describe('messages', () => {
     await expect(sendCandidateMessage(other, id, 'Me too')).rejects.toMatchObject({
       code: 'not_found',
     });
+    await expect(dismissHiringAnswer(other, id)).rejects.toMatchObject({ code: 'not_found' });
     await expect(markThreadSeen(other, id)).rejects.toMatchObject({ code: 'not_found' });
     expect((await getApplication(priya.actor, id))?.messages).toHaveLength(1);
   });

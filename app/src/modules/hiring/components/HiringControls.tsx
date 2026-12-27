@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition, type FormEvent } from 'react';
 import {
   applyThroughRolishAction,
+  dismissHiringAnswerAction,
   markApplicationThreadSeenAction,
   sendApplicationMessageAction,
 } from '@/app/actions/applications';
@@ -713,6 +714,24 @@ export function CandidateMessageForm({ applicationId }: { applicationId: number 
       testId="candidate-message-form"
       send={(body) => sendApplicationMessageAction(applicationId, body)}
     />
+  );
+}
+
+export function NoAnswerNeeded({ applicationId }: { applicationId: number }) {
+  const { pending, error, run } = useRun();
+  return (
+    <div>
+      <Button
+        variant="ghost"
+        size="sm"
+        busy={pending}
+        data-testid="dismiss-hiring-answer"
+        onClick={() => run(() => dismissHiringAnswerAction(applicationId))}
+      >
+        No answer needed
+      </Button>
+      <Problem error={error} />
+    </div>
   );
 }
 

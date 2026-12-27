@@ -22,8 +22,8 @@ export default async function ApplicationPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { actor, isOnHold } = await requireVerifiedHiringPage();
-  if (isOnHold) return <CompanyOnHold title="Application" />;
+  const { actor, isOnHold, isDeclined } = await requireVerifiedHiringPage();
+  if (isOnHold) return <CompanyOnHold title="Application" isDeclined={isDeclined} />;
   const applicationId = idOf((await params).id);
   const query = await searchParams;
   const paged = {

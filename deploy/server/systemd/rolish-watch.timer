@@ -1,0 +1,10 @@
+[Unit]
+Description=Rolish: look every two minutes
+
+[Timer]
+# Not in the first minutes after a start, when the app is still coming up.
+OnBootSec=3min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

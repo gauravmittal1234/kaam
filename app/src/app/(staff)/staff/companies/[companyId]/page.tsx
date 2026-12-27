@@ -7,7 +7,7 @@ import { recordOpened } from '@/modules/staff';
 import { letPersonBackAction, removePersonAction } from '../../../actions';
 import { DecisionForm } from '../../../DecisionForm';
 import { formatWhen, parsePageId } from '../../../format';
-import { HoldForm, LiftHoldForm } from '../../../holds';
+import { DeclineForm, HoldForm, LiftHoldForm } from '../../../holds';
 import { Facts } from '../../../parts';
 import styles from '../../../staff.module.css';
 
@@ -31,7 +31,7 @@ export default async function StaffCompanyPage({
         subtitle={`Company ${id}. Domain: ${company.domain ?? 'none'}`}
         actions={
           company.isOnHold ? (
-            <Badge tone="red">On hold</Badge>
+            <Badge tone="red">{company.isDeclined ? 'Declined' : 'On hold'}</Badge>
           ) : company.isReviewed ? (
             <Badge tone="green">Reviewed</Badge>
           ) : (
@@ -53,6 +53,9 @@ export default async function StaffCompanyPage({
             />
             <CardBody className={styles.decide}>
               {company.isOnHold ? <LiftHoldForm companyId={id} /> : <HoldForm companyId={id} />}
+              {company.isReviewed || company.isDeclined ? null : (
+                <DeclineForm companyId={id} name={company.name} />
+              )}
             </CardBody>
           </Card>
         }

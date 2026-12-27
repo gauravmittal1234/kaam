@@ -24,6 +24,7 @@ export {
   COMPANY_HELD_HIRING_JOB,
   COMPANY_HELD_INSIDERS_JOB,
   COMPANY_HELD_OUTREACH_JOB,
+  declineCompany,
   holdCompany,
   liftCompanyHold,
   listCompaniesOnHold,

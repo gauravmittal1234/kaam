@@ -42,7 +42,7 @@ install -d -o rolish -g rolish -m 0750 /var/lib/rolish /var/lib/rolish/storage
 install -d -o rolish-backup -g rolish-backup -m 0700 /var/lib/rolish-backups
 
 echo '== Programs and services'
-install -o root -g root -m 0755 "$here"/bin/{receive,activate,prepare,backup} /usr/local/lib/rolish/
+install -o root -g root -m 0755 "$here"/bin/{receive,activate,prepare,backup,watch} /usr/local/lib/rolish/
 install -o root -g root -m 0755 "$here/bin/rolish" /usr/local/sbin/rolish
 install -o root -g root -m 0644 "$here/supabase-root.crt" /etc/rolish/supabase-root.crt
 install -o root -g root -m 0644 "$here"/systemd/* /etc/systemd/system/
@@ -60,7 +60,7 @@ install -d -o root -g root -m 0755 /etc/systemd/system/caddy.service.d
 printf '[Unit]\nStartLimitIntervalSec=0\n[Service]\nRestart=on-failure\nRestartSec=3\n' >/etc/systemd/system/caddy.service.d/rolish.conf
 systemctl daemon-reload
 systemctl enable --quiet rolish-web.service rolish-worker.service caddy.service
-systemctl enable --quiet --now rolish-backup.timer
+systemctl enable --quiet --now rolish-backup.timer rolish-watch.timer
 systemctl reload-or-restart caddy.service
 
 echo '== Safety'

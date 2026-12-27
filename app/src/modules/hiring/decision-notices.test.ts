@@ -2,7 +2,12 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { getLogger } from '@/lib/logger';
-import { holdCompany, liftCompanyHold, upsertSampleCompany } from '@/modules/companies';
+import {
+  declineCompany,
+  holdCompany,
+  liftCompanyHold,
+  upsertSampleCompany,
+} from '@/modules/companies';
 import { NoticeInDoubt, type Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
@@ -13,6 +18,7 @@ import {
   codeIn,
   type VerifiedHiring,
 } from '@/test/hiring';
+import { addOpenRole } from '@/test/roles';
 import { HIRING_DECISION_JOB, sendDecisionNotice } from './decision-notices';
 import './jobs';
 import { listCompaniesToReview, resolveHeldCompany } from './review';
@@ -105,6 +111,44 @@ describe('the email about a company that waited for review', () => {
       'Rolish: your company is on hold',
       'Rolish: your company is approved',
     ]);
+  });
+
+  it('says once that a company was declined, also after a hold, and closes its roles', async () => {
+    await addOpenRole({ companyId: meera.companyId, title: 'Designer', provider: 'kaam' });
+    await hold();
+    await work();
+    notices.length = 0;
+    await declineCompany(meera.companyId, { by: 'staff:100' });
+    await work();
+    expect(notices.map((notice) => notice.subject)).toEqual([
+      'Rolish: we did not accept your company',
+    ]);
+    const { rows } = await getPool().query('SELECT closed_at FROM roles');
+    expect(rows[0].closed_at).not.toBeNull();
+    await expect(markCompanyReviewed(meera.companyId, true)).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    await expect(declineCompany(meera.companyId, { by: 'staff:100' })).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    // Declined by mistake: it waits for review again.
+    await liftCompanyHold(meera.companyId, { by: 'staff:100' });
+    expect((await listCompaniesToReview()).companies).toHaveLength(1);
+  });
+
+  it('says only the decline when it follows a hold at once', async () => {
+    await hold();
+    await declineCompany(meera.companyId, { by: 'staff:100' });
+    await work();
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.subject).toMatch(/did not accept/);
+  });
+
+  it('is not for a company that was approved', async () => {
+    await approve();
+    await expect(declineCompany(meera.companyId, { by: 'staff:100' })).rejects.toMatchObject({
+      code: 'conflict',
+    });
   });
 
   it('says nothing about a hold on a company that was already approved', async () => {

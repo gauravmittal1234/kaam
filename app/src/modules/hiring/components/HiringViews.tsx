@@ -92,19 +92,20 @@ export function VerifyFirst({ title }: { title: string }) {
 }
 
 /** Shown on every hiring screen with company data while Rolish has the company on hold. */
-export function CompanyOnHold({ title }: { title: string }) {
+export function CompanyOnHold({ title, isDeclined }: { title: string; isDeclined: boolean }) {
   return (
     <Frame kind="single">
       <PageHeader title={title} />
       <Card data-testid="company-on-hold">
         <EmptyState
-          title="Your company is on hold"
+          title={isDeclined ? 'We did not accept your company' : 'Your company is on hold'}
           tall
           icon="shield"
           action={<ButtonLink href="/hiring/team">Open the Team page</ButtonLink>}
         >
-          Rolish is checking your company’s details. For now you cannot see applications, write to
-          candidates or post roles. Nothing has been deleted.
+          {isDeclined
+            ? 'Rolish looked at your company and did not accept it. You cannot see applications, write to candidates or post roles, and your open roles are closed. If you work somewhere else, leave this company on the Team page and check your address there.'
+            : 'Rolish is checking your company’s details. For now you cannot see applications, write to candidates or post roles. Nothing has been deleted.'}
         </EmptyState>
       </Card>
     </Frame>
@@ -478,11 +479,13 @@ export function VerifyView({ account }: { account: HiringAccount }) {
               </dd>
               <dt>Company status</dt>
               <dd>
-                {company.isOnHold
-                  ? 'On hold while Rolish checks your company’s details.'
-                  : company.isReviewed
-                    ? 'Reviewed by Rolish'
-                    : `Not reviewed yet. ${WHILE_WAITING}`}
+                {company.isDeclined
+                  ? 'Not accepted by Rolish'
+                  : company.isOnHold
+                    ? 'On hold while Rolish checks your company’s details.'
+                    : company.isReviewed
+                      ? 'Reviewed by Rolish'
+                      : `Not reviewed yet. ${WHILE_WAITING}`}
               </dd>
               {recheck && !recheck.isDueSoon ? (
                 <>

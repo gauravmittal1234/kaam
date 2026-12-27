@@ -1,6 +1,6 @@
 import { SelectField } from '@/components/ui';
 import { HOLD_REASONS } from '@/modules/companies';
-import { holdCompanyAction, liftHoldAction } from './actions';
+import { declineCompanyAction, holdCompanyAction, liftHoldAction } from './actions';
 import { DecisionForm } from './DecisionForm';
 import type { ReactNode } from 'react';
 
@@ -9,6 +9,7 @@ export const HOLD_REASON_LABEL: Record<string, string> = {
   misuse: 'Misuse of candidates’ details',
   reports: 'Reports from candidates',
   other: 'Something else',
+  declined: 'Declined when it was reviewed',
   review_withdrawn: 'Its approval was taken back before holds existed',
 };
 
@@ -37,6 +38,22 @@ export function HoldForm({ companyId, children }: { companyId?: number; children
         ))}
       </SelectField>
     </DecisionForm>
+  );
+}
+
+/** Say no to a company that waits for review. */
+export function DeclineForm({ companyId, name }: { companyId: number; name: string }) {
+  return (
+    <DecisionForm
+      action={declineCompanyAction}
+      values={{ companyId }}
+      submit="Yes, decline it"
+      confirm={{
+        open: 'Decline…',
+        text: 'Its team is told by email that Rolish did not accept the company, without a reason. Its open roles close. You can undo this under “On hold”, but the roles stay closed.',
+      }}
+      about={name}
+    />
   );
 }
 

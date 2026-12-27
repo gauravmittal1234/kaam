@@ -397,6 +397,24 @@ export async function markSeen(
     );
 }
 
+/** The candidate says what the team wrote needs no answer. */
+export async function dismissHiringMessages(
+  tx: DbOrTx,
+  applicationId: number,
+  now: Date,
+): Promise<void> {
+  await tx
+    .update(applicationMessages)
+    .set({ answerDismissedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(applicationMessages.applicationId, applicationId),
+        eq(applicationMessages.senderSide, 'hiring'),
+        isNull(applicationMessages.answerDismissedAt),
+      ),
+    );
+}
+
 // --- hiring side: across every role ------------------------------------------
 
 /** When the candidate wrote last and nobody at the company has answered. Else null. */
@@ -662,6 +680,9 @@ export async function loadOwnMessageCounts(userId: number) {
       unread: sql<number>`(count(*) FILTER (WHERE ${applicationMessages.senderSide} = 'hiring'
         AND ${applicationMessages.seenAt} IS NULL))::int`,
       lastAt: sql<Date>`max(${applicationMessages.createdAt})`,
+      // The team wrote last, and the candidate has neither answered nor said it needs none.
+      isTheirTurn: sql<boolean>`(array_agg(${applicationMessages.senderSide} = 'hiring'
+        AND ${applicationMessages.answerDismissedAt} IS NULL ORDER BY ${applicationMessages.id} DESC))[1]`,
     })
     .from(applicationMessages)
     .innerJoin(applications, eq(applications.id, applicationMessages.applicationId))
