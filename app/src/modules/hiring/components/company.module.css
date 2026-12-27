@@ -235,7 +235,9 @@
 .roleRows > li {
   position: relative;
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 24px;
   padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   transition: background-color var(--fast);
@@ -255,56 +257,38 @@
 }
 .counts {
   position: relative;
+  z-index: 1;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  overflow: hidden;
-}
-.counts li + li {
-  border-left: 1px solid var(--line);
-}
-.counts li > * {
-  display: grid;
-  gap: 0;
-  height: 100%;
-  padding: 8px 12px;
-  color: var(--ink2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .counts a {
-  position: relative;
-  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-meta);
+  color: var(--ink2);
 }
 .counts a:hover {
   background: var(--ind-soft);
   color: var(--ind-press);
   text-decoration: none;
 }
-.counts a:focus-visible {
-  outline-offset: -2px;
-}
 .counts strong {
-  font: var(--t-row);
+  font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.counts span {
-  font: var(--t-small);
-}
-.counts li[data-zero] strong,
-.counts li[data-zero] span {
-  color: var(--mute);
-  font-weight: 400;
-}
-.counts li[data-new] {
+.counts li[data-new] a,
+.counts li[data-new] strong {
   background: var(--mar-soft);
-}
-.counts li[data-new] strong,
-.counts li[data-new] span {
   color: var(--mar-text);
 }
 .strip {
@@ -396,7 +380,7 @@
 .rows > li {
   position: relative;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 184px 104px;
+  grid-template-columns: 40px minmax(0, 1fr) 248px 112px;
   gap: 16px;
   align-items: center;
   padding: 16px var(--pad);
@@ -442,7 +426,13 @@ li:hover > .rowMain a {
   -webkit-line-clamp: 1;
   overflow: hidden;
 }
+/* Their idea is what the list is read for: the largest words of the row, under a small name. */
+.rows .rowMain h3 {
+  font: var(--t-label);
+}
 .rowIdea {
+  margin: 2px 0 4px;
+  font: var(--t-row);
   color: var(--ink);
 }
 .rowState {
@@ -1032,14 +1022,9 @@ ol + .reply {
   .rowIdea {
     -webkit-line-clamp: 2;
   }
-  .counts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .counts li:nth-child(4) {
-    border-left: 0;
-  }
-  .counts li:nth-child(n + 4) {
-    border-top: 1px solid var(--line);
+  .counts a {
+    min-height: 40px;
+    padding: 0 14px;
   }
   .steps li {
     display: grid;
@@ -1068,4 +1053,44 @@ ol + .reply {
     padding-top: 16px;
     padding-bottom: 20px;
   }
+}
+
+@media (min-width: 961px) {
+  .inboxList,
+  .inboxOpen > :last-child {
+    min-height: calc(100dvh - var(--nav-h) - 112px);
+  }
+  .inboxOpen > :last-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .inboxOpen .reply {
+    margin-top: auto;
+  }
+}
+@media (max-width: 640px) {
+  .roleRows > li:not([data-empty]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The row opens the person; what to do sits on the line of the stage. */
+  .rows > li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .rows .rowMain {
+    grid-column: 2 / -1;
+  }
+  .rows .rowAction {
+    grid-column: 3;
+    align-self: center;
+  }
+  .rows .clamp {
+    display: none;
+  }
+}
+.roleForm textarea {
+  min-height: 200px;
+}
+.nowrap {
+  white-space: nowrap;
 }

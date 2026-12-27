@@ -461,7 +461,7 @@ export function SizePicker({
   };
   if (!isOpen && chosen) {
     return (
-      <p className={styles.sizeLine}>
+      <p className={styles.sizeLine} data-testid="size-line">
         <span>{SIZE_TIER_LABELS[chosen]}</span>
         <Button size="sm" variant="ghost" disabled={disabled} onClick={() => setIsOpen(true)}>
           Change<span className="visually-hidden"> the company’s size</span>

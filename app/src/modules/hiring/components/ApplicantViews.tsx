@@ -118,16 +118,16 @@ export function ApplicantRow({
         {applicant.headline ? (
           <p className={`${styles.quiet} ${styles.clamp}`}>{applicant.headline}</p>
         ) : null}
-        <p className={styles.quiet}>
-          {withRole ? `${applicant.roleTitle} · ` : ''}
-          {SOURCE_TEXT[applicant.source]} · {formatDay(applicant.receivedAt)}
-        </p>
       </div>
       <div className={styles.rowState}>
         <Badge tone={STAGE_TONE[applicant.stage]}>{STAGE_LABEL[applicant.stage]}</Badge>
         {need && need.kind !== 'new_application' ? (
           <p className={styles.waits}>{NEED[need.kind].title}</p>
         ) : null}
+        <p className={styles.quiet}>
+          {withRole ? applicant.roleTitle : SOURCE_TEXT[applicant.source]} ·{' '}
+          <span className={styles.nowrap}>{formatDay(applicant.receivedAt)}</span>
+        </p>
       </div>
       <div className={styles.rowAction}>
         {need ? (
@@ -159,7 +159,10 @@ export function ApplicantsView({
   stage: ApplicationStage | null;
   isReviewed: boolean;
 }) {
-  const waiting = list.items.filter((item) => item.needs.length > 0).length;
+  const waiting = list.items.filter(
+    // Messages have a count of their own, on Messages.
+    (item) => item.needs.some((need) => need.kind !== 'unanswered_message'),
+  ).length;
   const stages = APPLICATION_STAGES.filter((item) => list.counts[item] > 0 || item === stage);
   const isFiltered = roleId !== null || stage !== null;
   return (

@@ -357,13 +357,17 @@
 @media (max-width: 767px) {
   /* All stay on the screen: a label that does not fit takes a second line. */
   .tabs {
-    gap: 0;
-    justify-content: space-between;
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .tabs a {
-    padding: 0 4px;
-    font-size: 13px;
-    text-align: center;
+    flex: none;
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+  .tabs small {
+    display: none;
   }
   .hoursRow > :last-child,
   .changeRow > :last-child {

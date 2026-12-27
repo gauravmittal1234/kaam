@@ -15,6 +15,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
 .listTitle {
   padding: 20px 20px 12px;
   font: var(--t-section);
@@ -251,5 +252,12 @@
   }
   .list li {
     padding: 16px;
+  }
+}
+
+/* Both sides reach the foot of the window, however little is in them. */
+@media (min-width: 961px) {
+  .list {
+    min-height: calc(100dvh - var(--nav-h) - 48px);
   }
 }

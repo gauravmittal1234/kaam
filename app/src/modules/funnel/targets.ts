@@ -65,7 +65,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 /** The next near mark, never the far one. */
 export function headline(counts: Counts, target: Target): string {
   if (counts.applied === 0) {
-    return 'An offer usually starts with many applications. Send your first.';
+    return 'Send your first pitch. Your progress to an offer shows here.';
   }
   if (counts.offer > 0) {
     return `You reached ${counts.offer === 1 ? 'an offer' : plural(counts.offer, 'offer')}. Keep the rest moving until you sign.`;

@@ -18,6 +18,7 @@ import {
   findContactsInPosting,
   planRecipients,
   RECIPIENT_LABELS,
+  SIZE_BLOCKER,
   type RecipientPlan,
 } from './recipients';
 import { guardResumeText, resumeCheckLines } from './resume';
@@ -154,8 +155,7 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
   if (!context.role.isOpen) blockers.push('This role is no longer listed by the company.');
   if (!held.email || !held.case_study || !held.resume)
     blockers.push('The pitch is not drafted yet.');
-  if (!pitch.sizeTier)
-    blockers.push('Choose the company’s size, so we know who to write to first.');
+  if (!pitch.sizeTier) blockers.push(SIZE_BLOCKER);
   else if (!plan?.to) blockers.push('Add someone to send this to, with an address.');
   if (pitch.isVoiceIntroIncluded && !voice) {
     blockers.push('Your voice intro is no longer saved. Record one again or leave it out.');

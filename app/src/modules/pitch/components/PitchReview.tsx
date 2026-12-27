@@ -31,7 +31,7 @@ import {
   type PlanStep,
 } from '../format';
 import { writeDay } from '@/lib/india-time';
-import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
+import { RECIPIENT_LABELS, SIZE_BLOCKER, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
 import { SELF_SENT_TEXT } from '../types';
 import type {
@@ -127,7 +127,7 @@ export function PitchReview({
             <>
               {pitch.documents ? <EvidenceCard pitch={pitch} isLocked={isLocked} /> : null}
               {below}
-              {aside}
+              {pitch.documents ? null : aside}
               {ownWay}
             </>
           }
@@ -140,6 +140,7 @@ export function PitchReview({
                 {isSelfSent ? null : (
                   <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} known={known} />
                 )}
+                {aside}
               </>
             ) : null
           }
@@ -454,7 +455,8 @@ function RecipientsCard({
             : 'One person first, one copied. The rest only as follow-ups you approve.'
         }
       />
-      {!isLocked && !size ? (
+      {/* Until it is answered it is asked in the approval bar, where it stands in the way. */}
+      {!isLocked && !size && pitch.sizeTier ? (
         <div className={styles.section}>
           <SizePicker pitchId={pitch.id} tier={pitch.sizeTier} disabled={isChecking} />
         </div>
@@ -646,7 +648,7 @@ function EvidenceCard({ pitch, isLocked }: { pitch: PitchView; isLocked: boolean
       <div className={styles.counts}>
         <p className={styles.factCount} data-testid="fact-count">
           <Icon name="check" size="sm" />
-          {factsText(pitch.claims, pitch.company.name)}
+          In all three documents: {factsText(pitch.claims, pitch.company.name)}
         </p>
         {counts.flagged > 0 ? (
           <Badge tone="red">
@@ -788,13 +790,15 @@ function ClaimRow({ claim }: { claim: ClaimView }) {
 /** Always in reach: the one thing to do, and what is still in its way. */
 function ApprovalBar({ pitch }: { pitch: PitchView }) {
   const { approval, counts, plan, voice } = pitch;
-  const { blockers } = approval;
+  const asksSize = !pitch.sizeTier && approval.blockers.includes(SIZE_BLOCKER);
+  const blockers = approval.blockers.filter((blocker) => blocker !== SIZE_BLOCKER);
   const isChecking = pitch.checkStatus === 'running';
   const isOpen = counts.notChecked + counts.flagged > 0;
-  const needsRecipients = !pitch.sizeTier || !plan?.to;
+  const needsRecipients = !asksSize && !plan?.to;
   return (
     <ApprovalRegion>
       <div className={styles.barText}>
+        {asksSize ? <SizePicker pitchId={pitch.id} tier={null} disabled={isChecking} /> : null}
         {blockers.length > 0 ? (
           <div data-testid="approval-blockers">
             <h2>Before you can approve</h2>
@@ -809,7 +813,7 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
               </a>
             ) : null}
           </div>
-        ) : (
+        ) : asksSize ? null : (
           <>
             {isOpen ? (
               <p className={styles.barWarning} data-testid="approval-warning">
@@ -840,7 +844,7 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
           </>
         )}
       </div>
-      <ApproveButton pitchId={pitch.id} disabled={blockers.length > 0 || isChecking} />
+      <ApproveButton pitchId={pitch.id} disabled={approval.blockers.length > 0 || isChecking} />
     </ApprovalRegion>
   );
 }

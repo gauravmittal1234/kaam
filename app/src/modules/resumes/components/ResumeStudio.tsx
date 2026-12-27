@@ -130,6 +130,16 @@ export function ResumeStudio({
           </div>
         }
       />
+      {improvements[0] ? (
+        <a href="#improve" className={styles.toImprove}>
+          <Icon name="idea" size="sm" />
+          <span>
+            {improvements.length === 1 ? 'One thing' : `${improvements.length} things`} to improve:{' '}
+            {improvements[0].title}
+          </span>
+          <Icon name="next" size="sm" />
+        </a>
+      ) : null}
       <Frame
         kind="work"
         right={
@@ -264,7 +274,7 @@ function WebCard({ web }: { web: WebPageSummary }) {
 function ImproveCard({ items }: { items: ReturnType<typeof listImprovements> }) {
   if (items.length === 0) return null;
   return (
-    <Card>
+    <Card id="improve">
       <CardHeader title="What to improve" />
       <ul className={styles.improve} data-testid="resume-improve">
         {items.map((item) => (

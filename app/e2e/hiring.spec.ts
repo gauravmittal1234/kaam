@@ -282,7 +282,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // Three named people, as in the outreach flow: the careers inbox is then not needed.
   const run = unique();
   const to = `ravi.${run}@tidewater.example`;
-  await recipients.getByLabel('About 50 to 500 people').check();
+  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   await recipients.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Ravi Example', to],

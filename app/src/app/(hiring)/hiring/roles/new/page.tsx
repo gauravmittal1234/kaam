@@ -10,10 +10,5 @@ export default async function NewRolePage() {
   if (!actor) return <VerifyFirst title="Post a role" />;
   if (isOnHold) return <CompanyOnHold title="Post a role" isDeclined={isDeclined} />;
   const [account, roles] = await Promise.all([getHiringAccount(user), listCompanyRoles(actor)]);
-  return (
-    <RoleFormView
-      company={account.company}
-      isFirst={!roles.some((role) => role.source === 'kaam')}
-    />
-  );
+  return <RoleFormView company={account.company} isFirst={roles.length === 0} />;
 }

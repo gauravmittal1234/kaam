@@ -683,3 +683,15 @@
   font: var(--t-label);
   color: var(--ink);
 }
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .rowWords {
+    flex: 1 1 200px;
+  }
+  /* The button goes under the words, in line with them. */
+  .row > button {
+    margin-left: 52px;
+  }
+}

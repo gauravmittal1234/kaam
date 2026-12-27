@@ -116,7 +116,7 @@ export function CompanyOnHold({ title, isDeclined }: { title: string; isDeclined
 function StageCounts({ role }: { role: CompanyRoleSummary }) {
   return (
     <ul className={styles.counts} aria-label={`Applications for ${role.title} by stage`}>
-      {APPLICATION_STAGES.map((stage) => {
+      {APPLICATION_STAGES.filter((stage) => role.counts[stage] > 0).map((stage) => {
         const count = role.counts[stage];
         const inside = (
           <>
@@ -125,17 +125,8 @@ function StageCounts({ role }: { role: CompanyRoleSummary }) {
           </>
         );
         return (
-          <li
-            key={stage}
-            data-testid={`count-${stage}`}
-            data-zero={count === 0 || undefined}
-            data-new={(stage === 'new' && count > 0) || undefined}
-          >
-            {count > 0 ? (
-              <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>{inside}</Link>
-            ) : (
-              <div>{inside}</div>
-            )}
+          <li key={stage} data-testid={`count-${stage}`} data-new={stage === 'new' || undefined}>
+            <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>{inside}</Link>
           </li>
         );
       })}
@@ -160,7 +151,7 @@ function RoleRow({ role }: { role: CompanyRoleSummary }) {
           {[
             role.places.join(', '),
             SOURCE_TEXT[role.source],
-            `${role.isOpen ? 'Listed' : 'Closed. Listed'} ${formatDay(role.listedAt)}`,
+            role.isOpen ? null : `Closed. Listed ${formatDay(role.listedAt)}`,
           ]
             .filter(Boolean)
             .join(' · ')}

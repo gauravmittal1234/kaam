@@ -345,6 +345,17 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
               </option>
             ))}
           </SelectField>
+          <SelectField
+            label="Where the work happens"
+            name="workMode"
+            defaultValue={initial?.workMode ?? 'onsite'}
+          >
+            {(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => (
+              <option key={mode} value={mode}>
+                {WORK_MODE_LABEL[mode]}
+              </option>
+            ))}
+          </SelectField>
           {engagement === 'contract' ? (
             <Field
               label="Length of the contract (months)"
@@ -358,18 +369,7 @@ export function RoleForm({ roleId, initial }: { roleId?: number; initial?: RoleF
             />
           ) : null}
         </div>
-        <div className={styles.pair}>
-          <SelectField
-            label="Where the work happens"
-            name="workMode"
-            defaultValue={initial?.workMode ?? 'onsite'}
-          >
-            {(Object.keys(WORK_MODE_LABEL) as WorkMode[]).map((mode) => (
-              <option key={mode} value={mode}>
-                {WORK_MODE_LABEL[mode]}
-              </option>
-            ))}
-          </SelectField>
+        <div>
           <Field
             label="Location"
             name="location"

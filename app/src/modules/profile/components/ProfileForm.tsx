@@ -19,7 +19,7 @@ import {
 } from '@/components/ui';
 import { LIMITS, type ProfileInput } from '../types';
 import { CheckList } from './CheckList';
-import { EntryShell, MonthField, RemoveButton, Source, YearField } from './FormParts';
+import { EntryShell, MonthField, Quotes, RemoveButton, Source, YearField } from './FormParts';
 import { FIELD, listChecks, period, when, type Check } from './review';
 import { SetupStep } from './SetupStep';
 import styles from './form.module.css';
@@ -211,6 +211,11 @@ export function ProfileForm({
   }
   const isUnsure = (ref: string | null) =>
     ref !== null && sources[ref] === null && !agreed.has(ref);
+  /** A field of "About you": only what we are unsure of. The lines it rests on close the card. */
+  const doubt = (ref: string) => (isUnsure(ref) ? source(ref) : null);
+  const aboutQuotes = ['fullName', 'location', 'headline', 'summary'].flatMap(
+    (ref) => sources[ref] ?? [],
+  );
   const source = (ref: string | null) =>
     ref === null ? null : (
       <Source quote={sources[ref]} isAgreed={agreed.has(ref)} onAgree={() => agree(ref)} />
@@ -368,7 +373,7 @@ export function ProfileForm({
                 maxLength={120}
                 required
               />
-              {source('fullName')}
+              {doubt('fullName')}
             </div>
             <div>
               <Field
@@ -380,7 +385,7 @@ export function ProfileForm({
                 maxLength={120}
                 placeholder="City"
               />
-              {source('location')}
+              {doubt('location')}
             </div>
             <div className={styles.wide}>
               <Field
@@ -392,7 +397,7 @@ export function ProfileForm({
                 maxLength={200}
                 placeholder="Your current role, in a few words"
               />
-              {source('headline')}
+              {doubt('headline')}
             </div>
             <div className={styles.wide}>
               <TextAreaField
@@ -404,7 +409,10 @@ export function ProfileForm({
                 maxLength={2000}
                 rows={3}
               />
-              {source('summary')}
+              {doubt('summary')}
+            </div>
+            <div className={styles.wide}>
+              <Quotes quotes={aboutQuotes} />
             </div>
           </div>
         </Card>

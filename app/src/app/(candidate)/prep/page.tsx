@@ -11,11 +11,14 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listOwnInterviews } from '@/modules/interviews';
-import { isPrepOn, listPreps } from '@/modules/prep';
-import { PrepList, UpcomingInterviews, WhatYouGet } from '@/modules/prep/components';
+import { listPitches } from '@/modules/pitch';
+import { findPrepIdForRole, isPrepOn, listPreps } from '@/modules/prep';
+import { PitchedJobs, PrepList, UpcomingInterviews, WhatYouGet } from '@/modules/prep/components';
 
 export const metadata: Metadata = { title: 'Interview prep' };
 export const dynamic = 'force-dynamic';
+
+const PITCHED_SHOWN = 4;
 
 export default async function PrepListPage() {
   const user = await requirePageUser('candidate');
@@ -25,6 +28,8 @@ export default async function PrepListPage() {
   const coming = interviews.filter(
     (interview) => interview.status !== 'cancelled' && !interview.hasStarted && !interview.isOnHold,
   );
+  // An interview is the nearer thing to prepare for, so jobs only stand in where none is coming.
+  const pitched = isOn && coming.length === 0 ? await notPrepared(user.id) : [];
   return (
     <Stack>
       <PageHeader
@@ -69,7 +74,16 @@ export default async function PrepListPage() {
             </EmptyState>
           )}
         </Card>
+        {pitched.length > 0 ? <PitchedJobs pitches={pitched} /> : null}
       </Frame>
     </Stack>
   );
+}
+
+async function notPrepared(userId: number) {
+  const live = (await listPitches(userId))
+    .filter((pitch) => pitch.status === 'needs_review' || pitch.status === 'approved')
+    .slice(0, PITCHED_SHOWN);
+  const preps = await Promise.all(live.map((pitch) => findPrepIdForRole(userId, pitch.roleId)));
+  return live.filter((_, index) => preps[index] === null);
 }

@@ -96,7 +96,7 @@ export default async function InsidersPage({
         }
       >
         <Card>
-          {companies.length > 0 ? (
+          {isOn && companies.length > 0 ? (
             <form className={styles.filterForm} method="get" aria-label="Filter insiders">
               <div className={styles.filters}>
                 <SelectField

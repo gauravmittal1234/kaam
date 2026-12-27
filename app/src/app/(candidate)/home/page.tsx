@@ -19,23 +19,21 @@ import { indiaClock, writeMoment } from '@/lib/india-time';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
-import { getMatchReadiness, listMatches, type MatchList } from '@/modules/matching';
+import { getMatchReadiness, type MatchList } from '@/modules/matching';
 import { MatchRow, matchStyles } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import { listTracker, type TrackerItem } from '@/modules/outreach';
-import { getPitchIdsForRoles, isPitchDraftingOn, listPitches } from '@/modules/pitch';
+import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
+import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './home.module.css';
 
 export const metadata: Metadata = { title: 'Home' };
 export const dynamic = 'force-dynamic';
 
 const STEPS_SHOWN = 3;
-const ROLES_SHOWN = 3;
-/** Pages of matches looked through for ones with no pitch yet. */
-const PAGES_READ = 3;
 
 const greeting = (now: Date) => {
   const hour = Number(indiaClock(now).slice(11, 13));
@@ -135,7 +133,6 @@ export default async function CandidateHomePage() {
         }
         foot={isPrepOn() ? <PrepareLine pitchId={prepare} interviews={interviews} /> : null}
       />
-      <FunnelCard view={funnel} waiting={steps} canPrepare={isPrepOn()} />
       <Card>
         <CardHeader
           title="Jobs for you"
@@ -196,28 +193,9 @@ export default async function CandidateHomePage() {
           </ol>
         )}
       </Card>
+      <FunnelCard view={funnel} waiting={steps} canPrepare={isPrepOn()} />
     </Frame>
   );
-}
-
-/** The best matches with no pitch yet, best first, and the counts over all of them. */
-async function freshMatches(
-  userId: number,
-  now: Date,
-): Promise<{ counts: MatchList['counts']; fresh: MatchList['items'] }> {
-  const fresh: MatchList['items'] = [];
-  let list = await listMatches(userId, {}, { now });
-  for (let page = 1; ; page += 1) {
-    const pitched = await getPitchIdsForRoles(
-      userId,
-      list.items.map((item) => item.roleId),
-    );
-    fresh.push(...list.items.filter((item) => !pitched.has(item.roleId)));
-    const isEnough = fresh.length >= ROLES_SHOWN && fresh.some((item) => item.isCompanyReviewed);
-    if (isEnough || page >= Math.min(list.pageCount, PAGES_READ)) break;
-    list = await listMatches(userId, { page: page + 1 }, { now });
-  }
-  return { counts: list.counts, fresh };
 }
 
 /** An application at an interview with nothing prepared for it, unless a step says so already. */
@@ -479,8 +457,8 @@ function FirstRun({ name, hasStarted }: { name: string | null; hasStarted: boole
       <div className={styles.firstArt}>
         <Art name="welcome" size="lg" />
         <p>
-          Apply to fewer jobs, each one properly: an email to the right person, a case study and a
-          resume written for that role.
+          One good pitch for each job: an email to the right person, a case study and a resume
+          written for that role.
         </p>
       </div>
     </div>

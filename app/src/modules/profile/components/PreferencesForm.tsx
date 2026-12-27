@@ -135,6 +135,9 @@ export function PreferencesForm({ initial, pay, firstRun, hasProfile }: Preferen
   const [companySizes, setSizes] = useState(
     initial.companySizes as PreferencesInput['companySizes'],
   );
+  // Open from the start for someone who chose here before.
+  const hasCompanyWishes =
+    initial.industries.length + initial.fundingStages.length + initial.companySizes.length > 0;
   const [engagements, setEngagements] = useState(initial.engagements as Engagement[]);
   const [notice, setNotice] = useState(
     initial.noticePeriodDays === null ? '' : String(initial.noticePeriodDays),
@@ -301,28 +304,35 @@ export function PreferencesForm({ initial, pay, firstRun, hasProfile }: Preferen
         </Card>
 
         <Card>
-          <CardHeader title="Company" />
-          <div className={styles.group}>
-            <Toggles
-              label="Industries"
-              options={INDUSTRIES}
-              chosen={industries}
-              onChange={setIndustries}
-            />
-            <Toggles
-              label="Company stage"
-              options={FUNDING_STAGES}
-              chosen={fundingStages}
-              onChange={setStages}
-            />
-            <Toggles
-              label="Company size"
-              options={COMPANY_SIZE_BANDS}
-              chosen={companySizes}
-              onChange={setSizes}
-              suffix="people"
-            />
-          </div>
+          <details className={styles.optional} open={hasCompanyWishes || undefined}>
+            <summary>
+              <span>
+                Narrow by company <small>(optional)</small>
+              </span>
+              <Icon name="down" size="sm" />
+            </summary>
+            <div className={styles.group}>
+              <Toggles
+                label="Industries"
+                options={INDUSTRIES}
+                chosen={industries}
+                onChange={setIndustries}
+              />
+              <Toggles
+                label="Company stage"
+                options={FUNDING_STAGES}
+                chosen={fundingStages}
+                onChange={setStages}
+              />
+              <Toggles
+                label="Company size"
+                options={COMPANY_SIZE_BANDS}
+                chosen={companySizes}
+                onChange={setSizes}
+                suffix="people"
+              />
+            </div>
+          </details>
         </Card>
 
         <div className={styles.saveBar}>

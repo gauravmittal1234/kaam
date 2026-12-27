@@ -154,6 +154,7 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('18.5');
   await page.getByLabel('Roles you want').fill('Analytics Lead');
   await page.getByLabel('Roles you want').press('Enter');
+  await page.getByText('Narrow by company').click();
   await page.getByRole('button', { name: 'Fintech', exact: true }).click();
   await page.getByLabel('Notice period').selectOption({ label: '30 days' });
   await page.getByLabel(/Current fixed pay/).fill('16');

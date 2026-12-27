@@ -74,7 +74,7 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
   });
   const recipients = page.getByTestId('recipients');
   const run = unique();
-  await recipients.getByLabel('About 50 to 500 people').check();
+  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   await recipients.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
     ['hiring_manager', 'Ravi Example', `ravi.${run}@tidewater.example`],

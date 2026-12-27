@@ -110,7 +110,7 @@ export function OwnThreadView({
       <Link href="/messages" className={styles.back}>
         ← Messages
       </Link>
-      <Card>
+      <Card className={styles.chat}>
         <div className={styles.threadHead}>
           <CompanyMark name={thread.companyName} />
           <div>

@@ -389,3 +389,11 @@
 .ownWay > :last-child button[data-variant='ghost']:hover {
   color: var(--red);
 }
+
+/* Throwing a pitch away is not a next step: it is said in red, at the end. */
+.discard button {
+  color: var(--red);
+}
+.discard button:hover {
+  background: var(--red-soft);
+}

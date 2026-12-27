@@ -523,3 +523,39 @@
     margin-right: auto;
   }
 }
+
+/* ---- Home before the first pitch goes: one line ---- */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px var(--pad);
+}
+.strip > a {
+  flex: none;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.stripTitle {
+  font: var(--t-row);
+}
+.stripSteps {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.stripSteps li + li::before {
+  content: '→';
+  margin: 0 8px;
+}
+@media (max-width: 960px) {
+  .strip {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

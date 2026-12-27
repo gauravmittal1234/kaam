@@ -4,6 +4,7 @@ import {
   Badge,
   ButtonLink,
   Card,
+  CardHeader,
   CompanyMark,
   EmptyState,
   PageHeader,
@@ -11,6 +12,8 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
+import { getMatchReadiness } from '@/modules/matching';
+import { MatchRow, matchStyles } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
@@ -23,9 +26,13 @@ import {
 import { outreachStyles as styles, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural, STAGE_TONE } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 
 export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
+
+/** With a longer list than this, the list is the page. */
+const FEW = 4;
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -48,6 +55,11 @@ export default async function ApplicationsPage({
     listNextSteps(user.id),
     listPitches(user.id),
   ]);
+  const readiness =
+    tracker.total > 0 && tracker.total <= FEW && !stage && !companyId
+      ? await getMatchReadiness(user.id)
+      : null;
+  const more = readiness?.status === 'ready' ? await freshMatches(user.id, now) : null;
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
   const stepOf = (item: TrackerItem) => steps.findIndex((step) => step.pitchId === item.pitchId);
@@ -141,6 +153,23 @@ export default async function ApplicationsPage({
           </>
         )}
       </Card>
+      {more && more.fresh.length > 0 ? (
+        <Card data-testid="more-jobs">
+          <CardHeader
+            title="Pitch your next one"
+            actions={
+              <ButtonLink href="/matches" variant="ghost" size="sm">
+                See all jobs
+              </ButtonLink>
+            }
+          />
+          <ol className={matchStyles.list} aria-label="More jobs that fit you">
+            {more.fresh.slice(0, ROLES_SHOWN).map((item) => (
+              <MatchRow key={item.roleId} item={item} now={now} brief />
+            ))}
+          </ol>
+        </Card>
+      ) : null}
     </Stack>
   );
 }

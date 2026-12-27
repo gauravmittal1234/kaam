@@ -173,7 +173,7 @@ export function Plan(props: PlanProps) {
           <CardHeader title="Your pace" />
           <CardBody>
             <div className={styles.paceHead}>
-              <label htmlFor="weekly-goal">Applications a week</label>
+              <label htmlFor="weekly-goal">Pitches a week</label>
               <output htmlFor="weekly-goal">{weekly}</output>
             </div>
             <div className={styles.slider}>

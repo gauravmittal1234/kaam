@@ -1,7 +1,8 @@
+import Link from 'next/link';
 import { ButtonLink, Card, CardHeader } from '@/components/ui';
 import type { NextStep } from '@/modules/next-steps';
 import type { FunnelView } from '../index';
-import { headline, targetFor } from '../targets';
+import { headline, STEP_LABEL, STEPS, targetFor } from '../targets';
 import { stepActions } from '../words';
 import { Funnel } from './Funnel';
 import styles from './funnel.module.css';
@@ -19,7 +20,24 @@ export function FunnelCard({
 }) {
   const { counts } = view;
   const target = targetFor(view.roleType, counts);
-  const isEmpty = counts.applied === 0;
+  // Nothing sent yet: a line, not a drawing of zeros.
+  if (counts.applied === 0) {
+    return (
+      <Card data-testid="home-funnel" className={styles.strip}>
+        <div>
+          <p className={styles.stripTitle} data-testid="funnel-headline">
+            {headline(counts, target)}
+          </p>
+          <ol className={styles.stripSteps} aria-label="The steps to an offer">
+            {STEPS.map((step) => (
+              <li key={step}>{STEP_LABEL[step]}</li>
+            ))}
+          </ol>
+        </div>
+        <Link href="/progress">See your plan</Link>
+      </Card>
+    );
+  }
   return (
     <Card data-testid="home-funnel">
       <CardHeader
@@ -37,16 +55,11 @@ export function FunnelCard({
         <Funnel
           counts={counts}
           target={target}
-          actions={isEmpty ? null : stepActions(waiting, counts, { canPrepare })}
+          actions={stepActions(waiting, counts, { canPrepare })}
         />
-        {isEmpty ? (
-          <ButtonLink href="/matches" className={styles.first}>
-            See jobs that fit you
-          </ButtonLink>
-        ) : null}
         <FunnelKey target={target} />
       </div>
-      {isEmpty ? null : <WeekLine sent={view.weeks.at(-1)?.count ?? 0} goal={view.weeklyGoal} />}
+      <WeekLine sent={view.weeks.at(-1)?.count ?? 0} goal={view.weeklyGoal} />
     </Card>
   );
 }

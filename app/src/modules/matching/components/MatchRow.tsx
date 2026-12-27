@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Badge, CompanyMark, Money } from '@/components/ui';
 import { engagementText } from '@/lib/engagement';
-import { isOldPosting, postedAgo, whereText } from '../format';
+import { isOldPosting, postedShort, whereText } from '../format';
 import type { MatchListItem } from '../types';
 import { NotForMeButton, SaveButton } from './MatchActions';
 import { PickLink } from './PickLink';
@@ -31,7 +31,6 @@ export function MatchRow({
     item.engagement && item.engagement !== 'full_time'
       ? engagementText(item.engagement, item.contractMonths)
       : null,
-    item.fundingStage,
   ].filter(Boolean);
   return (
     <li
@@ -62,7 +61,7 @@ export function MatchRow({
             : item.companyName}
         </p>
         <p className={styles.rowMeta}>
-          {where.join(' · ')} · {postedAgo(item.postedAt, now)}
+          {[...where, postedShort(item.postedAt, now)].filter(Boolean).join(' · ')}
           {isOldPosting(item.postedAt, now) ? ', may be filled' : ''}
         </p>
         <p className={styles.rowMeta}>
@@ -100,7 +99,7 @@ export function MatchRow({
 }
 
 /** The ring's colour says how good a fit it is; the number always says it too. */
-const bandOf = (score: number) => (score >= 85 ? 'strong' : score >= 70 ? 'good' : 'low');
+const bandOf = (score: number) => (score >= 80 ? 'strong' : 'low');
 
 const RADIUS = 20;
 const AROUND = 2 * Math.PI * RADIUS;

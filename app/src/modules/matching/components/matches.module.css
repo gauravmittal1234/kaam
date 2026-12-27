@@ -283,9 +283,6 @@ label.pill:focus-within {
 .score[data-band='strong'] circle + circle {
   stroke: var(--green);
 }
-.score[data-band='good'] circle + circle {
-  stroke: var(--ind);
-}
 .score b {
   font: 700 14px/16px var(--body);
 }
@@ -766,4 +763,16 @@ label.pill:focus-within {
     width: 100%;
     min-height: 44px;
   }
+}
+
+/* The reasons share a line where there is room for both. */
+.reasonsBrief {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+.factDates {
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
 }

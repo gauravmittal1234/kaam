@@ -5,7 +5,7 @@
 }
 .headIn {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
   flex-wrap: wrap;
 }
@@ -26,7 +26,7 @@
 .titles p {
   margin-top: 4px;
   color: var(--mute);
-  max-width: 72ch;
+  max-width: 760px;
 }
 .actions {
   flex: none;

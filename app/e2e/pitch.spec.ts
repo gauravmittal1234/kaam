@@ -176,7 +176,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
 
   // Recipients. The company's size is not settled by what we hold, so the candidate is asked.
   await expect(approval(page).getByTestId('approval-blockers')).toContainText(
-    'Choose the company’s size',
+    'How many people work at this company?',
   );
   await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeDisabled();
   // The careers inbox came from the company's own website, and says so.
@@ -185,7 +185,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(inbox.getByTestId('recipient-sources')).toContainText(
     'printed on the company’s own website',
   );
-  await recipients(page).getByLabel('About 50 to 500 people').check();
+  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   await expect(inbox.getByTestId('recipient-slot')).toHaveText('First email · To');
   await expect(recipients(page).getByTestId('recipients-missing')).toContainText(
     'hiring manager, recruiter, founder',

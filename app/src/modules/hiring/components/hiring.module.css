@@ -217,3 +217,15 @@
 #newest-message {
   scroll-margin-top: calc(var(--nav-h) + 12px);
 }
+
+/* A conversation reaches the foot of the window, with the answer box there. */
+@media (min-width: 961px) {
+  .chat {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--nav-h) - 48px);
+  }
+  .chat > .section:last-child {
+    margin-top: auto;
+  }
+}

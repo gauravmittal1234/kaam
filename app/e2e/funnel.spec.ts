@@ -32,7 +32,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await page.goto('/home');
   const card = page.getByTestId('home-funnel');
   await expect(card.getByTestId('funnel-headline')).toContainText('Send your first');
-  await expect(card.getByRole('link', { name: 'See jobs that fit you' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'See your plan' })).toBeVisible();
   await expect(card.getByTestId('funnel-action')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
@@ -60,7 +60,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(page.getByTestId('funnel-list')).toContainText('Reached an interview');
   const pace = page.getByTestId('funnel-pace');
   await expect(pace).toHaveText('About 2 interviews a month, and an offer in about 8 months');
-  const slider = page.getByRole('slider', { name: 'Applications a week' });
+  const slider = page.getByRole('slider', { name: 'Pitches a week' });
   await slider.fill('30');
   await expect(pace).toHaveText('About 5 interviews a month, and an offer in about 3 months');
   await expect(page.getByTestId('funnel-saved')).toHaveText('Saved');

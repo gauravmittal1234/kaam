@@ -370,3 +370,27 @@
     display: inline-flex;
   }
 }
+
+/* On a phone the list of improvements is under the whole page, so its first line comes up here. */
+.toImprove {
+  display: none;
+}
+@media (max-width: 960px) {
+  .toImprove {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: var(--r-lg);
+    background: var(--mar-soft);
+    color: var(--mar-text);
+    font: var(--t-label);
+  }
+  .toImprove > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .toImprove svg {
+    flex: none;
+  }
+}

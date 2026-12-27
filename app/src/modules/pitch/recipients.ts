@@ -168,3 +168,6 @@ export function findCareersInbox(emails: string[], companyDomain: string | null)
       .find((email) => onDomain(email, companyDomain) && isCareersAddress(email)) ?? null
   );
 }
+
+/** The one thing in the way that is answered in the approval bar itself. */
+export const SIZE_BLOCKER = 'Choose the company’s size, so we know who to write to first.';

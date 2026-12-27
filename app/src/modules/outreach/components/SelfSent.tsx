@@ -122,7 +122,7 @@ export function OwnWayCard({
           ) : null}
           <SelfSentForm pitchId={pitchId} today={today} />
         </details>
-        {discard}
+        <div className={styles.discard}>{discard}</div>
       </div>
     </Card>
   );

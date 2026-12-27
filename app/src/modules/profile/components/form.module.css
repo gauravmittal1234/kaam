@@ -524,3 +524,29 @@ div > .quotes:not(:first-child) {
     max-width: none;
   }
 }
+
+/* ---- a part most people leave alone ---- */
+.optional summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px var(--pad);
+  cursor: pointer;
+  list-style: none;
+  font: var(--t-section);
+}
+.optional summary::-webkit-details-marker {
+  display: none;
+}
+.optional summary small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.optional summary svg {
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
+}
+.optional[open] summary svg {
+  transform: rotate(180deg);
+}

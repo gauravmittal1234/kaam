@@ -12,6 +12,8 @@ import {
 import { panelStyles as panel } from '@/components/forms';
 import { writeMoment } from '@/lib/india-time';
 import type { OwnInterview } from '@/modules/interviews';
+import type { PitchSummary } from '@/modules/pitch';
+import { PrepareForRoleButton } from './PrepControls';
 import type { PrepSummary } from '../types';
 import styles from './prep.module.css';
 
@@ -59,6 +61,25 @@ export function UpcomingInterviews({ interviews }: { interviews: OwnInterview[] 
           <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm">
             Prepare<span className="visually-hidden"> for {interview.companyName}</span>
           </ButtonLink>
+        </section>
+      ))}
+    </Card>
+  );
+}
+
+/** Jobs they wrote to and have prepared nothing for: the likeliest next interviews. */
+export function PitchedJobs({ pitches }: { pitches: PitchSummary[] }) {
+  return (
+    <Card data-testid="prep-pitched">
+      <CardHeader title="Jobs you pitched for" subtitle="Be ready before they call." />
+      {pitches.map((pitch) => (
+        <section key={pitch.id} className={styles.row}>
+          <CompanyMark name={pitch.companyName} />
+          <div className={styles.rowWords}>
+            <h3>{pitch.roleTitle}</h3>
+            <p>{pitch.companyName}</p>
+          </div>
+          <PrepareForRoleButton roleId={pitch.roleId} roleTitle={pitch.roleTitle} prepId={null} />
         </section>
       ))}
     </Card>

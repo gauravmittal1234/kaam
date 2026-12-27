@@ -115,9 +115,6 @@ export async function RoleDetail({
       <CardHeader title="Facts" subtitle={`The job and ${role.companyName}`} />
       <div className={styles.section}>
         <dl className={styles.facts}>
-          <FactLine label="Posted">{role.postedAt ? formatDay(role.postedAt) : null}</FactLine>
-          <FactLine label="First seen by us">{formatDay(role.firstSeenAt)}</FactLine>
-          <FactLine label="Last checked">{formatDay(role.lastSeenAt)}</FactLine>
           {company ? (
             <>
               <FactLine label="Industry">{company.facts.industry.value}</FactLine>
@@ -141,6 +138,10 @@ export async function RoleDetail({
             </>
           ) : null}
         </dl>
+        <p className={styles.factDates}>
+          {role.postedAt ? `Posted ${formatDay(role.postedAt)} · ` : ''}First seen by us{' '}
+          {formatDay(role.firstSeenAt)} · Last checked {formatDay(role.lastSeenAt)}
+        </p>
       </div>
       <div className={styles.section} data-testid="fact-sources">
         <h3>Where this comes from</h3>

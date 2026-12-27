@@ -75,7 +75,7 @@ async function sendAPitch(
   });
 
   const to = people();
-  await recipients(page).getByLabel('About 50 to 500 people').check();
+  await page.getByTestId('approval').getByLabel('About 50 to 500 people').check();
   await addPerson(page, 'hiring_manager', 'Priya Example', to.priya);
   await addPerson(page, 'recruiter', 'Ravi Example', to.ravi);
   await addPerson(page, 'founder', 'Farah Example', to.farah);

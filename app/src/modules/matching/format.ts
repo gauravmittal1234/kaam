@@ -25,6 +25,33 @@ export function postedAgo(postedAt: Date | null, now: Date): string {
   return `Posted ${formatDay(postedAt)}`;
 }
 
+/** The same in a list, where there is little room: "6d ago". */
+export function postedShort(postedAt: Date | null, now: Date): string | null {
+  if (!postedAt) return null;
+  const days = Math.floor((now.getTime() - postedAt.getTime()) / DAY_MS);
+  if (days <= 0) return 'Today';
+  return days <= 60 ? `${days}d ago` : formatDay(postedAt);
+}
+
+/** A reason in a few words, for a list. The whole sentence is on the page of the job. */
+export function briefReason(text: string): string {
+  const asks = /^The posting mentions (.+), which (?:is|are) not in your profile\.$/.exec(text);
+  if (asks?.[1]) {
+    const [first, ...rest] = asks[1].split(/, | and /);
+    return `Also asks for ${first}${rest.length > 0 ? ` and ${rest.length} more` : ''}`;
+  }
+  const title = /^The title is close to (“.+?”)/.exec(text);
+  if (title?.[1]) return `Close to ${title[1]}`;
+  if (/^\w+ level, the same as /.test(text)) return `${text.split(' ')[0]} level, as you asked`;
+  if (/^\w+ level, which is /.test(text)) {
+    return text.replace(/, which is (\w+) the roles you asked for.*/, ', $1 what you asked for');
+  }
+  return text
+    .replace(/^(Mentions \d+ of your skills): .*$/, '$1')
+    .split('. ')[0]!
+    .replace(/\.$/, '');
+}
+
 /** A posting that has been up so long that it may be filled. */
 export const isOldPosting = (postedAt: Date | null, now: Date): boolean =>
   postedAt !== null && now.getTime() - postedAt.getTime() > OLD_POSTING_DAYS * DAY_MS;
