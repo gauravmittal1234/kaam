@@ -268,8 +268,9 @@ export function PrepUpkeep({
       </form>
       <ConfirmButton
         label="Delete this preparation"
-        question="Delete it? The questions and answers written for you go for good."
+        question="Delete this preparation? The questions and answers written for you go for good."
         confirmLabel="Yes, delete it"
+        isDestructive
         action={async () => {
           const result = await deletePrepAction(prepId);
           if (result.ok) router.push('/prep');

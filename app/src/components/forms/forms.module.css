@@ -4,3 +4,7 @@
   line-height: 18px;
   overflow-wrap: anywhere;
 }
+.asked {
+  display: grid;
+  gap: 12px;
+}

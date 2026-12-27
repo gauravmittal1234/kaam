@@ -227,6 +227,7 @@ export function WithdrawOffer({ offerId }: { offerId: number }) {
       question="Withdraw this offer? The candidate is told and can no longer accept it."
       confirmLabel="Yes, withdraw it"
       keepLabel="Keep it open"
+      isDestructive
       action={() => withdrawOfferAction(offerId)}
     />
   );
@@ -249,12 +250,13 @@ export function AnswerOffer({
         <ConfirmButton
           label="Accept offer"
           variant="primary"
+          title="Accept these terms?"
           question={
             <>
               <b>{summary}</b>
               <br />
-              Accept these terms? The hiring team is told. This is not a signed contract: read the
-              letter or contract they send before you resign from anything.
+              The hiring team is told. This is not a signed contract: read the letter or contract
+              they send before you resign from anything.
             </>
           }
           confirmLabel="Yes, accept"
@@ -266,6 +268,7 @@ export function AnswerOffer({
         label="Decline"
         question="Decline this offer? The hiring team is told. To change your mind later you would have to write to them."
         confirmLabel="Yes, decline"
+        isDestructive
         action={() => answerOfferAction(offerId, 'declined')}
       />
     </>
@@ -357,6 +360,7 @@ export function RemoveOutsideOffer({ offerId }: { offerId: number }) {
       question="Remove this offer from your list?"
       confirmLabel="Yes, remove it"
       keepLabel="Keep it"
+      isDestructive
       action={() => removeOutsideOfferAction(offerId)}
     />
   );

@@ -21,6 +21,7 @@ export function CancelInterview({
       question={`Cancel this interview? ${side === 'hiring' ? 'The candidate' : 'The hiring team'} is told. This can’t be undone, but another can be arranged.`}
       confirmLabel="Yes, cancel it"
       keepLabel="Keep it"
+      isDestructive
       action={() =>
         side === 'hiring'
           ? cancelInterviewAsHiringAction(interviewId)
@@ -38,6 +39,7 @@ export function RemoveOutsideInterview({ interviewId }: { interviewId: number })
       question="Remove this interview from your list?"
       confirmLabel="Yes, remove it"
       keepLabel="Keep it"
+      isDestructive
       action={() => removeOutsideInterviewAction(interviewId)}
     />
   );

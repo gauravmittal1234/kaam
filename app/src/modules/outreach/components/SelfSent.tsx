@@ -100,6 +100,7 @@ export function OwnWayCard({
       question="Discard this pitch? It leaves your applications and you cannot get it back. You can start a new one for this job."
       confirmLabel="Discard it"
       keepLabel="Keep it"
+      isDestructive
       action={() => discardPitchAction(pitchId)}
     />
   );

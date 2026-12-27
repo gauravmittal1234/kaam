@@ -274,14 +274,16 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.reload();
   await expect(hiring.getByTestId('thread-message')).toHaveCount(0);
   await counter.getByRole('button', { name: 'Send to the hiring team' }).click();
-  await counter.getByRole('button', { name: 'Yes, send it' }).click();
+  await page.getByRole('button', { name: 'Yes, send it' }).click();
   await expect(counter.getByTestId('counter-sent')).toContainText('₹52 lakh a year');
   await hiring.reload();
   await expect(hiring.getByTestId('thread-message')).toContainText('P.S. <i>Thanks</i>');
   expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
 
   await page.getByRole('button', { name: 'Accept offer' }).click();
-  await expect(page.getByRole('group', { name: 'Yes, accept' })).toContainText('₹48 lakh');
+  await expect(page.getByRole('alertdialog', { name: 'Accept these terms?' })).toContainText(
+    '₹48 lakh',
+  );
   await page.getByRole('button', { name: 'Yes, accept' }).click();
   await expect(page.getByTestId('offer-state')).toContainText('You accepted this offer');
   await hiring.reload();
