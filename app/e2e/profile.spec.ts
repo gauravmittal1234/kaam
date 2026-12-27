@@ -44,7 +44,9 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   const job = page.getByRole('group', { name: 'Job 1' });
   await expect(job.getByRole('heading', { name: 'Senior Product Manager' })).toBeVisible();
   await expect(job.getByText('Lantern Labs (fictional)', { exact: true })).toBeVisible();
-  await expect(job.getByText('Led a team of 6 across design and engineering.')).toBeVisible();
+  await expect(
+    job.getByText('Led a team of 6 across design and engineering.', { exact: true }),
+  ).toBeVisible();
   await job.getByText('From your resume').click();
   await expect(
     job.getByText(

@@ -149,7 +149,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await form.getByLabel('Experience to (years)').fill('9');
   await expectNoSidewaysScroll(hiring.page);
   await form.getByRole('button', { name: 'Post role' }).click();
-  await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/);
+  // The development server builds the role's page the first time it opens.
+  await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/, { timeout: 30_000 });
   const roleId = new URL(hiring.page.url()).pathname.split('/').pop() as string;
   await expect(hiring.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
@@ -327,7 +328,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(content).toContainText('An idea for your checkout team');
   await content.getByRole('tab', { name: 'Case study' }).click();
   await expect(
-    content.getByRole('heading', { name: /An idea for your checkout team/ }),
+    content.getByRole('heading', { name: 'A first 90 days for your checkout' }),
   ).toBeVisible();
   await expect(content).toContainText('What I would do in the first 90 days');
   await expect(content).toContainText('Lantern Labs');

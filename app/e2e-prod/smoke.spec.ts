@@ -65,7 +65,7 @@ test('sign-in works under the production security policy', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Rolish' })).toBeVisible();
   // The page is styled: the stylesheet was not blocked.
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
@@ -82,6 +82,7 @@ test('sign-in works under the production security policy', async ({ page }) => {
   await expect(page.getByText('switched off right now')).toBeVisible();
   await page.waitForLoadState('networkidle');
 
+  await page.getByRole('button', { name: 'Your menu' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   expect(problems).toEqual([]);
@@ -123,13 +124,13 @@ test('no insider session can be booked in production, and the screens say so', a
   await expect(page).toHaveURL(/\/home$/);
 
   await page.goto('/insiders');
-  await expect(page.getByTestId('booking-off')).toContainText('no session can be booked');
-  await page.getByRole('link', { name: /See times for Leela/ }).click();
+  await expect(page.getByTestId('booking-off')).toContainText('nobody can book a session');
+  await page.getByRole('link', { name: /See the profile of Leela/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Leela' })).toBeVisible();
   await expect(page.getByTestId('booking-off')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toHaveCount(0);
   await page.goto('/insiders/offer');
-  await expect(page.getByTestId('payments-not-live')).toBeVisible();
+  await expect(page.getByTestId('booking-off')).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(problems).toEqual([]);
 });
@@ -187,14 +188,14 @@ test('the staff desk works under the production policy, and is hidden from every
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/staff$/);
   for (const [address, title] of [
-    ['/staff/companies', 'Companies to review'],
+    ['/staff/companies', 'Companies'],
     ['/staff/groups', 'Group reports'],
-    ['/staff/insiders', 'Insider reports'],
+    ['/staff/insiders', 'Insiders'],
     ['/staff/waitlist', 'Waitlist'],
     ['/staff/log', 'Log'],
   ] as const) {
     await page.goto(address);
-    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
   }
   const cookies = await page.context().cookies();
   expect(cookies.find((cookie) => cookie.name === '__Host-rolish_staff')).toMatchObject({
