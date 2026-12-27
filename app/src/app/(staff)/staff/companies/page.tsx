@@ -1,17 +1,25 @@
-import { Card, CardBody, CardHeader, Field } from '@/components/ui';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { Button, Card, CardBody, CardHeader, Field } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
+import { listCompaniesOnHold } from '@/modules/companies';
 import { listCompaniesToReview, listDoubtfulDomains } from '@/modules/hiring';
-import { approveCompanyAction, resolveHeldAction, unapproveCompanyAction } from '../../actions';
+import { approveCompanyAction, resolveHeldAction } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
-import { formatWhen } from '../../format';
+import { formatWhen, parsePageId } from '../../format';
+import { HOLD_REASON_LABEL, HoldForm, LiftHoldForm } from '../../holds';
 import { Facts } from '../../parts';
 import styles from '../../staff.module.css';
 
-export default async function StaffCompaniesPage() {
+export default async function StaffCompaniesPage({ searchParams }: PageProps<'/staff/companies'>) {
   await requireStaff();
-  const [{ companies, held }, doubtful] = await Promise.all([
+  const wanted = (await searchParams).company;
+  const companyId = parsePageId(wanted);
+  if (companyId !== null) redirect(`/staff/companies/${companyId}`);
+  const [{ companies, held }, doubtful, onHold] = await Promise.all([
     listCompaniesToReview(),
     listDoubtfulDomains(),
+    listCompaniesOnHold(),
   ]);
   return (
     <>
@@ -26,7 +34,11 @@ export default async function StaffCompaniesPage() {
           {companies.map((company) => (
             <li key={company.id} className={styles.row} data-testid="company-to-review">
               <div className={styles.main}>
-                <div className={styles.title}>{company.name}</div>
+                <div className={styles.title}>
+                  <Link href={`/staff/companies/${company.id}`} prefetch={false}>
+                    {company.name}
+                  </Link>
+                </div>
                 <Facts>
                   <span>Company {company.id}</span>
                   <span>Domain: {company.emailDomain ?? 'none'}</span>
@@ -110,15 +122,42 @@ export default async function StaffCompaniesPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Take back an approval" />
+        <CardHeader
+          title="On hold"
+          subtitle="Its team sees no applicants, and nothing is sent to it."
+        />
+        {onHold.length === 0 ? <CardBody>None.</CardBody> : null}
+        <ul className={styles.rows}>
+          {onHold.map((company) => (
+            <li key={company.id} className={styles.row} data-testid="company-held">
+              <div className={styles.main}>
+                <div className={styles.title}>
+                  <Link href={`/staff/companies/${company.id}`} prefetch={false}>
+                    {company.name}
+                  </Link>
+                </div>
+                <Facts>
+                  <span>Company {company.id}</span>
+                  {company.heldAt ? <span>Since {formatWhen(company.heldAt)}</span> : null}
+                  <span>{HOLD_REASON_LABEL[company.reason ?? 'other']}</span>
+                  <span>By {company.by}</span>
+                </Facts>
+              </div>
+              <div className={styles.side}>
+                <LiftHoldForm companyId={company.id} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Take back"
+          subtitle="Puts any company on hold, also one Rolish added itself."
+        />
         <CardBody>
-          <DecisionForm
-            action={unapproveCompanyAction}
-            values={{}}
-            submit="Take back"
-            variant="quiet"
-            about="an approval"
-          >
+          <HoldForm>
             <Field
               label="Company number"
               name="companyId"
@@ -127,7 +166,26 @@ export default async function StaffCompaniesPage() {
               hint="It is in the log, beside the approval."
               required
             />
-          </DecisionForm>
+          </HoldForm>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Open a company" subtitle="See who acts for it, and remove one person." />
+        <CardBody>
+          <form method="get" className={styles.form}>
+            <Field
+              label="Company number"
+              name="company"
+              inputMode="numeric"
+              autoComplete="off"
+              error={wanted === undefined ? null : 'Give a company’s number.'}
+              required
+            />
+            <Button type="submit" size="sm" variant="quiet">
+              Open
+            </Button>
+          </form>
         </CardBody>
       </Card>
 

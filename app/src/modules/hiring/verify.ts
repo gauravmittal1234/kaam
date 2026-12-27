@@ -384,11 +384,13 @@ const hashOf = (email: string): string =>
 
 /** For staff only: who acts for a company, and who was stopped from doing so. */
 export async function listCompanyPeople(companyId: number) {
+  const company = await loadCompanyIdentity(companyId);
+  if (!company) throw errors.notFound('That company does not exist.');
   const [verified, removed] = await Promise.all([
     loadVerifiedPeople(companyId),
     loadRemovedPeople(companyId),
   ]);
-  return { verified, removed };
+  return { company, verified, removed };
 }
 
 /**

@@ -1,6 +1,12 @@
 import { closeDb } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import {
+  HOLD_REASONS,
+  holdCompany,
+  liftCompanyHold,
+  listCompaniesOnHold,
+} from '@/modules/companies';
+import {
   getCompanyStanding,
   HELD_DECISIONS,
   listCompaniesToReview,
@@ -16,7 +22,8 @@ import {
  *
  *   npm run review:companies                             what is waiting
  *   npm run review:companies -- approve <company id>     this company is who it says it is
- *   npm run review:companies -- unapprove <company id>   take that back
+ *   npm run review:companies -- hold <company id> <reason>  stop any company, whoever added it
+ *   npm run review:companies -- lift <company id>        end the hold
  *   npm run review:companies -- held <held id> attached  the same company as the one here
  *   npm run review:companies -- held <held id> created   another company of the same name
  *   npm run review:companies -- held <held id> refused   neither
@@ -27,7 +34,8 @@ import {
 
 const USAGE = `Usage:
   npm run review:companies
-  npm run review:companies -- approve|unapprove <company id>
+  npm run review:companies -- approve|lift <company id>
+  npm run review:companies -- hold <company id> ${HOLD_REASONS.join('|')}
   npm run review:companies -- held <held id> ${HELD_DECISIONS.join('|')}
   npm run review:companies -- domains`;
 
@@ -54,6 +62,13 @@ async function list(): Promise<void> {
       `  ${item.id}  ${safe(item.name)}  domain ${item.emailDomain}  asked ${day(item.createdAt)}  same name as company ${item.matchedCompanyId} ${safe(item.matchedCompanyName)} (${item.matchedCompanyDomain ?? 'no domain'})`,
     );
   }
+  const onHold = await listCompaniesOnHold();
+  say(`Companies on hold: ${onHold.length}`);
+  for (const item of onHold) {
+    say(
+      `  ${item.id}  ${safe(item.name)}  ${item.reason}  since ${item.heldAt ? day(item.heldAt) : ''}  by ${safe(item.by ?? '')}`,
+    );
+  }
 }
 
 async function run(args: string[]): Promise<boolean> {
@@ -71,11 +86,20 @@ async function run(args: string[]): Promise<boolean> {
     return true;
   }
   const id = idFrom(first);
-  if (id && (command === 'approve' || command === 'unapprove')) {
-    await markCompanyReviewed(id, command === 'approve');
-    // Read back: a company Rolish added itself always counts as reviewed.
+  if (id && command === 'approve') {
+    const isChanged = await markCompanyReviewed(id, true);
+    say(`Company ${id} ${isChanged ? 'now' : 'already'} counts as reviewed.`);
+    return true;
+  }
+  if (id && command === 'hold' && second) {
+    await holdCompany(id, { reason: second, by: 'command line' });
+    say(`Company ${id} is on hold.`);
+    return true;
+  }
+  if (id && command === 'lift') {
+    await liftCompanyHold(id, { by: 'command line' });
     const isReviewed = (await getCompanyStanding(id))?.isReviewed === true;
-    say(`Company ${id} now counts as ${isReviewed ? 'reviewed' : 'not reviewed'}.`);
+    say(`The hold on company ${id} is lifted.${isReviewed ? '' : ' It still waits for review.'}`);
     return true;
   }
   if (id && command === 'held' && (HELD_DECISIONS as readonly string[]).includes(second ?? '')) {

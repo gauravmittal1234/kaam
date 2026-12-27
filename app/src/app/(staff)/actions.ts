@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { SIGN_IN_PATH } from '@/lib/auth/guards';
 import { endStaffSession, requireStaff } from '@/lib/auth/staff-request';
 import { errors } from '@/lib/errors';
+import { HOLD_REASONS, holdCompany, liftCompanyHold } from '@/modules/companies';
 import {
   getReportForStaff,
   platformDismissReport,
@@ -16,7 +17,9 @@ import {
 import {
   getCompanyStanding,
   HELD_DECISIONS,
+  letPersonBack,
   markCompanyReviewed,
+  removeCompanyPerson,
   resolveHeldCompany,
 } from '@/modules/hiring';
 import {
@@ -62,28 +65,87 @@ export async function approveCompanyAction(
       subjectId: companyId,
     }),
     work: async ({ companyId }) => {
-      await markCompanyReviewed(companyId, true);
-      return `Company ${companyId} is approved.`;
+      return (await markCompanyReviewed(companyId, true))
+        ? `Company ${companyId} is approved.`
+        : `Company ${companyId} already counts as reviewed. Nothing was changed.`;
     },
   });
 }
 
-export async function unapproveCompanyAction(
+const hold = company.extend({ reason: z.enum(HOLD_REASONS, 'Choose a reason.') });
+const person = company.extend({ userId: id });
+
+export async function holdCompanyAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(hold, formData, {
+    needsConfirmation: true,
+    entry: ({ companyId, reason }) => ({
+      action: 'company.hold',
+      subjectType: 'company',
+      subjectId: companyId,
+      detail: { reason },
+    }),
+    work: async ({ companyId, reason }, by) => {
+      await holdCompany(companyId, { reason, by });
+      return `Company ${companyId} is on hold.`;
+    },
+  });
+}
+
+export async function liftHoldAction(
   _previous: StaffFormState,
   formData: FormData,
 ): Promise<StaffFormState> {
   return runDecision(company, formData, {
     entry: ({ companyId }) => ({
-      action: 'company.unapprove',
+      action: 'company.lift_hold',
       subjectType: 'company',
       subjectId: companyId,
     }),
-    work: async ({ companyId }) => {
-      await markCompanyReviewed(companyId, false);
-      // Read back: a company Rolish added itself always counts as reviewed.
+    work: async ({ companyId }, by) => {
+      await liftCompanyHold(companyId, { by });
       return (await getCompanyStanding(companyId))?.isReviewed
-        ? `Company ${companyId} still counts as reviewed: Rolish added it itself.`
-        : `Company ${companyId} is waiting for review again.`;
+        ? `The hold on company ${companyId} is lifted.`
+        : `The hold on company ${companyId} is lifted. It still waits for review.`;
+    },
+  });
+}
+
+export async function removePersonAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(person, formData, {
+    needsConfirmation: true,
+    entry: ({ companyId, userId }) => ({
+      action: 'company.remove_person',
+      subjectType: 'company',
+      subjectId: companyId,
+      detail: { userId },
+    }),
+    work: async ({ companyId, userId }, by) => {
+      await removeCompanyPerson({ companyId, userId }, { by });
+      return `Person ${userId} no longer acts for company ${companyId}.`;
+    },
+  });
+}
+
+export async function letPersonBackAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(person, formData, {
+    entry: ({ companyId, userId }) => ({
+      action: 'company.let_person_back',
+      subjectType: 'company',
+      subjectId: companyId,
+      detail: { userId },
+    }),
+    work: async ({ companyId, userId }, by) => {
+      await letPersonBack({ companyId, userId }, { by });
+      return `Person ${userId} can check a work email at company ${companyId} again.`;
     },
   });
 }
