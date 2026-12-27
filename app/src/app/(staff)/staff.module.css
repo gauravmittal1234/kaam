@@ -50,6 +50,11 @@
   align-items: flex-start;
   gap: 8px;
 }
+.decide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
 .actions {
   grid-column: 1 / -1;
   display: flex;

@@ -100,13 +100,15 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
                   </Cell>
                   <Cell label="Added">{formatWhen(company.createdAt)}</Cell>
                   <Cell>
-                    <DecisionForm
-                      action={approveCompanyAction}
-                      values={{ companyId: company.id }}
-                      submit="Approve"
-                      about={company.name}
-                    />
-                    <DeclineForm companyId={company.id} name={company.name} />
+                    <div className={styles.decide}>
+                      <DecisionForm
+                        action={approveCompanyAction}
+                        values={{ companyId: company.id }}
+                        submit="Approve"
+                        about={company.name}
+                      />
+                      <DeclineForm companyId={company.id} name={company.name} />
+                    </div>
                   </Cell>
                 </tr>
               ))}
