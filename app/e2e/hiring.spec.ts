@@ -151,8 +151,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await form.getByLabel('Location').fill('Bengaluru');
   await form.getByLabel('Description').fill(DESCRIPTION);
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
-  await form.getByLabel('Experience from (years)').fill('5');
-  await form.getByLabel('Experience to (years)').fill('9');
+  await form.getByLabel('Experience from').fill('5');
+  await form.getByLabel('Experience to').fill('9');
   await expectNoSidewaysScroll(hiring.page);
   await form.getByRole('button', { name: 'Post role' }).click();
   // The development server builds the role's page the first time it opens.
@@ -555,8 +555,8 @@ test('a company its own hiring user added takes no applications until Rolish rev
   await form.getByLabel('Location').fill('Bengaluru');
   await form.getByLabel('Description').fill(DESCRIPTION);
   await form.getByLabel('Skills').fill('Payments, SQL, Pricing');
-  await form.getByLabel('Experience from (years)').fill('5');
-  await form.getByLabel('Experience to (years)').fill('9');
+  await form.getByLabel('Experience from').fill('5');
+  await form.getByLabel('Experience to').fill('9');
   await form.getByRole('button', { name: 'Post role' }).click();
   await expect(owner.page).toHaveURL(/\/hiring\/roles\/\d+$/);
   const roleId = new URL(owner.page.url()).pathname.split('/').pop() as string;

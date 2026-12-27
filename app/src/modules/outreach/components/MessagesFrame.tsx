@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { Card, CompanyMark } from '@/components/ui';
+import { CompanyMark, Inbox, InboxList, InboxRow } from '@/components/ui';
 import type { CompanyLogos } from '@/modules/companies';
 import { formatDay } from '../format';
 import type { ConversationSummary } from '../types';
-import styles from './outreach.module.css';
-import own from './messages.module.css';
 
 export type ConversationItem = ConversationSummary;
 /** A thread with a hiring team on Rolish. Those are read from the hiring module by the page. */
@@ -21,62 +18,7 @@ export interface HiringThreadItem {
   lastMessageAt: Date | null;
 }
 
-function Row({
-  href,
-  roleTitle,
-  companyName,
-  at,
-  preview,
-  unread,
-  isWaiting = false,
-  isCurrent,
-  testId,
-  logo,
-}: {
-  href: string;
-  roleTitle: string;
-  companyName: string;
-  at: Date | null;
-  preview: string;
-  unread: number;
-  /** The other side wrote last and waits for an answer. */
-  isWaiting?: boolean;
-  isCurrent: boolean;
-  testId: string;
-  logo: string | undefined;
-}) {
-  return (
-    <li data-testid={testId} data-current={isCurrent ? '' : undefined}>
-      <CompanyMark name={companyName} logo={logo} />
-      <div className={own.rowMain}>
-        <div className={own.rowTop}>
-          <span>{companyName}</span>
-          {at ? <time dateTime={at.toISOString()}>{formatDay(at)}</time> : null}
-        </div>
-        <Link href={href} aria-current={isCurrent ? 'page' : undefined}>
-          {roleTitle}
-        </Link>
-        <div className={own.rowEnd}>
-          {/* Text from outside: shown as text only. */}
-          <p data-unread={unread > 0 ? '' : undefined}>{preview}</p>
-          {unread > 0 ? (
-            <span className={styles.unread}>
-              {unread}
-              <span className="visually-hidden"> new</span>
-            </span>
-          ) : isWaiting ? (
-            <span className={own.toAnswer}>To answer</span>
-          ) : null}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/**
- * Messages: the list at the left and one conversation beside it. On a phone only one of
- * them shows: the list on its own page, the conversation on its own address.
- */
+/** The candidate's Messages: threads with hiring teams on Rolish, then those by email. */
 export function MessagesFrame({
   conversations,
   threads,
@@ -92,74 +34,58 @@ export function MessagesFrame({
   children: ReactNode;
 }) {
   return (
-    <div className={own.frame} data-open={current ? '' : undefined}>
-      <Card className={own.list}>
-        {current ? (
-          <p className={own.listTitle}>
-            <Link href="/messages">Messages</Link>
-          </p>
-        ) : null}
-        {threads.length > 0 ? (
-          <section data-testid="hiring-threads" aria-labelledby="threads-title">
-            <h2 id="threads-title" className={own.group}>
-              From hiring teams on Rolish
-            </h2>
-            <ul>
+    <Inbox
+      href="/messages"
+      note="Rolish reads replies only to emails you sent from here."
+      isOpen={current !== null}
+      list={
+        <>
+          {threads.length > 0 ? (
+            <InboxList title="From hiring teams on Rolish" data-testid="hiring-threads">
               {threads.map((thread) => (
-                <Row
+                <InboxRow
                   key={thread.applicationId}
                   testId="hiring-thread-row"
-                  logo={logos?.get(thread.companyId)}
-                  href={`/messages/hiring/${thread.applicationId}`}
-                  roleTitle={thread.roleTitle}
-                  companyName={thread.companyName}
-                  at={thread.lastMessageAt}
-                  preview={
-                    thread.lastMessage
-                      ? `${thread.lastMessage.side === 'candidate' ? 'You: ' : ''}${thread.lastMessage.text}`
-                      : 'No messages yet'
+                  mark={
+                    <CompanyMark name={thread.companyName} logo={logos?.get(thread.companyId)} />
                   }
-                  isWaiting={thread.needsAnswer}
+                  href={`/messages/hiring/${thread.applicationId}`}
+                  name={thread.companyName}
+                  about={thread.roleTitle}
+                  at={thread.lastMessageAt}
+                  day={thread.lastMessageAt ? formatDay(thread.lastMessageAt) : ''}
+                  last={thread.lastMessage?.text ?? 'No messages yet'}
+                  isLastMine={thread.lastMessage?.side === 'candidate'}
+                  needsAnswer={thread.needsAnswer}
                   unread={thread.unreadMessages}
                   isCurrent={current === `/messages/hiring/${thread.applicationId}`}
                 />
               ))}
-            </ul>
-          </section>
-        ) : null}
-        {conversations.length > 0 ? (
-          <section aria-labelledby="conversations-title">
-            <h2
-              id="conversations-title"
-              className={threads.length > 0 ? own.group : 'visually-hidden'}
-            >
-              By email
-            </h2>
-            <ul>
+            </InboxList>
+          ) : null}
+          {conversations.length > 0 ? (
+            <InboxList title="By email" hideTitle={threads.length === 0}>
               {conversations.map((item) => (
-                <Row
+                <InboxRow
                   key={item.pitchId}
                   testId="conversation-row"
-                  logo={logos?.get(item.companyId)}
+                  mark={<CompanyMark name={item.companyName} logo={logos?.get(item.companyId)} />}
                   href={`/messages/${item.pitchId}`}
-                  roleTitle={item.roleTitle}
-                  companyName={item.companyName}
+                  name={item.companyName}
+                  about={item.roleTitle}
                   at={item.lastAt}
-                  preview={item.lastReplyPreview ?? 'You wrote to them. No reply yet.'}
+                  day={formatDay(item.lastAt)}
+                  last={item.lastReplyPreview ?? 'You wrote to them. No reply yet.'}
                   unread={item.unreadCount}
                   isCurrent={current === `/messages/${item.pitchId}`}
                 />
               ))}
-            </ul>
-          </section>
-        ) : null}
-      </Card>
-      <div className={own.pane}>{children}</div>
-    </div>
+            </InboxList>
+          ) : null}
+        </>
+      }
+    >
+      {children}
+    </Inbox>
   );
-}
-
-/** The hiring team's thread brings its own way back, which only a phone needs. */
-export function HiringThreadPane({ children }: { children: ReactNode }) {
-  return <div className={own.thread}>{children}</div>;
 }

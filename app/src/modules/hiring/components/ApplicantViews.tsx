@@ -8,8 +8,15 @@ import {
   Card,
   CardBody,
   CardHeader,
+  DotLine,
   EmptyState,
+  Frame,
   Icon,
+  Inbox,
+  InboxList,
+  InboxReply,
+  InboxRow,
+  InboxThread,
   PageHeader,
   Stack,
   type IconName,
@@ -19,7 +26,7 @@ import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, formatDayTime, plural, SOURCE_TEXT, STAGE_TONE } from '../format';
 import type { Applicant, ApplicantList, Conversation, Need } from '../inbox';
 import { nextMove, type NextMove } from '../next-move';
-import { backedClaims, headlineOf, ideaOf, planOf } from '../sent-text';
+import { backedClaims, headlineOf, ideaOf, openingOf } from '../sent-text';
 import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
 import styles from './company.module.css';
 import { Documents, type SentDocument } from './Documents';
@@ -90,6 +97,20 @@ export const NEED: Record<
   },
 };
 
+/** A moment in words. It never breaks across lines. */
+export function When({ at, text }: { at: Date; text: string }) {
+  return (
+    <time className={styles.nowrap} dateTime={at.toISOString()}>
+      {text}
+    </time>
+  );
+}
+
+/** What they say they do, as their resume writes it: often a title and a city, a dot between. */
+const Headline = ({ text, className }: { text: string; className?: string }) => (
+  <DotLine className={className} items={text.split(' · ')} />
+);
+
 // --- everyone who applied ----------------------------------------------------------------
 
 export function ApplicantRow({
@@ -116,7 +137,7 @@ export function ApplicantRow({
           {applicant.idea}
         </p>
         {applicant.headline ? (
-          <p className={`${styles.quiet} ${styles.clamp}`}>{applicant.headline}</p>
+          <Headline text={applicant.headline} className={`${styles.quiet} ${styles.headlineRow}`} />
         ) : null}
       </div>
       <div className={styles.rowState}>
@@ -124,10 +145,13 @@ export function ApplicantRow({
         {need && need.kind !== 'new_application' ? (
           <p className={styles.waits}>{NEED[need.kind].title}</p>
         ) : null}
-        <p className={styles.quiet}>
-          {withRole ? applicant.roleTitle : SOURCE_TEXT[applicant.source]} ·{' '}
-          <span className={styles.nowrap}>{formatDay(applicant.receivedAt)}</span>
-        </p>
+        <DotLine
+          className={styles.quiet}
+          items={[
+            withRole ? applicant.roleTitle : SOURCE_TEXT[applicant.source],
+            <When key="day" at={applicant.receivedAt} text={formatDay(applicant.receivedAt)} />,
+          ]}
+        />
       </div>
       <div className={styles.rowAction}>
         {need ? (
@@ -153,11 +177,14 @@ export function ApplicantsView({
   roleId,
   stage,
   isReviewed,
+  aside,
 }: {
   list: ApplicantList;
   roleId: number | null;
   stage: ApplicationStage | null;
   isReviewed: boolean;
+  /** Cards for the side from other modules: coming interviews. */
+  aside?: ReactNode;
 }) {
   const waiting = list.items.filter(
     // Messages have a count of their own, on Messages.
@@ -165,18 +192,21 @@ export function ApplicantsView({
   ).length;
   const stages = APPLICATION_STAGES.filter((item) => list.counts[item] > 0 || item === stage);
   const isFiltered = roleId !== null || stage !== null;
-  return (
-    <Stack>
+  const everyone = list.roles.reduce((sum, role) => sum + role.total, 0);
+  const page = (
+    <>
       <PageHeader
         title="Applicants"
         subtitle={
           list.roles.length > 0 && waiting > 0
-            ? `${plural(waiting, 'person', 'people')} here ${waiting === 1 ? 'needs' : 'need'} something from you.`
+            ? `${plural(waiting, 'application')} here ${waiting === 1 ? 'needs' : 'need'} something from you.`
             : undefined
         }
         actions={
           list.roles.length > 1 || roleId !== null ? (
-            <RoleFilter roles={list.roles} roleId={roleId} stage={stage} />
+            <div className={styles.narrowOnly}>
+              <RoleFilter roles={list.roles} roleId={roleId} stage={stage} />
+            </div>
           ) : undefined
         }
       />
@@ -232,7 +262,7 @@ export function ApplicantsView({
                   : 'Nobody has applied for this role.'}
               </EmptyState>
             ) : (
-              <ul className={styles.rows} data-testid="applicants-list">
+              <ul className={`${styles.rows} ${styles.rowsNarrow}`} data-testid="applicants-list">
                 {list.items.map((applicant) => (
                   <ApplicantRow key={applicant.applicationId} applicant={applicant} />
                 ))}
@@ -242,7 +272,45 @@ export function ApplicantsView({
           </>
         )}
       </Card>
-    </Stack>
+    </>
+  );
+  if (list.roles.length === 0) return <Stack>{page}</Stack>;
+  return (
+    <Frame
+      kind="rail"
+      right={
+        <>
+          <Card className={styles.wideOnly} data-testid="roles-beside">
+            <CardHeader title="By role" />
+            <nav className={styles.facets} aria-label="Role">
+              <Link
+                href={applicantsHref({ roleId: null, stage })}
+                aria-current={roleId === null ? 'page' : undefined}
+              >
+                <span>All roles</span>
+                <b>{everyone.toLocaleString('en-IN')}</b>
+              </Link>
+              {list.roles.map((role) => (
+                <Link
+                  key={role.roleId}
+                  href={applicantsHref({ roleId: role.roleId, stage })}
+                  aria-current={roleId === role.roleId ? 'page' : undefined}
+                >
+                  <span>
+                    {role.title}
+                    {role.isOpen ? null : <small>Closed role</small>}
+                  </span>
+                  <b>{role.total.toLocaleString('en-IN')}</b>
+                </Link>
+              ))}
+            </nav>
+          </Card>
+          {aside}
+        </>
+      }
+    >
+      {page}
+    </Frame>
   );
 }
 
@@ -279,116 +347,91 @@ export function MessagesView({
     );
   }
   return (
-    <Stack>
-      <div className={open ? styles.wideOnly : undefined}>
-        <PageHeader title="Messages" />
-      </div>
-      <div className={styles.inbox} data-open={open ? 'true' : undefined}>
-        <Card className={styles.inboxList}>
-          <h2 className="visually-hidden">Conversations</h2>
-          {conversations.length === 0 ? (
-            <p className={styles.pad}>No conversations yet.</p>
-          ) : (
-            <ul data-testid="conversations">
-              {conversations.map((item) => (
-                <li key={item.applicationId} data-testid="conversation-row">
-                  <Link
-                    href={`/hiring/messages?application=${item.applicationId}`}
-                    aria-current={open?.applicationId === item.applicationId ? 'true' : undefined}
-                    data-unread={item.unread > 0 || undefined}
-                  >
-                    <Avatar name={item.candidateName} />
-                    <span className={styles.talk}>
-                      <span className={styles.talkTop}>
-                        <b>{item.candidateName}</b>
-                        <time dateTime={item.lastAt.toISOString()}>{formatDay(item.lastAt)}</time>
-                      </span>
-                      <span className={styles.talkRole}>{item.roleTitle}</span>
-                      <span className={styles.talkLast}>
-                        <span>
-                          {item.lastSide === 'hiring' ? 'Your team: ' : ''}
-                          {item.lastBody}
-                        </span>
-                        {item.unread > 0 ? (
-                          <span className={styles.dot}>
-                            {item.unread}
-                            <span className="visually-hidden"> unread</span>
-                          </span>
-                        ) : item.needsAnswer ? (
-                          <span className={styles.toAnswer}>To answer</span>
-                        ) : null}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+    <Inbox
+      href="/hiring/messages"
+      isOpen={open !== null}
+      list={
+        conversations.length === 0 ? (
+          <p className={styles.pad}>No conversations yet.</p>
+        ) : (
+          <InboxList title="Conversations" hideTitle data-testid="conversations">
+            {conversations.map((item) => (
+              <InboxRow
+                key={item.applicationId}
+                testId="conversation-row"
+                href={`/hiring/messages?application=${item.applicationId}`}
+                mark={<Avatar name={item.candidateName} />}
+                name={item.candidateName}
+                about={item.roleTitle}
+                at={item.lastAt}
+                day={formatDay(item.lastAt)}
+                last={item.lastBody}
+                isLastMine={item.lastSide === 'hiring'}
+                unread={item.unread}
+                needsAnswer={item.needsAnswer}
+                isCurrent={open?.applicationId === item.applicationId}
+              />
+            ))}
+          </InboxList>
+        )
+      }
+    >
+      {open ? (
+        <OpenConversation application={open} />
+      ) : (
+        <Card>
+          <EmptyState
+            art="messages"
+            tall
+            title={
+              conversations.some((item) => item.unread > 0)
+                ? 'You have something new to read'
+                : 'Choose a conversation'
+            }
+          >
+            To write to someone new, open them from Applicants.
+          </EmptyState>
         </Card>
-        <div className={styles.inboxOpen}>
-          {open ? (
-            <OpenConversation application={open} />
-          ) : (
-            <Card>
-              <EmptyState
-                art="messages"
-                tall
-                title={
-                  conversations.some((item) => item.unread > 0)
-                    ? 'You have something new to read'
-                    : 'Choose a conversation'
-                }
-              >
-                To write to someone new, open them from Applicants.
-              </EmptyState>
-            </Card>
-          )}
-        </div>
-      </div>
-    </Stack>
+      )}
+    </Inbox>
   );
 }
 
 function OpenConversation({ application }: { application: ApplicationDetail }) {
-  const { applicationId, candidateName, messages, paged } = application;
+  const { applicationId, candidateName, messages, paged, stage } = application;
   const isOlder = paged.messagesBefore !== undefined;
   const isUnread = !isOlder && messages.some((message) => message.isUnread);
   return (
-    <>
-      <div className={styles.phoneOnly}>
-        <BackLink href="/hiring/messages" label="All conversations" />
-      </div>
-      <Card data-testid="open-conversation">
-        {isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null}
-        <div className={styles.openHead}>
-          <Avatar name={candidateName} />
-          <div>
-            <h2>{candidateName}</h2>
-            <p className={styles.quiet}>
-              {application.roleTitle} · {STAGE_LABEL[application.stage]}
-            </p>
-          </div>
-          <ButtonLink href={`/hiring/applications/${applicationId}`} size="sm">
-            Open application
-          </ButtonLink>
-        </div>
-        {messages.length > 0 || isOlder ? (
-          <Thread
-            messages={messages}
-            mine="hiring"
-            path="/hiring/messages"
-            query={`application=${applicationId}`}
-            hasOlder={application.hasOlderMessages}
-            isOlder={isOlder}
-          />
-        ) : (
-          <p className={styles.pad}>Nobody has written yet.</p>
-        )}
-        <div className={styles.reply}>
-          <HiringMessageForm applicationId={applicationId} isMain />
-        </div>
-      </Card>
-    </>
+    <InboxThread
+      data-testid="open-conversation"
+      backHref="/hiring/messages"
+      mark={<Avatar name={candidateName} />}
+      title={candidateName}
+      about={application.roleTitle}
+      badge={<Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>}
+      action={
+        <ButtonLink href={`/hiring/applications/${applicationId}`} size="sm">
+          Application<span className="visually-hidden">: {candidateName}</span>
+        </ButtonLink>
+      }
+    >
+      {isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null}
+      {messages.length > 0 || isOlder ? (
+        <Thread
+          messages={messages}
+          mine="hiring"
+          path="/hiring/messages"
+          query={`application=${applicationId}`}
+          hasOlder={application.hasOlderMessages}
+          isOlder={isOlder}
+        />
+      ) : (
+        <p className={styles.pad}>Nobody has written yet.</p>
+      )}
+      <InboxReply>
+        <HiringMessageForm applicationId={applicationId} isMain />
+      </InboxReply>
+    </InboxThread>
   );
 }
 
@@ -418,6 +461,8 @@ export function ApplicationView({
       title: application.caseStudyTitle,
       body: application.caseStudyBody,
       kind: 'report',
+      // The page already leads with it.
+      isTitleSaid: true,
     },
     {
       key: 'email',
@@ -437,11 +482,19 @@ export function ApplicationView({
           <Avatar name={candidateName} size="xl" />
           <div>
             <h1 data-testid="candidate-name">{candidateName}</h1>
-            {headline ? <p className={styles.headline}>{headline}</p> : null}
-            <p className={styles.quiet}>
-              {SOURCE_TEXT[application.source]} · {formatDayTime(application.receivedAt)}
-              {application.roleIsOpen ? '' : ' · This role is closed'}
-            </p>
+            {headline ? <Headline text={headline} className={styles.headline} /> : null}
+            <DotLine
+              className={styles.quiet}
+              items={[
+                SOURCE_TEXT[application.source],
+                <When
+                  key="day"
+                  at={application.receivedAt}
+                  text={formatDayTime(application.receivedAt)}
+                />,
+                application.roleIsOpen ? null : 'This role is closed',
+              ]}
+            />
           </div>
         </div>
       </header>
@@ -586,27 +639,18 @@ function MainAction({
 }
 
 /**
- * Their idea first, then what they say about themselves. The line of their resume that says
+ * Their idea first, with the sentence their case study opens with, then what they say about themselves. The line of their resume that says
  * the same is behind each one. Quotes only: nothing here is written by Rolish.
  */
 function WhyTheyFit({ application }: { application: ApplicationDetail }) {
   const claims = backedClaims(application);
-  const plan = planOf(application.caseStudyBody);
+  const opening = openingOf(application.caseStudyBody);
   return (
     <Card data-testid="why-they-fit" className={styles.claimsCard}>
       <CardHeader title="Why they fit, in their words" />
       <div className={styles.idea}>
         <h3 data-testid="their-idea">{ideaOf(application)}</h3>
-        {plan.lines.length > 0 ? (
-          <>
-            {plan.heading ? <p className={styles.quiet}>{plan.heading}</p> : null}
-            <ul>
-              {plan.lines.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
-          </>
-        ) : null}
+        {opening ? <p>{opening}</p> : null}
         <a href="#sent">Read everything they sent</a>
       </div>
       {claims.length === 0 ? null : (

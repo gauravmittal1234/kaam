@@ -331,8 +331,8 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
     .getByLabel('Description')
     .fill('Move our merchants to the new ledger. SQL and pricing work each week.');
   await form.getByLabel('Pay is for').selectOption('day');
-  await form.getByLabel('Published pay from (₹ a day, optional)').fill('9000');
-  await form.getByLabel('Published pay to (₹ a day, optional)').fill('12000');
+  await form.getByLabel('Pay from').fill('9000');
+  await form.getByLabel('Pay to').fill('12000');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'contract-form');
   await form.getByRole('button', { name: 'Post role' }).click();

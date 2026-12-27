@@ -136,6 +136,8 @@ export async function countHiringWaiting(
 export type AttentionItem = Need & {
   applicationId: number;
   candidateName: string;
+  /** Their idea for the team, in one line. From the candidate: text only. */
+  idea: string;
   roleId: number;
   roleTitle: string;
 };
@@ -163,6 +165,7 @@ export async function getHiringHome(
         ...need,
         applicationId: row.applicationId,
         candidateName: row.candidateName,
+        idea: ideaOf(row),
         roleId: row.roleId,
         roleTitle: row.roleTitle,
       })),

@@ -27,10 +27,7 @@ export default async function MessagesPage() {
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   return (
     <Stack>
-      <PageHeader
-        title="Messages"
-        subtitle="Rolish reads replies only to emails you sent from here."
-      />
+      {isEmpty ? <PageHeader title="Messages" /> : null}
       {newest ? <OpenNewest href={newest.href} /> : null}
       {isEmpty ? (
         <Card>

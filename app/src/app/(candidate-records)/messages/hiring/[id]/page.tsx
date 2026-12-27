@@ -5,7 +5,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { getOwnThread, listOwnApplications } from '@/modules/hiring';
 import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
-import { HiringThreadPane, MessagesFrame } from '@/modules/outreach/components';
+import { MessagesFrame } from '@/modules/outreach/components';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -46,15 +46,16 @@ export default async function HiringThreadPage({
       current={`/messages/hiring/${thread.applicationId}`}
       logos={logos}
     >
-      <HiringThreadPane>
-        <OwnThreadView
-          thread={thread}
-          needsAnswer={
-            applications.find((item) => item.applicationId === thread.applicationId)?.needsAnswer ??
-            false
-          }
-        />
-      </HiringThreadPane>
+      <OwnThreadView
+        thread={thread}
+        logo={logos.get(
+          threads.find((item) => item.applicationId === thread.applicationId)?.companyId ?? 0,
+        )}
+        needsAnswer={
+          applications.find((item) => item.applicationId === thread.applicationId)?.needsAnswer ??
+          false
+        }
+      />
     </MessagesFrame>
   );
 }

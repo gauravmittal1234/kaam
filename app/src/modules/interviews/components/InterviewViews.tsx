@@ -1,6 +1,14 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
-import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  DotLine,
+  Icon,
+  type BadgeTone,
+} from '@/components/ui';
 import { indiaClock, indiaDate, writeDay, writeMoment, writeTime } from '@/lib/india-time';
 import { hostOfLink } from '@/lib/web-link';
 import {
@@ -427,13 +435,15 @@ export function UpcomingInterviewsCard({ interviews }: { interviews: TeamIntervi
           <p className={styles.title}>
             <Link href={`/hiring/applications/${interview.applicationId}`}>
               {interview.candidateName}
-            </Link>{' '}
-            <span className={styles.small}>{interview.roleTitle}</span>
+            </Link>
           </p>
-          <p className={styles.typed}>
-            {spanText(interview.startsAt as Date, interview.endsAt as Date)} ·{' '}
-            {FORMAT_LABEL[interview.format]}
-          </p>
+          <p className={styles.small}>{interview.roleTitle}</p>
+          <DotLine
+            items={[
+              spanText(interview.startsAt as Date, interview.endsAt as Date),
+              FORMAT_LABEL[interview.format],
+            ]}
+          />
         </div>
       ))}
     </Card>

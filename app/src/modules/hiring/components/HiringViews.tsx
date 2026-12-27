@@ -9,6 +9,7 @@ import {
   CardBody,
   CardHeader,
   CompanyMark,
+  DotLine,
   EmptyState,
   Frame,
   Icon,
@@ -22,10 +23,11 @@ import type { Applicant, AttentionItem, HiringHome } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
 import { APPLICANTS_SHOWN, STAGE_LABEL, WORK_MODE_LABEL } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
-import { ApplicantRow, NEED } from './ApplicantViews';
+import { ApplicantRow, NEED, When } from './ApplicantViews';
 import styles from './company.module.css';
-import { LeaveButton, RoleForm, RoleOpenButton, VerifyForm } from './HiringControls';
+import { LeaveButton, RoleOpenButton, VerifyForm } from './HiringControls';
 import { OnlyNewest } from './parts';
+import { RoleForm } from './RoleForm';
 
 // --- shared pieces ---------------------------------------------------------------
 
@@ -122,7 +124,7 @@ function StageCounts({ role }: { role: CompanyRoleSummary }) {
         const inside = (
           <>
             <strong>{count.toLocaleString('en-IN')}</strong>
-            <span>{stage === 'not_moving_forward' ? 'Closed' : STAGE_LABEL[stage]}</span>
+            <span>{STAGE_LABEL[stage]}</span>
           </>
         );
         return (
@@ -148,21 +150,23 @@ function RoleRow({ role }: { role: CompanyRoleSummary }) {
         <h3>
           <Link href={`/hiring/roles/${role.roleId}`}>{role.title}</Link>
         </h3>
-        <p className={styles.quiet}>
-          {[
-            role.places.join(', '),
+        <DotLine
+          className={styles.quiet}
+          items={[
+            role.places.join(', ') || null,
             SOURCE_TEXT[role.source],
             role.isOpen ? null : `Closed. Listed ${formatDay(role.listedAt)}`,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
+          ]}
+        />
       </div>
-      {role.total > 0 ? (
-        <StageCounts role={role} />
-      ) : (
-        <p className={styles.none}>{role.isOpen ? 'No applicants yet' : 'No applicants'}</p>
-      )}
+      <p className={styles.howMany}>
+        {role.total > 0
+          ? plural(role.total, 'applicant')
+          : role.isOpen
+            ? 'No applicants yet'
+            : 'No applicants'}
+      </p>
+      {role.total > 0 ? <StageCounts role={role} /> : null}
     </li>
   );
 }
@@ -184,6 +188,47 @@ function RoleRows({ roles, testId }: { roles: CompanyRoleSummary[]; testId?: str
 /** How a company's review works, wherever it matters. No time is promised: none is agreed. */
 const WHILE_WAITING =
   'Someone at Rolish looks at every company added here. Until they have, candidates see your roles marked “Not reviewed by Rolish”, nobody can apply through Rolish and no pitches arrive. We email you when it is decided, at the address you sign in with.';
+
+/** Everyone who applied, by where they stand. Each stage with someone in it opens the people. */
+function Pipeline({ roles }: { roles: CompanyRoleSummary[] }) {
+  const total = roles.reduce((sum, role) => sum + role.total, 0);
+  if (total === 0) return null;
+  const stages = APPLICATION_STAGES.map((stage) => ({
+    stage,
+    count: roles.reduce((sum, role) => sum + role.counts[stage], 0),
+  }));
+  const most = Math.max(...stages.map((item) => item.count));
+  return (
+    <Card data-testid="home-pipeline">
+      <CardHeader
+        title="Applicants by stage"
+        subtitle={`${plural(total, 'application')} so far, across your roles.`}
+      />
+      <ul className={styles.pipeline}>
+        {stages.map(({ stage, count }) => {
+          const inside = (
+            <>
+              <span>{STAGE_LABEL[stage]}</span>
+              <b>{count.toLocaleString('en-IN')}</b>
+              <svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+                <rect width={(100 * count) / most} height="4" />
+              </svg>
+            </>
+          );
+          return (
+            <li key={stage} data-stage={stage}>
+              {count > 0 ? (
+                <Link href={`/hiring/applicants?stage=${stage}`}>{inside}</Link>
+              ) : (
+                <span className={styles.nobody}>{inside}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
 
 // --- hiring home -----------------------------------------------------------------
 
@@ -211,6 +256,7 @@ export function HiringHomeView({
       right={
         <>
           {aside}
+          <Pipeline roles={home.roles} />
           {company ? (
             <Card>
               <div className={styles.company}>
@@ -331,9 +377,11 @@ function NextForYou({
         {item.kind === 'times_asked' && item.note ? (
           <p className={styles.said}>“{item.note}”</p>
         ) : null}
-        <p className={styles.quiet}>
-          {item.roleTitle} · {formatDayTime(item.at)}
-        </p>
+        {item.kind === 'new_application' ? <p className={styles.said}>{item.idea}</p> : null}
+        <DotLine
+          className={styles.quiet}
+          items={[item.roleTitle, <When key="day" at={item.at} text={formatDayTime(item.at)} />]}
+        />
       </div>
       <ButtonLink
         href={NEED[item.kind].href(item.applicationId)}
@@ -575,17 +623,19 @@ export function RolesView({ roles }: { roles: CompanyRoleSummary[] }) {
 export function RoleFormView({
   role,
   company,
+  logo,
   isFirst = false,
 }: {
   role?: CompanyRoleDetail;
-  /** For a new role: whose it is, and whether Rolish has reviewed them. */
-  company?: { name: string; isReviewed: boolean } | null;
+  /** Whose role it is, and whether Rolish has reviewed them. */
+  company: { name: string; isReviewed: boolean };
+  logo?: string | null;
   /** Nobody at the company has posted here yet. */
   isFirst?: boolean;
 }) {
   const posted = role?.posted;
   return (
-    <Frame kind="single">
+    <Stack>
       <PageHeader
         back={
           role
@@ -596,47 +646,45 @@ export function RoleFormView({
         subtitle={
           role
             ? 'Candidates see the change at once.'
-            : isFirst && company
+            : isFirst
               ? `Your work email is checked. This is the first role ${company.name} posts here.`
               : 'Candidates it fits see it in their jobs, marked as posted on Rolish.'
         }
       />
-      <Stack>
-        {company && !company.isReviewed ? (
-          <p className={styles.notice}>
-            <Icon name="clock" size="sm" />
-            <span>You can post now. {WHILE_WAITING}</span>
-          </p>
-        ) : null}
-        <Card>
-          <RoleForm
-            roleId={role?.roleId}
-            initial={
-              role && posted
-                ? {
-                    title: role.title,
-                    workMode: posted.workMode,
-                    location: posted.location,
-                    description: posted.description,
-                    skills: posted.skills,
-                    experienceMinYears: posted.experienceMinYears,
-                    experienceMaxYears: posted.experienceMaxYears,
-                    // A role posted before this was asked: full time by the year, as the form then said.
-                    engagement: role.engagement ?? 'full_time',
-                    contractMonths: role.contractMonths,
-                    payPeriod: (role.pay?.interval ??
-                      PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
-                    payMinInr: role.pay?.min ?? null,
-                    payMaxInr: role.pay?.max ?? null,
-                    applyMethod: posted.applyMethod,
-                    applyLink: posted.applyLink,
-                  }
-                : undefined
-            }
-          />
-        </Card>
-      </Stack>
-    </Frame>
+      {!role && !company.isReviewed ? (
+        <p className={styles.notice}>
+          <Icon name="clock" size="sm" />
+          <span>You can post now. {WHILE_WAITING}</span>
+        </p>
+      ) : null}
+      <RoleForm
+        company={company}
+        logo={logo}
+        roleId={role?.roleId}
+        initial={
+          role && posted
+            ? {
+                title: role.title,
+                workMode: posted.workMode,
+                location: posted.location,
+                description: posted.description,
+                skills: posted.skills,
+                experienceMinYears: posted.experienceMinYears,
+                experienceMaxYears: posted.experienceMaxYears,
+                // A role posted before this was asked: full time by the year, as the form then said.
+                engagement: role.engagement ?? 'full_time',
+                contractMonths: role.contractMonths,
+                payPeriod: (role.pay?.interval ??
+                  PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
+                payMinInr: role.pay?.min ?? null,
+                payMaxInr: role.pay?.max ?? null,
+                applyMethod: posted.applyMethod,
+                applyLink: posted.applyLink,
+              }
+            : undefined
+        }
+      />
+    </Stack>
   );
 }
 

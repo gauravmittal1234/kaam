@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getCompanyLogos } from '@/modules/companies';
 import { getHiringAccount, getHiringPageActor, listCompanyRoles } from '@/modules/hiring';
 import { CompanyOnHold, RoleFormView, VerifyFirst } from '@/modules/hiring/components';
 
@@ -9,6 +10,16 @@ export default async function NewRolePage() {
   const { user, actor, isOnHold, isDeclined } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Post a role" />;
   if (isOnHold) return <CompanyOnHold title="Post a role" isDeclined={isDeclined} />;
-  const [account, roles] = await Promise.all([getHiringAccount(user), listCompanyRoles(actor)]);
-  return <RoleFormView company={account.company} isFirst={roles.length === 0} />;
+  const [account, roles, logos] = await Promise.all([
+    getHiringAccount(user),
+    listCompanyRoles(actor),
+    getCompanyLogos([actor.companyId]),
+  ]);
+  return (
+    <RoleFormView
+      company={account.company ?? { name: 'Your company', isReviewed: false }}
+      logo={logos.get(actor.companyId)}
+      isFirst={roles.length === 0}
+    />
+  );
 }
