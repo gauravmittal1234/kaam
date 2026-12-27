@@ -345,8 +345,10 @@ test('a follow-up comes due, is drafted for approval, and goes only after approv
 
   // The days pass.
   runScript('e2e-follow-ups-due', email);
+  // The count in the menu is read just before the page is, so both are waited for.
   await eventually(page, async () => {
     await expect(farah).toHaveAttribute('data-status', 'needs_approval', { timeout: 1000 });
+    await expect(page.getByTestId('nav-badge-tracker')).toBeVisible({ timeout: 1000 });
   });
   // Drafted, checked against the profile, and waiting: nothing has gone to Farah.
   const draft = farah.getByTestId('follow-up-body');
@@ -355,7 +357,6 @@ test('a follow-up comes due, is drafted for approval, and goes only after approv
   await expect(draft).toContainText('Asha Sample');
   await expect(farah).toContainText('2 checked claims');
   await expect(farah.getByTestId('send-follow-up')).toHaveCount(0);
-  await expect(page.getByTestId('nav-badge-tracker')).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.goto('/dev/mailbox');
   await expect(sentMail(page, to.farah)).toHaveCount(0);
