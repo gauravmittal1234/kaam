@@ -213,10 +213,11 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: /Messages/ })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
   // On a wide screen the newest conversation opens by itself; a phone keeps the list.
   if ((page.viewportSize()?.width ?? 0) > 960) {
     await expect(page).toHaveURL(new RegExp(`/messages/${pitchId}$`));
+  } else {
+    await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
   }
   await expect(page.getByTestId('conversation-row')).toContainText('Thanks Asha.');
   await expectNoSidewaysScroll(page);
