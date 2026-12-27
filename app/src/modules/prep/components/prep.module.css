@@ -218,6 +218,51 @@
   background: var(--ind-band);
 }
 
+/* ---- folded away until it is asked for ---- */
+.quote,
+.rest {
+  min-width: 0;
+}
+.quote summary,
+.rest summary,
+.leadMore summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+  font: 500 13px/18px var(--body);
+  color: var(--mute);
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+.quote summary::-webkit-details-marker,
+.rest summary::-webkit-details-marker,
+.leadMore summary::-webkit-details-marker {
+  display: none;
+}
+.quote summary:hover {
+  color: var(--ind);
+}
+.quote p {
+  padding: 0 0 6px 12px;
+  border-left: 2px solid var(--line2);
+  font: var(--t-meta);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.rest summary {
+  min-height: var(--ctl);
+  font: var(--t-label);
+  color: var(--ind);
+  text-decoration: none;
+}
+.rest[open] > summary [data-when='closed'],
+.rest:not([open]) > summary [data-when='open'] {
+  display: none;
+}
+
 /* ---- read this first ---- */
 .lead {
   padding: 24px 32px;
@@ -236,6 +281,21 @@
   font: 600 20px/30px var(--disp);
   text-wrap: pretty;
   overflow-wrap: anywhere;
+}
+.leadMore summary {
+  min-height: var(--ctl);
+  color: var(--surface);
+}
+.leadMore summary:focus-visible {
+  outline: 2px solid var(--surface);
+}
+.leadMore p {
+  font: var(--t-read);
+  color: var(--line);
+  overflow-wrap: anywhere;
+}
+.leadMore[open] summary {
+  text-decoration: none;
 }
 .plan,
 .listen {
