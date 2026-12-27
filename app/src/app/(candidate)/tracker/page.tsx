@@ -230,6 +230,10 @@ function Row({
   const isOnTrack = ['sent', 'replied', 'interview', 'offer'].includes(item.stage);
   // The badge and the button already say what a draft waits for.
   const next = item.stage === 'drafted' && step ? null : (step?.title ?? standing(item, status));
+  const followUp =
+    item.nextFollowUpAt && item.nextFollowUpAt > now
+      ? `Next follow-up: ${formatDay(item.nextFollowUpAt)}`
+      : '';
   return (
     <JobCard
       look="row"
@@ -243,10 +247,13 @@ function Row({
         </Link>
       }
       detail={facts.join(' · ')}
+      hasLongDetail={facts.length > 1 || item.appliedAt !== null || item.selfSent !== null}
       track={
         <>
           {/* A stage the track has no step for is named beside it. */}
-          {isOnTrack ? null : (
+          {isOnTrack ? (
+            <span className={styles.stageNow} data-stage={STAGE_LABEL[item.stage]} aria-hidden />
+          ) : (
             <Badge
               tone={
                 item.stage === 'drafted' && status === 'drafting'
@@ -260,9 +267,8 @@ function Row({
             </Badge>
           )}
           <StageTrack stage={item.stage} replyCount={item.replyCount} />
-          {next ? <p className={styles.small}>{next}</p> : null}
-          {item.nextFollowUpAt && item.nextFollowUpAt > now ? (
-            <p className={styles.small}>Next follow-up: {formatDay(item.nextFollowUpAt)}</p>
+          {next || followUp ? (
+            <p className={styles.small}>{[next, followUp].filter(Boolean).join(' ')}</p>
           ) : null}
         </>
       }

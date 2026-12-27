@@ -135,6 +135,34 @@
   color: var(--ink);
   font-weight: 700;
 }
+/* On a phone one badge says where it stands; the four steps are still there to be read out. */
+.stageNow {
+  display: none;
+}
+@media (max-width: 640px) {
+  .stageNow {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 10px;
+    border-radius: var(--r-full);
+    background: var(--ind-soft);
+    color: var(--ind-press);
+    font: var(--t-small);
+  }
+  .stageNow::before {
+    content: attr(data-stage);
+  }
+  .track {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* ---- lists ---- */
 .list {
   list-style: none;
