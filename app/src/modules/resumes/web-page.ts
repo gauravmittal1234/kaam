@@ -1,0 +1,274 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { recordAudit } from '@/lib/audit';
+import { getConfig } from '@/lib/config';
+import { getDb } from '@/lib/db';
+import { errors } from '@/lib/errors';
+import { getLogger } from '@/lib/logger';
+import { isAccountOpen } from '@/modules/account-deletion';
+import { getPorts } from '@/ports/registry';
+import { addressFromName, addressProblem } from './address';
+import { buildResume } from './build';
+import { fileNameFor } from './files';
+import { resumePdf } from './pdf';
+import { publicDocument, publicSettings } from './public-copy';
+import {
+  countAddresses,
+  DOWN,
+  ensurePage,
+  findAddress,
+  loadOwnPage,
+  loadPublicPage,
+  lockPerson,
+  updatePage,
+  useAddress,
+} from './queries';
+import { getResumeSettings, getResumeSource } from './settings';
+import {
+  NO_CONTACT,
+  publicContentSchema,
+  publishSchema,
+  type PageContact,
+  type ResumeDocument,
+  type ResumeLook,
+  type ResumeSettings,
+  type ResumeSource,
+  type WebPageState,
+} from './types';
+
+/**
+ * The resume a person chooses to put on the web. What is public is a copy made when they press
+ * Publish: the profile can change afterwards and the page does not, until they say so.
+ */
+
+/** Addresses one person may hold, those they gave up included. */
+export const MAX_ADDRESSES = 8;
+const TAKEN = 'That address is taken. Choose another.';
+
+export interface PublicCopy {
+  /** The page itself, in one order whatever the format of the file is. */
+  page: ResumeDocument;
+  /** The PDF behind the download button, in the person's own format. */
+  file: ResumeDocument;
+  look: ResumeLook;
+  hash: string;
+}
+
+export function publicCopyOf(
+  source: ResumeSource,
+  settings: ResumeSettings,
+  chosen: PageContact,
+): PublicCopy {
+  const open = publicSettings(settings, chosen, source.location);
+  const page = publicDocument(source, settings, chosen);
+  const file = buildResume(source, open);
+  const look = { format: settings.format, accent: settings.accent };
+  return {
+    page,
+    file,
+    look,
+    hash: createHash('sha256')
+      .update(JSON.stringify([page, file, look]))
+      .digest('hex'),
+  };
+}
+
+export const pageAddressUrl = (address: string) => `${getConfig().appUrl}/r/${address}`;
+
+/** Where a person's page stands, for its owner. */
+export async function getWebPage(userId: number): Promise<WebPageState> {
+  const [own, source, settings] = await Promise.all([
+    loadOwnPage(userId),
+    getResumeSource(userId),
+    getResumeSettings(userId),
+  ]);
+  if (!own) {
+    return {
+      address: null,
+      isLive: false,
+      publishedAt: null,
+      contact: NO_CONTACT,
+      isListed: false,
+      hasChanged: false,
+      blocked: null,
+    };
+  }
+  const { page, address } = own;
+  const contact = {
+    email: page.showsEmail,
+    phone: page.showsPhone,
+    city: page.showsCity,
+    links: page.showsLinks,
+  };
+  const isLive = page.publishedAt !== null;
+  return {
+    address,
+    isLive,
+    publishedAt: page.publishedAt,
+    contact,
+    isListed: page.isListed,
+    hasChanged:
+      isLive &&
+      source !== null &&
+      publicCopyOf(source, settings, contact).hash !== page.contentHash,
+    blocked:
+      page.blockedAt && page.blockedReason
+        ? { at: page.blockedAt, reason: page.blockedReason }
+        : null,
+  };
+}
+
+/** A free address made from the person's name, to start from. */
+export async function suggestAddress(name: string): Promise<string> {
+  const base = addressFromName(name);
+  const db = getDb();
+  if (base && !(await findAddress(db, base))) return base;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const next = `${base || 'cv'}-${randomInt(1000, 10_000)}`;
+    if (!(await findAddress(db, next))) return next;
+  }
+  return '';
+}
+
+async function removeFile(key: string | null): Promise<void> {
+  if (!key) return;
+  try {
+    await getPorts().storage.remove(key);
+  } catch (error) {
+    // Nothing points at it any more, so it can no longer be reached.
+    getLogger().warn('resume_page.file_not_removed', { err: error });
+  }
+}
+
+const isTaken = (error: unknown): boolean => {
+  for (let at = error; at instanceof Error; at = at.cause) {
+    if ((at as { code?: string }).code === '23505') return true;
+  }
+  return false;
+};
+
+/** Publish, or bring a page that is up to date. The only way anything becomes public. */
+export async function publishWebPage(userId: number, input: unknown): Promise<{ url: string }> {
+  const parsed = publishSchema.safeParse(input);
+  if (!parsed.success) throw errors.validation('Check the form and try again.');
+  const { address, contact, isListed } = parsed.data;
+  const shows = (Object.keys(contact) as (keyof PageContact)[]).filter((line) => contact[line]);
+  const problem = addressProblem(address);
+  if (problem) throw errors.validation(problem);
+
+  const source = await getResumeSource(userId);
+  if (!source) throw errors.conflict('Set up your profile first.');
+  const copy = publicCopyOf(source, await getResumeSettings(userId), contact);
+  if (copy.page.sections.length === 0) {
+    throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');
+  }
+  // The file is made and kept first: a page is never up with a download that does not work.
+  const fileKey = `resume-pages/${userId}/${randomBytes(16).toString('hex')}.pdf`;
+  const { storage } = getPorts();
+  await storage.put(fileKey, await resumePdf(copy.file, copy.look), {
+    contentType: 'application/pdf',
+  });
+  let replaced: string | null;
+  try {
+    replaced = await getDb().transaction(async (tx) => {
+      await lockPerson(tx, userId);
+      // An account that closes meanwhile is erased by a worker that will not come back for this.
+      if (!(await isAccountOpen(userId))) throw errors.unauthenticated();
+      const page = await ensurePage(tx, userId);
+      if (page.blockedAt) {
+        throw errors.conflict('Rolish took this page down, so it cannot be published for now.');
+      }
+      const known = await findAddress(tx, address);
+      if (known && known.pageId !== page.id) throw errors.conflict(TAKEN);
+      const isNewAddress = !known || known.retiredAt !== null;
+      if (!known && (await countAddresses(tx, page.id)) >= MAX_ADDRESSES) {
+        throw errors.rateLimited(
+          'You have changed your address as often as you can. Choose one you have used before.',
+        );
+      }
+      if (isNewAddress) await useAddress(tx, page.id, address, known);
+      await updatePage(tx, page.id, {
+        publishedAt: new Date(),
+        content: { document: copy.page, accent: copy.look.accent },
+        contentHash: copy.hash,
+        fileKey,
+        showsEmail: contact.email,
+        showsPhone: contact.phone,
+        showsCity: contact.city,
+        showsLinks: contact.links,
+        isListed,
+      });
+      await recordAudit(
+        {
+          actorUserId: userId,
+          action: page.publishedAt ? 'resume_page.updated' : 'resume_page.published',
+          subjectType: 'resume_page',
+          subjectId: page.id,
+          detail: { isListed, isNewAddress, shows },
+        },
+        tx,
+      );
+      return page.fileKey;
+    });
+  } catch (error) {
+    await removeFile(fileKey);
+    throw isTaken(error) ? errors.conflict(TAKEN) : error;
+  }
+  await removeFile(replaced);
+  return { url: pageAddressUrl(address) };
+}
+
+/** Take the page down: the copy and its file are deleted, the address is kept for next time. */
+export async function takeDownWebPage(userId: number): Promise<void> {
+  const fileKey = await getDb().transaction(async (tx) => {
+    await lockPerson(tx, userId);
+    const own = await loadOwnPage(userId, tx);
+    if (!own?.page.publishedAt) return null;
+    await updatePage(tx, own.page.id, DOWN);
+    await recordAudit(
+      {
+        actorUserId: userId,
+        action: 'resume_page.taken_down',
+        subjectType: 'resume_page',
+        subjectId: own.page.id,
+      },
+      tx,
+    );
+    return own.page.fileKey;
+  });
+  await removeFile(fileKey);
+}
+
+export interface PublicResume {
+  document: ResumeDocument;
+  accent: ResumeLook['accent'];
+  /** Search engines may list it. Never while Rolish itself is private. */
+  isListed: boolean;
+}
+
+/** What anybody sees at an address. Null for every reason there may be nothing: they look alike. */
+export async function getPublicResume(address: string): Promise<PublicResume | null> {
+  if (addressProblem(address) !== null) return null;
+  const page = await loadPublicPage(address);
+  if (!page) return null;
+  const stored = publicContentSchema.safeParse(page.content);
+  if (!stored.success) {
+    getLogger().error('resume_page.unreadable', { pageId: page.id });
+    return null;
+  }
+  return {
+    ...stored.data,
+    isListed: page.isListed && getConfig().invitedEmails === null,
+  };
+}
+
+/** The PDF behind a public page's download button. */
+export async function getPublicResumeFile(
+  address: string,
+): Promise<{ bytes: Uint8Array; name: string } | null> {
+  if (addressProblem(address) !== null) return null;
+  const page = await loadPublicPage(address);
+  const stored = publicContentSchema.safeParse(page?.content);
+  if (!page?.fileKey || !stored.success) return null;
+  const bytes = await getPorts().storage.get(page.fileKey);
+  return bytes ? { bytes, name: fileNameFor(stored.data.document.name, 'Resume', 'pdf') } : null;
+}

@@ -17,10 +17,12 @@ import {
   claimGroups,
   CLAIM_STATUS_LABEL,
   confidenceText,
+  contactHelpText,
+  contactOptionLabel,
   FOLLOW_UP_NOTE,
   formatDay,
   formatDayTime,
-  NAME_SOURCE_LABEL,
+  nameSourceText,
   planSteps,
   recipientName,
   STATUS_LABEL,
@@ -29,10 +31,18 @@ import {
 } from '../format';
 import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
-import type { ClaimView, DocumentView, PitchView, RecipientView, VersionView } from '../types';
+import type {
+  ClaimView,
+  ContactHelp,
+  DocumentView,
+  PitchView,
+  RecipientView,
+  VersionView,
+} from '../types';
 import {
   AddRecipientForm,
   ApproveButton,
+  CopyEmailButton,
   DocumentPanel,
   PitchProgress,
   RecheckButton,
@@ -40,9 +50,11 @@ import {
   RemoveRecipientButton,
   RetryPitchButton,
   SizePicker,
+  SomeoneElse,
   VoiceIntroToggle,
   type VersionLine,
 } from './PitchControls';
+import { PitchDownloads } from './PitchDownloads';
 import { CaseStudySheet, EmailSheet, ResumeSheet, titleUnit } from './Sheets';
 import {
   ApprovalRegion,
@@ -306,9 +318,11 @@ function Documents({
         </DocumentPanel>
         <DocumentPanel {...common(caseStudy)}>
           <CaseStudySheet title={titleUnit(caseStudy)} blocks={caseStudy.blocks} />
+          <PitchDownloads pitchId={pitch.id} files={['case-study.pdf']} />
         </DocumentPanel>
         <DocumentPanel {...common(resume)}>
           <ResumeSheet body={resume.body} units={resume.blocks.flat()} />
+          <PitchDownloads pitchId={pitch.id} files={['resume.pdf', 'resume.docx']} />
         </DocumentPanel>
       </Card>
     </>
@@ -387,7 +401,6 @@ function RecipientsCard({
   const people = isLocked
     ? placed
     : [...placed, ...pitch.recipients.filter((recipient) => !stepOf.has(recipient.id))];
-  const isNobodyFound = !pitch.recipients.some((recipient) => recipient.email);
   const size = pitch.sizeTierSource === 'company' && pitch.sizeTier ? pitch.sizeTier : null;
   return (
     <Card data-testid="recipients" id="recipients" className={styles.anchor}>
@@ -432,12 +445,15 @@ function RecipientsCard({
                   ) : null}
                 </p>
                 <p className={styles.sources} data-testid="recipient-sources">
-                  {recipient.nameSource ? `Name: ${NAME_SOURCE_LABEL[recipient.nameSource]}. ` : ''}
+                  {nameSourceText(recipient) ? `Name: ${nameSourceText(recipient)}. ` : ''}
                   Address: {addressSourceText(recipient)}.
                   {recipient.emailSource !== 'candidate' && confidenceText(recipient)
                     ? ` ${confidenceText(recipient)}.`
                     : ''}
                 </p>
+                {!isLocked && recipient.nameSource === 'finder' ? (
+                  <SomeoneElse pitchId={pitch.id} type={recipient.type} disabled={isChecking} />
+                ) : null}
               </div>
               {isLocked ? null : (
                 <RemoveRecipientButton
@@ -454,24 +470,7 @@ function RecipientsCard({
       {isLocked ? null : (
         <>
           <div className={styles.section}>
-            {isNobodyFound ? (
-              <div className={styles.nobody} data-testid="nobody-found">
-                <h3>There is no address to write to yet</h3>
-                <p>
-                  {pitch.recipients.length > 0
-                    ? 'There is a name, but no published work address for them.'
-                    : 'The job post names nobody, and the company’s website shows no careers address.'}{' '}
-                  You can still use this pitch:
-                </p>
-                <ul>
-                  <li>Add a person below, with their work email if you have it.</li>
-                  <li>
-                    Or apply from <Link href={`/matches/${pitch.role.id}`}>the job page</Link> and
-                    copy in the words you see here.
-                  </li>
-                </ul>
-              </div>
-            ) : null}
+            {pitch.contactHelp ? <ContactHelpBox help={pitch.contactHelp} pitch={pitch} /> : null}
             <AddRecipientForm
               pitchId={pitch.id}
               disabled={isChecking}
@@ -481,7 +480,7 @@ function RecipientsCard({
               <p className={styles.small} data-testid="recipients-missing">
                 Not known yet:{' '}
                 {plan.missing.map((type) => RECIPIENT_LABELS[type].toLowerCase()).join(', ')}. We
-                never guess a name or an address.
+                never make up a name.
               </p>
             ) : null}
             {size ? (
@@ -505,6 +504,45 @@ function RecipientsCard({
         </>
       )}
     </Card>
+  );
+}
+
+/** Nobody to write to by name: what the candidate can still do with these words. */
+function ContactHelpBox({ help, pitch }: { help: ContactHelp; pitch: PitchView }) {
+  const taken = new Set(pitch.recipients.map((recipient) => recipient.email));
+  const options = help.options.filter(
+    (option) => option.kind !== 'careers_inbox' || !taken.has(option.email),
+  );
+  return (
+    <div className={styles.nobody} data-testid="nobody-found">
+      <h3>Nobody to write to by name yet</h3>
+      <p>{contactHelpText(help)}</p>
+      <ul>
+        {options.map((option) => (
+          <li key={option.kind}>
+            {contactOptionLabel(option)}
+            {option.kind === 'careers_inbox' ? <b> {option.email}</b> : null}
+            {option.kind === 'apply_link' ? (
+              <div>
+                <ButtonLink
+                  size="sm"
+                  href={option.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  prefetch={false}
+                >
+                  Open the application page
+                  <Icon name="external" size="sm" />
+                </ButtonLink>
+              </div>
+            ) : null}
+            {option.kind === 'copy_text' ? (
+              <CopyEmailButton text={`${option.subject}\n\n${option.body}`} />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

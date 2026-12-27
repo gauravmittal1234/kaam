@@ -90,7 +90,7 @@ function messageView(row: MessageRow, now = new Date()): MessageView {
     isInDoubt: isInDoubt(row, now),
     isSettled: row.settledAt !== null && row.providerThreadId === null,
     cancelReason: row.cancelReason,
-    attachments: row.kind === 'first' ? ['case-study.md', 'resume.txt'] : [],
+    attachments: row.kind === 'first' ? ['Case study', 'Resume'] : [],
   };
 }
 

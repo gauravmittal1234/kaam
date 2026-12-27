@@ -31,6 +31,7 @@ import {
   suspendInsider,
 } from '@/modules/insiders';
 import { formatPaise } from '@/modules/insiders/constants';
+import { allowPublicPage, BLOCK_REASONS, blockPublicPage } from '@/modules/public-pages';
 import {
   deleteWaitlistByEmail,
   deleteWaitlistEntry,
@@ -482,4 +483,48 @@ export async function staffSignOutAction(): Promise<void> {
   await requireStaff();
   await endStaffSession();
   redirect(SIGN_IN_PATH);
+}
+
+// --- pages people put on the web -------------------------------------------------
+
+const webPage = z.object({ pageId: id });
+
+export async function takeDownPageAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(
+    webPage.extend({ reason: z.enum(BLOCK_REASONS, 'Choose a reason.') }),
+    formData,
+    {
+      needsConfirmation: true,
+      entry: ({ pageId, reason }) => ({
+        action: 'web_page.take_down',
+        subjectType: 'web_page',
+        subjectId: pageId,
+        detail: { reason },
+      }),
+      work: async ({ pageId, reason }, by) => {
+        await blockPublicPage(pageId, { reason, by });
+        return `Page ${pageId} is down.`;
+      },
+    },
+  );
+}
+
+export async function allowPageAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(webPage, formData, {
+    entry: ({ pageId }) => ({
+      action: 'web_page.allow',
+      subjectType: 'web_page',
+      subjectId: pageId,
+    }),
+    work: async ({ pageId }, by) => {
+      await allowPublicPage(pageId, { by });
+      return `Page ${pageId} may be published again.`;
+    },
+  });
 }

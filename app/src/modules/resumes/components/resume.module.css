@@ -1,0 +1,375 @@
+/* The Resume screens: choose a format, see it, set it up; and the page on the web. */
+
+.bad {
+  color: var(--red);
+  font-weight: 500;
+}
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.anchor {
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+
+/* ---- format and colour ---- */
+.look {
+  display: grid;
+  gap: 16px;
+}
+.formats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.format {
+  display: block;
+  min-width: 0;
+  text-align: center;
+  font: var(--t-label);
+  color: var(--ink2);
+  cursor: pointer;
+}
+.thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1.18;
+  overflow: hidden;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  margin-bottom: 8px;
+  text-align: left;
+  font-weight: 400;
+  pointer-events: none;
+  transition: border-color var(--fast);
+}
+.format:hover .thumb {
+  border-color: var(--control);
+}
+.format:has(input:checked) {
+  color: var(--ind);
+}
+.format:has(input:checked) .thumb {
+  border-color: var(--ind);
+  box-shadow: 0 0 0 1px var(--ind);
+}
+.format:has(input:focus-visible) .thumb,
+.accents label:has(input:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 3px;
+}
+.lookRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.lookRow p {
+  flex: 1 1 240px;
+  color: var(--mute);
+}
+.accents {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.accents label {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  cursor: pointer;
+}
+.accents label > span[aria-hidden] {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line2);
+}
+.accents label:has(input:checked) > span[aria-hidden] {
+  box-shadow: 0 0 0 2px var(--ind);
+}
+/* The document's own colours: ACCENT_HEX. */
+.ink {
+  background: #1f2433;
+}
+.navy {
+  background: #1c3f77;
+}
+.green {
+  background: #14573f;
+}
+.wine {
+  background: #7a2340;
+}
+
+/* ---- the sheet on a desk ---- */
+.desk {
+  padding: 12px var(--pad) var(--pad);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--sunken);
+}
+.deskBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.zoom {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.scroll {
+  max-width: 760px;
+  margin: 0 auto;
+  overflow-x: auto;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+}
+.large {
+  width: 230%;
+}
+
+/* ---- side cards ---- */
+.web,
+.fields {
+  display: grid;
+  gap: 16px;
+}
+.web {
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.web a[href^='mailto'] {
+  color: var(--ind);
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  min-height: 32px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.improve {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.improve li {
+  display: grid;
+  gap: 2px;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.improve b {
+  font: var(--t-label);
+}
+.improve p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.content {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.content > li {
+  padding: 8px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.check:has(input:disabled) {
+  color: var(--mute);
+  cursor: default;
+}
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+}
+.check > span {
+  min-width: 0;
+}
+.check b {
+  font: var(--t-label);
+}
+.check small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 28px;
+}
+.lines {
+  margin-left: 28px;
+}
+.lines summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font: var(--t-meta);
+  font-weight: 600;
+  color: var(--ind);
+  cursor: pointer;
+}
+.lines ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font: var(--t-meta);
+}
+.skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.skills li {
+  display: flex;
+  align-items: center;
+}
+.skills li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.skills button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  color: var(--ink2);
+}
+.skills button:hover:not(:disabled) {
+  background: var(--tint);
+}
+.skills button:disabled {
+  opacity: 0.3;
+}
+.up svg {
+  transform: rotate(180deg);
+}
+
+/* ---- the page on the web ---- */
+.live {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.live a {
+  font: var(--t-label);
+  color: var(--ind);
+}
+.notice {
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.address {
+  overflow-wrap: anywhere;
+}
+.choices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.choices legend {
+  padding: 0 0 4px;
+  font: var(--t-label);
+}
+.down {
+  border-top: 1px solid var(--line);
+}
+.webPreview {
+  overflow: hidden;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+/* The card is its sheet here. */
+.webPreview :global(.wr-sheet) {
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+@media (max-width: 960px) {
+  /* Seen before it is published, without having to be scrolled past every time. */
+  .webPreview {
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+  .go,
+  .lines summary,
+  .check {
+    min-height: 40px;
+  }
+  .check {
+    padding: 10px 0;
+  }
+  .skills button {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .downloads {
+    width: calc(100vw - 24px);
+  }
+  .downloads > :first-child {
+    flex: 1 1 100%;
+  }
+  .downloads > button {
+    flex: 1;
+  }
+  .formats {
+    gap: 8px;
+  }
+  .format {
+    font-size: 13px;
+  }
+  .desk {
+    padding: 4px 8px 8px;
+  }
+  .deskBar {
+    margin: 0 8px;
+  }
+  .zoom {
+    display: inline-flex;
+  }
+}

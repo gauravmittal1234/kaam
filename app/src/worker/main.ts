@@ -14,6 +14,7 @@ import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
+import { PEOPLE_UPKEEP_JOB } from '@/modules/pitch';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { STAFF_ALERTS_JOB } from '@/modules/staff';
@@ -27,6 +28,7 @@ const INSIDERS_EVERY_MS = 60 * 1000;
 const STAFF_ALERTS_EVERY_MS = 60 * 1000;
 const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const ACCOUNT_UPKEEP_EVERY_MS = 60 * 60 * 1000;
+const PEOPLE_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
 /** Entry point for `npm run worker`. Stops cleanly on Ctrl-C or SIGTERM. */
@@ -145,6 +147,14 @@ async function main(): Promise<void> {
   };
   const accountsTimer = setInterval(accounts, ACCOUNT_UPKEEP_EVERY_MS);
   accounts();
+  // People found at companies: delete them after 90 days unless a pitch uses them.
+  const people = () => {
+    enqueueUnique(PEOPLE_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('people.upkeep_not_queued', { err: error }),
+    );
+  };
+  const peopleTimer = setInterval(people, PEOPLE_UPKEEP_EVERY_MS);
+  people();
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
@@ -180,6 +190,7 @@ async function main(): Promise<void> {
     clearInterval(panelTimer);
     clearInterval(interviewsTimer);
     clearInterval(accountsTimer);
+    clearInterval(peopleTimer);
     await closeDb();
   }
 }

@@ -34,6 +34,7 @@ import '@/modules/pay/account';
 import '@/modules/pitch/account';
 import '@/modules/prep/account';
 import '@/modules/profile/account';
+import '@/modules/resumes/account';
 import '@/modules/waitlist/account';
 
 export {};

@@ -32,7 +32,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             badge: waiting.messages,
             badgeLabel: 'unread conversations',
           },
-          { href: '/profile', label: 'Profile', icon: 'user' },
+          { href: '/resume', label: 'Resume', icon: 'file', also: ['/profile'] },
         ]}
         menu={[
           [
@@ -42,6 +42,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             { href: '/notetaker', label: 'Interview notes', icon: 'text' },
           ],
           [
+            { href: '/profile', label: 'Profile', icon: 'user' },
             { href: '/preferences', label: 'Preferences', icon: 'sliders' },
             { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
             { href: '/account', label: 'Account', icon: 'gear' },

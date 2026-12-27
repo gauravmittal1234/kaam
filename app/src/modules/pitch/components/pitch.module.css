@@ -646,11 +646,36 @@
 .nobody ul {
   padding-left: 18px;
   display: grid;
-  gap: var(--sp-1);
+  gap: var(--sp-3);
+}
+.nobody li > div {
+  margin-top: var(--sp-2);
 }
 .people li button {
   margin: -4px -8px 0 0;
   color: var(--mute);
+}
+.people li .elseButton {
+  margin: 0 0 0 calc(-1 * var(--sp-3));
+  color: var(--ind);
+}
+.people .others {
+  list-style: none;
+  margin-top: var(--sp-2);
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.people .others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+}
+.people .others li button {
+  margin: 0;
+  color: inherit;
 }
 .addForm {
   display: grid;

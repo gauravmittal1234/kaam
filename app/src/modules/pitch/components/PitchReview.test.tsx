@@ -40,6 +40,9 @@ const priya: RecipientView = {
   emailSource: 'candidate',
   emailConfidence: null,
   isEmailVerified: false,
+  foundReason: null,
+  emailProvenance: null,
+  foundSourceUrl: null,
 };
 
 const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
@@ -82,6 +85,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   counts: { supported: 1, flagged: 0, notChecked: 0 },
   recipients: [priya],
   plan: { to: priya, cc: null, followUps: [], missing: [], needAddress: [], skipped: [] },
+  contactHelp: null,
   voice: { isAvailable: true, isIncluded: false, durationSeconds: 30 },
   research: null,
   approval: { approvedAt: null, voidedAt: null, blockers: [] },
@@ -108,10 +112,21 @@ describe('a pitch still in review', () => {
 
   it('says what to do when nobody was found to write to', () => {
     const plan = { ...pitchOf().plan!, to: null };
-    const out = render(pitchOf({ recipients: [], plan }));
+    const contactHelp = {
+      reason: 'nobody_found' as const,
+      options: [
+        { kind: 'careers_inbox' as const, email: 'careers@tidewater.example' },
+        { kind: 'apply_link' as const, url: 'https://jobs.tidewater.example/7' },
+        { kind: 'type_address' as const },
+        { kind: 'copy_text' as const, subject: 'One idea', body: 'Hello' },
+      ],
+    };
+    const out = render(pitchOf({ recipients: [], plan, contactHelp }));
     expect(out).toContain('data-testid="nobody-found"');
     expect(out).toContain('Their name');
-    expect(out).toContain('href="/matches/7"');
+    expect(out).toContain('careers@tidewater.example');
+    expect(out).toContain('href="https://jobs.tidewater.example/7"');
+    expect(out).toContain('Copy the email');
   });
 });
 

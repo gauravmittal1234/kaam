@@ -25,6 +25,8 @@ const env = {
 };
 
 export default defineConfig({
+  // The development server builds a page the first time it opens, which can take seconds.
+  expect: { timeout: 15_000 },
   ...base,
   testDir: './e2e-gmail',
   use: { ...base.use, baseURL: APP_URL },

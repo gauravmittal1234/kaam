@@ -1,0 +1,31 @@
+import { buildResume } from './build';
+import type { PageContact, ResumeDocument, ResumeSettings, ResumeSource } from './types';
+
+/** What a public page is made of. Pure, so the preview and the page itself cannot differ. */
+
+/** The contact lines a page may show, and no other. */
+export function publicSettings(
+  settings: ResumeSettings,
+  chosen: PageContact,
+  location: string | null,
+): ResumeSettings {
+  const { contact } = settings;
+  return {
+    ...settings,
+    contact: {
+      email: chosen.email ? contact.email : '',
+      phone: chosen.phone ? contact.phone : '',
+      // An empty city, not null: null would fall back to the place on the profile.
+      city: chosen.city ? (contact.city ?? location ?? '') : '',
+      links: chosen.links ? contact.links : [],
+    },
+  };
+}
+
+/** The page is in one order, whatever the format of the file behind its button is. */
+export const publicDocument = (
+  source: ResumeSource,
+  settings: ResumeSettings,
+  chosen: PageContact,
+): ResumeDocument =>
+  buildResume(source, publicSettings(settings, chosen, source.location), 'classic');

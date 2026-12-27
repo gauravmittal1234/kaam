@@ -14,6 +14,7 @@ import { DevMailboxNotify } from '@/adapters/notify/dev-mailbox';
 import { ResendNotify } from '@/adapters/notify/resend';
 import { WebhookNotify } from '@/adapters/notify/webhook';
 import { LocalStorage } from '@/adapters/storage/local-storage';
+import { HunterEmailFinder } from '@/adapters/email-finder/hunter';
 import { LiveWebResearch } from '@/adapters/web-research/live';
 import { loadConfig } from '@/lib/config';
 import { PRODUCTION_ENV } from '@/test/config';
@@ -65,6 +66,16 @@ describe('ports registry', () => {
     expect(claude.webSearch).toBeInstanceOf(ClaudeWebSearch);
     const fake = buildPorts(loadConfig({ env: { NODE_ENV: 'test' }, envFiles: [] }));
     expect(fake.llm).toBeInstanceOf(FakeLlm);
+  });
+
+  it('builds the Hunter email finder when asked', () => {
+    const ports = buildPorts(
+      loadConfig({
+        env: { NODE_ENV: 'test', EMAIL_FINDER_ADAPTER: 'hunter', HUNTER_API_KEY: 'k-123456789' },
+        envFiles: [],
+      }),
+    );
+    expect(ports.emailFinder).toBeInstanceOf(HunterEmailFinder);
   });
 
   it('gives the fake AI its canned answers from the fixtures file', async () => {

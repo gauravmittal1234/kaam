@@ -9,8 +9,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // The repository root holds other folders; keep Next scoped to this app.
   turbopack: { root: path.resolve(__dirname) },
-  // pg is a Node library; keep it out of the bundle.
-  serverExternalPackages: ['pg'],
+  // Node libraries; keep them out of the bundle.
+  serverExternalPackages: ['pg', '@react-pdf/renderer'],
   // The development server prints every address it serves. Google's answer carries a code in
   // the address, so that one line is left out.
   logging: { incomingRequests: { ignore: [/^\/api\/gmail\/callback/] } },

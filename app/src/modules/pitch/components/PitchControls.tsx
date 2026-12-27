@@ -5,6 +5,8 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import {
   addPitchRecipientAction,
   approvePitchAction,
+  choosePitchPersonAction,
+  otherPitchPeopleAction,
   recheckPitchAction,
   removePitchRecipientAction,
   restorePitchVersionAction,
@@ -30,7 +32,7 @@ import {
 import { DRAFTING_STEPS } from '../format';
 import { SIZE_TIER_LABELS } from '../recipients';
 import { SIZE_TIERS, type DocKind, type PitchStage, type SizeTier } from '../schema';
-import { DOC_LABELS, DOC_LIMITS } from '../types';
+import { DOC_LABELS, DOC_LIMITS, type OtherPerson } from '../types';
 import styles from './pitch.module.css';
 import { useWorkspace } from './Workspace';
 
@@ -573,7 +575,7 @@ export function AddRecipientForm({
         disabled={disabled}
         autoComplete="off"
         onChange={(event) => setEmail(event.target.value)}
-        hint="Leave it empty and we look for a published one. We never make one up."
+        hint="Leave it empty and we look for one. You see where it came from before you approve."
       />
       <Problem error={error} />
       <div className={styles.row}>
@@ -582,6 +584,94 @@ export function AddRecipientForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Another person the finder already has for the same place. Looking costs nothing. */
+export function SomeoneElse({
+  pitchId,
+  type,
+  disabled,
+}: {
+  pitchId: number;
+  type: string;
+  disabled: boolean;
+}) {
+  const { pending, error, run } = useRun();
+  const [others, setOthers] = useState<OtherPerson[] | null>(null);
+  if (!others) {
+    return (
+      <>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={styles.elseButton}
+          busy={pending}
+          disabled={disabled}
+          onClick={() =>
+            run(async () => {
+              const result = await otherPitchPeopleAction(pitchId, type);
+              if (result.ok) setOthers(result.people);
+              return result;
+            })
+          }
+        >
+          Someone else
+        </Button>
+        <Problem error={error} />
+      </>
+    );
+  }
+  if (others.length === 0) {
+    return (
+      <p className={styles.sources}>We know nobody else for this. You can add someone below.</p>
+    );
+  }
+  return (
+    <ul className={styles.others} aria-label="Other people you can choose">
+      {others.map((person) => (
+        <li key={person.personId}>
+          <span>
+            <b>{person.fullName}</b>, {person.position}
+          </span>
+          <Button
+            size="sm"
+            busy={pending}
+            disabled={disabled}
+            aria-label={`Choose ${person.fullName}`}
+            onClick={() =>
+              run(
+                () => choosePitchPersonAction(pitchId, { type, personId: person.personId }),
+                () => setOthers(null),
+              )
+            }
+          >
+            Choose
+          </Button>
+        </li>
+      ))}
+      <Problem error={error} />
+    </ul>
+  );
+}
+
+export function CopyEmailButton({ text }: { text: string }) {
+  const toast = useToast();
+  return (
+    <div>
+      <Button
+        size="sm"
+        onClick={() => {
+          navigator.clipboard.writeText(text).then(
+            () => toast('Copied. Paste it where you want to send it.'),
+            () => toast('Your browser did not allow copying. Select the email and copy it.'),
+          );
+        }}
+      >
+        <Icon name="copy" size="sm" />
+        Copy the email
+      </Button>
+    </div>
   );
 }
 

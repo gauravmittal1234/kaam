@@ -4,6 +4,9 @@
  */
 export const APPLICATION_TABLES = [
   'closed_accounts',
+  'resume_page_addresses',
+  'resume_pages',
+  'resume_settings',
   'notetaker_points',
   'notetaker_segments',
   'notetaker_chunks',
@@ -107,6 +110,9 @@ export const APPLICATION_TABLES = [
   'login_codes',
   'jobs',
   'ai_spend',
+  'finder_credits',
+  'company_people',
+  'company_people_lookups',
   'dev_mail',
   'users',
   'companies',

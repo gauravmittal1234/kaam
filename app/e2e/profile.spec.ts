@@ -101,7 +101,8 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
 
   // The profile is what was confirmed.
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: 'Your menu' }).click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByText('Senior Product Manager, payments')).toBeVisible();
@@ -118,7 +119,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expectNoSidewaysScroll(page);
 
   // The top bar says where we are, and home greets them by name now that they are set up.
-  await expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Resume' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Home' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Asha$/ }),

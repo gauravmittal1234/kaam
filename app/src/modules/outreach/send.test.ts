@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { resetConfig } from '@/lib/config';
@@ -11,6 +12,7 @@ import {
   setVoiceIntroIncluded,
 } from '@/modules/pitch';
 import { saveVoiceIntro } from '@/modules/profile';
+import { pitchAttachments } from '@/modules/resumes';
 import { MailNotConnectedError } from '@/ports/mail';
 import { resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
@@ -33,6 +35,7 @@ import { getTrackerPitch, mailState, OUTREACH_SENDS_PER_DAY, requestSend, runSen
 let world: OutreachWorld;
 const NOW = new Date('2026-12-26T06:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
+const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 afterEach(() => {
   resetPorts();
   resetConfig();
@@ -45,7 +48,7 @@ describe('sending an approved pitch', () => {
     world = await setUpOutreachWorld();
   });
 
-  it('sends exactly what was approved, to the approved people, as plain text with the two attachments', async () => {
+  it('sends exactly what was approved, to the approved people, as plain text with the two PDFs', async () => {
     await approvePitch(world.asha, world.pitchId, { now: NOW });
     const approved = (await getApprovedPitch(world.asha, world.pitchId))!;
     const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
@@ -65,16 +68,21 @@ describe('sending an approved pitch', () => {
     expect(extra).toMatch(
       /^\n\nThe case study is also online: http:\/\/localhost:3100\/p\/[A-Za-z0-9_-]{43}$/,
     );
-    const files = sent.attachments!.map((file) => [
-      file.filename,
-      file.contentType,
-      new TextDecoder().decode(file.content),
+    const files = sent.attachments!;
+    expect(files.map((file) => [file.filename, file.contentType])).toEqual([
+      ['Asha Sample - Case study.pdf', 'application/pdf'],
+      ['Asha Sample - Resume.pdf', 'application/pdf'],
     ]);
-    expect(files).toEqual([
-      ['case-study.md', 'text/markdown', expect.stringContaining(S.merchants)],
-      ['resume.txt', 'text/plain', `${approved.content.attachments[1]!.body}\n`],
-    ]);
-    expect(files[0]![2]).toContain(`# ${S.title}`);
+    // Made from the approved words and nothing else: the same words make the same bytes.
+    const [caseStudy, resume] = approved.content.attachments;
+    expect(caseStudy).toMatchObject({ title: S.title, body: expect.stringContaining(S.merchants) });
+    const made = await pitchAttachments({
+      candidateName: 'Asha Sample',
+      caseStudyTitle: caseStudy!.title,
+      caseStudyBody: caseStudy!.body,
+      resumeBody: resume!.body,
+    });
+    expect(files.map((file) => sha(file.content))).toEqual(made.map((file) => sha(file.bytes)));
 
     const row = await messageRow(messageId);
     expect(row).toMatchObject({
@@ -97,11 +105,13 @@ describe('sending an approved pitch', () => {
     await sendPitch(world, NOW);
     const sent = world.mail.sent[0]!;
     expect(Object.keys(sent)).not.toContain('bodyHtml');
-    const everything = [
-      sent.bodyText,
-      ...sent.attachments!.map((file) => new TextDecoder().decode(file.content)),
-    ].join('\n');
-    expect(everything).not.toMatch(/<img|<html|<a\s|src=|\.gif|\.png|pixel|open\?/i);
+    // A PDF can carry a script or fetch from an address: these have neither.
+    for (const file of sent.attachments!) {
+      expect(new TextDecoder('latin1').decode(file.content)).not.toMatch(
+        /\/(JavaScript|JS|URI|Launch|SubmitForm|EmbeddedFile)\b/,
+      );
+    }
+    expect(sent.bodyText).not.toMatch(/<img|<html|<a\s|src=|\.gif|\.png|pixel|open\?/i);
     const links = sent.bodyText.match(/https?:\/\/\S+/g) ?? [];
     expect(links).toHaveLength(1);
     expect(links[0]).toMatch(/\/p\/[A-Za-z0-9_-]{43}$/);

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   draftSources,
@@ -8,6 +9,7 @@ import {
   isResumeReadingOn,
 } from '@/modules/profile';
 import {
+  LinkedInImport,
   ProfileForm,
   ReadingProgress,
   ResumeIntake,
@@ -29,10 +31,15 @@ export default async function OnboardingPage() {
   const isSetup = !state.hasProfile && !preferences.isSaved;
   switch (state.stage) {
     case 'start':
-      return isResumeReadingOn() ? (
-        <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} />
-      ) : (
-        <ResumeReadingOff hasProfile={state.hasProfile} />
+      return (
+        <Stack>
+          {isResumeReadingOn() ? (
+            <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} />
+          ) : (
+            <ResumeReadingOff hasProfile={state.hasProfile} />
+          )}
+          <LinkedInImport />
+        </Stack>
       );
     case 'reading':
       return <ReadingProgress sinceMs={state.since.getTime()} isSetup={isSetup} />;
@@ -50,6 +57,6 @@ export default async function OnboardingPage() {
       );
     case 'unreadable':
     case 'failed':
-      return <ResumeProblem kind={state.stage} source={state.source} />;
+      return <ResumeProblem kind={state.stage} source={state.source === 'pdf' ? 'pdf' : 'text'} />;
   }
 }

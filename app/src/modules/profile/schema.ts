@@ -19,7 +19,7 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' 
 const createdAt = () => ts('created_at').notNull().defaultNow();
 const updatedAt = () => ts('updated_at').notNull().defaultNow();
 
-export const RESUME_SOURCES = ['pdf', 'text'] as const;
+export const RESUME_SOURCES = ['pdf', 'text', 'linkedin'] as const;
 export type ResumeSource = (typeof RESUME_SOURCES)[number];
 
 export const PARSE_STATUSES = ['queued', 'parsing', 'parsed', 'unreadable', 'failed'] as const;

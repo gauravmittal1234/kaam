@@ -1,0 +1,204 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { User } from '@/lib/db/schema';
+import { closeDb, getPool } from '@/lib/db';
+import { errors } from '@/lib/errors';
+import { writeZip } from '@/lib/zip';
+import { publishWebPage, saveResumeSettings, takeDownWebPage } from '@/modules/resumes';
+import { DEFAULT_SETTINGS, NO_CONTACT } from '@/modules/resumes/types';
+import { resetPorts } from '@/ports/registry';
+import { draftedPitch, setUpPitchWorld, type PitchWorld } from '@/test/pitch';
+import { createTestUser } from '@/test/users';
+
+/** Who is signed in is stood in for, as in the other route tests; the browser tests do the rest. */
+let signedIn: Pick<User, 'id' | 'kind'> | null = null;
+vi.mock('@/lib/auth', () => ({
+  requireRole: async (kind: string) => {
+    if (!signedIn) throw errors.unauthenticated();
+    if (signedIn.kind !== kind) throw errors.forbidden();
+    return signedIn;
+  },
+}));
+
+const { GET: getFile } = await import('./[kind]/route');
+const { GET: getPitchFile } = await import('../pitches/[id]/files/[name]/route');
+const { POST: postLinkedIn } = await import('../profile/linkedin/route');
+const { GET: getPage } = await import('@/app/(public)/r/[address]/route');
+const { GET: getPagePdf } = await import('@/app/(public)/r/[address]/resume.pdf/route');
+
+const ORIGIN = 'http://localhost:3100';
+const request = (path: string) => new Request(`${ORIGIN}${path}`, { headers: { 'x-nonce': 'n0' } });
+const file = (kind: string) =>
+  getFile(request(`/api/resume/${kind}`), { params: Promise.resolve({ kind }) });
+const pitchFile = (id: number | string, name: string) =>
+  getPitchFile(request(`/api/pitches/${id}/files/${name}`), {
+    params: Promise.resolve({ id: String(id), name }),
+  });
+const page = (address: string) =>
+  getPage(request(`/r/${address}`), { params: Promise.resolve({ address }) });
+const pagePdf = (address: string) =>
+  getPagePdf(request(`/r/${address}/resume.pdf`), { params: Promise.resolve({ address }) });
+const start = async (response: Response) =>
+  new TextDecoder('latin1').decode((await response.arrayBuffer()).slice(0, 4));
+
+let world: PitchWorld;
+let ben: number;
+beforeEach(async () => {
+  world = await setUpPitchWorld();
+  ben = await createTestUser('ben');
+  signedIn = { id: world.asha, kind: 'candidate' };
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+describe('a person’s own files', () => {
+  it('come in three kinds, under their name, and are never kept on the way', async () => {
+    for (const [kind, type, magic] of [
+      ['pdf', 'application/pdf', '%PDF'],
+      ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'PK'],
+      ['txt', 'text/plain; charset=utf-8', 'Asha'],
+    ] as const) {
+      const response = await file(kind);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Content-Type')).toBe(type);
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(response.headers.get('Content-Disposition')).toContain(
+        `attachment; filename="Asha Sample - Resume.${kind}"`,
+      );
+      expect((await start(response)).startsWith(magic)).toBe(true);
+    }
+  });
+
+  it('are for a signed-in candidate with a profile', async () => {
+    expect((await file('exe')).status).toBe(404);
+    signedIn = { id: ben, kind: 'candidate' };
+    expect((await file('pdf')).status).toBe(404);
+    signedIn = null;
+    expect((await file('pdf')).status).toBe(401);
+    signedIn = { id: ben, kind: 'hiring' };
+    expect((await file('pdf')).status).toBe(403);
+  });
+});
+
+describe('the files of a pitch', () => {
+  it('are the owner’s, and for anyone else do not exist', async () => {
+    const pitchId = await draftedPitch(world);
+    for (const [name, magic] of [
+      ['resume.pdf', '%PDF'],
+      ['resume.docx', 'PK'],
+      ['case-study.pdf', '%PDF'],
+    ] as const) {
+      const response = await pitchFile(pitchId, name);
+      expect(response.status, name).toBe(200);
+      expect((await start(response)).startsWith(magic), name).toBe(true);
+    }
+    for (const name of ['resume.txt', 'toString', '__proto__']) {
+      expect((await pitchFile(pitchId, name)).status, name).toBe(404);
+    }
+    signedIn = { id: ben, kind: 'candidate' };
+    const theirs = await pitchFile(pitchId, 'resume.pdf');
+    const none = await pitchFile(999_999, 'resume.pdf');
+    expect([theirs.status, none.status]).toEqual([404, 404]);
+    expect(await theirs.text()).toBe(await none.text());
+  });
+});
+
+describe('a LinkedIn export', () => {
+  const post = (files: Uint8Array[], origin = ORIGIN) => {
+    const form = new FormData();
+    for (const bytes of files)
+      form.append('file', new File([bytes as Uint8Array<ArrayBuffer>], 'x'));
+    return postLinkedIn(
+      new Request(`${ORIGIN}/api/profile/linkedin`, {
+        method: 'POST',
+        body: form,
+        headers: { host: 'localhost:3100', origin },
+      }),
+    );
+  };
+  const zip = new Uint8Array(writeZip([{ name: 'Skills.csv', content: 'Name\nSQL' }]));
+
+  it('is taken from the person themselves, from our own page only', async () => {
+    expect((await post([zip])).status).toBe(201);
+    const { rows } = await getPool().query(
+      `SELECT user_id FROM resume_files WHERE source = 'linkedin'`,
+    );
+    expect(rows).toEqual([{ user_id: world.asha }]);
+    expect((await post([zip], 'https://evil.example')).status).toBe(403);
+    expect((await post([zip, zip, zip, zip, zip])).status).toBe(400);
+    expect((await post([])).status).toBe(400);
+    signedIn = null;
+    expect((await post([zip])).status).toBe(401);
+  });
+});
+
+describe('the page on the web', () => {
+  const publish = (change: object = {}) =>
+    publishWebPage(world.asha, {
+      address: 'asha-sample',
+      contact: NO_CONTACT,
+      isListed: false,
+      ...change,
+    });
+
+  it('is one plain document with no script, closed to search engines', async () => {
+    await publish();
+    signedIn = null;
+    const response = await page('Asha-Sample');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow, noarchive');
+    expect(response.headers.get('Set-Cookie')).toBeNull();
+    const html = await response.text();
+    expect(html).toMatch(/^<!DOCTYPE html><html lang="en-IN">/);
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('<style nonce="n0">');
+    expect(html).toContain('href="http://localhost:3100/r/asha-sample/resume.pdf"');
+    expect(html).not.toMatch(/<script|style="|<img|<iframe|https?:\/\/(?!localhost:3100)/);
+    expect(html).not.toMatch(/42,00,000|4200000|notice/i);
+    const pdf = await pagePdf('asha-sample');
+    expect(await start(pdf)).toBe('%PDF');
+    expect(pdf.headers.get('X-Robots-Tag')).toContain('noindex');
+  });
+
+  it('opens to search engines when its owner says so', async () => {
+    await publish({ isListed: true });
+    expect((await page('asha-sample')).headers.has('X-Robots-Tag')).toBe(false);
+  });
+
+  it('writes whatever a person typed as text', async () => {
+    await getPool().query(
+      `UPDATE candidate_profiles SET headline = '<script>alert(1)</script>"' WHERE user_id = $1`,
+      [world.asha],
+    );
+    await saveResumeSettings(world.asha, {
+      ...DEFAULT_SETTINGS,
+      contact: { ...DEFAULT_SETTINGS.contact, links: ['https://x.example/"><script>'] },
+    });
+    await publish({ contact: { ...NO_CONTACT, links: true } });
+    expect(await (await page('asha-sample')).text()).not.toContain('<script');
+  });
+
+  it('answers the same for every reason there is nothing to see', async () => {
+    const nobody = await page('nobody-here');
+    const expected = await nobody.text();
+    expect(nobody.status).toBe(404);
+    const headers = JSON.stringify([...nobody.headers]);
+    const same = async (address: string) => {
+      const answer = await page(address);
+      expect([answer.status, await answer.text(), JSON.stringify([...answer.headers])]).toEqual([
+        404,
+        expected,
+        headers,
+      ]);
+      expect((await pagePdf(address)).status).toBe(404);
+    };
+    await publish();
+    await takeDownWebPage(world.asha);
+    await same('asha-sample');
+    await publish({ address: 'asha-two' });
+    await same('asha-sample');
+    await getPool().query('UPDATE users SET deleted_at = now() WHERE id = $1', [world.asha]);
+    await same('asha-two');
+    await same('../admin');
+    await same('admin');
+  });
+});

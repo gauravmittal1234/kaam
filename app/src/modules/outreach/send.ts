@@ -25,6 +25,7 @@ import {
 import { isAccountOpen } from '@/modules/account-deletion';
 import { getMailbox } from '@/modules/mailbox';
 import { getConfirmedProfile } from '@/modules/profile';
+import { pitchAttachments } from '@/modules/resumes';
 import {
   MailDeliveryUnknownError,
   MailNotConnectedError,
@@ -59,6 +60,7 @@ import {
 } from './queries';
 import { checkReplies } from './replies';
 import {
+  CONNECTION_ENDED,
   OUTREACH_SENDS_PER_DAY,
   SEND_ATTEMPTS,
   SEND_QUEUE_MAX_HOURS,
@@ -87,8 +89,7 @@ const NOT_FOUND = 'That pitch was not found.';
 export const SEND_MESSAGES = {
   off: 'Sending is switched off right now.',
   notConnected: 'Your mailbox is not connected, so nothing can be sent.',
-  needsReconnect:
-    'Google has ended the connection to your Gmail, so nothing can be sent. Reconnect it and press Send again.',
+  needsReconnect: CONNECTION_ENDED,
   otherMailbox:
     'Your mailbox changed after you pressed Send, so nothing was sent. Check the address it goes from and press Send again.',
   settledNotSent: 'You checked your Sent folder and it was not there. Press Send to send it again.',
@@ -96,6 +97,8 @@ export const SEND_MESSAGES = {
     'Approve this pitch before sending. If you changed something after approving, approve it again.',
   changed:
     'What is approved now is not what you asked to send, so nothing was sent. Check it and press Send again.',
+  files:
+    'Your case study and resume could not be made into PDF files, so nothing was sent. Press Send again. If it happens twice, check them for unusual characters.',
   refused: 'The mailbox did not accept the message. Nothing was sent. Try again.',
   refusedByRule:
     'Gmail refused to send this message and did not say why. Nothing was sent. Your Gmail is still connected. If it is a work or college account, its administrator may not allow this.',
@@ -173,12 +176,47 @@ const dayText = (date: Date) =>
     timeZone: 'Asia/Kolkata',
   }).format(date);
 
-/** The approved documents as plain files. No HTML and nothing remote. */
-function attachmentsFrom(files: {
+/** The approved words of the two documents, and the name on them. */
+interface Documents {
   caseStudyTitle: string | null;
   caseStudyBody: string;
   resumeBody: string;
-}): MailAttachment[] {
+}
+
+function documentsOf(content: ApprovalContent): Documents {
+  const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
+  const resume = content.attachments.find((file) => file.kind === 'resume');
+  return {
+    caseStudyTitle: caseStudy?.title ?? null,
+    caseStudyBody: caseStudy?.body ?? '',
+    resumeBody: resume?.body ?? '',
+  };
+}
+
+/**
+ * The approved documents as two PDFs. The same words and name always make the same bytes, so a
+ * second try is the same mail. Throws when either cannot be made: a pitch never goes without
+ * its files.
+ */
+async function attachmentsFrom(
+  { caseStudyTitle, caseStudyBody, resumeBody }: Documents,
+  candidateName: string,
+): Promise<MailAttachment[]> {
+  const files = await pitchAttachments({
+    candidateName,
+    caseStudyTitle,
+    caseStudyBody,
+    resumeBody,
+  });
+  return files.map(({ name, type, bytes }) => ({
+    filename: name,
+    contentType: type,
+    content: bytes,
+  }));
+}
+
+/** The plain files an email carried before 27 December 2026. Only to finish one begun then. */
+function plainAttachmentsFrom(files: Documents): MailAttachment[] {
   const encode = (text: string) => new TextEncoder().encode(text);
   return [
     {
@@ -190,16 +228,6 @@ function attachmentsFrom(files: {
     },
     { filename: 'resume.txt', contentType: 'text/plain', content: encode(`${files.resumeBody}\n`) },
   ];
-}
-
-function attachmentsOf(content: ApprovalContent): MailAttachment[] {
-  const caseStudy = content.attachments.find((file) => file.kind === 'case_study');
-  const resume = content.attachments.find((file) => file.kind === 'resume');
-  return attachmentsFrom({
-    caseStudyTitle: caseStudy?.title ?? null,
-    caseStudyBody: caseStudy?.body ?? '',
-    resumeBody: resume?.body ?? '',
-  });
 }
 
 /**
@@ -442,7 +470,17 @@ async function commitToSend(
       approved.content.to.email === message.toEmail &&
       (approved.content.cc?.email ?? null) === message.ccEmail;
     if (!same) throw new Refusal(SEND_MESSAGES.changed);
-    content = mailFor(message, outreach, { attachments: attachmentsOf(approved.content) });
+    let attachments: MailAttachment[];
+    try {
+      attachments = await attachmentsFrom(
+        documentsOf(approved.content),
+        outreach.pageCandidateName,
+      );
+    } catch (error) {
+      getLogger().error('outreach.files_not_made', { messageId: message.id, err: error });
+      throw new Refusal(SEND_MESSAGES.files);
+    }
+    content = mailFor(message, outreach, { attachments });
   } else {
     if (!message.approvedHash || messageHash(message) !== message.approvedHash) {
       throw new Refusal(SEND_MESSAGES.changed);
@@ -483,7 +521,19 @@ async function rebuildMail(
   if (message.kind === 'first') {
     const documents = await getPitchDocuments(message.userId, message.pitchId);
     if (!documents) return null;
-    content = mailFor(message, outreach, { attachments: attachmentsFrom(documents) });
+    // Committed to before the files became PDFs: the mailbox may already have that very mail.
+    const before = mailFor(message, outreach, { attachments: plainAttachmentsFrom(documents) });
+    if (message.sendKey && mailHash(before) === message.sendHash) {
+      return { ...before, idempotencyKey: message.sendKey };
+    }
+    try {
+      content = mailFor(message, outreach, {
+        attachments: await attachmentsFrom(documents, outreach.pageCandidateName),
+      });
+    } catch (error) {
+      getLogger().error('outreach.files_not_made', { messageId: message.id, err: error });
+      return null;
+    }
   } else {
     try {
       content = mailFor(message, outreach, {

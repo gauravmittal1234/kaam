@@ -1,0 +1,52 @@
+/**
+ * Finding the lines that carry a result with a figure. A rule, not a judgement: the same line
+ * always gets the same answer. Safe to import from client components.
+ */
+
+const MONEY_OR_SHARE =
+  /(?:₹|\$|€|£|\brs\.?|\binr|\busd)\s?\d|\d\s?%|\bper ?cent\b|\d(?:[.,]\d+)*\s?(?:x\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b)/i;
+const CHANGE_WORD =
+  /\b(?:doubled|tripled|trebled|quadrupled|halved|two-?fold|three-?fold|ten-?fold)\b/i;
+const COUNT_WORD =
+  /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundreds?|thousands?|dozens?|lakhs?|crores?)\b/i;
+/** A number standing on its own: not part of a name such as B2B, Java 8 or a year. */
+const NUMBER = /(?<![\p{L}\d.,-])\d+(?:[.,]\d+)*(?![\p{L}\d])/gu;
+const isYear = (text: string) => /^(?:19|20)\d\d$/.test(text);
+const NAMED =
+  /\b(?:java|python|php|angular|vue|web|html|css|ios|android|iso|sap|phase|level|tier|version|v|q)\s?$/i;
+
+/** 0: no figure. 1: a count. 2: money, a share, a multiple or a "from X to Y". */
+export function figureStrength(text: string): 0 | 1 | 2 {
+  if (MONEY_OR_SHARE.test(text) || CHANGE_WORD.test(text)) return 2;
+  const numbers = [...text.matchAll(NUMBER)].filter(
+    (match) => !isYear(match[0]) && !NAMED.test(text.slice(0, match.index)),
+  );
+  if (numbers.length >= 2 && /\bfrom\b.*\bto\b/i.test(text)) return 2;
+  return numbers.length > 0 || COUNT_WORD.test(text) ? 1 : 0;
+}
+
+export const hasFigure = (text: string): boolean => figureStrength(text) > 0;
+
+export const MAX_RESULTS = 4;
+const MAX_PER_JOB = 2;
+
+/**
+ * The strongest lines of all jobs, best first: money and shares before counts, then the newer
+ * job. At most two from one job, so one good year does not fill the page.
+ */
+export function strongestLines(jobs: { points: string[] }[]): { job: number; point: number }[] {
+  const lines = jobs.flatMap((job, jobIndex) =>
+    job.points.map((text, point) => ({ job: jobIndex, point, strength: figureStrength(text) })),
+  );
+  const perJob = new Map<number, number>();
+  return lines
+    .filter((line) => line.strength > 0)
+    .sort((a, b) => b.strength - a.strength || a.job - b.job || a.point - b.point)
+    .filter((line) => {
+      const taken = perJob.get(line.job) ?? 0;
+      perJob.set(line.job, taken + 1);
+      return taken < MAX_PER_JOB;
+    })
+    .slice(0, MAX_RESULTS)
+    .map(({ job, point }) => ({ job, point }));
+}

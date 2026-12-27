@@ -51,6 +51,7 @@ const PAGES = [
   '/staff/insiders/sessions/100',
   '/staff/waitlist',
   '/staff/log',
+  '/staff/pages',
 ];
 
 /** The desk must look exactly like an address that does not exist. */

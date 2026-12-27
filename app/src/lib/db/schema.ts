@@ -209,3 +209,4 @@ export * from '@/modules/interviews/schema';
 export * from '@/modules/prep/schema';
 export * from '@/modules/ai-spend/schema';
 export * from '@/modules/offers/schema';
+export * from '@/modules/finder-credits/schema';

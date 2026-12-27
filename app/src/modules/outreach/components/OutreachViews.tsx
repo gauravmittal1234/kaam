@@ -1,6 +1,11 @@
 import { ButtonLink, Icon } from '@/components/ui';
 import { formatDayTime } from '../format';
-import { OUTREACH_SENDS_PER_DAY, type MailStatus, type MessageView } from '../types';
+import {
+  CONNECTION_ENDED,
+  OUTREACH_SENDS_PER_DAY,
+  type MailStatus,
+  type MessageView,
+} from '../types';
 import { ActionButton, AutoRefresh } from './OutreachControls';
 import { MailNotice, SettleCard, SETTLED_TEXT, who } from './parts';
 import styles from './outreach.module.css';
@@ -91,12 +96,25 @@ export function SendCard({
       </p>
     );
   }
+  // The reason the last try failed no longer holds.
+  const isBack =
+    first?.status === 'failed' && first.failure === CONNECTION_ENDED && mail.state === 'ready';
   return (
     <>
-      {first?.status === 'failed' && first.failure ? (
+      {first?.status === 'failed' && first.failure && !isBack ? (
         <p className={`${styles.notice} ${styles.bad}`} role="alert" data-testid="send-failure">
           <Icon name="alert" size="sm" />
           <span>{first.failure}</span>
+        </p>
+      ) : null}
+      {isBack ? (
+        <p
+          className={`${styles.notice} ${styles.info}`}
+          role="status"
+          data-testid="connected-again"
+        >
+          <Icon name="info" size="sm" />
+          <span>Your Gmail is connected again. Nothing was sent before, so press Send.</span>
         </p>
       ) : null}
       <h3 id="send" className={styles.anchor}>
@@ -115,7 +133,7 @@ export function SendCard({
           that shows the case study{hasVoiceIntro ? ' and your voice intro' : ''}, and nothing else
           about you. You can turn that page off at any time.
         </li>
-        <li>The case study and the resume are attached as plain text files.</li>
+        <li>The case study and the resume are attached as PDF files.</li>
         <li>
           No tracking image is added. We count visits to the page link only, never who opened the
           email.

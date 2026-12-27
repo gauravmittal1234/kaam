@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'driz
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, roles } from '@/lib/db/schema';
 import { lockCompanyStanding } from '@/modules/companies';
+import type { AddressProvenance } from '@/ports/email-finder';
 import {
   doNotContactEntries,
   pitchClaims,
@@ -355,6 +356,10 @@ export interface NewRecipient {
   emailSource: EmailSource | null;
   emailConfidence?: 'high' | 'medium' | 'low' | null;
   isEmailVerified?: boolean;
+  /** Why the email finder's person was chosen. Set only with `nameSource: 'finder'`. */
+  foundReason?: string | null;
+  emailProvenance?: AddressProvenance | null;
+  foundSourceUrl?: string | null;
 }
 
 /** Put a recipient in its type's place; whoever held that place is kept, marked as replaced. */
@@ -455,6 +460,23 @@ export async function lastSentThreadTo(
     .orderBy(desc(at))
     .limit(1);
   return row?.at ? new Date(row.at) : null;
+}
+
+/** How many people without a typed address this person named since: each may cost a paid search. */
+export async function countNamedWithoutAddress(userId: number, since: Date): Promise<number> {
+  const [row] = await getDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(pitchRecipients)
+    .innerJoin(pitches, eq(pitches.id, pitchRecipients.pitchId))
+    .where(
+      and(
+        eq(pitches.userId, userId),
+        eq(pitchRecipients.nameSource, 'candidate'),
+        sql`${pitchRecipients.emailSource} IS DISTINCT FROM 'candidate'`,
+        gt(pitchRecipients.createdAt, since),
+      ),
+    );
+  return row?.n ?? 0;
 }
 
 // --- do not contact --------------------------------------------------------------
