@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Card, CardBody, CardHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
+import { getCompanyLogos } from '@/modules/companies';
 import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
@@ -56,6 +57,7 @@ export default async function ApplicationPage({
       ? [null, null]
       : await Promise.all([findPrepIdForRole(user.id, roleId), getPayView(user.id, roleId)]);
 
+  const logos = await getCompanyLogos([view.companyId]);
   const found = steps.find((step) => step.pitchId === pitchId);
   const isPreparing = found?.key.startsWith('interview-') ?? false;
   const canPrepare = isPrepOn();
@@ -88,6 +90,7 @@ export default async function ApplicationPage({
   return (
     <TrackerDetail
       view={view}
+      logo={logos.get(view.companyId)}
       mail={await mailState(user.id)}
       assistantDrafts={assistantDrafts}
       step={found ? stepHere(found, pitchId) : null}

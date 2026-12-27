@@ -16,6 +16,7 @@ export function MatchRow({
   action,
   brief,
   pane,
+  logo,
 }: {
   item: MatchListItem;
   now: Date;
@@ -24,6 +25,7 @@ export function MatchRow({
   brief?: boolean;
   /** In the list with a job open beside it: where a click goes, and whether this is the one. */
   pane?: { href: string; isPicked: boolean };
+  logo?: string | null;
 }) {
   const where = [
     whereText(item.cities, item.remote),
@@ -41,7 +43,7 @@ export function MatchRow({
       data-picked={pane?.isPicked || undefined}
       data-testid="match-row"
     >
-      <CompanyMark name={item.companyName} size={brief ? 'md' : 'lg'} />
+      <CompanyMark name={item.companyName} size={brief ? 'md' : 'lg'} logo={logo} />
       <div className={styles.rowMain}>
         <h2 className={styles.rowTitle}>
           {pane ? (

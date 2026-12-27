@@ -33,6 +33,7 @@ import {
   listOwnPreps,
   loadBrief,
   loadOwnPrep,
+  loadPrepCompanies,
   loadStartTimes,
   loadUsableBrief,
   lockKey,
@@ -48,11 +49,12 @@ import {
   briefSchema,
   packSchema,
   sourcesSchema,
+  type PrepListItem,
   type PrepSummary,
   type PrepView,
 } from './types';
 
-export { PREPS_PER_DAY, type PrepSummary, type PrepView } from './types';
+export { PREPS_PER_DAY, type PrepListItem, type PrepSummary, type PrepView } from './types';
 
 /** Job kinds. The handlers are registered in ./jobs.ts. */
 export const PREP_RESEARCH_JOB = 'prep.research';
@@ -341,10 +343,16 @@ function summaryOf(prep: PrepRow, startsAt: Date | null, now: Date): PrepSummary
 export async function listPreps(
   userId: number,
   { now = new Date() }: { now?: Date } = {},
-): Promise<PrepSummary[]> {
+): Promise<PrepListItem[]> {
   const preps = await listOwnPreps(userId);
-  const starts = await loadStartTimes(userId, preps, now);
-  return preps.map((prep) => summaryOf(prep, starts.get(prep.id) ?? null, now));
+  const [starts, companyOf] = await Promise.all([
+    loadStartTimes(userId, preps, now),
+    loadPrepCompanies(userId, preps),
+  ]);
+  return preps.map((prep) => ({
+    ...summaryOf(prep, starts.get(prep.id) ?? null, now),
+    companyId: companyOf.get(prep.id) ?? null,
+  }));
 }
 
 export async function getPrep(

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getCompanyLogos } from '@/modules/companies';
 import { getHiringAccount, getHiringHome, getHiringPageActor } from '@/modules/hiring';
 import { CompanyOnHold, HiringHomeView, VerifyFirst } from '@/modules/hiring/components';
 import { listUpcomingForCompany } from '@/modules/interviews';
@@ -17,10 +18,12 @@ export default async function HiringHomePage() {
     getHiringHome(actor),
     listUpcomingForCompany(actor),
   ]);
+  const logos = await getCompanyLogos([actor.companyId]);
   return (
     <HiringHomeView
       account={account}
       home={home}
+      logo={logos.get(actor.companyId)}
       aside={<UpcomingInterviewsCard interviews={interviews} />}
     />
   );

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
-import { Badge, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
+import { Badge, Card, CardHeader, CompanyMark, Icon, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
 import { formatRupees, shortRupees } from '@/lib/rupees';
+import type { CompanyLogos } from '@/modules/companies';
 import {
   breakdownOf,
   NOT_A_CONTRACT,
@@ -188,7 +189,15 @@ export function OfferStateNotice({ offer, newerId }: { offer: OwnOffer; newerId:
 }
 
 /** Offers as the candidate lists them. Each opens on its own page. */
-export function OwnOfferList({ offers, withTitle }: { offers: OwnOffer[]; withTitle: boolean }) {
+export function OwnOfferList({
+  offers,
+  withTitle,
+  logos,
+}: {
+  offers: OwnOffer[];
+  withTitle: boolean;
+  logos?: CompanyLogos;
+}) {
   return offers.map((offer) => {
     const state =
       offer.isOnHold && offer.status === 'open'
@@ -201,6 +210,9 @@ export function OwnOfferList({ offers, withTitle }: { offers: OwnOffer[]; withTi
         data-testid="own-offer"
         data-status={offer.status}
       >
+        {withTitle ? (
+          <CompanyMark name={offer.companyName} logo={logos?.get(offer.companyId ?? 0)} />
+        ) : null}
         <div className={own.rowWords}>
           <h3>
             <Link href={`/offers/${offer.id}`}>

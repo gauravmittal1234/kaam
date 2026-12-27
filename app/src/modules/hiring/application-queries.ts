@@ -585,6 +585,7 @@ const ownColumns = {
   applicationId: applications.id,
   pitchId: applications.pitchId,
   roleTitle: roles.title,
+  companyId: applications.companyId,
   companyName: companies.name,
   source: applications.source,
   receivedAt: applications.createdAt,

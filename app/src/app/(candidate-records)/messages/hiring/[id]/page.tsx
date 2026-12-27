@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { getOwnThread, listOwnApplications } from '@/modules/hiring';
 import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
@@ -33,11 +34,14 @@ export default async function HiringThreadPage({
     listConversations(user.id),
     listOwnApplications(user.id),
   ]);
+  const threads = applications.filter((item) => item.messageCount > 0);
+  const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   return (
     <MessagesFrame
       conversations={conversations}
-      threads={applications.filter((item) => item.messageCount > 0)}
+      threads={threads}
       current={`/messages/hiring/${thread.applicationId}`}
+      logos={logos}
     >
       <HiringThreadPane>
         <OwnThreadView

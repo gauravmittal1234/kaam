@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Card, CardHeader, EmptyState, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
 import { listOwnOffers } from '@/modules/offers';
@@ -18,6 +19,7 @@ export default async function OffersPage() {
     listOwnOffers(user.id),
     listOwnInterviews(user.id),
   ]);
+  const logos = await getCompanyLogos(offers.map((offer) => offer.companyId));
   const isAhead = (item: (typeof interviews)[number]) =>
     item.status !== 'cancelled' && !item.hasStarted;
   const ahead = interviews.filter(isAhead);
@@ -47,7 +49,7 @@ export default async function OffersPage() {
       {offers.length > 0 ? (
         <Card data-testid="offers-list">
           <CardHeader title="Offers" />
-          <OwnOfferList offers={offers} withTitle />
+          <OwnOfferList offers={offers} withTitle logos={logos} />
         </Card>
       ) : null}
       {ahead.length > 0 ? (

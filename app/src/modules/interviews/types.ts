@@ -62,6 +62,8 @@ export interface Interview {
   givenUp: { startsAt: Date; endsAt: Date } | null;
 }
 export interface OwnInterview extends Interview {
+  /** Null: a company that is not on Rolish. */
+  companyId: number | null;
   pitchId: number | null;
   /** Rolish has not finished reviewing the company: nothing can be accepted and no link is given. */
   isOnHold: boolean;

@@ -10,6 +10,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews } from '@/modules/interviews';
 import { isPrepOn, listPreps } from '@/modules/prep';
 import { PrepList, UpcomingInterviews, WhatYouGet } from '@/modules/prep/components';
@@ -25,6 +26,7 @@ export default async function PrepListPage() {
   const coming = interviews.filter(
     (interview) => interview.status !== 'cancelled' && !interview.hasStarted && !interview.isOnHold,
   );
+  const logos = await getCompanyLogos([...preps, ...coming].map((item) => item.companyId));
   return (
     <Stack>
       <PageHeader
@@ -44,12 +46,14 @@ export default async function PrepListPage() {
             Interview preparation is switched off right now.
           </p>
         )}
-        {isOn && coming.length > 0 ? <UpcomingInterviews interviews={coming} /> : null}
+        {isOn && coming.length > 0 ? (
+          <UpcomingInterviews interviews={coming} logos={logos} />
+        ) : null}
         <Card data-testid="prep-list">
           {preps.length > 0 ? (
             <>
               <CardHeader title="Your preparation" />
-              <PrepList preps={preps} />
+              <PrepList preps={preps} logos={logos} />
             </>
           ) : (
             <EmptyState

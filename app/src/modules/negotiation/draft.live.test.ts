@@ -15,6 +15,7 @@ const OFFER: OwnOffer = {
   status: 'open',
   applicationId: 100,
   pitchId: 100,
+  companyId: 100,
   companyName: 'Tidewater Pay (fictional)',
   roleTitle: 'Senior Product Manager, Checkout',
   engagement: 'full_time',

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
+import { getCompanyLogos } from '@/modules/companies';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
@@ -48,6 +49,7 @@ export default async function ApplicationsPage({
     listNextSteps(user.id),
     listPitches(user.id),
   ]);
+  const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
   const stepOf = (item: TrackerItem) => steps.findIndex((step) => step.pitchId === item.pitchId);
@@ -133,6 +135,7 @@ export default async function ApplicationsPage({
                     step={step}
                     status={statusOf.get(item.pitchId)}
                     now={now}
+                    logo={logos.get(item.companyId)}
                   />
                 ))}
               </ul>
@@ -160,8 +163,10 @@ function Row({
   step,
   status,
   now,
+  logo,
 }: {
   item: TrackerItem;
+  logo: string | undefined;
   now: Date;
   step: NextStep | null;
   status: PitchStatus | undefined;
@@ -182,7 +187,7 @@ function Row({
   const next = step?.title ?? standing(item, status);
   return (
     <li data-testid="tracker-row" data-stage={item.stage}>
-      <CompanyMark name={item.companyName} />
+      <CompanyMark name={item.companyName} logo={logo} />
       <div className={styles.rowsMain}>
         <h2>
           <Link href={went ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`}>
