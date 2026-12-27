@@ -10,6 +10,7 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **Pitches.** The drafts, what you approved, who you sent them to, and views of the page your pitch links to. We do not put tracking pixels in emails.
 - **People you write to.** The name and work email of a hiring manager or recruiter that you typed. We use it to send the message you approved, and to stop one person from being written to too often.
 - **Your LinkedIn connections, if you upload them.** Names, profile addresses, companies, job titles and dates from the file LinkedIn gives you. Email addresses in the file are dropped. We never sign in to LinkedIn.
+- **People you add from the side panel, if you install it.** When you click its icon on a LinkedIn profile, it sends us the address of that profile, and the name, company and job title you type. It does not read the page. Any other address stays in your browser.
 - **Interviews, offers and messages** that you or a hiring team put on Rolish.
 - **Interview notes, if you record a call.** The sound while it is being written down, the words, and the notes made from them. See "Recording a call" below.
 - **Groups.** What you post, the name you choose there, and reports.

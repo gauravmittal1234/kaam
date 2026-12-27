@@ -132,7 +132,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
       'does not say where these people work',
     );
     await expect(page.getByTestId('connection-row').first()).toContainText(
-      'Company and job title not in your file',
+      'Company and job title not known',
     );
     await expectNoSidewaysScroll(page);
     // Nor on the narrowest phones: the file control must shrink with the card.

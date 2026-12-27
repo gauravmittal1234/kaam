@@ -7,6 +7,8 @@ export default tseslint.config(
     ignores: [
       'dist/**',
       'dist-e2e/**',
+      'dist-panel/**',
+      'dist-panel-e2e/**',
       'node_modules/**',
       'test-results/**',
       'playwright-report/**',
@@ -25,7 +27,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['build.mjs', 'scripts/**'],
+    files: ['build.mjs', 'build-panel.mjs', 'scripts/**'],
     languageOptions: {
       globals: { process: 'readonly', console: 'readonly', URL: 'readonly', Buffer: 'readonly' },
     },

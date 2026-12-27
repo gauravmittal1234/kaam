@@ -12,6 +12,7 @@ import { HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
 import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
+import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { STAFF_ALERTS_JOB } from '@/modules/staff';
@@ -108,6 +109,14 @@ async function main(): Promise<void> {
   };
   const notetakerTimer = setInterval(notetaker, NOTETAKER_EVERY_MS);
   notetaker();
+  // The side panel: drop old codes, wrong tries and dead tokens.
+  const panel = () => {
+    enqueueUnique(PANEL_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('panel.upkeep_not_queued', { err: error }),
+    );
+  };
+  const panelTimer = setInterval(panel, PANEL_UPKEEP_EVERY_MS);
+  panel();
   // Interviews: reminders a day and an hour before.
   const interviews = () => {
     enqueueUnique(INTERVIEW_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -145,6 +154,7 @@ async function main(): Promise<void> {
     clearInterval(alertsTimer);
     clearInterval(waitlistTimer);
     clearInterval(notetakerTimer);
+    clearInterval(panelTimer);
     clearInterval(interviewsTimer);
     clearInterval(accountsTimer);
     await closeDb();

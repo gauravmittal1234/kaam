@@ -15,6 +15,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["src", "test", "e2e", "*.ts"],
-  "exclude": ["node_modules", "dist", "dist-e2e"]
+  "include": ["src", "panel", "test", "e2e", "*.ts"],
+  "exclude": ["node_modules", "dist", "dist-e2e", "dist-panel", "dist-panel-e2e"]
 }

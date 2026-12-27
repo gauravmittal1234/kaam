@@ -37,7 +37,7 @@ export function KnownPeopleCard({
     <Card data-testid="known-people">
       <CardHeader
         title={`You know ${total.toLocaleString('en-IN')} ${total === 1 ? 'person' : 'people'} at this company`}
-        subtitle={`From the connections file you uploaded: people whose company is ${companyName}. Only you can see this.`}
+        subtitle={`From your own connections: people whose company is ${companyName}. Only you can see this.`}
       />
       <ul className={styles.list} aria-label={`People you know at ${companyName}`}>
         {people.map((person) => (
@@ -45,7 +45,7 @@ export function KnownPeopleCard({
             <div className={styles.person}>
               <div className={styles.personMain}>
                 <span className={styles.personName}>{person.name}</span>
-                <p>{person.position ?? 'Job title not in your file'}</p>
+                <p>{person.position ?? 'Job title not known'}</p>
                 {!person.isInLatestExport ? (
                   <div className={styles.badges}>
                     <Badge tone="amber">No longer in your export</Badge>

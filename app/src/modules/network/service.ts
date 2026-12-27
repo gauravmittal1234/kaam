@@ -18,6 +18,7 @@ import {
   type ImportFormat,
   type RoleGroup,
 } from './constants';
+import { safeLinkedInUrl } from './linkedin';
 import { parseConnectionsFile } from './parse';
 import * as q from './queries';
 import { roleGroupFor } from './role-groups';
@@ -275,6 +276,97 @@ const idsSchema = z
   .min(1)
   .max(BULK_COMPANY_MAX);
 
+/** A company's name as the candidate typed it, and the key it is compared by. */
+function readCompany(value: unknown): { name: string; key: string } {
+  const name = z.string().trim().min(1).max(FIELD_MAX.company).safeParse(value);
+  const clean = name.success ? tidy(name.data) : '';
+  const key = clean ? companyKey(clean) : null;
+  if (!key) {
+    throw errors.validation(`Type the company’s name, up to ${FIELD_MAX.company} characters.`);
+  }
+  return { name: clean, key };
+}
+const tidy = (text: string) =>
+  text
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** The caller's connection with this LinkedIn profile address, or null. */
+export async function findConnectionByAddress(
+  userId: number,
+  address: unknown,
+): Promise<ConnectionView | null> {
+  await assertCandidate(userId);
+  const profileUrl = typeof address === 'string' ? safeLinkedInUrl(address) : null;
+  if (!profileUrl) throw errors.validation('That is not a LinkedIn profile.');
+  const row = await q.loadByAddress(userId, profileUrl);
+  return row ? view(row) : null;
+}
+
+export async function getConnection(userId: number, id: number): Promise<ConnectionView | null> {
+  await assertCandidate(userId);
+  const row = await q.loadOne(userId, id);
+  return row ? view(row) : null;
+}
+
+const personSchema = z.object({
+  name: z.string().trim().max(200).nullish(),
+  position: z.string().trim().max(FIELD_MAX.position).nullish(),
+});
+
+/**
+ * Where a person works, as the candidate typed it while looking at their profile. Someone
+ * who is not here yet is added, and then a name is needed. A name already held is kept.
+ */
+export async function savePersonByAddress(
+  userId: number,
+  address: unknown,
+  input: { company: unknown; name?: unknown; position?: unknown },
+): Promise<ConnectionView> {
+  await assertCandidate(userId);
+  const profileUrl = typeof address === 'string' ? safeLinkedInUrl(address) : null;
+  if (!profileUrl) throw errors.validation('That is not a LinkedIn profile.');
+  const company = readCompany(input.company);
+  const parsed = personSchema.safeParse(input);
+  if (!parsed.success) throw errors.validation('That name or job title is too long.');
+  // Left out: unchanged. Empty: the candidate cleared it.
+  const typed = parsed.data.position;
+  const [firstName = '', ...rest] = tidy(parsed.data.name ?? '').split(' ');
+  return inSqlTransaction(async (tx) => {
+    await lockKey(tx, `network:user:${userId}`);
+    let id = (await q.loadByAddress(userId, profileUrl, tx))?.id;
+    if (id === undefined) {
+      if (!firstName) throw errors.validation('Type this person’s name.');
+      if ((await q.countConnections(userId, tx)) >= MAX_CONNECTIONS_KEPT) {
+        throw errors.validation(
+          `You have ${MAX_CONNECTIONS_KEPT.toLocaleString('en-IN')} connections, the most Rolish keeps.`,
+        );
+      }
+      id = await q.insertByHand(tx, userId, {
+        firstName: firstName.slice(0, FIELD_MAX.name),
+        lastName: rest.join(' ').slice(0, FIELD_MAX.name),
+        profileUrl,
+      });
+    }
+    await q.updateCompany(tx, userId, [id], company);
+    if (typeof typed === 'string') {
+      const position = tidy(typed) || null;
+      const held = (await q.loadByAddress(userId, profileUrl, tx))?.position ?? null;
+      if (position !== held) {
+        await q.updatePosition(tx, userId, id, position, roleGroupFor(position));
+      }
+    }
+    return view((await q.loadByAddress(userId, profileUrl, tx)) as q.ConnectionRow);
+  });
+}
+
+/** Whether two company names mean the same one, by the rule that groups connections. */
+export function isSameCompany(one: string, other: string): boolean {
+  const key = companyKey(one);
+  return key !== null && key === companyKey(other);
+}
+
 /**
  * Set (or, with null, clear) the company of one or more of the caller's connections.
  * If any id is not the caller's, nothing changes.
@@ -289,16 +381,7 @@ export async function setConnectionCompany(
   if (!parsedIds.success) {
     throw errors.validation(`Choose between 1 and ${BULK_COMPANY_MAX} connections.`);
   }
-  let company: { name: string; key: string } | null = null;
-  if (companyName !== null) {
-    const name = z.string().trim().min(1).max(FIELD_MAX.company).safeParse(companyName);
-    const clean = name.success ? name.data.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() : '';
-    const key = clean ? companyKey(clean) : null;
-    if (!key) {
-      throw errors.validation(`Type the company’s name, up to ${FIELD_MAX.company} characters.`);
-    }
-    company = { name: clean, key };
-  }
+  const company = companyName === null ? null : readCompany(companyName);
   const unique = [...new Set(parsedIds.data)];
   return inSqlTransaction(async (tx) => {
     const own = await q.lockOwn(tx, userId, unique);

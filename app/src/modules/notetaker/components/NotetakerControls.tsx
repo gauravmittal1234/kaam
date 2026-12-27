@@ -59,13 +59,22 @@ const clock = new Intl.DateTimeFormat('en-IN', {
   hour12: true,
 });
 
-/** Shows a code on request. The newest connected browser says when it has been used. */
-export function PairingCode({ newestBrowserId }: { newestBrowserId: number }) {
+/**
+ * Shows a code on request. The newest connected browser says when it has been used. The side
+ * panel's page gives its own actions here: the two extensions have separate codes.
+ */
+export function PairingCode({
+  newestBrowserId,
+  action = createPairingCodeAction,
+}: {
+  newestBrowserId: number;
+  action?: typeof createPairingCodeAction;
+}) {
   const { pending, error, run } = useRun();
   const [shown, setShown] = useState<{ code: string; until: Date; newest: number } | null>(null);
   const isUsed = shown !== null && newestBrowserId > shown.newest;
   const ask = () =>
-    run(createPairingCodeAction, ({ code, expiresAt }) =>
+    run(action, ({ code, expiresAt }) =>
       setShown({ code, until: new Date(expiresAt), newest: newestBrowserId }),
     );
   return (
@@ -135,14 +144,23 @@ function Confirmed({
   );
 }
 
-export function RemoveBrowserButton({ browserId }: { browserId: number }) {
+export function RemoveBrowserButton({
+  browserId,
+  action = removeBrowserAction,
+  effect = 'send recordings to Rolish',
+}: {
+  browserId: number;
+  action?: typeof removeBrowserAction;
+  /** What the browser can no longer do. */
+  effect?: string;
+}) {
   const router = useRouter();
   return (
     <Confirmed
       label="Remove"
-      question="Remove this browser? It can no longer send recordings to Rolish until you connect it again."
+      question={`Remove this browser? It can no longer ${effect} until you connect it again.`}
       confirm="Yes, remove it"
-      action={() => removeBrowserAction(browserId)}
+      action={() => action(browserId)}
       after={() => router.refresh()}
     />
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Card, CardHeader, Icon } from '@/components/ui';
+import { ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { NetworkTabs } from '@/modules/insiders/components';
 import { getNetworkOverview, isAiSortingOn, listConnections } from '@/modules/network';
@@ -15,6 +15,20 @@ import {
 
 export const metadata: Metadata = { title: 'Network', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
+
+const SidePanelCard = () => (
+  <Card>
+    <CardHeader
+      title="Beside LinkedIn"
+      subtitle="A side panel for Chrome. On someone’s LinkedIn profile, click the Rolish icon to add them, see your matches at their company and copy a message."
+      actions={
+        <ButtonLink href="/network/side-panel" size="sm" variant="quiet">
+          Set it up
+        </ButtonLink>
+      }
+    />
+  </Card>
+);
 
 export default async function NetworkPage({
   searchParams,
@@ -43,6 +57,7 @@ export default async function NetworkPage({
               <UploadForm hasConnections={false} />
             </div>
           </Card>
+          <SidePanelCard />
         </div>
       </UploadResultProvider>
     );
@@ -67,7 +82,7 @@ export default async function NetworkPage({
           <CardHeader
             level={1}
             title="Network"
-            subtitle="Your LinkedIn connections, from the file you uploaded. Only you can see them."
+            subtitle="Your LinkedIn connections, from your file and the side panel. Only you can see them."
           />
           <div className={styles.section}>
             <ul className={styles.counts}>
@@ -139,6 +154,7 @@ export default async function NetworkPage({
             <DeleteAllConnections total={overview.total} />
           </div>
         </Card>
+        <SidePanelCard />
       </div>
     </UploadResultProvider>
   );

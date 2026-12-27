@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Rolish beside LinkedIn",
+  "short_name": "Rolish",
+  "version": "__VERSION__",
+  "description": "On a LinkedIn profile, click to see your Rolish matches at that company. Takes the page’s address only, and only when you click.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Open Rolish beside this profile",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "service-worker.js" },
+  "permissions": ["sidePanel", "activeTab", "storage"],
+  "host_permissions": ["__ROLISH_ORIGIN__/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src __ROLISH_ORIGIN__; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}

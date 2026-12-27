@@ -1,5 +1,7 @@
 dist/
 dist-e2e/
+dist-panel/
+dist-panel-e2e/
 node_modules/
 test-results/
 playwright-report/

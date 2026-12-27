@@ -6,6 +6,7 @@
   "description": "Interview notetaker for Rolish: records a browser call on the candidate's own computer.",
   "scripts": {
     "build": "node build.mjs",
+    "build:panel": "node build-panel.mjs",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",

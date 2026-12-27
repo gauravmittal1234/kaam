@@ -71,6 +71,11 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 ## 6. Network, groups and insiders (5 minutes)
 
 - **Network:** upload a LinkedIn connections export if you have one. The page says how to ask LinkedIn for it; it can take up to two days.
+- **Side panel beside LinkedIn** (Chrome on a computer):
+  1. On **Network**, press **Set it up**. It says how to add the panel to Chrome from `extension/dist-panel`. That folder is built for one address: `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel` in `extension/` for the live server.
+  2. Click the Rolish icon in the toolbar. The panel must open beside the page. Type the code in.
+  3. Open somebody's LinkedIn profile and click the icon again. Type where they work, and press **Save**. Pick a company from your matches to see jobs.
+  4. Press **Copy the message** and paste it anywhere. Go to another profile: the panel must stay on the first person until you click the icon.
 - **Groups:** create one and post in it.
 - **Insiders:** open one and book a session. Payments are pretend.
 

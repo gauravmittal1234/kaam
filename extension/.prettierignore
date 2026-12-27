@@ -5,3 +5,5 @@ test-results/
 playwright-report/
 package-lock.json
 manual-audio/
+dist-panel/
+dist-panel-e2e/

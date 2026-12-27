@@ -33,6 +33,7 @@ export const STEP_ORDER = [
   'pitch',
   'matching',
   'pay',
+  'panel',
   'network',
   'groups',
   'insiders',

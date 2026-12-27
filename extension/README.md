@@ -4,6 +4,8 @@ A Chrome and Edge extension (Manifest V3) that records an interview running in a
 
 The server half (upload, transcription, notes, screens) is in `app/src/modules/notetaker`, written against [`API_CONTRACT.md`](API_CONTRACT.md). The two copies of `contract.ts` must stay identical; a test in the app checks that.
 
+This folder builds a second, separate extension too: the [side panel beside LinkedIn](#the-side-panel-beside-linkedin). Everything up to that heading is about the notetaker.
+
 ## Commands
 
 ```
@@ -85,3 +87,12 @@ Needs Chrome or Edge 116 or later.
 - The sign sits at the top centre of the call tab and cannot be moved; it may cover part of a call's own toolbar.
 - Fonts: Bricolage Grotesque and Inter are used when installed on the computer; otherwise the system font. No font is downloaded.
 - Each script bundle is about 470 kB because the validation library is included whole.
+
+## The side panel beside LinkedIn
+
+`panel/`, built with `npm run build:panel` into `dist-panel/` (with `ROLISH_ORIGIN`, as above) and loaded in Chrome the same way. Its server half is `app/src/modules/panel`.
+
+- A click on the icon opens the panel and hands it one thing: the address of the page, kept only if it is a LinkedIn profile. No content scripts, nothing that reads a page or watches tabs. `test/panel.test.ts` fails if the permissions grow or such code appears.
+- Permissions: `sidePanel`, `activeTab` (the address, on a click), `storage`, and one host: the Rolish origin.
+- `panel/contract.ts` and `panel/linkedin.ts` are copies of the app's files; a test in the app checks that.
+- Verified in real Chromium against the real app (`app/e2e-extension/panel.spec.ts`), with the panel's page in a tab and the click handed over by Chrome's own event. **Not verified:** a real click on the toolbar, the panel beside a page, LinkedIn itself, Edge.

@@ -112,7 +112,7 @@ export interface UpsertRow extends ParsedConnection {
 }
 
 /** The rules place a title again, except a group set by hand, or by the AI for this same title. */
-const RULES_DECIDE = `(EXCLUDED.position IS NOT NULL AND (connections.role_group_source = 'rules'
+const RULES_DECIDE = `(EXCLUDED.position IS NOT NULL AND NOT connections.is_position_typed AND (connections.role_group_source = 'rules'
   OR (connections.role_group_source = 'ai' AND connections.position IS DISTINCT FROM EXCLUDED.position)))`;
 
 export interface HeldPerson {
@@ -149,8 +149,8 @@ export async function updateMatchKeys(
 
 /**
  * Add the people in a file, or update the ones already there (found by `match_key`).
- * What a file leaves empty never erases what an earlier file gave, and a company or
- * role group the candidate set by hand is never overwritten. Returns how many were new.
+ * What a file leaves empty never erases what an earlier file gave, and a company, job title
+ * or role group the candidate set by hand is never overwritten. Returns how many were new.
  */
 export async function upsertConnections(
   tx: Sql,
@@ -180,7 +180,8 @@ export async function upsertConnections(
                           THEN connections.company_key ELSE EXCLUDED.company_key END,
        company_source = CASE WHEN connections.company_source = 'candidate' OR EXCLUDED.company_name IS NULL
                              THEN connections.company_source ELSE 'file' END,
-       position = COALESCE(EXCLUDED.position, connections.position),
+       position = CASE WHEN connections.is_position_typed THEN connections.position
+                       ELSE COALESCE(EXCLUDED.position, connections.position) END,
        role_group = CASE WHEN ${RULES_DECIDE} THEN EXCLUDED.role_group ELSE connections.role_group END,
        role_group_source = CASE WHEN ${RULES_DECIDE} THEN 'rules' ELSE connections.role_group_source END,
        is_in_latest_export = true,
@@ -409,6 +410,64 @@ export async function updateCompany(
     [userId, ids, company?.name ?? null, company?.key ?? null, 'candidate'],
   );
   return result.rowCount ?? 0;
+}
+
+/** The caller's own connection with this profile address. */
+export async function loadByAddress(
+  userId: number,
+  profileUrl: string,
+  tx: Sql = sqlPool(),
+): Promise<ConnectionRow | null> {
+  return first(
+    await tx.query<ConnectionRow>(
+      `SELECT ${COLUMNS} FROM connections WHERE user_id = $1 AND profile_url = $2
+       ORDER BY id LIMIT 1`,
+      [userId, profileUrl],
+    ),
+  );
+}
+
+export async function loadOne(userId: number, id: number): Promise<ConnectionRow | null> {
+  return first(
+    await sqlPool().query<ConnectionRow>(
+      `SELECT ${COLUMNS} FROM connections WHERE user_id = $1 AND id = $2`,
+      [userId, id],
+    ),
+  );
+}
+
+/** Add one person by hand. They came from no file, so no later file marks them as gone. */
+export async function insertByHand(
+  tx: Sql,
+  userId: number,
+  person: { firstName: string; lastName: string; profileUrl: string },
+): Promise<number> {
+  const row = first(
+    await tx.query<{ id: number }>(
+      `INSERT INTO connections (user_id, match_key, first_name, last_name, profile_url)
+       VALUES ($1, $4, $2, $3, $4) RETURNING id`,
+      [userId, person.firstName, person.lastName, person.profileUrl],
+    ),
+  );
+  return (row as { id: number }).id;
+}
+
+/** Set or clear a job title by hand. The rules place it again, unless the candidate chose the group. */
+export async function updatePosition(
+  tx: Sql,
+  userId: number,
+  id: number,
+  position: string | null,
+  group: RoleGroup,
+): Promise<void> {
+  await tx.query(
+    `UPDATE connections SET position = $3::text, is_position_typed = $3::text IS NOT NULL,
+       role_group = CASE WHEN role_group_source = 'candidate' THEN role_group ELSE $4 END,
+       role_group_source = CASE WHEN role_group_source = 'candidate' THEN 'candidate' ELSE 'rules' END,
+       updated_at = now()
+     WHERE user_id = $1 AND id = $2`,
+    [userId, id, position, group],
+  );
 }
 
 export async function updateRoleGroup(

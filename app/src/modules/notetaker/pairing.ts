@@ -1,5 +1,12 @@
-import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { recordAudit } from '@/lib/audit';
+import {
+  bearerHash,
+  hashBrowserToken,
+  hashPairingCode,
+  newBrowserToken,
+  newPairingCode,
+} from '@/lib/auth/browser-keys';
 import { hashIp } from '@/lib/auth/codes';
 import { isInvited } from '@/lib/auth/invited';
 import { getConfig } from '@/lib/config';
@@ -30,21 +37,16 @@ import {
  * its own table, so neither a web session nor any other key of Rolish's can stand in for it.
  */
 
-/** Letters and digits that cannot be mistaken for one another. */
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const FAILURE_WINDOW_MS = 10 * 60 * 1000;
 const TOUCH_EVERY_MS = 5 * 60 * 1000;
 
-const hashCode = (code: string) =>
-  createHmac('sha256', getConfig().authSecret).update(`notetaker-pairing:${code}`).digest('hex');
+const hashCode = (code: string) => hashPairingCode(getConfig().authSecret, 'notetaker', code);
 /** Keyed, so nobody can work out the user number from it. */
 const accountIdOf = (userId: number) =>
   `acc_${createHmac('sha256', getConfig().authSecret)
     .update(`notetaker-account:${userId}`)
     .digest('hex')
     .slice(0, 32)}`;
-/** 256 random bits need no key to be safe from guessing. */
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export async function createPairingCode(
   userId: number,
@@ -52,10 +54,7 @@ export async function createPairingCode(
 ): Promise<{ code: string; expiresAt: Date }> {
   const now = options.now ?? new Date();
   if (!isNotetakerOn()) throw errors.conflict(NOTETAKER_OFF);
-  const code = Array.from(
-    { length: LIMITS.pairingCodeLength },
-    () => ALPHABET[randomInt(ALPHABET.length)],
-  ).join('');
+  const code = newPairingCode(LIMITS.pairingCodeLength);
   const expiresAt = new Date(now.getTime() + LIMITS.pairingCodeTtlSeconds * 1000);
   await inSqlTransaction(async (tx) => {
     await assertCandidate(userId, tx);
@@ -78,7 +77,7 @@ export async function redeemPairingCode(
 ): Promise<PairResponse> {
   const now = options.now ?? new Date();
   const ipHash = options.address ? hashIp(getConfig().authSecret, options.address) : null;
-  const token = randomBytes(32).toString('base64url');
+  const token = newBrowserToken();
   const expiresAt = new Date(now.getTime() + LIMITS.tokenTtlDays * DAY_MS);
   // The outcome is returned, not thrown, so that a wrong code is still counted.
   const outcome = await inSqlTransaction(async (tx) => {
@@ -96,7 +95,7 @@ export async function redeemPairingCode(
     }
     const id = await insertToken(tx, {
       userId,
-      tokenHash: hashToken(token),
+      tokenHash: hashBrowserToken(token),
       deviceLabel: request.deviceLabel.replace(/\s+/g, ' ').trim() || 'A browser',
       expiresAt,
     });
@@ -134,8 +133,8 @@ export async function authenticateToken(
   options: { now?: Date } = {},
 ): Promise<TokenHolder> {
   const now = options.now ?? new Date();
-  const token = /^Bearer ([A-Za-z0-9_-]{43,200})$/.exec(authorization ?? '')?.[1];
-  const row = token ? await loadToken(hashToken(token), now) : null;
+  const hash = bearerHash(authorization);
+  const row = hash ? await loadToken(hash, now) : null;
   if (!row || !isInvited(row.email)) throw refuse.unauthorised();
   if (!row.lastUsedAt || now.getTime() - row.lastUsedAt.getTime() > TOUCH_EVERY_MS) {
     await touchToken(row.id, now);

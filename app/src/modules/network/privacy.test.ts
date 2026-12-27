@@ -41,6 +41,8 @@ const MAY_IMPORT = [
   'app/(candidate-records)/pitches/[pitchId]/page.tsx',
   'app/actions/network.ts',
   'app/api/network/',
+  // The side panel beside LinkedIn: the candidate's own browser, connected by the candidate.
+  'modules/panel/service.ts',
 ];
 
 /** The worker loads one file of the module, which erases a deleted account's rows and hands out nothing. */

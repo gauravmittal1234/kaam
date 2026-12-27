@@ -268,10 +268,10 @@ export function ConnectionsBrowser({
                       <span className={styles.personName}>{item.name}</span>
                       <p>
                         {[item.position, item.companyName].filter(Boolean).join(' · ') ||
-                          'Company and job title not in your file'}
+                          'Company and job title not known'}
                       </p>
                       <p>
-                        {connected ? `Connected ${connected}` : 'Connected date not in your file'}
+                        {connected ? `Connected ${connected}` : 'Connection date not known'}
                         {opened ? ` · You opened LinkedIn on ${opened}` : ''}
                       </p>
                       <div className={styles.badges}>

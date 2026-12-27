@@ -16,10 +16,12 @@ import { getSyncSummary, INDIA_CITIES } from '@/modules/roles';
 import {
   loadMatch,
   loadMatchedCompanyIds,
+  loadMatchedRoles,
   loadMatchList,
   loadMatchWithoutPay,
   loadSummary,
   updateMatchState,
+  type MatchedRole,
 } from './queries';
 import {
   DEFAULT_FILTERS,
@@ -201,4 +203,9 @@ export async function getMatchReadiness(userId: number): Promise<MatchReadiness>
 /** Companies with an open role this candidate is matched to and has not dismissed. */
 export async function listMatchedCompanyIds(userId: number): Promise<number[]> {
   return loadMatchedCompanyIds(userId);
+}
+
+/** The roles that fit or were saved, by name: for finding the ones at one company. */
+export async function listMatchedRoles(userId: number): Promise<MatchedRole[]> {
+  return loadMatchedRoles(userId);
 }

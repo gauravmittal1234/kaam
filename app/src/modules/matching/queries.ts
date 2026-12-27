@@ -462,3 +462,31 @@ export async function loadMatchedCompanyIds(userId: number): Promise<number[]> {
     ORDER BY r.company_id LIMIT 1000`);
   return result.rows.map((row) => row.company_id);
 }
+
+export interface MatchedRole {
+  roleId: number;
+  title: string;
+  companyId: number;
+  companyName: string;
+}
+
+/** What Matches shows the candidate: the open roles that fit, and any they saved. Best first. */
+export async function loadMatchedRoles(userId: number): Promise<MatchedRole[]> {
+  const result = await getDb().execute<{
+    role_id: number;
+    title: string;
+    company_id: number;
+    company_name: string;
+  }>(sql`
+    SELECT r.id AS role_id, r.title, r.company_id, c.name AS company_name
+    FROM role_matches m JOIN roles r ON r.id = m.role_id JOIN companies c ON c.id = r.company_id
+    WHERE m.user_id = ${userId} AND m.is_current AND m.state <> 'dismissed' AND r.closed_at IS NULL
+      AND r.duplicate_of_role_id IS NULL AND c.deleted_at IS NULL AND (m.state = 'saved' OR NOT m.is_outside_preferences)
+    ORDER BY (m.state = 'saved') DESC, m.rank_score DESC, r.id LIMIT 1000`);
+  return result.rows.map((row) => ({
+    roleId: row.role_id,
+    title: row.title,
+    companyId: row.company_id,
+    companyName: row.company_name,
+  }));
+}
