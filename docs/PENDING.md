@@ -15,7 +15,10 @@ Everything else here can wait until after those.
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
 - [ ] Trial keys for two email finders (Anymail Finder first) to test accuracy on about 50 live Indian roles.
 - [x] Product name and domain: Rolish, rolish.in (registered with GoDaddy until 26 Dec 2027). Still open: a trademark check by a lawyer before spending on a logo or rolish.com.
-- [ ] A hosting choice and a hosted database (Supabase Mumbai was the researched option).
+- [x] A hosted database: Supabase, Mumbai, made on 27 Dec 2026. All 87 migrations are applied and the tables match the local ones. It is empty, and nothing uses it yet. The address is `SUPABASE_DATABASE_URL` in `.env`.
+- [ ] A host for the app, the website and the worker. It must set `DATABASE_URL` to the Supabase address with `sslmode=verify-full` and Supabase's root certificate.
+- [ ] Supabase runs PostgreSQL 17; the tests run on 16. Run them once on 17 before launch.
+- [ ] Before real people join: move Supabase to a paid plan, for automatic backups and so the project is not paused.
 
 - [ ] An email-sending service and a verified sending domain for sign-in codes. The app can already hand codes to any HTTPS address (`NOTIFY_ADAPTER=webhook`, see decision 26), but something must sit at that address and send the email; once you pick a service, a direct adapter for it is a small job. A production server will not start without this.
 - [ ] Tell the production server its own address and its database: `APP_URL` (the `https` address people open, such as https://rolish.in) and `DATABASE_URL`. It will not start without both.
