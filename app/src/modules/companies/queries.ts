@@ -34,6 +34,15 @@ export async function writeBoardCompany(
   );
 }
 
+/** Every board on record as "provider/token", including those of companies taken off the list. */
+export async function loadKnownBoards(): Promise<Set<string>> {
+  const rows = await getDb()
+    .select({ provider: companies.boardProvider, token: companies.boardToken })
+    .from(companies)
+    .where(isNotNull(companies.boardToken));
+  return new Set(rows.map((row) => `${row.provider}/${row.token?.toLowerCase()}`));
+}
+
 /** A made-up company for sample data. It has no board and is found again by its name. */
 export async function writeSampleCompany(
   input: SampleCompany,

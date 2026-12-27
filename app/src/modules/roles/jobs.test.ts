@@ -4,7 +4,7 @@ import { closeDb, getPool } from '@/lib/db';
 import { registeredHandlers, runOnce } from '@/lib/jobs/worker';
 import { enqueue } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
-import { upsertBoardCompany } from '@/modules/companies';
+import { COMPANY_SEED_LIST, listBoardCompanies, upsertBoardCompany } from '@/modules/companies';
 import { overridePorts, resetPorts } from '@/ports/registry';
 import { resetDatabase } from '@/test/db';
 import { ROLES_CHANGED_JOB, SCHEDULE_SYNC_JOB, SYNC_COMPANY_JOB } from './index';
@@ -161,5 +161,23 @@ describe('ensureSyncScheduled', () => {
     expect(await ensureSyncScheduled('live')).toBe(true);
     expect(await ensureSyncScheduled('live')).toBe(false);
     expect((await jobs()).map((job) => job.kind)).toEqual([SCHEDULE_SYNC_JOB]);
+  });
+
+  it('fills an empty company list, so a new server has jobs to match against', async () => {
+    await ensureSyncScheduled('fake');
+    expect(await listBoardCompanies()).toEqual([]);
+    await ensureSyncScheduled('live');
+    expect(await listBoardCompanies()).toHaveLength(COMPANY_SEED_LIST.length);
+  });
+
+  it('keeps what staff changed, and does not bring back a company they took off', async () => {
+    await ensureSyncScheduled('live');
+    const [renamed, removed] = await listBoardCompanies();
+    await pool.query(`UPDATE companies SET name = 'Renamed by staff' WHERE id = $1`, [renamed?.id]);
+    await pool.query(`UPDATE companies SET deleted_at = now() WHERE id = $1`, [removed?.id]);
+    await ensureSyncScheduled('live');
+    const after = await listBoardCompanies();
+    expect(after).toHaveLength(COMPANY_SEED_LIST.length - 1);
+    expect(after.find((row) => row.id === renamed?.id)?.name).toBe('Renamed by staff');
   });
 });

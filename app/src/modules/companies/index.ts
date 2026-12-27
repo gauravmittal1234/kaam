@@ -3,7 +3,14 @@
  * job board roles are read from. Other modules import from here only.
  */
 import { errors } from '@/lib/errors';
-import { loadBoardCompanies, loadCompany, writeBoardCompany, writeSampleCompany } from './queries';
+import {
+  loadBoardCompanies,
+  loadCompany,
+  loadKnownBoards,
+  writeBoardCompany,
+  writeSampleCompany,
+} from './queries';
+import { COMPANY_SEED_LIST } from './seed-list';
 import {
   boardCompanyInputSchema,
   sampleCompanyInputSchema,
@@ -48,6 +55,21 @@ export async function upsertBoardCompany(
     throw errors.validation(parsed.error.issues[0]?.message ?? 'Check the company details.');
   }
   return writeBoardCompany(parsed.data);
+}
+
+/**
+ * Add the curated companies that are not on record yet, and say how many were added.
+ * One that is already there is left as it is, and one that was taken off stays off.
+ */
+export async function addMissingCuratedCompanies(): Promise<number> {
+  const known = await loadKnownBoards();
+  let added = 0;
+  for (const entry of COMPANY_SEED_LIST) {
+    if (known.has(`${entry.board.provider}/${entry.board.token.toLowerCase()}`)) continue;
+    await upsertBoardCompany(entry);
+    added += 1;
+  }
+  return added;
 }
 
 /**

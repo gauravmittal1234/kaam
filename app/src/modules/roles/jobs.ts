@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
-import { listBoardCompanies } from '@/modules/companies';
+import { addMissingCuratedCompanies, listBoardCompanies } from '@/modules/companies';
 import { ROLES_CHANGED_JOB, SCHEDULE_SYNC_JOB, SYNC_COMPANY_JOB } from './index';
 import { syncCompanyRoles } from './sync';
 
@@ -48,10 +48,12 @@ if (!registeredHandlers()[SYNC_COMPANY_JOB]) {
 }
 
 /**
- * Make sure the scheduler is booked. Called when the worker starts. Does nothing unless
- * the real job boards are switched on, so a worker running on stand-ins never syncs.
+ * Make sure there are companies to read and the scheduler is booked. Called when the worker
+ * starts, so a new server fills its own job list. Does nothing unless the real job boards
+ * are switched on, so a worker running on stand-ins never syncs.
  */
 export async function ensureSyncScheduled(jobFeed: 'fake' | 'live' | 'off'): Promise<boolean> {
   if (jobFeed !== 'live') return false;
+  await addMissingCuratedCompanies();
   return (await enqueueUnique(SCHEDULE_SYNC_JOB, {})) !== null;
 }

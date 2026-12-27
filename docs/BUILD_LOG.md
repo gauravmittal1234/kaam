@@ -1026,3 +1026,8 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - The database settings that Supabase needs, checked there with read-only queries (409, 410).
 - `deploy/`: server setup, updates with a way back, backups, and a rehearsal of all of it on GitHub (411 to 415). Nothing was created on AWS.
 - Later the same day, with the founder's yes: the server was created on AWS Lightsail in Mumbai, and `app.rolish.in` points to it. Private: three invited addresses.
+
+## 27 December 2026: matches were empty on the live server
+
+- The founder's profile had no matches. The job feed was on, but the live database had no companies, so there was nothing to read. Fixed there by running the sync once: 39 of 39 boards read, 7,446 open roles, 1,197 in India.
+- It cannot happen again: a worker with the real boards on fills the list itself (416).
