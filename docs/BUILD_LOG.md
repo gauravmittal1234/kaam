@@ -1050,3 +1050,10 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - An independent review found 12 faults; all are fixed. The two that mattered most: a figure could change its unit without being caught, and a sum could ignore crore and lakh.
 - **Measured against the real service on one listed company:** $0.22 to research it, once for everybody, and $0.04 for each candidate. The first version cost $3.94. The staff desk shows what Claude costs; one limit a day stops it.
 - Five roles then reviewed the whole system: `docs/reviews/12-panel.md`.
+
+## 27 December 2026: the panel's fixes, one font, and the funnel
+
+- Every candidate and hiring screen worked over after `docs/reviews/13-panel.md` (480 to 488). Inter everywhere.
+- `modules/funnel`: the candidate's real counts against a target per role type, on Home and on `/progress` (489 to 495). The targets are Ashby's published rates, worldwide; there is no Indian figure and no reply rate. The weekly goal of 10 is our own.
+- Checked: 3,265 unit tests, 131 browser tests over two sizes, the Gmail suite at both sizes, the production build. One release was stopped by GitHub because the Gmail suite had not been run here after "Start pitch" moved on phones.
+- Not done: the funnel with a real person's applications. The panel has not scored the result again.
