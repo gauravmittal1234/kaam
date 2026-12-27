@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { ButtonLink, Card, EmptyState, PageHeader, Skeleton, Stack } from '@/components/ui';
+import { Badge, ButtonLink, Card, EmptyState, PageHeader, Skeleton, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import {
@@ -21,6 +21,8 @@ import {
   matchStyles as styles,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
+import { listTracker, STAGE_LABEL, type TrackerStage } from '@/modules/outreach';
+import { STAGE_TONE } from '@/modules/outreach/format';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
@@ -115,6 +117,10 @@ export default async function MatchesPage({
     user.id,
     list.items.map((item) => item.roleId),
   );
+  const stages =
+    pitchIds.size > 0
+      ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item.stage]))
+      : new Map<number, TrackerStage>();
   const logos = await getCompanyLogos(list.items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
   const isFiltered = filtersToQuery({ ...shown, view: DEFAULT_FILTERS.view, page: 1 }) !== '';
@@ -168,15 +174,19 @@ export default async function MatchesPage({
           />
         </Card>
         <div className={styles.split} data-pane={picked !== undefined || undefined}>
-          <Card>
+          <div className={styles.listSide}>
             {list.items.length > 0 ? (
-              <ol className={styles.list} aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}>
+              <ol
+                className={styles.cards}
+                aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}
+              >
                 {list.items.map((item) => (
                   <MatchRow
                     key={item.roleId}
                     item={item}
                     now={now}
                     logo={logos.get(item.companyId)}
+                    flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
                     pane={{
                       href: paneHref(item.roleId),
                       isPicked: item.roleId === picked,
@@ -188,6 +198,7 @@ export default async function MatchesPage({
                           roleId={item.roleId}
                           roleTitle={item.title}
                           pitchId={pitchIds.get(item.roleId) ?? null}
+                          size="md"
                         />
                       ) : null
                     }
@@ -195,7 +206,9 @@ export default async function MatchesPage({
                 ))}
               </ol>
             ) : (
-              <NothingToShow view={filters.view} isFiltered={isFiltered} list={list} />
+              <Card>
+                <NothingToShow view={filters.view} isFiltered={isFiltered} list={list} />
+              </Card>
             )}
             {list.pageCount > 1 ? (
               <nav className={styles.pager} aria-label="Pages">
@@ -222,7 +235,7 @@ export default async function MatchesPage({
                 </div>
               </nav>
             ) : null}
-          </Card>
+          </div>
           {picked === undefined ? null : (
             // The key: another job starts at its top.
             <aside key={picked} className={styles.pane} aria-label="The job" tabIndex={0}>
@@ -242,6 +255,15 @@ export default async function MatchesPage({
       </Stack>
     </MatchActionsProvider>
   );
+}
+
+/** How far their own pitch for a job has got, so that nobody pitches twice by mistake. */
+function pitchFlag(stage: TrackerStage | undefined) {
+  if (!stage) return null;
+  if (stage === 'drafted') return <Badge tone="indigo">Pitch started</Badge>;
+  if (stage === 'approved') return <Badge tone="indigo">Pitch approved</Badge>;
+  if (stage === 'sent') return <Badge tone="indigo">Pitch sent</Badge>;
+  return <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>;
 }
 
 function PaneLoading() {

@@ -21,6 +21,8 @@ put that first, and remove what does not help.
 - Marigold means "this needs you" or the brand. Never decoration.
 - Rows: mark or avatar, title, one or two quiet lines, then state and one action. The whole row opens the thing.
 - Rare or destructive actions go last and quiet, or in a menu. Destructive ones confirm.
+- A job is always `JobCard` (`src/components/job-card`): `card` in a list to choose from, `row` inside a card
+  with its own title, `inset` when it is mentioned in something else. Do not lay one out by hand.
 - Type only from the `--t-*` shorthands; colour, radius, motion only from tokens.
 
 **Words**

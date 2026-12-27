@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
-import { Badge, Card, CardHeader, CompanyMark, Icon, type BadgeTone } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
+import { Badge, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
 import { formatRupees, shortRupees } from '@/lib/rupees';
@@ -203,6 +204,27 @@ export function OwnOfferList({
       offer.isOnHold && offer.status === 'open'
         ? ({ text: 'On hold', tone: 'neutral' } as const)
         : stateOf(offer, 'candidate');
+    const rest = `${ENGAGEMENT_LABEL[offer.engagement]}${
+      offer.answerBy && offer.status === 'open' ? ` · Answer by ${writeDay(offer.answerBy)}` : ''
+    }`;
+    if (withTitle) {
+      return (
+        <JobCard
+          key={offer.id}
+          as="section"
+          look="row"
+          level={3}
+          data-testid="own-offer"
+          data-status={offer.status}
+          company={offer.companyName}
+          logo={logos?.get(offer.companyId ?? 0)}
+          title={<Link href={`/offers/${offer.id}`}>{offer.roleTitle}</Link>}
+          detail={`${offerLine(offer)} · ${rest}`}
+          hasLongDetail
+          status={<Badge tone={state.tone}>{state.text}</Badge>}
+        />
+      );
+    }
     return (
       <section
         key={offer.id}
@@ -210,23 +232,11 @@ export function OwnOfferList({
         data-testid="own-offer"
         data-status={offer.status}
       >
-        {withTitle ? (
-          <CompanyMark name={offer.companyName} logo={logos?.get(offer.companyId ?? 0)} />
-        ) : null}
         <div className={own.rowWords}>
           <h3>
-            <Link href={`/offers/${offer.id}`}>
-              {withTitle ? offer.roleTitle : offerLine(offer)}
-            </Link>
+            <Link href={`/offers/${offer.id}`}>{offerLine(offer)}</Link>
           </h3>
-          {withTitle ? <p>{offer.companyName}</p> : null}
-          <p className={styles.small}>
-            {withTitle ? `${offerLine(offer)} · ` : ''}
-            {ENGAGEMENT_LABEL[offer.engagement]}
-            {offer.answerBy && offer.status === 'open'
-              ? ` · Answer by ${writeDay(offer.answerBy)}`
-              : ''}
-          </p>
+          <p className={styles.small}>{rest}</p>
         </div>
         <Badge tone={state.tone}>{state.text}</Badge>
         <Icon name="next" size="sm" />

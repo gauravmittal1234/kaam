@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CompanyMark, SelectField } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
+import { SelectField } from '@/components/ui';
 import { Composer } from './Composer';
 import styles from './groups.module.css';
 
@@ -11,20 +12,22 @@ export function ShareRole({
   role,
   groups,
 }: {
-  role: { roleId: number; title: string; companyName: string };
+  role: { roleId: number; title: string; companyName: string; logo?: string | null };
   groups: { groupId: number; name: string }[];
 }) {
   const router = useRouter();
   const [groupId, setGroupId] = useState(groups[0]?.groupId ?? 0);
   return (
     <div className={styles.form}>
-      <div className={styles.shared} data-testid="share-role">
-        <CompanyMark name={role.companyName} />
-        <div>
-          <p className={styles.sharedTitle}>{role.title}</p>
-          <p>{role.companyName}</p>
-        </div>
-      </div>
+      <JobCard
+        as="div"
+        look="inset"
+        level={null}
+        data-testid="share-role"
+        company={role.companyName}
+        logo={role.logo}
+        title={role.title}
+      />
       <SelectField
         name="share-group"
         label="Group"

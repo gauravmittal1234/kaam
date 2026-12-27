@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { saveFunnelGoalsAction } from '@/app/actions/funnel';
-import { ButtonLink, Card, CardBody, CardHeader, CompanyMark, SelectField } from '@/components/ui';
+import { ButtonLink, Card, CardBody, CardHeader, SelectField } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
 import { writeDay } from '@/lib/india-time';
 import { ROLE_TYPE_LABEL, ROLE_TYPES, WEEKLY_GOAL, type RoleType } from '../rates';
 import type { Reached } from '../reached';
@@ -50,6 +51,8 @@ export interface PlanProps {
   /** The newest few that reached each step. */
   lists: Record<Step, Reached[]>;
   unlinked: { interviews: number; offers: number };
+  /** The logo of the company each application went to, by pitch, where there is one. */
+  logos: Record<number, string>;
 }
 
 /** The funnel, large, beside the pace they set. Moving the pace moves the drawing. */
@@ -143,20 +146,23 @@ export function Plan(props: PlanProps) {
             ) : (
               <ul className={styles.list}>
                 {lists[step].map((item) => (
-                  <li key={item.pitchId}>
-                    <CompanyMark name={item.companyName} />
-                    <div>
-                      <Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>
-                      <p>{item.companyName}</p>
-                    </div>
-                    <p className={styles.reached}>
-                      {STEP_LABEL[item.steps.at(-1) as Step]}
-                      <span>
-                        {item.steps.length > 1 ? 'Sent ' : ''}
-                        {writeDay(item.day)}
-                      </span>
-                    </p>
-                  </li>
+                  <JobCard
+                    key={item.pitchId}
+                    look="row"
+                    level={3}
+                    company={item.companyName}
+                    logo={props.logos[item.pitchId]}
+                    title={<Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>}
+                    status={
+                      <p className={styles.reached}>
+                        {STEP_LABEL[item.steps.at(-1) as Step]}
+                        <span>
+                          {item.steps.length > 1 ? 'Sent ' : ''}
+                          {writeDay(item.day)}
+                        </span>
+                      </p>
+                    }
+                  />
                 ))}
               </ul>
             )}

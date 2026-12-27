@@ -1,4 +1,5 @@
-import { Badge, Card, CardHeader, CompanyMark, Money } from '@/components/ui';
+import { Badge, Card, CardHeader } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { engagementText } from '@/lib/engagement';
 import type { MoneyRange } from '@/lib/rupees';
@@ -39,11 +40,6 @@ export function RolePreview({
   isNew: boolean;
 }) {
   const months = Number(typed.contractMonths);
-  const where = [
-    typed.location.trim() ? placeOf(typed) : 'Place',
-    engagementText(typed.engagement, months > 0 ? months : null),
-    isNew ? 'Today' : null,
-  ];
   const lines = descriptionBlocks(typed.description)
     .flatMap((block) =>
       block.kind === 'list' ? block.items.map((item) => `• ${item}`) : block.text,
@@ -53,28 +49,26 @@ export function RolePreview({
     <Card className={styles.preview} role="region" aria-label="Preview" data-testid="role-preview">
       <CardHeader title="How candidates see it" subtitle="It changes as you type." />
       <div className={styles.job}>
-        <CompanyMark name={company.name} size="lg" logo={logo} />
-        <div className={styles.jobMain}>
-          <p className={styles.jobTitle} data-empty={!typed.title.trim() || undefined}>
-            {typed.title.trim() || 'Role title'}
-          </p>
-          <p className={styles.jobCompany}>{company.name}</p>
-          <p className={styles.jobMeta}>{where.filter(Boolean).join(' · ')}</p>
-          <p className={styles.jobMeta}>
-            {pay.min !== null || pay.max !== null ? (
-              <span className={styles.jobPay}>
-                <Money {...pay} />
-              </span>
-            ) : (
-              'Pay not stated'
-            )}
-          </p>
-          {company.isReviewed ? null : (
-            <p className={styles.jobBadge}>
-              <Badge tone="amber">Company not reviewed</Badge>
-            </p>
-          )}
-        </div>
+        <JobCard
+          as="div"
+          level={null}
+          company={company.name}
+          logo={logo}
+          title={
+            <span data-empty={!typed.title.trim() || undefined}>
+              {typed.title.trim() || 'Role title'}
+            </span>
+          }
+          detail={isNew ? 'Today' : null}
+          status={company.isReviewed ? null : <Badge tone="amber">Company not reviewed</Badge>}
+          pay={pay.min !== null || pay.max !== null ? pay : null}
+          place={typed.location.trim() ? placeOf(typed) : 'Place'}
+          kind={
+            typed.engagement === 'full_time'
+              ? null
+              : engagementText(typed.engagement, months > 0 ? months : null)
+          }
+        />
       </div>
       <div className={styles.opened}>
         <h3>When they open it</h3>

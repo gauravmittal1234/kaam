@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ButtonLink, Card, CardBody, EmptyState, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { listMyGroups } from '@/modules/groups';
 import { ShareRole } from '@/modules/groups/components';
 import { getMatchForRole } from '@/modules/matching';
@@ -27,6 +28,7 @@ export default async function ShareRolePage({
   const roleId = typeof raw === 'string' && /^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null;
   const usable = roleId !== null && roleId <= 2_147_483_647;
   const role = usable && (await getMatchForRole(user.id, roleId)) ? await getRole(roleId) : null;
+  const logo = role ? (await getCompanyLogos([role.companyId])).get(role.companyId) : null;
   const groups = role ? await listMyGroups(user.id) : [];
   return (
     <Frame kind="single">
@@ -69,7 +71,7 @@ export default async function ShareRolePage({
         ) : (
           <CardBody>
             <ShareRole
-              role={{ roleId: role.id, title: role.title, companyName: role.companyName }}
+              role={{ roleId: role.id, title: role.title, companyName: role.companyName, logo }}
               groups={groups.map((group) => ({ groupId: group.groupId, name: group.name }))}
             />
           </CardBody>

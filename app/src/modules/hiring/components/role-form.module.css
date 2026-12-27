@@ -58,37 +58,11 @@
   grid-column: 2;
   grid-row: 1 / 3;
 }
-/* The look of a row in the candidate's list of jobs. */
+/* The card itself, on the ground it has in the candidate's list. */
 .job {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  align-items: start;
-  gap: 0 16px;
-  padding: 20px var(--pad);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.jobMain {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.jobTitle {
-  font: var(--t-row);
-}
-.jobCompany {
-  color: var(--ink2);
-}
-.jobMeta {
-  margin-top: 2px;
-  color: var(--mute);
-  font: var(--t-meta);
-}
-.jobPay {
-  color: var(--ink);
-  font-weight: 600;
-}
-.jobBadge {
-  margin-top: 8px;
+  padding: 16px;
+  background: var(--ground);
+  border-block: 1px solid var(--line);
 }
 .preview [data-empty],
 .waiting {

@@ -51,21 +51,51 @@
   background: var(--tint-plum);
   color: var(--tint-plum-text);
 }
-/* A company: square, with the first letter of its name. */
+/* A company: square, with the first letter of its name on a deep colour drawn from it. */
 .mark {
   border-radius: var(--r-md);
-  font: 600 18px/1 var(--disp);
+  font: 700 20px/1 var(--disp);
+  letter-spacing: -0.02em;
+}
+.mark:not(.logo) {
+  --deep: var(--ind-press);
+  background:
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, var(--deep), white 18%) 0 52%,
+      transparent 53%
+    ),
+    var(--deep);
+  color: #fff;
+}
+.mark.t1:not(.logo) {
+  --deep: var(--ink);
+}
+.mark.t2:not(.logo) {
+  --deep: var(--green);
+}
+.mark.t3:not(.logo) {
+  --deep: var(--tint-rose-text);
+}
+.mark.t4:not(.logo) {
+  --deep: var(--tint-teal-text);
+}
+.mark.t5:not(.logo) {
+  --deep: var(--tint-sky-text);
+}
+.mark.t6:not(.logo) {
+  --deep: var(--tint-plum-text);
 }
 .mark.sm {
   font-size: 14px;
 }
 .mark.lg {
-  font-size: 20px;
+  font-size: 24px;
 }
 .mark.xl {
   width: 64px;
   height: 64px;
-  font-size: 28px;
+  font-size: 32px;
   border-radius: var(--r-lg);
 }
 /* Its own logo: drawn on white when it is stored, so the tile is white in every theme. */

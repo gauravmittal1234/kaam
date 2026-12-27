@@ -218,31 +218,6 @@
   background: var(--tint);
   color: var(--mute);
 }
-.shared {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--tint);
-  color: var(--ink2);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.shared > div {
-  min-width: 0;
-}
-.sharedTitle {
-  font: var(--t-row);
-  color: var(--ink);
-}
-a.sharedTitle:hover {
-  color: var(--ind);
-}
-.shared .small {
-  margin-top: 4px;
-}
 .postFoot {
   border-top: 1px solid var(--line);
   padding-top: 8px;

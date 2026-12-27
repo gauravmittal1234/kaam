@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { filtersToQuery, formatDay, postedAgo, whereText } from './format';
+import { filtersToQuery, formatDay, postedAgo, postedWhen, whereText } from './format';
 import { DEFAULT_FILTERS } from './types';
 
 describe('dates', () => {
@@ -16,6 +16,11 @@ describe('dates', () => {
     expect(postedAgo(null, now)).toBe('No posting date given');
     // A date in the future is a mistake in the posting, not something to repeat.
     expect(postedAgo(new Date('2027-01-05T06:00:00Z'), now)).toBe('Posted today');
+  });
+  it('drops the word where a label has already said it', () => {
+    expect(postedWhen(new Date('2026-12-26T01:00:00Z'), now)).toBe('Today');
+    expect(postedWhen(new Date('2026-12-14T06:00:00Z'), now)).toBe('12 days ago');
+    expect(postedWhen(null, now)).toBe('No date given');
   });
 });
 

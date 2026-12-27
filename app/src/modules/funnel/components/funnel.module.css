@@ -386,34 +386,14 @@
   margin: 0;
   padding: 0;
 }
-.list li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-}
-.list li > div {
-  flex: 1;
-  min-width: 0;
-}
-.list a {
-  font: var(--t-label);
-  overflow-wrap: anywhere;
-}
-.list a:hover {
-  color: var(--ind);
-}
-.list div p,
 .reached span,
 .listFoot {
   font: var(--t-meta);
   color: var(--mute);
 }
 .reached {
-  flex: none;
-  text-align: right;
   font: 500 14px/20px var(--body);
+  color: var(--ink);
 }
 .reached span {
   display: block;
@@ -561,15 +541,6 @@
   }
 }
 @media (max-width: 640px) {
-  .list li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 12px;
-  }
-  .reached {
-    grid-column: 2;
-    text-align: left;
-  }
   .reached span {
     display: inline;
     margin-left: 8px;

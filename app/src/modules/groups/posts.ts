@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
+import { getCompanyLogos } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
 import { getRole, ROLISH_PROVIDER } from '@/modules/roles';
 import { assertCandidate, requireMembership } from './access';
@@ -60,6 +61,8 @@ export interface SharedRole {
   roleId: number;
   title: string;
   companyName: string;
+  /** The address of the company's logo, where it has one that may be shown. */
+  logo: string | null;
   isOpen: boolean;
   /** The company's own posting, when the role is not one posted on Rolish. */
   postingUrl: string | null;
@@ -68,6 +71,7 @@ export interface SharedRole {
 async function describeRoles(ids: (number | null)[]): Promise<Map<number, SharedRole>> {
   const distinct = [...new Set(ids.filter((id): id is number => id !== null))];
   const roles = await Promise.all(distinct.map((id) => getRole(id)));
+  const logos = await getCompanyLogos(roles.map((role) => role?.companyId));
   const map = new Map<number, SharedRole>();
   for (const role of roles) {
     if (!role) continue;
@@ -75,6 +79,7 @@ async function describeRoles(ids: (number | null)[]): Promise<Map<number, Shared
       roleId: role.id,
       title: role.title,
       companyName: role.companyName,
+      logo: logos.get(role.companyId) ?? null,
       isOpen: role.isOpen,
       postingUrl:
         role.provider !== ROLISH_PROVIDER && /^https:\/\//.test(role.applyUrl)

@@ -95,10 +95,12 @@ export function SaveButton({
 }) {
   const { change, pendingId } = useMatchActions();
   const isSaved = state === 'saved';
+  // Saved by a click just now, and not on arrival: it says so with a small jump.
+  const [wasClicked, setWasClicked] = useState(false);
   if (state === 'dismissed') {
     return (
       <Button
-        variant="outline"
+        data-corner="words"
         aria-busy={pendingId === roleId || undefined}
         aria-label={`Put back ${title}`}
         onClick={() => change(roleId, title, 'new')}
@@ -110,14 +112,18 @@ export function SaveButton({
   const word = isSaved ? 'Saved' : 'Save';
   return (
     <Button
-      variant={iconOnly ? 'ghost' : 'outline'}
       iconOnly={iconOnly}
-      className={iconOnly ? styles.iconButton : styles.save}
+      data-corner={iconOnly ? 'icon' : undefined}
+      data-just={(wasClicked && isSaved) || undefined}
+      className={iconOnly ? undefined : styles.save}
       aria-busy={pendingId === roleId || undefined}
       aria-pressed={isSaved}
       title={iconOnly ? word : undefined}
       aria-label={`${word} ${title}`}
-      onClick={() => change(roleId, title, isSaved ? 'new' : 'saved')}
+      onClick={() => {
+        setWasClicked(true);
+        change(roleId, title, isSaved ? 'new' : 'saved');
+      }}
     >
       <Icon name="bookmark" size={iconOnly ? 'md' : 'sm'} />
       {iconOnly ? null : word}
@@ -138,9 +144,9 @@ export function NotForMeButton({
   const { change, pendingId } = useMatchActions();
   return (
     <Button
-      variant="ghost"
+      variant={iconOnly ? 'outline' : 'ghost'}
       iconOnly={iconOnly}
-      className={iconOnly ? styles.iconButton : undefined}
+      data-corner={iconOnly ? 'icon' : undefined}
       aria-busy={pendingId === roleId || undefined}
       title={iconOnly ? 'Not for me' : undefined}
       aria-label={`Not for me: ${title}`}
