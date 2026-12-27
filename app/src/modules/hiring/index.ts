@@ -9,6 +9,7 @@
  * - nothing here reads a candidate's pay, preferences, matches, groups or tracker. The
  *   hiring side is given what the candidate sent, and that is all.
  */
+export { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB } from './alerts';
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
 export {
   getHiringPageActor,
