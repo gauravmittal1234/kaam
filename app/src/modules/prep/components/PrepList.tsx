@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import {
   Badge,
-  ButtonLink,
   Card,
   CardHeader,
+  CompanyMark,
   Icon,
   type BadgeTone,
   type IconName,
@@ -13,9 +13,12 @@ import { writeMoment } from '@/lib/india-time';
 import type { CompanyLogos } from '@/modules/companies';
 import type { OwnInterview } from '@/modules/interviews';
 import type { PitchSummary } from '@/modules/pitch';
-import { PrepareForRoleButton } from './PrepControls';
+import { countdown } from '../countdown';
 import type { PrepListItem, PrepSummary } from '../types';
-import styles from './prep.module.css';
+import { SaidRing } from './Practise';
+import { PrepareForRoleButton } from './PrepControls';
+import { keyOf } from './store-key';
+import styles from './list.module.css';
 
 const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> = {
   researching: { text: 'Researching', tone: 'indigo' },
@@ -24,63 +27,92 @@ const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> =
   failed: { text: 'Did not finish', tone: 'red' },
 };
 
-export function PrepList({ preps, logos }: { preps: PrepListItem[]; logos?: CompanyLogos }) {
-  return (
-    <ul className={styles.jobs} aria-label="Your preparation">
-      {preps.map((prep) => (
-        <JobCard
-          key={prep.id}
-          look="row"
-          level={3}
-          data-testid="prep-item"
-          company={prep.companyName}
-          logo={logos?.get(prep.companyId ?? 0)}
-          title={<Link href={`/prep/${prep.id}`}>{prep.roleTitle}</Link>}
-          detail={
-            prep.startsAt ? `Interview on ${writeMoment(prep.startsAt)}, India time` : undefined
-          }
-          hasLongDetail
-          status={<Badge tone={STATUS[prep.status].tone}>{STATUS[prep.status].text}</Badge>}
-        />
-      ))}
-    </ul>
-  );
+/** One thing to walk into: an interview still to prepare for, or a pack already made. */
+export type Coming =
+  { kind: 'interview'; interview: OwnInterview } | { kind: 'prep'; prep: PrepListItem };
+
+const startOf = (item: Coming) =>
+  item.kind === 'prep' ? item.prep.startsAt : item.interview.startsAt;
+
+/** Nearest first. What has no time, or is over, comes after. */
+export function inOrder(items: Coming[], now: Date): Coming[] {
+  const rank = (item: Coming) => {
+    const at = startOf(item);
+    return at && at >= now ? at.getTime() : Infinity;
+  };
+  return [...items].sort((a, b) => {
+    const [first, second] = [rank(a), rank(b)];
+    return first === second ? 0 : first - second;
+  });
 }
 
-export function UpcomingInterviews({
-  interviews,
+export function ComingList({
+  items,
   logos,
+  now,
 }: {
-  interviews: OwnInterview[];
-  logos?: CompanyLogos;
+  items: Coming[];
+  logos: CompanyLogos;
+  now: Date;
 }) {
   return (
-    <Card data-testid="prep-upcoming">
-      <CardHeader title="Your coming interviews" />
-      <ul className={styles.jobs} aria-label="Your coming interviews">
-        {interviews.map((interview) => (
-          <JobCard
-            key={interview.id}
-            look="row"
-            level={3}
-            company={interview.companyName}
-            logo={logos?.get(interview.companyId ?? 0)}
-            title={interview.roleTitle}
-            detail={
-              interview.startsAt
-                ? `${writeMoment(interview.startsAt)}, India time`
-                : 'Time not fixed yet'
-            }
-            hasLongDetail
-            actions={
-              <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm">
-                Prepare<span className="visually-hidden"> for {interview.companyName}</span>
-              </ButtonLink>
-            }
-          />
-        ))}
-      </ul>
-    </Card>
+    <ul className={styles.cards} aria-label="Your interviews" data-testid="prep-list">
+      {inOrder(items, now).map((item, index) => {
+        const it = item.kind === 'prep' ? item.prep : item.interview;
+        const off = it.startsAt ? countdown(it.startsAt, now) : null;
+        const isNext = index === 0 && off !== null && off !== 'Done';
+        const ready = item.kind === 'prep' && item.prep.status === 'ready' ? item.prep : null;
+        return (
+          <li
+            key={`${item.kind}-${it.id}`}
+            className={styles.card}
+            data-next={isNext || undefined}
+            data-testid={item.kind === 'prep' ? 'prep-item' : 'prep-upcoming'}
+          >
+            <div className={styles.top}>
+              <CompanyMark
+                name={it.companyName}
+                logo={logos.get(it.companyId ?? 0) ?? null}
+                size="lg"
+              />
+              {off && off !== 'Done' ? <strong className={styles.off}>{off}</strong> : null}
+            </div>
+            <div>
+              <h2>
+                <Link
+                  href={item.kind === 'prep' ? `/prep/${it.id}` : `/prep/new?interview=${it.id}`}
+                >
+                  {item.kind === 'prep' ? null : (
+                    <span className="visually-hidden">Prepare for </span>
+                  )}
+                  {it.roleTitle}
+                </Link>
+              </h2>
+              <p>{it.companyName}</p>
+              <p>
+                {it.startsAt
+                  ? `${writeMoment(it.startsAt)}, India time`
+                  : item.kind === 'prep'
+                    ? null
+                    : 'Time not fixed yet'}
+              </p>
+            </div>
+            <div className={styles.foot}>
+              {item.kind === 'prep' ? (
+                <Badge tone={STATUS[item.prep.status].tone}>{STATUS[item.prep.status].text}</Badge>
+              ) : (
+                <Badge tone="amber">Not prepared</Badge>
+              )}
+              {ready ? <SaidRing storeKey={keyOf(ready.id, ready.writtenAt, 'said')} /> : null}
+              <span className={styles.go} aria-hidden="true">
+                {item.kind === 'prep' ? 'Open' : 'Prepare'}
+                <Icon name="next" size="sm" />
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -112,27 +144,68 @@ export function PitchedJobs({ pitches, logos }: { pitches: PitchSummary[]; logos
   );
 }
 
+/** Pick one of the coming interviews, or any other company. */
+export function InterviewPicks({
+  interviews,
+  logos,
+  pickedId,
+  now,
+}: {
+  interviews: OwnInterview[];
+  logos: CompanyLogos;
+  pickedId: number | null;
+  now: Date;
+}) {
+  if (interviews.length === 0) return null;
+  return (
+    <nav className={styles.picks} aria-label="Which interview?">
+      {interviews.map((interview) => (
+        <Link
+          key={interview.id}
+          href={`/prep/new?interview=${interview.id}`}
+          scroll={false}
+          aria-current={interview.id === pickedId ? 'true' : undefined}
+        >
+          <CompanyMark
+            name={interview.companyName}
+            logo={logos.get(interview.companyId ?? 0) ?? null}
+          />
+          <span>
+            <b>{interview.companyName}</b>
+            <small>{interview.roleTitle}</small>
+            <small>
+              {interview.startsAt ? countdown(interview.startsAt, now) : 'Time not fixed yet'}
+            </small>
+          </span>
+        </Link>
+      ))}
+      <Link href="/prep/new" scroll={false} aria-current={pickedId === null ? 'true' : undefined}>
+        <span className={styles.other}>
+          <Icon name="plus" />
+        </span>
+        <span>
+          <b>Another company</b>
+          <small>On Rolish or not</small>
+        </span>
+      </Link>
+    </nav>
+  );
+}
+
 const GET: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'briefcase', title: 'The company', text: 'Researched now, with a source for each fact.' },
-  {
-    icon: 'chat',
-    title: 'Questions to expect',
-    text: 'From your resume and this job, with a plan for each answer.',
-  },
-  {
-    icon: 'eye',
-    title: 'Questions to ask',
-    text: 'And what a good or a worrying answer sounds like.',
-  },
-  { icon: 'idea', title: 'Estimates and cases', text: 'To work through on paper before the day.' },
+  { icon: 'clock', title: 'A briefing', text: 'To read in 5, 15 or 60 minutes' },
+  { icon: 'briefcase', title: 'The company', text: 'Researched now, a source for each fact' },
+  { icon: 'chat', title: 'Questions to expect', text: 'Say them aloud, then see a plan' },
+  { icon: 'eye', title: 'Questions to ask', text: 'And what a good answer sounds like' },
+  { icon: 'idea', title: 'Estimates and cases', text: 'Worked out, step by step' },
 ];
 
-/** Beside the list and the form: what a preparation holds. */
+/** Beside the form: the five parts a preparation holds. */
 export function WhatYouGet() {
   return (
-    <Card>
-      <CardHeader title="What you get" />
-      <ul className={styles.get}>
+    <section className={styles.get}>
+      <h2>What you get</h2>
+      <ul>
         {GET.map((item) => (
           <li key={item.title}>
             <Icon name={item.icon} />
@@ -143,6 +216,6 @@ export function WhatYouGet() {
           </li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }

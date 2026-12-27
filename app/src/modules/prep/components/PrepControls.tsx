@@ -219,10 +219,13 @@ export function PrepUpkeep({
   prepId,
   canAddJob,
   aboutInterview,
+  isOpen,
 }: {
   prepId: number;
   canAddJob: boolean;
   aboutInterview: string;
+  /** Something is missing that only they can add. */
+  isOpen?: boolean;
 }) {
   const router = useRouter();
   const { pending, error, run } = useRun();
@@ -239,7 +242,7 @@ export function PrepUpkeep({
     );
   };
   return (
-    <details className={styles.more}>
+    <details className={styles.more} open={isOpen || undefined}>
       <summary>Write it again, or delete it</summary>
       <form className={styles.form} onSubmit={submit} data-testid="prep-again">
         {canAddJob ? (

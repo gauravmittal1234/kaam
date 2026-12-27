@@ -1,159 +1,260 @@
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 20px var(--pad);
-}
-.who > div {
-  flex: 1 1 240px;
+.text {
+  flex: 1;
   min-width: 0;
 }
-.address {
-  font: var(--t-row);
-  overflow-wrap: anywhere;
-}
-.small {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-
-/* ---- where the other settings are ---- */
-.settings {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.settings li {
-  border-top: 1px solid var(--line);
-}
-.settings li:last-child a {
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-}
-.settings a {
+/* ---- who they are signed in as ---- */
+.who {
   display: flex;
   align-items: center;
   gap: 16px;
+  padding: 24px var(--pad) 20px;
+}
+.name {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+.quiet {
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.how {
+  display: flex;
+  gap: 8px;
   padding: 12px var(--pad);
-  color: var(--ink2);
-  transition: background-color var(--fast);
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
 }
-.settings a:hover {
-  background: var(--tint);
-}
-.settings a > span {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-}
-.settings b {
-  font: var(--t-label);
-  color: var(--ink);
+.how svg {
+  flex: none;
 }
 
-/* ---- the way out: last, and closed until it is asked for ---- */
-.delete > summary {
+/* ---- what is connected ---- */
+.connections {
   list-style: none;
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 0;
+  padding: 0 calc(var(--pad) - 12px) 12px;
+}
+.connections li {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 0 16px;
-  padding: 16px var(--pad);
-  border-radius: var(--r-lg);
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  transition: background-color var(--fast);
 }
-.delete > summary::-webkit-details-marker {
-  display: none;
-}
-.delete > summary:hover {
+.connections li:hover {
   background: var(--tint);
 }
-.delete > summary h2 {
+.connections li > svg {
+  flex: none;
+  color: var(--mute);
+  transition: transform var(--fast) var(--ease);
+}
+.connections li:hover > svg {
+  transform: translateX(3px);
+}
+.connections a {
+  font: var(--t-row);
+}
+/* The whole row opens it. */
+.connections a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-md);
+}
+.connections p {
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-lg);
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.mark[data-on] {
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.envelope {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.setUp {
+  flex: none;
   font: var(--t-label);
+  font-size: 13px;
+  color: var(--ind);
+}
+
+/* ---- the way out ---- */
+.leave {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px var(--pad);
+}
+.leave h2 {
+  font: var(--t-row);
+}
+.leave p {
+  color: var(--mute);
+}
+.open {
   color: var(--red);
 }
-.delete > summary > span {
-  grid-row: 2;
-}
-.delete > summary > svg {
-  grid-area: 1 / 2 / 3 / 3;
-  color: var(--mute);
-  transition: transform var(--menu) var(--ease);
-}
-.delete[open] > summary {
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
-}
-.delete[open] > summary > svg {
-  transform: rotate(180deg);
+.open:hover {
+  border-color: var(--red);
+  background: var(--red-soft);
 }
 .fates {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  padding-top: 8px;
 }
-.fates > section {
-  padding: 20px var(--pad);
-}
-.fates > section + section {
-  border-left: 1px solid var(--line);
+.fates > p {
+  grid-column: 1 / -1;
 }
 .fates h3 {
   display: flex;
   align-items: center;
   gap: 8px;
   font: var(--t-label);
+  color: var(--ink);
 }
-.points {
+.goes ul {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.goes li {
+  display: flex;
+  gap: 16px;
+}
+.goes li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.goes h4 {
+  font: var(--t-row);
+  color: var(--ink);
+}
+.gone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-lg);
+  background: var(--red-soft);
+  color: var(--red);
+}
+.stays {
+  align-self: start;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.stays ul {
+  list-style: none;
   margin: 12px 0 0;
   padding: 0;
-  list-style: none;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   font: var(--t-meta);
-  color: var(--ink2);
 }
-.confirm {
-  display: grid;
-  gap: 16px;
-  padding: 20px var(--pad);
+.ask {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 0 -24px -24px;
+  padding: 16px 24px;
   border-top: 1px solid var(--line);
 }
-.text {
+.ask p {
+  flex: 1;
+  min-width: 0;
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-.text b {
+.ask b {
   font-weight: 600;
   color: var(--ink);
 }
-.form {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
 .code {
-  max-width: 280px;
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
 }
-.row {
+.again {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
-}
-.error {
-  color: var(--red);
+  justify-content: space-between;
+  gap: 0 12px;
   font: var(--t-meta);
-  font-weight: 500;
+  color: var(--green);
+}
+.again button {
+  margin-left: -12px;
+}
+.again p + button {
+  margin: 0 -12px 0 0;
 }
 .notice {
   composes: notice needs from '../../../components/ui/Notice.module.css';
 }
+.problem {
+  composes: notice bad from '../../../components/ui/Notice.module.css';
+}
 @media (max-width: 640px) {
+  .ask {
+    width: calc(100% + 40px);
+    margin: 0 -20px -20px;
+    padding: 16px 20px;
+  }
+}
+@media (max-width: 760px) {
   .fates {
     grid-template-columns: minmax(0, 1fr);
   }
-  .fates > section + section {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  .ask {
+    flex-wrap: wrap;
+  }
+  .ask p {
+    flex-basis: 100%;
+  }
+  .ask button {
+    flex: 1;
+  }
+}
+@media (max-width: 480px) {
+  .who {
+    flex-wrap: wrap;
+  }
+  .who .text {
+    flex-basis: calc(100% - 64px);
+  }
+  .who form {
+    width: 100%;
+  }
+  .who form button {
+    width: 100%;
   }
 }

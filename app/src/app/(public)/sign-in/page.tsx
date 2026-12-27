@@ -4,7 +4,7 @@ import { Brand } from '@/components/shell/TopBar';
 import { getCurrentUser, homePathFor } from '@/lib/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
-import { LetterSlot } from './LetterSlot';
+import { LivePitch } from './LivePitch';
 import { SignInForm } from './SignInForm';
 import styles from './SignIn.module.css';
 
@@ -16,7 +16,7 @@ export default async function SignInPage() {
   if (await getCurrentStaff()) redirect('/staff');
   const config = getConfig();
   return (
-    <div className={styles.split}>
+    <div id="sign-in" className={styles.split}>
       <header className={styles.brand}>
         <Brand appName={config.appName} href="/sign-in" />
       </header>
@@ -32,7 +32,6 @@ export default async function SignInPage() {
         />
       </main>
       <aside className={styles.panel} aria-label={`About ${config.appName}`}>
-        <LetterSlot />
         <div className={styles.say}>
           <p className={styles.line}>Send one pitch, written for the job.</p>
           <p className={styles.under}>
@@ -40,6 +39,7 @@ export default async function SignInPage() {
             Nothing goes out until you approve it.
           </p>
         </div>
+        <LivePitch />
       </aside>
     </div>
   );

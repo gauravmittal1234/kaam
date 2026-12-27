@@ -5,6 +5,7 @@ import { useActionState } from 'react';
 import { signInAction, type SignInState } from '@/app/actions/auth';
 import { Button, Field, Icon, type IconName } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
+import { CodeField } from '@/modules/accounts/components';
 import styles from './SignIn.module.css';
 
 const initialState: SignInState = { step: 'email', email: '', accountKind: 'candidate' };
@@ -95,18 +96,7 @@ export function SignInForm({
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
-        <Field
-          label="Code"
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9 ]*"
-          maxLength={9}
-          className={styles.codeField}
-          error={state.error}
-          required
-          autoFocus
-        />
+        <CodeField sendsItself error={state.error} />
         {state.notice && !state.error ? (
           <p className={styles.notice} role="status">
             {state.notice}

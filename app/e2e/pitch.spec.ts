@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, openRole, signInAsNew, startPitchFromJobs } from './helpers';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -84,6 +85,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expectNoSidewaysScroll(page);
   // The evidence follows the open document. A claim about the company names the page it came
   // from, with a link and the day it was read.
+  await openPanel(page, 'Proof');
   const aboutThem = claims(page)
     .getByTestId('claim')
     .filter({ hasText: 'More than 12,000 merchants use Tidewater checkout.' })
@@ -93,8 +95,12 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(source.getByRole('link')).toHaveAttribute('href', 'https://tidewater.example/');
   await expect(source.getByRole('link')).toHaveAttribute('rel', /noopener/);
   await expect(source).toContainText(/read \d{1,2} \w{3} \d{4}/);
+  await closeSheet(page);
   await tab(page, 'Resume').click();
+  await openPanel(page, 'Proof');
+  await expect(page.getByTestId('fact-count')).toBeVisible();
   await expect(aboutThem).toBeHidden();
+  await closeSheet(page);
   const resume = page.getByTestId('resume-body');
   await expect(resume).toBeVisible();
   await expect(resume).toContainText(
@@ -106,6 +112,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await tab(page, 'Email').click();
 
   // Every claim sits beside its evidence: the quoted words and where they are from.
+  await openPanel(page, 'Proof');
   await expect(page.getByTestId('fact-count')).toHaveText(FACTS);
   await expect(page.getByTestId('count-flagged')).toHaveCount(0);
   await expect(page.getByTestId('count-not-checked')).toHaveCount(0);
@@ -117,6 +124,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   );
   await expect(aboutMe.getByTestId('claim-source')).toHaveText('Your confirmed profile');
   await expect(aboutMe).toContainText('Backed by the source');
+  await closeSheet(page);
   // The sentence in the email is marked and points at its evidence.
   await expect(
     body.locator('[data-state="supported"]').filter({ hasText: '31% to 22%' }),
@@ -130,6 +138,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   const added = body.locator('[data-state="not_checked"]');
   await expect(added).toContainText(NEW_SENTENCE);
   await expect(added).toContainText('not checked');
+  await openPanel(page, 'Proof');
   await expect(page.getByTestId('count-not-checked')).toHaveText('1 sentence not checked');
   await expect(emailCard(page)).toContainText('Edited by you · 1 not checked');
   // What was checked before stays checked.
@@ -142,16 +151,19 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(
     claims(page).getByTestId('claim').filter({ hasText: NEW_SENTENCE }).getByTestId('claim-quote'),
   ).toHaveText('“Led a team of 6 across design and engineering.”');
+  await closeSheet(page);
 
   // A sentence nothing backs is flagged after a re-check, and says so in words.
   await editEmail(page, (text) =>
     text.replace('Could we speak', 'I also won a national product award. Could we speak'),
   );
+  await openPanel(page, 'Proof');
   await claims(page).getByRole('button', { name: 'Re-check my edits' }).click();
   await expect(page.getByTestId('count-flagged')).toHaveText('1 not backed', { timeout: 60_000 });
   await expect(body.locator('[data-state="flagged"]')).toContainText('not backed');
   await expect(claims(page)).toContainText('No source found for this');
   // Take it out again by restoring the version before it.
+  await closeSheet(page);
   await emailCard(page)
     .getByText(/Version history \(3\)/)
     .click();
@@ -178,6 +190,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   // not asked for yet.
   await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeEnabled();
   // The careers inbox came from the company's own website, and says so.
+  await openPanel(page, 'People');
   const inbox = recipients(page).getByTestId('recipient').filter({ hasText: 'Careers inbox' });
   await expect(inbox).toContainText('careers@tidewater.example');
   await expect(inbox.getByTestId('recipient-sources')).toContainText(
@@ -206,6 +219,8 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
     .fill('priya.example@tidewater.example');
   await recipients(page).getByRole('button', { name: 'Add this person' }).click();
   // Now the size decides who is first, and the bar leads to the question.
+  await expect(manager).toContainText('priya.example@tidewater.example');
+  await closeSheet(page);
   await expect(approval(page)).toContainText('How many people work at');
   await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toHaveCount(0);
   await approval(page).getByRole('button', { name: 'Choose the size' }).click();
@@ -219,6 +234,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expectNoSidewaysScroll(page);
 
   // Approve exactly this.
+  await closeSheet(page);
   await expect(approval(page).getByTestId('approval-blockers')).toHaveCount(0);
   await approval(page).getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(status(page)).toHaveText('Approved');

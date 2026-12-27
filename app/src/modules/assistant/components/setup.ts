@@ -65,8 +65,26 @@ export const SETUPS: Setup[] = [
   },
 ];
 
-export const TRY_ASKING = [
-  'Which of my Rolish matches fit me best, and why?',
-  'Which of my pitches have had no reply, and which follow-ups are due?',
-  'Start a pitch on Rolish for my best match, then give me the link to review it.',
-];
+/** Questions worth asking first, each with a made-up answer. `tool` is one Rolish really offers. */
+export const EXAMPLES = [
+  {
+    short: 'Best matches',
+    question: 'Which of my Rolish matches fit me best, and why?',
+    tool: 'list_matches',
+    answer:
+      'Three stand out. The closest one asks for checkout experience and SQL, and your profile has both.',
+  },
+  {
+    short: 'Follow-ups',
+    question: 'Which of my pitches have had no reply, and which follow-ups are due?',
+    tool: 'list_follow_ups',
+    answer:
+      'Two have had no reply, and one follow-up is due today. I can draft it. You send it from Rolish.',
+  },
+  {
+    short: 'Start a pitch',
+    question: 'Start a pitch on Rolish for my best match, then give me the link to review it.',
+    tool: 'start_pitch',
+    answer: 'Done. The draft is waiting for you in Rolish. Nothing has been sent.',
+  },
+] as const;

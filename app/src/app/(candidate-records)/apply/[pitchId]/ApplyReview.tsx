@@ -1,4 +1,4 @@
-import { ButtonLink, Card, CardHeader, Frame, Icon, PageHeader, Stack } from '@/components/ui';
+import { BackLink, ButtonLink, CompanyMark, Icon } from '@/components/ui';
 import type { ApplyPreview } from '@/modules/hiring';
 import { ApplyButton } from '@/modules/hiring/components/HiringControls';
 import {
@@ -14,103 +14,100 @@ import styles from './apply.module.css';
 export function ApplyReview({ preview }: { preview: ApplyPreview }) {
   const hasApplied = preview.applicationId !== null;
   return (
-    <Stack>
-      <PageHeader
-        back={{ href: `/pitches/${preview.pitchId}`, label: 'Your pitch' }}
-        title={hasApplied ? 'You applied through Rolish' : 'Apply through Rolish'}
-        subtitle={`${preview.roleTitle} · ${preview.companyName}${
-          preview.companyDomain ? ` (${preview.companyDomain})` : ''
-        }${preview.isCompanyReviewed ? '' : ' · Not reviewed by Rolish'}`}
-      />
-      <div className={styles.frame}>
-        <Frame kind="work" right={<Decide preview={preview} hasApplied={hasApplied} />}>
-          <div data-testid="apply-content">
-            <Stack>
-              <Card className={styles.doc}>
-                <h2>Email</h2>
-                <EmailSheet
-                  subject={plainTitle(preview.subject)}
-                  lines={[{ label: 'From', value: preview.candidateName }]}
-                  blocks={plainBlocks(preview.body)}
-                />
-              </Card>
-              <Card className={styles.doc}>
-                <h2>Case study</h2>
-                <CaseStudySheet
-                  title={plainTitle(preview.caseStudyTitle ?? '')}
-                  blocks={plainBlocks(preview.caseStudyBody)}
-                />
-              </Card>
-              <Card className={styles.doc}>
-                <h2>Resume</h2>
-                <ResumeSheet body={preview.resumeBody} />
-              </Card>
-            </Stack>
-          </div>
-        </Frame>
+    <div className={styles.apply}>
+      <Decide preview={preview} hasApplied={hasApplied} />
+      <div className={styles.content} data-testid="apply-content">
+        <section className={styles.doc}>
+          <h2>Email</h2>
+          <EmailSheet
+            subject={plainTitle(preview.subject)}
+            lines={[{ label: 'From', value: preview.candidateName }]}
+            blocks={plainBlocks(preview.body)}
+          />
+        </section>
+        <section className={styles.doc}>
+          <h2>Case study</h2>
+          <CaseStudySheet
+            title={plainTitle(preview.caseStudyTitle ?? '')}
+            blocks={plainBlocks(preview.caseStudyBody)}
+          />
+        </section>
+        <section className={styles.doc}>
+          <h2>Resume</h2>
+          <ResumeSheet body={preview.resumeBody} />
+        </section>
       </div>
-    </Stack>
+    </div>
   );
 }
 
+/** Who gets it and what they see, beside the words themselves until they have decided. */
 function Decide({ preview, hasApplied }: { preview: ApplyPreview; hasApplied: boolean }) {
+  const { companyName, companyDomain } = preview;
   const voice = preview.includesVoiceIntro
     ? 'Your voice intro is included. The hiring team can play it.'
     : 'No voice intro is included.';
-  if (hasApplied) {
-    return (
-      <Card className={styles.decide}>
-        <CardHeader title="With the hiring team" />
-        <div className={styles.panel}>
-          <p className={styles.done} data-testid="applied-notice">
+  return (
+    <header className={styles.decide} data-done={hasApplied ? '' : undefined}>
+      <BackLink href={`/pitches/${preview.pitchId}`} label="Your pitch" />
+      <div className={styles.to}>
+        <CompanyMark name={companyName} size="lg" />
+        <p>
+          <b>{companyName}</b>
+          {[companyDomain, preview.isCompanyReviewed ? null : 'Not reviewed by Rolish']
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </div>
+      <h1>{hasApplied ? 'You applied through Rolish' : 'Apply through Rolish'}</h1>
+      <p className={styles.role}>{preview.roleTitle}</p>
+      {hasApplied ? (
+        <>
+          <p data-testid="applied-notice">
             You applied. The hiring team has this pitch on Rolish. {voice}
           </p>
           <ButtonLink href={`/tracker/${preview.pitchId}`} variant="primary" block>
             Open your application
           </ButtonLink>
-        </div>
-      </Card>
-    );
-  }
-  return (
-    <Card className={styles.decide}>
-      <CardHeader title="Who sees this" />
-      <div className={styles.panel}>
-        <ul className={styles.facts}>
-          <li>
-            <Icon name="people" size="sm" />
-            <span>
-              People at {preview.companyName} whose work email
-              {preview.companyDomain ? ` at ${preview.companyDomain}` : ''} is checked.
-            </span>
-          </li>
-          <li>
-            <Icon name="file" size="sm" />
-            <span>They see your name and exactly the words shown here. {voice}</span>
-          </li>
-          <li>
-            <Icon name="lock" size="sm" />
-            <span>
-              Nothing else: not your pay, your other applications, your matches or your contact
-              details. No email is sent.
-            </span>
-          </li>
-        </ul>
-        {preview.blockers.length > 0 ? (
-          <ul className={styles.blockers} data-testid="apply-blockers">
-            {preview.blockers.map((blocker) => (
-              <li key={blocker}>{blocker}</li>
-            ))}
+        </>
+      ) : (
+        <>
+          <ul className={styles.facts} aria-label="Who sees this">
+            <li>
+              <Icon name="people" />
+              <span>
+                People at {companyName} whose work email
+                {companyDomain ? ` at ${companyDomain}` : ''} is checked.
+              </span>
+            </li>
+            <li>
+              <Icon name="file" />
+              <span>They see your name and exactly the words shown here. {voice}</span>
+            </li>
+            <li>
+              <Icon name="lock" />
+              <span>
+                Nothing else: not your pay, your other applications, your matches or your contact
+                details. No email is sent.
+              </span>
+            </li>
           </ul>
-        ) : (
-          <>
-            <ApplyButton pitchId={preview.pitchId} fingerprint={preview.fingerprint} />
-            <div>
-              <ButtonLink href={`/pitches/${preview.pitchId}`}>Edit the pitch first</ButtonLink>
+          {preview.blockers.length > 0 ? (
+            <ul className={styles.blockers} data-testid="apply-blockers">
+              {preview.blockers.map((blocker) => (
+                <li key={blocker}>{blocker}</li>
+              ))}
+            </ul>
+          ) : (
+            <div className={styles.act}>
+              <ApplyButton pitchId={preview.pitchId} fingerprint={preview.fingerprint} />
+              <ButtonLink href={`/pitches/${preview.pitchId}`} variant="ghost" block>
+                Edit the pitch first
+              </ButtonLink>
             </div>
-          </>
-        )}
-      </div>
-    </Card>
+          )}
+        </>
+      )}
+    </header>
   );
 }

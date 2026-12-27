@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 import { connectBrowser, sendRecording } from './notetaker-client';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const ROLE = 'Senior Product Manager, Checkout';
 /** Set to a folder to keep pictures of the screens. */
@@ -44,6 +45,7 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
   });
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   const to = `priya.${Date.now()}@tidewater.example`;
+  await openPanel(page, 'People');
   const people = page.getByTestId('recipients');
   // Two people of this test's own, so the shared careers inbox is not copied: an address
   // may have one new pitch a week.
@@ -60,6 +62,7 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
   }
   // Asked only now that the answer decides who is first.
   await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   await page.getByTestId('send-pitch').click();

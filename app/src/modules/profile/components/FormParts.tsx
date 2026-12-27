@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Button, Field, Icon, SelectField } from '@/components/ui';
 import styles from './form.module.css';
 
@@ -96,71 +95,5 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
     <Button variant="ghost" iconOnly aria-label={label} title={label} onClick={onClick}>
       <Icon name="trash" size="sm" />
     </Button>
-  );
-}
-
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** One job or school: what it says, and its fields once the person presses Edit. */
-export function EntryShell({
-  what,
-  title,
-  subtitle,
-  meta,
-  badge,
-  quotes,
-  isOpen,
-  onToggle,
-  onRemove,
-  read,
-  children,
-}: {
-  /** "job 1": names the buttons and the group of fields. */
-  what: string;
-  title: string;
-  subtitle: string;
-  meta: string;
-  badge?: ReactNode;
-  quotes: string[];
-  isOpen: boolean;
-  onToggle: (isOpen: boolean) => void;
-  onRemove: () => void;
-  /** Shown while closed, under the title. */
-  read: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <fieldset className={styles.entry} aria-label={capital(what)} data-open={isOpen || undefined}>
-      <div className={styles.entryHead}>
-        {isOpen ? (
-          <h3 className={styles.entryName}>{capital(what)}</h3>
-        ) : (
-          <div className={styles.entrySays}>
-            <h3>{title}</h3>
-            {subtitle ? <p>{subtitle}</p> : null}
-            {meta ? <p className={styles.meta}>{meta}</p> : null}
-            {badge}
-          </div>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-expanded={isOpen}
-          aria-label={isOpen ? `Done with ${what}` : `Edit ${what}`}
-          onClick={() => onToggle(!isOpen)}
-        >
-          {isOpen ? 'Done' : 'Edit'}
-        </Button>
-        <RemoveButton label={`Remove ${what}`} onClick={onRemove} />
-      </div>
-      {isOpen ? (
-        children
-      ) : (
-        <div className={styles.entryRead}>
-          {read}
-          <Quotes quotes={quotes} />
-        </div>
-      )}
-    </fieldset>
   );
 }

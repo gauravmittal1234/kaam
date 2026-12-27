@@ -9,8 +9,8 @@ import {
   isResumeReadingOn,
 } from '@/modules/profile';
 import {
+  CheckProfile,
   LinkedInImport,
-  ProfileForm,
   ReadingProgress,
   ResumeIntake,
   ResumeProblem,
@@ -43,10 +43,9 @@ export default async function OnboardingPage() {
       return <ReadingProgress sinceMs={state.since.getTime()} isSetup={isSetup} />;
     case 'review':
       return (
-        <ProfileForm
+        <CheckProfile
           // A new resume gets a fresh form rather than the last one's edits.
           key={state.resumeFileId}
-          mode="confirm"
           initial={draftToInput(state.draft)}
           sources={draftSources(state.draft)}
           resumeFileId={state.resumeFileId}

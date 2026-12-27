@@ -2,10 +2,10 @@ import Link from 'next/link';
 import {
   Badge,
   Card,
-  CardBody,
   CardHeader,
   EmptyState,
   Icon,
+  Popover,
   type BadgeTone,
   type IconName,
 } from '@/components/ui';
@@ -20,10 +20,9 @@ import {
   type ConnectionView,
 } from '../constants';
 import styles from './assistant.module.css';
-import { CopyLine, Prompt, RemoveConnection, SetupSteps } from './ConnectControls';
-import { TRY_ASKING } from './setup';
+import { ExampleChat, Glyph, RemoveConnection, SetupSteps } from './ConnectControls';
 
-/** The Connect your AI screen: the steps, the apps that are connected, and what they may do. */
+/** The Connect your AI screen: the steps beside an example, the connected apps, and the limits. */
 
 export function SetupCard({
   address,
@@ -38,156 +37,97 @@ export function SetupCard({
   isConnected: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader
-        title={isConnected ? 'Connect another app' : 'Connect your assistant'}
-        subtitle="Rolish has a connector (an MCP server). Give your assistant this address once."
-      />
-      {offMessage ? (
-        <CardBody>
+    <Card className={styles.start}>
+      <div className={styles.pick}>
+        <h2>{isConnected ? 'Connect another app' : 'Which assistant do you use?'}</h2>
+        {offMessage ? (
           <p className={styles.warn} role="status">
             <Icon name="alert" size="sm" />
             <span>{offMessage} Apps you connected earlier cannot read anything either.</span>
           </p>
-        </CardBody>
-      ) : (
-        <>
-          <CardBody className={styles.body}>
-            <div className={styles.field}>
-              <span className={styles.label}>Server address</span>
-              <CopyLine value={address} what="Server address" />
-            </div>
-            <SetupSteps address={address} isLocal={isLocal} />
-          </CardBody>
-          <p className={styles.foot}>
-            <Icon name="shield" size="sm" />
-            <span>
-              You approve access on a Rolish sign-in page. The assistant never gets your sign-in
-              code.
-            </span>
-          </p>
-        </>
-      )}
+        ) : (
+          <SetupSteps address={address} isLocal={isLocal} />
+        )}
+      </div>
+      <ExampleChat />
     </Card>
   );
 }
 
-function Level({
-  icon,
-  title,
-  text,
-  more,
-  items,
-}: {
-  icon: IconName;
-  title: string;
-  text: string;
-  /** What opens the full list. */
-  more?: string;
-  items?: readonly string[];
-}) {
-  return (
-    <li>
-      <Icon name={icon} />
-      <div className={styles.levelText}>
-        <h3>{title}</h3>
-        <p>{text}</p>
-        {items ? (
-          <details className={styles.how}>
-            <summary>
-              {more}
-              <Icon name="down" size="sm" />
-            </summary>
-            <ul className={styles.items}>
-              {items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-      </div>
-    </li>
-  );
-}
+const LEVELS: { icon: IconName; title: string; text: string; items?: readonly string[] }[] = [
+  { icon: 'eye', title: 'Read', text: 'Looks things up for you.', items: CAN_READ },
+  {
+    icon: 'edit',
+    title: 'Prepare',
+    text: 'Writes drafts that wait for you.',
+    items: CAN_DRAFT,
+  },
+  { icon: 'lock', title: 'Never send', text: 'Sending, booking and paying need your press here.' },
+];
 
+/** What an assistant may do, and the one thing it never can. */
 export function LevelsCard() {
   return (
     <Card>
-      <CardHeader title="What your assistant can do" />
-      <CardBody>
-        <ul className={styles.levels}>
-          <Level
-            icon="eye"
-            title="Read, if you allow it"
-            text="Look things up. Nothing in Rolish changes."
-            more="See what it can read"
-            items={CAN_READ}
-          />
-          <Level
-            icon="edit"
-            title="Prepare, if you allow it"
-            text="Write drafts. Each one waits for you in Rolish."
-            more="See what it can draft"
-            items={CAN_DRAFT}
-          />
-          <Level
-            icon="lock"
-            title="Never send"
-            text="Sending, booking and paying happen only on Rolish’s own screens, when you press the button."
-          />
-        </ul>
-      </CardBody>
+      <ul className={styles.levels}>
+        {LEVELS.map((level) => (
+          <li key={level.title} data-never={level.items ? undefined : ''}>
+            <span className={styles.tile}>
+              <Icon name={level.icon} />
+            </span>
+            <h2>{level.title}</h2>
+            <p>{level.text}</p>
+            {level.items ? (
+              <Popover label="See all" title={`${level.title}, if you allow it`}>
+                <ul>
+                  {level.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </Popover>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <p className={styles.foot}>
+        <Icon name="shield" size="sm" />
+        <span>
+          You approve access on a Rolish page, and the assistant never gets your sign-in code. What
+          it reads goes to the company that runs it, under your agreement with them.
+        </span>
+      </p>
     </Card>
   );
 }
 
 export function ConnectedApps({ connections }: { connections: ConnectionView[] }) {
+  if (connections.length === 0)
+    return (
+      <p className={styles.none} data-testid="connected-apps">
+        <i aria-hidden="true" />
+        No app is connected
+      </p>
+    );
   return (
     <Card data-testid="connected-apps">
-      <CardHeader title="Connected apps" />
-      {connections.length === 0 ? (
-        <EmptyState title="No app is connected" icon="plug">
-          Apps you approve appear here, with what they may do. You can disconnect them at any time.
-        </EmptyState>
-      ) : (
-        <ul className={styles.apps}>
-          {connections.map((one) => (
-            <li key={one.connectionId}>
-              <span className={styles.tile}>
-                <Icon name="plug" />
-              </span>
-              <div className={styles.levelText}>
-                <h3>{one.name}</h3>
-                <p className={styles.small}>
-                  Connected {formatDay(one.connectedAt)} ·{' '}
-                  {one.lastUsedAt ? `last used ${formatDayTime(one.lastUsedAt)}` : 'not used yet'} ·
-                  signs in through {one.returnsTo}
-                </p>
-                <ul
-                  className={styles.may}
-                  aria-label={one.canDraft ? 'Can read and draft' : 'Can only read'}
-                >
-                  <li>
-                    <Icon name="check" size="sm" />
-                    {one.canDraft ? 'Can read' : 'Can only read'}
-                  </li>
-                  {one.canDraft ? (
-                    <li>
-                      <Icon name="check" size="sm" />
-                      Can prepare drafts
-                    </li>
-                  ) : null}
-                  <li data-never="">
-                    <Icon name="lock" size="sm" />
-                    Can never send
-                  </li>
-                </ul>
-              </div>
-              <RemoveConnection connectionId={one.connectionId} name={one.name} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <CardHeader title="Connected" />
+      <ul className={styles.apps}>
+        {connections.map((one) => (
+          <li key={one.connectionId}>
+            <Glyph of="app" />
+            <div className={styles.about}>
+              <h3>{one.name}</h3>
+              <p className={styles.small}>
+                {one.lastUsedAt ? `last used ${formatDayTime(one.lastUsedAt)}` : 'not used yet'}
+                {' · '}connected {formatDay(one.connectedAt)}
+              </p>
+              <p className={styles.small}>Signs in through {one.returnsTo}</p>
+            </div>
+            <Badge tone="green">{one.canDraft ? 'Can read and draft' : 'Can only read'}</Badge>
+            <RemoveConnection connectionId={one.connectionId} name={one.name} />
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -199,86 +139,58 @@ const OUTCOME: Record<Exclude<CallOutcome, 'ok'>, [string, BadgeTone]> = {
   limited: ['Over the limit', 'amber'],
 };
 
+/** More than this and the rest waits behind a press. */
+const FIRST_SHOWN = 6;
+
 export function ActivityCard({ activity }: { activity: ActivityView[] }) {
+  const rest = activity.slice(FIRST_SHOWN);
   return (
     <Card data-testid="assistant-activity">
       <CardHeader
-        title="Activity"
-        subtitle={`The last ${ACTIVITY_SHOWN} things your assistants did here. Rolish notes what was opened, not what was said.`}
+        title="What it did"
+        actions={
+          <Popover isIconOnly label="About this list">
+            The last {ACTIVITY_SHOWN} things your assistants did here. Rolish notes what was opened,
+            not what was said. Drafts from an assistant are marked as its own.
+          </Popover>
+        }
       />
       {activity.length === 0 ? (
         <EmptyState title="Nothing yet" icon="clock">
           Ask your assistant something about your job hunt and it shows here.
         </EmptyState>
       ) : (
-        <ol className={styles.activity}>
-          {activity.map((one) => (
-            <li key={one.id}>
-              <time dateTime={one.at.toISOString()}>{formatDayTime(one.at)}</time>
-              <span>
-                {TOOL_LABELS[one.tool] ?? 'Tried something Rolish does not offer'}
-                <span className={styles.small}> · {one.appName}</span>
-              </span>
-              {one.outcome !== 'ok' ? (
-                <Badge tone={OUTCOME[one.outcome][1]}>{OUTCOME[one.outcome][0]}</Badge>
-              ) : one.href ? (
-                <Link href={one.href}>Open</Link>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className={styles.activity}>{activity.slice(0, FIRST_SHOWN).map(row)}</ol>
+          {rest.length > 0 ? (
+            <details className={styles.rest}>
+              <summary>
+                Show {rest.length} more
+                <Icon name="down" size="sm" />
+              </summary>
+              <ol className={styles.activity}>{rest.map(row)}</ol>
+            </details>
+          ) : null}
+        </>
       )}
     </Card>
   );
 }
 
-export function TryCard() {
+function row(one: ActivityView) {
   return (
-    <Card>
-      <CardHeader title="Try asking" />
-      <CardBody className={styles.prompts}>
-        {TRY_ASKING.map((text) => (
-          <Prompt key={text} text={text} />
-        ))}
-        <p className={styles.small}>
-          A click copies the question. Connect first, then paste it into your assistant.
-        </p>
-      </CardBody>
-    </Card>
-  );
-}
-
-export function RulesCard() {
-  return (
-    <Card>
-      <CardHeader title="The rule that does not change" />
-      <CardBody>
-        <ul className={styles.rules}>
-          <li>
-            <Icon name="shield" size="sm" />
-            <span>Nothing is ever sent without your approval, whoever wrote the draft.</span>
-          </li>
-          <li>
-            <Icon name="check" size="sm" />
-            <span>
-              Drafts from your assistant are marked, so you always know what you are reviewing.
-            </span>
-          </li>
-          <li>
-            <Icon name="info" size="sm" />
-            <span>
-              What your assistant reads goes to the company that runs it, under your agreement with
-              them.
-            </span>
-          </li>
-          <li>
-            <Icon name="check" size="sm" />
-            <span>
-              Disconnect an app here at any time. Drafts already in Rolish stay as drafts.
-            </span>
-          </li>
-        </ul>
-      </CardBody>
-    </Card>
+    <li key={one.id} data-outcome={one.outcome}>
+      <span>
+        {TOOL_LABELS[one.tool] ?? 'Tried something Rolish does not offer'}
+        <span className={styles.small}>
+          {one.appName} · <time dateTime={one.at.toISOString()}>{formatDayTime(one.at)}</time>
+        </span>
+      </span>
+      {one.outcome !== 'ok' ? (
+        <Badge tone={OUTCOME[one.outcome][1]}>{OUTCOME[one.outcome][0]}</Badge>
+      ) : one.href ? (
+        <Link href={one.href}>Open</Link>
+      ) : null}
+    </li>
   );
 }

@@ -1,6 +1,7 @@
 import { getPublicResume, pageAddressUrl } from '@/modules/resumes';
-import { noPageHtml, publicResumeHtml } from '@/modules/resumes/public-html';
+import { publicResumeHtml } from '@/modules/resumes/public-html';
 import { headersFor, tooMany } from './answer';
+import { noPageHtml } from './no-page';
 
 const HTML = 'text/html; charset=utf-8';
 

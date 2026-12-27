@@ -19,8 +19,6 @@ import {
 import {
   Button,
   ButtonLink,
-  Card,
-  CardHeader,
   Field,
   Icon,
   SelectField,
@@ -160,52 +158,113 @@ function usePitchStatus(pitchId: number, done: (polled: Polled) => boolean): Pol
   return latest;
 }
 
+/** What a pitch is written from, and what is happening to it at each step the server reports. */
+function sourceNote(source: 'profile' | 'post' | 'site', stage: PitchStage): string {
+  if (stage === 'queued') return 'Up next';
+  if (stage === 'research') return source === 'profile' ? 'Ready' : 'Being read';
+  // The server does not say whether a site let itself be read.
+  if (source === 'site') return 'Used where it could be read';
+  return stage === 'writing' ? 'In use' : 'Claims checked against it';
+}
+
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
 /** Shown while the pitch is being drafted. Moves on by itself when the draft is ready. */
 export function PitchProgress({
   pitchId,
-  stage,
+  stage: loaded,
   startedAtMs,
+  companyName,
 }: {
   pitchId: number;
   stage: PitchStage;
   startedAtMs: number;
+  companyName: string;
 }) {
-  const latest = usePitchStatus(pitchId, (polled) => polled.status !== 'drafting');
-  const [slow, setSlow] = useState(false);
+  const { arrive } = useWorkspace();
+  const latest = usePitchStatus(pitchId, (polled) => {
+    if (polled.status === 'needs_review') arrive();
+    return polled.status !== 'drafting';
+  });
+  // Known only in the browser: the page itself is made on the server.
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    const left = Math.max(0, startedAtMs + SLOW_AFTER_MS - Date.now());
-    const timer = setTimeout(() => setSlow(true), left);
-    return () => clearTimeout(timer);
-  }, [startedAtMs]);
-  const now = DRAFTING_STEPS.findIndex((step) => step.stage === (latest?.stage ?? stage));
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const stage = latest?.stage ?? loaded;
+  const at = DRAFTING_STEPS.findIndex((step) => step.stage === stage);
+  const waited = now === null ? 0 : Math.max(0, now - startedAtMs);
+  const isSlow = waited > SLOW_AFTER_MS;
+  const sources = [
+    { key: 'profile', icon: 'user', name: 'Your confirmed profile' },
+    { key: 'post', icon: 'text', name: 'The job post' },
+    { key: 'site', icon: 'link', name: `${companyName}’s own website` },
+  ] as const;
   return (
-    <Card>
-      <CardHeader
-        title="Drafting your pitch"
-        subtitle="Only facts from your confirmed profile, the job post and the company’s own website are used."
-      />
-      <div className={styles.pad} role="status" aria-live="polite" data-testid="pitch-progress">
-        <ol className={styles.steps}>
-          {DRAFTING_STEPS.map((step, index) => {
-            const state = index < now ? 'done' : index === now ? 'now' : 'next';
-            return (
-              <li key={step.stage} data-state={state}>
-                <span className={styles.stepDot} aria-hidden="true">
-                  {state === 'done' ? <Icon name="check" size="sm" /> : null}
-                </span>
-                {step.label}
-                {state === 'done' ? <span className="visually-hidden"> (done)</span> : null}
-              </li>
-            );
-          })}
-        </ol>
-        <p className={styles.small}>
-          {slow
-            ? 'This is taking longer than usual. It is still running; you can leave this page and come back.'
-            : 'This usually takes a minute or two. You can leave this page; the draft will be under Applications when it is ready.'}
-        </p>
+    <section
+      className={styles.writing}
+      data-stage={stage}
+      data-testid="pitch-progress"
+      aria-label="Drafting your pitch"
+    >
+      <div className={styles.draft} aria-hidden="true">
+        <i className={styles.draftSubject} />
+        <div className={styles.draftHead}>
+          <i />
+          <i />
+        </div>
+        <div className={styles.draftLines}>
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((line) => (
+            <i key={line} />
+          ))}
+        </div>
       </div>
-    </Card>
+      <div className={styles.writingSide}>
+        <div>
+          <p className={styles.writingNow} role="status" aria-live="polite">
+            {DRAFTING_STEPS[at]?.label ?? 'Drafting your pitch'}
+          </p>
+          <ol className={styles.steps} aria-label="Steps">
+            {DRAFTING_STEPS.map((step, index) => (
+              <li
+                key={step.stage}
+                data-state={index < at ? 'done' : index === at ? 'now' : 'next'}
+                aria-current={index === at ? 'step' : undefined}
+              >
+                <span className="visually-hidden">
+                  {step.label}
+                  {index < at ? ' (done)' : ''}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className={styles.small}>
+            {isSlow
+              ? 'This is taking longer than usual. It is still running; you can leave this page and come back.'
+              : 'Usually a minute or two. You can leave: the draft will be under Applications.'}
+            {/* Read out once a second it would be noise. */}
+            {now === null ? null : (
+              <span aria-hidden="true"> {clock(Math.floor(waited / 1000))}</span>
+            )}
+          </p>
+        </div>
+        <ul className={styles.sourceCards} aria-label="Written only from">
+          {sources.map((source) => (
+            <li key={source.key} data-source={source.key}>
+              <Icon name={source.icon} />
+              <div>
+                <b>{source.name}</b>
+                <span>{sourceNote(source.key, stage)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -227,15 +286,9 @@ export function RetryPitchButton({ pitchId }: { pitchId: number }) {
   const { pending, error, run } = useRun();
   return (
     <>
-      <div className={styles.row}>
-        <Button
-          variant="primary"
-          busy={pending}
-          onClick={() => run(() => retryPitchAction(pitchId))}
-        >
-          Try again
-        </Button>
-      </div>
+      <Button variant="primary" busy={pending} onClick={() => run(() => retryPitchAction(pitchId))}>
+        Write it again
+      </Button>
       <Problem error={error} />
     </>
   );
@@ -334,7 +387,7 @@ export function DocumentPanel({
         <h2 className="visually-hidden">{label}</h2>
         <p className={styles.small}>{subtitle}</p>
         {!editing && canEdit ? (
-          <Button size="sm" onClick={open}>
+          <Button size="sm" variant="quiet" onClick={open}>
             <Icon name="edit" size="sm" />
             Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
           </Button>

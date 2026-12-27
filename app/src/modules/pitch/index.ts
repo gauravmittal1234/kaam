@@ -48,6 +48,7 @@ import {
 } from './queries';
 import { RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
 import {
+  DOC_KINDS,
   SIZE_TIERS,
   type ApprovedSlot,
   type CheckStatus,
@@ -227,7 +228,10 @@ export async function startPitch(
   return { pitchId: started.pitchId, created: true };
 }
 
-/** Try drafting again after a failure. Counts towards the daily limit. */
+/**
+ * Try drafting again after a failure, or when a document of a finished draft is missing on our
+ * side: there is nothing to lose then. Counts towards the daily limit.
+ */
 export async function retryPitch(
   userId: number,
   pitchId: number,
@@ -238,7 +242,11 @@ export async function retryPitch(
   const runId = await inTransaction(async (tx) => {
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
-    if (pitch.status !== 'failed') throw errors.conflict('This pitch does not need another try.');
+    const isMissing =
+      pitch.status === 'needs_review' &&
+      Object.keys(currentVersions(await loadVersions(pitchId, tx))).length < DOC_KINDS.length;
+    if (pitch.status !== 'failed' && !isMissing)
+      throw errors.conflict('This pitch does not need another try.');
     if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     await updatePitch(tx, pitchId, { status: 'drafting', stage: 'queued', failure: null });

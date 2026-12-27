@@ -1,58 +1,116 @@
-.head {
+/* The decision beside the words it is about. On a phone it comes first. */
+.apply {
   display: grid;
-  gap: var(--sp-2);
+  grid-template-columns: 380px minmax(0, 720px);
+  justify-content: space-between;
+  align-items: start;
+  gap: 28px;
 }
-.doc h2 {
-  padding: 18px var(--pad);
-  font: var(--t-section);
-}
-.panel {
-  padding: 0 var(--pad) var(--pad);
+.decide {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--sp-6));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-4);
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.to {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--ink2);
+}
+.to p {
+  min-width: 0;
+}
+.to b {
+  display: block;
+  color: var(--ink);
+}
+.decide h1 {
+  font: 600 32px/36px var(--disp);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.role {
+  margin-top: -8px;
+  font: 400 16px/24px var(--body);
+  color: var(--ink2);
 }
 .facts {
   list-style: none;
-  padding: 0;
+  margin: 0;
+  padding: 20px 0;
   display: grid;
-  gap: var(--sp-3);
+  gap: 16px;
+  border-top: 1px solid var(--line2);
 }
 .facts li {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 10px;
-  overflow-wrap: anywhere;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
 }
 .facts svg {
-  margin-top: 2px;
-  color: var(--mute);
+  color: var(--ind);
 }
 .blockers {
   list-style: none;
-  padding: var(--sp-3) 14px;
+  margin: 0;
+  padding: 14px 16px;
   display: grid;
-  gap: var(--sp-1);
-  border-radius: var(--r-md);
+  gap: 4px;
+  border-radius: 12px;
   background: var(--mar-soft);
   color: var(--mar-text);
 }
-.done {
-  color: var(--ink2);
+.act {
+  display: grid;
+  gap: 8px;
 }
-/* What to decide stays beside what is being decided on. On a phone it comes first. */
-@media (min-width: 961px) {
+.act button {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* ---- what they receive ---- */
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.doc {
+  --pad: 40px;
+  min-width: 0;
+}
+.doc h2 {
+  margin-bottom: 10px;
+  font: var(--t-section);
+}
+.doc:first-child > :last-child {
+  padding-top: 28px;
+}
+.doc > :last-child {
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--surface);
+}
+@media (max-width: 1040px) {
+  .apply {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .doc {
+    --pad: 28px;
+  }
+}
+@media (max-width: 860px) {
+  .apply {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .decide {
-    position: sticky;
-    top: calc(var(--nav-h) + var(--sp-6));
+    position: static;
   }
-}
-@media (max-width: 960px) {
-  .frame > div {
-    display: flex;
-    flex-direction: column;
-  }
-  .frame > div > :last-child {
-    order: -1;
+  .doc {
+    --pad: 20px;
   }
 }

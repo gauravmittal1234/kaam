@@ -12,7 +12,7 @@ export function ResumeReadingOff({ hasProfile }: { hasProfile: boolean }) {
       title={hasProfile ? 'Update your profile' : 'Set up your profile'}
       icon="edit"
       action={
-        <ButtonLink href={hasProfile ? '/profile/edit' : '/onboarding/manual'} variant="primary">
+        <ButtonLink href={hasProfile ? '/profile' : '/onboarding/manual'} variant="primary">
           {hasProfile ? 'Edit my profile' : 'Fill it in myself'}
         </ButtonLink>
       }

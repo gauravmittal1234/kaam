@@ -63,6 +63,15 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expect(page.getByText(/design award|5 million/)).toHaveCount(0);
   await shot(page, 'start');
 
+  // One card at a time, and as many as there is time for.
+  const card = page.getByRole('group', { name: 'Card 1 of 5' });
+  await expect(card).toBeVisible();
+  await page.getByText('5 min', { exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Card 1 of 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Your introduction', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tell me about yourself' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Know these before you walk in' })).toBeHidden();
+
   await openPart(page, 'The company');
   await expect(page.getByRole('table')).toContainText('68');
   const source = page.getByRole('link', { name: /^Source \d+ ?, news\.example/ }).first();
@@ -79,14 +88,33 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expect(question).toContainText('Your resume: “Cut checkout drop-off from 31% to 22%');
   await shot(page, 'questions');
 
+  // Practice: one question, the answer only when asked for, and what was said is counted.
+  await page.getByRole('button', { name: 'Start practising' }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  await expect(page.getByText('What to say')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show what to say' }).click();
+  await expect(page.getByRole('heading', { name: 'What to say' })).toBeVisible();
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByRole('img', { name: /^Said aloud: 1 of/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Carry on' })).toBeVisible();
+
   await openPart(page, 'Questions to ask');
   await expect(page.getByTestId('prep-ask')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Take this one' }).first().click();
+  const first = await page.getByTestId('prep-ask').first().innerText();
+  await expect(page.getByRole('complementary', { name: 'Your card' })).toContainText(first);
   await shot(page, 'ask');
 
   await openPart(page, 'Estimates and cases');
   const estimate = page.getByTestId('prep-estimate');
   await expect(estimate).toHaveCount(1);
   await estimate.locator('summary').first().click();
+  await expect(estimate).toContainText('₹10.8 crore');
+  // Another number gives another answer, and the first ones can be had back.
+  await estimate.getByRole('textbox').first().fill('1');
+  await expect(estimate).not.toContainText('₹10.8 crore');
+  await estimate.getByRole('button', { name: 'Put the numbers back' }).click();
   await expect(estimate).toContainText('₹10.8 crore');
   await page.getByTestId('prep-case').locator('summary').first().click();
   await expectNoSidewaysScroll(page);

@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { Frame } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { getMailbox, MAILBOX_NOTES, safeReturnPath } from '@/modules/mailbox';
 import { MailboxCard } from '@/modules/mailbox/components';
+import { getMatchReadiness, listMatches } from '@/modules/matching';
 import { mailState } from '@/modules/outreach';
 import { formatDay } from '@/modules/outreach/format';
 import {
@@ -56,22 +57,36 @@ export default async function PreferencesPage({
     />
   );
   return (
-    <Frame kind="single">
-      {/* Someone who has just been to Google reads how that went first. */}
-      {note ? mailboxCard : null}
-      <PreferencesForm
-        initial={preferences}
-        pay={pay}
-        firstRun={firstRun}
-        hasProfile={profile !== null}
-        fromProfile={{
-          roles: titlesOf(profile),
-          hasJob: (profile?.experience.length ?? 0) > 0,
-          city: profile?.location?.split(',')[0]?.trim() || null,
-        }}
-      />
-      {/* Not a step of the first run: connecting is asked for when there is a pitch to send. */}
-      {firstRun || note ? null : mailboxCard}
-    </Frame>
+    <PreferencesForm
+      initial={preferences}
+      pay={pay}
+      firstRun={firstRun}
+      hasProfile={profile !== null}
+      fromProfile={{
+        roles: titlesOf(profile),
+        hasJob: (profile?.experience.length ?? 0) > 0,
+        city: profile?.location?.split(',')[0]?.trim() || null,
+      }}
+      fit={firstRun ? null : await countThatFit(user.id)}
+      // Not a step of the first run: connecting is asked for when there is a pitch to send.
+      mailbox={mailboxCard}
+      // Someone who has just been to Google reads how that went first.
+      isMailboxFirst={note !== null}
+    />
   );
+}
+
+const COMPANIES_SHOWN = 4;
+
+/** The count the Jobs page shows, for what is saved. Null while it is not known. */
+async function countThatFit(userId: number) {
+  if ((await getMatchReadiness(userId)).status !== 'ready') return null;
+  const { items, counts } = await listMatches(userId, {});
+  const companies = new Map(items.map((item) => [item.companyId, item.companyName]));
+  const shown = [...companies].slice(0, COMPANIES_SHOWN);
+  const logos = await getCompanyLogos(shown.map(([id]) => id));
+  return {
+    count: counts.fits,
+    companies: shown.map(([id, name]) => ({ name, logo: logos.get(id) ?? null })),
+  };
 }

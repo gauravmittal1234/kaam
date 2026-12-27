@@ -211,7 +211,7 @@ test('staff see the entry, export those who confirmed, and delete by address', a
   ]);
   expect(download.suggestedFilename()).toMatch(/^waitlist-[\d-]+\.csv$/);
   await page.getByText('Delete by address…').click();
-  const form = page.locator('details[open]');
+  const form = page.getByRole('alertdialog');
   await form.getByLabel('Email').fill(email);
   await form.getByRole('button', { name: /^Yes, delete it/ }).click();
   await expect(entry).toHaveCount(0);

@@ -13,7 +13,8 @@ for (const kind of ['candidate', 'hiring'] as const) {
     await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
     // Closed until it is asked for; then it says what goes and what stays before any button.
     await expect(page.getByRole('button', { name: 'Send me a code' })).toBeHidden();
-    await page.getByRole('heading', { name: 'Delete my account' }).click();
+    const open = page.getByRole('button', { name: 'Delete my account', exact: true });
+    await open.click();
     await expect(page.getByRole('heading', { name: 'What is deleted' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'What stays' })).toBeVisible();
     await expectNoSidewaysScroll(page);
@@ -22,6 +23,8 @@ for (const kind of ['candidate', 'hiring'] as const) {
     await page.getByRole('button', { name: 'Send me a code' }).click();
     await expect(page.getByLabel('Code')).toBeVisible();
     await page.getByRole('button', { name: 'Keep my account' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await open.click();
     await page.getByRole('button', { name: 'Send me a code' }).click();
     await page.getByLabel('Code').fill('0000 0000');
     await page.getByRole('button', { name: 'Delete my account for good' }).click();

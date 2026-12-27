@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { Avatar } from '@/components/ui';
+import { initialsFor } from '@/components/ui';
 import { getCurrentUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { getPublicPage, recordPageView } from '@/modules/outreach';
-import { isHeadingLine, paragraphsOf } from '@/modules/pitch/text';
+import { formatDay } from '@/modules/pitch/format';
+import { getPageSources, type PageSource } from '@/modules/pitch/page-sources';
+import { sentencesOf } from '@/modules/pitch/text';
+import { sectionsOf, shapeOf, sizeOf, type Section } from './layout-of';
+import { VoicePlayer } from './VoicePlayer';
 import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -23,8 +27,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * A pitch's public page: the case study as it was approved and, if it was approved with
- * the pitch, the voice intro. No pay, no phone number, no recipients, no contact details.
+ * A pitch's public page, for the busy person it was sent to: whose idea, the idea, how to
+ * answer, then the case study as it was approved, whatever its length. With it, the voice intro
+ * if it was approved with the pitch, and where each fact about the company was read. No pay, no
+ * phone number, no recipients, no contact details.
  * A page that is off, unpublished or unknown is simply not found.
  */
 export default async function PublicPitchPage({ params }: { params: Promise<{ token: string }> }) {
@@ -40,46 +46,147 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
     viewerUserId: viewer?.id ?? null,
   });
 
+  const { appName, waitlist } = getConfig();
+  const title = page.caseStudyTitle ?? `For the ${page.roleTitle} role`;
+  const firstName = page.candidateName.trim().split(/\s+/)[0] ?? page.candidateName;
+  const sections = sectionsOf(page.caseStudyBody);
+  const notes = numbered(await getPageSources(token), sections);
+
   return (
-    <main className={styles.page}>
-      <article className={styles.paper}>
-        <header className={styles.head}>
-          <h1>{page.caseStudyTitle ?? `For the ${page.roleTitle} role`}</h1>
-          <div className={styles.by}>
-            <Avatar name={page.candidateName} size="lg" />
-            <p>
-              <strong>{page.candidateName}</strong>
-              Case study for the {page.roleTitle} role at {page.companyName}
-            </p>
-          </div>
-          {page.hasVoiceIntro ? (
-            <div className={styles.voice}>
-              <p id="voice-label">A short voice introduction</p>
-              <audio
-                controls
-                preload="none"
-                src={`/p/${token}/voice`}
-                aria-labelledby="voice-label"
-                data-testid="public-voice"
-              />
+    <main id="main" className={styles.page} data-shape={shapeOf(sections)}>
+      <article>
+        <header className={styles.top}>
+          <div className={styles.in}>
+            <div className={styles.by}>
+              <span className={styles.face} aria-hidden="true">
+                {initialsFor(page.candidateName)}
+              </span>
+              <p>
+                <strong>{page.candidateName}</strong>
+                for {page.roleTitle} at {page.companyName}
+              </p>
             </div>
-          ) : null}
+            <h1 data-size={sizeOf(title)}>{title}</h1>
+            <div className={styles.answer}>
+              <p className={styles.reply}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 6l-6 6 6 6M4 12h9a7 7 0 017 7" />
+                </svg>
+                <span>
+                  <strong>Want to talk?</strong> Reply to the message this link came in.
+                </span>
+              </p>
+              {page.hasVoiceIntro ? (
+                <VoicePlayer src={`/p/${token}/voice`} name={firstName} />
+              ) : null}
+            </div>
+          </div>
         </header>
-        {/* Rendered as text, paragraph by paragraph. Never as markup. */}
+        {/* Rendered as text, sentence by sentence. Never as markup. */}
         <div className={styles.body} data-testid="public-case-study">
-          {paragraphsOf(page.caseStudyBody).map((paragraph, index) =>
-            isHeadingLine(paragraph) ? (
-              <h2 key={index}>{paragraph}</h2>
-            ) : (
-              <p key={index}>{paragraph}</p>
-            ),
-          )}
+          <div className={styles.in} data-count={sections.length}>
+            {sections.map((section, index) => (
+              <SectionView key={index} section={section} notes={notes} />
+            ))}
+          </div>
         </div>
       </article>
-      <p className={styles.foot}>
-        Shared privately through {getConfig().appName} by {page.candidateName}. This page is not
-        listed in search engines, and its author can take it down at any time.
-      </p>
+      <footer className={styles.foot}>
+        <div className={styles.in}>
+          <p className={styles.close}>
+            If this is worth twenty minutes, reply to {firstName}.
+            <span>Your reply to their message goes straight to them.</span>
+          </p>
+          <div className={styles.small}>
+            <p>
+              Shared privately through {appName} by {page.candidateName}. This page is not listed in
+              search engines, and its author can take it down at any time.
+            </p>
+            {waitlist.siteOrigin ? (
+              <a href={`${waitlist.siteOrigin}/hiring.html`} rel="noopener noreferrer">
+                <i aria-hidden="true" />
+                Hire from ideas like this
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </footer>
     </main>
+  );
+}
+
+type Note = PageSource & { number: number };
+
+/** The sources whose sentence is on the page, numbered in the order they are read. */
+function numbered(sources: PageSource[], sections: Section[]): Note[] {
+  return sections
+    .flatMap((section) => section.paragraphs.flatMap(sentencesOf))
+    .flatMap((sentence) => sources.filter((source) => source.sentence === sentence))
+    .map((source, index) => ({ ...source, number: index + 1 }));
+}
+
+function SectionView({ section, notes }: { section: Section; notes: Note[] }) {
+  const sentences = section.paragraphs.map(sentencesOf);
+  const own = notes.filter((note) => sentences.flat().includes(note.sentence));
+  return (
+    <section className={styles.section}>
+      {section.heading ? <h2>{section.heading}</h2> : null}
+      <div className={styles.words}>
+        {sentences.map((paragraph, index) => (
+          <p key={index}>
+            {paragraph.map((sentence, at) => (
+              <span key={at}>
+                {at > 0 ? ' ' : null}
+                {sentence}
+                {own
+                  .filter((note) => note.sentence === sentence)
+                  .map((note) => (
+                    <a
+                      key={note.number}
+                      href={`#source-${note.number}`}
+                      className={styles.ref}
+                      aria-label={`Source ${note.number}`}
+                    >
+                      {note.number}
+                    </a>
+                  ))}
+              </span>
+            ))}
+          </p>
+        ))}
+        {own.length > 0 ? (
+          <ol className={styles.sources} aria-label="Where this was read">
+            {own.map((note) => (
+              <li key={note.number} id={`source-${note.number}`}>
+                <b aria-hidden="true">{note.number}</b>
+                <SourceNote note={note} />
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function SourceNote({ note }: { note: Note }) {
+  const name =
+    note.kind === 'job_post' ? 'Your job post' : note.url ? new URL(note.url).host : 'Your website';
+  return (
+    <div>
+      <strong>
+        {note.url ? (
+          <a href={note.url} target="_blank" rel="noopener noreferrer nofollow">
+            {name}
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          name
+        )}
+      </strong>
+      {/* The words themselves only when the sentence above does not already say them. */}
+      {note.quote === note.sentence ? null : <q>{note.quote}</q>}
+      {note.readAt ? <span>Read {formatDay(note.readAt)}</span> : null}
+    </div>
   );
 }

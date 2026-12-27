@@ -1,15 +1,38 @@
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 8px var(--pad);
-  border-top: 1px solid var(--line);
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
 }
-.row a {
+.files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px var(--pad);
+}
+.files b {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-label);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+.files a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 40px;
+  padding: 0 4px;
   font: var(--t-label);
   color: var(--ind);
+}
+.files a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

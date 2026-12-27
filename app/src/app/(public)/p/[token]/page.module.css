@@ -1,92 +1,523 @@
-/* One case study, for the person it was written to. Reads like a document, not an app. */
+/* One idea on one marigold sheet, for the person it was sent to. A page of its own, not an app. */
 .page {
-  max-width: 760px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--mar);
+  color: var(--ink);
+}
+.in {
+  width: 100%;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 56px var(--sp-6) 72px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-6);
+  padding: 0 clamp(20px, 5vw, 72px);
 }
-.paper {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 56px 64px 64px;
-}
-.head h1 {
-  font: 600 34px/40px var(--disp);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+
+/* ---- whose idea, the idea, how to answer ---- */
+.top {
+  padding: clamp(20px, 3.4vw, 48px) 0 clamp(36px, 5vw, 72px);
 }
 .by {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  margin-top: var(--sp-6);
+  gap: 14px;
+  font: 400 16px/23px var(--body);
 }
 .by p {
   min-width: 0;
-  color: var(--ink2);
   overflow-wrap: anywhere;
 }
 .by strong {
   display: block;
-  font: var(--t-row);
-  color: var(--ink);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
+.face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--mar);
+  font: 600 19px/1 var(--body);
+}
+.top h1 {
+  margin: clamp(28px, 4.2vw, 60px) 0 clamp(28px, 3.4vw, 48px);
+  max-width: 13em;
+  font: 600 clamp(46px, 8vw, 112px) / 0.98 var(--disp);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  animation: rise 520ms var(--ease) backwards;
+}
+.top h1[data-size='medium'] {
+  max-width: 15em;
+  font-size: clamp(38px, 6vw, 84px);
+}
+.top h1[data-size='long'] {
+  max-width: 19em;
+  font-size: clamp(31px, 4.2vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 48px;
+}
+.reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font: 400 18px/27px var(--body);
+}
+.reply svg {
+  flex: none;
+  width: 27px;
+  height: 27px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.reply strong,
+.voice p {
+  font-weight: 600;
+}
+
+/* ---- the voice ---- */
 .voice {
-  margin-top: var(--sp-6);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 400 14px/20px var(--body);
+}
+.voice button {
+  flex: none;
   display: grid;
-  gap: var(--sp-2);
-  font: var(--t-label);
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  transition: transform var(--fast) var(--ease);
 }
-.voice audio {
-  width: 100%;
+.voice button:hover {
+  transform: scale(1.06);
 }
+.voice button:active {
+  transform: scale(0.96);
+}
+.voice svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+.voice p {
+  font-size: 16px;
+  line-height: 23px;
+}
+.voice label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.voice input {
+  width: 140px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+/* ---- the case study ---- */
 .body {
-  margin-top: var(--sp-8);
-  padding-top: var(--sp-8);
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: minmax(0, 68ch);
-  gap: var(--sp-4);
-  font: 400 17px/28px var(--body);
+  flex: 1;
+  padding-bottom: clamp(48px, 6vw, 88px);
+}
+.section {
+  min-width: 0;
+}
+.section h2 {
+  font: 600 18px/25px var(--body);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.body h2 {
-  font: 600 20px/28px var(--body);
-  margin-top: var(--sp-4);
+.words {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  font: 400 18px/28px var(--body);
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-.body h2:first-child {
-  margin-top: 0;
+
+/* Short: side by side under one line each, as on one sheet of paper. */
+.page[data-shape='columns'] .body > .in {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(36px, 4vw, 56px) clamp(28px, 3.6vw, 52px);
 }
+.page[data-shape='columns'] .body > .in:is([data-count='2'], [data-count='4']) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.page[data-shape='columns'] .section {
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+  animation: rise 520ms 90ms var(--ease) backwards;
+}
+.page[data-shape='columns'] .section:nth-child(2) {
+  animation-delay: 160ms;
+}
+.page[data-shape='columns'] .section:nth-child(n + 3) {
+  animation-delay: 230ms;
+}
+.page[data-shape='columns'] h2 {
+  margin-bottom: 12px;
+}
+
+/* Long: the idea stays on marigold, the reading is done on white. */
+.page[data-shape='rows'] .body {
+  background: var(--surface);
+}
+.page[data-shape='rows'] .section {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 16px clamp(28px, 4vw, 64px);
+  padding: clamp(36px, 4.4vw, 60px) 0;
+}
+.page[data-shape='rows'] .section + .section {
+  border-top: 2px solid var(--ink);
+}
+.page[data-shape='rows'] h2 {
+  font: 600 clamp(25px, 2.5vw, 34px) / 1.15 var(--disp);
+  letter-spacing: -0.03em;
+}
+.page[data-shape='rows'] .words {
+  grid-column: 2;
+  max-width: 66ch;
+  gap: 20px;
+  font-size: 19px;
+  line-height: 31px;
+}
+
+/* ---- where a fact was read ---- */
+.ref {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 600 12px/1 var(--body);
+  vertical-align: 2px;
+}
+.sources {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.sources li {
+  display: flex;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 3px;
+  background: var(--mar-soft);
+  font: 400 14px/20px var(--body);
+  letter-spacing: 0;
+  scroll-margin: 40vh;
+  transition: box-shadow var(--menu);
+}
+.sources li:target {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.sources b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 600 11px/1 var(--body);
+}
+.sources li > div {
+  min-width: 0;
+  display: grid;
+}
+.sources a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- the end: how to answer, and who carries the page ---- */
 .foot {
-  padding: 0 var(--sp-2);
-  max-width: 64ch;
-  font: var(--t-meta);
-  color: var(--mute);
+  background: var(--ink);
+  color: #fff;
 }
-@media (max-width: 640px) {
+.foot .in {
+  padding-block: clamp(40px, 5vw, 72px) 28px;
+}
+.close {
+  max-width: 17em;
+  font: 600 clamp(28px, 4vw, 52px) / 1.06 var(--disp);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.close span {
+  display: block;
+  margin-top: 14px;
+  font: 400 18px/27px var(--body);
+  letter-spacing: -0.006em;
+  color: var(--ind-band);
+}
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 48px;
+  margin-top: clamp(36px, 5vw, 72px);
+  font: 400 14px/21px var(--body);
+  color: var(--line2);
+}
+.small p {
+  flex: 1 1 280px;
+  max-width: 62ch;
+  overflow-wrap: anywhere;
+}
+.small a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 600;
+  color: #fff;
+}
+.small a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.small i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--mar);
+}
+.small i::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top h1,
+  .page .section {
+    animation: none !important;
+  }
+}
+@media (max-width: 860px) {
+  .page[data-shape='columns'] .body > .in,
+  .page[data-shape='columns'] .body > .in:is([data-count='2'], [data-count='4']),
+  .page[data-shape='rows'] .section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page[data-shape='rows'] .words {
+    grid-column: auto;
+  }
+  .by strong {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .by {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .face {
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+  }
+  .reply {
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .page[data-shape='rows'] .words {
+    font-size: 17px;
+    line-height: 28px;
+  }
+}
+
+/* On paper: ink on white, one flowing page, nothing that only works on a screen. */
+/* ---- nothing at this address ---- */
+.gone {
+  justify-content: center;
+}
+.gone .in {
+  padding-top: 40px;
+  padding-bottom: 56px;
+}
+.gone svg {
+  display: block;
+  width: min(320px, 72vw);
+  margin-left: -12px;
+}
+.sheet {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bird {
+  fill: var(--ink);
+}
+.gone circle {
+  fill: var(--mar);
+}
+.gone h1 {
+  max-width: 13em;
+  margin: 28px 0 20px;
+  font: 600 clamp(38px, 6vw, 76px) / 1 var(--disp);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.gone .reply {
+  max-width: 34em;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 32px;
+  padding: 0 24px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 16px/24px var(--body);
+  transition: transform var(--fast) var(--ease);
+}
+.go:hover {
+  transform: translateY(-2px);
+}
+.go:active {
+  transform: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  .page,
+  .page[data-shape] .body,
+  .foot,
+  .sources li {
+    min-height: 0;
+    background: none;
+    color: #000;
+  }
   .page {
-    padding: 0 0 var(--sp-8);
-    gap: var(--sp-5);
+    /* The app's own grey stays off the paper too. */
+    box-shadow: 0 0 0 100vmax #fff;
+    display: block;
   }
-  .paper {
-    border-width: 0 0 1px;
-    border-radius: 0;
-    padding: var(--sp-8) var(--sp-5) var(--sp-8);
+  .in {
+    max-width: none;
+    padding-inline: 0;
   }
-  .head h1 {
-    font-size: 26px;
-    line-height: 32px;
+  .top {
+    padding: 0 0 8mm;
   }
-  .body {
-    margin-top: var(--sp-6);
-    padding-top: var(--sp-6);
-    font: var(--t-read);
+  .top h1,
+  .top h1[data-size] {
+    margin: 8mm 0 6mm;
+    font-size: 34pt;
+    animation: none;
   }
-  .foot {
-    padding: 0 var(--sp-5);
+  .top h1[data-size='long'] {
+    font-size: 24pt;
+  }
+  .face {
+    border: 1.5pt solid #000;
+    background: none;
+    color: #000;
+  }
+  .page[data-shape='columns'] .body > .in {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8mm 7mm;
+  }
+  .page[data-shape='columns'] .body > .in:is([data-count='2'], [data-count='4']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .page[data-shape='rows'] .section {
+    grid-template-columns: 4fr 9fr;
+    padding: 6mm 0;
+  }
+  .page[data-shape] .section {
+    animation: none;
+  }
+  .page[data-shape='rows'] h2 {
+    font-size: 15pt;
+    break-after: avoid;
+  }
+  .page[data-shape] .words {
+    grid-column: auto;
+    font-size: 10.5pt;
+    line-height: 15.5pt;
+    orphans: 3;
+    widows: 3;
+  }
+  .ref,
+  .sources b {
+    border: 1pt solid #000;
+    background: none;
+    color: #000;
+  }
+  .sources li {
+    padding: 2mm 0 0;
+    font-size: 9pt;
+    line-height: 12pt;
+    break-inside: avoid;
+  }
+  .voice,
+  .close,
+  .small a {
+    display: none;
+  }
+  .foot .in {
+    padding: 0;
+  }
+  .small {
+    margin-top: 8mm;
+    padding-top: 3mm;
+    border-top: 0.5pt solid #000;
+    font-size: 8.5pt;
+    line-height: 12pt;
+    color: #000;
   }
 }

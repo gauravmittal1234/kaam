@@ -10,70 +10,115 @@
   gap: 8px;
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
-.anchor {
-  scroll-margin-top: calc(var(--nav-h) + 16px);
+
+/* ---- what to improve: one line, and the rest behind it ---- */
+.improve {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 24px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+}
+.improve > svg {
+  margin-top: 8px;
+  color: var(--mar-text);
+}
+.better {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.better > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.better b {
+  font: var(--t-label);
+}
+.better p {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.better a {
+  flex: none;
+  min-height: 40px;
+}
+.improve summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font: var(--t-meta);
+  font-weight: 600;
+  color: var(--mar-text);
+  cursor: pointer;
 }
 
-/* ---- format and colour ---- */
-.look {
+/* ---- the studio: formats, the page, and the part being changed ---- */
+.studio {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.strip {
+  position: sticky;
+  top: calc(var(--nav-h) + 16px);
+}
+.strip {
   display: grid;
   gap: 16px;
 }
 .formats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  border: 0;
-  padding: 0;
+  gap: 12px;
+  min-width: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
 }
 .format {
   display: block;
   min-width: 0;
   text-align: center;
-  font: var(--t-label);
+  font: var(--t-meta);
+  font-weight: 600;
   color: var(--ink2);
   cursor: pointer;
 }
 .thumb {
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1.18;
+  aspect-ratio: 1 / 1.05;
+  margin-bottom: 4px;
   overflow: hidden;
-  border: 1px solid var(--line2);
   border-radius: var(--r-md);
   background: var(--surface);
-  margin-bottom: 8px;
+  box-shadow: 0 0 0 1px var(--line2);
   text-align: left;
   font-weight: 400;
   pointer-events: none;
-  transition: border-color var(--fast);
+  transition:
+    box-shadow var(--fast),
+    transform var(--menu) var(--ease);
 }
 .format:hover .thumb {
-  border-color: var(--control);
+  transform: translateY(-2px);
+}
+.format:active .thumb {
+  transform: scale(0.97);
 }
 .format:has(input:checked) {
   color: var(--ind);
 }
 .format:has(input:checked) .thumb {
-  border-color: var(--ind);
-  box-shadow: 0 0 0 1px var(--ind);
+  box-shadow: 0 0 0 2px var(--ind);
 }
 .format:has(input:focus-visible) .thumb,
 .accents label:has(input:focus-visible) {
   outline: 2px solid var(--ind);
-  outline-offset: 3px;
-}
-.lookRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-.lookRow p {
-  flex: 1 1 240px;
-  color: var(--mute);
+  outline-offset: 4px;
 }
 .accents {
   display: flex;
@@ -100,6 +145,10 @@
 .accents label:has(input:checked) > span[aria-hidden] {
   box-shadow: 0 0 0 2px var(--ind);
 }
+.strip .accents {
+  flex-wrap: wrap;
+  justify-content: center;
+}
 /* The document's own colours: ACCENT_HEX. */
 .ink {
   background: #1f2433;
@@ -114,42 +163,182 @@
   background: #7a2340;
 }
 
-/* ---- the sheet on a desk ---- */
 .desk {
-  padding: 12px var(--pad) var(--pad);
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  background: var(--sunken);
+  min-width: 0;
 }
 .deskBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 24px;
+  gap: 16px;
   margin-bottom: 12px;
   font: var(--t-meta);
   color: var(--mute);
 }
+.deskBar > span {
+  flex: none;
+}
 .zoom {
   display: none;
+  flex: none;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 40px;
   font: var(--t-label);
   color: var(--ind);
 }
-.scroll {
-  max-width: 760px;
-  margin: 0 auto;
+.paper {
   overflow-x: auto;
-  border: 1px solid var(--line2);
+  border-radius: 4px;
   background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-pop);
 }
 .large {
   width: 230%;
 }
+/* A part of the page is pressed to change it. */
+.paper [data-part] {
+  border-radius: 4px;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color var(--fast);
+}
+.paper [data-part]:hover {
+  outline-color: var(--ind-band);
+}
+.paper[data-picked='contact'] [data-part='contact'],
+.paper[data-picked='summary'] [data-part='summary'],
+.paper[data-picked='experience'] [data-part='experience'],
+.paper[data-picked='education'] [data-part='education'],
+.paper[data-picked='skills'] [data-part='skills'] {
+  outline-color: var(--ind);
+}
 
-/* ---- side cards ---- */
+/* ---- the part being changed ---- */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.parts {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.parts h2 {
+  padding: 20px 20px 0;
+  font: var(--t-section);
+}
+.parts > p {
+  padding: 4px 20px 16px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.parts > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.parts > ul > li {
+  border-top: 1px solid var(--line);
+  scroll-margin: calc(var(--nav-h) + 16px) 0 80px;
+}
+.partRow {
+  display: flex;
+  align-items: center;
+  padding-right: 20px;
+}
+.partRow > button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 12px 0 20px;
+  font: var(--t-label);
+  text-align: left;
+}
+.partRow > button:hover {
+  color: var(--ind);
+}
+.partRow > button > svg:first-child {
+  color: var(--mute);
+}
+.partRow > button > svg:last-child {
+  margin-left: auto;
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
+}
+.partRow > button[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.partRow [data-off] {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+.partBody {
+  padding: 4px 20px 20px;
+  animation: open var(--enter) var(--ease);
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+/* On the resume, or left out. */
+.switch {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch > span[aria-hidden] {
+  width: 36px;
+  height: 20px;
+  border-radius: var(--r-full);
+  background: var(--control);
+  transition: background-color var(--menu);
+  pointer-events: none;
+}
+.switch > span[aria-hidden]::after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform var(--menu) var(--ease);
+}
+.switch input:checked + span {
+  background: var(--ind);
+}
+.switch input:checked + span::after {
+  transform: translateX(16px);
+}
+.switch input:focus-visible + span {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .web,
 .fields {
   display: grid;
@@ -171,34 +360,6 @@
   min-height: 32px;
   font: var(--t-label);
   color: var(--ind);
-}
-.improve {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.improve li {
-  display: grid;
-  gap: 2px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-.improve b {
-  font: var(--t-label);
-}
-.improve p {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.content {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.content > li {
-  padding: 8px var(--pad);
-  border-top: 1px solid var(--line);
 }
 .check {
   display: flex;
@@ -232,7 +393,7 @@
 .jobs {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 28px;
+  padding: 0;
 }
 .lines {
   margin-left: 28px;
@@ -284,52 +445,165 @@
   transform: rotate(180deg);
 }
 
+.useOwn {
+  justify-self: start;
+  max-width: 100%;
+}
+.useOwn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---- the page on the web ---- */
 .live {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
 }
 .live a {
+  min-width: 0;
   font: var(--t-label);
   color: var(--ind);
+  overflow-wrap: anywhere;
 }
 .notice {
   composes: notice needs from '../../../components/ui/Notice.module.css';
 }
+.webPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 200px;
+  gap: 32px;
+  align-items: start;
+  padding: 24px;
+}
 .address {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .choices {
-  display: grid;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  min-width: 0;
 }
 .choices legend {
   padding: 0 0 4px;
   font: var(--t-label);
 }
-.down {
-  border-top: 1px solid var(--line);
+.choices > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
 }
-.webPreview {
+.send {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  align-self: stretch;
+}
+.stage {
+  position: relative;
+  padding: 88px 32px 32px;
+  border-radius: 16px;
+  background: var(--ind-soft);
+}
+/* It floats over the stage, and keeps to its own room above the page. */
+.themeBar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  transform: translateX(-50%);
+}
+.screen {
+  max-width: 100%;
+  margin: 0 auto;
   overflow: hidden;
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  border-radius: 12px;
+  background: var(--ground);
+  box-shadow: var(--shadow-pop);
+  transition: max-width var(--move) var(--ease);
 }
-/* The card is its sheet here. */
-.webPreview :global(.wr-sheet) {
-  max-width: none;
-  margin: 0;
-  border-radius: 0;
+.screen[data-on='phone'] {
+  max-width: 390px;
+  border: 8px solid var(--ink);
+  border-radius: 40px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  background: var(--sunken);
+}
+.bar i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--control);
+}
+.bar span {
+  min-width: 0;
+  margin: 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.screen[data-on='phone'] .bar i {
+  display: none;
+}
+.screen[data-on='phone'] .webPreview {
+  max-height: 720px;
+  overflow-y: auto;
 }
 
+@media (max-width: 1160px) {
+  .studio {
+    grid-template-columns: 88px minmax(0, 1fr) 304px;
+    gap: 16px;
+  }
+}
 @media (max-width: 960px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strip {
+    position: static;
+  }
+  .formats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .setup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
   /* Seen before it is published, without having to be scrolled past every time. */
-  .webPreview {
-    max-height: 62vh;
+  .stage {
+    order: -1;
+  }
+  .screen .webPreview {
+    max-height: 56vh;
     overflow-y: auto;
   }
   .go,
@@ -355,52 +629,37 @@
   .downloads > button {
     flex: 1;
   }
-  .formats {
-    gap: 8px;
+  .improve {
+    padding: 16px;
+    gap: 12px;
   }
-  .format {
-    font-size: 13px;
+  .better {
+    flex-wrap: wrap;
   }
-  .desk {
-    padding: 4px 8px 8px;
-  }
-  .deskBar {
-    margin: 0 8px;
+  .deskBar > p {
+    display: none;
   }
   .zoom {
     display: inline-flex;
   }
-}
-
-/* On a phone the list of improvements is under the whole page, so its first line comes up here. */
-.toImprove {
-  display: none;
-}
-@media (max-width: 960px) {
-  .toImprove {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-radius: var(--r-lg);
-    background: var(--mar-soft);
-    color: var(--mar-text);
-    font: var(--t-label);
+  .stage {
+    margin: 0 -12px;
+    padding: 80px 12px 16px;
+    border-radius: 0;
   }
-  .toImprove > span {
+  .themeBar {
+    gap: 4px;
+    width: calc(100% - 24px);
+    padding: 4px 8px;
+  }
+  .themeBar > :first-child {
     flex: 1;
-    min-width: 0;
   }
-  .toImprove svg {
-    flex: none;
+  /* The phone in the hand is the phone. */
+  .screen[data-on='phone'] {
+    max-width: 320px;
   }
-}
-.useOwn {
-  justify-self: start;
-  max-width: 100%;
-}
-.useOwn span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  .setup {
+    padding: 20px 16px;
+  }
 }

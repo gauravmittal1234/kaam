@@ -71,12 +71,13 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(improve).toHaveCount(0);
 
   // A line is left out of the resume, not of the profile.
+  await page.getByRole('button', { name: 'Experience', exact: true }).click();
   await page.getByText('3 of 3 lines').click();
   await page
     .getByRole('checkbox', { name: 'Led a team of 6 across design and engineering.' })
     .uncheck();
   await expect(preview(page)).not.toContainText('Led a team of 6');
-  await page.getByText('Change the order').click();
+  await page.getByRole('button', { name: 'Skills', exact: true }).click();
   await page.getByRole('button', { name: 'Move Experiment design up' }).click();
   await expect(preview(page)).toContainText('Experiment design, SQL');
   await saved(page);
@@ -84,6 +85,13 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(page.getByRole('radio', { name: 'Impact' })).toBeChecked();
   await expect(preview(page)).not.toContainText('Led a team of 6');
   await expect(preview(page)).toContainText('Experiment design, SQL');
+
+  // A part pressed on the page opens beside it.
+  await preview(page).getByText('asha.reach@example.test').click();
+  await expect(page.getByRole('button', { name: 'Contact', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
 
   // The three files, under the person's name, with what is on screen. A change made just
   // before the press is in them.
@@ -111,6 +119,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.getByLabel('Address').fill(address);
   await page.getByRole('checkbox', { name: /^Email/ }).check();
   await expect(web).toContainText('asha.reach@example.test');
+  await expectNoSidewaysScroll(page);
+  await page.getByText('Phone', { exact: true }).first().click();
+  await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
@@ -184,8 +195,9 @@ test('staff take a page down, and its owner is told and cannot put it back', asy
   await desk.getByRole('button', { name: 'Find' }).click();
   const row = desk.getByTestId('staff-web-page').filter({ hasText: address }).first();
   await row.getByText('Take it down…').click();
-  await row.getByLabel('Reason').selectOption('other_people');
-  await row.getByRole('button', { name: /Yes, take it down/ }).click();
+  const question = desk.getByRole('alertdialog');
+  await question.getByLabel('Reason').selectOption('other_people');
+  await question.getByRole('button', { name: /Yes, take it down/ }).click();
   await expect(row.getByText('Down', { exact: true })).toBeVisible();
 
   expect((await desk.request.get(`/r/${address}`)).status()).toBe(404);

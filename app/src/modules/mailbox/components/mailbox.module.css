@@ -1,39 +1,128 @@
 /* The mailbox card on Preferences, and the panel that leads to connecting. */
 
-.stack > [data-testid='mailbox-card'] {
-  /* As wide as the preferences form under it. */
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-}
 .stack {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
 .section {
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
+  padding: 0 var(--pad) var(--pad);
   display: grid;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
 .panel {
   display: grid;
-  gap: 12px;
+  justify-items: start;
+  gap: 20px;
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+}
+.lead {
+  display: grid;
+  gap: 4px;
+  max-width: 560px;
 }
 .panel h3 {
-  font: var(--t-row);
+  font: var(--t-section);
   color: var(--ink);
 }
+.lead p,
 .text {
   font: var(--t-body);
   color: var(--ink2);
   overflow-wrap: anywhere;
+}
+.between [data-part='rolish'] {
+  fill: var(--mar);
+}
+.between [data-part='dot'] {
+  fill: var(--ink);
+}
+.between [data-part='mail'] {
+  fill: var(--ind-soft);
+}
+.between [data-part='line'],
+.between [data-part='letter'] {
+  fill: none;
+  stroke: var(--ind);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.between [data-part='line'] {
+  stroke-dasharray: 1 6;
+  animation: go 1.2s linear infinite;
+}
+.between[data-ended] [data-part='line'] {
+  stroke: var(--control);
+  animation: none;
+}
+@keyframes go {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.points li {
+  display: flex;
+  gap: 12px;
+}
+.points svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ind);
+}
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--ink);
+}
+.boxes > p {
+  flex: 1 1 260px;
+}
+.boxes > div {
+  display: grid;
+  gap: 8px;
+}
+.boxes span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.boxes i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: var(--ind);
+  color: #fff;
+}
+.connected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.connected > div {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 .address {
   font: var(--t-row);
@@ -45,19 +134,10 @@
   color: var(--mute);
   overflow-wrap: anywhere;
 }
-.points {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 6px;
-  font: var(--t-body);
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 16px;
   align-items: center;
 }
 .notice {
@@ -70,10 +150,4 @@
   color: var(--red);
   font: var(--t-meta);
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 640px) {
-  .section {
-    padding: 14px 16px;
-  }
 }

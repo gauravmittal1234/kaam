@@ -8,6 +8,7 @@ import {
   signInAsNew,
   startPitchFromJobs,
 } from './helpers';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -278,6 +279,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
     timeout: 90_000,
   });
+  await openPanel(page, 'People');
   const recipients = page.getByTestId('recipients');
   // Three named people, as in the outreach flow: the careers inbox is then not needed.
   const run = unique();
@@ -296,6 +298,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   }
   // Asked only now that the answer decides who is first.
   await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   // Before Send, the candidate is told the company's hiring team on Rolish will see it too.

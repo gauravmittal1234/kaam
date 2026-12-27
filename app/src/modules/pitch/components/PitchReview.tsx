@@ -1,16 +1,15 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { JobCard } from '@/components/job-card';
 import {
+  Art,
   Avatar,
   BackLink,
   Badge,
   ButtonLink,
-  Card,
-  CardHeader,
   CompanyMark,
-  EmptyState,
-  Frame,
   Icon,
+  Popover,
   Stack,
 } from '@/components/ui';
 import {
@@ -63,6 +62,7 @@ import { CaseStudySheet, EmailSheet, ResumeSheet, titleUnit } from './Sheets';
 import {
   ApprovalRegion,
   BringToSending,
+  Desk,
   DocumentTabs,
   GoToQuestion,
   OpenDocument,
@@ -70,7 +70,9 @@ import {
   SendBar,
   SENDING_ID,
   WithDocument,
+  type SidePanel,
 } from './Workspace';
+import { isShownOnPage } from '../shown-sources';
 import styles from './pitch.module.css';
 
 /** People the candidate knows at the company. `KNOWN_PEOPLE_ID` is where the page lists them. */
@@ -99,9 +101,12 @@ export function PitchReview({
   below,
   known = null,
   logo,
+  areSourcesShown = false,
 }: {
   pitch: PitchView;
   logo?: string | null;
+  /** The page the email links to shows, or will show, where its facts about the company were read. */
+  areSourcesShown?: boolean;
   /** When the candidate applied with this pitch through Rolish, if they did. */
   appliedAt?: Date | null;
   /** The address it goes from. Null while no mailbox is connected: it is not known yet. */
@@ -125,64 +130,105 @@ export function PitchReview({
   const isApproved = pitch.status === 'approved' && !isSent && !isSelfSent;
   const isLocked = isSent || isSelfSent || isSending;
   const canChange = !isLocked && pitch.checkStatus !== 'running';
+  // While it is being written, or did not finish, there is nothing to read or approve yet.
+  const documents = ['drafting', 'failed'].includes(pitch.status) ? null : pitch.documents;
+  const hasWords = documents !== null;
+  const waitsForPerson =
+    !isLocked && !isApproved && (!pitch.plan?.to || pitch.approval.blockers.includes(SIZE_BLOCKER));
+  const panels: SidePanel[] = [
+    // Who Rolish would have written to says nothing about one they sent themself.
+    ...(isSelfSent
+      ? []
+      : [
+          {
+            key: 'people' as const,
+            icon: 'people' as const,
+            label: 'People',
+            title: 'Who it goes to',
+            count: isLocked ? undefined : pitch.recipients.length,
+            isYours: waitsForPerson,
+            content: <PeoplePanel pitch={pitch} now={now} isLocked={isLocked} known={known} />,
+          },
+        ]),
+    {
+      key: 'proof',
+      icon: 'shield',
+      label: 'Proof',
+      title: 'What each claim rests on',
+      isYours: !isLocked && pitch.counts.notChecked + pitch.counts.flagged > 0,
+      content: <ProofPanel pitch={pitch} isLocked={isLocked} areSourcesShown={areSourcesShown} />,
+    },
+    {
+      key: 'files',
+      icon: 'file',
+      label: 'Files',
+      title: 'What goes with the email',
+      content: <FilesPanel pitch={pitch} canChange={canChange} isLocked={isLocked} />,
+    },
+    ...(aside
+      ? [
+          {
+            key: 'pay' as const,
+            icon: 'rupee' as const,
+            label: 'Pay',
+            title: 'Pay for this role',
+            content: <div className={styles.bareCard}>{aside}</div>,
+          },
+        ]
+      : []),
+  ];
   return (
     <PitchWorkspace>
       <BringToSending stage={isSent ? 'sent' : isApproved ? 'approved' : 'review'} />
       <Stack>
-        <Head pitch={pitch} appliedAt={appliedAt} logo={logo} />
-        <Frame
-          kind="work"
-          after={
-            <>
-              {pitch.documents ? <EvidenceCard pitch={pitch} isLocked={isLocked} /> : null}
-              {below}
-              {ownWay}
-            </>
-          }
-          // Only who gets it, and sending. What the words rest on goes under the words.
-          right={
-            pitch.documents ? (
-              <>
-                {isApproved || isSent ? <SendPanel pitch={pitch} sendSlot={sendSlot} /> : null}
-                {/* Who Rolish would have written to says nothing about one they sent themself. */}
-                {isSelfSent ? null : (
-                  <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} known={known} />
-                )}
-                {aside}
-              </>
-            ) : (
-              aside
-            )
-          }
-        >
-          {pitch.status === 'drafting' ? (
-            <PitchProgress
-              pitchId={pitch.id}
-              stage={pitch.stage}
-              startedAtMs={pitch.createdAt.getTime()}
-            />
-          ) : null}
-          {pitch.status === 'failed' ? <Failed pitch={pitch} /> : null}
-          {!pitch.documents && (pitch.status === 'needs_review' || pitch.status === 'approved') ? (
-            <Unreadable roleId={pitch.role.id} />
-          ) : null}
-          {pitch.documents ? (
+        <Head
+          pitch={pitch}
+          appliedAt={appliedAt}
+          logo={logo}
+          isBare={!hasWords && pitch.status !== 'drafting'}
+        />
+        {hasWords && (isApproved || isSent) ? (
+          <SendPanel pitch={pitch} sendSlot={sendSlot} />
+        ) : null}
+        {documents ? (
+          <Desk panels={panels} first={isLocked || isApproved ? null : 'people'}>
             <Documents
               pitch={pitch}
-              documents={pitch.documents}
+              documents={documents}
               fromEmail={fromEmail}
               canChange={canChange}
               isLocked={isLocked}
+              areSourcesShown={areSourcesShown}
             />
-          ) : null}
-        </Frame>
-        {pitch.documents && !isLocked ? (
-          isApproved ? (
-            <SendBar />
-          ) : (
-            <ApprovalBar pitch={pitch} />
-          )
-        ) : null}
+            {isLocked ? null : isApproved ? <SendBar /> : <ApprovalBar pitch={pitch} />}
+          </Desk>
+        ) : pitch.status === 'drafting' ? (
+          <PitchProgress
+            pitchId={pitch.id}
+            stage={pitch.stage}
+            startedAtMs={pitch.createdAt.getTime()}
+            companyName={pitch.company.name}
+          />
+        ) : pitch.status === 'failed' ? (
+          <Trouble pitch={pitch} logo={logo} title="The draft did not finish">
+            <p role="alert" data-testid="pitch-failure">
+              {pitch.failure ?? 'Drafting did not work.'}
+            </p>
+          </Trouble>
+        ) : (
+          <Trouble
+            pitch={pitch}
+            logo={logo}
+            title="We could not load this draft"
+            testId="pitch-unreadable"
+          >
+            <p>Some of its text is missing on our side, so there is nothing to approve.</p>
+          </Trouble>
+        )}
+        <div className={styles.after}>
+          {hasWords ? below : null}
+          {ownWay}
+        </div>
       </Stack>
     </PitchWorkspace>
   );
@@ -192,11 +238,21 @@ function Head({
   pitch,
   appliedAt,
   logo,
+  isBare,
 }: {
   pitch: PitchView;
   appliedAt: Date | null;
   logo?: string | null;
+  /** The job stands on a card of its own below. */
+  isBare: boolean;
 }) {
+  if (isBare)
+    return (
+      <header className={styles.head}>
+        <BackLink href="/tracker" label="Applications" />
+        <h1 className="visually-hidden">Pitch for {pitch.role.title}</h1>
+      </header>
+    );
   return (
     <header className={styles.head}>
       <BackLink href="/tracker" label="Applications" />
@@ -209,6 +265,12 @@ function Head({
           </h1>
           <p>
             {pitch.company.name} · <Link href={`/matches/${pitch.role.id}`}>See the job</Link>
+            {pitch.sentAt ? (
+              <>
+                {' '}
+                · <Link href={`/tracker/${pitch.id}`}>Replies and follow-ups</Link>
+              </>
+            ) : null}
           </p>
         </div>
         <div className={styles.headState}>
@@ -230,18 +292,13 @@ function Head({
           )}
         </div>
       </div>
-      {pitch.sentAt ? (
-        <p className={styles.headNote}>
-          Kept exactly as it went out.{' '}
-          <Link href={`/tracker/${pitch.id}`}>See replies and follow-ups</Link>
-        </p>
-      ) : pitch.selfSent ? (
+      {pitch.selfSent ? (
         <p className={styles.headNote}>
           You sent this yourself {SELF_SENT_TEXT[pitch.selfSent.via]} on{' '}
           {writeDay(pitch.selfSent.on)}. Rolish did not send it. It is kept as it was then.{' '}
           <Link href={`/tracker/${pitch.id}`}>Follow this application</Link>
         </p>
-      ) : appliedAt ? (
+      ) : appliedAt && !pitch.sentAt ? (
         <p className={styles.headNote}>
           The hiring team has had this pitch since {formatDay(appliedAt)}, as it was then. Changing
           it here changes nothing there.
@@ -251,38 +308,53 @@ function Head({
   );
 }
 
-function Failed({ pitch }: { pitch: PitchView }) {
+/** Nothing to read, for whatever reason: which job it was for, what happened, one way on. */
+function Trouble({
+  pitch,
+  logo,
+  title,
+  testId,
+  children,
+}: {
+  pitch: PitchView;
+  logo?: string | null;
+  title: string;
+  testId?: string;
+  children: ReactNode;
+}) {
   return (
-    <Card>
-      <CardHeader title="The draft did not finish" />
-      <div className={styles.pad}>
-        <p className={`${styles.notice} ${styles.bad}`} role="alert" data-testid="pitch-failure">
-          <Icon name="alert" size="sm" />
-          <span>{pitch.failure ?? 'Drafting did not work.'}</span>
-        </p>
-        <RetryPitchButton pitchId={pitch.id} />
-        <p className={styles.small}>
-          Nothing was kept from the failed attempt. Trying again counts towards your daily limit of
-          drafts.
-        </p>
+    <section className={styles.trouble} data-testid={testId}>
+      <Art name="nothing" size="lg" />
+      <h2>{title}</h2>
+      {children}
+      <div className={styles.troubleJob}>
+        <JobCard
+          as="div"
+          look="inset"
+          level={null}
+          company={pitch.company.name}
+          logo={logo}
+          title={<Link href={`/matches/${pitch.role.id}`}>{pitch.role.title}</Link>}
+          status={
+            <Badge tone={STATUS_TONE[pitch.status]}>
+              <span data-testid="pitch-status">{STATUS_LABEL[pitch.status]}</span>
+            </Badge>
+          }
+        />
       </div>
-    </Card>
-  );
-}
-
-/** It should never happen, but a page that says "review this" with nothing on it is worse. */
-function Unreadable({ roleId }: { roleId: number }) {
-  return (
-    <Card data-testid="pitch-unreadable">
-      <EmptyState
-        art="nothing"
-        icon="file"
-        title="We could not load this draft"
-        action={<ButtonLink href={`/matches/${roleId}`}>See the job</ButtonLink>}
-      >
-        Its text is missing on our side. Discard it below, then start a new pitch from the job.
-      </EmptyState>
-    </Card>
+      <div className={styles.troubleAct}>
+        {pitch.status === 'approved' ? (
+          <ButtonLink href={`/matches/${pitch.role.id}`} variant="primary">
+            See the job
+          </ButtonLink>
+        ) : (
+          <RetryPitchButton pitchId={pitch.id} />
+        )}
+      </div>
+      {pitch.status === 'approved' ? null : (
+        <p className={styles.small}>It counts as one of your drafts for today.</p>
+      )}
+    </section>
   );
 }
 
@@ -296,14 +368,19 @@ function Documents({
   fromEmail,
   canChange,
   isLocked,
+  areSourcesShown,
 }: {
   pitch: PitchView;
   documents: NonNullable<PitchView['documents']>;
   fromEmail: string | null;
   canChange: boolean;
   isLocked: boolean;
+  areSourcesShown: boolean;
 }) {
   const { plan, voice } = pitch;
+  const hasNotes =
+    areSourcesShown &&
+    pitch.claims.some((claim) => isShownOnPage(claim, pitch.company.websiteDomain));
   const toCheck = (doc: DocumentView) =>
     doc.notCheckedCount +
     pitch.claims.filter((claim) => claim.doc === doc.kind && claim.status !== 'supported').length;
@@ -328,7 +405,7 @@ function Documents({
           </span>
         </p>
       ) : null}
-      <Card>
+      <div className={styles.document}>
         <DocumentTabs
           toCheck={{
             email: toCheck(email),
@@ -360,12 +437,17 @@ function Documents({
                       label: 'To',
                       testId: 'mail-to',
                       value: plan?.to ? (
-                        <Person recipient={plan.to} />
+                        <Person recipient={plan.to} isLocked={isLocked} />
                       ) : (
-                        <a href="#recipients">Choose who gets it</a>
+                        <a href="#recipients" className={styles.chip} data-empty="">
+                          <Icon name="plus" size="sm" />
+                          Choose who gets it
+                        </a>
                       ),
                     },
-                    ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
+                    ...(plan?.cc
+                      ? [{ label: 'CC', value: <Person recipient={plan.cc} isLocked={isLocked} /> }]
+                      : []),
                   ]
             }
           >
@@ -379,29 +461,23 @@ function Documents({
                 Resume
               </OpenDocument>
             </div>
+            {voice.isIncluded ? (
+              <p className={styles.withVoice}>
+                <Icon name="mic" size="sm" />
+                Your voice intro ({seconds(voice.durationSeconds)}) plays on the page the email
+                links to.
+              </p>
+            ) : null}
           </EmailSheet>
-          <div className={styles.voice}>
-            {isLocked ? (
-              <p className={styles.small}>
-                {voice.isIncluded ? 'Your voice intro is included.' : 'No voice intro is included.'}
-              </p>
-            ) : voice.isAvailable ? (
-              <VoiceIntroToggle
-                pitchId={pitch.id}
-                included={voice.isIncluded}
-                disabled={!canChange}
-                lengthText={seconds(voice.durationSeconds)}
-              />
-            ) : (
-              <p className={styles.small}>
-                You can add a voice intro. <Link href="/profile">Record one on your profile</Link>
-              </p>
-            )}
-          </div>
         </DocumentPanel>
         <DocumentPanel {...common(caseStudy)}>
           <CaseStudySheet title={titleUnit(caseStudy)} blocks={caseStudy.blocks} />
-          <PitchDownloads pitchId={pitch.id} files={['case-study.pdf']} />
+          {hasNotes ? (
+            <p className={styles.underSheet} data-testid="page-notes">
+              The page also shows where each fact about {pitch.company.name} was read.{' '}
+              <a href="#claims">See which</a>
+            </p>
+          ) : null}
         </DocumentPanel>
         <DocumentPanel {...common(resume)}>
           <ResumeSheet
@@ -410,14 +486,13 @@ function Documents({
             contact={pitch.resumeContact}
           />
           {pitch.sentAt ? null : (
-            <p className={styles.small}>
+            <p className={styles.underSheet}>
               How to reach you comes from your Resume page.{' '}
               <Link href="/resume#contact">Change it there</Link>
             </p>
           )}
-          <PitchDownloads pitchId={pitch.id} files={['resume.pdf', 'resume.docx']} />
         </DocumentPanel>
-      </Card>
+      </div>
     </>
   );
 }
@@ -444,11 +519,60 @@ function versionLines(versions: VersionView[]): VersionLine[] {
   }));
 }
 
-function Person({ recipient }: { recipient: RecipientView }) {
-  return (
+/** A person in the To line. Until it has gone, it leads to where they can be changed. */
+function Person({ recipient, isLocked }: { recipient: RecipientView; isLocked: boolean }) {
+  const inside = (
     <>
-      <b>{recipientName(recipient)}</b> <span className={styles.mute}>{recipient.email}</span>
+      <Avatar name={recipientName(recipient)} size="sm" />
+      <b>{recipientName(recipient)}</b>
+      <span>{recipient.email}</span>
+      {!isLocked && recipient.emailSource === 'finder' && !recipient.isEmailVerified ? (
+        <Badge tone="amber">Not verified</Badge>
+      ) : null}
     </>
+  );
+  return isLocked ? (
+    <span className={styles.chip}>{inside}</span>
+  ) : (
+    <a href="#recipients" className={styles.chip}>
+      {inside}
+    </a>
+  );
+}
+
+/** What travels with the email, to keep a copy of; and the voice, which is theirs to add. */
+function FilesPanel({
+  pitch,
+  canChange,
+  isLocked,
+}: {
+  pitch: PitchView;
+  canChange: boolean;
+  isLocked: boolean;
+}) {
+  const { voice } = pitch;
+  return (
+    <div className={styles.files}>
+      <PitchDownloads pitchId={pitch.id} />
+      <div className={styles.section}>
+        {isLocked ? (
+          <p>
+            {voice.isIncluded ? 'Your voice intro is included.' : 'No voice intro is included.'}
+          </p>
+        ) : voice.isAvailable ? (
+          <VoiceIntroToggle
+            pitchId={pitch.id}
+            included={voice.isIncluded}
+            disabled={!canChange}
+            lengthText={seconds(voice.durationSeconds)}
+          />
+        ) : (
+          <p>
+            You can add a voice intro. <Link href="/profile">Record one on your profile</Link>
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -475,7 +599,7 @@ function slotText(
     : 'Needs an address before they can be written to';
 }
 
-function RecipientsCard({
+function PeoplePanel({
   pitch,
   now,
   isLocked,
@@ -498,15 +622,12 @@ function RecipientsCard({
     : [...placed, ...pitch.recipients.filter((recipient) => !stepOf.has(recipient.id))];
   const size = pitch.sizeTierSource === 'company' && pitch.sizeTier ? pitch.sizeTier : null;
   return (
-    <Card data-testid="recipients" id="recipients" className={styles.anchor}>
-      <CardHeader
-        title="Recipients"
-        subtitle={
-          isLocked
-            ? undefined
-            : 'One person first, one copied. The rest only as follow-ups you approve.'
-        }
-      />
+    <div data-testid="recipients" id="recipients">
+      {isLocked ? null : (
+        <p className={styles.lead}>
+          One person first, one copied. The rest only as follow-ups you approve.
+        </p>
+      )}
       {/* Asked only when the answer changes who is written to first. */}
       {!isLocked && !size && (pitch.sizeTier || pitch.approval.blockers.includes(SIZE_BLOCKER)) ? (
         <div id={SIZE_ID} className={`${styles.section} ${styles.anchor}`}>
@@ -517,7 +638,7 @@ function RecipientsCard({
         <ul className={styles.people} aria-label="Who this pitch goes to">
           {people.map((recipient) => (
             <li key={recipient.id} data-testid="recipient">
-              <Avatar name={recipientName(recipient)} size="sm" />
+              <Avatar name={recipientName(recipient)} />
               <div>
                 <p className={styles.slot} data-testid="recipient-slot">
                   {slotText(
@@ -606,7 +727,7 @@ function RecipientsCard({
           ) : null}
         </>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -691,12 +812,19 @@ const DOC_NAME: Record<DocKind, string> = {
   resume: 'resume',
 };
 
-function EvidenceCard({ pitch, isLocked }: { pitch: PitchView; isLocked: boolean }) {
+function ProofPanel({
+  pitch,
+  isLocked,
+  areSourcesShown,
+}: {
+  pitch: PitchView;
+  isLocked: boolean;
+  areSourcesShown: boolean;
+}) {
   const { counts } = pitch;
   const needsCheck = !isLocked && (counts.notChecked > 0 || pitch.checkStatus === 'failed');
   return (
-    <Card data-testid="claims" id="claims">
-      <CardHeader title="Evidence" subtitle="The words each numbered claim rests on." />
+    <div data-testid="claims" id="claims">
       <div className={styles.counts}>
         <p className={styles.factCount} data-testid="fact-count">
           <Icon name="check" size="sm" />
@@ -739,29 +867,44 @@ function EvidenceCard({ pitch, isLocked }: { pitch: PitchView; isLocked: boolean
       ) : null}
       {DOC_KINDS.map((kind) => (
         <WithDocument key={kind} kind={kind}>
-          <ClaimList kind={kind} claims={pitch.claims.filter((claim) => claim.doc === kind)} />
+          <ClaimList
+            kind={kind}
+            claims={pitch.claims.filter((claim) => claim.doc === kind)}
+            isShown={(claim) =>
+              areSourcesShown && isShownOnPage(claim, pitch.company.websiteDomain)
+            }
+          />
         </WithDocument>
       ))}
-      <details className={styles.how}>
-        <summary>How this is checked</summary>
-        <p>
-          Each quote was found, word for word, in the source by a program, not by the AI. A second
-          AI pass then judged whether the quote backs the claim. Plans and opinions (“I would…”) are
-          yours and are not claims.
-        </p>
-        {pitch.research ? (
+      <div className={styles.how}>
+        <Popover label="How this is checked">
           <p>
-            {pitch.research.pages.length > 0
-              ? `Company pages read on ${formatDay(pitch.research.fetchedAt)}: ${pitch.research.pages.length}.`
-              : 'The company’s website could not be read, so nothing about the company comes from it.'}
+            Each quote was found, word for word, in the source by a program, not by the AI. A second
+            AI pass then judged whether the quote backs the claim. Plans and opinions (“I would…”)
+            are yours and are not claims.
           </p>
-        ) : null}
-      </details>
-    </Card>
+          {pitch.research ? (
+            <p>
+              {pitch.research.pages.length > 0
+                ? `Company pages read on ${formatDay(pitch.research.fetchedAt)}: ${pitch.research.pages.length}.`
+                : 'The company’s website could not be read, so nothing about the company comes from it.'}
+            </p>
+          ) : null}
+        </Popover>
+      </div>
+    </div>
   );
 }
 
-function ClaimList({ kind, claims }: { kind: DocKind; claims: ClaimView[] }) {
+function ClaimList({
+  kind,
+  claims,
+  isShown,
+}: {
+  kind: DocKind;
+  claims: ClaimView[];
+  isShown: (claim: ClaimView) => boolean;
+}) {
   if (claims.length === 0) {
     return (
       <div className={styles.section}>
@@ -774,7 +917,7 @@ function ClaimList({ kind, claims }: { kind: DocKind; claims: ClaimView[] }) {
       <h3 className={styles.groupHead}>{group.title}</h3>
       <ol className={styles.claims}>
         {group.claims.map((claim) => (
-          <ClaimRow key={claim.number} claim={claim} />
+          <ClaimRow key={claim.number} claim={claim} isShown={isShown(claim)} />
         ))}
       </ol>
     </section>
@@ -782,7 +925,7 @@ function ClaimList({ kind, claims }: { kind: DocKind; claims: ClaimView[] }) {
   return <div className={styles.groups}>{groups}</div>;
 }
 
-function ClaimRow({ claim }: { claim: ClaimView }) {
+function ClaimRow({ claim, isShown }: { claim: ClaimView; isShown: boolean }) {
   const isSupported = claim.status === 'supported';
   return (
     <li
@@ -830,6 +973,12 @@ function ClaimRow({ claim }: { claim: ClaimView }) {
             {claim.sourceFetchedAt ? ` · read ${formatDay(claim.sourceFetchedAt)}` : ''}
           </span>
         ) : null}
+        {isShown ? (
+          <span className={styles.onPage} data-testid="shown-on-page">
+            <Icon name="eye" size="sm" />
+            Shown on the page
+          </span>
+        ) : null}
       </div>
     </li>
   );
@@ -839,14 +988,14 @@ function ClaimRow({ claim }: { claim: ClaimView }) {
 // Approving and sending
 // ---------------------------------------------------------------------------
 
-/** Always in reach: the one thing to do, and what is still in its way. */
+/** Always in reach: what goes to whom, what is still in its way, and the one thing to do. */
 function ApprovalBar({ pitch }: { pitch: PitchView }) {
   const { approval, counts, plan, voice } = pitch;
   const asksSize = !pitch.sizeTier && approval.blockers.includes(SIZE_BLOCKER);
   const blockers = approval.blockers.filter((blocker) => blocker !== SIZE_BLOCKER);
   const isChecking = pitch.checkStatus === 'running';
   const isOpen = counts.notChecked + counts.flagged > 0;
-  const needsRecipients = !asksSize && !plan?.to;
+  const needsPeople = !asksSize && !plan?.to;
   return (
     <ApprovalRegion>
       <div className={styles.barText}>
@@ -858,11 +1007,6 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
                 <li key={blocker}>{blocker}</li>
               ))}
             </ul>
-            {needsRecipients ? (
-              <a href="#recipients" className={styles.toRecipients}>
-                Go to recipients
-              </a>
-            ) : null}
           </div>
         ) : asksSize ? (
           <>
@@ -871,6 +1015,15 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
           </>
         ) : (
           <>
+            <h2>
+              {plan?.to
+                ? `To ${recipientName(plan.to)}${plan.cc ? `, CC ${recipientName(plan.cc)}` : ''}${
+                    plan.followUps.length > 0
+                      ? `, then ${plan.followUps.length} planned follow-up${plan.followUps.length === 1 ? '' : 's'}`
+                      : ''
+                  }`
+                : 'Ready to approve'}
+            </h2>
             {isOpen ? (
               <p className={styles.barWarning} data-testid="approval-warning">
                 {counts.notChecked > 0
@@ -881,18 +1034,8 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
                   : ''}
                 Read them once more before you approve.
               </p>
-            ) : (
-              <h2>
-                {plan?.to
-                  ? `To ${recipientName(plan.to)}${plan.cc ? `, CC ${recipientName(plan.cc)}` : ''}${
-                      plan.followUps.length > 0
-                        ? `, then ${plan.followUps.length} planned follow-up${plan.followUps.length === 1 ? '' : 's'}`
-                        : ''
-                    }`
-                  : 'Ready to approve'}
-              </h2>
-            )}
-            <p className={styles.barMore}>
+            ) : null}
+            <p>
               You approve the words{voice.isIncluded ? ' and your voice intro' : ''} exactly as
               written. Nothing is sent until you press Send.
             </p>
@@ -901,6 +1044,8 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
       </div>
       {asksSize && blockers.length === 0 ? (
         <GoToQuestion id={SIZE_ID}>Choose the size</GoToQuestion>
+      ) : needsPeople && blockers.length > 0 ? (
+        <GoToQuestion id="recipients">Choose who gets it</GoToQuestion>
       ) : (
         <ApproveButton pitchId={pitch.id} disabled={approval.blockers.length > 0 || isChecking} />
       )}
@@ -908,19 +1053,37 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
   );
 }
 
+/** What happens after approval stands above the words, over the full width. */
 function SendPanel({ pitch, sendSlot }: { pitch: PitchView; sendSlot?: ReactNode }) {
-  return (
-    <Card data-testid="approval" id={SENDING_ID} className={styles.anchor}>
-      <CardHeader title={pitch.sentAt ? 'Sent' : 'Ready to send'} />
-      <div className={styles.send}>
-        {pitch.sentAt || !pitch.approval.approvedAt ? null : (
-          <p role="status" className={styles.small} data-testid="approved">
-            Approved on {formatDayTime(pitch.approval.approvedAt)}. Nothing has been sent. If you
-            change the words, the recipients or the voice intro, you will be asked to approve again.
-          </p>
-        )}
+  if (pitch.sentAt)
+    return (
+      <section data-testid="approval" id={SENDING_ID} aria-label="Sent" className={styles.anchor}>
         {sendSlot}
+      </section>
+    );
+  return (
+    <section
+      data-testid="approval"
+      id={SENDING_ID}
+      aria-label="Ready to send"
+      className={`${styles.ready} ${styles.anchor}`}
+    >
+      <div className={styles.readyHead}>
+        <span aria-hidden="true">
+          <Icon name="check" />
+        </span>
+        <div>
+          <h2>Ready to send</h2>
+          {pitch.approval.approvedAt ? (
+            <p role="status" data-testid="approved">
+              Approved on {formatDayTime(pitch.approval.approvedAt)}. Nothing has been sent. If you
+              change the words, the recipients or the voice intro, you will be asked to approve
+              again.
+            </p>
+          ) : null}
+        </div>
       </div>
-    </Card>
+      <div className={styles.send}>{sendSlot}</div>
+    </section>
   );
 }

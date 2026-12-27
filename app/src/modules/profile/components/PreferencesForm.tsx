@@ -1,20 +1,21 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
 import {
+  ActionBar,
   Button,
   Card,
   CardHeader,
   Field,
   Icon,
-  PageHeader,
   SelectField,
-  Stack,
-  useToast,
+  StepView,
   TagInput,
+  useToast,
 } from '@/components/ui';
+import { SettingsFrame } from '@/modules/accounts/components';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
 import {
   COMPANY_SIZE_BANDS,
@@ -26,8 +27,8 @@ import {
   type Preferences,
   type PreferencesInput,
 } from '../types';
-import { SetupStep } from './SetupStep';
-import styles from './form.module.css';
+import { JobsThatFit, type FitCount } from './JobsThatFit';
+import styles from './preferences.module.css';
 
 /** Most people want their present kind of role, where they are. Offered, never filled in. */
 export interface FromProfile {
@@ -122,7 +123,31 @@ export interface PreferencesFormProps {
   /** There is a profile to match with, so saving leads to the jobs it finds. */
   hasProfile: boolean;
   fromProfile?: FromProfile;
+  /** The jobs that fit what is saved now. Null: nothing has been counted. */
+  fit?: FitCount | null;
+  /** The candidate's mailbox, a part of the settings. Not on the first run. */
+  mailbox?: ReactNode;
+  isMailboxFirst?: boolean;
 }
+
+const STEPS = [
+  { title: 'Which roles do you want?', help: 'We look for these titles and close ones.' },
+  { title: 'Where do you want to work?', help: undefined },
+  { title: 'What is the least pay you would accept?', help: undefined },
+  { title: 'Anything else that matters?', help: 'All of it is optional.' },
+] as const;
+/** The step each answer is asked in. */
+const STEP_OF: Record<Place, number> = { roles: 0, places: 1, minimum: 2, current: 2 };
+
+const SECTIONS = [
+  { href: '#roles', label: 'Roles' },
+  { href: '#places', label: 'Places' },
+  { href: '#pay', label: 'Pay' },
+  { href: '#companies', label: 'Companies' },
+  { href: '#mailbox', label: 'Mailbox' },
+];
+/** Where the slider ends, in lakhs. A larger figure is typed. */
+const SLIDER_END = 100;
 
 export function PreferencesForm({
   initial,
@@ -130,6 +155,9 @@ export function PreferencesForm({
   firstRun,
   hasProfile,
   fromProfile = { roles: [], hasJob: false, city: null },
+  fit = null,
+  mailbox,
+  isMailboxFirst = false,
 }: PreferencesFormProps) {
   const router = useRouter();
   const toast = useToast();
@@ -159,9 +187,6 @@ export function PreferencesForm({
   const [companySizes, setSizes] = useState(
     initial.companySizes as PreferencesInput['companySizes'],
   );
-  // Open from the start for someone who chose here before.
-  const hasCompanyWishes =
-    initial.industries.length + initial.fundingStages.length + initial.companySizes.length > 0;
   const [engagements, setEngagements] = useState(initial.engagements as Engagement[]);
   const [notice, setNotice] = useState(
     initial.noticePeriodDays === null ? '' : String(initial.noticePeriodDays),
@@ -169,7 +194,23 @@ export function PreferencesForm({
   const [minimumPay, setMinimumPay] = useState(toLakhs(pay.minimumPayInr));
   const [currentPay, setCurrentPay] = useState(toLakhs(pay.currentPayInr));
 
-  function submit() {
+  const [step, setStep] = useState(0);
+  const answers = JSON.stringify([
+    roleTitles,
+    locations,
+    isOpenToRemote,
+    industries,
+    fundingStages,
+    companySizes,
+    engagements,
+    notice,
+    minimumPay,
+    currentPay,
+  ]);
+  const [saved, setSaved] = useState(answers);
+  const isEdited = answers !== saved;
+
+  function check() {
     const minimum = toRupees(minimumPay);
     const current = toRupees(currentPay);
     const found: Wrong = {};
@@ -178,6 +219,22 @@ export function PreferencesForm({
     if (minimum === null) found.minimum = 'Enter the least fixed pay you would accept.';
     if (minimum === 'bad') found.minimum = NOT_A_NUMBER;
     if (current === 'bad') found.current = NOT_A_NUMBER;
+    return { minimum, current, found };
+  }
+
+  /** On the first run: on to the next question, once this one is answered. */
+  function next() {
+    const here = Object.entries(check().found).filter(
+      ([place]) => STEP_OF[place as Place] === step,
+    );
+    setWrong(Object.fromEntries(here));
+    if (here.length > 0) return;
+    if (step < STEPS.length - 1) setStep(step + 1);
+    else submit();
+  }
+
+  function submit() {
+    const { minimum, current, found } = check();
     setError(null);
     setWrong(found);
     if (minimum === null || minimum === 'bad' || current === 'bad' || Object.keys(found).length) {
@@ -204,6 +261,7 @@ export function PreferencesForm({
         setError(result.error);
         return;
       }
+      setSaved(answers);
       toast('Preferences saved.');
       if (hasProfile) router.push('/matches');
       router.refresh();
@@ -215,178 +273,291 @@ export function PreferencesForm({
     ? [city, ...CITY_SUGGESTIONS.filter((name) => name.toLowerCase() !== city.toLowerCase())]
     : CITY_SUGGESTIONS;
   const toFix = Object.keys(wrong).length;
-  return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
-      <Stack>
-        <div className={styles.top}>
-          {firstRun ? <SetupStep step={2} /> : null}
-          <PageHeader
-            title="What you want"
-            subtitle="This decides which jobs you are shown. Only a role, a place and your minimum pay are needed."
-          />
-        </div>
 
-        <Card id={`${id}-roles`}>
+  const roles = (
+    <div id={`${id}-roles`}>
+      <TagInput
+        label="Roles you want"
+        noun="role"
+        values={roleTitles}
+        onChange={setRoleTitles}
+        max={LIMITS.preferenceValues}
+        placeholder="For example, Product Manager"
+        suggestions={fromProfile.roles}
+        hint={`Up to ${LIMITS.preferenceValues} job titles. Press Enter after each.`}
+        error={wrong.roles}
+      />
+    </div>
+  );
+  const kinds = (
+    <Toggles
+      label="Kind of work"
+      options={ENGAGEMENTS}
+      names={ENGAGEMENT_LABEL}
+      chosen={engagements}
+      onChange={setEngagements}
+    />
+  );
+  const noticePeriod = (
+    <SelectField
+      className={styles.half}
+      label="Notice period"
+      name="noticePeriodDays"
+      value={notice}
+      onChange={(event) => setNotice(event.target.value)}
+    >
+      <option value="">Not said</option>
+      {NOTICE_PERIOD_DAYS.map((days) => (
+        <option key={days} value={days}>
+          {days === 0 ? 'Can join immediately' : `${days} days`}
+        </option>
+      ))}
+    </SelectField>
+  );
+  const places = (
+    <>
+      <div id={`${id}-places`}>
+        <TagInput
+          label="Where"
+          noun="location"
+          values={locations}
+          onChange={setLocations}
+          max={LIMITS.preferenceValues}
+          placeholder="Type a city"
+          suggestions={cities}
+          error={wrong.places}
+        />
+      </div>
+      <label className={styles.remote}>
+        <Icon name="home" />
+        <span>Open to remote roles</span>
+        <input
+          type="checkbox"
+          checked={isOpenToRemote}
+          onChange={(event) => setRemote(event.target.checked)}
+        />
+        <i aria-hidden="true" />
+      </label>
+    </>
+  );
+  const typedMinimum = Number(minimumPay);
+  const payFields = (
+    <>
+      <div className={styles.pay}>
+        <div className={styles.minimum}>
+          <Field
+            id={`${id}-minimum`}
+            label="Minimum fixed pay you would accept"
+            before="₹"
+            after="lakh a year"
+            name="minimumPayLakhs"
+            value={minimumPay}
+            onChange={(event) => setMinimumPay(event.target.value)}
+            inputMode="decimal"
+            autoComplete="off"
+            hint={readBack(minimumPay)}
+            error={wrong.minimum}
+            required
+          />
+          <input
+            type="range"
+            aria-label="Minimum pay, by sliding"
+            aria-valuetext={readBack(minimumPay)}
+            min={0}
+            max={SLIDER_END}
+            step={1}
+            value={Number.isFinite(typedMinimum) ? Math.min(typedMinimum, SLIDER_END) : 0}
+            onChange={(event) => setMinimumPay(event.target.value)}
+          />
+          <p className={styles.ends} aria-hidden="true">
+            <span>₹0</span>
+            <span>₹50 lakh</span>
+            <span>₹1 crore</span>
+          </p>
+        </div>
+        <Field
+          id={`${id}-current`}
+          label="Current fixed pay (optional)"
+          before="₹"
+          after="lakh a year"
+          name="currentPayLakhs"
+          value={currentPay}
+          onChange={(event) => setCurrentPay(event.target.value)}
+          inputMode="decimal"
+          autoComplete="off"
+          hint={readBack(currentPay)}
+          error={wrong.current}
+        />
+      </div>
+      <p className={styles.private}>
+        <Icon name="lock" size="sm" />
+        <span>
+          <b>Hiring teams never see these numbers.</b> They only filter what you are shown. A
+          contract or project rate is never compared with them.
+        </span>
+      </p>
+    </>
+  );
+  const companies = (
+    <>
+      <Toggles
+        label="Industries"
+        options={INDUSTRIES}
+        chosen={industries}
+        onChange={setIndustries}
+      />
+      <Toggles
+        label="Company stage"
+        options={FUNDING_STAGES}
+        chosen={fundingStages}
+        onChange={setStages}
+      />
+      <Toggles
+        label="Company size"
+        options={COMPANY_SIZE_BANDS}
+        chosen={companySizes}
+        onChange={setSizes}
+        suffix="people"
+      />
+    </>
+  );
+  const problem = error ? (
+    <p className={styles.error} role="alert">
+      {error}
+    </p>
+  ) : null;
+
+  if (firstRun) {
+    const { title, help } = STEPS[step]!;
+    const isLast = step === STEPS.length - 1;
+    return (
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          next();
+        }}
+      >
+        {isMailboxFirst ? <div className={styles.above}>{mailbox}</div> : null}
+        <StepView
+          step={step + 1}
+          of={STEPS.length}
+          title={title}
+          help={help}
+          back={
+            step > 0 ? (
+              <Button variant="ghost" disabled={pending} onClick={() => setStep(step - 1)}>
+                Back
+              </Button>
+            ) : null
+          }
+          next={
+            <Button type="submit" variant="primary" busy={pending}>
+              {isLast ? 'See my jobs' : 'Next'}
+            </Button>
+          }
+        >
+          <HeadingFocus at={step} />
+          {step === 0 ? roles : null}
+          {step === 1 ? places : null}
+          {step === 2 ? payFields : null}
+          {isLast ? (
+            <>
+              {kinds}
+              {noticePeriod}
+              <details className={styles.more}>
+                <summary>
+                  Narrow by company
+                  <Icon name="down" size="sm" />
+                </summary>
+                <div>{companies}</div>
+              </details>
+              {problem}
+            </>
+          ) : null}
+        </StepView>
+      </form>
+    );
+  }
+
+  return (
+    <SettingsFrame
+      current="/preferences"
+      title="What you want"
+      subtitle="This decides which jobs you are shown."
+      sections={SECTIONS}
+      aside={fit ? <JobsThatFit fit={fit} isEdited={isEdited} /> : null}
+    >
+      {isMailboxFirst ? mailbox : null}
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Card id="roles">
           <CardHeader title="Roles" />
           <div className={styles.group}>
-            <TagInput
-              label="Roles you want"
-              noun="role"
-              values={roleTitles}
-              onChange={setRoleTitles}
-              max={LIMITS.preferenceValues}
-              placeholder="For example, Product Manager"
-              suggestions={fromProfile.roles}
-              hint={`Up to ${LIMITS.preferenceValues} job titles. Press Enter after each.`}
-              error={wrong.roles}
-            />
-            <Toggles
-              label="Kind of work"
-              options={ENGAGEMENTS}
-              names={ENGAGEMENT_LABEL}
-              chosen={engagements}
-              onChange={setEngagements}
-            />
-            <SelectField
-              className={styles.half}
-              label="Notice period"
-              name="noticePeriodDays"
-              value={notice}
-              onChange={(event) => setNotice(event.target.value)}
-            >
-              <option value="">Not said</option>
-              {NOTICE_PERIOD_DAYS.map((days) => (
-                <option key={days} value={days}>
-                  {days === 0 ? 'Can join immediately' : `${days} days`}
-                </option>
-              ))}
-            </SelectField>
+            {roles}
+            <div className={styles.pair}>
+              {kinds}
+              {noticePeriod}
+            </div>
           </div>
         </Card>
-
-        <Card id={`${id}-places`}>
+        <Card id="places">
           <CardHeader title="Places" />
-          <div className={styles.group}>
-            <TagInput
-              label="Where"
-              noun="location"
-              values={locations}
-              onChange={setLocations}
-              max={LIMITS.preferenceValues}
-              placeholder="Type a city"
-              suggestions={cities}
-              error={wrong.places}
-            />
-            <label className={styles.check}>
-              <input
-                type="checkbox"
-                checked={isOpenToRemote}
-                onChange={(event) => setRemote(event.target.checked)}
-              />
-              Open to remote roles
-            </label>
-          </div>
+          <div className={styles.group}>{places}</div>
         </Card>
-
-        <Card>
+        <Card id="pay">
           <CardHeader title="Pay" />
-          <div className={styles.group}>
-            <p className={styles.private}>
-              <Icon name="lock" size="sm" />
-              <span>
-                <b>Hiring teams never see these numbers.</b> They only filter what you are shown. A
-                contract or project rate is never compared with them.
-              </span>
-            </p>
-            <div className={styles.grid2}>
-              <Field
-                id={`${id}-minimum`}
-                label="Minimum fixed pay you would accept"
-                before="₹"
-                after="lakh a year"
-                name="minimumPayLakhs"
-                value={minimumPay}
-                onChange={(event) => setMinimumPay(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-                hint={readBack(minimumPay)}
-                error={wrong.minimum}
-                required
-              />
-              <Field
-                id={`${id}-current`}
-                label="Current fixed pay (optional)"
-                before="₹"
-                after="lakh a year"
-                name="currentPayLakhs"
-                value={currentPay}
-                onChange={(event) => setCurrentPay(event.target.value)}
-                inputMode="decimal"
-                autoComplete="off"
-                hint={readBack(currentPay)}
-                error={wrong.current}
-              />
-            </div>
-          </div>
+          <div className={styles.group}>{payFields}</div>
         </Card>
-
-        <Card>
-          <details className={styles.optional} open={hasCompanyWishes || undefined}>
-            <summary>
-              <span>
-                Narrow by company <small>(optional)</small>
-              </span>
-              <Icon name="down" size="sm" />
-            </summary>
-            <div className={styles.group}>
-              <Toggles
-                label="Industries"
-                options={INDUSTRIES}
-                chosen={industries}
-                onChange={setIndustries}
-              />
-              <Toggles
-                label="Company stage"
-                options={FUNDING_STAGES}
-                chosen={fundingStages}
-                onChange={setStages}
-              />
-              <Toggles
-                label="Company size"
-                options={COMPANY_SIZE_BANDS}
-                chosen={companySizes}
-                onChange={setSizes}
-                suffix="people"
-              />
-            </div>
-          </details>
+        <Card id="companies">
+          <CardHeader
+            title="Narrow by company"
+            subtitle="Leave a line empty to see every kind of company."
+          />
+          <div className={styles.group}>{companies}</div>
         </Card>
-
-        <div className={styles.saveBar}>
-          <div className={styles.saveNote}>
-            {error ? (
-              <p className={styles.error} role="alert">
-                {error}
-              </p>
-            ) : toFix > 0 ? (
-              <p className={styles.error}>
-                {toFix === 1 ? 'One answer needs' : `${toFix} answers need`} a look
-              </p>
-            ) : hasProfile ? (
-              <p>Then we look for jobs that fit.</p>
-            ) : null}
-          </div>
-          <Button type="submit" variant="primary" busy={pending}>
-            {pending ? 'Saving' : 'Save preferences'}
-          </Button>
-        </div>
-      </Stack>
-    </form>
+        {isEdited || error || toFix > 0 || !initial.isSaved ? (
+          <ActionBar
+            note={
+              problem ??
+              (toFix > 0 ? (
+                <p className={styles.error}>
+                  {toFix === 1 ? 'One answer needs' : `${toFix} answers need`} a look
+                </p>
+              ) : isEdited ? (
+                'You have changes that are not saved.'
+              ) : (
+                'A role, a place and your minimum pay are enough.'
+              ))
+            }
+          >
+            <Button type="submit" variant="primary" busy={pending}>
+              {pending ? 'Saving' : 'Save preferences'}
+            </Button>
+          </ActionBar>
+        ) : null}
+      </form>
+      {isMailboxFirst ? null : mailbox}
+    </SettingsFrame>
   );
+}
+
+/** A new question takes the keyboard and is read out. The first one does not take it. */
+function HeadingFocus({ at }: { at: number }) {
+  const last = useRef(at);
+  useEffect(() => {
+    if (last.current === at) return;
+    last.current = at;
+    const title = document.querySelector<HTMLElement>('[data-fill="step"] h1');
+    title?.setAttribute('tabindex', '-1');
+    title?.focus();
+    window.scrollTo({ top: 0 });
+  }, [at]);
+  return null;
 }

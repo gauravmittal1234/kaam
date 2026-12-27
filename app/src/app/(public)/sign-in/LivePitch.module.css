@@ -1,0 +1,155 @@
+/* The pitch at the side of the sign-in page: it writes itself once, then stays. */
+.scene {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0;
+}
+.letter {
+  display: grid;
+  gap: 12px;
+  padding: 28px 32px 24px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-over);
+  transition: transform 600ms var(--ease);
+}
+.to {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.to span {
+  margin-right: 8px;
+  color: var(--mute);
+}
+.subject {
+  font: var(--t-section);
+}
+.words {
+  font: 400 18px/30px var(--body);
+}
+.words span {
+  animation: write 500ms var(--ease) backwards;
+}
+.words span:nth-child(1) {
+  animation-delay: 300ms;
+}
+.words span:nth-child(2) {
+  animation-delay: 900ms;
+}
+.words span:nth-child(3) {
+  animation-delay: 1500ms;
+}
+.words span:nth-child(4) {
+  animation-delay: 2000ms;
+}
+.words span:nth-child(5) {
+  animation-delay: 2600ms;
+}
+@keyframes write {
+  from {
+    opacity: 0;
+  }
+}
+/* What comes from the profile, marked once the line is there. */
+.words mark {
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: linear-gradient(var(--mar), var(--mar)) no-repeat 0 0 / 100% 100%;
+  color: var(--ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: mark 500ms var(--ease) 3200ms backwards;
+}
+@keyframes mark {
+  from {
+    background-size: 0 100%;
+  }
+}
+.state span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-label);
+}
+.state [data-when='sent'] {
+  display: none;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.fact {
+  position: absolute;
+  right: -16px;
+  bottom: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+  font: var(--t-label);
+  animation: land 400ms var(--spring) 3600ms backwards;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+}
+.scene figcaption {
+  margin-top: 16px;
+  font: var(--t-meta);
+  color: var(--ind-band);
+}
+/* Once the code is on its way, the pitch is too. */
+:global(#sign-in):has([data-step='code']) .letter {
+  transform: translateY(-12px) rotate(-1.5deg);
+}
+:global(#sign-in):has([data-step='code']) [data-when='written'] {
+  display: none;
+}
+:global(#sign-in):has([data-step='code']) .state [data-when='sent'] {
+  display: inline-flex;
+}
+@media (max-width: 1100px) {
+  .fact {
+    right: 16px;
+  }
+}
+/* A phone: only the top of it, looking over the edge of the band. */
+@media (max-width: 800px) {
+  .letter {
+    gap: 8px;
+    padding: 16px;
+    border-radius: 12px 12px 0 0;
+  }
+  :global(#sign-in):has([data-step='code']) .letter {
+    transform: none;
+  }
+  .to,
+  .fact,
+  .state {
+    display: none;
+  }
+  .words {
+    font: 400 14px/24px var(--body);
+  }
+  .subject {
+    font: var(--t-label);
+  }
+  .scene figcaption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

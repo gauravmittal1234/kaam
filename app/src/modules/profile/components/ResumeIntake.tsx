@@ -2,19 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { submitResumeTextAction } from '@/app/actions/profile';
-import {
-  Art,
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Frame,
-  Icon,
-  PageHeader,
-  TextAreaField,
-} from '@/components/ui';
+import { Button, Icon, PageHeader, TextAreaField } from '@/components/ui';
 import { LIMITS } from '../types';
 import { SetupStep } from './SetupStep';
 import styles from './intake.module.css';
@@ -43,7 +33,9 @@ export function ResumeIntake({
   const [fileError, setFileError] = useState<string | null>(null);
   const [textError, setTextError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [pasting, startPaste] = useTransition();
+  const [sending, startPaste] = useTransition();
+  const [isPasting, setPasting] = useState(false);
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   /** Check a picked file; remember it if it is usable. Returns it, or null with a message shown. */
   function choose(candidate: File | null | undefined): File | null {
@@ -69,11 +61,33 @@ export function ResumeIntake({
     if (picked) choose(picked);
   }, []);
 
-  function drop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    setOver(false);
-    choose(event.dataTransfer.files[0]);
-  }
+  // The whole page takes the file, not only the box that says so.
+  useEffect(() => {
+    const isFile = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+    const move = (event: DragEvent) => {
+      if (!isFile(event)) return;
+      event.preventDefault();
+      setOver(true);
+    };
+    const leave = (event: DragEvent) => {
+      if (!event.relatedTarget) setOver(false);
+    };
+    const land = (event: DragEvent) => {
+      if (!isFile(event)) return;
+      event.preventDefault();
+      setOver(false);
+      setPasting(false);
+      choose(event.dataTransfer?.files[0]);
+    };
+    window.addEventListener('dragover', move);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', land);
+    return () => {
+      window.removeEventListener('dragover', move);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', land);
+    };
+  }, []);
 
   async function upload() {
     if (!file) return;
@@ -110,24 +124,7 @@ export function ResumeIntake({
   }
 
   return (
-    <Frame
-      kind="rail"
-      right={
-        <>
-          <Card>
-            <CardHeader title="What happens next" />
-            <CardBody>
-              <ol className={styles.next}>
-                <li>We read your resume into a profile. This takes about a minute.</li>
-                <li>You check every line, and change what is wrong.</li>
-                <li>You say what you want, and see the jobs that fit.</li>
-              </ol>
-            </CardBody>
-          </Card>
-          {other}
-        </>
-      }
-    >
+    <div className={styles.page} data-over={over || undefined}>
       <div className={styles.top}>
         {isSetup ? <SetupStep step={1} /> : null}
         <PageHeader
@@ -135,24 +132,42 @@ export function ResumeIntake({
           subtitle={
             hasProfile
               ? 'Your current profile stays as it is until you confirm the new one.'
-              : 'We read it into a profile. You check every line before anything is used.'
+              : 'We read it into a profile, and you check it before anything is used.'
           }
           back={hasProfile ? { href: '/profile', label: 'Profile' } : undefined}
         />
       </div>
-      <Card>
+
+      {isPasting ? (
+        <div className={styles.pasted}>
+          <TextAreaField
+            label="Resume text"
+            name="resumeText"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Paste the whole resume here. The layout does not matter."
+            rows={16}
+            maxLength={LIMITS.resumeTextMaxChars}
+            error={textError}
+            data-autofocus
+          />
+          <div className={styles.pasteFoot}>
+            <p role="status">
+              {words > 0
+                ? `${words.toLocaleString('en-IN')} ${words === 1 ? 'word' : 'words'}`
+                : ''}
+            </p>
+            <Button variant="ghost" disabled={sending} onClick={() => setPasting(false)}>
+              Use a file instead
+            </Button>
+            <Button variant="primary" onClick={paste} busy={sending}>
+              {sending ? 'Sending' : 'Read this text'}
+            </Button>
+          </div>
+        </div>
+      ) : (
         <div className={styles.upload}>
-          <label
-            className={styles.drop}
-            data-over={over || undefined}
-            data-chosen={file ? '' : undefined}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={drop}
-          >
+          <label className={styles.drop} data-chosen={file ? '' : undefined}>
             <input
               ref={input}
               className="visually-hidden"
@@ -163,27 +178,25 @@ export function ResumeIntake({
               aria-describedby={fileError ? 'resume-file-error' : 'resume-file-hint'}
               onChange={(event) => choose(event.target.files?.[0])}
             />
-            {file ? (
-              <span className={styles.dropIcon}>
-                <Icon name="file" />
+            <span key={file?.name ?? ''} className={styles.landed} aria-hidden="true">
+              {file ? <Icon name="check" /> : <Icon name="upload" />}
+            </span>
+            <span className={styles.words}>
+              <b>
+                {file ? (
+                  file.name
+                ) : (
+                  <>
+                    <span className={styles.withMouse}>
+                      {over ? 'Let go to add it' : 'Drop your resume anywhere here'}
+                    </span>
+                    <span className={styles.withTouch}>Add your resume</span>
+                  </>
+                )}
+              </b>
+              <span className={styles.quiet} id="resume-file-hint">
+                {file ? `PDF, ${sizeOf(file.size)}` : 'PDF only, up to 5 MB'}
               </span>
-            ) : (
-              <span className={styles.dropArt}>
-                <Art name="resume" />
-              </span>
-            )}
-            <b>
-              {file ? (
-                file.name
-              ) : (
-                <>
-                  <span className={styles.withMouse}>Drop your resume here</span>
-                  <span className={styles.withTouch}>Add your resume</span>
-                </>
-              )}
-            </b>
-            <span className={styles.quiet} id="resume-file-hint">
-              {file ? `PDF, ${sizeOf(file.size)}` : 'PDF only, up to 5 MB'}
             </span>
             <span className={styles.browse}>{file ? 'Choose another' : 'Choose a file'}</span>
           </label>
@@ -194,33 +207,34 @@ export function ResumeIntake({
           ) : null}
           {/* One thing to press at a time: a file first, and then this. */}
           {file ? (
-            <Button variant="primary" block onClick={upload} busy={uploading} disabled={pasting}>
+            <Button variant="primary" block onClick={upload} busy={uploading}>
               {uploading ? 'Uploading' : 'Read my resume'}
             </Button>
           ) : null}
         </div>
-        <details className={styles.paste}>
-          <summary>Paste the text instead</summary>
-          <div>
-            <TextAreaField
-              label="Resume text"
-              name="resumeText"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="Paste the whole resume here."
-              rows={8}
-              maxLength={LIMITS.resumeTextMaxChars}
-              error={textError}
-            />
-            <Button onClick={paste} busy={pasting} disabled={uploading}>
-              {pasting ? 'Sending' : 'Read this text'}
-            </Button>
-          </div>
-        </details>
-      </Card>
-      <p className={styles.manual}>
-        No resume? <Link href="/onboarding/manual">Fill it in myself</Link>
-      </p>
-    </Frame>
+      )}
+
+      <div className={styles.others} role="group" aria-label="Other ways to start">
+        {isPasting ? null : (
+          <button type="button" className={styles.way} onClick={() => setPasting(true)}>
+            <Icon name="copy" />
+            <span>
+              <b>Paste the text instead</b>
+              <small>From any document</small>
+            </span>
+          </button>
+        )}
+        {other}
+        {hasProfile ? null : (
+          <Link href="/onboarding/manual" className={styles.way}>
+            <Icon name="edit" />
+            <span>
+              <b>Fill it in myself</b>
+              <small>Four short questions</small>
+            </span>
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }

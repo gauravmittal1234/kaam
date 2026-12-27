@@ -51,6 +51,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       now={now}
       appliedAt={appliedAt}
       isSending={isSending}
+      // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
+      areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
       sendSlot={
         outreach ? (
           <>
@@ -69,6 +71,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               hasVoiceIntro={pitch.voice.isIncluded}
               rolishNoticeShown={alsoOnRolish}
               holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
+              since={outreach}
+              now={now}
             />
           </>
         ) : null

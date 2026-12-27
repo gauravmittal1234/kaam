@@ -60,10 +60,14 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await page.getByText('From your resume').last().click();
   await expect(skillSource).toBeVisible();
   // Edit turns what a job or a school says into fields.
+  const done = page.getByRole('button', { name: 'Done', exact: true });
   await page.getByRole('button', { name: 'Edit job 1' }).click();
   await expect(page.getByLabel('Company')).toHaveValue('Lantern Labs (fictional)');
+  await done.click();
   await page.getByRole('button', { name: 'Edit education 1' }).click();
   await expect(page.getByLabel('School or college')).toHaveValue('Example Institute of Technology');
+  await done.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   // Nothing is in the profile until it is confirmed.
@@ -81,7 +85,9 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
 
   // First run continues to preferences.
   await expect(page).toHaveURL(/\/preferences$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'What you want' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Which roles do you want?' }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // What the profile says now is already there, and can be taken away.
@@ -89,18 +95,33 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page.getByRole('button', { name: /^Remove role / })).toHaveAccessibleName(
     'Remove role Senior Product Manager',
   );
-  await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
-  // The minimum pay is required, with a plain reason.
   await page.getByLabel('Roles you want').fill('Product Manager');
   await page.getByLabel('Roles you want').press('Enter');
-  await page.getByRole('button', { name: 'Save preferences' }).click();
+  // One question at a time.
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await next.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Where do you want to work?' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
+  await next.click();
+  // The minimum pay is required, with a plain reason.
+  await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await next.click();
   await expect(page.getByRole('alert').filter({ hasText: 'least fixed pay' })).toBeVisible();
+  await page.getByLabel(/Minimum fixed pay/).fill('32');
+  // What was answered is still there on the way back.
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
+  await next.click();
+  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('32');
+  await next.click();
 
   await page.getByText('Narrow by company').click();
   await page.getByRole('button', { name: 'Series A', exact: true }).click();
-  await page.getByLabel(/Minimum fixed pay/).fill('32');
-  await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
-  await page.getByRole('button', { name: 'Save preferences' }).click();
+  await expectNoSidewaysScroll(page);
+  await page.getByRole('button', { name: 'See my jobs' }).click();
 
   // And then to the jobs that fit.
   await expect(page).toHaveURL(/\/matches$/);
@@ -159,7 +180,6 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await expect(page.getByLabel(/Minimum fixed pay/)).toHaveValue('18.5');
   await page.getByLabel('Roles you want').fill('Analytics Lead');
   await page.getByLabel('Roles you want').press('Enter');
-  await page.getByText('Narrow by company').click();
   await page.getByRole('button', { name: 'Fintech', exact: true }).click();
   await page.getByLabel('Notice period').selectOption({ label: '30 days' });
   await page.getByLabel(/Current fixed pay/).fill('16');
@@ -183,15 +203,30 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   // No resume: type the profile in, then edit it.
   await page.goto('/onboarding');
   await page.getByRole('link', { name: 'Fill it in myself' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Fill in your profile' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save profile' }).click();
+  // One question at a time, and the resume it makes.
+  await expect(page.getByRole('heading', { level: 1, name: 'Who are you?' })).toBeVisible();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  await next.click();
   await expect(page.getByRole('alert').filter({ hasText: 'Your name is needed.' })).toBeVisible();
   await page.getByLabel('Full name').fill('Ravi Example');
+  await next.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Where have you worked?' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Add a job' }).click();
   await page.getByLabel('Company').fill('Quillstone Analytics (fictional)');
   await page.getByLabel('Job title').fill('Data Analyst');
   await page.getByLabel('Job 1 start year').fill('2021');
   await page.getByLabel('I work here now').check();
+  const sheet = page.getByRole('complementary', { name: 'Your resume so far' });
+  await expect(sheet.getByText('Quillstone Analytics (fictional)')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await next.click();
+  // Education and skills can wait.
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'What are you good at?' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Save profile' }).click();
 
   // Preferences were already saved, so this goes straight to the profile.
@@ -201,8 +236,11 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await expect(job.getByRole('heading', { name: 'Data Analyst' })).toBeVisible();
   await expect(job.getByText('2021 to now')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Edit', exact: true }).click();
-  await expect(page).toHaveURL(/\/profile\/edit$/);
+  // Edited where it is read. Closing without saving changes nothing.
+  await page.getByRole('button', { name: 'Edit job 1' }).click();
+  await page.getByLabel('Company').fill('Another company');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit job 1' }).click();
   await expect(page.getByLabel('Company')).toHaveValue('Quillstone Analytics (fictional)');
   await page.getByRole('button', { name: 'Add a highlight' }).click();
@@ -210,6 +248,8 @@ test('a candidate edits their preferences and profile, and the changes stay', as
     .getByLabel('Job 1, highlight 1')
     .fill('Built the churn dashboard the support team opens daily.');
   await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Changes saved.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/profile$/);
   await expect(
     page.getByText('Built the churn dashboard the support team opens daily.'),

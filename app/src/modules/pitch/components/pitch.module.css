@@ -25,12 +25,6 @@
 .where a:hover {
   text-decoration: underline;
 }
-.pad {
-  padding: 0 var(--pad) var(--pad);
-  display: grid;
-  gap: var(--sp-4);
-  min-width: 0;
-}
 .section {
   padding: var(--sp-4) var(--pad);
   border-top: 1px solid var(--line);
@@ -100,55 +94,510 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- progress ---- */
-.steps {
-  list-style: none;
-  padding: 0;
+/* ---- being written: the letter itself, and what it is written from ---- */
+.writing {
   display: grid;
-  gap: var(--sp-3);
-}
-.steps li {
-  display: flex;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  gap: 24px 48px;
   align-items: center;
-  color: var(--mute);
-}
-.steps li[data-state='done'] {
-  color: var(--ink2);
-}
-.steps li[data-state='now'] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.stepDot {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--line2);
-  display: grid;
-  place-items: center;
+  padding: 40px 48px 0;
+  border-radius: 20px;
+  background: var(--ink);
   color: #fff;
+  overflow: hidden;
 }
-.steps li[data-state='done'] .stepDot {
-  background: var(--green);
-  border-color: var(--green);
+.draft {
+  align-self: end;
+  min-height: 440px;
+  padding: 40px 44px;
+  border-radius: 14px 14px 0 0;
+  background: var(--surface);
 }
-.steps li[data-state='now'] .stepDot {
-  border-color: var(--ind);
-  border-top-color: transparent;
-  animation: spin 0.9s linear infinite;
+.draft i {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--sunken);
+  transform-origin: left;
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+.draft .draftSubject {
+  width: 62%;
+  height: 22px;
+  border-radius: 8px;
+}
+.draftHead {
+  display: grid;
+  gap: 14px;
+  margin: 26px 0 30px;
+  padding: 18px 0;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+.draftHead i {
+  width: 38%;
+}
+.draftHead i + i {
+  width: 30%;
+}
+.draftLines {
+  display: grid;
+  gap: 16px;
+}
+.draftLines i {
+  position: relative;
+}
+.draftLines i:nth-child(3n) {
+  width: 64%;
+  margin-bottom: 14px;
+}
+.draftLines i:nth-child(4) {
+  width: 95%;
+}
+.draftLines i:nth-child(8) {
+  width: 73%;
+}
+.draftLines i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: var(--ink2);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+/* Words go down one line after another for as long as the server says it is writing. */
+.writing[data-stage='writing'] .draftLines i::after {
+  animation: type 7.2s var(--ease) infinite;
+}
+.writing[data-stage='writing'] :is(.draftSubject, .draftHead i),
+.writing[data-stage='checking'] .draft i {
+  background: var(--ink2);
+}
+.writing[data-stage='research'] .draft i {
+  animation: wait 1.6s ease-in-out infinite alternate;
+}
+/* Checked from the top, again and again: a light goes over the lines. */
+.writing[data-stage='checking'] .draftLines i::after {
+  background: var(--mar);
+  animation: look 3.2s var(--ease) infinite;
+}
+.draftLines i:nth-child(2)::after {
+  animation-delay: 0.6s !important;
+}
+.draftLines i:nth-child(3)::after {
+  animation-delay: 1.2s !important;
+}
+.draftLines i:nth-child(4)::after {
+  animation-delay: 1.8s !important;
+}
+.draftLines i:nth-child(5)::after {
+  animation-delay: 2.4s !important;
+}
+.draftLines i:nth-child(6)::after {
+  animation-delay: 3s !important;
+}
+.draftLines i:nth-child(7)::after {
+  animation-delay: 3.6s !important;
+}
+.draftLines i:nth-child(8)::after {
+  animation-delay: 4.2s !important;
+}
+@keyframes type {
+  0% {
+    transform: scaleX(0);
+  }
+  12%,
+  88% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
   }
 }
+@keyframes look {
+  0% {
+    transform: scaleX(0);
+  }
+  18% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes wait {
+  to {
+    background: var(--line2);
+  }
+}
+.writingSide {
+  display: grid;
+  gap: 32px;
+  padding: 8px 0 40px;
+}
+.writingNow {
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.writing .small {
+  color: var(--line2);
+  font-variant-numeric: tabular-nums;
+}
+.steps {
+  list-style: none;
+  margin: 20px 0 14px;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.steps li {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink2);
+  overflow: hidden;
+}
+.steps li[data-state='done'] {
+  background: var(--mar);
+}
+.steps li[data-state='now']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  border-radius: 3px;
+  background: var(--mar);
+  animation: run 1.4s ease-in-out infinite;
+}
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(200%);
+  }
+}
+.sourceCards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.sourceCards li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--ink2);
+  border-radius: 12px;
+  color: var(--line2);
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--move),
+    color var(--move),
+    border-color var(--move);
+}
+.sourceCards svg {
+  flex: none;
+}
+.sourceCards b,
+.sourceCards span {
+  display: block;
+}
+.sourceCards b {
+  font: var(--t-label);
+}
+.sourceCards span {
+  font: var(--t-meta);
+}
+.writing[data-stage='research'] li:is([data-source='post'], [data-source='site']),
+.writing:is([data-stage='writing'], [data-stage='checking']) .sourceCards li {
+  border-color: var(--mar);
+  background: var(--mar);
+  color: var(--ink);
+}
 @media (prefers-reduced-motion: reduce) {
-  .steps li[data-state='now'] .stepDot {
-    animation: none;
-    border-top-color: var(--ind);
-    background: var(--ind-soft);
+  .draft i,
+  .draft i::after,
+  .steps li::after {
+    animation: none !important;
+  }
+  .steps li[data-state='now']::after {
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+/* ---- nothing to read: what happened, and the one way on ---- */
+.trouble {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.trouble h2 {
+  margin-top: 8px;
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.trouble > p:not(.small) {
+  max-width: 48ch;
+  font: var(--t-read);
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.troubleJob {
+  width: min(100%, 440px);
+  margin: 12px 0;
+  text-align: left;
+}
+.troubleAct {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+/* ---- the document in the middle, and what stands beside it ---- */
+.workspace {
+  display: contents;
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) 64px;
+  justify-content: center;
+  align-items: start;
+  gap: 16px 20px;
+}
+.bench[data-panel] {
+  grid-template-columns: minmax(0, 760px) 344px 64px;
+}
+.page {
+  grid-area: 1 / 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.rail {
+  grid-area: 1 / -2;
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  display: grid;
+  gap: 4px;
+}
+.rail button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 64px;
+  padding: 6px 0;
+  border-radius: 14px;
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.railIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line2);
+  border-radius: 50%;
+  background: var(--surface);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.rail button:hover .railIcon {
+  border-color: var(--ind);
+  color: var(--ind-press);
+}
+.rail button:active .railIcon {
+  transform: scale(0.94);
+}
+.rail button[aria-expanded='true'] {
+  color: var(--ink);
+}
+.rail button[aria-expanded='true'] .railIcon {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.railIcon[data-yours]::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--ground);
+  border-radius: 50%;
+  background: var(--mar);
+}
+.side {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: calc(var(--nav-h) + 24px);
+  max-height: calc(100dvh - var(--nav-h) - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: var(--surface);
+}
+/* Only when they opened it, not when the page did. */
+.side[data-opened] {
+  animation: beside var(--enter) var(--ease);
+}
+@keyframes beside {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.side,
+.sheet {
+  --pad: 20px;
+}
+/* The sheet has its own space at the sides. */
+.sheet {
+  margin-inline: calc(var(--pad) * -1);
+}
+.sideHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px 8px var(--pad);
+  background: var(--surface);
+}
+.sideHead h2 {
+  font: var(--t-row);
+}
+.sideHead button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--ink2);
+}
+.sideHead button:hover {
+  background: var(--sunken);
+}
+.lead {
+  padding: 0 var(--pad) 12px;
+  color: var(--ink2);
+}
+.section > p a,
+.files a {
+  color: var(--ind);
+  font-weight: 600;
+}
+/* It comes as a card with a title of its own; here it is already in a panel. */
+.bareCard > * {
+  border: 0;
+  background: none;
+}
+.after {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 844px;
+  margin: 0 auto;
+}
+.after:empty {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .bench:has(> .side:not([hidden])) {
+    justify-content: space-between;
+  }
+  .bench:has(> .side:not([hidden])) ~ .after {
+    max-width: none;
+  }
+}
+@media (max-width: 960px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .page,
+  .rail {
+    grid-area: auto;
+  }
+  /* The letter is what they came for: beside it, three small buttons on one line. */
+  .rail {
+    position: static;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+  .rail button {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line2);
+    border-radius: 22px;
+    background: var(--surface);
+    font: var(--t-label);
+  }
+  .railIcon,
+  .rail button[aria-expanded='true'] .railIcon {
+    width: auto;
+    height: auto;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  .railIcon[data-yours]::after {
+    border-color: var(--surface);
+  }
+  .writing {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 20px 0;
+    border-radius: 14px;
+  }
+  .writingSide {
+    order: -1;
+    gap: 20px;
+    padding: 0;
+  }
+  .sourceCards {
+    gap: 6px;
+  }
+  .sourceCards li {
+    padding: 8px 12px;
+  }
+  .writingNow {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .draft {
+    min-height: 0;
+    max-height: 300px;
+    padding: 24px 22px;
   }
 }
 
@@ -178,23 +627,119 @@
   padding: var(--sp-2) var(--pad);
 }
 
-/* the email, as a mail program shows it */
+.document {
+  --pad: 40px;
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: clip;
+}
+/* Finished while they watched: the letter comes in a paragraph at a time. */
+.page[data-arrived] .mail > *,
+.page[data-arrived] .mail .prose > * {
+  animation: arrive 480ms var(--ease) backwards;
+}
+.page[data-arrived] .prose > :nth-child(1) {
+  animation-delay: 160ms;
+}
+.page[data-arrived] .prose > :nth-child(2) {
+  animation-delay: 360ms;
+}
+.page[data-arrived] .prose > :nth-child(3) {
+  animation-delay: 560ms;
+}
+.page[data-arrived] .prose > :nth-child(4) {
+  animation-delay: 760ms;
+}
+.page[data-arrived] .prose > :nth-child(n + 5) {
+  animation-delay: 960ms;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side[data-opened],
+  .page[data-arrived] .mail > *,
+  .page[data-arrived] .mail .prose > * {
+    animation: none;
+  }
+}
+
+/* the email, as it opens for whoever gets it */
 .mail {
-  padding: var(--sp-2) var(--pad) var(--sp-5);
+  padding: 4px var(--pad) 36px;
+}
+.subject + :not(dl) {
+  margin-top: 20px;
 }
 .subject {
-  font: 600 20px/28px var(--body);
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
+.chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 3px 14px 3px 4px;
+  border: 1px solid var(--line2);
+  border-radius: 20px;
+  color: var(--ink) !important;
+  font-weight: 400 !important;
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.chip span {
+  color: var(--ink2);
+}
+a.chip:hover {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  text-decoration: none !important;
+}
+.chip[data-empty] {
+  padding-left: 12px;
+  border: 1px dashed var(--mar-text);
+  background: var(--mar-soft);
+  color: var(--mar-text) !important;
+  font-weight: 600 !important;
+}
+.withVoice {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--ink2);
+}
+.withVoice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.underSheet {
+  padding: 12px var(--pad);
+  color: var(--ink2);
+}
+.underSheet a {
+  color: var(--ind);
+  font-weight: 600;
+}
 .mailHead {
-  margin: var(--sp-4) 0 var(--sp-6);
+  margin: 20px 0 28px;
   border-top: 1px solid var(--line);
 }
 .mailHead > div {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: var(--sp-2);
-  padding: 10px 0;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 52px;
+  padding: 5px 0;
   border-bottom: 1px solid var(--line);
 }
 .mailHead dt {
@@ -239,11 +784,6 @@
   border-color: var(--ink2);
   background: var(--sunken);
 }
-.voice {
-  padding: var(--sp-3) var(--pad);
-  border-top: 1px solid var(--line);
-}
-
 /* the case study and the resume, as pages */
 .desk {
   padding: var(--sp-6);
@@ -315,7 +855,8 @@
 }
 .claim:hover,
 .claim:has(a:focus-visible),
-.claim:has(a:target) {
+.claim:has(a:target),
+.claim:has(a[data-lit]) {
   background: var(--ind-soft);
 }
 .flagged {
@@ -327,7 +868,7 @@
   text-underline-offset: 4px;
 }
 .marks {
-  display: inline-block;
+  white-space: nowrap;
   line-height: 0;
   text-indent: 0;
   text-decoration: none;
@@ -335,10 +876,14 @@
   font-size: 11px;
   font-weight: 500;
 }
+/* Keeps the number on the line of the word before it. */
+.marks::before {
+  content: '\2060';
+}
 .marks a {
   color: var(--mute);
   padding: 6px 1px;
-  scroll-margin-top: 30vh;
+  scroll-margin: 30vh 0;
 }
 .marks a:hover {
   color: var(--ind);
@@ -383,8 +928,7 @@
   padding: var(--sp-2) var(--pad);
   border-top: 1px solid var(--line);
 }
-.history summary,
-.how summary {
+.history summary {
   cursor: pointer;
   min-height: var(--ctl);
   display: flex;
@@ -395,12 +939,10 @@
   color: var(--ink2);
   list-style: none;
 }
-.history summary::-webkit-details-marker,
-.how summary::-webkit-details-marker {
+.history summary::-webkit-details-marker {
   display: none;
 }
-.history summary::before,
-.how summary::before {
+.history summary::before {
   content: '';
   width: 6px;
   height: 6px;
@@ -410,12 +952,10 @@
   transform: rotate(-45deg);
   transition: transform var(--fast);
 }
-.history[open] summary::before,
-.how[open] summary::before {
+.history[open] summary::before {
   transform: rotate(45deg);
 }
-.history summary:hover,
-.how summary:hover {
+.history summary:hover {
   color: var(--ink);
 }
 .history ol {
@@ -462,11 +1002,10 @@
 /* What is said about the candidate beside what is said about the company. */
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   border-top: 1px solid var(--line);
 }
 .groups > section + section {
-  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 .claims {
   list-style: none;
@@ -477,11 +1016,10 @@
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--sp-3);
   padding: var(--sp-2) var(--pad);
-  /* Lands in the middle of the window, so the text beside it stays in view. */
-  scroll-margin-top: 30vh;
+  scroll-margin: 90px 0;
   transition: background-color var(--menu);
 }
-.claims li:target {
+.claims li:is(:target, [data-lit]) {
   background: var(--ind-soft);
 }
 .claimNo {
@@ -520,19 +1058,21 @@
   font-weight: 400;
   color: var(--mute);
 }
+.onPage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .verdict {
   font: var(--t-meta);
   font-weight: 600;
   color: var(--red);
 }
 .how {
-  padding: var(--sp-1) var(--pad) var(--sp-2);
+  padding: 4px var(--pad) 12px;
   border-top: 1px solid var(--line);
-}
-.how p {
-  padding-bottom: var(--sp-3);
-  font: var(--t-meta);
-  color: var(--mute);
 }
 
 /* ---- recipients ---- */
@@ -716,34 +1256,41 @@
 }
 
 /* ---- approving and sending ---- */
+/* The foot of the column, not a card over it: nothing shows through or round it. */
 .bar {
   position: sticky;
-  bottom: var(--sp-4);
-  z-index: 10;
+  bottom: var(--foot-h);
+  z-index: 6;
   display: flex;
   align-items: center;
-  gap: var(--sp-4) var(--sp-6);
-  padding: var(--sp-4) var(--pad);
+  gap: 12px 24px;
+  margin-top: -16px;
+  padding: 16px 20px 16px 40px;
+  border-top: 1px solid var(--line2);
+  border-radius: 0 0 14px 14px;
   background: var(--surface);
-  border: 1px solid var(--line2);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-pop);
+  box-shadow: 0 14px 0 14px var(--ground);
+  clip-path: inset(0 0 -14px 0);
 }
-.barAtRest {
+.bar[data-rest] {
   position: static;
-  box-shadow: none;
+}
+.document:has(+ .bar) {
+  border-radius: 14px 14px 0 0;
 }
 .barText {
   flex: 1;
   min-width: 0;
+  font: var(--t-meta);
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-.barText h2 {
-  font: var(--t-label);
+.barText :is(h2, b) {
+  font: var(--t-row);
   color: var(--ink);
 }
 .barText ul {
+  margin: 0;
   padding-left: 18px;
 }
 .barWarning {
@@ -753,18 +1300,43 @@
 .approve {
   flex: none;
   display: grid;
-  gap: var(--sp-1);
+  gap: 4px;
   max-width: 260px;
 }
-.phoneOnly,
-.toRecipients {
-  display: none;
+.ready {
+  border-radius: 20px;
+  background: var(--surface);
+  overflow: clip;
+}
+.readyHead {
+  display: flex;
+  gap: 18px;
+  padding: 28px 32px;
+  background: var(--mar);
+}
+.readyHead > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+}
+.readyHead h2 {
+  font: 600 28px/34px var(--disp);
+  letter-spacing: -0.025em;
+}
+.readyHead p {
+  max-width: 72ch;
+  margin-top: 4px;
 }
 .send {
-  padding: 0 var(--pad) var(--pad);
+  padding: 24px 32px 28px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-4);
+  gap: 16px;
 }
 /* The notice about Rolish comes as a card of its own; here it is already in one. */
 .send > [data-testid='also-on-rolish'],
@@ -774,56 +1346,85 @@
 }
 
 @media (max-width: 960px) {
-  .phoneOnly {
-    display: flex;
+  .document {
+    --pad: 24px;
   }
   .bar {
-    /* Above the section tabs along the bottom of a phone. */
-    bottom: calc(64px + env(safe-area-inset-bottom));
-    padding: var(--sp-3) var(--sp-4);
-  }
-  .toRecipients {
-    display: inline-block;
-    padding: var(--sp-1) 0;
-    color: var(--ind);
-    font-weight: 600;
-  }
-}
-@media (max-width: 720px) {
-  .groups > section + section {
-    border-left: 0;
-    border-top: 1px solid var(--line);
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 12px var(--gutter);
+    border-radius: 0;
+    box-shadow: none;
+    clip-path: none;
   }
 }
 @media (max-width: 640px) {
-  /* One line above the tabs: what it goes to, and the button. */
-  .bar:not(.phoneOnly) {
-    gap: var(--sp-3);
-    padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
-    font: var(--t-small);
+  .document {
+    --pad: 16px;
   }
-  .barText h2 {
-    font: var(--t-meta);
-    font-weight: 600;
-    color: var(--ink);
+  .subject {
+    font-size: 24px;
+    line-height: 30px;
   }
-  .bar .barMore {
+  .chip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    gap: 0 10px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 12px;
+  }
+  .chip:not([data-empty]) > * {
+    grid-column: 2;
+  }
+  .chip:not([data-empty]) > :first-child {
+    grid-area: 1 / 1 / 4 / 2;
+  }
+  .chip[data-empty] {
+    display: inline-flex;
+    padding: 0 14px;
+  }
+  .railIcon svg {
     display: none;
   }
-  /* More to say than fits beside a button. */
-  .bar:has([data-testid='approval-blockers']) {
+  .railIcon[data-yours]::after {
+    position: static;
+    display: block;
+    width: 9px;
+    height: 9px;
+    border: 0;
+  }
+  .bar {
     flex-direction: column;
     align-items: stretch;
-    padding: var(--sp-3) var(--sp-4);
+    gap: 10px;
+    font: var(--t-small);
+  }
+  .barText {
+    flex: none;
+    font: 400 12px/16px var(--body);
+  }
+  .barText :is(h2, b) {
+    font: var(--t-label);
   }
   .approve {
     max-width: none;
+  }
+  .readyHead {
+    gap: 12px;
+    padding: 20px 16px;
+  }
+  .readyHead > span {
+    width: 40px;
+    height: 40px;
+  }
+  .send {
+    padding: 20px 16px;
   }
   .desk {
     padding: 0;
   }
   .paper {
-    padding: var(--sp-6) var(--pad) var(--sp-8);
+    padding: 24px var(--pad) 32px;
     border: 0;
     box-shadow: none;
   }

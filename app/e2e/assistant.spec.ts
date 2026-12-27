@@ -9,6 +9,7 @@ import {
   startPitchFromJobs,
 } from './helpers';
 import { ScriptedAssistant } from './mcp-client';
+import { closeSheet, openPanel } from './pitch-panels';
 
 /**
  * Connect your AI, end to end: the official MCP client against the running server, with a
@@ -75,7 +76,6 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   await page.getByRole('link', { name: 'Connect your AI' }).first().click();
   await expect(page).toHaveURL(/\/connect-ai$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Connect your AI' })).toBeVisible();
-  await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
   await expect(page.getByTestId('copy-command')).toHaveText(
     `claude mcp add --transport http rolish ${origin}/mcp`,
   );
@@ -84,6 +84,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     `codex mcp add rolish --url ${origin}/mcp`,
   );
   await page.getByRole('tab', { name: 'ChatGPT', exact: true }).click();
+  await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
   await expect(page.getByText('it cannot reach the address above')).toBeVisible();
   await expect(page.getByTestId('connected-apps')).toContainText('No app is connected');
   await expectNoSidewaysScroll(page);
@@ -145,6 +146,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     // Only the person can approve and send it, on the screen.
     const unique = `${Date.now()}${Math.floor(Math.random() * 1e4)}`;
     const priya = `priya.${unique}@tidewater.example`;
+    await openPanel(page, 'People');
     const recipients = page.getByTestId('recipients');
     for (const [type, name, address] of [
       ['hiring_manager', 'Priya Example', priya],
@@ -160,6 +162,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     }
     // Asked only now that the answer decides who is first.
     await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+    await closeSheet(page);
     const approval = page.getByTestId('approval');
     await approval.getByRole('button', { name: 'Approve this pitch' }).click();
     await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
@@ -290,7 +293,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
 
     // Disconnect one: it stops at once, the other carries on.
     await apps.getByRole('button', { name: 'Disconnect Test Assistant' }).click();
-    await apps.getByRole('button', { name: 'Disconnect now' }).click();
+    await page.getByRole('button', { name: 'Disconnect now' }).click();
     await expect(apps).not.toContainText('Test Assistant');
     await expect(assistant.use('get_my_profile')).rejects.toThrow();
     expect((await older.use('get_my_profile')).isError).toBe(false);

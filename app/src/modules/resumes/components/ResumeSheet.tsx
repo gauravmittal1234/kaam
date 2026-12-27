@@ -19,7 +19,7 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
   return (
     <div className={styles.box}>
       <div className={join(styles.sheet, styles[look.format], styles[look.accent])}>
-        <div className={styles.head}>
+        <div className={styles.head} data-part="contact">
           <p className={styles.name}>{document.name}</p>
           {document.headline ? <p className={styles.headline}>{document.headline}</p> : null}
           {!isModern && contact.length > 0 ? <p className={styles.contact}>{contact}</p> : null}
@@ -32,7 +32,7 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
         {isModern && (side.length > 0 || contact.length > 0) ? (
           <div className={styles.side}>
             {contact.length > 0 ? (
-              <div className={styles.section}>
+              <div className={styles.section} data-part="contact">
                 <p className={styles.heading}>Contact</p>
                 <div className={styles.list}>{contact}</div>
               </div>
@@ -49,7 +49,11 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
 
 function Section({ section, isSide }: { section: ResumeDocSection; isSide?: boolean }) {
   return (
-    <div className={styles.section}>
+    <div
+      className={styles.section}
+      // Where it is changed, for the screen that picks parts on the sheet.
+      data-part={section.kind === 'results' ? 'experience' : section.kind}
+    >
       <p className={styles.heading}>{section.title}</p>
       <Body section={section} isSide={isSide} />
     </div>
