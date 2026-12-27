@@ -34,5 +34,5 @@ test('an invited person signs in', async ({ page }) => {
   await page.getByLabel('Code').fill(`${code?.[1]}${code?.[2]}`);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Rolish' })).toBeVisible();
 });
