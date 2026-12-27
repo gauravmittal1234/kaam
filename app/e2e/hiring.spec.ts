@@ -387,8 +387,10 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   expect(noticeText).not.toMatch(/PRIVATE-NOTE|Tuesday|Priya|Tidewater/);
 
   // The message is in Messages, as text, and the candidate can reply inside Rolish.
-  await page.goto('/messages');
+  // The mark is checked first: on a wide screen Messages opens the newest conversation.
+  await page.goto('/home');
   await expect(page.getByTestId('nav-badge-messages')).toBeVisible();
+  await page.goto('/messages');
   await page.getByTestId('hiring-threads').getByRole('link', { name: SAMPLE_ROLE }).click();
   await expect(page).toHaveURL(new RegExp(`/messages/hiring/${applicationId}$`));
   await expect(page.getByTestId('thread-message')).toHaveText(message);
