@@ -285,9 +285,9 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await page.getByTestId('set-stage').click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   await page.goto('/home');
-  await expect(
-    page.getByTestId('home-funnel').getByRole('link', { name: /^Interview/ }),
-  ).toContainText('1');
+  await expect(page.getByTestId('home-funnel').getByTestId('funnel-step-interview')).toContainText(
+    '1',
+  );
   await expectNoSidewaysScroll(page);
 
   // Another person sees none of it: real 404s.
