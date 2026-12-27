@@ -198,7 +198,7 @@ describe('reading', () => {
       `UPDATE roles SET pay_min = 3000000, pay_max = 4500000, pay_currency = 'INR', pay_interval = 'year'`,
     );
     const pay = await ok('compare_posted_pay');
-    expect(pay.roles[0].posted_pay).toBe('₹30,00,000 to ₹45,00,000 a year');
+    expect(pay.roles[0].posted_pay).toBe('₹30 to 45 lakh a year');
     expect(pay.what_this_is).toMatch(/only what each job post states/i);
   });
 

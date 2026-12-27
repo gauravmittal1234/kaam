@@ -83,18 +83,7 @@
   padding: var(--pad);
 }
 .alert {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  overflow-wrap: anywhere;
-}
-.alert svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice needs from '../../../components/ui/Notice.module.css';
 }
 
 /* ---- one titled piece ---- */
@@ -218,6 +207,51 @@
   background: var(--ind-band);
 }
 
+/* ---- folded away until it is asked for ---- */
+.quote,
+.rest {
+  min-width: 0;
+}
+.quote summary,
+.rest summary,
+.leadMore summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+  font: 500 13px/18px var(--body);
+  color: var(--mute);
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+.quote summary::-webkit-details-marker,
+.rest summary::-webkit-details-marker,
+.leadMore summary::-webkit-details-marker {
+  display: none;
+}
+.quote summary:hover {
+  color: var(--ind);
+}
+.quote p {
+  padding: 0 0 6px 12px;
+  border-left: 2px solid var(--line2);
+  font: var(--t-meta);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.rest summary {
+  min-height: var(--ctl);
+  font: var(--t-label);
+  color: var(--ind);
+  text-decoration: none;
+}
+.rest[open] > summary [data-when='closed'],
+.rest:not([open]) > summary [data-when='open'] {
+  display: none;
+}
+
 /* ---- read this first ---- */
 .lead {
   padding: 24px 32px;
@@ -237,13 +271,28 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+.leadMore summary {
+  min-height: var(--ctl);
+  color: var(--surface);
+}
+.leadMore summary:focus-visible {
+  outline: 2px solid var(--surface);
+}
+.leadMore p {
+  font: var(--t-read);
+  color: var(--line);
+  overflow-wrap: anywhere;
+}
+.leadMore[open] summary {
+  text-decoration: none;
+}
 .plan,
 .listen {
   margin: 0;
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   gap: 10px 16px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 23px;
 }
 .plan dt,
@@ -316,11 +365,11 @@
 .question:last-child {
   margin-bottom: -24px;
 }
-.question summary,
-.working summary {
+.question > summary,
+.working > summary {
   cursor: pointer;
 }
-.question summary {
+.question > summary {
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -330,26 +379,26 @@
   font: var(--t-row);
   overflow-wrap: anywhere;
 }
-.question summary::-webkit-details-marker {
+.question > summary::-webkit-details-marker {
   display: none;
 }
-.question summary > span {
+.question > summary > span {
   min-width: 0;
 }
-.question summary svg {
+.question > summary svg {
   flex: none;
   margin-top: 4px;
   color: var(--mute);
   transition: transform var(--fast);
 }
-.question[open] summary svg {
+.question[open] > summary svg {
   transform: rotate(180deg);
 }
-.question summary:hover {
+.question > summary:hover {
   background: var(--tint);
 }
-.question summary:focus-visible,
-.working summary:focus-visible {
+.question > summary:focus-visible,
+.working > summary:focus-visible {
   outline: 2px solid var(--ind);
   outline-offset: -2px;
 }
@@ -376,12 +425,12 @@
   color: var(--ink);
 }
 .askText {
-  font: 600 17px/26px var(--body);
+  font: 600 18px/26px var(--body);
   overflow-wrap: anywhere;
 }
 
 /* ---- estimates and cases ---- */
-.working summary {
+.working > summary {
   font-size: 14px;
   font-weight: 600;
   color: var(--ind);
@@ -405,7 +454,7 @@
   gap: 16px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 22px;
 }
 .inputs li > span {
@@ -427,7 +476,7 @@
 }
 .approach li strong {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 22px;
 }
 .sources li {
@@ -448,7 +497,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 22px;
   color: var(--mute);
 }
@@ -544,13 +593,13 @@
     margin-top: -12px;
   }
   .leadText {
-    font-size: 17px;
+    font-size: 16px;
     line-height: 26px;
   }
   .question:last-child {
     margin-bottom: -20px;
   }
-  .question summary {
+  .question > summary {
     padding: 16px;
   }
   .answer {

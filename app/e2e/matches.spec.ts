@@ -30,16 +30,26 @@ const titles = (page: Page) => rows(page).getByRole('heading', { level: 2 });
 const row = (page: Page, title: string) =>
   rows(page).filter({ has: page.getByRole('heading', { level: 2, name: title, exact: true }) });
 
-/** What the sample candidate should see, best fit first. */
+/** What the sample candidate should see, best fit first. The first two are equal: newest first. */
 const RANKED = [
-  'Senior Product Manager, Checkout',
   'Senior Product Manager, Billing',
+  'Senior Product Manager, Checkout',
   'Group Product Manager, Merchant Growth',
   'Senior Product Manager, Subscriptions',
   'Product Manager, Onboarding',
   'Senior Product Manager, Care Plans',
   'Director of Product',
 ];
+
+const CHECKOUT = RANKED[1] as string;
+
+/** On a phone the filters are behind one button; on a wide screen they are always there. */
+async function openFilters(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: /^Filters/ });
+  if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) === 'false') {
+    await button.click();
+  }
+}
 
 // This file counts open roles: one left open by a test that stopped halfway must not count.
 test.beforeEach(() => closePostedRoles());
@@ -68,23 +78,29 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // Ranked, with the reasons shown and nothing invented.
   await expect(titles(page)).toHaveText(RANKED as string[]);
-  const best = row(page, RANKED[0] as string);
-  await expect(best.getByTestId('match-score')).toContainText('100');
+  const best = row(page, CHECKOUT);
+  // Something it asks for is missing, so it is never 100.
+  await expect(best.getByTestId('match-score')).toContainText('95');
   await expect(best).toContainText('Tidewater Pay (fictional)');
   await expect(best).toContainText('Bengaluru · Series B');
   await expect(best).toContainText('Mentions 5 of your skills');
+  await expect(best).toContainText('mentions A/B testing, which is not in your profile.');
+  await expect(best).toContainText('₹45 to 60 lakh a year');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();
-  // Phase 3: each match offers a pitch. (Until Phase 3 this asserted there was no such thing.)
-  await expect(best.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toBeVisible();
+  // Each match offers a pitch; on a phone that is on the role's own page.
+  await expect(best.getByRole('button', { name: `Start pitch for ${CHECKOUT}` })).toBeVisible({
+    visible: (page.viewportSize()?.width ?? 0) > 640,
+  });
   // The candidate's own minimum pay is never printed on this screen.
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
   // Filter by city, then clear.
+  await openFilters(page);
   await page.getByLabel('City').selectOption('Pune');
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
@@ -96,17 +112,18 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // Search and sort.
   await page.getByLabel('Search roles and companies').fill('quillstack');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByLabel('Search roles and companies').press('Enter');
   await expect(rows(page)).toHaveCount(2);
+  await openFilters(page);
   await page.getByLabel('Sort by').selectOption('newest');
   await expect(page).toHaveURL(/\bsort=newest(&|$)/);
-  await expect(titles(page)).toHaveText([RANKED[1], RANKED[4]] as string[]);
+  await expect(titles(page)).toHaveText([RANKED[0], RANKED[4]] as string[]);
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(rows(page)).toHaveCount(7);
 
   // Save one.
-  await best.getByRole('button', { name: `Save ${RANKED[0]}` }).click();
-  await expect(best.getByRole('button', { name: `Saved ${RANKED[0]}` })).toHaveAttribute(
+  await best.getByRole('button', { name: `Save ${CHECKOUT}` }).click();
+  await expect(best.getByRole('button', { name: `Saved ${CHECKOUT}` })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -115,22 +132,22 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // Dismiss one, then take it back.
   await row(page, RANKED[4] as string)
-    .getByRole('button', { name: `Dismiss ${RANKED[4]}` })
+    .getByRole('button', { name: `Not for me: ${RANKED[4]}` })
     .click();
   await expect(rows(page)).toHaveCount(6);
-  const undoBar = page.getByRole('status').filter({ hasText: 'Dismissed' });
-  await expect(undoBar).toContainText(`Dismissed “${RANKED[4]}”`);
-  await expect(views.getByRole('link', { name: /^Dismissed/ })).toContainText('1');
+  const undoBar = page.getByRole('status').filter({ hasText: 'to Not for me' });
+  await expect(undoBar).toContainText(`Moved “${RANKED[4]}” to Not for me.`);
+  await expect(views.getByRole('link', { name: /^Not for me/ })).toContainText('1');
   await undoBar.getByRole('button', { name: 'Undo' }).click();
   await expect(rows(page)).toHaveCount(7);
   await expect(undoBar).toHaveCount(0);
   await expect(titles(page)).toHaveText(RANKED as string[]);
-  await expect(views.getByRole('link', { name: /^Dismissed/ })).toContainText('0');
+  await expect(views.getByRole('link', { name: /^Not for me/ })).toContainText('0');
 
   // The saved one is still saved after a reload: it was stored, not just shown.
   await page.reload();
   await expect(
-    row(page, RANKED[0] as string).getByRole('button', { name: `Saved ${RANKED[0]}` }),
+    row(page, CHECKOUT).getByRole('button', { name: `Saved ${CHECKOUT}` }),
   ).toBeVisible();
 
   // Roles that miss a hard preference are kept apart, not hidden.
@@ -146,11 +163,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // Open the best role.
   await views.getByRole('link', { name: /^For you/ }).click();
-  await row(page, RANKED[0] as string)
-    .getByRole('link', { name: RANKED[0] })
-    .click();
+  await row(page, CHECKOUT).getByRole('link', { name: CHECKOUT }).click();
   await expect(page).toHaveURL(/\/matches\/\d+$/);
-  await expect(page.getByRole('heading', { level: 1, name: RANKED[0] })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: CHECKOUT })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeVisible();
   await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
@@ -158,18 +173,12 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
     page.getByText('The posting mentions A/B testing, which is not in your profile.'),
   ).toBeVisible();
   // The posting's own pay, exactly as posted.
-  await expect(
-    page.getByTestId('pay-card').getByText('₹45,00,000 to ₹60,00,000 a year'),
-  ).toBeVisible();
+  await expect(page.getByTestId('pay-card').getByText('₹45 to 60 lakh a year')).toBeVisible();
   await expect(page.getByTestId('pay-card').getByText(/^Posted by the company\./)).toBeVisible();
-  // Company facts, each with where it came from.
-  await expect(
-    page.getByRole('heading', { name: 'About Tidewater Pay (fictional)' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Source: Sample data. This company is made up.').first(),
-  ).toBeVisible();
-  // Dates.
+  // The facts of the job and the company together, with each source named once.
+  const facts = page.getByTestId('role-facts');
+  await expect(facts).toContainText('Fintech');
+  await expect(facts.getByText('Sample data. This company is made up.')).toHaveCount(1);
   await expect(page.getByText('Posted', { exact: true })).toBeVisible();
   await expect(page.getByText('Last checked', { exact: true })).toBeVisible();
   // The description, as text.
@@ -179,12 +188,28 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // The AI note is labelled as AI.
   await expect(page.getByTestId('ai-note')).toContainText('Written by AI');
   // The original posting opens in a new tab and cannot reach back into this one.
+  const more = page.getByRole('button', { name: /^More/ });
   const apply = page.getByRole('link', { name: /View original posting/ });
+  await expect(apply).toBeHidden();
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('apply-host')).toHaveText('Opens jobs.tidewater.example');
+  await expectNoSidewaysScroll(page);
+  const panel = await page.getByTestId('apply-host').boundingBox();
+  expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThanOrEqual(
+    page.viewportSize()?.width ?? 0,
+  );
   await expect(apply).toHaveAttribute('href', 'https://jobs.tidewater.example/spm-checkout');
   await expect(apply).toHaveAttribute('target', '_blank');
   await expect(apply).toHaveAttribute('rel', /noopener/);
+  // The keyboard goes into it, and Escape closes it and goes back to the button.
+  await page.keyboard.press('Tab');
+  await expect(apply).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(apply).toBeHidden();
+  await expect(more).toBeFocused();
   // Phase 3: a pitch can be started from the role. (Until Phase 3 this asserted it could not.)
-  await expect(page.getByRole('button', { name: `Start pitch for ${RANKED[0]}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Start pitch for ${CHECKOUT}` })).toBeVisible();
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
@@ -201,14 +226,15 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   );
 
   // Dismissing from the role screen can be undone there too.
-  await page.getByRole('button', { name: `Dismiss ${RANKED[2]}` }).click();
+  await page.getByRole('button', { name: /^More/ }).click();
+  await page.getByRole('button', { name: `Not for me: ${RANKED[2]}` }).click();
   await expect(page.getByRole('button', { name: `Put back ${RANKED[2]}` })).toBeVisible();
   await page
     .getByRole('status')
-    .filter({ hasText: 'Dismissed' })
+    .filter({ hasText: 'to Not for me' })
     .getByRole('button', { name: 'Undo' })
     .click();
-  await expect(page.getByRole('button', { name: `Dismiss ${RANKED[2]}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Save ${RANKED[2]}` })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

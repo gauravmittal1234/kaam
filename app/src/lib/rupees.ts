@@ -1,19 +1,112 @@
-/** Rupees in words people here use. Whole rupees in and out. Safe to import anywhere. */
+/** Money in words people here use. Whole units in and out. Safe to import anywhere. */
+
+const LAKH = 100_000;
+const CRORE = 10_000_000;
 
 /** "₹38,00,000", in lakh grouping. */
 export const formatRupees = (amount: number): string =>
   `₹${Math.round(amount).toLocaleString('en-IN')}`;
 
-/** "₹38 lakh", "₹1.2 crore", "₹45,000": short, and never rounded to a different figure. */
-export function shortRupees(amount: number): string {
-  const unit = amount >= 10_000_000 ? 10_000_000 : amount >= 100_000 ? 100_000 : 1;
-  const scaled = amount / unit;
-  // More than two decimals would have to be rounded, so the full figure is shown instead.
-  if (unit === 1 || Math.abs(scaled * 100 - Math.round(scaled * 100)) > 1e-6) {
-    return formatRupees(amount);
-  }
-  return `₹${Number(scaled.toFixed(2))} ${unit === 100_000 ? 'lakh' : 'crore'}`;
+/** One figure or a range. A null end was not given: "From", "Up to". */
+export interface MoneyRange {
+  min: number | null;
+  max: number | null;
+  /** Default INR. */
+  currency?: string;
+  /** What it is paid for: year, month, day and so on. None for a sum paid once. */
+  interval?: string | null;
 }
+
+export interface MoneyText {
+  /** "₹45 to 60 lakh a year". */
+  text: string;
+  /** The same in whole rupees, only when `text` had to round. */
+  exact: string | null;
+}
+
+const PERIOD: Record<string, string> = {
+  year: ' a year',
+  month: ' a month',
+  week: ' a week',
+  day: ' a day',
+  hour: ' an hour',
+  project: ' for the project',
+  unstated: ' (the posting does not say per what period)',
+};
+/** Pay for a short time is read in rupees, however large it is. */
+const IN_RUPEES = new Set(['month', 'week', 'day', 'hour']);
+
+function otherCurrency(amount: number, currency: string): string {
+  try {
+    // In thousands, with a symbol that names the country.
+    return new Intl.NumberFormat('en-GB', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    // A currency code this runtime does not know.
+    return `${currency} ${amount.toLocaleString('en-GB')}`;
+  }
+}
+
+/** Words around one or two figures that are already written. */
+function join(min: string | null, max: string | null, isShared: boolean): string {
+  if (min !== null && max !== null) {
+    if (min === max) return min;
+    // "₹45 to 60 lakh": the unit and the sign are said once.
+    return isShared ? `${min.replace(/ \w+$/, '')} to ${max.replace('₹', '')}` : `${min} to ${max}`;
+  }
+  if (max !== null) return `Up to ${max}`;
+  return min === null ? '' : `From ${min}`;
+}
+
+/**
+ * The one way money is written on screen: lakh (crore from one crore up) with at most two
+ * decimals. Amounts under one lakh, and pay by the month or shorter, stay in rupees. Use
+ * `<Money>` to show it, so that a rounded figure keeps its exact one beside it.
+ */
+export function writeMoney({ min, max, currency = 'INR', interval }: MoneyRange): MoneyText {
+  const period = interval ? (PERIOD[interval] ?? '') : '';
+  const write = (each: (amount: number) => string, isShared = false) => {
+    const words = join(min === null ? null : each(min), max === null ? null : each(max), isShared);
+    return words && `${words}${period}`;
+  };
+  if (currency !== 'INR') {
+    return { text: write((amount) => otherCurrency(amount, currency)), exact: null };
+  }
+  const full = write(formatRupees);
+  if (interval && IN_RUPEES.has(interval)) return { text: full, exact: null };
+
+  // Two decimals can carry 99.996 lakh over to 100: that is one crore.
+  const hundredths = (amount: number, unit: number) => Math.round((amount / unit) * 100);
+  const unitOf = (amount: number) =>
+    amount < LAKH ? 1 : amount >= CRORE || hundredths(amount, LAKH) >= 10_000 ? CRORE : LAKH;
+  const short = (amount: number) => {
+    const unit = unitOf(amount);
+    if (unit === 1) return formatRupees(amount);
+    return `₹${hundredths(amount, unit) / 100} ${unit === LAKH ? 'lakh' : 'crore'}`;
+  };
+  const isRounded = [min, max].some((amount) => {
+    if (amount === null) return false;
+    const unit = unitOf(amount);
+    return unit !== 1 && (hundredths(amount, unit) * unit) / 100 !== amount;
+  });
+  const isShared = min !== null && max !== null && unitOf(min) !== 1 && unitOf(min) === unitOf(max);
+  return { text: write(short, isShared), exact: isRounded ? full : null };
+}
+
+/**
+ * The same as plain text that never rounds: whole rupees where lakh would lose something.
+ * For the terms of an offer, a message to a company, and an assistant's answer.
+ */
+export function moneyInWords(range: MoneyRange): string {
+  const { text, exact } = writeMoney(range);
+  return exact ?? text;
+}
+
+/** One sum the same way: "₹38 lakh", "₹1.2 crore", "₹45,000". */
+export const shortRupees = (amount: number): string => moneyInWords({ min: amount, max: amount });
 
 /** What someone typed as a whole number of rupees: "38,00,000" is 3800000. Null when empty, NaN when not a number. */
 export function parseRupees(text: string): number | null {

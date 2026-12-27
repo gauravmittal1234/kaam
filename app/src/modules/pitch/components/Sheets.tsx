@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { isHeadingLine, paragraphsOf, sentencesOf } from '../text';
 import type { DocumentView, UnitView } from '../types';
 import styles from './pitch.module.css';
@@ -49,15 +49,18 @@ export function Unit({ unit }: { unit: UnitView }) {
     <span className={flagged ? styles.flagged : styles.claim} data-state={unit.state}>
       {unit.text}
       <sup className={styles.marks}>
-        {unit.claimNumbers.map((number) => (
-          <a
-            key={number}
-            id={`mark-${number}`}
-            href={`#claim-${number}`}
-            aria-label={`Evidence for claim ${number}`}
-          >
-            {number}
-          </a>
+        {unit.claimNumbers.map((number, index) => (
+          <Fragment key={number}>
+            {/* So that claims 1 and 2 do not read as claim 12. */}
+            {index > 0 ? ', ' : null}
+            <a
+              id={`mark-${number}`}
+              href={`#claim-${number}`}
+              aria-label={`Evidence for claim ${number}`}
+            >
+              {number}
+            </a>
+          </Fragment>
         ))}
       </sup>
       {flagged ? <span className={`${styles.tag} ${styles.bad}`}>not backed</span> : null}

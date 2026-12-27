@@ -502,9 +502,12 @@ export function AddRecipientForm({
   pitchId,
   disabled,
   startOpen,
+  isFinderOff,
 }: {
   pitchId: number;
   disabled: boolean;
+  /** No address can be looked up, so none is promised. */
+  isFinderOff: boolean;
   /** Open at first: nobody has been named yet. It then stays as the person leaves it. */
   startOpen: boolean;
 }) {
@@ -575,7 +578,11 @@ export function AddRecipientForm({
         disabled={disabled}
         autoComplete="off"
         onChange={(event) => setEmail(event.target.value)}
-        hint="Leave it empty and we look for one. You see where it came from before you approve."
+        hint={
+          isFinderOff
+            ? undefined
+            : 'Leave it empty and we look for one. You see where it came from before you approve.'
+        }
       />
       <Problem error={error} />
       <div className={styles.row}>

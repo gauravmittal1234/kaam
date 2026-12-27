@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchableRole } from '@/modules/roles';
 import { levelOf, roleFamilyOf, scoreRole, type ScoreInput } from './score';
+import { scoreCeiling, SCORE_WITH_GAP } from './types';
 
 const role = (overrides: Partial<MatchableRole> = {}): MatchableRole => ({
   id: 100,
@@ -376,5 +377,28 @@ describe('scoreRole', () => {
       }),
     );
     expect(hostile.score).toBe(plain.score);
+  });
+
+  it('never says 100 while something the posting asks for is missing', () => {
+    const skills = ['SQL', 'Pricing', 'Experiment design', 'Figma'];
+    const text = 'SQL, pricing, experiment design and Figma.';
+    const everything = scoreRole(
+      input({ profile: { skills }, role: role({ descriptionText: text }) }),
+    );
+    expect(texts(everything, 'gap')).toEqual([]);
+    expect(everything).toMatchObject({ score: 100, scoreWithoutPay: 100 });
+
+    const lacking = scoreRole(
+      input({ profile: { skills }, role: role({ descriptionText: `${text} A/B testing.` }) }),
+    );
+    expect(texts(lacking, 'gap')).toHaveLength(1);
+    expect(lacking).toMatchObject({ score: SCORE_WITH_GAP, scoreWithoutPay: SCORE_WITH_GAP });
+  });
+
+  it('lowers no score that is under the ceiling already', () => {
+    expect(scoreCeiling([{ kind: 'fit' }, { kind: 'note' }, { kind: 'outside' }])).toBe(100);
+    const low = scoreRole(input({ role: role({ descriptionText: 'Own checkout. A/B testing.' }) }));
+    expect(texts(low, 'gap').length).toBeGreaterThan(0);
+    expect(low.score).toBeLessThan(SCORE_WITH_GAP);
   });
 });

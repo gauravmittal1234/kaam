@@ -70,7 +70,7 @@ const GET: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'chat',
     title: 'Questions to expect',
-    text: 'From your CV and this job, with a plan for each answer.',
+    text: 'From your resume and this job, with a plan for each answer.',
   },
   {
     icon: 'eye',

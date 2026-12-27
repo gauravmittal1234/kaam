@@ -19,6 +19,7 @@ import {
   confidenceText,
   contactHelpText,
   contactOptionLabel,
+  factsText,
   FOLLOW_UP_NOTE,
   formatDay,
   formatDayTime,
@@ -67,6 +68,14 @@ import {
 } from './Workspace';
 import styles from './pitch.module.css';
 
+/** People the candidate knows at the company. `KNOWN_PEOPLE_ID` is where the page lists them. */
+export interface KnownThere {
+  total: number;
+  people: { id: number; name: string; position: string | null }[];
+}
+export const KNOWN_PEOPLE_ID = 'known-people';
+const KNOWN_SHOWN = 3;
+
 /**
  * The pitch as the candidate reviews it: the three documents as they will read, who they
  * go to, what each claim rests on, and approval. Nothing here sends anything by itself.
@@ -82,6 +91,7 @@ export function PitchReview({
   ownWay,
   aside,
   below,
+  known = null,
 }: {
   pitch: PitchView;
   /** When the candidate applied with this pitch through Rolish, if they did. */
@@ -99,6 +109,8 @@ export function PitchReview({
   aside?: ReactNode;
   /** Under the documents, such as people the candidate knows there. */
   below?: ReactNode;
+  /** The candidate's own connections at the company, listed in full in `below`. */
+  known?: KnownThere | null;
 }) {
   const isSent = pitch.sentAt !== null;
   const isSelfSent = pitch.selfSent !== null;
@@ -118,7 +130,7 @@ export function PitchReview({
                 <>
                   {/* Who Rolish would have written to says nothing about one they sent themself. */}
                   {isSelfSent ? null : (
-                    <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} />
+                    <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} known={known} />
                   )}
                   {ownWay}
                   <EvidenceCard pitch={pitch} isLocked={isLocked} />
@@ -413,9 +425,11 @@ function RecipientsCard({
   pitch,
   now,
   isLocked,
+  known,
 }: {
   pitch: PitchView;
   now: Date;
+  known: KnownThere | null;
   /** Sent, or on its way: who it went to, with nothing to change. */
   isLocked: boolean;
 }) {
@@ -497,10 +511,18 @@ function RecipientsCard({
       {isLocked ? null : (
         <>
           <div className={styles.section}>
-            {pitch.contactHelp ? <ContactHelpBox help={pitch.contactHelp} pitch={pitch} /> : null}
+            {pitch.contactHelp ? (
+              <>
+                {known && known.total > 0 ? (
+                  <PeopleYouKnow known={known} companyName={pitch.company.name} />
+                ) : null}
+                <ContactHelpBox help={pitch.contactHelp} pitch={pitch} />
+              </>
+            ) : null}
             <AddRecipientForm
               pitchId={pitch.id}
               disabled={isChecking}
+              isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
               startOpen={!pitch.recipients.some((recipient) => recipient.fullName)}
             />
             {plan && plan.missing.length > 0 ? (
@@ -531,6 +553,38 @@ function RecipientsCard({
         </>
       )}
     </Card>
+  );
+}
+
+/** No address yet, but somebody inside: the best way in, so it comes first. */
+function PeopleYouKnow({ known, companyName }: { known: KnownThere; companyName: string }) {
+  const shown = known.people.slice(0, KNOWN_SHOWN);
+  return (
+    <div className={styles.nobody} data-testid="known-there">
+      <h3>
+        You know {known.total.toLocaleString('en-IN')} {known.total === 1 ? 'person' : 'people'} at{' '}
+        {companyName}
+      </h3>
+      <ul>
+        {shown.map((person) => (
+          <li key={person.id}>
+            <b>{person.name}</b>
+            {person.position ? `, ${person.position}` : ''}
+          </li>
+        ))}
+      </ul>
+      <p>
+        {known.total > shown.length
+          ? `And ${(known.total - shown.length).toLocaleString('en-IN')} more. `
+          : ''}
+        Ask who is hiring for this role, or if they can pass your pitch on.
+      </p>
+      <div>
+        <ButtonLink size="sm" href={`#${KNOWN_PEOPLE_ID}`}>
+          Write them a note
+        </ButtonLink>
+      </div>
+    </div>
   );
 }
 
@@ -590,12 +644,10 @@ function EvidenceCard({ pitch, isLocked }: { pitch: PitchView; isLocked: boolean
     <Card data-testid="claims" id="claims">
       <CardHeader title="Evidence" subtitle="The words each numbered claim rests on." />
       <div className={styles.counts}>
-        <Badge tone="green">
+        <p className={styles.factCount} data-testid="fact-count">
           <Icon name="check" size="sm" />
-          <span data-testid="count-supported">
-            {counts.supported} {counts.supported === 1 ? 'claim' : 'claims'} backed
-          </span>
-        </Badge>
+          {factsText(pitch.claims, pitch.company.name)}
+        </p>
         {counts.flagged > 0 ? (
           <Badge tone="red">
             <span data-testid="count-flagged">{counts.flagged} not backed</span>

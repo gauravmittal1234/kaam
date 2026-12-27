@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useTransition, type ReactNode } from 'react';
+import { useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { Button, Field, Icon } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS } from '@/lib/engagement';
+import { filtersToQuery } from '../format';
 import { DEFAULT_FILTERS, POSTED_WITHIN_DAYS, type MatchFilters } from '../types';
 import styles from './matches.module.css';
 
@@ -19,15 +20,36 @@ export interface FilterChoices {
  * Search, sort and filters as a plain form that keeps the choices in the address, so a
  * filtered list can be bookmarked, and it still works before scripts have loaded. With
  * them, choosing a filter applies it at once.
+ * On a phone everything but the search sits behind one "Filters" button.
  * The choices describe roles and companies; nothing personal goes into the address.
  */
-export function MatchFiltersForm({
+export function MatchFiltersForm(props: { filters: MatchFilters; choices: FilterChoices }) {
+  // Kept here, over the form that is made anew: picking one filter does not shut the rest away.
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <FiltersForm
+      // A fresh form whenever the filters in the address change, so a cleared filter is not
+      // still sitting in a drop-down.
+      key={filtersToQuery(props.filters)}
+      {...props}
+      isOpen={isOpen}
+      onToggle={() => setIsOpen(!isOpen)}
+    />
+  );
+}
+
+function FiltersForm({
   filters,
   choices,
+  isOpen,
+  onToggle,
 }: {
   filters: MatchFilters;
   choices: FilterChoices;
+  isOpen: boolean;
+  onToggle: () => void;
 }) {
+  const panelId = useId();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [isPending, start] = useTransition();
@@ -40,7 +62,9 @@ export function MatchFiltersForm({
     filters.industry,
     filters.postedWithinDays,
   ].filter(Boolean).length;
-  const isChanged = more > 0 || filters.search !== '' || filters.sort !== DEFAULT_FILTERS.sort;
+  const isSorted = filters.sort !== DEFAULT_FILTERS.sort;
+  const setCount = more + (isSorted ? 1 : 0);
+  const isChanged = setCount > 0 || filters.search !== '';
   const clearHref =
     filters.view === DEFAULT_FILTERS.view ? '/matches' : `/matches?view=${filters.view}`;
 
@@ -80,15 +104,33 @@ export function MatchFiltersForm({
             hideLabel
             name="q"
             type="search"
-            placeholder="Search by role or company"
+            placeholder="Role or company"
+            enterKeyHint="search"
             defaultValue={filters.search}
             maxLength={80}
           />
         </div>
-        <Button type="submit">Search</Button>
+        <Button type="submit" className={styles.searchButton}>
+          Search
+        </Button>
+        <Button
+          className={styles.filtersButton}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={onToggle}
+        >
+          <Icon name="sliders" size="sm" />
+          Filters
+          {setCount > 0 ? (
+            <span className={styles.setCount}>
+              {setCount}
+              <span className="visually-hidden"> set</span>
+            </span>
+          ) : null}
+        </Button>
       </div>
-      <div className={styles.pills}>
-        <Pill label="Sort by" name="sort" value={filters.sort} isOn={false} onPick={apply}>
+      <div id={panelId} className={styles.pills} data-open={isOpen || undefined}>
+        <Pill label="Sort by" name="sort" value={filters.sort} isOn={isSorted} onPick={apply}>
           <option value="best">Best fit first</option>
           <option value="newest">Newest first</option>
         </Pill>

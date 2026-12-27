@@ -39,7 +39,7 @@
 }
 @media (max-width: 960px) {
   .toast {
-    /* Above the bar at the bottom. */
+    /* Above the section tabs along the bottom (56px), and above an undo bar over them. */
     top: auto;
     bottom: calc(68px + env(safe-area-inset-bottom));
     left: 12px;
@@ -64,5 +64,10 @@
     min-width: 64px;
     padding: 0 12px;
     text-align: center;
+  }
+}
+@media (max-width: 960px) {
+  :global(body:has([data-bottom-bar])) .toast {
+    bottom: calc(160px + env(safe-area-inset-bottom));
   }
 }

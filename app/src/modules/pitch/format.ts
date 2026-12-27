@@ -162,3 +162,56 @@ export function claimGroups(claims: ClaimView[]): { title: string; claims: Claim
     { title: 'About the company and the role', claims: them },
   ].filter((group) => group.claims.length > 0);
 }
+
+/** Quotes that differ only in spacing, case or an end mark are one fact. */
+const foldQuote = (quote: string) =>
+  ` ${quote
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}%₹$]+/gu, ' ')
+    .trim()} `;
+
+/**
+ * How many different facts the backed claims rest on. The three documents repeat the same
+ * few, so the number of claims says more than there is. Two quotes are one fact when one
+ * holds the whole of the other and both are from the same source.
+ */
+export function factCounts(claims: ClaimView[]): { aboutYou: number; aboutCompany: number } {
+  const count = (isAboutYou: boolean) => {
+    const quotes = claims
+      .filter(
+        (claim) =>
+          claim.status === 'supported' &&
+          claim.quote !== null &&
+          (claim.sourceKind === 'profile') === isAboutYou,
+      )
+      .map((claim) => ({
+        source: claim.sourceUrl ?? claim.sourceKind,
+        text: foldQuote(claim.quote ?? ''),
+      }))
+      // Longest first, so that a part of a quote always meets the whole.
+      .sort((a, b) => b.text.length - a.text.length);
+    const facts: typeof quotes = [];
+    for (const quote of quotes) {
+      if (!facts.some((fact) => fact.source === quote.source && fact.text.includes(quote.text))) {
+        facts.push(quote);
+      }
+    }
+    return facts.length;
+  };
+  return { aboutYou: count(true), aboutCompany: count(false) };
+}
+
+/** "9 facts about you, each from your profile. 4 about Zeta, each with a source." */
+export function factsText(claims: ClaimView[], companyName: string): string {
+  const { aboutYou, aboutCompany } = factCounts(claims);
+  const facts = (count: number) => `${count} ${count === 1 ? 'fact' : 'facts'}`;
+  const you =
+    aboutYou > 0
+      ? `${facts(aboutYou)} about you, ${aboutYou === 1 ? '' : 'each '}from your profile.`
+      : null;
+  const them =
+    aboutCompany > 0
+      ? `${you ? aboutCompany : facts(aboutCompany)} about ${companyName}, ${aboutCompany === 1 ? '' : 'each '}with a source.`
+      : null;
+  return [you, them].filter(Boolean).join(' ') || 'No fact was found to back yet.';
+}

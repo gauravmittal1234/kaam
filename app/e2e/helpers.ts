@@ -106,3 +106,15 @@ export async function closePostedRoles(): Promise<void> {
     await pool.end();
   }
 }
+
+/**
+ * From Jobs, open a role and start a pitch for it. Through the role's own page, because on
+ * a phone the list has no pitch button.
+ */
+export async function startPitchFromJobs(page: Page, title: string): Promise<void> {
+  await page.goto('/matches');
+  await page.getByRole('link', { name: title, exact: true }).first().click();
+  // The list has a button of the same name on a wide screen: wait for the role's own page.
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await page.getByRole('button', { name: `Start pitch for ${title}` }).click();
+}

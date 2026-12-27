@@ -25,7 +25,7 @@ const FAILURES = {
   limit: 'Rolish has reached its limit of AI work for today. Try again after midnight.',
   declined: 'The AI declined to work on this one.',
   bad: 'What came back could not be used. Try again.',
-  thin: 'Too little could be backed by your CV, the job or a source, so nothing was kept. Add the job description and try again.',
+  thin: 'Too little could be backed by your resume, the job or a source, so nothing was kept. Add the job description and try again.',
   noProfile: 'Your profile is no longer available, so this could not be written.',
   generic: 'Preparing this did not work. Try again.',
 } as const;

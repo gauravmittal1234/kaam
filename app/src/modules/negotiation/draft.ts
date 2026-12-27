@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import type { RatePeriod } from '@/lib/engagement';
-import { formatRupees, shortRupees } from '@/lib/rupees';
+import { moneyInWords, shortRupees } from '@/lib/rupees';
 import type { OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers';
 import type { PayView } from '@/modules/pay';
-import { formatPay } from '@/modules/matching/format';
 import type { LlmDataSection, LlmPort } from '@/ports/llm';
 import { postedTimes } from './compare';
 import { asSentences } from './own-words';
@@ -92,14 +91,14 @@ function evidenceFor(offer: OwnOffer, pay: PayView | null, asks: Asks) {
   const posting =
     pay?.posted && times !== null
       ? {
-          text: `The posting for this role states this pay: ${formatPay(pay.posted)}.`,
+          text: `The posting for this role states this pay: ${moneyInWords(pay.posted)}.`,
           top: pay.posted.max === null ? null : pay.posted.max * times,
         }
       : null;
   const range = pay?.range?.period === period ? pay?.range : null;
   const similar = range
     ? {
-        text: `${range.postingCount} open postings for similar roles at ${range.companyCount} companies state pay from ${formatRupees(range.lowInr)} to ${formatRupees(range.highInr)} a ${range.period}.`,
+        text: `${range.postingCount} open postings for similar roles at ${range.companyCount} companies state pay of ${moneyInWords({ min: range.lowInr, max: range.highInr, interval: range.period })}.`,
         top: range.highInr,
       }
     : null;

@@ -40,7 +40,7 @@ const VIEW_LABEL: Record<MatchView, string> = {
   fits: 'For you',
   outside: 'Outside your preferences',
   saved: 'Saved',
-  dismissed: 'Dismissed',
+  dismissed: 'Not for me',
 };
 
 export default async function MatchesPage({
@@ -189,9 +189,6 @@ export default async function MatchesPage({
               ))}
             </nav>
             <MatchFiltersForm
-              // A fresh form whenever the filters in the address change, so a cleared filter
-              // is not still sitting in a drop-down.
-              key={filtersToQuery(filters)}
               filters={filters}
               choices={{
                 cities: INDIA_CITIES,
@@ -288,8 +285,8 @@ function NothingToShow({
   }
   if (view === 'dismissed') {
     return (
-      <EmptyState title="Nothing dismissed">
-        Roles you dismiss are kept here, and you can put them back.
+      <EmptyState title="Nothing here yet">
+        Roles you mark as not for you are kept here, and you can put them back.
       </EmptyState>
     );
   }

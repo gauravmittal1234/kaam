@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, CompanyMark } from '@/components/ui';
+import { Badge, CompanyMark, Money } from '@/components/ui';
 import { engagementText } from '@/lib/engagement';
-import { formatPay, isOldPosting, postedAgo, whereText } from '../format';
+import { isOldPosting, postedAgo, whereText } from '../format';
 import type { MatchListItem } from '../types';
-import { MatchButtons } from './MatchActions';
+import { NotForMeButton, SaveButton } from './MatchActions';
 import { ReasonList } from './Reasons';
 import styles from './matches.module.css';
 
@@ -17,7 +17,7 @@ export function MatchRow({
 }: {
   item: MatchListItem;
   now: Date;
-  /** The next step for this role, shown beside save and dismiss. */
+  /** The next step for this role. On a phone it is on the page of the role only. */
   action?: ReactNode;
   brief?: boolean;
 }) {
@@ -29,9 +29,13 @@ export function MatchRow({
       : null,
     item.fundingStage,
   ].filter(Boolean);
-  const pay = item.pay ? formatPay(item.pay) : null;
   return (
-    <li className={styles.row} data-brief={brief || undefined} data-testid="match-row">
+    <li
+      className={styles.row}
+      data-brief={brief || undefined}
+      data-scored={!item.isOutsidePreferences || undefined}
+      data-testid="match-row"
+    >
       <CompanyMark name={item.companyName} size={brief ? 'md' : 'lg'} />
       <div className={styles.rowMain}>
         <h2 className={styles.rowTitle}>
@@ -47,7 +51,13 @@ export function MatchRow({
           {isOldPosting(item.postedAt, now) ? ', may be filled' : ''}
         </p>
         <p className={styles.rowMeta}>
-          <span className={pay ? styles.pay : undefined}>{pay ?? 'Pay not stated'}</span>
+          {item.pay ? (
+            <span className={styles.pay}>
+              <Money {...item.pay} />
+            </span>
+          ) : (
+            'Pay not stated'
+          )}
         </p>
         {!item.isCompanyReviewed ? (
           <p className={styles.rowBadge}>
@@ -57,17 +67,25 @@ export function MatchRow({
       </div>
       {item.isOutsidePreferences ? null : <Score score={item.score} />}
       {brief ? null : (
-        <div className={styles.rowMore}>
-          <ReasonList reasons={item.topReasons} compact />
-          <div className={styles.rowActions}>
-            {action}
-            <MatchButtons roleId={item.roleId} title={item.title} state={item.state} />
+        <>
+          <div className={styles.rowIcons}>
+            <SaveButton roleId={item.roleId} title={item.title} state={item.state} iconOnly />
+            {item.state === 'dismissed' ? null : (
+              <NotForMeButton roleId={item.roleId} title={item.title} iconOnly />
+            )}
           </div>
-        </div>
+          <div className={styles.rowMore}>
+            <ReasonList reasons={item.topReasons} isBrief />
+            {action ? <div className={styles.rowActions}>{action}</div> : null}
+          </div>
+        </>
       )}
     </li>
   );
 }
+
+/** The ring's colour says how good a fit it is; the number always says it too. */
+const bandOf = (score: number) => (score >= 85 ? 'strong' : score >= 70 ? 'good' : 'low');
 
 const RADIUS = 20;
 const AROUND = 2 * Math.PI * RADIUS;
@@ -75,7 +93,12 @@ const AROUND = 2 * Math.PI * RADIUS;
 /** The fit score: how much of what could be compared lines up, out of 100. */
 export function Score({ score, size = 'md' }: { score: number; size?: 'md' | 'lg' }) {
   return (
-    <span className={styles.score} data-size={size} data-testid="match-score">
+    <span
+      className={styles.score}
+      data-size={size}
+      data-band={bandOf(score)}
+      data-testid="match-score"
+    >
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <circle cx="24" cy="24" r={RADIUS} />
         <circle

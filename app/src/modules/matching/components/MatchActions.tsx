@@ -23,8 +23,8 @@ interface Actions {
 const ActionsContext = createContext<Actions | null>(null);
 
 /**
- * Wrap a screen that shows matches. Saving and dismissing go through here, and the last
- * dismissal can be taken back from a bar that stays until the next one.
+ * Wrap a screen that shows matches. Saving and "not for me" go through here, and the
+ * last "not for me" can be taken back from a bar that stays until the next one.
  */
 export function MatchActionsProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
@@ -56,8 +56,8 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
       <div>
         <div role="status" aria-live="polite">
           {undo ? (
-            <div className={styles.undo}>
-              <span>Dismissed “{undo.title}”. It will not show in your matches.</span>
+            <div className={styles.undo} data-bottom-bar>
+              <span>Moved “{undo.title}” to Not for me.</span>
               <Button
                 size="sm"
                 variant="quiet"
@@ -75,61 +75,80 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Save and dismiss for one match. Must sit inside `MatchActionsProvider`. */
-export function MatchButtons({
+/** Save for one match, or put it back. Must sit inside `MatchActionsProvider`. */
+export function SaveButton({
   roleId,
   title,
   state,
-  size = 'sm',
+  iconOnly,
 }: {
   roleId: number;
   title: string;
   state: MatchState;
-  size?: 'sm' | 'md';
+  /** In a list: the icon alone, with its name for screen readers and on hover. */
+  iconOnly?: boolean;
 }) {
-  const actions = useContext(ActionsContext);
-  if (!actions) throw new Error('MatchButtons must be inside MatchActionsProvider.');
-  const busy = actions.pendingId === roleId;
+  const { change, pendingId } = useMatchActions();
   const isSaved = state === 'saved';
+  if (state === 'dismissed') {
+    return (
+      <Button
+        variant="outline"
+        disabled={pendingId === roleId}
+        aria-label={`Put back ${title}`}
+        onClick={() => change(roleId, title, 'new')}
+      >
+        Put back
+      </Button>
+    );
+  }
+  const word = isSaved ? 'Saved' : 'Save';
   return (
-    <div className={styles.buttons}>
-      {state === 'dismissed' ? (
-        <Button
-          size={size}
-          variant="quiet"
-          disabled={busy}
-          aria-label={`Put back ${title}`}
-          onClick={() => actions.change(roleId, title, 'new')}
-        >
-          Put back
-        </Button>
-      ) : (
-        <>
-          <Button
-            size={size}
-            variant="outline"
-            disabled={busy}
-            aria-pressed={isSaved}
-            aria-label={`${isSaved ? 'Saved' : 'Save'} ${title}`}
-            onClick={() => actions.change(roleId, title, isSaved ? 'new' : 'saved')}
-          >
-            <Icon name="bookmark" size="sm" />
-            {isSaved ? 'Saved' : 'Save'}
-          </Button>
-          <Button
-            size={size}
-            variant="ghost"
-            iconOnly
-            className={styles.dismiss}
-            disabled={busy}
-            title="Dismiss"
-            aria-label={`Dismiss ${title}`}
-            onClick={() => actions.change(roleId, title, 'dismissed')}
-          >
-            <Icon name="x" size="sm" />
-          </Button>
-        </>
-      )}
-    </div>
+    <Button
+      variant={iconOnly ? 'ghost' : 'outline'}
+      iconOnly={iconOnly}
+      className={iconOnly ? styles.iconButton : styles.save}
+      disabled={pendingId === roleId}
+      aria-pressed={isSaved}
+      title={iconOnly ? word : undefined}
+      aria-label={`${word} ${title}`}
+      onClick={() => change(roleId, title, isSaved ? 'new' : 'saved')}
+    >
+      <Icon name="bookmark" size={iconOnly ? 'md' : 'sm'} />
+      {iconOnly ? null : word}
+    </Button>
   );
+}
+
+/** "Not for me" for one match. Must sit inside `MatchActionsProvider`. */
+export function NotForMeButton({
+  roleId,
+  title,
+  iconOnly,
+}: {
+  roleId: number;
+  title: string;
+  iconOnly?: boolean;
+}) {
+  const { change, pendingId } = useMatchActions();
+  return (
+    <Button
+      variant="ghost"
+      iconOnly={iconOnly}
+      className={iconOnly ? styles.iconButton : undefined}
+      disabled={pendingId === roleId}
+      title={iconOnly ? 'Not for me' : undefined}
+      aria-label={`Not for me: ${title}`}
+      onClick={() => change(roleId, title, 'dismissed')}
+    >
+      <Icon name="x" size={iconOnly ? 'md' : 'sm'} />
+      {iconOnly ? null : 'Not for me'}
+    </Button>
+  );
+}
+
+function useMatchActions(): Actions {
+  const actions = useContext(ActionsContext);
+  if (!actions) throw new Error('Match buttons must be inside MatchActionsProvider.');
+  return actions;
 }
