@@ -37,7 +37,7 @@ const relative = (file: string) => path.relative(SRC, file).split(path.sep).join
 /** The only places outside the module that may use it: the candidate's own screens and actions. */
 const MAY_IMPORT = [
   'app/(candidate)/network/',
-  'app/(candidate)/matches/[roleId]/page.tsx',
+  'app/(candidate)/matches/RoleDetail.tsx',
   'app/(candidate-records)/pitches/[pitchId]/page.tsx',
   'app/actions/network.ts',
   'app/api/network/',

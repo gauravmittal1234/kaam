@@ -124,7 +124,7 @@ describe('a pitch still in review', () => {
     };
     const out = render(pitchOf({ recipients: [], plan, contactHelp }));
     expect(out).toContain('data-testid="nobody-found"');
-    expect(out).toContain('Their name');
+    expect(out).toContain('Add someone');
     expect(out).toContain('careers@tidewater.example');
     expect(out).toContain('href="https://jobs.tidewater.example/7"');
     expect(out).toContain('Copy the email');
