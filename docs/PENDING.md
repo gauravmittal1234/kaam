@@ -5,7 +5,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 ## Start here
 1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
 2. Approve the first real Gmail test (`docs/GMAIL_TEST.md`).
-3. Give the company's registered name and a contact mailbox. The waitlist, the policies and the Gmail review all wait for them.
+3. Decide who runs Rolish until a company exists. None is registered yet (27 Dec 2026): it is the founder alone. The mailbox part is done: rolish.in receives mail through Google. The waitlist, the policies and the Gmail review still wait for a legal name.
 4. Choose hosting with a database, and an email-sending service. Nothing can go online without both.
 5. Book a lawyer. The questions are under "Company and legal" below.
 
@@ -60,7 +60,7 @@ Everything else here can wait until after those.
 - [x] The final product name appears in the extension: Rolish.
 
 ## Company and legal
-- [ ] Registered company; the legal name must match across Google, the payment gateway and Meta.
+- [ ] No company is registered yet. Ask the lawyer and accountant: register before launch, or start in the founder's own name; and what changes later if the company takes over. The legal name must match across Google, the payment gateway and Meta, so changing it after those reviews can mean doing them again.
 - [ ] Lawyer, for pitches in particular: is it acceptable to (1) store a hiring manager's name and work email that a candidate typed or a finder service returned, (2) keep a company-wide record that an address was written to this week, and (3) copy a few pages of a company's public website as evidence for claims? What must the do-not-contact and removal process look like?
 - [ ] Lawyer: (a) whether Google's AI-tools rule covers Rolish's inbox reading and Connect-your-AI; (b) finding and using hiring managers' work emails under Indian data law; (c) recording interviewers' voices; (d) insider sessions sold as Rolish's own service and payment regulation.
 - [ ] Chartered accountant: tax treatment of insider payouts.
@@ -120,7 +120,7 @@ From the review of phases 2 to 4 (`docs/reviews/04-outreach.md`): decision 105 (
 - [ ] **Say who is staff.** Nobody is yet, so nobody gets an alert. For each person run `npm run staff -- add <email> <name>` in `app/` (against the production database once there is one). The address must not already have a candidate or hiring account: use a work address. Also decide who is on call for the 2-hour and 3-hour group reports.
 - [ ] Alerts and waitlist emails go out the same way as sign-in codes, so they need the email-sending service listed under "Accounts and keys".
 - [ ] **The website form collects nobody in production until three values are set** for the app: `COMPANY_LEGAL_NAME` (the registered name), `PRIVACY_CONTACT_EMAIL` (a mailbox somebody reads) and `SITE_URL` (where the website is served). Build the website with the same name and contact and with `ROLISH_APP_URL`: the top of `site/build.py` says how. If the words differ, the app refuses the form.
-- [ ] **A mailbox at rolish.in.** None exists, so the made-up `hello@rolish.example` was taken off the website and nothing stands in its place. It comes back in the footer when `PRIVACY_CONTACT_EMAIL` is set.
+- [ ] **A public contact address at rolish.in.** The founder has a mailbox there. Decide whether the public one is that or a shared name such as `privacy@` or `hello@`. Nothing is shown on the website until then. It comes back in the footer when `PRIVACY_CONTACT_EMAIL` is set.
 - [ ] **Lawyer: review the DRAFT notice beside the form** (`app/src/modules/waitlist/notice.json`). It is marked as a draft on the page. Questions: is this wording and one tick for "18 or older" and "I agree" enough; must it also be offered in Hindi or other languages; is one year a fair time to keep an entry. When it is approved, change `version` so that it no longer starts with `draft`, and rebuild the website.
 - [ ] Lawyer: leaving the list deletes the whole entry, and with it the proof that the person agreed. Only "an entry was left", with its number, stays. Say if the rules on keeping logs or proof of consent require more than that.
 - [ ] Lawyer: the staff desk keeps a log of who did what (staff name, action, record number, time) with no end date. Decide how long.
