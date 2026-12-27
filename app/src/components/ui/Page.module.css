@@ -13,6 +13,10 @@
   flex: 1 1 260px;
   min-width: 0;
 }
+/* A title alone is short enough to share a phone's width with its button. */
+.titles:not(:has(p)) {
+  flex-basis: 140px;
+}
 .titles h1 {
   font: var(--t-page);
   letter-spacing: -0.01em;
