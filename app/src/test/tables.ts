@@ -52,6 +52,7 @@ export const APPLICATION_TABLES = [
   'connection_sort_runs',
   'connections',
   'connection_imports',
+  'application_notices',
   'application_messages',
   'application_notes',
   'application_events',

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
+import { CANDIDATE_NOTICES_PER_DAY } from '@/modules/application-notices';
 import { markCompanyReviewed, moveStage } from '@/modules/hiring';
 import { resetPorts } from '@/ports/registry';
 import { setUpApplicationWorld, withdrawReview, type ApplicationWorld } from '@/test/applications';
@@ -197,11 +198,10 @@ describe('changing the details', () => {
     expect(world.notices).toEqual([]);
   });
 
-  it('is emailed about three times a day, and always shown', async () => {
+  it('is emailed about within the daily limit, and always shown', async () => {
     const id = await propose();
-    world.notices.length = 0;
     for (let n = 1; n <= 6; n += 1) await change(id, `Version ${n}`);
-    expect(world.notices).toHaveLength(3);
+    expect(world.notices).toHaveLength(CANDIDATE_NOTICES_PER_DAY);
     expect((await own(id)).note).toBe('Version 6');
   });
 });
