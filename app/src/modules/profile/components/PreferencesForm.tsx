@@ -13,6 +13,7 @@ import {
   SelectField,
   Stack,
   useToast,
+  TagInput,
 } from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
 import {
@@ -26,7 +27,6 @@ import {
   type PreferencesInput,
 } from '../types';
 import { SetupStep } from './SetupStep';
-import { TagInput } from './TagInput';
 import styles from './form.module.css';
 
 /** Most people want their present kind of role, where they are. Offered, never filled in. */
