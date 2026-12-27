@@ -376,11 +376,11 @@
 .question:last-child {
   margin-bottom: -24px;
 }
-.question summary,
-.working summary {
+.question > summary,
+.working > summary {
   cursor: pointer;
 }
-.question summary {
+.question > summary {
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -390,26 +390,26 @@
   font: var(--t-row);
   overflow-wrap: anywhere;
 }
-.question summary::-webkit-details-marker {
+.question > summary::-webkit-details-marker {
   display: none;
 }
-.question summary > span {
+.question > summary > span {
   min-width: 0;
 }
-.question summary svg {
+.question > summary svg {
   flex: none;
   margin-top: 4px;
   color: var(--mute);
   transition: transform var(--fast);
 }
-.question[open] summary svg {
+.question[open] > summary svg {
   transform: rotate(180deg);
 }
-.question summary:hover {
+.question > summary:hover {
   background: var(--tint);
 }
-.question summary:focus-visible,
-.working summary:focus-visible {
+.question > summary:focus-visible,
+.working > summary:focus-visible {
   outline: 2px solid var(--ind);
   outline-offset: -2px;
 }
@@ -441,7 +441,7 @@
 }
 
 /* ---- estimates and cases ---- */
-.working summary {
+.working > summary {
   font-size: 14px;
   font-weight: 600;
   color: var(--ind);
@@ -610,7 +610,7 @@
   .question:last-child {
     margin-bottom: -20px;
   }
-  .question summary {
+  .question > summary {
     padding: 16px;
   }
   .answer {
