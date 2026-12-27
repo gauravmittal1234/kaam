@@ -91,12 +91,12 @@ Do this in a private window, **before** sending the pitch in step 4 if you want 
 
 - **Network:** upload a LinkedIn connections export if you have one. The page says how to ask LinkedIn for it; it can take up to two days.
 - **Side panel beside LinkedIn** (Chrome on a computer):
-  1. On **Network**, press **Set it up**. It says how to add the panel to Chrome from `extension/dist-panel`. That folder is built for one address: `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel` in `extension/` for the live server.
+  1. Open `/network/side-panel`. No page leads there until the panel is in the Chrome Web Store. It says how to add the panel to Chrome from `extension/dist-panel`. That folder is built for one address: `ROLISH_ORIGIN=https://app.rolish.in npm run build:panel` in `extension/` for the live server.
   2. Click the Rolish icon in the toolbar. The panel must open beside the page. Type the code in.
   3. Open somebody's LinkedIn profile and click the icon again. Type where they work, and press **Save**. Pick a company from your matches to see jobs.
   4. Press **Copy the message** and paste it anywhere. Go to another profile: the panel must stay on the first person until you click the icon.
 - **Groups:** create one and post in it.
-- **Insiders:** open one and book a session. Payments are pretend here. On the live server payments are off, so nothing can be booked and the pages say so.
+- **Insiders:** open one and book a session. Payments are pretend here. To pay on Razorpay's own page with a test card, no money moving, follow [PAYMENTS.md](PAYMENTS.md). On the live server payments are off, so nothing can be booked and the pages say so.
 
 ## 8. The staff desk (3 minutes)
 
@@ -132,8 +132,8 @@ To try the waitlist form as well, put any made-up `COMPANY_LEGAL_NAME` and `PRIV
 ## What is not real yet
 
 - **Email:** the pretend mailbox, until you do the Gmail test.
-- **Payments:** pretend.
-- **Finding a hiring manager's address:** you type it. A paid finder service is not connected.
+- **Payments:** pretend, or Razorpay's test mode. Real money is off.
+- **Finding a hiring manager's address:** here you type it. On the live server the finder (Hunter) is on for invited testers, 20 look-ups a month.
 - **LinkedIn and WhatsApp:** Rolish writes the message and opens the app. You press send there.
 - **Not published:** the privacy, terms, refund and complaints pages. They are built only on your machine and no page links to them. With the website running, open http://localhost:3105/privacy.html, `terms.html`, `refunds.html` and `grievance.html`. What is still open in them is in `docs/LEGAL_NOTES.md`.
 

@@ -1063,3 +1063,13 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Staff can decline a company, unanswered hiring messages stay in next steps, and the server emails when it has a problem (496 to 498).
 - Checked: 131 browser tests over two sizes, the Gmail suite and the production build. The watch was tested with made-up failures, not with a real one.
 - Not covered: the machine being off altogether. That needs a monitor outside it.
+
+## 28 December 2026: every screen rebuilt, a new website, payments in test mode
+
+- The founder scored the job card 4 and the website 2 out of 10. A strict judge, given the founder's own words as the ruler, scored every screen of the app: 4.3 on average. Five teams rebuilt the screens, the judge scored them again (7.0 on a computer, 6.8 on a phone, 22 faults), and the teams worked a second time on the faults and the lowest scores. See `docs/reviews/14-panel.md`.
+- New shared parts: the job card, side drawers and sheets, record rows, the stage line, one question at a time, and drawings for empty pages (520 to 533).
+- Company logos are read from the company's own site (500 to 503). A new website (517 to 519). Emails also go as simple HTML, so they fill the window (514). Hunter is on for invited testers (516).
+- Razorpay: a real test-mode payment, refund, failure and cancel (510 to 513, `docs/PAYMENTS.md`). Real money stays off.
+- One real pitch was sent and received through Gmail. The reply is still to come.
+- Faults the tests and the judge found, now fixed: a dropped connection replaced the screen and lost typed text (525); an application page slid sideways on a phone; the plan's drag handle covered the step beneath it; a long web address widened the resume page; staff screens read insider tables directly (529).
+- Not done: Safari and Firefox, a real call, a real assistant, and hiring sign-in on the live server.
