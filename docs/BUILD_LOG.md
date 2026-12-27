@@ -1057,3 +1057,9 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - `modules/funnel`: the candidate's real counts against a target per role type, on Home and on `/progress` (489 to 495). The targets are Ashby's published rates, worldwide; there is no Indian figure and no reply rate. The weekly goal of 10 is our own.
 - Checked: 3,265 unit tests, 131 browser tests over two sizes, the Gmail suite at both sizes, the production build. One release was stopped by GitHub because the Gmail suite had not been run here after "Start pitch" moved on phones.
 - Not done: the funnel with a real person's applications. The panel has not scored the result again.
+
+## 27 December 2026: loose ends
+
+- Staff can decline a company, unanswered hiring messages stay in next steps, and the server emails when it has a problem (496 to 498).
+- Checked: 131 browser tests over two sizes, the Gmail suite and the production build. The watch was tested with made-up failures, not with a real one.
+- Not covered: the machine being off altogether. That needs a monitor outside it.
