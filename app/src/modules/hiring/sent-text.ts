@@ -65,6 +65,42 @@ export function headlineOf(resume: string, candidateName: string): string | null
   return second.length > 200 || RESUME_HEADINGS.test(second) ? null : second;
 }
 
+/**
+ * Their idea for the team in one line: the title of the case study they sent, or the subject
+ * of their email when that has none.
+ */
+export function ideaOf(sent: { caseStudyTitle: string | null; emailSubject: string }): string {
+  return sent.caseStudyTitle?.trim() || sent.emailSubject.trim();
+}
+
+/** A heading that announces what they would do, not what they saw or did before. */
+const PLAN_HEADING = /\b(would|will|plan|propose|first \d+)\b/i;
+
+export interface Plan {
+  /** The candidate's own heading over these lines, if they gave one. */
+  heading: string | null;
+  lines: string[];
+}
+
+/** The first lines of what they would do, word for word. The opening lines if no part says so. */
+export function planOf(caseStudyBody: string, limit = 3): Plan {
+  const blocks = blocksOf(caseStudyBody, 'report');
+  const planAt = blocks.findIndex(
+    (block) => block.kind === 'heading' && PLAN_HEADING.test(block.text),
+  );
+  const from = planAt >= 0 ? planAt : blocks.findIndex((block) => block.kind !== 'heading') - 1;
+  const heading = blocks[from];
+  const lines: string[] = [];
+  for (const block of blocks.slice(from + 1)) {
+    if (block.kind === 'heading') break;
+    lines.push(...(block.kind === 'list' ? block.items : sentencesOf(block.text)));
+  }
+  return {
+    heading: heading?.kind === 'heading' ? heading.text : null,
+    lines: lines.slice(0, limit),
+  };
+}
+
 export interface Backed {
   /** A sentence from the pitch email or the case study. */
   claim: string;

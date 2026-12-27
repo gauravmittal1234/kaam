@@ -14,7 +14,8 @@
   padding: 16px var(--pad) 20px;
   color: var(--mute);
 }
-.anchor {
+.anchor,
+.sentCard {
   /* Stays clear of the bar at the top when a button leads here. */
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
@@ -464,12 +465,15 @@
 li:hover > .rowMain a {
   color: var(--ind);
 }
-.clamp {
-  color: var(--ink2);
+.clamp,
+.rowIdea {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   overflow: hidden;
+}
+.rowIdea {
+  color: var(--ink);
 }
 .rowState {
   display: grid;
@@ -523,35 +527,85 @@ li:hover > .rowMain a {
   gap: 16px;
   min-width: 0;
 }
+/* Their idea leads: the largest words on the page after the name. */
+.idea {
+  padding: 0 var(--pad) 20px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.idea h3 {
+  font: 700 24px/32px var(--disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.idea ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font: var(--t-read);
+  max-width: 64ch;
+  overflow-wrap: anywhere;
+}
+.idea a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.claimsNote {
+  padding: 16px var(--pad) 12px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .claims {
   list-style: none;
   margin: 0;
   padding: 0 0 8px;
 }
 .claims > li {
-  padding: 12px var(--pad);
-}
-.claims > li + li {
   border-top: 1px solid var(--line);
 }
-.claims > li > p {
-  font: 500 16px/24px var(--body);
-  overflow-wrap: anywhere;
-}
-.claims > li > div {
+.claims summary {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  color: var(--ink2);
-}
-.claims svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--green);
-}
-.claims div span {
-  display: block;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--pad);
+  cursor: pointer;
+  list-style: none;
+  font: var(--t-read);
   overflow-wrap: anywhere;
+}
+.claims summary::-webkit-details-marker,
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.claims summary:hover {
+  background: var(--tint);
+}
+.claims summary:focus-visible {
+  outline-offset: -2px;
+}
+.claims summary svg {
+  flex: none;
+  margin-top: 5px;
+  color: var(--mute);
+}
+.claims details[open] summary svg,
+.fold[open] summary svg {
+  transform: rotate(180deg);
+}
+.claims details > p {
+  padding: 0 var(--pad);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.claims details > p:last-child {
+  padding-bottom: 16px;
 }
 .voice {
   padding: 0 var(--pad) 16px;
@@ -661,6 +715,27 @@ ol + .reply {
   border-color: var(--control);
   background: var(--surface);
   color: var(--ink);
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--ctl);
+  cursor: pointer;
+  list-style: none;
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.fold summary:hover {
+  color: var(--ind);
+}
+.fold[open] summary {
+  margin-bottom: 8px;
+}
+/* On a phone the main action stays in reach, above the sections at the bottom. */
+.actBar {
+  display: none;
 }
 .stages {
   display: grid;
@@ -922,7 +997,7 @@ ol + .reply {
   }
 }
 @media (max-width: 960px) {
-  /* One column. Why they fit, then where it stands, then everything they sent. */
+  /* One column. Why they fit, everything they sent, then where it stands and what follows. */
   .applicant {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -932,10 +1007,33 @@ ol + .reply {
     display: contents;
   }
   .claimsCard {
-    order: -2;
+    order: -4;
+  }
+  .sentCard {
+    order: -3;
   }
   .stageCard {
+    order: -2;
+  }
+  .afterStage {
     order: -1;
+  }
+  .actBar {
+    position: sticky;
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    /* Out to the edges of the screen, and down to the sections at the end of the page. */
+    margin: 16px -16px -24px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .actBar > div {
+    flex: 1;
+    min-width: 0;
   }
   .stages li button {
     min-height: 40px;
@@ -972,6 +1070,13 @@ ol + .reply {
   }
 }
 @media (max-width: 640px) {
+  .actBar {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+  .rowIdea {
+    -webkit-line-clamp: 2;
+  }
   .counts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

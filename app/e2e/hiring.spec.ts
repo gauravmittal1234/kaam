@@ -324,6 +324,10 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
 
   // What the candidate sent is there. Their pay is not, on the screen or in the page's data.
   await expect(hiring.page.getByTestId('candidate-name')).toHaveText('Asha Sample');
+  // Their idea leads, in their own words.
+  await expect(hiring.page.getByTestId('their-idea')).toHaveText(
+    'A first 90 days for your checkout',
+  );
   const content = hiring.page.getByTestId('application-content');
   await expect(content).toContainText('An idea for your checkout team');
   await content.getByRole('tab', { name: 'Case study' }).click();
@@ -354,6 +358,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await hiring.page.getByTestId('note-form').getByLabel('Add a private note').fill(note);
   await hiring.page.getByTestId('note-form').getByRole('button', { name: 'Save note' }).click();
   await expect(hiring.page.getByTestId('note')).toContainText(note);
+  await hiring.page.getByText('Change stage', { exact: true }).click();
   await hiring.page.getByTestId('stage-mover').getByRole('button', { name: 'Shortlisted' }).click();
   await expect(hiring.page.getByTestId('application-stage')).toHaveText('Shortlisted');
   const message = 'Could we talk on Tuesday? <b>bold</b>';

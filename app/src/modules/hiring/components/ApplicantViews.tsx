@@ -18,8 +18,8 @@ import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, formatDayTime, plural, SOURCE_TEXT, STAGE_TONE } from '../format';
 import type { Applicant, ApplicantList, Conversation, Need } from '../inbox';
-import { nextMove, type ApplicationState } from '../next-move';
-import { backedClaims, headlineOf } from '../sent-text';
+import { nextMove, type NextMove } from '../next-move';
+import { backedClaims, headlineOf, ideaOf, planOf } from '../sent-text';
 import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
 import styles from './company.module.css';
 import { Documents, type SentDocument } from './Documents';
@@ -64,6 +64,24 @@ export const NEED: Record<
     icon: 'chat',
     href: (id) => `/hiring/messages?application=${id}`,
   },
+  interview_over: {
+    title: 'Interview is over',
+    action: 'Decide',
+    icon: 'calendar',
+    href: (id) => `/hiring/applications/${id}`,
+  },
+  offer_to_make: {
+    title: 'No offer with them yet',
+    action: 'Make an offer',
+    icon: 'file',
+    href: (id) => `/hiring/applications/${id}#offer`,
+  },
+  interview_to_plan: {
+    title: 'No interview planned',
+    action: 'Plan interview',
+    icon: 'calendar',
+    href: (id) => `/hiring/applications/${id}#interviews`,
+  },
   new_application: {
     title: 'New application',
     action: 'Review',
@@ -94,7 +112,12 @@ export function ApplicantRow({
             {applicant.candidateName}
           </Link>
         </h3>
-        {applicant.headline ? <p className={styles.clamp}>{applicant.headline}</p> : null}
+        <p className={styles.rowIdea} data-testid="applicant-idea">
+          {applicant.idea}
+        </p>
+        {applicant.headline ? (
+          <p className={`${styles.quiet} ${styles.clamp}`}>{applicant.headline}</p>
+        ) : null}
         <p className={styles.quiet}>
           {withRole ? `${applicant.roleTitle} · ` : ''}
           {SOURCE_TEXT[applicant.source]} · {formatDay(applicant.receivedAt)}
@@ -365,17 +388,12 @@ function OpenConversation({ application }: { application: ApplicationDetail }) {
 
 // --- one applicant ------------------------------------------------------------------------------
 
-/** What the page knows about interviews and offers, from the modules that own them. */
-export type Progress = Pick<ApplicationState, 'interview' | 'offer'>;
-
 export function ApplicationView({
   application,
-  progress,
   interviews,
   offers,
 }: {
   application: ApplicationDetail;
-  progress: Progress;
   /** Cards for this application from other modules. */
   interviews: ReactNode;
   offers: ReactNode;
@@ -385,20 +403,9 @@ export function ApplicationView({
   const isOlder = application.paged.messagesBefore !== undefined;
   // Only the newest page marks the thread as read: an older one does not show what is new.
   const unread = !isOlder && messages.some((message) => message.isUnread);
-  const move = nextMove({
-    ...progress,
-    stage,
-    isUnanswered: !isOlder && messages.at(-1)?.side === 'candidate',
-  });
+  const move = nextMove(application.state);
   const headline = headlineOf(application.resumeBody, candidateName);
   const documents: SentDocument[] = [
-    {
-      key: 'email',
-      label: 'Pitch email',
-      title: application.emailSubject,
-      body: application.emailBody,
-      kind: 'letter',
-    },
     {
       key: 'case',
       label: 'Case study',
@@ -406,9 +413,16 @@ export function ApplicationView({
       body: application.caseStudyBody,
       kind: 'report',
     },
+    {
+      key: 'email',
+      label: 'Pitch email',
+      title: application.emailSubject,
+      body: application.emailBody,
+      kind: 'letter',
+    },
     { key: 'resume', label: 'Resume', title: null, body: application.resumeBody, kind: 'resume' },
   ];
-  return (
+  const page = (
     <Stack>
       {unread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null}
       <header className={styles.who}>
@@ -428,7 +442,7 @@ export function ApplicationView({
       <div className={styles.applicant}>
         <div className={styles.column}>
           <WhyTheyFit application={application} />
-          <Card data-testid="application-content">
+          <Card data-testid="application-content" id="sent" className={styles.sentCard}>
             <CardHeader
               title="What they sent"
               subtitle="Everything they chose to share. Rolish shows you nothing else about them."
@@ -473,31 +487,29 @@ export function ApplicationView({
               </div>
               <div className={styles.move} data-yours={move.isYours || undefined}>
                 <p data-testid="next-move">{move.text}</p>
-                {!move.action ? null : 'stage' in move.action ? (
-                  <MoveButton
-                    applicationId={applicationId}
-                    to={move.action.stage}
-                    label={move.action.label}
-                  />
-                ) : (
-                  // The interview card has the solid button when other times were asked for.
-                  <a
-                    className={styles.jump}
-                    href={move.action.href}
-                    data-beside={progress.interview === 'times_asked' || undefined}
-                  >
-                    {move.action.label}
-                    <Icon name="down" size="sm" />
-                  </a>
-                )}
+                {move.action ? (
+                  <div className={styles.wideOnly}>
+                    <MainAction
+                      applicationId={applicationId}
+                      action={move.action}
+                      isBeside={application.state.interview === 'times_asked'}
+                    />
+                  </div>
+                ) : null}
               </div>
-              <StageMover applicationId={applicationId} current={stage} />
+              <details className={styles.fold}>
+                <summary>
+                  Change stage
+                  <Icon name="down" size="sm" />
+                </summary>
+                <StageMover applicationId={applicationId} current={stage} />
+              </details>
             </CardBody>
           </Card>
-          <div id="interviews" className={styles.anchor}>
+          <div id="interviews" className={`${styles.anchor} ${styles.afterStage}`}>
             {interviews}
           </div>
-          <div id="offer" className={styles.anchor}>
+          <div id="offer" className={`${styles.anchor} ${styles.afterStage}`}>
             {offers}
           </div>
           <Card data-testid="notes-card">
@@ -530,43 +542,88 @@ export function ApplicationView({
       </div>
     </Stack>
   );
+  return (
+    <div>
+      {page}
+      {move.action ? (
+        <div className={styles.actBar} data-testid="action-bar">
+          <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>
+          <div>
+            <MainAction applicationId={applicationId} action={move.action} />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
-/** Their claims next to the lines of their own resume that say the same. Quotes on both sides. */
+/** The next thing to do as one button: a stage to move to, or the way to its card. */
+function MainAction({
+  applicationId,
+  action,
+  isBeside,
+}: {
+  applicationId: number;
+  action: NonNullable<NextMove['action']>;
+  /** On a wide screen the interview card, in view, has the solid button. */
+  isBeside?: boolean;
+}) {
+  if ('stage' in action) {
+    return <MoveButton applicationId={applicationId} to={action.stage} label={action.label} />;
+  }
+  return (
+    <a className={styles.jump} href={action.href} data-beside={isBeside || undefined}>
+      {action.label}
+      <Icon name="down" size="sm" />
+    </a>
+  );
+}
+
+/**
+ * Their idea first, then what they say about themselves. The line of their resume that says
+ * the same is behind each one. Quotes only: nothing here is written by Rolish.
+ */
 function WhyTheyFit({ application }: { application: ApplicationDetail }) {
   const claims = backedClaims(application);
+  const plan = planOf(application.caseStudyBody);
   return (
     <Card data-testid="why-they-fit" className={styles.claimsCard}>
-      <CardHeader
-        title="Why they fit, in their words"
-        subtitle={
-          claims.length > 0
-            ? 'What they say about themselves, each with the line of their resume behind it. The facts have not been checked with anyone.'
-            : undefined
-        }
-      />
-      {claims.length === 0 ? (
-        <CardBody>
-          <p className={styles.quiet}>
-            No sentence in the pitch matches a line of the resume closely enough to set them side by
-            side. Read both below.
+      <CardHeader title="Why they fit, in their words" />
+      <div className={styles.idea}>
+        <h3 data-testid="their-idea">{ideaOf(application)}</h3>
+        {plan.lines.length > 0 ? (
+          <>
+            {plan.heading ? <p className={styles.quiet}>{plan.heading}</p> : null}
+            <ul>
+              {plan.lines.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        <a href="#sent">Read everything they sent</a>
+      </div>
+      {claims.length === 0 ? null : (
+        <>
+          <p className={styles.claimsNote}>
+            What they say about themselves. Open a line to see where their resume says it too. The
+            facts have not been checked with anyone.
           </p>
-        </CardBody>
-      ) : (
-        <ul className={styles.claims}>
-          {claims.map(({ claim, evidence, where }) => (
-            <li key={evidence}>
-              <p>{claim}</p>
-              <div>
-                <Icon name="file" size="sm" />
-                <p>
-                  <span>Resume: “{evidence}”</span>
-                  {where ? <span className={styles.quiet}>{where}</span> : null}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+          <ul className={styles.claims}>
+            {claims.map(({ claim, evidence, where }) => (
+              <li key={evidence}>
+                <details>
+                  <summary>
+                    <span>{claim}</span>
+                    <Icon name="down" size="sm" />
+                  </summary>
+                  <p>Resume: “{evidence}”</p>
+                  {where ? <p className={styles.quiet}>{where}</p> : null}
+                </details>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Card>
   );

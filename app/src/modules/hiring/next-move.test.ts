@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextMove, type ApplicationState } from './next-move';
+import { ALL_STATES, needsOf, nextMove, stateKey, type ApplicationState } from './next-move';
 
 const state = (change: Partial<ApplicationState> = {}): ApplicationState => ({
   stage: 'new',
@@ -22,6 +22,24 @@ describe('the one thing to do next', () => {
     ['a message to answer', { isUnanswered: true }, 'Reply'],
   ])('%s', (_name, change, label) => {
     expect(nextMove(state(change)).action?.label).toBe(label);
+  });
+
+  it('is the team’s turn exactly when something is counted as waiting, in every state', () => {
+    expect(new Set(ALL_STATES.map(stateKey)).size).toBe(ALL_STATES.length);
+    for (const each of ALL_STATES) {
+      const move = nextMove(each);
+      const needs = needsOf(each);
+      expect(move.isYours, stateKey(each)).toBe(needs.length > 0);
+      // A button is there when, and only when, there is something to do.
+      expect(move.action !== undefined, stateKey(each)).toBe(move.isYours);
+      expect(move.text, stateKey(each)).not.toBe('');
+    }
+  });
+
+  it('says the team has written back only after a declined offer', () => {
+    for (const each of ALL_STATES) {
+      if (/written to them since/.test(nextMove(each).text)) expect(each.offer).toBe('settled');
+    }
   });
 
   it('puts other times and an accepted offer before a message', () => {
