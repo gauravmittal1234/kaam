@@ -4,12 +4,11 @@ import {
   ButtonLink,
   Card,
   CardHeader,
-  CompanyMark,
   Icon,
   type BadgeTone,
   type IconName,
 } from '@/components/ui';
-import { panelStyles as panel } from '@/components/forms';
+import { JobCard } from '@/components/job-card';
 import { writeMoment } from '@/lib/india-time';
 import type { CompanyLogos } from '@/modules/companies';
 import type { OwnInterview } from '@/modules/interviews';
@@ -26,21 +25,25 @@ const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> =
 };
 
 export function PrepList({ preps, logos }: { preps: PrepListItem[]; logos?: CompanyLogos }) {
-  return preps.map((prep) => (
-    <section key={prep.id} className={styles.row} data-testid="prep-item">
-      <CompanyMark name={prep.companyName} logo={logos?.get(prep.companyId ?? 0)} />
-      <div className={styles.rowWords}>
-        <h3>
-          <Link href={`/prep/${prep.id}`}>{prep.roleTitle}</Link>
-        </h3>
-        <p>{prep.companyName}</p>
-        {prep.startsAt ? (
-          <p className={panel.small}>Interview on {writeMoment(prep.startsAt)}, India time</p>
-        ) : null}
-      </div>
-      <Badge tone={STATUS[prep.status].tone}>{STATUS[prep.status].text}</Badge>
-    </section>
-  ));
+  return (
+    <ul className={styles.jobs} aria-label="Your preparation">
+      {preps.map((prep) => (
+        <JobCard
+          key={prep.id}
+          look="row"
+          level={3}
+          data-testid="prep-item"
+          company={prep.companyName}
+          logo={logos?.get(prep.companyId ?? 0)}
+          title={<Link href={`/prep/${prep.id}`}>{prep.roleTitle}</Link>}
+          detail={
+            prep.startsAt ? `Interview on ${writeMoment(prep.startsAt)}, India time` : undefined
+          }
+          status={<Badge tone={STATUS[prep.status].tone}>{STATUS[prep.status].text}</Badge>}
+        />
+      ))}
+    </ul>
+  );
 }
 
 export function UpcomingInterviews({
@@ -53,23 +56,28 @@ export function UpcomingInterviews({
   return (
     <Card data-testid="prep-upcoming">
       <CardHeader title="Your coming interviews" />
-      {interviews.map((interview) => (
-        <section key={interview.id} className={styles.row}>
-          <CompanyMark name={interview.companyName} logo={logos?.get(interview.companyId ?? 0)} />
-          <div className={styles.rowWords}>
-            <h3>{interview.roleTitle}</h3>
-            <p>{interview.companyName}</p>
-            <p className={panel.small}>
-              {interview.startsAt
+      <ul className={styles.jobs} aria-label="Your coming interviews">
+        {interviews.map((interview) => (
+          <JobCard
+            key={interview.id}
+            look="row"
+            level={3}
+            company={interview.companyName}
+            logo={logos?.get(interview.companyId ?? 0)}
+            title={interview.roleTitle}
+            detail={
+              interview.startsAt
                 ? `${writeMoment(interview.startsAt)}, India time`
-                : 'Time not fixed yet'}
-            </p>
-          </div>
-          <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm">
-            Prepare<span className="visually-hidden"> for {interview.companyName}</span>
-          </ButtonLink>
-        </section>
-      ))}
+                : 'Time not fixed yet'
+            }
+            actions={
+              <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm">
+                Prepare<span className="visually-hidden"> for {interview.companyName}</span>
+              </ButtonLink>
+            }
+          />
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -79,16 +87,25 @@ export function PitchedJobs({ pitches, logos }: { pitches: PitchSummary[]; logos
   return (
     <Card data-testid="prep-pitched">
       <CardHeader title="Jobs you pitched for" subtitle="Be ready before they call." />
-      {pitches.map((pitch) => (
-        <section key={pitch.id} className={styles.row}>
-          <CompanyMark name={pitch.companyName} logo={logos?.get(pitch.companyId)} />
-          <div className={styles.rowWords}>
-            <h3>{pitch.roleTitle}</h3>
-            <p>{pitch.companyName}</p>
-          </div>
-          <PrepareForRoleButton roleId={pitch.roleId} roleTitle={pitch.roleTitle} prepId={null} />
-        </section>
-      ))}
+      <ul className={styles.jobs} aria-label="Jobs you pitched for">
+        {pitches.map((pitch) => (
+          <JobCard
+            key={pitch.id}
+            look="row"
+            level={3}
+            company={pitch.companyName}
+            logo={logos?.get(pitch.companyId)}
+            title={pitch.roleTitle}
+            actions={
+              <PrepareForRoleButton
+                roleId={pitch.roleId}
+                roleTitle={pitch.roleTitle}
+                prepId={null}
+              />
+            }
+          />
+        ))}
+      </ul>
     </Card>
   );
 }

@@ -94,51 +94,9 @@
   margin: 0;
   padding: 0;
 }
-.rows > li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 5fr) minmax(340px, 4fr) minmax(140px, auto);
-  gap: 16px;
-  align-items: center;
-  padding: 20px var(--pad);
-  transition: background-color var(--fast);
-}
-.rows > li + li {
-  border-top: 1px solid var(--line);
-}
-.rows > li:hover {
-  background: var(--tint);
-}
-.rowsMain {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.rowsMain h2 {
-  font: var(--t-row);
-}
-.rowsMain a {
-  color: var(--ink);
-}
-.rowsMain a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.rowsMain a:focus-visible {
-  outline: 0;
-}
-.rowsMain a:focus-visible::after {
-  outline: 2px solid var(--ind);
-  outline-offset: -2px;
-  border-radius: var(--r-md);
-}
-.rows > li:hover .rowsMain a {
-  color: var(--ind);
-}
-.rowsNext {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
+/* The tabs above have a line of their own. */
+.rows > :first-child {
+  border-top: 0;
 }
 /* Sent, Replied, Interview, Offer. The bar is over the words; the current step is also named. */
 .track {
@@ -177,36 +135,6 @@
   color: var(--ink);
   font-weight: 700;
 }
-.rowsAction {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: flex-end;
-}
-@media (max-width: 960px) {
-  .rows > li {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 8px 12px;
-    align-items: start;
-  }
-  .rowsNext {
-    justify-items: stretch;
-  }
-  .rowsNext > :not(ol) {
-    justify-self: start;
-  }
-  .rowsNext,
-  .rowsAction {
-    grid-column: 2;
-  }
-  .rowsAction {
-    justify-content: start;
-  }
-  .rowsAction:empty {
-    display: none;
-  }
-}
-
 /* ---- lists ---- */
 .list {
   list-style: none;

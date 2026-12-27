@@ -5,11 +5,11 @@ import {
   ButtonLink,
   Card,
   CardHeader,
-  CompanyMark,
   EmptyState,
   PageHeader,
   Stack,
 } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
 import { getMatchReadiness } from '@/modules/matching';
@@ -26,7 +26,8 @@ import {
 } from '@/modules/outreach';
 import { outreachStyles as styles, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural, STAGE_TONE } from '@/modules/outreach/format';
-import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { isPitchDraftingOn, listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { StartPitchButton } from '@/modules/pitch/components';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 
 export const metadata: Metadata = { title: 'Applications' };
@@ -176,6 +177,11 @@ export default async function ApplicationsPage({
                 now={now}
                 logo={logos.get(item.companyId)}
                 brief
+                action={
+                  isPitchDraftingOn() && item.isCompanyReviewed ? (
+                    <StartPitchButton roleId={item.roleId} roleTitle={item.title} pitchId={null} />
+                  ) : null
+                }
               />
             ))}
           </ol>
@@ -225,44 +231,49 @@ function Row({
   // The badge and the button already say what a draft waits for.
   const next = item.stage === 'drafted' && step ? null : (step?.title ?? standing(item, status));
   return (
-    <li data-testid="tracker-row" data-stage={item.stage}>
-      <CompanyMark name={item.companyName} logo={logo} />
-      <div className={styles.rowsMain}>
-        <h2>
-          <Link href={went ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`}>
-            {item.roleTitle}
-          </Link>
-        </h2>
-        <p>{item.companyName}</p>
-        <p className={styles.small}>{facts.join(' · ')}</p>
-      </div>
-      <div className={styles.rowsNext}>
-        {/* A stage the track has no step for is named beside it. */}
-        {isOnTrack ? null : (
-          <Badge
-            tone={
-              item.stage === 'drafted' && status === 'drafting' ? 'indigo' : STAGE_TONE[item.stage]
-            }
-          >
-            {item.stage === 'drafted' && status === 'drafting'
-              ? 'Being written'
-              : STAGE_LABEL[item.stage]}
-          </Badge>
-        )}
-        <StageTrack stage={item.stage} replyCount={item.replyCount} />
-        {next ? <p className={styles.small}>{next}</p> : null}
-        {item.nextFollowUpAt && item.nextFollowUpAt > now ? (
-          <p className={styles.small}>Next follow-up: {formatDay(item.nextFollowUpAt)}</p>
-        ) : null}
-      </div>
-      <div className={styles.rowsAction}>
-        {step ? (
+    <JobCard
+      look="row"
+      data-testid="tracker-row"
+      data-stage={item.stage}
+      company={item.companyName}
+      logo={logo}
+      title={
+        <Link href={went ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`}>
+          {item.roleTitle}
+        </Link>
+      }
+      detail={facts.join(' · ')}
+      track={
+        <>
+          {/* A stage the track has no step for is named beside it. */}
+          {isOnTrack ? null : (
+            <Badge
+              tone={
+                item.stage === 'drafted' && status === 'drafting'
+                  ? 'indigo'
+                  : STAGE_TONE[item.stage]
+              }
+            >
+              {item.stage === 'drafted' && status === 'drafting'
+                ? 'Being written'
+                : STAGE_LABEL[item.stage]}
+            </Badge>
+          )}
+          <StageTrack stage={item.stage} replyCount={item.replyCount} />
+          {next ? <p className={styles.small}>{next}</p> : null}
+          {item.nextFollowUpAt && item.nextFollowUpAt > now ? (
+            <p className={styles.small}>Next follow-up: {formatDay(item.nextFollowUpAt)}</p>
+          ) : null}
+        </>
+      }
+      actions={
+        step ? (
           <ButtonLink href={step.href} size="sm">
             {step.action}
             <span className="visually-hidden">: {item.roleTitle}</span>
           </ButtonLink>
-        ) : null}
-      </div>
-    </li>
+        ) : undefined
+      }
+    />
   );
 }
