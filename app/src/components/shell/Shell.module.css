@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 700 20px/1 var(--disp);
+  font: 600 20px/1 var(--disp);
   letter-spacing: -0.02em;
 }
 .mark {
@@ -76,7 +76,7 @@
   border-radius: 999px;
   background: var(--mar);
   color: var(--ink);
-  font: 700 10px/16px var(--body);
+  font: var(--t-tiny);
   text-align: center;
 }
 .tabs a:focus-visible {
@@ -96,7 +96,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 6px;
   border-radius: var(--r-md);
   color: var(--ink2);

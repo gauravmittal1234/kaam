@@ -17,6 +17,8 @@ refused() { if "$@" >"$work/refused" 2>&1; then die "should have been refused: $
 explain() {
   local code=$?
   [ $code = 0 ] && return
+  echo '--- who listens on the web ports'
+  sudo ss -Htlnp '( sport = :80 or sport = :443 )' || true
   for unit in rolish-web rolish-worker rolish-prepare rolish-backup caddy; do
     echo "--- $unit"
     sudo journalctl -u "$unit" -n 40 --no-pager -o cat || true
@@ -67,6 +69,7 @@ deliver "$release" "$(printf 'a%.0s' {1..40})"
 first=$(readlink -f /srv/rolish/current)
 
 step 'Over real HTTPS, through the web server'
+for _ in $(seq 20); do curl -sk -o /dev/null -m 5 "$SITE/" && break; sleep 2; done
 sudo cat /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt >"$work/ca.crt"
 get() { curl -sS --cacert "$work/ca.crt" -m 25 "$@"; }
 [ "$(get "$APP/api/health")" = '{"ok":true}' ] || die 'the app does not answer'

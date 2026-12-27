@@ -13,11 +13,13 @@ import { createTestUser } from '@/test/users';
 import {
   getMatchForRole,
   getMatchReadiness,
+  getMatchWithoutPay,
   listMatches,
+  listMatchesWithoutPay,
   recomputeMatchesForUser,
   setMatchState,
 } from './index';
-import { claimNote, loadTopFitsWithoutNote, writeAiNote } from './queries';
+import { claimNote, loadTopFitsWithoutNote, topReasons, writeAiNote } from './queries';
 import { MATCH_NOTES_PER_DAY } from './types';
 
 const PREFERENCES = {
@@ -419,6 +421,84 @@ describe('listMatches filters', () => {
     expect(seen.size).toBe(29);
     // Past the end shows the last page rather than nothing.
     expect((await listMatches(asha, { page: '99' })).page).toBe(2);
+  });
+});
+
+describe('the ceiling while something is missing', () => {
+  beforeEach(async () => {
+    await ready();
+    await seedRoles();
+    await getPool().query(
+      `UPDATE roles SET description_text = 'Own checkout. SQL, pricing and A/B testing.' WHERE external_id = 'pm-blr'`,
+    );
+  });
+
+  it('shows a row stored before the ceiling at the ceiling, and stores it at the next recompute', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const role = await roleId('pm-blr');
+    const stored = async () =>
+      (
+        await getPool().query(
+          'SELECT score, rank_score, score_for_assistants FROM role_matches WHERE user_id = $1 AND role_id = $2',
+          [asha, role],
+        )
+      ).rows[0];
+    await getPool().query(
+      'UPDATE role_matches SET score = 98, rank_score = 100, score_for_assistants = 100 WHERE user_id = $1 AND role_id = $2',
+      [asha, role],
+    );
+    const inList = (list: { items: { roleId: number; score: number }[] }) =>
+      list.items.find((item) => item.roleId === role)?.score;
+    expect(inList(await listMatches(asha, {}))).toBe(95);
+    expect(inList(await listMatchesWithoutPay(asha, {}))).toBe(95);
+    expect(await getMatchForRole(asha, role)).toMatchObject({ score: 95, aiAdjustment: 0 });
+    expect(await getMatchWithoutPay(asha, role)).toMatchObject({ score: 95 });
+
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const after = await stored();
+    expect(Math.max(after.score, after.rank_score, after.score_for_assistants)).toBeLessThanOrEqual(
+      95,
+    );
+  });
+
+  it('holds the AI’s nudge under it, when the note is written and when it is kept', async () => {
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    const role = await roleId('pm-blr');
+    const pending = (await loadTopFitsWithoutNote(asha, 10)).find((item) => item.roleId === role);
+    await writeAiNote(asha, role, { text: 'Close.', adjustment: 10 }, NOW, pending!.aiKey);
+    const rank = async () =>
+      (
+        await getPool().query<{ rank_score: number }>(
+          'SELECT rank_score FROM role_matches WHERE user_id = $1 AND role_id = $2',
+          [asha, role],
+        )
+      ).rows[0]?.rank_score;
+    expect(await rank()).toBe(95);
+    // The score moves, the reasons and so the note stay.
+    await getPool().query('UPDATE role_matches SET score = 1 WHERE role_id = $1', [role]);
+    await recomputeMatchesForUser(asha, { now: NOW, explain: false });
+    expect(await rank()).toBe(95);
+  });
+});
+
+describe('topReasons', () => {
+  const fit = (dimension: 'title' | 'skills' | 'pay') =>
+    ({ kind: 'fit', dimension, text: `fit ${dimension}` }) as const;
+  const gap = { kind: 'gap', dimension: 'skills', text: 'gap' } as const;
+  const outside = { kind: 'outside', dimension: 'location', text: 'outside' } as const;
+
+  it('is one reason and one gap, the most telling of each', () => {
+    expect(topReasons([fit('title'), fit('pay'), fit('skills'), gap, gap], false)).toEqual([
+      fit('skills'),
+      gap,
+    ]);
+    expect(topReasons([fit('title'), fit('pay')], false)).toEqual([fit('pay')]);
+    expect(topReasons([fit('title')], false)).toEqual([fit('title')]);
+    expect(topReasons([], false)).toEqual([]);
+  });
+
+  it('says first why a role is outside the preferences', () => {
+    expect(topReasons([fit('title'), gap, outside], true)).toEqual([outside, fit('title')]);
   });
 });
 

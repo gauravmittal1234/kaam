@@ -15,6 +15,7 @@ import { addCandidate, claimsFrom, verdictsFrom } from '@/test/pitch';
 import {
   checkReplies,
   discardDraft,
+  dismissAnswer,
   getAttention,
   getConversation,
   getTrackerPitch,
@@ -307,6 +308,55 @@ describe('the tracker', () => {
     expect(await listConversations(other)).toHaveLength(0);
     expect(await getConversation(other, world.pitchId)).toBeNull();
     expect(await getAttention(other)).toEqual({ unreadReplies: 0, draftsToApprove: 0 });
+  });
+});
+
+describe('whose turn it is after a reply', () => {
+  const turn = async () => {
+    const { needsAnswer, lastWriter } = (await getTrackerPitch(world.asha, world.pitchId))!;
+    const [row] = await listConversations(world.asha);
+    expect(row!.needsAnswer).toBe(needsAnswer);
+    return [lastWriter, needsAnswer];
+  };
+  beforeEach(async () => {
+    world = await setUpOutreachWorld();
+    await sendPitch(world, NOW);
+    threadId = (await messagesOf(world.pitchId))[0]!.provider_thread_id!;
+  });
+
+  it('is the candidate’s until they answer, not only until they read it', async () => {
+    expect(await turn()).toEqual([null, false]);
+    await receive('Out of office.', null, { isAutoSubmitted: true });
+    expect(await turn()).toEqual([null, false]);
+    await receive('Could we talk on Tuesday?');
+    await markConversationSeen(world.asha, world.pitchId);
+    expect(await turn()).toEqual(['them', true]);
+
+    const { messageId } = await saveReplyDraft(world.asha, world.pitchId, { body: 'Yes.' });
+    // A draft is not an answer.
+    expect(await turn()).toEqual(['them', true]);
+    await approveAsShown(world.asha, messageId, { now: LATER });
+    await sendDraft(world.asha, messageId, { now: LATER });
+    expect(await turn()).toEqual(['them', false]);
+    await runSend(messageId, { now: new Date(LATER.getTime() + 60_000) });
+    expect(await turn()).toEqual(['you', false]);
+  });
+
+  it('ends when they say it needs no answer, until somebody writes again', async () => {
+    await receive('We will come back to you.');
+    const other = await addCandidate('other');
+    await expect(dismissAnswer(other, world.pitchId)).rejects.toMatchObject({ code: 'not_found' });
+    expect(await turn()).toEqual(['them', true]);
+    await dismissAnswer(world.asha, world.pitchId);
+    expect(await turn()).toEqual(['them', false]);
+    await receive('Are you free on Friday?');
+    expect(await turn()).toEqual(['them', true]);
+  });
+
+  it('is nobody’s once the application has ended', async () => {
+    await receive('We went with someone else.', 'rejected');
+    await setStage(world.asha, world.pitchId, 'closed');
+    expect(await turn()).toEqual(['them', false]);
   });
 });
 

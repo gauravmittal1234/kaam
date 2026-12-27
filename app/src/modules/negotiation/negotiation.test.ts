@@ -268,7 +268,7 @@ describe('drafting a counter', () => {
     llm.script({ ...GOOD, evidence: 'posting' }, { ...GOOD, evidence: 'posting' });
     await draftCounter(world.asha, offerId, ASK, now);
     expect((await help()).counter?.body).toContain(
-      'The posting for this role states this pay: ₹45,00,000 to ₹60,00,000 a year.',
+      'The posting for this role states this pay: ₹45 to 60 lakh a year.',
     );
     await draftCounter(world.asha, offerId, { ...ASK, fixedYearly: 6_500_000 }, now);
     expect((await help()).counter?.body).not.toContain('posting');

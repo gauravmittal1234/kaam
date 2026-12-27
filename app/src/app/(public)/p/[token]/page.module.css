@@ -14,7 +14,7 @@
   padding: 56px 64px 64px;
 }
 .head h1 {
-  font: 700 34px/40px var(--disp);
+  font: 600 34px/40px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;

@@ -55,6 +55,9 @@ visudo -cq -f "$sudoers"
 install -o root -g root -m 0440 "$sudoers" /etc/sudoers.d/rolish-deploy
 rm -f "$sudoers"
 [ -f /etc/rolish/rolish.env ] || printf ':80 {\n\trespond "Not set up yet" 503\n}\n' >/etc/caddy/Caddyfile
+# The web server tries again by itself: a port that is taken for a moment must not leave the site down.
+install -d -o root -g root -m 0755 /etc/systemd/system/caddy.service.d
+printf '[Unit]\nStartLimitIntervalSec=0\n[Service]\nRestart=on-failure\nRestartSec=3\n' >/etc/systemd/system/caddy.service.d/rolish.conf
 systemctl daemon-reload
 systemctl enable --quiet rolish-web.service rolish-worker.service caddy.service
 systemctl enable --quiet --now rolish-backup.timer

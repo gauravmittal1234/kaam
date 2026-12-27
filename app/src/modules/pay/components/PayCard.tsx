@@ -1,14 +1,8 @@
-import { Card, CardHeader } from '@/components/ui';
-import { shortRupees } from '@/lib/rupees';
+import { Card, CardHeader, Money } from '@/components/ui';
+import { moneyInWords } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
-import { formatDay, formatPay } from '@/modules/matching/format';
-import {
-  MIN_COMPANIES,
-  MIN_POSTINGS,
-  PAY_PERIOD_LABEL,
-  type PayRange,
-  type PayView,
-} from '../types';
+import { formatDay } from '@/modules/matching/format';
+import { MIN_COMPANIES, MIN_POSTINGS, type PayRange, type PayView } from '../types';
 import { PayNotes } from './PayNoteControls';
 import styles from './pay.module.css';
 
@@ -23,7 +17,7 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
       <CardHeader title={title} />
       <div className={styles.posted}>
         <p className={posted ? styles.figure : styles.none}>
-          {posted ? formatPay(posted) : 'Not stated'}
+          {posted ? <Money {...posted} /> : 'Not stated'}
         </p>
         <p className={styles.small}>
           {posted
@@ -37,8 +31,7 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
           <>
             <h3>Similar open roles</h3>
             <p className={styles.range}>
-              {shortRupees(range.lowInr)} to {shortRupees(range.highInr)}{' '}
-              {PAY_PERIOD_LABEL[range.period]}
+              <Money min={range.lowInr} max={range.highInr} interval={range.period} />
             </p>
             <details className={styles.more}>
               <summary>
@@ -54,7 +47,7 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
                   <li key={posting.roleId}>
                     <PostingLink url={posting.url} title={posting.title} />
                     <span>
-                      {posting.companyName} · {formatPay(posting.pay)}
+                      {posting.companyName} · <Money {...posting.pay} />
                     </span>
                     <span>
                       {posting.isDateFirstSeen ? 'First seen' : 'Posted'}{' '}
@@ -75,8 +68,9 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
         )}
         {licensed ? (
           <p className={styles.small}>
-            {licensed.sourceName}: {shortRupees(licensed.lowInr)} to {shortRupees(licensed.highInr)}{' '}
-            a year, from {licensed.sampleSize} reports up to {formatDay(licensed.asOf)}.{' '}
+            {licensed.sourceName}:{' '}
+            <Money min={licensed.lowInr} max={licensed.highInr} interval="year" />, from{' '}
+            {licensed.sampleSize} reports up to {formatDay(licensed.asOf)}.{' '}
             <PostingLink url={licensed.sourceUrl} title="Open the source" />
           </p>
         ) : null}
@@ -87,11 +81,7 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
           roleId={view.roleId}
           notes={notes.map((note) => ({
             id: note.id,
-            figure: `${
-              note.lowInr === note.highInr
-                ? shortRupees(note.lowInr)
-                : `${shortRupees(note.lowInr)} to ${shortRupees(note.highInr)}`
-            } ${PAY_PERIOD_LABEL[note.period]}`,
+            figure: moneyInWords({ min: note.lowInr, max: note.highInr, interval: note.period }),
             source: note.source,
             addedOn: formatDay(note.addedAt),
           }))}

@@ -30,18 +30,7 @@
   color: var(--green);
 }
 .notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--ind-soft);
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice from '../../../components/ui/Notice.module.css';
 }
 .row {
   display: flex;
@@ -173,7 +162,7 @@
 }
 .code {
   font:
-    600 34px/42px ui-monospace,
+    600 36px/42px ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;

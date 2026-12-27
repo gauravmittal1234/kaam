@@ -1,44 +1,6 @@
-import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters, type PostedPay } from './types';
+import { DEFAULT_FILTERS, OLD_POSTING_DAYS, type MatchFilters } from './types';
 
 /** Words for the Matches screens. Plain functions: safe on the server and in the browser. */
-
-const PERIOD: Record<string, string> = {
-  year: ' a year',
-  month: ' a month',
-  week: ' a week',
-  day: ' a day',
-  hour: ' an hour',
-  project: ' for the project',
-  unstated: ' (the posting does not say per what period)',
-};
-
-function money(amount: number, currency: string): string {
-  try {
-    // Rupees in lakh grouping; anything else in thousands, with a symbol that names the country.
-    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-GB', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    // A currency code this runtime does not know.
-    return `${currency} ${amount.toLocaleString('en-GB')}`;
-  }
-}
-
-/** The pay range exactly as the posting states it. Never an estimate. */
-export function formatPay(pay: PostedPay): string {
-  const period = PERIOD[pay.interval] ?? '';
-  const { min, max } = pay;
-  if (min !== null && max !== null) {
-    return min === max
-      ? `${money(min, pay.currency)}${period}`
-      : `${money(min, pay.currency)} to ${money(max, pay.currency)}${period}`;
-  }
-  if (max !== null) return `Up to ${money(max, pay.currency)}${period}`;
-  if (min !== null) return `From ${money(min, pay.currency)}${period}`;
-  return '';
-}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;

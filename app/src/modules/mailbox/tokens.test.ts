@@ -5,6 +5,9 @@ import { MailNotConnectedError } from '@/ports/mail';
 import { resetDatabase } from '@/test/db';
 import type { FakeGoogle } from '@/test/fake-google';
 import { connectMailbox, useFakeGoogle } from '@/test/google';
+import { runReconnectNotice } from '@/modules/outreach';
+import type { Notice } from '@/ports/notify';
+import { overridePorts, resetPorts } from '@/ports/registry';
 import { createTestUser } from '@/test/users';
 import { accessTokenFor, disconnectMailbox, getMailbox, markRefused } from './index';
 
@@ -72,6 +75,53 @@ describe('access tokens', () => {
     await connectMailbox(google, asha, ASHA);
     expect(await getMailbox(asha)).toMatchObject({ id: before, status: 'connected' });
     expect(await accessTokenFor(asha)).toMatch(/^ya29/);
+  });
+
+  it('tells the candidate once for each time the connection ends, and not after they are back', async () => {
+    const notices: Notice[] = [];
+    let isDown = true;
+    overridePorts({
+      notify: {
+        send: async (notice) => {
+          if (isDown) throw new Error('mail is down');
+          notices.push(notice);
+        },
+      },
+    });
+    const end = async () => {
+      google.endAccess(ASHA);
+      await expire();
+      await accessTokenFor(asha).catch(() => undefined);
+      await accessTokenFor(asha).catch(() => undefined);
+    };
+    const jobs = async () =>
+      (
+        await getPool().query<{ payload: { mailboxId: number } }>(
+          "SELECT payload FROM jobs WHERE kind = 'mailbox.connection_ended' ORDER BY id",
+        )
+      ).rows.map((row) => row.payload.mailboxId);
+    try {
+      await end();
+      const [mailboxId, ...others] = await jobs();
+      expect(others).toEqual([]);
+      // A failed try is tried again; a second run after it went does nothing.
+      await expect(runReconnectNotice(mailboxId!)).rejects.toThrow('mail is down');
+      isDown = false;
+      await Promise.all([runReconnectNotice(mailboxId!), runReconnectNotice(mailboxId!)]);
+      expect(notices).toHaveLength(1);
+      expect(notices[0]!.subject).toContain('reconnect your Gmail');
+      expect(notices[0]!.body).toContain('/preferences#mailbox');
+      expect(notices[0]!.body).not.toContain(ASHA);
+
+      await connectMailbox(google, asha, ASHA);
+      await runReconnectNotice(mailboxId!);
+      expect(notices).toHaveLength(1);
+      await end();
+      await runReconnectNotice(mailboxId!);
+      expect(notices).toHaveLength(2);
+    } finally {
+      resetPorts();
+    }
   });
 
   it('keeps the connection through an outage at Google', async () => {

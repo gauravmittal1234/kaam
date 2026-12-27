@@ -10,6 +10,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { writeDay } from '@/lib/india-time';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
@@ -19,9 +20,9 @@ import {
   type TrackerItem,
   type TrackerStage,
 } from '@/modules/outreach';
-import { outreachStyles as styles } from '@/modules/outreach/components';
+import { outreachStyles as styles, StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural, STAGE_TONE } from '@/modules/outreach/format';
-import { listPitches, type PitchStatus } from '@/modules/pitch';
+import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
 
 export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
@@ -35,6 +36,7 @@ export default async function ApplicationsPage({
 }) {
   const user = await requirePageUser('candidate');
   const params = await searchParams;
+  const now = new Date();
   const rawStage = one(params.stage);
   const rawCompany = one(params.company);
   const stage = (TRACKER_STAGES as readonly string[]).includes(rawStage ?? '')
@@ -47,17 +49,12 @@ export default async function ApplicationsPage({
     listPitches(user.id),
   ]);
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
-  // An application with something waiting comes first. Its own steps are found by address.
-  const stepOf = (item: TrackerItem) =>
-    steps.find(
-      (step) =>
-        step.href.endsWith(`/pitches/${item.pitchId}`) ||
-        step.href.endsWith(`/tracker/${item.pitchId}`) ||
-        step.href.endsWith(`/messages/${item.pitchId}`),
-    ) ?? null;
+  // An application with something waiting comes first, the most pressing before the rest.
+  const stepOf = (item: TrackerItem) => steps.findIndex((step) => step.pitchId === item.pitchId);
   const items = tracker.items
-    .map((item) => ({ item, step: stepOf(item) }))
-    .sort((a, b) => Number(b.step !== null) - Number(a.step !== null));
+    .map((item) => ({ item, at: stepOf(item) }))
+    .map(({ item, at }) => ({ item, step: steps[at] ?? null, order: at < 0 ? steps.length : at }))
+    .sort((a, b) => a.order - b.order);
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
     (item) => tracker.funnel[item] > 0 || item === stage,
   );
@@ -73,9 +70,7 @@ export default async function ApplicationsPage({
         actions={
           <>
             <ButtonLink href="/offers">Interviews and offers</ButtonLink>
-            <ButtonLink href="/matches" variant="primary">
-              Find a job
-            </ButtonLink>
+            <ButtonLink href="/matches">Find a job</ButtonLink>
           </>
         }
       />
@@ -134,6 +129,7 @@ export default async function ApplicationsPage({
                     item={item}
                     step={step}
                     status={statusOf.get(item.pitchId)}
+                    now={now}
                   />
                 ))}
               </ul>
@@ -148,6 +144,7 @@ export default async function ApplicationsPage({
 /** What is happening, when nothing waits for the candidate. */
 function standing(item: TrackerItem, status: PitchStatus | undefined): string {
   if (status === 'drafting') return 'Your pitch is being written. It takes a minute or two.';
+  if (item.selfSent && item.stage === 'sent') return 'Set the stage when you hear back.';
   if (item.stage === 'sent' && item.openFollowUps > 0) {
     return `Waiting for a reply. ${plural(item.openFollowUps, 'follow-up')} planned.`;
   }
@@ -159,8 +156,10 @@ function Row({
   item,
   step,
   status,
+  now,
 }: {
   item: TrackerItem;
+  now: Date;
   step: NextStep | null;
   status: PitchStatus | undefined;
 }) {
@@ -169,11 +168,14 @@ function Row({
       ? `Sent ${formatDay(item.sentAt)}`
       : item.appliedAt
         ? `Applied through Rolish ${formatDay(item.appliedAt)}`
-        : `Updated ${formatDay(item.lastAt)}`,
+        : item.selfSent
+          ? `Sent by you, ${SELF_SENT_TEXT[item.selfSent.via]}, ${writeDay(item.selfSent.on)}`
+          : `Updated ${formatDay(item.lastAt)}`,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
   ].filter(Boolean);
-  const went = item.sentAt !== null || item.appliedAt !== null;
+  const went = item.sentAt !== null || item.appliedAt !== null || item.selfSent !== null;
+  const isOnTrack = ['sent', 'replied', 'interview', 'offer'].includes(item.stage);
   const next = step?.title ?? standing(item, status);
   return (
     <li data-testid="tracker-row" data-stage={item.stage}>
@@ -188,12 +190,19 @@ function Row({
         <p className={styles.small}>{facts.join(' · ')}</p>
       </div>
       <div className={styles.rowsNext}>
-        <Badge tone={STAGE_TONE[item.stage]}>
-          {item.stage === 'drafted' && status === 'drafting'
-            ? 'Being written'
-            : STAGE_LABEL[item.stage]}
-        </Badge>
+        {/* A stage the track has no step for is named beside it. */}
+        {isOnTrack ? null : (
+          <Badge tone={STAGE_TONE[item.stage]}>
+            {item.stage === 'drafted' && status === 'drafting'
+              ? 'Being written'
+              : STAGE_LABEL[item.stage]}
+          </Badge>
+        )}
+        <StageTrack stage={item.stage} replyCount={item.replyCount} />
         {next ? <p className={styles.small}>{next}</p> : null}
+        {item.nextFollowUpAt && item.nextFollowUpAt > now ? (
+          <p className={styles.small}>Next follow-up: {formatDay(item.nextFollowUpAt)}</p>
+        ) : null}
       </div>
       <div className={styles.rowsAction}>
         {step ? (

@@ -19,6 +19,7 @@ import {
   confidenceText,
   contactHelpText,
   contactOptionLabel,
+  factsText,
   FOLLOW_UP_NOTE,
   formatDay,
   formatDayTime,
@@ -29,8 +30,10 @@ import {
   STATUS_TONE,
   type PlanStep,
 } from '../format';
+import { writeDay } from '@/lib/india-time';
 import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
+import { SELF_SENT_TEXT } from '../types';
 import type {
   ClaimView,
   ContactHelp,
@@ -65,6 +68,14 @@ import {
 } from './Workspace';
 import styles from './pitch.module.css';
 
+/** People the candidate knows at the company. `KNOWN_PEOPLE_ID` is where the page lists them. */
+export interface KnownThere {
+  total: number;
+  people: { id: number; name: string; position: string | null }[];
+}
+export const KNOWN_PEOPLE_ID = 'known-people';
+const KNOWN_SHOWN = 3;
+
 /**
  * The pitch as the candidate reviews it: the three documents as they will read, who they
  * go to, what each claim rests on, and approval. Nothing here sends anything by itself.
@@ -77,8 +88,10 @@ export function PitchReview({
   appliedAt = null,
   isSending = false,
   sendSlot,
+  ownWay,
   aside,
   below,
+  known = null,
 }: {
   pitch: PitchView;
   /** When the candidate applied with this pitch through Rolish, if they did. */
@@ -90,14 +103,19 @@ export function PitchReview({
   isSending?: boolean;
   /** What follows approval: sending. Owned by outreach, shown at the top of the panel. */
   sendSlot?: ReactNode;
+  /** For one that has not gone: sent another way, or thrown away. Owned by outreach. */
+  ownWay?: ReactNode;
   /** At the end of the panel, such as pay. */
   aside?: ReactNode;
   /** Under the documents, such as people the candidate knows there. */
   below?: ReactNode;
+  /** The candidate's own connections at the company, listed in full in `below`. */
+  known?: KnownThere | null;
 }) {
   const isSent = pitch.sentAt !== null;
-  const isApproved = pitch.status === 'approved' && !isSent;
-  const isLocked = isSent || isSending;
+  const isSelfSent = pitch.selfSent !== null;
+  const isApproved = pitch.status === 'approved' && !isSent && !isSelfSent;
+  const isLocked = isSent || isSelfSent || isSending;
   const canChange = !isLocked && pitch.checkStatus !== 'running';
   return (
     <PitchWorkspace>
@@ -110,10 +128,16 @@ export function PitchReview({
               {isApproved || isSent ? <SendPanel pitch={pitch} sendSlot={sendSlot} /> : null}
               {pitch.documents ? (
                 <>
-                  <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} />
+                  {/* Who Rolish would have written to says nothing about one they sent themself. */}
+                  {isSelfSent ? null : (
+                    <RecipientsCard pitch={pitch} now={now} isLocked={isLocked} known={known} />
+                  )}
+                  {ownWay}
                   <EvidenceCard pitch={pitch} isLocked={isLocked} />
                 </>
-              ) : null}
+              ) : (
+                ownWay
+              )}
               {aside}
             </>
           }
@@ -171,6 +195,10 @@ function Head({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date | null }
             <Badge tone="green">
               <span data-testid="pitch-status">Sent {formatDay(pitch.sentAt)}</span>
             </Badge>
+          ) : pitch.selfSent ? (
+            <Badge tone="indigo">
+              <span data-testid="pitch-status">Sent by you</span>
+            </Badge>
           ) : // A review is no longer waited for once the pitch has gone to the hiring team.
           appliedAt && pitch.status === 'needs_review' ? null : (
             <Badge tone={STATUS_TONE[pitch.status]}>
@@ -183,6 +211,12 @@ function Head({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date | null }
         <p className={styles.headNote}>
           Kept exactly as it went out.{' '}
           <Link href={`/tracker/${pitch.id}`}>See replies and follow-ups</Link>
+        </p>
+      ) : pitch.selfSent ? (
+        <p className={styles.headNote}>
+          You sent this yourself {SELF_SENT_TEXT[pitch.selfSent.via]} on{' '}
+          {writeDay(pitch.selfSent.on)}. Rolish did not send it. It is kept as it was then.{' '}
+          <Link href={`/tracker/${pitch.id}`}>Follow this application</Link>
         </p>
       ) : appliedAt ? (
         <p className={styles.headNote}>
@@ -267,24 +301,29 @@ function Documents({
           <EmailSheet
             subject={titleUnit(email)}
             blocks={email.blocks}
-            lines={[
-              {
-                label: 'From',
-                value: fromEmail ?? (
-                  <span className={styles.mute}>The Gmail you connect before sending</span>
-                ),
-              },
-              {
-                label: 'To',
-                testId: 'mail-to',
-                value: plan?.to ? (
-                  <Person recipient={plan.to} />
-                ) : (
-                  <a href="#recipients">Choose who gets it</a>
-                ),
-              },
-              ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
-            ]}
+            // From and to whom is only known for mail that goes out by Rolish.
+            lines={
+              pitch.selfSent
+                ? []
+                : [
+                    {
+                      label: 'From',
+                      value: fromEmail ?? (
+                        <span className={styles.mute}>The Gmail you connect before sending</span>
+                      ),
+                    },
+                    {
+                      label: 'To',
+                      testId: 'mail-to',
+                      value: plan?.to ? (
+                        <Person recipient={plan.to} />
+                      ) : (
+                        <a href="#recipients">Choose who gets it</a>
+                      ),
+                    },
+                    ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
+                  ]
+            }
           >
             <div className={styles.attachments} role="group" aria-label="Attached to this email">
               <OpenDocument kind="case_study">
@@ -386,9 +425,11 @@ function RecipientsCard({
   pitch,
   now,
   isLocked,
+  known,
 }: {
   pitch: PitchView;
   now: Date;
+  known: KnownThere | null;
   /** Sent, or on its way: who it went to, with nothing to change. */
   isLocked: boolean;
 }) {
@@ -470,10 +511,18 @@ function RecipientsCard({
       {isLocked ? null : (
         <>
           <div className={styles.section}>
-            {pitch.contactHelp ? <ContactHelpBox help={pitch.contactHelp} pitch={pitch} /> : null}
+            {pitch.contactHelp ? (
+              <>
+                {known && known.total > 0 ? (
+                  <PeopleYouKnow known={known} companyName={pitch.company.name} />
+                ) : null}
+                <ContactHelpBox help={pitch.contactHelp} pitch={pitch} />
+              </>
+            ) : null}
             <AddRecipientForm
               pitchId={pitch.id}
               disabled={isChecking}
+              isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
               startOpen={!pitch.recipients.some((recipient) => recipient.fullName)}
             />
             {plan && plan.missing.length > 0 ? (
@@ -504,6 +553,38 @@ function RecipientsCard({
         </>
       )}
     </Card>
+  );
+}
+
+/** No address yet, but somebody inside: the best way in, so it comes first. */
+function PeopleYouKnow({ known, companyName }: { known: KnownThere; companyName: string }) {
+  const shown = known.people.slice(0, KNOWN_SHOWN);
+  return (
+    <div className={styles.nobody} data-testid="known-there">
+      <h3>
+        You know {known.total.toLocaleString('en-IN')} {known.total === 1 ? 'person' : 'people'} at{' '}
+        {companyName}
+      </h3>
+      <ul>
+        {shown.map((person) => (
+          <li key={person.id}>
+            <b>{person.name}</b>
+            {person.position ? `, ${person.position}` : ''}
+          </li>
+        ))}
+      </ul>
+      <p>
+        {known.total > shown.length
+          ? `And ${(known.total - shown.length).toLocaleString('en-IN')} more. `
+          : ''}
+        Ask who is hiring for this role, or if they can pass your pitch on.
+      </p>
+      <div>
+        <ButtonLink size="sm" href={`#${KNOWN_PEOPLE_ID}`}>
+          Write them a note
+        </ButtonLink>
+      </div>
+    </div>
   );
 }
 
@@ -563,12 +644,10 @@ function EvidenceCard({ pitch, isLocked }: { pitch: PitchView; isLocked: boolean
     <Card data-testid="claims" id="claims">
       <CardHeader title="Evidence" subtitle="The words each numbered claim rests on." />
       <div className={styles.counts}>
-        <Badge tone="green">
+        <p className={styles.factCount} data-testid="fact-count">
           <Icon name="check" size="sm" />
-          <span data-testid="count-supported">
-            {counts.supported} {counts.supported === 1 ? 'claim' : 'claims'} backed
-          </span>
-        </Badge>
+          {factsText(pitch.claims, pitch.company.name)}
+        </p>
         {counts.flagged > 0 ? (
           <Badge tone="red">
             <span data-testid="count-flagged">{counts.flagged} not backed</span>

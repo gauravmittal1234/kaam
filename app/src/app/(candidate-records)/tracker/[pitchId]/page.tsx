@@ -56,14 +56,7 @@ export default async function ApplicationPage({
       ? [null, null]
       : await Promise.all([findPrepIdForRole(user.id, roleId), getPayView(user.id, roleId)]);
 
-  const found = steps.find((step) =>
-    [
-      ...offers.map((offer) => `offer-${offer.id}`),
-      ...interviews.flatMap((item) => [`times-${item.id}`, `interview-${item.id}`]),
-      ...(application ? [`message-${application.applicationId}`] : []),
-      ...['reply', 'follow-up', 'send', 'review', 'failed'].map((kind) => `${kind}-${pitchId}`),
-    ].includes(step.key),
-  );
+  const found = steps.find((step) => step.pitchId === pitchId);
   const isPreparing = found?.key.startsWith('interview-') ?? false;
   const canPrepare = isPrepOn();
 

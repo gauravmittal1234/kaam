@@ -1,0 +1,95 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+
+const APP_DIR = path.resolve(__dirname, '..');
+const ROLE = 'Senior Product Manager, Checkout';
+/** Set to a folder to keep pictures of the screens passed. */
+const SHOTS = process.env.E2E_SHOTS;
+
+function seedMatches(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+async function settled(page: Page, name: string): Promise<void> {
+  await expectNoSidewaysScroll(page);
+  if (!SHOTS) return;
+  const width = page.viewportSize()?.width;
+  await page.screenshot({ path: path.join(SHOTS, `${name}-${width}.png`), fullPage: true });
+}
+
+test('a pitch the candidate sent themself is followed, taken back and discarded', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(300_000);
+  seedMatches(await signInAsNew(page, browser, baseURL as string, 'self-sent'));
+
+  // With nothing waiting, Home still says what to do next.
+  await page.goto('/home');
+  const next = page.getByTestId('next-steps');
+  await expect(next).toContainText('Pitch your best match');
+  await settled(page, 'home-best-match');
+
+  await startPitchFromJobs(page, ROLE);
+  await expect(page).toHaveURL(/\/pitches\/\d+$/);
+  const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
+  const status = page.getByTestId('pitch-status');
+  await expect(status).toHaveText('Needs your review', { timeout: 90_000 });
+
+  // Nobody to write to is needed, and nothing is approved.
+  const ownWay = page.getByTestId('own-way');
+  await ownWay.getByText('I sent it myself').click();
+  await expect(ownWay).toContainText('Rolish sends nothing');
+  await settled(page, 'pitch-own-way');
+  await ownWay.getByLabel('How did you send it?').selectOption({ label: 'On LinkedIn' });
+  await ownWay.getByRole('button', { name: 'Mark as sent' }).click();
+  await expect(status).toHaveText('Sent by you');
+  await expect(page.getByTestId('approval')).toHaveCount(0);
+  await settled(page, 'pitch-sent-by-you');
+
+  await page.goto('/tracker');
+  const row = page.getByTestId('tracker-row');
+  await expect(row).toHaveAttribute('data-stage', 'sent');
+  await expect(row).toContainText('Sent by you');
+  await expect(row.locator('[aria-current="step"]')).toHaveText('Now: Sent');
+  await settled(page, 'tracker-sent-by-you');
+  await page.goto(`/tracker/${pitchId}`);
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Sent');
+  await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toBeVisible();
+  await settled(page, 'application-sent-by-you');
+  await page.goto('/dev/mailbox');
+  await expect(page.locator('[data-testid="dev-sent-mail"]').filter({ hasText: ROLE })).toHaveCount(
+    0,
+  );
+
+  // Taken back, it is a pitch to review again; discarded, it is gone and can be started anew.
+  await page.goto(`/tracker/${pitchId}`);
+  await page.getByRole('button', { name: 'I have not sent it' }).click();
+  await page.getByRole('button', { name: 'Take it back' }).click();
+  await expect(page.getByRole('heading', { name: 'You sent this yourself' })).toHaveCount(0);
+  await page.goto(`/pitches/${pitchId}`);
+  await page.getByRole('button', { name: 'Discard this pitch' }).click();
+  await settled(page, 'pitch-discard');
+  await page.getByRole('button', { name: 'Discard it' }).click();
+  await expect(page).toHaveURL(/\/tracker$/);
+  await expect(page.getByText('No applications yet')).toBeVisible();
+  expect((await page.goto(`/pitches/${pitchId}`))?.status()).toBe(404);
+  await page.goto('/matches');
+  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await expect(page.getByRole('button', { name: `Start pitch for ${ROLE}` })).toBeVisible();
+});

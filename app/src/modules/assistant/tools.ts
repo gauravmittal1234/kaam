@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { engagementText } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
+import { moneyInWords } from '@/lib/rupees';
 import { loadCompanyStandings } from '@/modules/companies';
 import { listSessions, type SessionView } from '@/modules/insiders';
 import {
@@ -11,7 +12,7 @@ import {
   type MatchReadiness,
   type MatchReason,
 } from '@/modules/matching';
-import { formatPay, whereText } from '@/modules/matching/format';
+import { whereText } from '@/modules/matching/format';
 import {
   getConversation,
   getTrackerPitch,
@@ -383,7 +384,7 @@ export const TOOLS: Tool[] = [
           locations: role.locations.slice(0, 20).map((place) => line(place.name)),
           is_open: role.isOpen,
           posted_at: time(role.postedAt),
-          posted_pay: role.pay ? formatPay(role.pay) : 'The post does not state pay.',
+          posted_pay: role.pay ? moneyInWords(role.pay) : 'The post does not state pay.',
           match_score: match.score,
           about_scores: PAY_LEFT_OUT,
           reasons: reasonsOf(match.reasons),
@@ -425,7 +426,7 @@ export const TOOLS: Tool[] = [
             role_id: item.roleId,
             title: line(item.title),
             ...named(item),
-            posted_pay: role?.pay ? formatPay(role.pay) : null,
+            posted_pay: role?.pay ? moneyInWords(role.pay) : null,
           };
         }),
       );
@@ -463,9 +464,10 @@ export const TOOLS: Tool[] = [
             role_id: pitch.roleId,
             role: line(pitch.roleTitle),
             ...named(pitch),
-            status: pitch.sentAt ? 'sent' : pitch.status,
+            status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : pitch.status,
             updated_at: time(pitch.updatedAt),
             sent_at: time(pitch.sentAt),
+            sent_by_you_on: pitch.selfSent?.on ?? null,
             open_in_rolish: screen(`/pitches/${pitch.id}`),
           })),
           ...paging,
@@ -493,13 +495,15 @@ export const TOOLS: Tool[] = [
           : null;
       const next = pitch.sentAt
         ? 'It has been sent. Follow it on the tracker.'
-        : pitch.status === 'drafting'
-          ? 'It is being drafted. Look again in a few minutes.'
-          : pitch.status === 'failed'
-            ? 'Drafting did not work. The person can try again in Rolish.'
-            : pitch.status === 'approved'
-              ? 'It is approved. Only the person can press Send, in Rolish.'
-              : 'The person has to review and approve it in Rolish.';
+        : pitch.selfSent
+          ? 'The person sent it themself, not through Rolish. Follow it on the tracker.'
+          : pitch.status === 'drafting'
+            ? 'It is being drafted. Look again in a few minutes.'
+            : pitch.status === 'failed'
+              ? 'Drafting did not work. The person can try again in Rolish.'
+              : pitch.status === 'approved'
+                ? 'It is approved. Only the person can press Send, in Rolish.'
+                : 'The person has to review and approve it in Rolish.';
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
@@ -510,9 +514,12 @@ export const TOOLS: Tool[] = [
             companyId: pitch.company.id,
             companyName: pitch.company.name,
           })),
-          status: pitch.sentAt ? 'sent' : pitch.status,
+          status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : pitch.status,
           next_step: next,
-          still_needed: pitch.sentAt ? [] : pitch.approval.blockers.map((text) => line(text, 300)),
+          still_needed:
+            pitch.sentAt || pitch.selfSent
+              ? []
+              : pitch.approval.blockers.map((text) => line(text, 300)),
           claims: {
             backed: pitch.counts.supported,
             flagged: pitch.counts.flagged,
@@ -557,6 +564,7 @@ export const TOOLS: Tool[] = [
             last_activity_at: time(item.lastAt),
             sent_at: time(item.sentAt),
             applied_through_rolish_at: time(item.appliedAt),
+            sent_by_you_on: item.selfSent?.on ?? null,
             replies: item.replyCount,
             page_views: item.viewCount,
             open_follow_ups: item.openFollowUps,
@@ -886,7 +894,7 @@ export const TOOLS: Tool[] = [
     run: async (input, { userId, now }) => {
       const before = await getTrackerPitch(userId, input.pitch_id);
       if (!before) throw errors.notFound(PITCH_NOT_FOUND);
-      if (!before.sentAt) {
+      if (!before.sentAt && !before.selfSent) {
         throw errors.conflict('This pitch has not been sent yet, so it has no stage to set.');
       }
       await setStage(userId, input.pitch_id, input.stage, { now });

@@ -9,6 +9,7 @@ import {
   EmptyState,
   Frame,
   Icon,
+  Money,
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
@@ -20,18 +21,14 @@ import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import { getMatchForRole, type MatchReason } from '@/modules/matching';
 import {
   MatchActionsProvider,
-  MatchButtons,
   matchStyles as styles,
+  MoreMenu,
+  NotForMeButton,
   ReasonList,
+  SaveButton,
   Score,
 } from '@/modules/matching/components';
-import {
-  descriptionBlocks,
-  formatDay,
-  formatPay,
-  isOldPosting,
-  postedAgo,
-} from '@/modules/matching/format';
+import { descriptionBlocks, formatDay, isOldPosting, postedAgo } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getPayView } from '@/modules/pay';
@@ -95,6 +92,37 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
       : (role.employmentType ?? (role.engagement ? ENGAGEMENT_LABEL[role.engagement] : null));
   const by = (kind: MatchReason['kind']) => match.reasons.filter((reason) => reason.kind === kind);
   const [fits, outside, gaps, notes] = [by('fit'), by('outside'), by('gap'), by('note')];
+  const factSources = company
+    ? sourcesOnce([
+        ...Object.values(company.facts).flatMap((fact: Fact<unknown>) =>
+          fact.value !== null && fact.source ? [fact.source] : [],
+        ),
+        ...(company.board && company.boardSource ? [company.boardSource] : []),
+      ])
+    : [];
+  const canPitch =
+    pitchId !== null || (role.isOpen && Boolean(standing?.isReviewed) && isPitchDraftingOn());
+  const applyHost = hostOfLink(role.applyUrl);
+  const applyLink = appliesHere ? null : (
+    <div className={styles.apply}>
+      <ButtonLink
+        href={role.applyUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        variant={canPitch ? 'ghost' : 'outline'}
+        prefetch={false}
+      >
+        <Icon name="external" size="sm" />
+        {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </ButtonLink>
+      {applyHost ? (
+        <p className={styles.small} data-testid="apply-host">
+          Opens {applyHost}
+        </p>
+      ) : null}
+    </div>
+  );
   const blocks = descriptionBlocks(role.descriptionText);
   const now = new Date();
 
@@ -108,70 +136,59 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
             <>
               {pay ? <PayCard view={pay} /> : null}
 
-              <Card>
-                <CardHeader title="Dates" />
+              <Card data-testid="role-facts">
+                <CardHeader title="Facts" subtitle={`The job and ${role.companyName}`} />
                 <div className={styles.section}>
                   <dl className={styles.facts}>
-                    <div className={styles.fact}>
-                      <dt>Posted</dt>
-                      {role.postedAt ? (
-                        <dd>{formatDay(role.postedAt)}</dd>
-                      ) : (
-                        <dd className={styles.unknown}>The posting gives no date</dd>
-                      )}
-                    </div>
-                    <div className={styles.fact}>
-                      <dt>Last checked</dt>
-                      <dd>
-                        {formatDay(role.lastSeenAt)}
-                        <span className={styles.factSource}>
-                          {role.provider === 'manual'
-                            ? 'A sample role. It is not read from a job board.'
-                            : role.provider === 'kaam'
-                              ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
-                              : 'The last time we saw it on the company’s job board.'}
-                        </span>
-                      </dd>
-                    </div>
-                    <div className={styles.fact}>
-                      <dt>First seen</dt>
-                      <dd>{formatDay(role.firstSeenAt)}</dd>
-                    </div>
+                    <FactLine label="Posted">
+                      {role.postedAt ? formatDay(role.postedAt) : null}
+                    </FactLine>
+                    <FactLine label="First seen by us">{formatDay(role.firstSeenAt)}</FactLine>
+                    <FactLine label="Last checked">{formatDay(role.lastSeenAt)}</FactLine>
+                    {company ? (
+                      <>
+                        <FactLine label="Industry">{company.facts.industry.value}</FactLine>
+                        <FactLine label="Stage">{company.facts.fundingStage.value}</FactLine>
+                        <FactLine label="Size">
+                          {company.facts.sizeBand.value === null
+                            ? null
+                            : `${company.facts.sizeBand.value} people`}
+                        </FactLine>
+                        <FactLine label="Headquarters">{company.facts.hqLocation.value}</FactLine>
+                        <FactLine label="Hires in India">
+                          {company.facts.hasIndiaPresence.value === null
+                            ? null
+                            : company.facts.hasIndiaPresence.value
+                              ? 'Yes'
+                              : 'No'}
+                        </FactLine>
+                        {company.board ? (
+                          <FactLine label="Job board">
+                            {BOARD_NAME[company.board.provider]}
+                          </FactLine>
+                        ) : null}
+                      </>
+                    ) : null}
                   </dl>
                 </div>
+                <div className={styles.section} data-testid="fact-sources">
+                  <h3>Where this comes from</h3>
+                  <ul className={styles.factSources}>
+                    <li>
+                      {role.provider === 'manual'
+                        ? 'A sample role. It is not read from a job board.'
+                        : role.provider === 'kaam'
+                          ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                          : 'Dates: the company’s job board, each time we read it.'}
+                    </li>
+                    {factSources.map((source) => (
+                      <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
+                        <Source source={source} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </Card>
-
-              {company ? (
-                <Card>
-                  <CardHeader title={`About ${company.name}`} />
-                  <div className={styles.section}>
-                    <dl className={styles.facts}>
-                      <FactRow label="Industry" fact={company.facts.industry} />
-                      <FactRow label="Stage" fact={company.facts.fundingStage} />
-                      <FactRow
-                        label="Size"
-                        fact={company.facts.sizeBand}
-                        show={(value) => `${value} people`}
-                      />
-                      <FactRow label="Headquarters" fact={company.facts.hqLocation} />
-                      <FactRow
-                        label="Hires in India"
-                        fact={company.facts.hasIndiaPresence}
-                        show={(value) => (value ? 'Yes' : 'No')}
-                      />
-                      {company.board && company.boardSource ? (
-                        <div className={styles.fact}>
-                          <dt>Job board</dt>
-                          <dd>
-                            {BOARD_NAME[company.board.provider]}
-                            <Source source={company.boardSource} />
-                          </dd>
-                        </div>
-                      ) : null}
-                    </dl>
-                  </div>
-                </Card>
-              ) : null}
             </>
           }
         >
@@ -188,12 +205,25 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   </p>
                   <p className={styles.roleMeta}>
                     <span className={pay?.posted ? styles.pay : undefined}>
-                      {pay?.posted ? `${formatPay(pay.posted)}, as posted` : 'Pay not stated'}
+                      {pay?.posted ? (
+                        <>
+                          <Money {...pay.posted} />, as posted
+                        </>
+                      ) : (
+                        'Pay not stated'
+                      )}
                     </span>
                     {' · '}
                     {postedAgo(role.postedAt, now)}
                     {isOldPosting(role.postedAt, now) ? ', may be filled' : ''}
                   </p>
+                  {known.total > 0 ? (
+                    <a href="#known-people" className={styles.knownLink}>
+                      <Icon name="people" size="sm" />
+                      You know {known.total.toLocaleString('en-IN')}{' '}
+                      {known.total === 1 ? 'person' : 'people'} here
+                    </a>
+                  ) : null}
                 </div>
                 {match.isOutsidePreferences ? null : <Score score={match.score} size="lg" />}
               </div>
@@ -207,7 +237,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   {match.isOutsidePreferences ? (
                     <Badge tone="amber">Outside your preferences</Badge>
                   ) : null}
-                  {match.state === 'dismissed' ? <Badge>Dismissed</Badge> : null}
+                  {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
                 </div>
               ) : null}
               {standing && !standing.isReviewed ? (
@@ -239,8 +269,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 </p>
               ) : null}
               <div className={styles.roleActions}>
-                {pitchId !== null ||
-                (role.isOpen && standing?.isReviewed && isPitchDraftingOn()) ? (
+                {canPitch ? (
                   <StartPitchButton
                     roleId={role.id}
                     roleTitle={role.title}
@@ -249,39 +278,28 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                     variant="primary"
                   />
                 ) : null}
-                {appliesHere ? null : (
-                  <ButtonLink
-                    href={role.applyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="outline"
-                    prefetch={false}
-                  >
-                    {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
-                    <Icon name="external" size="sm" />
-                    <span className="visually-hidden"> (opens in a new tab)</span>
+                <SaveButton roleId={role.id} title={role.title} state={match.state} />
+                <MoreMenu about={role.title}>
+                  {canPitch ? applyLink : null}
+                  {prepId !== null || isPrepOn() ? (
+                    <PrepareForRoleButton
+                      roleId={role.id}
+                      roleTitle={role.title}
+                      prepId={prepId}
+                      variant="ghost"
+                      size="md"
+                    />
+                  ) : null}
+                  <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
+                    Share in a group
                   </ButtonLink>
-                )}
-                <MatchButtons roleId={role.id} title={role.title} state={match.state} size="md" />
+                  {match.state === 'dismissed' ? null : (
+                    <NotForMeButton roleId={role.id} title={role.title} />
+                  )}
+                </MoreMenu>
               </div>
-              <div className={styles.roleMore}>
-                {prepId !== null || isPrepOn() ? (
-                  <PrepareForRoleButton
-                    roleId={role.id}
-                    roleTitle={role.title}
-                    prepId={prepId}
-                    variant="ghost"
-                  />
-                ) : null}
-                <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost" size="sm">
-                  Share in a group
-                </ButtonLink>
-              </div>
-              {!appliesHere && hostOfLink(role.applyUrl) ? (
-                <p className={styles.small} data-testid="apply-host">
-                  The link opens {hostOfLink(role.applyUrl)}
-                </p>
-              ) : null}
+              {/* With no pitch to start, the posting itself is the next step. */}
+              {canPitch ? null : applyLink}
               {role.otherPostings.length > 0 ? (
                 <div>
                   <p className={styles.small}>
@@ -313,13 +331,17 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
             />
           ) : null}
 
-          <KnownPeopleCard
-            companyId={role.companyId}
-            companyName={role.companyName}
-            total={known.total}
-            people={known.people}
-            role={{ title: role.title, companyName: role.companyName }}
-          />
+          {known.total > 0 ? (
+            <div id="known-people" className={styles.anchor}>
+              <KnownPeopleCard
+                companyId={role.companyId}
+                companyName={role.companyName}
+                total={known.total}
+                people={known.people}
+                role={{ title: role.title, companyName: role.companyName }}
+              />
+            </div>
+          ) : null}
 
           <Card>
             <CardHeader
@@ -405,10 +427,17 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
 
 type SourceOf = NonNullable<Fact<unknown>['source']>;
 
+/** Each source one time, however many facts rest on it. */
+function sourcesOnce(sources: SourceOf[]): SourceOf[] {
+  const seen = new Map(
+    sources.map((source) => [JSON.stringify([source.url, source.text, source.checkedOn]), source]),
+  );
+  return [...seen.values()];
+}
+
 function Source({ source }: { source: SourceOf }) {
   return (
-    <span className={styles.factSource}>
-      Source:{' '}
+    <>
       {source.url ? (
         <a href={source.url} target="_blank" rel="noopener noreferrer">
           {source.text}
@@ -418,30 +447,15 @@ function Source({ source }: { source: SourceOf }) {
         source.text
       )}
       {source.checkedOn ? ` Checked ${formatDay(new Date(`${source.checkedOn}T12:00:00Z`))}.` : ''}
-    </span>
+    </>
   );
 }
 
-function FactRow<T extends string | boolean>({
-  label,
-  fact,
-  show = String,
-}: {
-  label: string;
-  fact: Fact<T>;
-  show?: (value: T) => string;
-}) {
+function FactLine({ label, children }: { label: string; children: string | null }) {
   return (
     <div className={styles.fact}>
       <dt>{label}</dt>
-      {fact.value === null ? (
-        <dd className={styles.unknown}>Not known</dd>
-      ) : (
-        <dd>
-          {show(fact.value)}
-          {fact.source ? <Source source={fact.source} /> : null}
-        </dd>
-      )}
+      <dd className={children === null ? styles.unknown : undefined}>{children ?? 'Not known'}</dd>
     </div>
   );
 }

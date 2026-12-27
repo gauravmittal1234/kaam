@@ -56,6 +56,8 @@
   --t-label: 600 14px/20px var(--body);
   --t-meta: 400 13px/18px var(--body);
   --t-small: 500 12px/16px var(--body);
+  /** Numbers in a badge or a ring. Nothing smaller. */
+  --t-tiny: 700 11px/16px var(--body);
 
   /* spacing */
   --sp-1: 4px;
@@ -93,7 +95,7 @@
   :root {
     --nav-h: 52px;
     --ctl: 44px;
-    --ctl-sm: 40px;
+    --ctl-sm: 44px;
   }
 }
 @media (max-width: 640px) {

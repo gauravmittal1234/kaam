@@ -22,6 +22,7 @@ import {
 } from './recipients';
 import { guardResumeText, resumeCheckLines } from './resume';
 import { DOC_KINDS, type DocKind } from './schema';
+import { selfSentOf } from './self-sent';
 import { paragraphsOf, resumeLines, sentencesOf } from './text';
 import {
   PITCH_ON_HOLD,
@@ -221,7 +222,13 @@ export function currentHash(state: ApprovalState): string | null {
 /** What the candidate can do when there is no person to send this to. Null: there is one. */
 async function contactHelp(loaded: Loaded, context: PitchContext): Promise<ContactHelp | null> {
   const isThere = loaded.recipients.some((item) => item.type !== 'careers_inbox' && item.email);
-  if (isThere || loaded.pitch.sentAt || loaded.pitch.status === 'drafting') return null;
+  if (
+    isThere ||
+    loaded.pitch.sentAt ||
+    loaded.pitch.selfSentOn ||
+    loaded.pitch.status === 'drafting'
+  )
+    return null;
   const { adapters, emailFinderCreditsPerMonth } = getConfig();
   const options: ContactOption[] = [];
   const domain = context.company?.websiteDomain ?? null;
@@ -301,6 +308,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     checkStatus: pitch.checkStatus,
     createdAt: pitch.createdAt,
     sentAt: pitch.sentAt,
+    selfSent: selfSentOf(pitch),
     role: { id: context.role.id, title: context.role.title, isOpen: context.role.isOpen },
     company: {
       id: pitch.companyId,

@@ -1,5 +1,6 @@
 import type { Engagement } from '@/lib/engagement';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companyIsReviewedSql } from '@/modules/companies';
 import { candidateMatchSummaries, roleMatches } from './schema';
@@ -8,6 +9,7 @@ import {
   matchReasonsSchema,
   OLD_POSTING_DAYS,
   PAGE_SIZE,
+  SCORE_WITH_GAP,
   type MatchDetail,
   type MatchFilters,
   type MatchList,
@@ -33,6 +35,16 @@ export interface ComputedMatch {
   /** Changes with the posting, the reasons or the candidate's headline: an AI note is then stale. */
   aiKey: string;
 }
+
+/**
+ * `scoreCeiling`, in SQL. The AI's nudge may not pass it, and it is applied again when a
+ * score is read: rows stored before the ceiling existed show it at once, and the next
+ * recompute stores it.
+ */
+const CEILING = (reasons: SQL | typeof roleMatches.reasons): SQL =>
+  sql`(CASE WHEN ${reasons} @> '[{"kind":"gap"}]'::jsonb THEN ${sql.raw(String(SCORE_WITH_GAP))} ELSE 100 END)`;
+const capped = (score: SQL | AnyPgColumn, reasons: SQL | typeof roleMatches.reasons): SQL<number> =>
+  sql<number>`LEAST(${score}, ${CEILING(reasons)})`;
 
 /** One recompute at a time for a candidate. Held until the transaction ends. */
 export async function lockCandidateMatches(tx: DbOrTx, userId: number): Promise<void> {
@@ -90,7 +102,7 @@ export async function writeMatches(
           aiNote: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key THEN ${roleMatches.aiNote} END`,
           aiAdjustment: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key THEN ${roleMatches.aiAdjustment} ELSE 0 END`,
           rankScore: sql`CASE WHEN ${roleMatches.aiKey} = excluded.ai_key
-            THEN LEAST(100, GREATEST(0, excluded.score + ${roleMatches.aiAdjustment}))
+            THEN LEAST(${CEILING(sql`excluded.reasons`)}, GREATEST(0, excluded.score + ${roleMatches.aiAdjustment}))
             ELSE excluded.score END`,
           aiKey: sql`excluded.ai_key`,
         },
@@ -164,13 +176,13 @@ export type Reader = 'own' | 'withoutPay';
 const COLUMNS: Record<Reader, { score: SQL; rank: SQL; isOutside: SQL }> = {
   own: {
     // The score with the AI's nudge: what the list is sorted by is what it shows.
-    score: sql`m.rank_score`,
-    rank: sql`m.rank_score`,
+    score: capped(sql`m.rank_score`, sql`m.reasons`),
+    rank: capped(sql`m.rank_score`, sql`m.reasons`),
     isOutside: sql`m.is_outside_preferences`,
   },
   withoutPay: {
-    score: sql`m.score_for_assistants`,
-    rank: sql`m.score_for_assistants`,
+    score: capped(sql`m.score_for_assistants`, sql`m.reasons`),
+    rank: capped(sql`m.score_for_assistants`, sql`m.reasons`),
     isOutside: sql`m.is_outside_for_assistants`,
   },
 };
@@ -330,29 +342,27 @@ function readReasons(value: unknown, reader: Reader = 'own'): MatchReason[] {
 const SAME_FOR_ALL = new Set<MatchReason['dimension']>(['title', 'location', 'seniority']);
 
 /**
- * For the list, what tells roles apart: why it is outside when it is, the skills it asks
- * for that the candidate has, what is missing, and then the rest.
+ * For the list, two lines at most: what speaks for the role, and what is missing. The one
+ * that tells roles apart comes first: the skills it asks for that the candidate has, then
+ * other facts, then what every row has. A role outside the preferences says why instead of
+ * what is missing. The page of the role has every reason.
  */
 export function topReasons(reasons: MatchReason[], isOutside: boolean): MatchReason[] {
-  const outside = isOutside ? reasons.filter((reason) => reason.kind === 'outside') : [];
   const fits = reasons.filter((reason) => reason.kind === 'fit');
-  const skills = fits.filter((reason) => reason.dimension === 'skills');
-  const missing = reasons.filter((reason) => reason.kind === 'gap').slice(0, 1);
-  const telling = fits.filter(
-    (reason) => reason.dimension !== 'skills' && !SAME_FOR_ALL.has(reason.dimension),
-  );
-  const all = [...outside, ...skills, ...missing, ...telling].slice(0, 3);
-  // Said only when there is little else to say.
-  return all.length > 1
-    ? all
-    : [...all, ...fits.filter((reason) => SAME_FOR_ALL.has(reason.dimension))].slice(0, 2);
+  const fit =
+    fits.find((reason) => reason.dimension === 'skills') ??
+    fits.find((reason) => !SAME_FOR_ALL.has(reason.dimension)) ??
+    fits[0];
+  const outside = isOutside ? reasons.find((reason) => reason.kind === 'outside') : undefined;
+  const against = outside ?? reasons.find((reason) => reason.kind === 'gap');
+  return (outside ? [outside, fit] : [fit, against]).filter((reason) => reason !== undefined);
 }
 
 export async function loadMatch(userId: number, roleId: number): Promise<MatchDetail | null> {
   const [row] = await getDb()
     .select({
-      score: roleMatches.rankScore,
-      aiAdjustment: sql<number>`${roleMatches.rankScore} - ${roleMatches.score}`,
+      score: capped(roleMatches.rankScore, roleMatches.reasons),
+      aiAdjustment: sql<number>`${capped(roleMatches.rankScore, roleMatches.reasons)} - ${capped(roleMatches.score, roleMatches.reasons)}`,
       isOutsidePreferences: roleMatches.isOutsidePreferences,
       state: roleMatches.state,
       reasons: roleMatches.reasons,
@@ -371,7 +381,13 @@ export async function loadMatchWithoutPay(
   roleId: number,
 ): Promise<MatchWithoutPay | null> {
   const [row] = await getDb()
-    .select({ score: roleMatches.scoreWithoutPay, reasons: roleMatches.reasons })
+    .select({
+      // LEAST ignores a null, so "not worked out yet" has to be kept as one.
+      score: sql<
+        number | null
+      >`CASE WHEN ${roleMatches.scoreWithoutPay} IS NOT NULL THEN ${capped(roleMatches.scoreWithoutPay, roleMatches.reasons)} END`,
+      reasons: roleMatches.reasons,
+    })
     .from(roleMatches)
     .where(and(eq(roleMatches.userId, userId), eq(roleMatches.roleId, roleId)))
     .limit(1);
@@ -480,7 +496,7 @@ export async function writeAiNote(
     .set({
       aiNote: note.text,
       aiAdjustment: note.adjustment,
-      rankScore: sql`LEAST(100, GREATEST(0, ${roleMatches.score} + ${note.adjustment}))`,
+      rankScore: sql`LEAST(${CEILING(roleMatches.reasons)}, GREATEST(0, ${roleMatches.score} + ${note.adjustment}))`,
       updatedAt: now,
     })
     .where(

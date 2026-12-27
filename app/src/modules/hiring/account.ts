@@ -17,6 +17,7 @@ registerEraseStep('hiring', async ({ userId, now }) => {
     `DELETE FROM application_notes WHERE application_id IN ${THEIRS}`,
     'DELETE FROM applications WHERE candidate_user_id = $1',
     'DELETE FROM work_email_codes WHERE user_id = $1',
+    'DELETE FROM hiring_decision_notices WHERE user_id = $1',
     'DELETE FROM held_companies WHERE user_id = $1',
     'DELETE FROM hiring_alerts WHERE user_id = $1',
     'DELETE FROM hiring_profiles WHERE user_id = $1',

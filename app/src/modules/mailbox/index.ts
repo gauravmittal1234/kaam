@@ -4,6 +4,6 @@
  */
 export { disconnectMailbox, finishConnect, getMailbox, startConnect } from './connect';
 export type { ConnectResult } from './connect';
-export { accessTokenFor, markRefused, type AccessOptions } from './tokens';
-export { holdConnected } from './queries';
+export { accessTokenFor, MAILBOX_ENDED_JOB, markRefused, type AccessOptions } from './tokens';
+export { claimEndedNotice, holdConnected, releaseEndedNotice } from './queries';
 export * from './types';

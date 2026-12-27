@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { CONNECTION_ENDED, type MailStatus, type MessageView, type TrackerPitch } from '../types';
 import { SendCard, TrackerDetail } from './OutreachViews';
+import { OwnWayCard } from './SelfSent';
+import { StageTrack } from './StageTrack';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
@@ -35,6 +37,29 @@ const message = (over: Partial<MessageView>): MessageView => ({
   fingerprint: 'as-shown',
   ...over,
 });
+
+const trackerPitch = (over: Partial<TrackerPitch>): TrackerPitch => ({
+  pitchId: 12,
+  roleTitle: 'Engineer',
+  companyId: 1,
+  companyName: 'Tidewater',
+  stage: 'sent',
+  sentAt: at,
+  appliedAt: null,
+  selfSent: null,
+  timeline: [],
+  first: message({ status: 'sent', sentAt: at }),
+  followUps: [message({ id: 2, kind: 'follow_up', step: 1, status: 'approved' })],
+  areRepliesUnseen: false,
+  replyCount: 0,
+  needsAnswer: false,
+  lastWriter: null,
+  page: null,
+  channelText: null,
+  ...over,
+});
+const application = (over: Partial<TrackerPitch>, mail: MailStatus = READY) =>
+  renderToStaticMarkup(<TrackerDetail view={trackerPitch(over)} mail={mail} />);
 
 describe('a send in doubt on the pitch page', () => {
   const card = (mail: MailStatus) =>
@@ -103,22 +128,7 @@ describe('the send card for a company on hold', () => {
 });
 
 describe('follow-ups on the tracker', () => {
-  const view = (areRepliesUnseen: boolean): TrackerPitch => ({
-    pitchId: 12,
-    roleTitle: 'Engineer',
-    companyId: 1,
-    companyName: 'Tidewater',
-    stage: 'sent',
-    sentAt: at,
-    appliedAt: null,
-    timeline: [],
-    first: message({ status: 'sent', sentAt: at }),
-    followUps: [message({ id: 2, kind: 'follow_up', step: 1, status: 'approved' })],
-    areRepliesUnseen,
-    replyCount: 0,
-    page: null,
-    channelText: null,
-  });
+  const view = (areRepliesUnseen: boolean): TrackerPitch => trackerPitch({ areRepliesUnseen });
   const html = (unseen: boolean) =>
     renderToStaticMarkup(<TrackerDetail view={view(unseen)} mail={READY} />);
 
@@ -127,5 +137,86 @@ describe('follow-ups on the tracker', () => {
     expect(html(true)).not.toContain('data-testid="send-follow-up"');
     expect(html(false)).not.toContain('data-testid="replies-unseen"');
     expect(html(false)).toContain('data-testid="send-follow-up"');
+  });
+});
+
+describe('what happens next on an application', () => {
+  it('promises to tell them of a reply only while Rolish can see one', () => {
+    expect(application({ followUps: [] })).toContain('We tell you when');
+    for (const [over, mail] of [
+      [{ followUps: [] }, ENDED],
+      [{}, ENDED],
+      [{ replyCount: 1, lastWriter: 'you' }, ENDED],
+      [{ followUps: [] }, { state: 'not_connected' }],
+      [{ areRepliesUnseen: true }, READY],
+    ] as [Partial<TrackerPitch>, MailStatus][]) {
+      const html = application(over, mail);
+      expect(html).not.toContain('We tell you when');
+      expect(html).toContain('Check your own inbox');
+    }
+    expect(application({}, ENDED)).toContain('href="/preferences#mailbox"');
+  });
+
+  it('says who wrote last, and lets them say that no answer is needed', () => {
+    const waiting = application({ replyCount: 1, lastWriter: 'them', needsAnswer: true });
+    expect(waiting).toContain('Tidewater wrote back');
+    expect(waiting).toContain('data-testid="dismiss-answer"');
+    const answered = application({ replyCount: 1, lastWriter: 'you' });
+    expect(answered).toContain('You answered Tidewater');
+    expect(answered).not.toContain('wrote back');
+    expect(answered).not.toContain('data-testid="dismiss-answer"');
+  });
+
+  it('says plainly that they sent it themself, with every stage theirs to set', () => {
+    const own = {
+      sentAt: null,
+      first: null,
+      followUps: [],
+      selfSent: { on: '2026-12-27', via: 'linkedin', stage: 'sent' },
+    } as Partial<TrackerPitch>;
+    const html = application(own);
+    expect(html).toContain('You sent this yourself');
+    expect(html).toContain('Rolish did not send it');
+    expect(html).toContain('<option value="replied"');
+    expect(html).toContain('I have not sent it');
+    expect(html).not.toContain('Review your pitch');
+    expect(application({ ...own, stage: 'interview' })).not.toContain('I have not sent it');
+    // A pitch Rolish sent has its replies counted, not typed.
+    expect(application({})).not.toContain('<option value="replied"');
+  });
+});
+
+describe('a pitch that has not gone', () => {
+  const card = (over: object) =>
+    renderToStaticMarkup(
+      <OwnWayCard pitchId={12} canMark today="2026-12-27" notChecked={0} flagged={0} {...over} />,
+    );
+
+  it('can be marked as sent another way, today or before, with unchecked text named', () => {
+    expect(card({})).toContain('max="2026-12-27"');
+    expect(card({})).toContain('cannot see replies');
+    expect(card({})).not.toContain('data-testid="self-sent-unchecked"');
+    expect(card({ notChecked: 2, flagged: 1 })).toContain(
+      'This pitch has 2 sentences not checked and 1 claim not backed.',
+    );
+  });
+
+  it('can be discarded even when there is nothing written to send', () => {
+    expect(card({ canMark: false })).not.toContain('data-testid="self-sent-form"');
+    expect(card({ canMark: false })).toContain('Discard this pitch');
+  });
+});
+
+describe('the track on a row', () => {
+  const track = (stage: 'sent' | 'interview' | 'closed' | 'drafted', replyCount = 0) =>
+    renderToStaticMarkup(<StageTrack stage={stage} replyCount={replyCount} />);
+
+  it('names the current step in words, and marks one step only', () => {
+    expect(track('interview')).toContain('Now: Interview');
+    expect(track('interview').match(/aria-current="step"/g)).toHaveLength(1);
+    expect(track('drafted')).not.toContain('aria-current');
+    // Ended: only what is known to have happened.
+    expect(track('closed').match(/\(done\)/g)).toHaveLength(1);
+    expect(track('closed', 1).match(/\(done\)/g)).toHaveLength(2);
   });
 });

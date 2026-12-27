@@ -29,37 +29,21 @@
   gap: 10px;
 }
 .head h1 {
-  font: 700 26px/32px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
 .notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice needs from '../../../components/ui/Notice.module.css';
 }
 .good {
-  background: var(--green-soft);
-  color: var(--green);
+  composes: good from '../../../components/ui/Notice.module.css';
 }
 .bad {
-  background: var(--red-soft);
-  color: var(--red);
+  composes: bad from '../../../components/ui/Notice.module.css';
 }
 .info {
-  background: var(--ind-soft);
-  color: var(--ind-press);
+  composes: info from '../../../components/ui/Notice.module.css';
 }
 .settle {
   display: grid;
@@ -70,7 +54,7 @@
   border-radius: var(--r-md);
 }
 .settle h3 {
-  font: 700 16px/22px var(--disp);
+  font: 600 16px/22px var(--disp);
   color: var(--ink);
 }
 .formError {
@@ -96,46 +80,9 @@
 
 /* ---- applications ---- */
 .stageTabs {
-  display: flex;
-  gap: 24px;
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.stageTabs::-webkit-scrollbar {
-  display: none;
-}
-.stageTabs a {
-  flex: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-}
-.stageTabs a:hover {
-  color: var(--ink);
-  text-decoration: none;
-}
-.stageTabs a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.stageTabs a:focus-visible {
-  outline-offset: -2px;
-}
-.stageTabs span {
-  min-width: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-full);
-  background: var(--sunken);
-  color: var(--ink2);
-  font: 500 12px/20px var(--body);
-  text-align: center;
 }
 .filterLine {
   padding: 12px var(--pad);
@@ -150,10 +97,10 @@
 .rows > li {
   position: relative;
   display: grid;
-  grid-template-columns: 40px minmax(0, 5fr) minmax(0, 4fr) minmax(140px, auto);
+  grid-template-columns: 40px minmax(0, 5fr) minmax(340px, 4fr) minmax(140px, auto);
   gap: 16px;
   align-items: center;
-  padding: 16px var(--pad);
+  padding: 20px var(--pad);
   transition: background-color var(--fast);
 }
 .rows > li + li {
@@ -193,6 +140,42 @@
   gap: 4px;
   justify-items: start;
 }
+/* Sent, Replied, Interview, Offer. The bar is over the words; the current step is also named. */
+.track {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  gap: 4px;
+}
+/* Each step is as wide as its words need, so the named one never runs into the next. */
+.track li {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 4px solid var(--line);
+  font: var(--t-small);
+  color: var(--mute);
+  white-space: nowrap;
+}
+.track svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.track li[data-state='done'] {
+  border-top-color: var(--ink);
+  color: var(--ink2);
+}
+.track li[data-state='now'] {
+  border-top-color: var(--ind);
+  color: var(--ink);
+  font-weight: 700;
+}
 .rowsAction {
   position: relative;
   z-index: 1;
@@ -205,9 +188,17 @@
     gap: 8px 12px;
     align-items: start;
   }
+  .rowsNext {
+    justify-items: stretch;
+  }
+  .rowsNext > :not(ol) {
+    justify-self: start;
+  }
   .rowsNext,
   .rowsAction {
     grid-column: 2;
+  }
+  .rowsAction {
     justify-content: start;
   }
   .rowsAction:empty {
@@ -296,7 +287,7 @@
   justify-content: space-between;
 }
 .followUpHead h3 {
-  font: 600 15px/22px var(--body);
+  font: 600 16px/24px var(--body);
   overflow-wrap: anywhere;
 }
 .editor {
@@ -341,7 +332,7 @@
     padding: 16px;
   }
   .head h1 {
-    font-size: 22px;
+    font-size: 24px;
     line-height: 28px;
   }
   .list > li {

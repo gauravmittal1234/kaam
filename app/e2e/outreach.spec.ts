@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -64,8 +64,7 @@ async function sendAPitch(
 ): Promise<{ email: string; pitchId: string; to: People }> {
   const email = await signInAsNew(page, browser, baseURL, label);
   runScript('e2e-seed-matches', email);
-  await page.goto('/matches');
-  await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+  await startPitchFromJobs(page, ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
@@ -212,6 +211,10 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
     .getByRole('link', { name: /Messages/ })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
+  // On a wide screen the newest conversation opens by itself; a phone keeps the list.
+  if ((page.viewportSize()?.width ?? 0) > 960) {
+    await expect(page).toHaveURL(new RegExp(`/messages/${pitchId}$`));
+  }
   await expect(page.getByTestId('conversation-row')).toContainText('Thanks Asha.');
   await expectNoSidewaysScroll(page);
   await page.getByTestId('conversation-row').getByRole('link', { name: ROLE, exact: true }).click();
@@ -221,7 +224,8 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   );
   await expect(reply.locator('b')).toHaveCount(0);
   await expect(reply.getByTestId('reply-category')).toHaveText('Wants a call');
-  await expect(page.getByTestId('nav-badge-messages')).toHaveCount(0);
+  // Read is not answered: the mark stays until the candidate replies.
+  await expect(page.getByTestId('nav-badge-messages')).toContainText('1');
 
   // Answer on the same thread: draft, approve the exact text, then send.
   const replyCard = page.getByTestId('reply-card');
@@ -235,6 +239,9 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await replyCard.getByTestId('send-reply').click();
   await expect(page.getByTestId('thread').locator('li')).toHaveCount(3, { timeout: 60_000 });
   await expect(page.getByTestId('thread')).toContainText('Tuesday works. Would 4 pm suit you?');
+  await eventually(page, async () => {
+    await expect(page.getByTestId('nav-badge-messages')).toHaveCount(0, { timeout: 1000 });
+  });
   await expectNoSidewaysScroll(page);
   await page.goto('/dev/mailbox');
   await expect(sentMail(page, to.priya)).toHaveCount(2);

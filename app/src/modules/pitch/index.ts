@@ -16,7 +16,7 @@ import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
 import { loadContext } from './context';
-import { lockEditablePitch, voidApproval } from './documents';
+import { lockEditablePitch, SELF_SENT_LOCKED, voidApproval } from './documents';
 import { regreet } from './greeting';
 import { findWorkEmail, foundRecipient, recipientInputSchema } from './people';
 import { storedChoices } from './company-people';
@@ -67,7 +67,14 @@ import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { getPitchDocuments, type PitchDocuments } from './application';
-export { restoreDocumentVersion, saveDocument } from './documents';
+export { restoreDocumentVersion, saveDocument, SELF_SENT_LOCKED } from './documents';
+export {
+  clearSelfSent,
+  lockSelfSentStage,
+  recordSelfSent,
+  retirePitch,
+  setSelfSentStage,
+} from './self-sent';
 export { isDoNotContact, isSendableAddress, mailboxOf } from './people';
 export { addDoNotContact, forgetPerson } from './removal';
 export { findPeopleForRole, runCompanyPeopleUpkeep } from './company-people';
@@ -97,6 +104,7 @@ export {
   DOC_KINDS,
   PITCH_STATUSES,
   RECIPIENT_TYPES,
+  SELF_SENT_WAYS,
   SIZE_TIERS,
   type ClaimStatus,
   type DocKind,
@@ -112,6 +120,8 @@ export {
   PITCH_NAME_LOOKUPS_PER_DAY,
   PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
+  SELF_SENT_LABEL,
+  SELF_SENT_TEXT,
   type ClaimView,
   type ContactHelp,
   type ContactOption,
@@ -121,6 +131,9 @@ export {
   type PitchView,
   type PlanView,
   type RecipientView,
+  type SelfSent,
+  type SelfSentStage,
+  type SelfSentWay,
   type UnitView,
 } from './types';
 
@@ -498,6 +511,7 @@ export async function approvePitch(
   return inTransaction(async (tx) => {
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
+    if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
     if (pitch.status === 'approved' && pitch.approvedAt && pitch.approvedHash) {
       return { approvedAt: pitch.approvedAt, hash: pitch.approvedHash };
     }
@@ -591,6 +605,7 @@ export async function lockPitchForSend(
   const pitch = await lockOwnPitch(tx, userId, pitchId);
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt || pitch.sendLockedAt) return;
+  if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
   if (pitch.status !== 'approved') throw errors.conflict('Only an approved pitch can be sent.');
   await updatePitch(tx, pitchId, { sendLockedAt: at });
 }

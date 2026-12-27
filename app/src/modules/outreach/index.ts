@@ -26,8 +26,11 @@ export {
 } from './drafts';
 export { disconnectOwnMailbox } from './disconnect';
 export { SETTLE_ANSWERS, settleSend, type SettleAnswer, type SettleResult } from './settle';
+export { discardPitch, markSelfSent, undoSelfSent } from './self-sent';
+export { runReconnectNotice } from './reconnect';
 export { checkReplies, followStage, setReplyCategory, setStage } from './replies';
 export {
+  dismissAnswer,
   getAttention,
   getConversation,
   getFunnel,

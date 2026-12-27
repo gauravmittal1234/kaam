@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, fictionalEmail, readSignInCode, signInAsNew } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  fictionalEmail,
+  readSignInCode,
+  signInAsNew,
+  startPitchFromJobs,
+} from './helpers';
 import { ScriptedAssistant } from './mcp-client';
 
 /**
@@ -309,8 +315,7 @@ test('signing in on the way, declining, and another person’s records', async (
     // Someone else has a pitch.
     const owner = await ownerContext.newPage();
     runScript('e2e-seed-matches', await signInAsNew(owner, browser, origin, 'assistant-owner'));
-    await owner.goto('/matches');
-    await owner.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+    await startPitchFromJobs(owner, ROLE);
     await expect(owner).toHaveURL(/\/pitches\/\d+$/);
     const pitchId = Number(new URL(owner.url()).pathname.split('/').pop());
 

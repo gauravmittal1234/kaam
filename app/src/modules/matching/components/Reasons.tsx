@@ -4,7 +4,7 @@ import styles from './matches.module.css';
 
 const ICON: Record<ReasonKind, IconName> = {
   fit: 'check',
-  gap: 'x',
+  gap: 'dash',
   outside: 'alert',
   note: 'info',
 };
@@ -17,10 +17,17 @@ const SPOKEN: Record<ReasonKind, string> = {
 };
 
 /** A list of reasons. The text is ours (written by the scoring rules), never the posting's. */
-export function ReasonList({ reasons, compact }: { reasons: MatchReason[]; compact?: boolean }) {
+export function ReasonList({
+  reasons,
+  isBrief,
+}: {
+  reasons: MatchReason[];
+  /** In a list: a line each on a phone, cut short. */
+  isBrief?: boolean;
+}) {
   if (reasons.length === 0) return null;
   return (
-    <ul className={[styles.reasons, compact && styles.reasonsCompact].filter(Boolean).join(' ')}>
+    <ul className={[styles.reasons, isBrief && styles.reasonsBrief].filter(Boolean).join(' ')}>
       {reasons.map((reason) => (
         <li key={`${reason.dimension}:${reason.text}`} data-kind={reason.kind}>
           <Icon name={ICON[reason.kind]} size="sm" />

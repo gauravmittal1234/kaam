@@ -19,6 +19,7 @@ export {
   type TextAreaFieldProps,
 } from './Field';
 export { Icon, type IconName } from './Icon';
+export { Money } from './Money';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
 export { BackLink, Frame, PageHeader, Stack, type PageHeaderProps } from './Page';
 export { Skeleton } from './Skeleton';

@@ -1,7 +1,7 @@
 import { ENGAGEMENT_LABEL, engagementText, workKindOf, type Engagement } from '@/lib/engagement';
 import type { Preferences } from '@/modules/profile';
 import { indiaCityOf, type MatchableRole } from '@/modules/roles';
-import type { Dimension, MatchReason, ReasonKind } from './types';
+import { scoreCeiling, type Dimension, type MatchReason, type ReasonKind } from './types';
 
 /**
  * Scores one role for one candidate with fixed rules. No AI, no randomness: the same
@@ -472,7 +472,8 @@ export function scoreRole(input: ScoreInput): ScoreResult {
     }
   }
 
-  const total = () => (possible > 0 ? Math.round((100 * earned) / possible) : 0);
+  const total = () =>
+    possible > 0 ? Math.min(scoreCeiling(reasons), Math.round((100 * earned) / possible)) : 0;
   const isOutside = () => reasons.some((reason) => reason.kind === 'outside');
   const withoutPay = { scoreWithoutPay: total(), isOutsideWithoutPay: isOutside() };
 

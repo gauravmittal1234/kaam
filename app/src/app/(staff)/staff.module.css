@@ -68,9 +68,9 @@
   max-width: 340px;
 }
 .warn {
+  composes: notice needs from '../../components/ui/Notice.module.css';
   /* Its own line, above the fields. */
   flex: 1 1 100%;
-  font: var(--t-meta);
 }
 .error {
   flex: 1 1 100%;
@@ -241,7 +241,7 @@
   gap: 8px;
 }
 .spend strong {
-  font: 700 28px/36px var(--disp);
+  font: 600 28px/36px var(--disp);
 }
 .spend progress {
   appearance: none;

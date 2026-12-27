@@ -39,6 +39,15 @@ export const matchReasonsSchema = z
   .max(30);
 export type MatchReason = z.infer<typeof matchReasonsSchema>[number];
 
+/**
+ * The most a role can score while something is missing. "100" above a line that says what
+ * the person lacks reads as a mistake. Reasons about pay are never gaps, so this gives
+ * nothing about the private minimum away.
+ */
+export const SCORE_WITH_GAP = 95;
+export const scoreCeiling = (reasons: readonly Pick<MatchReason, 'kind'>[]): number =>
+  reasons.some((reason) => reason.kind === 'gap') ? SCORE_WITH_GAP : 100;
+
 export { MATCH_STATES, type MatchState };
 
 export const MATCH_VIEWS = ['fits', 'outside', 'saved', 'dismissed'] as const;

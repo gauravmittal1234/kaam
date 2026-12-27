@@ -42,18 +42,8 @@
   margin-left: -12px;
 }
 .notice {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 16px var(--pad);
-  border-bottom: 1px solid var(--line);
-  background: var(--tint);
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-.notice svg {
-  flex: none;
-  margin-top: 2px;
+  composes: notice from '../../../components/ui/Notice.module.css';
+  margin: 0 var(--pad) 16px;
 }
 .cardStack {
   display: grid;
@@ -273,9 +263,6 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-}
-.notice + .filters {
-  padding-top: 16px;
 }
 .filters[aria-busy='true'] {
   opacity: 0.7;

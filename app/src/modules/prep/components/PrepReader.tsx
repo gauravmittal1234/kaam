@@ -4,7 +4,9 @@ import { panelStyles as panel } from '@/components/forms';
 import { Badge, ButtonLink, Card, Icon, PageHeader, Stack, type BadgeTone } from '@/components/ui';
 import { indiaDate, writeDay, writeMoment } from '@/lib/india-time';
 import { hostOfLink, isPlainHttpsLink } from '@/lib/web-link';
+import { firstSentence } from '../first-sentence';
 import { PARTS, type Part } from '../parts';
+import { sayResume } from '../say-resume';
 import { writeAmount } from '../sums';
 import type {
   Anchor,
@@ -24,11 +26,12 @@ import type {
 } from '../types';
 import { PartsNav } from './PartsNav';
 import { PrepProgress, PrepUpkeep, RetryPrepButton } from './PrepControls';
+import { PrintAll } from './PrintAll';
 import styles from './prep.module.css';
 
 /**
  * One pack, read a part at a time, as a page to read and not a pile of cards. Every statement about the company carries the numbers of
- * its sources, and every line written for the candidate says what in their CV, the job or the
+ * its sources, and every line written for the candidate says what in their resume, the job or the
  * company it rests on. All of it is outside or AI text, so it is only ever shown as text.
  */
 
@@ -41,7 +44,7 @@ const ROUND_LABEL: Record<Round, string> = {
   leadership: 'Founder or senior leader',
 };
 const KIND_LABEL: Record<QuestionKind, string> = {
-  cv: 'From your CV',
+  cv: 'From your resume',
   role: 'About this job',
   company: 'About the company',
   behaviour: 'How you have handled things',
@@ -123,7 +126,7 @@ const slug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 /** The parts at the left, the text in the middle, and what is in this part at the right. */
 function Reader({
   prep,
-  ready,
+  ready: stored,
   part,
   children,
 }: {
@@ -132,6 +135,7 @@ function Reader({
   part: Part;
   children: ReactNode;
 }) {
+  const ready = { ...stored, pack: sayResume(stored.pack) };
   const cite = { prepId: prep.id, sources: ready.sources };
   const blocks = blocksOf(part, ready, cite).filter((block) => !block.props.isEmpty);
   const at = PARTS.findIndex((each) => each.id === part);
@@ -144,6 +148,7 @@ function Reader({
   };
   return (
     <div className={styles.reader}>
+      <PrintAll />
       <PartsNav key={part} className={styles.parts}>
         {PARTS.map((each) => (
           <Link
@@ -167,10 +172,7 @@ function Reader({
           </p>
         )}
         {part === 'start' && ready.pack.start.oneThing ? (
-          <div className={styles.lead}>
-            <p className={styles.leadLabel}>If they remember one thing about you</p>
-            <p className={styles.leadText}>{ready.pack.start.oneThing}</p>
-          </div>
+          <OneThing text={ready.pack.start.oneThing} />
         ) : null}
         <Card>{blocks}</Card>
         {part === 'sources' ? null : (
@@ -311,8 +313,37 @@ function Cites({ numbers, cite }: { numbers: number[]; cite: Cite }) {
   );
 }
 
-/** What a question rests on. The CV and the job are quoted; the company is cited. */
-function Basis({ anchor, cite }: { anchor: Anchor; cite: Cite }) {
+/** One sentence to hold on to. What the AI wrote after it is a tap away. */
+function OneThing({ text }: { text: string }) {
+  const { first, rest } = firstSentence(text);
+  return (
+    <div className={styles.lead} data-testid="one-thing">
+      <p className={styles.leadLabel}>If they remember one thing about you</p>
+      <p className={styles.leadText}>{first}</p>
+      {rest ? (
+        <details className={styles.leadMore}>
+          <summary>Read more</summary>
+          <p>{rest}</p>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+const QUOTED = { cv: 'your resume', job: 'the job' } as const;
+
+/** The line something rests on, copied from the resume or the job. Closed until it is asked for. */
+function Quote({ from, quote }: { from: 'cv' | 'job'; quote: string }) {
+  return (
+    <details className={styles.quote}>
+      <summary>From {QUOTED[from]}</summary>
+      <p>“{quote}”</p>
+    </details>
+  );
+}
+
+/** What a question rests on. The resume and the job are quoted; the company is cited. */
+function Basis({ anchor, cite, isTucked }: { anchor: Anchor; cite: Cite; isTucked?: boolean }) {
   if (anchor.from === 'company') {
     return (
       <p className={styles.basis}>
@@ -320,28 +351,45 @@ function Basis({ anchor, cite }: { anchor: Anchor; cite: Cite }) {
       </p>
     );
   }
+  if (isTucked) return <Quote from={anchor.from} quote={anchor.quote} />;
   return (
     <p className={styles.basis}>
-      {anchor.from === 'cv' ? 'Your CV' : 'The job'}: “{anchor.quote}”
+      {anchor.from === 'cv' ? 'Your resume' : 'The job'}: “{anchor.quote}”
     </p>
   );
 }
 
-function Points({ points, cite }: { points: Point[]; cite: Cite }) {
+const SHOWN_FIRST = 3;
+
+/** `isShort`: the first three, and the rest behind "Show all". */
+function Points({ points, cite, isShort }: { points: Point[]; cite: Cite; isShort?: boolean }) {
   if (points.length === 0) return null;
-  return (
+  const cut = isShort ? Math.min(SHOWN_FIRST, points.length) : points.length;
+  const list = (some: Point[]) => (
     <ul className={styles.points}>
-      {points.map((point, index) => (
+      {some.map((point, index) => (
         <li key={index}>
           {point.text} <Cites numbers={point.sources} cite={cite} />
           {(point.from === 'cv' || point.from === 'job') && point.quote ? (
-            <span className={styles.from}>
-              {point.from === 'cv' ? 'Your CV' : 'The job'}: “{point.quote}”
-            </span>
+            <Quote from={point.from} quote={point.quote} />
           ) : null}
         </li>
       ))}
     </ul>
+  );
+  return (
+    <>
+      {list(points.slice(0, cut))}
+      {cut < points.length ? (
+        <details className={styles.rest}>
+          <summary>
+            <span data-when="closed">Show all {points.length}</span>
+            <span data-when="open">Show fewer</span>
+          </summary>
+          {list(points.slice(cut))}
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -381,7 +429,7 @@ function startBlocks(pack: PrepPack, cite: Cite): Block[] {
   return [
     <Block key="1" title="Know these before you walk in" isEmpty={start.essentials.length === 0}>
       <Section>
-        <Points points={start.essentials} cite={cite} />
+        <Points points={start.essentials} cite={cite} isShort />
       </Section>
     </Block>,
     <Block
@@ -391,7 +439,7 @@ function startBlocks(pack: PrepPack, cite: Cite): Block[] {
       isEmpty={start.intro.length === 0}
     >
       <Section>
-        <Points points={start.intro} cite={cite} />
+        <Points points={start.intro} cite={cite} isShort />
       </Section>
     </Block>,
     <Block
@@ -401,9 +449,9 @@ function startBlocks(pack: PrepPack, cite: Cite): Block[] {
     >
       <Section>
         <h3>Why this company</h3>
-        <Points points={start.whyCompany} cite={cite} />
+        <Points points={start.whyCompany} cite={cite} isShort />
         <h3>Why you</h3>
-        <Points points={start.whyYou} cite={cite} />
+        <Points points={start.whyYou} cite={cite} isShort />
       </Section>
     </Block>,
     <Block
@@ -415,7 +463,7 @@ function startBlocks(pack: PrepPack, cite: Cite): Block[] {
       {start.gaps.map((gap, index) => (
         <Section key={index}>
           <p className={styles.strong}>{gap.gap}</p>
-          <Basis anchor={gap.anchor} cite={cite} />
+          <Basis anchor={gap.anchor} cite={cite} isTucked />
           <p className={styles.body}>{gap.howToHandle}</p>
         </Section>
       ))}
@@ -425,7 +473,7 @@ function startBlocks(pack: PrepPack, cite: Cite): Block[] {
         <Section key={index}>
           <p className={styles.strong}>{ROUND_LABEL[round.round]}</p>
           <p className={styles.body}>{round.looksFor}</p>
-          <Points points={round.howToShowIt} cite={cite} />
+          <Points points={round.howToShowIt} cite={cite} isShort />
         </Section>
       ))}
     </Block>,

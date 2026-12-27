@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/config';
 import { openToken, sealToken } from '@/lib/crypto/token-box';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import { MailNotConnectedError } from '@/ports/mail';
 import {
@@ -13,6 +14,9 @@ import {
   updateMailbox,
   type MailboxRow,
 } from './queries';
+
+/** Tells the candidate, once, that the connection ended. Outreach has the handler. */
+export const MAILBOX_ENDED_JOB = 'mailbox.connection_ended';
 
 /** A token this close to its end is replaced before it is used. */
 const SPARE_MS = 60_000;
@@ -70,6 +74,8 @@ async function needsReconnect(
     },
     tx,
   );
+  // Queued with the change: they are told if, and only if, the connection has ended.
+  await enqueueIn(tx, MAILBOX_ENDED_JOB, { mailboxId: row.id }, { maxAttempts: 3 });
 }
 
 export interface AccessOptions {

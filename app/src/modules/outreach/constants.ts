@@ -67,6 +67,9 @@ export const EVENT_KINDS = [
   'stage_followed',
   'page_turned_off',
   'page_turned_on',
+  // The candidate sent it themself, away from Rolish; or took that back.
+  'self_sent',
+  'self_sent_undone',
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

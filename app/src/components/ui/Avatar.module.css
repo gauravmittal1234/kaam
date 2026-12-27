@@ -54,7 +54,7 @@
 /* A company: square, with the first letter of its name. */
 .mark {
   border-radius: var(--r-md);
-  font: 700 18px/1 var(--disp);
+  font: 600 18px/1 var(--disp);
 }
 .mark.sm {
   font-size: 14px;

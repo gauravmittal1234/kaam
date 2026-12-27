@@ -1,5 +1,5 @@
-import { monthsText, RATE_PERIOD_TEXT, type Engagement, type RatePeriod } from '@/lib/engagement';
-import { formatRupees } from '@/lib/rupees';
+import { monthsText, type Engagement, type RatePeriod } from '@/lib/engagement';
+import { moneyInWords, shortRupees } from '@/lib/rupees';
 
 /** Shapes, limits and sums for offers. Whole rupees. Safe to import from client components. */
 
@@ -85,7 +85,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'fixed',
       label: 'Fixed pay',
       certainty: 'fixed',
-      text: `${formatRupees(fixed)} a year`,
+      text: `${shortRupees(fixed)} a year`,
       yearly: fixed,
       monthly: Math.round(fixed / 12),
       meaning:
@@ -97,7 +97,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'variable',
       label: 'Variable pay',
       certainty: 'not_guaranteed',
-      text: `${formatRupees(variable)} a year`,
+      text: `${shortRupees(variable)} a year`,
       yearly: variable,
       monthly: null,
       meaning: 'Depends on targets. It can pay less than this, or nothing.',
@@ -108,7 +108,7 @@ export function breakdownOf(terms: OfferTerms): Breakdown {
       key: 'joining',
       label: 'Joining bonus',
       certainty: 'once',
-      text: formatRupees(joining),
+      text: shortRupees(joining),
       yearly: joining,
       monthly: null,
       meaning: 'Paid once. Ask whether you have to pay it back if you leave early.',
@@ -146,7 +146,7 @@ function rateBreakdown({ rate, ratePeriod, lengthMonths, esopText }: OfferTerms)
       key: 'rate',
       label: ratePeriod === 'project' ? 'Project fee' : 'Rate',
       certainty: 'while_working',
-      text: `${formatRupees(rate)} ${RATE_PERIOD_TEXT[ratePeriod]}`,
+      text: moneyInWords({ min: rate, max: rate, interval: ratePeriod }),
       yearly: null,
       monthly: ratePeriod === 'month' ? rate : null,
       meaning:

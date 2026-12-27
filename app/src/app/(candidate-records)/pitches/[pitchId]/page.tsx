@@ -2,16 +2,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { indiaDate } from '@/lib/india-time';
 import { canReceiveOnRolish, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
-import { SendCard } from '@/modules/outreach/components';
+import { OwnWayCard, SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
-import { PitchReview } from '@/modules/pitch/components';
+import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
 
 export const metadata: Metadata = { title: 'Pitch' };
 export const dynamic = 'force-dynamic';
@@ -37,13 +38,16 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   const pay = await getPayView(user.id, pitch.role.id);
   const first = outreach?.first;
+  const isSending = first ? first.isInDoubt || SENDING.includes(first.status) : false;
+  const hasGone = pitch.sentAt !== null || pitch.selfSent !== null || appliedAt !== null;
+  const now = new Date();
   return (
     <PitchReview
       pitch={pitch}
       fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
-      now={new Date()}
+      now={now}
       appliedAt={appliedAt}
-      isSending={first ? first.isInDoubt || SENDING.includes(first.status) : false}
+      isSending={isSending}
       sendSlot={
         outreach ? (
           <>
@@ -66,15 +70,31 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
           </>
         ) : null
       }
+      ownWay={
+        hasGone || isSending ? null : (
+          <OwnWayCard
+            pitchId={pitch.id}
+            canMark={pitch.documents !== null && pitch.status !== 'drafting'}
+            today={indiaDate(now)}
+            notChecked={pitch.counts.notChecked}
+            flagged={pitch.counts.flagged}
+          />
+        )
+      }
       aside={pay ? <PayCard view={pay} title="Pay for this role" /> : null}
+      known={known}
       below={
-        <KnownPeopleCard
-          companyId={pitch.company.id}
-          companyName={pitch.company.name}
-          total={known.total}
-          people={known.people}
-          role={{ title: pitch.role.title, companyName: pitch.company.name }}
-        />
+        known.total > 0 ? (
+          <div id={KNOWN_PEOPLE_ID}>
+            <KnownPeopleCard
+              companyId={pitch.company.id}
+              companyName={pitch.company.name}
+              total={known.total}
+              people={known.people}
+              role={{ title: pitch.role.title, companyName: pitch.company.name }}
+            />
+          </div>
+        ) : null
       }
     />
   );

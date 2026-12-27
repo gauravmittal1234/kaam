@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { RecipientType } from '@/modules/pitch/schema';
+import type { SelfSent } from '@/modules/pitch/types';
 import {
   OUTREACH_STAGES,
   type CancelReason,
@@ -89,6 +90,9 @@ export const PENDING_STATUSES: MessageStatus[] = [
   'approved',
   'failed',
 ];
+
+/** Where Gmail is connected and reconnected. */
+export const RECONNECT_PATH = '/preferences#mailbox';
 
 /** One claim in an AI draft and the quote that backs it. */
 export const evidenceSchema = z
@@ -188,11 +192,15 @@ export interface TrackerItem {
   sentAt: Date | null;
   /** When the candidate applied with it through Rolish: no email went out. */
   appliedAt: Date | null;
+  /** They sent it themself, away from Rolish. */
+  selfSent: SelfSent | null;
   replyCount: number;
   viewCount: number;
   /** Follow-ups not yet sent, skipped or cancelled. */
   openFollowUps: number;
   draftsToApprove: number;
+  /** When the next follow-up is due to be drafted. Null: none is planned. */
+  nextFollowUpAt: Date | null;
 }
 
 export type Funnel = Record<TrackerStage, number>;
@@ -224,10 +232,16 @@ export interface TrackerPitch {
   sentAt: Date | null;
   /** When the candidate applied with it through Rolish: no email went out. */
   appliedAt: Date | null;
+  /** They sent it themself, away from Rolish: no follow-ups, no page, no replies seen. */
+  selfSent: SelfSent | null;
   timeline: TimelineEvent[];
   first: MessageView | null;
   followUps: MessageView[];
   replyCount: number;
+  /** The company wrote last, and the candidate has neither answered nor said it needs none. */
+  needsAnswer: boolean;
+  /** Who wrote last, once somebody has replied. */
+  lastWriter: 'them' | 'you' | null;
   page: PageState | null;
   /** The short text for LinkedIn or WhatsApp. Null until the pitch is sent. */
   channelText: string | null;
@@ -244,6 +258,8 @@ export interface ConversationSummary {
   lastReplyPreview: string | null;
   unreadCount: number;
   replyCount: number;
+  /** The company wrote last, and the candidate has neither answered nor said it needs none. */
+  needsAnswer: boolean;
 }
 
 export type ConversationEntry =
@@ -258,6 +274,8 @@ export interface Conversation {
   entries: ConversationEntry[];
   /** The reply the candidate is writing, if any. */
   draft: MessageView | null;
+  /** The company wrote last, and the candidate has neither answered nor said it needs none. */
+  needsAnswer: boolean;
   /** Who a new reply would go to: the latest person who wrote back. Null: nobody has. */
   replyTo: { replyId: number; address: string; name: string | null } | null;
 }

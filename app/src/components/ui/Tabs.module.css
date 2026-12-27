@@ -1,0 +1,44 @@
+/* One look for underlined tabs: links or buttons, with a count in a span. Modules take it
+   with `composes`. */
+.tabs {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs > :is(a, button) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 2px solid transparent;
+  color: var(--mute);
+  font: 500 14px/20px var(--body);
+  white-space: nowrap;
+}
+.tabs > :is(a, button):hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+.tabs > :is(a, button)[aria-current],
+.tabs > :is(a, button)[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+.tabs > :is(a, button):focus-visible {
+  outline-offset: -2px;
+}
+.tabs > :is(a, button) > span {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 500 12px/20px var(--body);
+  text-align: center;
+}

@@ -27,12 +27,14 @@ import { DOC_LIMITS } from './types';
  */
 
 const NOT_FOUND = 'That pitch was not found.';
+export const SELF_SENT_LOCKED =
+  'You marked this pitch as sent by you, so it is kept as it was. Undo that first.';
 
 /** An approved pitch that changes is no longer approved. Call inside the change's transaction. */
 export async function voidApproval(tx: DbOrTx, pitch: PitchRow, now: Date): Promise<void> {
   if (pitch.status !== 'approved') return;
   // What has gone out was approved, and stays so: there is nothing left to approve again.
-  if (pitch.sentAt) return;
+  if (pitch.sentAt || pitch.selfSentOn) return;
   // Its email is with the mailbox right now: what was approved is what is going.
   if (pitch.sendLockedAt) return;
   await updatePitch(tx, pitch.id, {
@@ -69,6 +71,7 @@ export async function lockEditablePitch(
   if (pitch.sendLockedAt) {
     throw errors.conflict('This pitch is being sent right now, so it cannot be changed.');
   }
+  if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
   if (pitch.status !== 'needs_review' && pitch.status !== 'approved') {
     throw errors.conflict('This pitch is not ready to be changed yet.');
   }

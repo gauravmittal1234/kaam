@@ -86,29 +86,13 @@
 
 /* ---- notices ---- */
 .notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: var(--sp-3) 14px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  overflow-wrap: anywhere;
+  composes: notice needs from '../../../components/ui/Notice.module.css';
 }
-.notice span {
-  min-width: 0;
+.bad {
+  composes: bad from '../../../components/ui/Notice.module.css';
 }
-.notice svg {
-  flex: none;
-  margin-top: 2px;
-}
-.notice.bad {
-  background: var(--red-soft);
-  color: var(--red);
-}
-.notice.info {
-  background: var(--ind-soft);
-  color: var(--ind-press);
+.info {
+  composes: info from '../../../components/ui/Notice.module.css';
 }
 .formError {
   color: var(--red);
@@ -170,36 +154,9 @@
 
 /* ---- the three documents ---- */
 .tabs {
-  display: flex;
-  gap: var(--sp-6);
+  composes: tabs from '../../../components/ui/Tabs.module.css';
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.tabs button {
-  flex: none;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  margin: 0 -6px;
-  padding: 0 6px;
-  font: 500 14px/20px var(--body);
-  color: var(--mute);
-  border-bottom: 2px solid transparent;
-  transition: color var(--fast);
-}
-.tabs button:hover {
-  color: var(--ink);
-}
-.tabs button[aria-selected='true'] {
-  color: var(--ink);
-  font-weight: 600;
-  border-bottom-color: var(--ink);
-}
-.tabs button:focus-visible {
-  outline-offset: -2px;
 }
 .tabCount {
   min-width: 20px;
@@ -303,7 +260,7 @@
   box-shadow: 0 1px 3px rgba(18, 20, 43, 0.08);
 }
 .docTitle {
-  font: 700 26px/32px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -316,7 +273,7 @@
   overflow-wrap: anywhere;
 }
 .resume .name {
-  font: 700 26px/32px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.01em;
   margin-bottom: var(--sp-1);
 }
@@ -476,6 +433,16 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
   padding: 0 var(--pad) var(--sp-4);
+}
+.factCount {
+  display: flex;
+  gap: var(--sp-2);
+  font: var(--t-body);
+}
+.factCount svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--green);
 }
 .groupHead {
   padding: var(--sp-4) var(--pad) var(--sp-1);
@@ -639,6 +606,10 @@
 .nobody {
   display: grid;
   gap: var(--sp-2);
+}
+.nobody + .nobody {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
 }
 .nobody h3 {
   font: var(--t-label);

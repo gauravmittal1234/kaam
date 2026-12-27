@@ -47,6 +47,7 @@ import {
   setUserDisplayName,
   upsertHiringProfile,
 } from './queries';
+import { tellCompanyDecision } from './decision-notices';
 import { closeCompanyPostedRoles } from './role-queries';
 import type { HeldCompanyStatus } from './schema';
 import { WORK_EMAIL_RECHECK_DAYS, WORK_EMAIL_RECHECK_NOTICE_DAYS } from './types';
@@ -553,7 +554,8 @@ export async function canReceiveOnRolish(companyId: number): Promise<boolean> {
 
 /**
  * Mark a company a hiring user added as reviewed, or as not looked at yet. Returns whether
- * that changed anything: when it did not, nothing is written, the audit log included. To
+ * that changed anything: when it did not, nothing is written, the audit log included. The
+ * company's verified people are emailed about an approval, once. To
  * stop a company, put it on hold (`holdCompany` in `@/modules/companies`).
  */
 export async function markCompanyReviewed(
@@ -570,6 +572,7 @@ export async function markCompanyReviewed(
       return false;
     }
     await setCompanyReviewedAt(tx, companyId, isReviewed ? (options.now ?? new Date()) : null);
+    if (isReviewed) await tellCompanyDecision(tx, companyId, 'approved');
     await recordAudit(
       {
         action: isReviewed ? 'company.reviewed' : 'company.review_removed',

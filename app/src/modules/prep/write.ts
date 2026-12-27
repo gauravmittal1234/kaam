@@ -26,6 +26,7 @@ const RULES = [
   'Compare every date with today. What was due before today has already happened or slipped, so never speak of it as still to come: say it was due then and that the candidate should ask whether it happened.',
   'A question is what the interviewer would say aloud to the candidate, as "you": never a line of the CV or the job copied out with a question after it.',
   'Never mention "the data", "the CV shows" or how this was prepared: speak as somebody who knows the candidate and the company.',
+  'In what you write, call the candidate’s "cv" their resume, never a CV.',
   'Do not mention pay unless the data does.',
 ].join(' ');
 

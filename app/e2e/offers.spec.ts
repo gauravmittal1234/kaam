@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, readSignInCode, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, readSignInCode, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -60,8 +60,7 @@ async function verifiedHiring(browser: Browser, baseURL: string): Promise<Page> 
 
 /** Draft, approve and send the sample pitch, and wait until the hiring team has it. */
 async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: string }> {
-  await page.goto('/matches');
-  await page.getByRole('button', { name: `Start pitch for ${SAMPLE_ROLE}` }).click();
+  await startPitchFromJobs(page, SAMPLE_ROLE);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
@@ -230,7 +229,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await offerCard.getByRole('button', { name: 'Send this offer' }).click();
   await expect(offerCard).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');
-  await expect(offerCard.getByTestId('offer-total')).toHaveText('₹56,00,000');
+  await expect(offerCard.getByTestId('offer-total')).toHaveText('₹56 lakh');
   expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'offer-made');
@@ -238,7 +237,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await page.goto(`/tracker/${pitchId}`);
   await page
     .getByTestId('tracker-offers')
-    .getByRole('link', { name: /₹48,00,000/ })
+    .getByRole('link', { name: /₹48 lakh/ })
     .click();
   await expect(page).toHaveURL(/\/offers\/\d+$/);
   await expect(page.getByTestId('offer-fixed')).toContainText('Fixed');
@@ -273,13 +272,14 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   expect(await hiring.content()).not.toMatch(PRIVATE_PAY);
 
   await page.getByRole('button', { name: 'Accept offer' }).click();
-  await expect(page.getByRole('group', { name: 'Yes, accept' })).toContainText('₹48,00,000');
+  await expect(page.getByRole('group', { name: 'Yes, accept' })).toContainText('₹48 lakh');
   await page.getByRole('button', { name: 'Yes, accept' }).click();
   await expect(page.getByTestId('offer-state')).toContainText('You accepted this offer');
   await hiring.reload();
   await expect(offerCard).toContainText('Accepted');
 
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
+  await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
   await hiring.getByRole('button', { name: 'Yes, close it' }).click();
   await expect(team).toContainText('Cancelled');

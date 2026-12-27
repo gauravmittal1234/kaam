@@ -13,7 +13,7 @@ They were told not to be polite. They are AI reviewers standing in for the found
 
 The bar is 9. Nobody gave it.
 
-## Being fixed now
+## Fixed after this review (27 December, evening)
 
 - Pitch: built around one idea about that company, stated in the email (decisions 486, 487).
 - "I sent it myself" and "Discard" for pitches that go out another way.
@@ -25,6 +25,9 @@ The bar is 9. Nobody gave it.
 - Preparation is shorter to read on a phone. Pay is written in lakh everywhere.
 - Shared notices, tabs and fact lists; buttons at least 44px high on phones.
 - Website: preparation moves up, and the resume section is on it.
+- One font family, Inter, on the website and in the app, after the founder found the headline font unprofessional.
+
+Not scored again yet.
 
 ## For the founder to decide
 

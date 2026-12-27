@@ -21,6 +21,7 @@ import {
   markSeen,
   updateStage,
 } from './application-queries';
+import type { ApplicationState } from './next-move';
 import { notifyCandidateOfApplication } from './notify';
 import { inTransaction, lockKey } from './queries';
 import { assertNotOnHold, lockActorCompany, mayReadApplicants } from './standing';
@@ -115,6 +116,8 @@ export interface ApplicationDetail {
   roleIsOpen: boolean;
   candidateName: string;
   stage: ApplicationStage;
+  /** What decides whose turn it is (see `next-move.ts`). */
+  state: ApplicationState;
   stageChangedAt: Date;
   source: ApplicationSource;
   receivedAt: Date;
@@ -170,16 +173,23 @@ export async function getApplication(
   actor: HiringActor,
   applicationId: number,
   paged: OlderThan = {},
+  options: { now?: Date } = {},
 ): Promise<ApplicationDetail | null> {
   if (!(await mayReadApplicants(actor))) return null;
-  const row = await loadCompanyApplication(actor.companyId, applicationId);
-  if (!row) return null;
+  const found = await loadCompanyApplication(
+    actor.companyId,
+    applicationId,
+    options.now ?? new Date(),
+  );
+  if (!found) return null;
+  const { isUnanswered, interview, offer, ...row } = found;
   const [notes, messages] = await Promise.all([
     loadNotes(applicationId, paged.notesBefore),
     loadMessages(applicationId, paged.messagesBefore),
   ]);
   return {
     ...row,
+    state: { stage: row.stage, isUnanswered, interview, offer },
     notes: notes.rows.map((note) => ({
       id: note.id,
       authorName: note.authorName ?? 'A colleague',

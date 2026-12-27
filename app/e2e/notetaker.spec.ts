@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 import { connectBrowser, sendRecording } from './notetaker-client';
 
 const ROLE = 'Senior Product Manager, Checkout';
@@ -38,8 +38,7 @@ async function sendPitch(page: Page, browser: Browser, baseURL: string) {
     stdio: 'pipe',
     timeout: 60_000,
   });
-  await page.goto('/matches');
-  await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
+  await startPitchFromJobs(page, ROLE);
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
     timeout: 90_000,
   });

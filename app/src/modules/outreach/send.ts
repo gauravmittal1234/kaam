@@ -20,6 +20,7 @@ import {
   RECIPIENT_WEEKLY_CAP_DAYS,
   recordRolishNotice,
   releasePitchSendLock,
+  SELF_SENT_LOCKED,
   type ApprovalContent,
 } from '@/modules/pitch';
 import { isAccountOpen } from '@/modules/account-deletion';
@@ -307,6 +308,7 @@ export async function requestSend(
   const pitch = await getPitch(userId, pitchId);
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt) throw errors.conflict('This pitch has already been sent.');
+  if (pitch.selfSent) throw errors.conflict(SELF_SENT_LOCKED);
   const mailboxId = await assertMailReady(userId);
   const profile = await getConfirmedProfile(userId);
 

@@ -522,6 +522,8 @@ describe('what the hiring side sees', () => {
         'source',
         'stage',
         'stageChangedAt',
+        // Whose turn it is, worked out from the stage, interviews, offer and thread above.
+        'state',
       ].sort(),
     );
     const everything = [list, detail, await getHiringHome(priya.actor)];
@@ -814,6 +816,6 @@ describe('hiring home', () => {
       total: 1,
       counts: { new: 0, shortlisted: 1, interview: 0, offer: 0, hired: 0, not_moving_forward: 0 },
     });
-    expect(home.attention).toEqual([]);
+    expect(home.attention.map((item) => item.kind)).toEqual(['interview_to_plan']);
   });
 });

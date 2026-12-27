@@ -3,7 +3,7 @@ import { panelStyles as styles } from '@/components/forms';
 import { Badge, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
-import { formatRupees } from '@/lib/rupees';
+import { formatRupees, shortRupees } from '@/lib/rupees';
 import {
   breakdownOf,
   NOT_A_CONTRACT,
@@ -42,10 +42,10 @@ function stateOf(offer: Offer, side: 'hiring' | 'candidate'): { text: string; to
   }
 }
 
-/** The main figure in a line: "₹48,00,000 fixed a year", "₹2,50,000 a month for 3 months". */
+/** The main figure in a line: "₹48 lakh fixed a year", "₹2,50,000 a month for 3 months". */
 export function offerLine(offer: Offer): string {
   if (offer.engagement === 'full_time') {
-    return `${formatRupees(offer.fixedYearly ?? 0)} fixed a year`;
+    return `${shortRupees(offer.fixedYearly ?? 0)} fixed a year`;
   }
   const rate = breakdownOf(offer).lines[0]?.text ?? '';
   return offer.lengthMonths ? `${rate}, ${monthsText(offer.lengthMonths)}` : rate;
@@ -105,7 +105,7 @@ export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'ca
         <div className={own.hero}>
           <p className={styles.small}>{total.label}, before tax</p>
           <p className={own.amount} data-testid="offer-total">
-            {formatRupees(total.amount)}
+            {shortRupees(total.amount)}
           </p>
           <Shares lines={lines} total={total.amount} />
         </div>

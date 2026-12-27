@@ -7,6 +7,7 @@ import {
   countUnreadReplies,
   eventSummaries,
   isUnseen,
+  dismissAnswers,
   listEvents,
   listMessages,
   listOwnMessages,
@@ -62,6 +63,8 @@ function stageOf(
   if (pitch.sentAt && outreach) return outreach.stage;
   // Applied through Rolish: the hiring team has it, though no email went out.
   if (applied) return applied.stage ? STAGE_OF_APPLICATION[applied.stage] : 'sent';
+  // Sent by the candidate, who also says how it went on.
+  if (pitch.selfSent) return pitch.selfSent.stage;
   return pitch.status === 'approved' ? 'approved' : 'drafted';
 }
 
@@ -109,6 +112,33 @@ const replyView = (row: ReplyRow): ReplyView => ({
   isUnread: row.seenAt === null && isRealReply(row.category),
   isDeleted: row.bodyDeletedAt !== null,
 });
+
+const ENDED: TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
+
+/** Who wrote last on a pitch somebody replied to, and whether that waits for the candidate. */
+function turnOf(
+  stage: TrackerStage,
+  messages: MessageRow[],
+  replies: ReplyRow[],
+): { lastWriter: 'them' | 'you' | null; needsAnswer: boolean } {
+  const last = replies.filter((row) => isRealReply(row.category)).at(-1);
+  if (!last) return { lastWriter: null, needsAnswer: false };
+  const isAfter = (at: Date | null) => at !== null && at > last.receivedAt;
+  // A follow-up to somebody else is not an answer to the person who wrote.
+  const answers = messages.filter((row) => row.kind === 'reply');
+  const isAnswered = answers.some((row) => row.status === 'sent' && isAfter(row.sentAt));
+  const isOnItsWay = answers.some((row) => row.status === 'queued' || row.status === 'sending');
+  return {
+    lastWriter: isAnswered ? 'you' : 'them',
+    needsAnswer:
+      !isAnswered &&
+      !isOnItsWay &&
+      last.answerDismissedAt === null &&
+      // Its text and address are gone: it can only be answered from their own mailbox.
+      last.bodyDeletedAt === null &&
+      !ENDED.includes(stage),
+  };
+}
 
 function groupBy<T extends { pitchId: number }>(rows: T[]): Map<number, T[]> {
   const map = new Map<number, T[]>();
@@ -171,11 +201,17 @@ export async function listTracker(
       lastAt: latest(pitch.updatedAt, events?.lastAt, applied?.at),
       sentAt: pitch.sentAt,
       appliedAt: applied?.at ?? null,
+      selfSent: pitch.selfSent,
       replyCount: (all.replies.get(pitch.id) ?? []).filter((row) => isRealReply(row.category))
         .length,
       viewCount: events?.views ?? 0,
       openFollowUps: followUps.filter((row) => PENDING_STATUSES.includes(row.status)).length,
       draftsToApprove: followUps.filter((row) => row.status === 'needs_approval').length,
+      nextFollowUpAt:
+        followUps
+          .filter((row) => row.status === 'planned')
+          .flatMap((row) => row.dueAt ?? [])
+          .sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
     });
   }
   items.sort((a, b) => b.lastAt.getTime() - a.lastAt.getTime() || b.pitchId - a.pitchId);
@@ -212,19 +248,21 @@ export async function getTrackerPitch(
   const messages = await listMessages(pitchId);
   const [replies, events, summaries] = sent
     ? await Promise.all([listReplies(pitchId), listEvents(pitchId), eventSummaries(userId)])
-    : [[], [], null];
+    : [[], pitch.selfSent ? await listEvents(pitchId) : [], null];
   // Counted in the database: the timeline holds only the newest events.
   const views = summaries?.get(pitchId);
   const url = sent ? pageUrl(sent.pageToken) : null;
   const first = messages.find((row) => row.kind === 'first');
+  const stage = stageOf(pitch, outreach, applied);
   return {
     pitchId,
     roleTitle: pitch.roleTitle,
     companyId: pitch.companyId,
     companyName: pitch.companyName,
-    stage: stageOf(pitch, outreach, applied),
+    stage,
     sentAt: pitch.sentAt,
     appliedAt: applied?.at ?? null,
+    selfSent: pitch.selfSent,
     timeline: events.map((event) => ({
       id: event.id,
       kind: event.kind,
@@ -237,6 +275,7 @@ export async function getTrackerPitch(
       .map((row) => messageView(row, options.now)),
     areRepliesUnseen: messages.some(isUnseen),
     replyCount: replies.filter((row) => isRealReply(row.category)).length,
+    ...turnOf(stage, messages, replies),
     page:
       sent && url
         ? {
@@ -276,6 +315,7 @@ export async function listConversations(
       lastReplyPreview: last ? clean(readable(last)).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
+      needsAnswer: turnOf(outreach.stage, all.messages.get(pitch.id) ?? [], real).needsAnswer,
     });
   }
   return list.sort((a, b) => b.lastAt.getTime() - a.lastAt.getTime() || b.pitchId - a.pitchId);
@@ -319,6 +359,7 @@ export async function getConversation(
     stage: outreach.stage,
     entries,
     draft: draft ? messageView(draft) : null,
+    needsAnswer: turnOf(outreach.stage, messages, replies).needsAnswer,
     // The address of a deleted reply is gone too, so there is nobody to write to.
     replyTo:
       target && !target.bodyDeletedAt
@@ -333,6 +374,14 @@ export async function markConversationSeen(userId: number, pitchId: number): Pro
     throw errors.notFound('That conversation was not found.');
   }
   await markRepliesSeen(userId, pitchId, new Date());
+}
+
+/** The candidate says the last reply needs no answer. It asks again if somebody writes again. */
+export async function dismissAnswer(userId: number, pitchId: number): Promise<void> {
+  if (!(await loadOwnOutreach(userId, pitchId))) {
+    throw errors.notFound('That conversation was not found.');
+  }
+  await dismissAnswers(userId, pitchId, new Date());
 }
 
 /** What is waiting for the caller: for the marks in the top bar. */

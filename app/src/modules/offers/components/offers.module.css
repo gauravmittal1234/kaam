@@ -80,7 +80,7 @@
   outline-offset: -2px;
 }
 .amount {
-  font: 700 36px/44px var(--disp);
+  font: 600 36px/44px var(--disp);
   overflow-wrap: anywhere;
 }
 .lines {
@@ -104,7 +104,7 @@
 }
 .figure {
   text-align: right;
-  font: 600 15px/20px var(--body);
+  font: 600 16px/24px var(--body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

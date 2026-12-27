@@ -98,3 +98,8 @@
     gap: 16px;
   }
 }
+@media (max-width: 960px) {
+  .back {
+    min-height: 44px;
+  }
+}
