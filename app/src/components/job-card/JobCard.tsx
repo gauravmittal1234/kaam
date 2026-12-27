@@ -83,8 +83,6 @@ export function JobCard({
   // With neither, the badge starts that line, so that no line holds the verdict alone.
   const isStatusHigh = !lead && Boolean(fit) && look === 'card';
   const badge = status ? <div className={styles.status}>{status}</div> : null;
-  // Among a few, the verdict sits beside the step it is for.
-  const isFitLow = look === 'row' && Boolean(actions);
   return (
     <Tag
       {...data}
@@ -111,16 +109,15 @@ export function JobCard({
             {pay === null ? <span className={styles.noPay}>Pay not stated</span> : null}
           </div>
         </div>
-        {lead || (fit && !isFitLow) ? (
+        {lead || fit ? (
           <div className={styles.first}>
             {lead ? <div className={styles.lead}>{lead}</div> : null}
             {isStatusHigh ? badge : null}
-            {isFitLow ? null : fit}
+            {fit}
           </div>
         ) : null}
-        {rest.length > 0 || isFitLow || (badge && !isStatusHigh) || track || actions ? (
+        {rest.length > 0 || (badge && !isStatusHigh) || track || actions ? (
           <div className={styles.last}>
-            {isFitLow ? fit : null}
             {rest.length > 0 ? <div className={styles.reasons}>{rest}</div> : null}
             {track ? <div className={styles.track}>{track}</div> : null}
             {isStatusHigh ? null : badge}
@@ -134,6 +131,15 @@ export function JobCard({
   );
 }
 
+/** What the amount is for, where there is little room. The full words are still read out. */
+const SHORT: Record<string, string> = {
+  year: '/yr',
+  month: '/mo',
+  week: '/wk',
+  day: '/day',
+  hour: '/hr',
+};
+
 /** The amount large, and what it is for beside it: "₹45 to 60 lakh" and "a year". */
 function Pay(range: MoneyRange) {
   const { text, exact } = writeMoney(range);
@@ -141,7 +147,11 @@ function Pay(range: MoneyRange) {
   const shown = (
     <>
       <b>{amount}</b>
-      {per}
+      {per ? (
+        <span className={styles.per} data-short={SHORT[per.split(' ').at(-1) ?? '']}>
+          <span>{per}</span>
+        </span>
+      ) : null}
     </>
   );
   // More than a line has room for beside the verdict, at full size.
