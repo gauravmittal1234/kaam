@@ -162,6 +162,27 @@ describe('reading a resume with the AI', () => {
     expect(state.draft.skills).toEqual([{ key: 'skill-0', name: 'Kubernetes', source: null }]);
   });
 
+  it('leaves no text behind when the account is deleted while the PDF is being read', async () => {
+    const { resumeFileId } = await submitResumePdf(
+      userId,
+      makePdf(FICTIONAL_RESUME_TEXT.split('\n')),
+      'application/pdf',
+    );
+    const kept: string[] = [];
+    const put = storage.put.bind(storage);
+    vi.spyOn(storage, 'put').mockImplementation(async (key, ...rest) => {
+      // The account closes, and its rows go, just before the text is stored.
+      await getPool().query('UPDATE users SET deleted_at = now() WHERE id = $1', [userId]);
+      await getPool().query('DELETE FROM resume_files WHERE id = $1', [resumeFileId]);
+      kept.push(key);
+      return put(key, ...rest);
+    });
+    llm.script({ ...FICTIONAL_AI_RESUME, resumeText: FICTIONAL_RESUME_TEXT });
+    await parseResumeFile(resumeFileId);
+    expect(kept).toHaveLength(1);
+    expect(await storage.exists(kept[0] as string)).toBe(false);
+  });
+
   it('says so when nothing could be read, such as a scanned page', async () => {
     const { resumeFileId } = await submitResumePdf(userId, makePdf([]), 'application/pdf');
     llm.script({

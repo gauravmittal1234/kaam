@@ -33,6 +33,7 @@ import {
   loadBusy,
   loadHours,
   lockActiveProfile,
+  lockOpenAccount,
   lockSession,
   updateSession,
   type SessionRow,
@@ -204,7 +205,8 @@ export async function releaseHold(userId: number, sessionId: number, _at: At = {
 
 /**
  * Write down what became of a payment. A hold that still stands is confirmed; for one that
- * ended, or whose insider stopped or was suspended, the whole payment goes back. Safe to call again with the same payment.
+ * ended, whose insider stopped or was suspended, or whose candidate deleted their account, the
+ * whole payment goes back. Safe to call again with the same payment.
  */
 export async function recordCharge(
   sessionId: number,
@@ -217,7 +219,8 @@ export async function recordCharge(
     if (row.chargeId) return { outcome: 'already' as const, session: row };
     await postCharge(tx, row, now);
     const isActive = await lockActiveProfile(tx, row.insiderProfileId);
-    if (row.status === 'held' && isActive) {
+    const isStillHere = await lockOpenAccount(tx, row.candidateUserId);
+    if (row.status === 'held' && isActive && isStillHere) {
       await updateSession(tx, sessionId, {
         status: 'confirmed',
         charge_id: charge.chargeId,

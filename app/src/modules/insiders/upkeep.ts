@@ -14,6 +14,7 @@ import {
   claimReminders,
   endChecks,
   expireSession,
+  forgetWordsOfClosed,
   loadCheckedHashes,
   loadHoldsToEnd,
   loadIdsToSettle,
@@ -179,6 +180,7 @@ export async function runInsiderUpkeep({ now = new Date() }: { now?: Date } = {}
     ),
     refundsSent: await sendRefunds(now),
   };
+  await forgetWordsOfClosed();
   await endConflictingChecks();
   await noticeEndingChecks(now);
   await forgetCandidateWorkEmails(new Date(now.getTime() - 24 * HOUR));

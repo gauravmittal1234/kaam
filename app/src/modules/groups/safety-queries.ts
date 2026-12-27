@@ -576,6 +576,7 @@ export async function purge(
   batch: number,
 ): Promise<{ posts: number; comments: number; reports: number }> {
   const pool = sqlPool();
+  await forgetReportWordsOfClosed();
   const posts = await pool.query<{ id: number }>(
     `UPDATE group_posts SET body = '', purged_at = $1, updated_at = now()
      WHERE id IN (SELECT id FROM group_posts
@@ -603,4 +604,22 @@ export async function purge(
     comments: comments.rowCount ?? 0,
     reports: reports.rowCount ?? 0,
   };
+}
+
+/** The reports a person who deleted their account had made: there is nobody left to write to. */
+export async function closeReceiptsOf(userId: number, now: Date): Promise<void> {
+  await sqlPool().query(
+    `UPDATE group_reports SET acknowledged_at = $2, acknowledged_by = 'Account deleted', updated_at = now()
+     WHERE reporter_user_id = $1 AND acknowledged_at IS NULL`,
+    [userId, now],
+  );
+}
+
+/** The words of a deleted account's reports, once each is decided. An open one still needs them. */
+export async function forgetReportWordsOfClosed(): Promise<void> {
+  await sqlPool().query(
+    `UPDATE group_reports r SET details = NULL, updated_at = now() FROM users u
+     WHERE u.id = r.reporter_user_id AND u.deleted_at IS NOT NULL AND r.details IS NOT NULL
+       AND CASE WHEN r.priority = 1 THEN r.platform_handled_at ELSE r.resolved_at END IS NOT NULL`,
+  );
 }

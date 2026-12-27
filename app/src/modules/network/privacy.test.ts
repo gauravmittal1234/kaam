@@ -43,12 +43,19 @@ const MAY_IMPORT = [
   'app/api/network/',
 ];
 
+/** The worker loads one file of the module, which erases a deleted account's rows and hands out nothing. */
+const ERASE_IMPORT = "import '@/modules/network/account';\n";
+const source = (file: string) => {
+  const text = readFileSync(file, 'utf8');
+  return relative(file) === 'worker/handlers.ts' ? text.replace(ERASE_IMPORT, '') : text;
+};
+
 describe('who can reach the network module', () => {
   const outside = sourceFiles(SRC).filter((file) => !relative(file).startsWith('modules/network/'));
 
   it('is imported only by the candidate’s own screens and actions', () => {
     const importers = outside
-      .filter((file) => /@\/modules\/network|modules\/network\//.test(readFileSync(file, 'utf8')))
+      .filter((file) => /@\/modules\/network|modules\/network\//.test(source(file)))
       .map(relative);
     expect(importers.length).toBeGreaterThanOrEqual(4);
     const strangers = importers.filter(
@@ -76,12 +83,15 @@ describe('who can reach the network module', () => {
     expect(behindWalls.length).toBeGreaterThan(20);
     const offenders = behindWalls
       .filter((file) =>
-        /modules\/network|listConnections|ConnectionView|KnownPeople/.test(
-          readFileSync(file, 'utf8'),
-        ),
+        /modules\/network|listConnections|ConnectionView|KnownPeople/.test(source(file)),
       )
       .map(relative);
     expect(offenders).toEqual([]);
+  });
+
+  it('gives the worker nothing but the erasing', () => {
+    const text = readFileSync(path.join(SRC, 'modules/network/account.ts'), 'utf8');
+    expect(text).not.toMatch(/\bexport\b|\bload|\blist|SELECT/);
   });
 
   it('keeps the connections tables to its own queries file', () => {

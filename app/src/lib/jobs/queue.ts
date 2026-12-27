@@ -158,7 +158,9 @@ export interface ClaimOptions {
 
 export async function claim(workerId: string, options: ClaimOptions = {}): Promise<Job | null> {
   if (options.kinds && options.kinds.length === 0) return null;
-  const now = options.now ?? new Date();
+  // The database keeps microseconds and this clock drops them: without the extra millisecond, a
+  // job queued in this very one would look as if it were still to come.
+  const now = options.now ?? new Date(Date.now() + 1);
   const staleBefore = new Date(now.getTime() - STALE_LOCK_SECONDS * 1000);
 
   // A stale job that has no attempts left is marked dead and the next one is tried.

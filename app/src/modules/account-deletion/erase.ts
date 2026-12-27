@@ -2,7 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import { sqlPool } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import type { AccountKind } from '@/lib/db/schema';
-import { eraseSteps } from './steps';
+import { eraseSteps, isAddressHeld } from './steps';
 
 /** Work that was already running when the account closed can write one last record: look again after this. */
 const SECOND_LOOK_MS = 60 * 60 * 1000;
@@ -11,6 +11,7 @@ interface ClosedRow {
   userId: number;
   kind: AccountKind;
   email: string | null;
+  closedAt: Date;
 }
 
 /**
@@ -22,7 +23,8 @@ export async function eraseClosedAccount(
   { now = new Date() }: { now?: Date } = {},
 ): Promise<void> {
   const { rows } = await sqlPool().query<ClosedRow>(
-    `SELECT c.user_id AS "userId", c.kind, c.email FROM closed_accounts c
+    `SELECT c.user_id AS "userId", c.kind, c.email, c.closed_at AS "closedAt"
+     FROM closed_accounts c
      JOIN users u ON u.id = c.user_id AND u.deleted_at IS NOT NULL WHERE c.user_id = $1`,
     [userId],
   );
@@ -48,7 +50,7 @@ export async function eraseClosedAccount(
 /**
  * The recurring look. Erases what is not erased yet, looks a second time an hour after
  * closing, and blanks the kept email and name when their time is over. They stay longer only
- * while Rolish still owes the person money, since there would be no way to pay it.
+ * while Rolish still owes the person money, or may once a session they gave is settled, since there would be no way to pay it.
  */
 export async function runAccountUpkeep({ now = new Date() }: { now?: Date } = {}): Promise<void> {
   const { rows } = await sqlPool().query<{ userId: number }>(
@@ -64,12 +66,18 @@ export async function runAccountUpkeep({ now = new Date() }: { now?: Date } = {}
       getLogger().error('account.erase_failed', { userId, err: error }),
     );
   }
-  await sqlPool().query(
-    `UPDATE closed_accounts c SET email = NULL, display_name = NULL, updated_at = now()
-     WHERE c.keep_until <= $1 AND c.erased_at IS NOT NULL
-       AND (c.email IS NOT NULL OR c.display_name IS NOT NULL)
-       AND COALESCE((SELECT sum(e.amount_paise) FROM ledger_entries e
-                     WHERE e.account = 'insider_payable' AND e.user_id = c.user_id), 0) = 0`,
+  const over = await sqlPool().query<{ userId: number }>(
+    `SELECT user_id AS "userId" FROM closed_accounts
+     WHERE keep_until <= $1 AND erased_at IS NOT NULL
+       AND (email IS NOT NULL OR display_name IS NOT NULL) ORDER BY id`,
     [now],
   );
+  for (const { userId } of over.rows) {
+    if (await isAddressHeld(userId)) continue;
+    await sqlPool().query(
+      `UPDATE closed_accounts SET email = NULL, display_name = NULL, updated_at = now()
+       WHERE user_id = $1`,
+      [userId],
+    );
+  }
 }

@@ -9,8 +9,19 @@ import { setUpApplicationWorld, type ApplicationWorld } from '@/test/application
 import { resetDatabase } from '@/test/db';
 import { captureNotices, codeIn, loadUser } from '@/test/hiring';
 import { createTestUser } from '@/test/users';
-import { addComment, createGroup, createPost, joinOpenGroup } from '@/modules/groups';
-import { getSession } from '@/modules/insiders';
+import {
+  addComment,
+  createGroup,
+  createPost,
+  joinOpenGroup,
+  reportContent,
+} from '@/modules/groups';
+import { purgeRemovedContent } from '@/modules/groups/safety';
+import { makeWorld } from '@/modules/groups/testing';
+import { getPublicPage } from '@/modules/outreach/page';
+import { getSession, setMeetingLink, stopBeingInsider, suspendInsider } from '@/modules/insiders';
+import { runInsiderUpkeep } from '@/modules/insiders/upkeep';
+import { holdSlot, recordCharge } from '@/modules/insiders/booking';
 import { book, hours, makeInsiderWorld, NOW, sessionRow, SLOT } from '@/modules/insiders/testing';
 import { makeOffer } from '@/modules/offers';
 import { setOwnPay } from '@/modules/profile/private-pay';
@@ -156,7 +167,13 @@ describe('a candidate who pitched, was offered a job and shared in a group', () 
         [w.asha],
       )
     ).rows;
+    const page = await one('SELECT page_token AS token FROM pitch_outreach WHERE user_id = $1', [
+      w.asha,
+    ]);
+    expect(await getPublicPage(String(page.token))).not.toBeNull();
     const email = await close(w.asha);
+    // Gone from the public at once, before the worker has done anything.
+    expect(await getPublicPage(String(page.token))).toBeNull();
     await eraseClosedAccount(w.asha);
     const left = await rowsWith([email, name]);
     expect(left.filter((row) => !row.startsWith('closed_accounts:'))).toEqual([]);
@@ -166,6 +183,10 @@ describe('a candidate who pitched, was offered a job and shared in a group', () 
         w.asha,
       ]),
     ).toEqual({ n: 0 });
+    // The team that had made an offer is told, without the name.
+    const told = notices.find((n) => /with an offer has left/.test(n.subject));
+    expect(told?.body).toMatch(/not answered yet/);
+    expect(told?.body).not.toContain(name);
     // The company, its people and its role are as they were.
     expect((await loadUser(w.priya.user.id)).isWorkEmailVerified).toBe(true);
   });
@@ -210,6 +231,74 @@ it('takes a person’s posts and comments out of groups, and gives a group they 
 });
 
 describe('insider sessions', () => {
+  it('still pays an insider who gave a session and left before it was settled', async () => {
+    const w = await makeInsiderWorld();
+    const id = await book(w, w.asha);
+    await setMeetingLink(w.ira, id, 'https://meet.example.test/abc', { now: NOW });
+    const after = hours(3, SLOT);
+    await close(w.ira, after);
+    await eraseClosedAccount(w.ira, { now: after });
+    expect(await sessionRow(id)).toMatchObject({
+      status: 'confirmed',
+      meeting_link: 'https://meet.example.test/abc',
+    });
+    // Her address waits for what she may be owed, however long that takes.
+    await runAccountUpkeep({ now: hours(181 * DAY, after) });
+    const kept = 'SELECT email FROM closed_accounts WHERE user_id = $1';
+    expect(await one(kept, [w.ira])).toEqual({ email: 'ira@example.test' });
+    await runInsiderUpkeep({ now: hours(182 * DAY, after) });
+    expect(await sessionRow(id)).toMatchObject({ status: 'completed', meeting_link: null });
+    await runAccountUpkeep({ now: hours(183 * DAY, after) });
+    expect(await one(kept, [w.ira])).toEqual({ email: 'ira@example.test' });
+  });
+
+  it('goes by the hour the person left, not the hour the worker got to it', async () => {
+    const w = await makeInsiderWorld();
+    const id = await book(w, w.asha);
+    await close(w.asha, hours(-25, SLOT));
+    await eraseClosedAccount(w.asha, { now: hours(1, SLOT) });
+    expect(await sessionRow(id)).toMatchObject({ status: 'cancelled' });
+    // A day's notice is a full refund: nothing of it goes to the insider.
+    expect(notices.some((n) => n.to.startsWith('ira') && /was cancelled/.test(n.subject))).toBe(
+      true,
+    );
+    expect(notices.some((n) => /half of your payout/.test(n.body))).toBe(false);
+  });
+
+  it('gives back a payment that arrives after the candidate left', async () => {
+    const w = await makeInsiderWorld();
+    const { sessionId } = await holdSlot(
+      w.asha,
+      { insiderId: w.insiderId, minutes: 20, startsAt: SLOT.toISOString(), note: 'My note' },
+      { now: NOW },
+    );
+    await getPool().query('UPDATE insider_sessions SET payment_started_at = $2 WHERE id = $1', [
+      sessionId,
+      NOW,
+    ]);
+    await close(w.asha, NOW);
+    await eraseClosedAccount(w.asha, { now: NOW });
+    notices.length = 0;
+    const charge = { chargeId: 'late_1', status: 'succeeded' as const };
+    expect(await recordCharge(sessionId, charge, hours(0.1))).toBe('returned');
+    expect(await sessionRow(sessionId)).toMatchObject({ status: 'expired' });
+    expect(notices).toEqual([]);
+  });
+
+  it('a suspended insider cannot free the mailbox by stopping before deleting', async () => {
+    const w = await makeInsiderWorld();
+    const hash = async () =>
+      (await one('SELECT work_email_hash AS h FROM insider_profiles WHERE id = $1', [w.insiderId]))
+        .h;
+    const before = await hash();
+    await suspendInsider(w.insiderId, { by: 'desk@rolish.example', reason: 'Sold a referral' });
+    await stopBeingInsider(w.ira);
+    await close(w.ira);
+    await eraseClosedAccount(w.ira);
+    expect(before).toBeTruthy();
+    expect(await hash()).toBe(before);
+  });
+
   it('refunds everyone who booked a person who leaves, and keeps the money on record', async () => {
     const w = await makeInsiderWorld();
     const id = await book(w, w.asha);
@@ -283,6 +372,28 @@ describe('the upkeep', () => {
   });
 });
 
+it('keeps the words of an open report until it is decided, and waits for no receipt', async () => {
+  const w = await makeWorld();
+  const { postId } = await createPost(w.ben, w.groupId, { body: 'Their words' });
+  const { reportId } = await reportContent(w.asha, {
+    kind: 'post',
+    id: postId,
+    category: 'spam',
+    details: 'My report words',
+  });
+  await close(w.asha);
+  await eraseClosedAccount(w.asha);
+  const row = () =>
+    one('SELECT details, acknowledged_by FROM group_reports WHERE id = $1', [reportId]);
+  expect(await row()).toEqual({ details: 'My report words', acknowledged_by: 'Account deleted' });
+  await getPool().query(
+    `UPDATE group_reports SET resolved_at = now(), resolution = 'no_action' WHERE id = $1`,
+    [reportId],
+  );
+  await purgeRemovedContent();
+  expect((await row()).details).toBeNull();
+});
+
 it('every column that names a person is either erased or kept on purpose', async () => {
   const { rows } = await getPool().query<{ name: string }>(
     `SELECT c.conrelid::regclass::text || '.' || a.attname AS name
@@ -323,7 +434,7 @@ it('every column that names a person is either erased or kept on purpose', async
   const { readFileSync, readdirSync, existsSync } = await import('node:fs');
   const erasing = readdirSync('src/modules')
     .flatMap((name) => [`src/modules/${name}/account.ts`, `src/modules/${name}/jobs.ts`])
-    .concat('src/modules/profile/private-pay.ts')
+    .concat('src/modules/profile/private-pay.ts', 'src/modules/network/queries.ts')
     .filter((file) => existsSync(file))
     .map((file) => readFileSync(file, 'utf8'))
     .join('\n');

@@ -422,7 +422,7 @@ export async function askForOtherTimes(
 export async function cancelAsCandidate(
   userId: number,
   interviewId: number,
-  { now = new Date() }: Clock = {},
+  { now = new Date(), leavingRole }: Clock & { leavingRole?: string } = {},
 ): Promise<void> {
   const row = await asCandidate(userId, interviewId, now, async (tx, found) => {
     await updateInterview(
@@ -434,6 +434,19 @@ export async function cancelAsCandidate(
     await audit(tx, userId, 'cancelled', interviewId, { side: 'candidate' });
     return found;
   });
+  if (leavingRole !== undefined) {
+    // Their application goes in a moment, so the message itself says which interview it was.
+    const when = row.startsAt ? ` on ${writeMoment(row.startsAt)}, India time,` : '';
+    await notifyHiringTeam(
+      { companyId: row.companyId as number, userId: row.organiserUserId as number },
+      {
+        subject: 'a candidate has left, and an interview is off',
+        body: `A candidate has deleted their account. Their interview${when} for “${leavingRole}” is off, and their application is no longer on your list.`,
+        path: '/hiring',
+      },
+    );
+    return;
+  }
   await tellTeam(row, {
     subject: 'a candidate cancelled an interview',
     body: 'A candidate has cancelled an interview. Open the application to see which one.',

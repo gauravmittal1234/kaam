@@ -1,3 +1,4 @@
+import { isAccountOpen } from '@/modules/account-deletion';
 import { randomBytes } from 'node:crypto';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
@@ -240,13 +241,18 @@ export async function parseResumeFile(
       await updateResumeParse(file.id, { parseStatus: 'unreadable', parseError: 'no_content' });
       return;
     }
-    await updateResumeParse(file.id, {
+    const isKept = await updateResumeParse(file.id, {
       parseStatus: 'parsed',
       parseError: null,
       parsedDraft: resumeDraftSchema.parse(draft),
       parsedAt: new Date(),
       ...(textStorageKey ? { textStorageKey } : {}),
     });
+    // The resume was discarded or the account deleted while it was being read. Looked at after
+    // the key is on record: an account that closes later finds the file by that.
+    if (textStorageKey && !(isKept && (await isAccountOpen(file.userId)))) {
+      await storage.remove(textStorageKey);
+    }
   } catch (error) {
     if (error instanceof ResumeReadStopped) throw error;
     const kind = error instanceof LlmError ? error.kind : 'internal';

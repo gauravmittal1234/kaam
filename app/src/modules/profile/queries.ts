@@ -142,6 +142,7 @@ export async function countResumeFilesSince(
   return row?.n ?? 0;
 }
 
+/** False when the resume is gone: discarded, or deleted with the account. */
 export async function updateResumeParse(
   id: number,
   values: {
@@ -151,11 +152,12 @@ export async function updateResumeParse(
     textStorageKey?: string;
     parsedAt?: Date;
   },
-): Promise<void> {
-  await getDb()
+): Promise<boolean> {
+  const result = await getDb()
     .update(resumeFiles)
     .set({ ...values, updatedAt: new Date() })
     .where(and(eq(resumeFiles.id, id), isNull(resumeFiles.deletedAt)));
+  return result.rowCount === 1;
 }
 
 /**

@@ -1,11 +1,11 @@
-import { registerEraseStep, runForPerson } from '@/modules/account-deletion';
+import { inSqlTransaction } from '@/lib/db/tx';
+import { registerEraseStep } from '@/modules/account-deletion';
+import { removeEverything, removeUsage } from './queries';
 
-/** A deleted account: the people in the file they uploaded. */
+/** A deleted account: the people in the file they uploaded. This file only erases, and exports nothing. */
 registerEraseStep('network', ({ userId }) =>
-  runForPerson(userId, [
-    'DELETE FROM connections WHERE user_id = $1',
-    'DELETE FROM connection_imports WHERE user_id = $1',
-    'DELETE FROM connection_sort_runs WHERE user_id = $1',
-    'DELETE FROM connection_usage WHERE user_id = $1',
-  ]),
+  inSqlTransaction(async (tx) => {
+    await removeEverything(tx, userId);
+    await removeUsage(tx, userId);
+  }),
 );

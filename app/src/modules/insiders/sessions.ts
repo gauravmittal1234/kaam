@@ -29,6 +29,7 @@ import {
   loadHours,
   loadSession,
   loadSessionsOf,
+  expireOwnHolds,
   loadComingBookings,
   loadUpcomingIds,
   lockSession,
@@ -494,6 +495,7 @@ export async function cancelAllOf(
 
 /** Cancel every coming session a person booked, as if they had cancelled each now. For account deletion. */
 export async function cancelBookingsOf(candidateUserId: number, now: Date): Promise<void> {
+  await inSqlTransaction((tx) => expireOwnHolds(tx, candidateUserId));
   for (const id of await loadComingBookings(candidateUserId, now)) {
     const done = await inSqlTransaction(async (tx) => {
       const session = await lockSession(tx, id);

@@ -256,12 +256,16 @@ export async function setPausedRow(userId: number, isPaused: boolean): Promise<b
   return rowCount === 1;
 }
 
-/** Stop. The company stays, so its other people still cannot be shown to this person. */
+/**
+ * Stop. The company stays, so its other people still cannot be shown to this person. A
+ * suspended profile keeps its hashed address too, so the same mailbox cannot start again.
+ */
 export async function stopProfile(tx: Sql, userId: number, now: Date): Promise<number | null> {
   const row = first(
     await tx.query<{ id: number }>(
-      `UPDATE insider_profiles SET deleted_at = $2, work_email_hash = NULL,
-         work_email_checked_at = NULL, is_paused = false, updated_at = now()
+      `UPDATE insider_profiles SET deleted_at = $2, is_paused = false, updated_at = now(),
+         work_email_hash = CASE WHEN suspended_at IS NOT NULL THEN work_email_hash END,
+         work_email_checked_at = CASE WHEN suspended_at IS NOT NULL THEN work_email_checked_at END
        WHERE user_id = $1 AND deleted_at IS NULL RETURNING id`,
       [userId, now],
     ),
@@ -630,10 +634,17 @@ export async function loadUpcomingIds(profileId: number, now: Date): Promise<num
   return ids(rows);
 }
 
+/**
+ * What a candidate can still cancel: sessions to come, and those the insider asked to move
+ * and nobody spoke about since (`canStillCancel`).
+ */
 export async function loadComingBookings(candidateUserId: number, now: Date): Promise<number[]> {
   const { rows } = await sqlPool().query<{ id: number }>(
-    `SELECT id FROM insider_sessions
-     WHERE candidate_user_id = $1 AND status = 'confirmed' AND starts_at > $2 ORDER BY id`,
+    `SELECT s.id FROM insider_sessions s
+     WHERE s.candidate_user_id = $1 AND s.status = 'confirmed'
+       AND (s.starts_at > $2 OR (s.move_requested_at IS NOT NULL AND NOT ${HAS_FEEDBACK}
+                                 AND NOT ${HAS_OPEN_REPORT}))
+     ORDER BY s.id`,
     [candidateUserId, now],
   );
   return ids(rows);
@@ -880,4 +891,43 @@ export async function resolveReportRow(
        updated_at = now() WHERE id = $1`,
     [id, values.now, values.resolution, values.by],
   );
+}
+
+/** False once the account is closed. Held until the transaction ends, so it cannot close meanwhile. */
+export async function lockOpenAccount(tx: Sql, userId: number): Promise<boolean> {
+  const { rowCount } = await tx.query(
+    'SELECT 1 FROM users WHERE id = $1 AND deleted_at IS NULL FOR SHARE',
+    [userId],
+  );
+  return rowCount === 1;
+}
+
+/**
+ * What a deleted account could not give up at once: the link of a session that was not
+ * settled (without it nobody could tell that the insider was there), and the words of a
+ * report nobody had decided.
+ */
+export async function forgetWordsOfClosed(): Promise<void> {
+  await sqlPool().query(
+    `UPDATE insider_sessions s SET meeting_link = NULL, updated_at = now() FROM users u
+     WHERE u.id = s.insider_user_id AND u.deleted_at IS NOT NULL
+       AND s.status <> 'confirmed' AND s.meeting_link IS NOT NULL`,
+  );
+  await sqlPool().query(
+    `UPDATE insider_reports r SET details = '', updated_at = now() FROM users u
+     WHERE u.id = r.reporter_user_id AND u.deleted_at IS NOT NULL
+       AND r.resolved_at IS NOT NULL AND r.details <> ''`,
+  );
+}
+
+/** Rolish owes this insider money, or may once a session they gave is settled. */
+export async function isStillOwed(userId: number): Promise<boolean> {
+  const { rows } = await sqlPool().query<{ isOwed: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM insider_sessions
+                    WHERE insider_user_id = $1 AND status = 'confirmed')
+         OR COALESCE((SELECT sum(amount_paise) FROM ledger_entries
+                      WHERE account = 'insider_payable' AND user_id = $1), 0) <> 0 AS "isOwed"`,
+    [userId],
+  );
+  return rows[0]?.isOwed === true;
 }

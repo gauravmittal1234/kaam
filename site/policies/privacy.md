@@ -50,6 +50,8 @@ The sound is deleted as soon as its words are saved, at most 24 hours after the 
 - **While you have an account:** your data stays until you delete it or your account. [Lawyer and founder: decide whether unused accounts, old applications and the assistant activity log need an end date. There is none today.]
 - **When you delete your account:** what is above is erased within about a day, including the copies companies received through Rolish. Emails you sent from your own Gmail are outside our reach.
 - **For 180 days after that:** your email address and name, kept apart, because the Information Technology Rules, 2021 ask for it. If we still owe you money, until it is paid.
+- **A report you made:** your words stay until we have decided it.
+- **Insiders:** the employer, topics and session records stay without your name. If we suspended you as an insider, we also keep the reason and the scrambled form of your work address, so that the same mailbox cannot start again.
 - **Removed group content:** blanked at once if nobody reported it; otherwise kept out of view for 180 days.
 - **Payment records:** kept without your name for as long as tax law requires. [Accountant: give the number of years.]
 - **The early-access list:** two days if you do not confirm, otherwise until you leave it or one year has passed.

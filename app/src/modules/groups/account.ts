@@ -4,7 +4,11 @@ import { REMOVED_CONTENT_KEPT_DAYS } from './constants';
 import { handOver } from './hand-over';
 import * as pq from './post-queries';
 import * as q from './queries';
-import { closeReportsOnContent } from './safety-queries';
+import {
+  closeReceiptsOf,
+  closeReportsOnContent,
+  forgetReportWordsOfClosed,
+} from './safety-queries';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -56,6 +60,8 @@ registerEraseStep('groups', async ({ userId, now }) => {
       if (membership.role === 'owner') await handOver(tx, groupId, now);
     });
   }
+  await closeReceiptsOf(userId, now);
+  await forgetReportWordsOfClosed();
   await runForPerson(userId, [
     'DELETE FROM group_blocks WHERE blocker_user_id = $1 OR blocked_user_id = $1',
     'DELETE FROM group_profiles WHERE user_id = $1',

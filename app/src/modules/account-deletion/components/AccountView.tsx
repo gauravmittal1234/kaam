@@ -11,7 +11,7 @@ const GOES: Record<AccountKind, string[]> = {
     'Your applications on Rolish. The hiring teams lose their copy too, with their notes on you.',
     'Your LinkedIn connections list, your Gmail connection and any connected AI app.',
     'Your group posts and comments. A group you own passes to another member, or closes if there is none.',
-    'Your insider profile. Anyone who booked you gets a full refund.',
+    'Your name, words and hours as an insider. Anyone who booked a coming session with you gets a full refund.',
   ],
   hiring: [
     'Your name, your work email check and your sign-in.',
@@ -22,8 +22,9 @@ const STAYS: Record<AccountKind, string[]> = {
   candidate: [
     'Emails sent from your own Gmail. They are in your mailbox and with the people who got them.',
     `Your email address and name, sealed for ${REGISTRATION_KEPT_DAYS} days because Indian law asks for it. After that they are erased too, once any money Rolish owes you is paid.`,
-    `The text of a group post that somebody reported, out of sight for ${REGISTRATION_KEPT_DAYS} days.`,
-    'Records of payments and sessions, without your name.',
+    `Group posts and comments of yours that somebody reported or a moderator removed, out of sight for ${REGISTRATION_KEPT_DAYS} days.`,
+    'What you wrote in a report, until Rolish has decided it.',
+    'Records of payments and sessions, without your name. For insiders, that includes the employer. If Rolish suspended you as an insider, it also keeps a scrambled form of your work email.',
   ],
   hiring: [
     'The company’s roles, and the messages and notes you wrote for it, without your name.',

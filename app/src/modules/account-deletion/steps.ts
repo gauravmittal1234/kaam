@@ -15,6 +15,8 @@ export interface ClosedPerson {
   kind: AccountKind;
   /** The address they signed in with. Null once its 180 days are over. */
   email: string | null;
+  /** When they left. What they are owed is worked out as of then, however late the worker is. */
+  closedAt: Date;
   now: Date;
 }
 export type EraseStep = (person: ClosedPerson) => Promise<void>;
@@ -63,4 +65,17 @@ export const runForPerson = (userId: number, statements: string[]): Promise<void
 
 export async function runIn(tx: Sql, userId: number, statements: string[]): Promise<void> {
   for (const statement of statements) await tx.query(statement, [userId]);
+}
+
+/** Whether a module still has business with a closed account, so its address must be kept for now. */
+export type HoldsAddress = (userId: number) => Promise<boolean>;
+const holders = new Map<StepName, HoldsAddress>();
+
+export function registerAddressHold(name: StepName, holds: HoldsAddress): void {
+  holders.set(name, holds);
+}
+
+export async function isAddressHeld(userId: number): Promise<boolean> {
+  for (const holds of holders.values()) if (await holds(userId)) return true;
+  return false;
 }

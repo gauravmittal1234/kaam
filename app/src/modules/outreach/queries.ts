@@ -152,7 +152,7 @@ export async function updateOutreach(
     .where(eq(pitchOutreach.pitchId, pitchId));
 }
 
-/** The page behind a token, only while it is published and switched on. */
+/** The page behind a token, only while it is published, switched on and its owner still here. */
 export async function findLivePage(token: string): Promise<OutreachRow | null> {
   const [row] = await getDb()
     .select()
@@ -162,6 +162,7 @@ export async function findLivePage(token: string): Promise<OutreachRow | null> {
         eq(pitchOutreach.pageToken, token),
         eq(pitchOutreach.isPageEnabled, true),
         isNotNull(pitchOutreach.pagePublishedAt),
+        sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${pitchOutreach.userId} AND u.deleted_at IS NULL)`,
       ),
     )
     .limit(1);

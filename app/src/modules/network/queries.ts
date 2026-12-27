@@ -450,6 +450,11 @@ export async function removeEverything(tx: Sql, userId: number): Promise<number>
   return result.rowCount ?? 0;
 }
 
+/** The counts behind the daily limits. They outlive "delete all", but not the account. */
+export async function removeUsage(tx: Sql, userId: number): Promise<void> {
+  await tx.query('DELETE FROM connection_usage WHERE user_id = $1', [userId]);
+}
+
 /** Position titles the rules could not place and the candidate has not set, most common first. */
 export async function loadUnsortedTitles(userId: number, limit: number): Promise<string[]> {
   const { rows } = await sqlPool().query<{ position: string }>(
