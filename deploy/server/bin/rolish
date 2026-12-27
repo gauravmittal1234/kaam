@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+# Looks after Rolish on this server. Run with sudo.
+set -euo pipefail
+umask 077
+SETTINGS=/etc/rolish/rolish.env
+CURRENT=/srv/rolish/current
+
+usage() {
+  cat >&2 <<'T'
+sudo rolish status            is everything running, which version, how old is the backup
+sudo rolish set NAME          change one setting; type or pipe the value (it is not shown)
+sudo rolish settings          replace all settings with the file piped in
+sudo rolish names             the names of the settings, without their values
+sudo rolish restart           restart the app and the worker
+sudo rolish rollback          go back to the version before
+sudo rolish backup            back up the database now
+sudo rolish staff ...         who may open the staff desk: list, add EMAIL NAME, remove EMAIL
+sudo rolish logs [web|worker] the last 200 lines
+T
+  exit 2
+}
+fail() { echo "$*" >&2; exit 1; }
+
+# Run one of the app's own scripts as `rolish`, with the settings in $1.
+app() {
+  local settings=$1
+  shift
+  systemd-run --quiet --wait --pipe --collect --service-type=exec \
+    -p User=rolish -p Group=rolish -p WorkingDirectory="$CURRENT/app" \
+    -p Environment='NODE_ENV=production ENV_FILES=off LOG_LEVEL=warn' \
+    -p EnvironmentFile="$settings" -p PrivateTmp=yes -p NoNewPrivileges=yes \
+    -p ProtectSystem=strict -p ReadWritePaths=/var/lib/rolish \
+    /usr/bin/node --import tsx "$@"
+}
+
+value_of() { sed -n "s/^$1=//p" "$2" | tail -n 1; }
+host_of() { sed -nE 's#^https://([a-z0-9.-]+)/?$#\1#p' <<<"$1"; }
+
+# Caddy gets and renews the certificates by itself. Names ending in .test are for tests only
+# and get a certificate that no browser trusts. No list of visitors is kept: some addresses
+# (pitches, waitlist links) are secrets.
+caddyfile() {
+  local app_host site_host site tls
+  app_host=$(host_of "$(value_of APP_URL "$1")")
+  [ -n "$app_host" ] || fail 'APP_URL must look like https://app.example.com'
+  site=$(value_of SITE_URL "$1")
+  tls=''
+  [[ "$app_host" == *.test ]] && tls='tls internal'
+  cat <<T
+$app_host {
+	$tls
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:3100 {
+		# Requests wait out the few seconds of a restart instead of failing.
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
+}
+T
+  [ -n "$site" ] || return 0
+  site_host=$(host_of "$site")
+  [ -n "$site_host" ] || fail 'SITE_URL must look like https://example.com'
+  cat <<T
+$site_host {
+	$tls
+	root * /srv/rolish/site/live
+	encode
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	file_server
+}
+www.$site_host {
+	$tls
+	redir $site{uri} permanent
+}
+T
+}
+
+wait_until_well() {
+  for _ in $(seq 60); do
+    curl -fsS -m 3 -o /dev/null http://127.0.0.1:3100/api/health 2>/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# Take new settings only if the app would start with them.
+store() {
+  local new=$1 web
+  # Plain NAME=value lines. Quotes and backslashes mean different things to different readers.
+  if grep -vqE '^(#.*|[A-Z][A-Z0-9_]*=[^"'"'"'\\]*)?$' "$new"; then
+    fail 'Every line must be NAME=value, without quotes or backslashes. Nothing was changed.'
+  fi
+  web=$(mktemp)
+  caddyfile "$new" >"$web"
+  caddy validate --adapter caddyfile --config "$web" >/dev/null 2>&1 ||
+    { rm -f "$web"; fail 'The web server would not take these addresses. Nothing was changed.'; }
+  if [ -e "$CURRENT" ]; then
+    app "$new" scripts/check-config.ts ||
+      { rm -f "$web"; fail 'The app would not start with these settings. Nothing was changed.'; }
+  fi
+  install -o root -g root -m 0600 "$new" "$SETTINGS"
+  install -o root -g root -m 0644 "$web" /etc/caddy/Caddyfile
+  rm -f "$web"
+  systemctl reload-or-restart caddy.service
+  if [ -e "$CURRENT" ]; then
+    systemctl restart rolish-web.service rolish-worker.service
+    wait_until_well || fail 'The settings were saved, but the app does not answer. See: sudo rolish logs'
+  fi
+  echo 'Settings saved.'
+}
+
+[ "$(id -u)" = 0 ] || fail 'Run this with sudo.'
+command=${1:-}
+[ -n "$command" ] || usage
+shift
+case "$command" in
+  settings | set)
+    exec 8>/etc/rolish/.lock
+    flock -w 60 8 || fail 'Somebody else is changing the settings.'
+    # Beside the real one, so its secrets never touch a shared folder.
+    new=$(mktemp /etc/rolish/new.XXXXXX)
+    trap 'rm -f "$new"' EXIT
+    if [ "$command" = settings ]; then
+      cat >"$new"
+    else
+      name=${1:-}
+      [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ ]] || usage
+      [ -f "$SETTINGS" ] || fail 'There are no settings yet. Start with: sudo rolish settings'
+      IFS= read -rs value || true
+      { grep -v "^$name=" "$SETTINGS" || true; printf '%s=%s\n' "$name" "$value"; } >"$new"
+    fi
+    store "$new"
+    ;;
+  names) sed -nE 's/^([A-Z][A-Z0-9_]*)=.*/\1/p' "$SETTINGS" ;;
+  restart)
+    systemctl restart rolish-web.service rolish-worker.service
+    wait_until_well || fail 'The app does not answer. See: sudo rolish logs'
+    ;;
+  rollback)
+    [ -e /srv/rolish/previous ] || fail 'There is no version before this one.'
+    runuser -u deploy -- /usr/local/lib/rolish/activate --back "$(readlink -f /srv/rolish/previous)"
+    ;;
+  backup) systemctl start rolish-backup.service && journalctl -u rolish-backup -n 1 -o cat ;;
+  staff) app "$SETTINGS" scripts/staff.ts "$@" ;;
+  logs) journalctl -u "rolish-${1:-web}" -n 200 --no-pager -o cat ;;
+  status)
+    echo "Version: $(basename "$(readlink -f "$CURRENT" 2>/dev/null || echo none)")"
+    for unit in rolish-web rolish-worker caddy rolish-backup.timer; do
+      echo "$unit: $(systemctl is-active "$unit" || true)"
+    done
+    curl -fsS -m 5 -o /dev/null http://127.0.0.1:3100/api/health 2>/dev/null &&
+      echo 'App and database: well' || echo 'App and database: NOT ANSWERING'
+    echo "Newest backup: $(ls -1 /var/lib/rolish-backups | grep 'dump$' | sort | tail -n 1 || true)"
+    df -h --output=pcent,avail / | tail -n 1 | sed 's/^ */Disk used, free: /'
+    free -m | awk '/^Mem/ {print "Memory available: " $7 " MB of " $2 " MB"}'
+    ;;
+  *) usage ;;
+esac

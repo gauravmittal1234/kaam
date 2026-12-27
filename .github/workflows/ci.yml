@@ -3,10 +3,13 @@ name: CI
 on:
   push:
     branches: [main]
+    # Words alone need no hour of tests.
+    paths-ignore: ['docs/**', 'reports/**', 'research_notes/**', 'demo/**', '**/*.md']
   pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
+  # A delivery that is cut off here still finishes on the server, or changes nothing.
   cancel-in-progress: true
 
 permissions:
@@ -22,7 +25,7 @@ jobs:
         working-directory: app
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: kaam
           POSTGRES_PASSWORD: kaam
@@ -42,7 +45,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
@@ -65,7 +68,7 @@ jobs:
         working-directory: app
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: kaam
           POSTGRES_PASSWORD: kaam
@@ -84,7 +87,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
@@ -118,7 +121,7 @@ jobs:
         working-directory: app
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: kaam
           POSTGRES_PASSWORD: kaam
@@ -137,7 +140,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
@@ -159,3 +162,78 @@ jobs:
             app/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  # Builds the file the server runs, sets up a whole server on this machine with it, and tries
+  # to break it: see deploy/test/server.sh. The same file is what gets delivered below.
+  server:
+    name: Server setup, update, backup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: kaam
+          POSTGRES_PASSWORD: kaam
+          POSTGRES_DB: kaam_server
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kaam -d kaam_server"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      ENV_FILES: 'off'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: deploy/package.sh release.tar.gz
+      - run: shellcheck deploy/package.sh deploy/server/setup.sh deploy/server/bin/receive deploy/server/bin/activate deploy/server/bin/prepare deploy/server/bin/rolish deploy/test/server.sh
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - name: Set up a server and try to break it
+        run: deploy/test/server.sh release.tar.gz
+        env:
+          DATABASE_URL: postgres://kaam:kaam@localhost:5432/kaam_server
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && vars.DEPLOY_HOST != ''
+        with:
+          name: release
+          path: release.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  # Off until the repository variable DEPLOY_HOST names a server (docs/SERVER.md). Then every
+  # push to main that passes everything above goes live by itself.
+  deliver:
+    name: Deliver to the server
+    needs: [check, e2e, e2e-production, server]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Send the new version
+        env:
+          HOST: ${{ vars.DEPLOY_HOST }}
+          # The server's own key, so that nothing else can pose as it.
+          KNOWN_HOST: ${{ vars.DEPLOY_KNOWN_HOST }}
+          KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > key
+          printf '%s\n' "$KNOWN_HOST" > known
+          ssh -i key -o UserKnownHostsFile=known -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -o BatchMode=yes -o ServerAliveInterval=15 "deploy@$HOST" "deploy $GITHUB_SHA" < release.tar.gz

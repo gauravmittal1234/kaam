@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""A copy of the database, each night. Copies older than a week are deleted once a new one is good.
+
+The daily snapshot of the server's disk carries these copies and the uploaded files off this
+machine. To put a copy back, see docs/SERVER.md.
+"""
+import os, subprocess, sys, time
+from urllib.parse import parse_qs, unquote, urlsplit
+
+FOLDER, KEEP_DAYS = '/var/lib/rolish-backups', 7
+os.umask(0o077)
+url = urlsplit(os.environ['DATABASE_URL'])
+query = parse_qs(url.query)
+# Through the environment: a password on the command line shows in the list of processes.
+env = {
+    'PATH': '/usr/bin:/bin', 'LC_ALL': 'C.UTF-8',
+    'PGHOST': url.hostname or '', 'PGPORT': str(url.port or 5432),
+    'PGUSER': unquote(url.username or ''), 'PGPASSWORD': unquote(url.password or ''),
+    'PGDATABASE': unquote(url.path.lstrip('/')),
+    'PGSSLMODE': query.get('sslmode', ['prefer'])[0],
+    'PGCONNECT_TIMEOUT': '30',
+}
+if 'sslrootcert' in query:
+    env['PGSSLROOTCERT'] = query['sslrootcert'][0]
+name = os.path.join(FOLDER, time.strftime('rolish-%Y%m%d-%H%M%S.dump', time.gmtime()))
+part = name + '.part'
+try:
+    subprocess.run(['pg_dump', '--format=custom', '--schema=public', '--no-owner',
+                    '--no-privileges', '--file', part], env=env, check=True)
+    # Readable from end to end, and with our tables in it.
+    listing = subprocess.run(['pg_restore', '--list', part], env=env, check=True,
+                             capture_output=True, text=True).stdout
+    if 'TABLE DATA public schema_migrations' not in listing:
+        sys.exit('The copy has no Rolish tables in it.')
+    os.rename(part, name)
+finally:
+    if os.path.exists(part):
+        os.remove(part)
+for old in os.listdir(FOLDER):
+    path = os.path.join(FOLDER, old)
+    if old.startswith('rolish-') and time.time() - os.path.getmtime(path) > KEEP_DAYS * 86400:
+        os.remove(path)
+print(f'Backed up {os.path.getsize(name)} bytes to {name}')

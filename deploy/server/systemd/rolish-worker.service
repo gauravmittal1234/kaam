@@ -1,0 +1,40 @@
+[Unit]
+Description=Rolish background work
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/srv/rolish/current/app/.next/BUILD_ID
+ConditionPathExists=/etc/rolish/rolish.env
+StartLimitIntervalSec=0
+
+[Service]
+User=rolish
+Group=rolish
+Environment=NODE_ENV=production ENV_FILES=off NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=/etc/rolish/rolish.env
+Environment=STORAGE_DIR=/var/lib/rolish/storage
+Environment=NODE_OPTIONS=--max-old-space-size=500
+WorkingDirectory=/srv/rolish/current/app
+ExecStart=/usr/bin/node --import tsx src/worker/main.ts
+Restart=always
+RestartSec=3
+# It finishes the job in hand first. One that is cut off is taken up again later.
+TimeoutStopSec=60
+ReadWritePaths=/var/lib/rolish
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

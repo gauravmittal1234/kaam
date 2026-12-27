@@ -91,6 +91,10 @@ npm run site     # http://localhost:3105, or SITE_URL; needs python3
 
 It builds the site for this machine and serves it. The forms post to the app, and the emails arrive in `/dev/mailbox`. The app takes the forms from that one address only, so opening `start.html` as a file will not work.
 
+## The server
+
+`docs/SERVER.md` says what runs where, how an update goes live, and how to put a backup back. The files are in `deploy/`.
+
 ## Test
 
 ```sh

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Before a new version is switched on: bring the database up to date, and build the website if
+# it has an address. Runs as `rolish` from the new version, with the server's settings.
+set -euo pipefail
+cd /srv/rolish/next/app
+/usr/bin/node --import tsx scripts/migrate.ts
+[ -n "${SITE_URL:-}" ] || exit 0
+fresh=$(mktemp -d /srv/rolish/site/new.XXXXXX)
+ROLISH_APP_URL="$APP_URL" ROLISH_SITE_OUT="$fresh" python3 ../site/build.py
+chmod 755 "$fresh"
+ln -sfn "$fresh" /srv/rolish/site/live.new
+mv -T /srv/rolish/site/live.new /srv/rolish/site/live
+find /srv/rolish/site -mindepth 1 -maxdepth 1 -name 'new.*' ! -path "$fresh" -exec rm -rf {} +

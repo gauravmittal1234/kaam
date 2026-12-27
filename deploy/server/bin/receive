@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The only thing GitHub's key can do on this server: hand over a new version.
+#   ssh deploy@server "deploy <commit>" < release.tar.gz
+set -euo pipefail
+umask 022
+if [[ ! "${SSH_ORIGINAL_COMMAND:-}" =~ ^deploy\ ([0-9a-f]{40})$ ]]; then
+  echo 'This key can only deliver a new version of Rolish.' >&2
+  exit 1
+fi
+release="/srv/rolish/releases/$(date -u +%Y%m%d%H%M%S)-${BASH_REMATCH[1]:0:12}"
+mkdir "$release"
+# A cut connection or a damaged file ends here, with nothing switched.
+if ! tar -xzf - -C "$release" --no-same-owner || [ ! -f "$release/app/.next/BUILD_ID" ]; then
+  rm -rf "$release"
+  echo 'The file did not arrive whole. Nothing was changed.' >&2
+  exit 1
+fi
+exec /usr/local/lib/rolish/activate "$release"

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Switches to a version already unpacked in /srv/rolish/releases, as the user `deploy`.
+# The order: update the database, switch, restart, look. If the new version is not well, the
+# one before it comes back. The database is not taken back, so a migration must leave the
+# version before it working. With --back (sudo rolish rollback) the database is left alone: an
+# older version does not know the newest migrations and would refuse them.
+set -euo pipefail
+cd /srv/rolish
+# Once begun, finish: a dropped connection must not leave the server half way.
+trap '' HUP PIPE
+say() { logger -t rolish-deploy -- "$*" || true; echo "$*" 2>/dev/null || true; }
+
+exec 9>.lock
+flock -w 900 9 || { say 'Another update is still running.'; exit 1; }
+
+back=''
+[ "$1" = --back ] && { back=yes; shift; }
+release=$(readlink -f -- "$1")
+[[ "$release" == /srv/rolish/releases/?* && -f "$release/app/.next/BUILD_ID" ]] ||
+  { say 'That is not a version of Rolish.'; exit 1; }
+before=$(readlink -f current 2>/dev/null || true)
+
+point() { ln -sfn "$1" "$2.new" && mv -T "$2.new" "$2"; }
+pid_of_worker() { systemctl show -p MainPID --value rolish-worker.service; }
+well() {
+  local tries pid
+  for ((tries = 0; tries < 60; tries++)); do
+    if curl -fsS -m 3 -o /dev/null http://127.0.0.1:3100/api/health 2>/dev/null; then
+      # The worker has no address to ask. It is well if the same process is still there later.
+      pid=$(pid_of_worker)
+      sleep 8
+      [ "$pid" != 0 ] && [ "$pid" = "$(pid_of_worker)" ] && return 0
+      return 1
+    fi
+    sleep 1
+  done
+  return 1
+}
+restart() { sudo -n /usr/bin/systemctl restart rolish-web.service rolish-worker.service; }
+
+if [ -z "$back" ]; then
+  point "$release" next
+  say "Updating the database for $(basename "$release")"
+  if ! sudo -n /usr/bin/systemctl start rolish-prepare.service; then
+    say 'The database step failed. Nothing was switched. See: journalctl -u rolish-prepare'
+    exit 1
+  fi
+fi
+
+point "$release" current
+if restart && well; then
+  say "Running $(basename "$release")"
+else
+  if [ -n "$before" ] && [ "$before" != "$release" ] && [ -d "$before" ]; then
+    say 'The new version is not well. Going back to the one before.'
+    point "$before" current
+    if restart && well; then say "Running $(basename "$before") again"; else say 'The one before is not well either.'; fi
+  else
+    say 'The new version is not well, and there is none before it.'
+  fi
+  exit 1
+fi
+[ -z "$before" ] || [ "$before" = "$release" ] || point "$before" previous
+
+# Keep the three newest, and whatever is in use.
+ls -1d releases/*/ | sort -r | tail -n +4 | while read -r old; do
+  old=$(readlink -f "$old")
+  [ "$old" = "$release" ] || [ "$old" = "$(readlink -f previous || true)" ] || rm -rf -- "$old"
+done

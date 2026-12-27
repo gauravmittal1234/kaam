@@ -1,0 +1,10 @@
+[Unit]
+Description=Rolish: back up the database each night
+
+[Timer]
+# 02:00 in India, an hour before the disk snapshot.
+OnCalendar=*-*-* 20:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
