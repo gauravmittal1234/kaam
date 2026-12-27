@@ -1,6 +1,6 @@
 # The server
 
-One Ubuntu 24.04 machine on AWS Lightsail in Mumbai runs the app, the worker and, from launch, the website. The database is on Supabase and email goes through Resend. It was created on 27 December 2026 with the founder's yes: the instance `rolish-app`, the static address `rolish-address` (13.205.97.227), and https://app.rolish.in. The website is not served yet.
+One Ubuntu 24.04 machine on AWS Lightsail in Mumbai runs the app, the worker and the website. The database is on Supabase and email goes through Resend. It was created on 27 December 2026 with the founder's yes: the instance `rolish-app`, the static address `rolish-address` (13.205.97.227), https://app.rolish.in and https://rolish.in.
 
 ## What is on it
 

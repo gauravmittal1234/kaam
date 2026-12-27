@@ -2,13 +2,13 @@
 
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
-## Start here
-1. Follow `docs/TEST_GUIDE.md` and say what looks wrong. Above all: would you send these pitches in your own name?
-2. Reply to the first real Gmail test and see it arrive in Messages (`docs/GMAIL_TEST.md`).
-3. Decide who runs Rolish until a company exists. None is registered yet (27 Dec 2026): it is the founder alone. The mailbox part is done: rolish.in receives mail through Google. The waitlist, the policies and the Gmail review still wait for a legal name.
-4. Book a lawyer. The questions are under "Company and legal" below.
-
-Everything else here can wait until after those.
+## Start here (28 December 2026)
+1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/14-panel.md`.
+2. Privacy page: none is on the live site, though testers can connect Gmail. It needs the name of who runs Rolish and a contact address that may be shown publicly.
+3. Reply to the test pitch from the rolish.in mailbox, so that a reply is seen arriving in Messages (`docs/GMAIL_TEST.md`).
+4. Say yes to one test alert email from the server.
+5. Before real payments: live Razorpay keys limited to the server's address (13.205.97.227), a webhook secret, and some money in the Razorpay balance for refunds (`docs/PAYMENTS.md`).
+6. Before public sign-up: a lawyer, a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
