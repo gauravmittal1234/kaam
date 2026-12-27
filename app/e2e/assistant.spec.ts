@@ -325,6 +325,8 @@ test('signing in on the way, declining, and another person’s records', async (
     const email = fictionalEmail('assistant-second');
     await page.getByLabel('Email').fill(email);
     await page.getByRole('button', { name: 'Send code' }).click();
+    // The code is in the mailbox once the page asks for it, not before.
+    await expect(page.getByLabel('Code')).toBeVisible();
     await page.getByLabel('Code').fill(await readSignInCode(browser, origin, email));
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(consent(page)).toContainText('Declined Assistant');
