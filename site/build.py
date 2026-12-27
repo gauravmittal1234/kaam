@@ -251,8 +251,8 @@ ROLES = [
 FLOOR = 42
 # What a page for each of these roles could open with.
 IDEAS = {'L': ('Lumen Pay', 'Retry a failed autopay on salary day.', 'Your 18% to 12% at Kite Lending backs it.'),
- 'O': ('Opal Cloud', 'Start the trial when the first file is shared, not at sign-up.', 'Your onboarding tests at Kite Lending back it.'),
- 'R': ('Rivet Freight', 'Show drivers the load home before they accept the trip.', 'Your work with small merchants backs it.')}
+ 'O': ('Opal Cloud', 'Start the trial when the first file is shared, not at sign-up.', 'Running payments growth at Kite Lending backs it.'),
+ 'R': ('Rivet Freight', 'Pay the driver on the day the load is delivered.', 'Running payments growth at Kite Lending backs it.')}
 def role_card(r): return job(r[0], r[1], r[2], r[4], r[5], r[6], r[7], f' data-hi="{r[3]}"', r[8], r[6])
 MATCH = f'''<section class="match"><div class="wrap">
   <div class="match-t"><h2>Find the few worth a page.</h2><p class="lede">Rolish reads companies’ public job boards and holds every open role against your profile. Press one to see the idea it could lead to.</p>
