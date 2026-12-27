@@ -23,6 +23,22 @@ async function readCodeFromRelay(email: string): Promise<string> {
   throw new Error('No sign-in notice reached the relay.');
 }
 
+/** Run one of the scripts the browser tests use, against the test database. */
+function runForTests(...args: string[]): void {
+  execFileSync('npx', ['tsx', ...args], {
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      DATABASE_URL: PRODUCTION_SERVER_ENV.DATABASE_URL,
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
 /** Everything the browser complained about, including anything the policy blocked. */
 async function watchForProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
@@ -161,6 +177,45 @@ test('an AI assistant connects to the production build and reads', async ({ page
   } finally {
     await assistant.stop();
   }
+});
+
+test('a web resume is styled under the production policy, and its PDF is made', async ({
+  page,
+}) => {
+  const problems = await watchForProblems(page);
+  const email = fictionalEmail('prod.resume');
+  await page.goto('/sign-in');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code').fill(await readCodeFromRelay(email));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  runForTests('scripts/e2e-seed-matches.ts', email);
+
+  await page.goto('/resume');
+  await expect(page.getByTestId('resume-preview')).toContainText('Asha Sample');
+  const mine = await page.request.get('/api/resume/pdf');
+  expect((await mine.body()).subarray(0, 5).toString()).toBe('%PDF-');
+
+  const address = `prod-${Date.now()}`;
+  await page.goto('/resume/web');
+  await page.getByLabel('Address').fill(address);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByTestId('web-link')).toBeVisible();
+
+  const response = await page.goto(`/r/${address}`);
+  expect(response?.status()).toBe(200);
+  const headers = response?.headers() ?? {};
+  expect(headers['content-security-policy']).toMatch(/style-src 'self' 'nonce-[^']+'(;|$)/);
+  expect(headers['x-robots-tag']).toContain('noindex');
+  await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
+  // Its own stylesheet was let through.
+  const button = page.getByRole('link', { name: 'Download PDF' });
+  expect(await button.evaluate((link) => getComputedStyle(link).color)).toBe('rgb(255, 255, 255)');
+  const file = await page.request.get(`/r/${address}/resume.pdf`);
+  expect(file.headers()['content-type']).toBe('application/pdf');
+  expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  expect(problems).toEqual([]);
 });
 
 test('the staff desk works under the production policy, and is hidden from everyone else', async ({

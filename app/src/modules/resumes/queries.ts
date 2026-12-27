@@ -112,10 +112,18 @@ export async function useAddress(
   } else await tx.insert(resumePageAddresses).values({ pageId, address });
 }
 
-/** The person's page row, made if they have none. */
+/**
+ * The person's page row, made if they have none, and held until the end of the transaction: staff
+ * taking it down at the same moment wait their turn, or are seen.
+ */
 export async function ensurePage(tx: DbOrTx, userId: number): Promise<PageRow> {
   await tx.insert(resumePages).values({ userId }).onConflictDoNothing();
-  const [row] = await tx.select().from(resumePages).where(eq(resumePages.userId, userId)).limit(1);
+  const [row] = await tx
+    .select()
+    .from(resumePages)
+    .where(eq(resumePages.userId, userId))
+    .for('update')
+    .limit(1);
   if (!row) throw new Error('The page row was not made.');
   return row;
 }

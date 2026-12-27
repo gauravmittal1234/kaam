@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { ConfirmedProfile } from '@/modules/profile';
 
+// The Resume screens check contact lines in the browser with these schemas. Zod's faster
+// path writes code on the fly, which the security policy blocks and reports, so it is off there.
+if (typeof window !== 'undefined') z.config({ jitless: true });
+
 /** Shapes, choices and limits of the resume section. Safe to import from client components. */
 
 export const RESUME_FORMATS = ['classic', 'modern', 'compact', 'impact'] as const;
