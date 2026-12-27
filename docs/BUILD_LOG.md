@@ -945,3 +945,5 @@ Every main flow was done by hand on a copy of the development database, with rea
 - **Phone screens** squeezed some titles into a column one word wide.
 
 Worked as built: a two-column PDF resume read correctly in 17 seconds and 342 real roles matched a few seconds later; reply sorting; the AI reply; work-email check; application, interview, offer and counter message. Not walked by hand: interview notes on a real call, a real assistant, real Gmail.
+
+The Gmail browser tests then stood still for 20 minutes. The staff alerts job held a transaction open while it read over a second connection, and the tests' clean-up of the tables came in between, so each waited for the other. That job now reads first, no statement waits longer than 60 seconds for a lock, and a dropped database connection no longer ends the app or the worker (decisions 354 and 355).

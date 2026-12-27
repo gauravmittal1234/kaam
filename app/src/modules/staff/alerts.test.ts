@@ -42,6 +42,25 @@ afterAll(async () => {
 });
 
 describe('telling staff that something is waiting', () => {
+  it('holds no transaction open while it reads the queues', async () => {
+    let held: number | undefined;
+    const queue: StaffQueue = {
+      key: 'reports',
+      label: 'Group reports',
+      quietMinutes: 30,
+      load: async () => {
+        const { rows } = await getPool().query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE datname = current_database() AND state = 'idle in transaction'`,
+        );
+        held = rows[0]?.n;
+        return [plain(100)];
+      },
+    };
+    expect(await runStaffAlerts({ now: NOW, queues: [queue] })).toEqual({ sent: 1 });
+    expect(held).toBe(0);
+  });
+
   it('sends one email for many items, once, to each current staff person', async () => {
     await addStaff('desk.two@staff.example.test', 'Desk Two');
     await addStaff('gone@staff.example.test', 'Gone Person');

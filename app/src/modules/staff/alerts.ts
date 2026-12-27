@@ -4,7 +4,12 @@ import { inSqlTransaction, lockKey } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
 import { insertAlerts, loadLastAlertAt, loadSaid } from './queries';
-import { registeredStaffQueues, type StaffClock, type StaffQueue } from './queue';
+import {
+  registeredStaffQueues,
+  type StaffClock,
+  type StaffQueue,
+  type StaffQueueItem,
+} from './queue';
 
 /**
  * Emails to staff that something is waiting. An email holds counts and a link, nothing else:
@@ -38,9 +43,7 @@ interface Pending {
   stages: { itemId: number; stage: string }[];
 }
 
-async function look(queue: StaffQueue, now: Date, said: (ids: number[]) => Promise<Set<string>>) {
-  const items = await queue.load(now);
-  const known = await said(items.map((item) => item.id));
+function look(queue: StaffQueue, items: StaffQueueItem[], now: Date, known: Set<string>): Pending {
   const pending: Pending = {
     queue,
     fresh: 0,
@@ -98,23 +101,34 @@ export async function runStaffAlerts(
   const now = options.now ?? new Date();
   const queues = options.queues ?? registeredStaffQueues();
   const { appName, appUrl } = getConfig();
+  // Read over other connections first: a transaction that waits for a second connection can
+  // end up waiting for work that waits for it.
+  const loaded: { queue: StaffQueue; items: StaffQueueItem[] }[] = [];
+  for (const queue of queues) {
+    try {
+      loaded.push({ queue, items: await queue.load(now) });
+    } catch (error) {
+      getLogger().error('staff.queue_not_read', { queue: queue.key, err: error });
+    }
+  }
+  const staff = await listStaff();
   return inSqlTransaction(async (tx) => {
     await lockKey(tx, 'staff:alerts');
     const waiting: Pending[] = [];
-    for (const queue of queues) {
-      try {
-        const found = await look(queue, now, (ids) => loadSaid(tx, queue.key, ids));
-        if (found.stages.length > 0) waiting.push(found);
-      } catch (error) {
-        getLogger().error('staff.queue_not_read', { queue: queue.key, err: error });
-      }
+    for (const { queue, items } of loaded) {
+      const known = await loadSaid(
+        tx,
+        queue.key,
+        items.map((item) => item.id),
+      );
+      const found = look(queue, items, now, known);
+      if (found.stages.length > 0) waiting.push(found);
     }
     if (waiting.length === 0) return { sent: 0 };
     const last = await loadLastAlertAt(tx);
     const sinceLast = last ? now.getTime() - last.getTime() : Number.POSITIVE_INFINITY;
     if (!waiting.some((pending) => sinceLast >= pending.waitMs)) return { sent: 0 };
 
-    const staff = await listStaff();
     if (staff.length === 0) {
       getLogger().warn('staff.nobody_to_alert', { queues: waiting.length });
       return { sent: 0 };
