@@ -56,6 +56,15 @@ export class DevPayments implements PaymentsPort {
     });
   }
 
+  /** Nobody leaves for a payment page here, and no service writes to us. */
+  async readReturn(): Promise<null> {
+    return null;
+  }
+
+  async readNotice(): Promise<null> {
+    return null;
+  }
+
   private async load(reference: string) {
     return first(
       await getPool().query<{ id: number; userId: number; amount: number }>(

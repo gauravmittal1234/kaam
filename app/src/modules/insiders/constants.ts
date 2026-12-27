@@ -87,9 +87,24 @@ export type InsiderTerm = keyof typeof INSIDER_TERMS;
 export const CANDIDATE_TERMS =
   'I am buying a conversation. It is not a referral, an interview or a job, and nobody has promised me one. I will not ask for confidential information or interview questions, and I will not record.';
 
-/** Said wherever a price or a payout is shown. */
-export const PAYMENTS_NOT_LIVE =
-  'Payments are not live. No card, UPI or bank is involved: amounts here are test entries and nobody is charged or paid.';
+/**
+ * off: no payment service. stand_in: entries in our own database. test: Razorpay's test mode, its
+ * real pages with pretend money. live: real money.
+ */
+export type PaymentsMode = 'off' | 'stand_in' | 'test' | 'live';
+
+/** Said wherever a price or a payout is shown. Null once money is real. */
+export const PAYMENTS_NOTE: Record<PaymentsMode, string | null> = {
+  off: 'Rolish cannot take payments, so nobody can book a session, pay for one or be paid for now.',
+  stand_in:
+    'This is a test. Payments are not live. No card, UPI or bank is involved: amounts here are test entries and nobody is charged or paid.',
+  test: 'This is a test. Payments are not live. Razorpay’s payment page opens in its test mode: use its test card or test UPI, never your own. Nobody is charged or paid.',
+  live: null,
+};
+
+/** After an amount or a payment button, until money is real. */
+export const testMark = (mode: PaymentsMode): string => (mode === 'live' ? '' : ' (test)');
+
 export const BOOKING_OFF =
   'Booking is not open yet. Rolish cannot take payments, so no session can be booked for now.';
 

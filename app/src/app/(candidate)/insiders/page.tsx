@@ -15,7 +15,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { isBookingOn, listInsiders } from '@/modules/insiders';
+import { isBookingOn, paymentsMode, listInsiders } from '@/modules/insiders';
 import { insiderStyles as styles, NetworkTabs, NotOpenYet } from '@/modules/insiders/components';
 import {
   formatPaise,
@@ -59,7 +59,7 @@ export default async function InsidersPage({
         subtitle="Conversations with people who work at a company, about the team, the role and how interviews run there."
       />
       <NetworkTabs current="/insiders" isBookingOn={isOn} />
-      {isSoon ? null : <NotOpenYet isBookingOn={isOn} />}
+      {isSoon ? null : <NotOpenYet mode={paymentsMode()} />}
       <Frame
         kind="rail"
         right={

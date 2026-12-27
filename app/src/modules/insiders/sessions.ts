@@ -4,7 +4,14 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { hostOfLink, isPlainHttpsLink } from '@/lib/web-link';
 import { assertCandidate, firstNameOf, SESSION_NOT_FOUND } from './access';
-import { assertSlotFree, isBookingOn, lockPeople, overlapError, slotTime } from './booking';
+import {
+  assertSlotFree,
+  isBookingOn,
+  isPaidElsewhere,
+  lockPeople,
+  overlapError,
+  slotTime,
+} from './booking';
 import {
   ABSENCE_AFTER_MINUTES,
   FEEDBACK_DAYS,
@@ -247,7 +254,9 @@ export async function getSession(
     insiderId: session.insiderProfileId,
     note: session.note,
     holdExpiresAt: session.status === 'held' ? session.holdExpiresAt : null,
-    isPaymentChecking: session.status === 'held' && session.paymentStartedAt !== null,
+    // With a payment page elsewhere, starting is not paying: they may turn back and start again.
+    isPaymentChecking:
+      session.status === 'held' && session.paymentStartedAt !== null && !isPaidElsewhere(),
     isPaymentCheckPaused:
       session.status === 'held' && session.paymentStartedAt !== null && !isBookingOn(),
     isMoveRequested: session.status === 'confirmed' && session.moveRequestedAt !== null,

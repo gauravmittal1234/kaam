@@ -11,7 +11,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getInsider, isBookingOn } from '@/modules/insiders';
+import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
   BookingForm,
   insiderStyles as styles,
@@ -38,7 +38,7 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
         title={insider.firstName}
         subtitle={`${insider.roleTitle}, ${insider.companyName}`}
       />
-      <NotOpenYet isBookingOn={isOn} />
+      <NotOpenYet mode={paymentsMode()} />
       <Frame
         kind="rail"
         right={
@@ -75,7 +75,13 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
               referral, an interview or a job. Insiders agree not to sell or promise one, not to
               share confidential information or interview questions, and not to record.
             </p>
-            {isOn ? <BookingForm insiderId={insider.insiderId} slots={insider.slots} /> : null}
+            {isOn ? (
+              <BookingForm
+                insiderId={insider.insiderId}
+                slots={insider.slots}
+                mode={paymentsMode()}
+              />
+            ) : null}
           </CardBody>
         </Card>
         <Card>

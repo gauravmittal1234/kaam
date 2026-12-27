@@ -11,12 +11,13 @@ import {
   PageHeader,
 } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
-import { listInsiderReports, listWaitingSessions, type WaitingSession } from '@/modules/insiders';
 import {
-  formatPaise,
-  PAYMENTS_NOT_LIVE,
-  REPORT_CATEGORY_LABEL,
-} from '@/modules/insiders/constants';
+  listInsiderReports,
+  listWaitingSessions,
+  paymentsMode,
+  type WaitingSession,
+} from '@/modules/insiders';
+import { formatPaise, PAYMENTS_NOTE, REPORT_CATEGORY_LABEL } from '@/modules/insiders/constants';
 import { recordOpened } from '@/modules/staff';
 import {
   closeInsiderReportAction,
@@ -53,7 +54,10 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
         right={
           <>
             <Card>
-              <CardHeader title="Open a session" subtitle={PAYMENTS_NOT_LIVE} />
+              <CardHeader
+                title="Open a session"
+                subtitle={PAYMENTS_NOTE[paymentsMode()] ?? undefined}
+              />
               <CardBody>
                 <form method="get" className={styles.form}>
                   <Field

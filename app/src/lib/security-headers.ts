@@ -17,7 +17,8 @@ export function buildCsp({ nonce, isDev }: { nonce: string; isDev: boolean }): s
     `media-src 'self' blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,
-    `form-action 'self'`,
+    // Razorpay's payment page is opened by posting a form to it (`@/adapters/payments/razorpay`).
+    `form-action 'self' https://api.razorpay.com`,
     `frame-ancestors 'none'`,
     ...(isDev ? [] : ['upgrade-insecure-requests']),
   ];

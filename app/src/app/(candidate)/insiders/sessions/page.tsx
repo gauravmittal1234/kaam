@@ -10,7 +10,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { isBookingOn, listSessions, type SessionView } from '@/modules/insiders';
+import { isBookingOn, paymentsMode, listSessions, type SessionView } from '@/modules/insiders';
 import {
   insiderStyles as styles,
   NetworkTabs,
@@ -60,7 +60,7 @@ export default async function SessionsPage() {
         subtitle="Conversations you booked, and ones booked with you."
       />
       <NetworkTabs current="/insiders/sessions" isBookingOn={isOn} />
-      <NotOpenYet isBookingOn={isOn} />
+      <NotOpenYet mode={paymentsMode()} />
       <Card>
         {upcoming.length === 0 ? (
           <EmptyState

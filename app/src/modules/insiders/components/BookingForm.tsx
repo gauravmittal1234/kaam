@@ -4,7 +4,14 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { holdSlotAction } from '@/app/actions/insiders';
 import { Button, TextAreaField } from '@/components/ui';
-import { formatPaise, HOLD_MINUTES, NOTE_MAX, SESSION_KINDS } from '../constants';
+import {
+  formatPaise,
+  HOLD_MINUTES,
+  NOTE_MAX,
+  type PaymentsMode,
+  SESSION_KINDS,
+  testMark,
+} from '../constants';
 import styles from './insiders.module.css';
 import { SlotPicker } from './SlotPicker';
 import { useRun } from './use-run';
@@ -13,8 +20,10 @@ import { useRun } from './use-run';
 export function BookingForm({
   insiderId,
   slots,
+  mode,
 }: {
   insiderId: number;
+  mode: PaymentsMode;
   slots: Partial<Record<number, string[]>>;
 }) {
   const router = useRouter();
@@ -52,7 +61,10 @@ export function BookingForm({
               />
               <span>
                 {kind.minutes} minutes
-                <small>{formatPaise(kind.pricePaise)} (test)</small>
+                <small>
+                  {formatPaise(kind.pricePaise)}
+                  {testMark(mode)}
+                </small>
               </span>
             </label>
           ))}
@@ -75,10 +87,11 @@ export function BookingForm({
       ) : null}
       <div className={styles.row}>
         <Button type="submit" variant="primary" busy={pending} disabled={!slot}>
-          Continue to payment (test)
+          Continue to payment{testMark(mode)}
         </Button>
         <span className={styles.small}>
-          No money is taken. The time is kept for {HOLD_MINUTES} minutes.
+          {mode === 'live' ? 'You pay on the next screen.' : 'No money is taken.'} The time is kept
+          for {HOLD_MINUTES} minutes.
         </span>
       </div>
     </form>

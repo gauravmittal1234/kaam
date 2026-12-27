@@ -46,6 +46,7 @@ export const APPLICATION_TABLES = [
   'insider_availability',
   'insider_profiles',
   'dev_payments',
+  'payment_orders',
   'ledger_entries',
   'ledger_transactions',
   'mailbox_connect_attempts',

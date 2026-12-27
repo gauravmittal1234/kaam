@@ -17,6 +17,7 @@ import { WebhookNotify } from '@/adapters/notify/webhook';
 import { OffLlm, offPort } from '@/adapters/off';
 import { NoPayData } from '@/adapters/pay-data/none';
 import { DevPayments } from '@/adapters/payments/dev-payments';
+import { RazorpayPayments } from '@/adapters/payments/razorpay';
 import { LocalStorage } from '@/adapters/storage/local-storage';
 import { LiveJobFeed } from '@/adapters/job-feed/live';
 import { ClaudeLlm } from '@/adapters/llm/claude';
@@ -204,6 +205,15 @@ export function buildPorts(config: Config): Ports {
       switch (name) {
         case 'fake':
           return new DevPayments();
+        case 'razorpay':
+          return new RazorpayPayments({
+            // loadConfig refuses this adapter without its keys.
+            keyId: config.razorpay?.keyId ?? '',
+            keySecret: config.razorpay?.keySecret ?? '',
+            webhookSecret: config.razorpay?.webhookSecret,
+            merchantName: config.appName,
+            logger: getLogger().child({ adapter: 'razorpay' }),
+          });
         case 'off':
           return offPort<Ports['payments']>('payments');
         default:

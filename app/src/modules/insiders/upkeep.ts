@@ -1,11 +1,10 @@
 import { inSqlTransaction } from '@/lib/db/tx';
 import { getLogger } from '@/lib/logger';
 import { forgetCandidateWorkEmails, listHiringWorkEmails } from '@/modules/hiring';
-import { getPorts } from '@/ports/registry';
-import { isBookingOn, recordCharge } from './booking';
+import { checkPayment, isBookingOn, isPaidElsewhere } from './booking';
 import { checkedSince } from './access';
 import { CHECK_NOTICE_DAYS, SETTLE_AFTER_HOURS } from './constants';
-import { referenceOf, sendRefunds, settle } from './money';
+import { sendRefunds, settle } from './money';
 import { tell, tellCheckEnds } from './notices';
 import type { SettlementCause } from './policy';
 import { checkEndOf, hashWorkEmail } from './profile';
@@ -34,8 +33,11 @@ import { formatDate, formatWhen, indiaDateOf } from './schedule';
 
 const BATCH = 200;
 const HOUR = 60 * 60_000;
-/** A payment that has not shown up this long after its hold ended is not coming. */
-const LATE_CHARGE_HOURS = 1;
+/**
+ * A payment that has not shown up this long after its hold ended is not coming. Razorpay can
+ * hear from a bank up to three days late.
+ */
+const lateChargeHours = () => (isPaidElsewhere() ? 4 * 24 : 1);
 
 async function each(ids: number[], event: string, work: (id: number) => Promise<unknown>) {
   let done = 0;
@@ -56,19 +58,17 @@ async function endHold(id: number, now: Date): Promise<boolean> {
     // With payments off there is nobody to ask. The hold waits until they are back, or until
     // a person lets it go: it is on their list (`listWaitingSessions`).
     if (!isBookingOn()) return false;
-    const charge = await getPorts().payments.findCharge(referenceOf(id));
-    if (charge?.status === 'succeeded') {
-      await recordCharge(id, charge, now);
-      return true;
-    }
+    if ((await checkPayment(id, { now })) !== 'none') return true;
   }
   await inSqlTransaction(async (tx) => {
     const row = await lockSession(tx, id);
     if (!row || row.chargeId) return;
     if (row.status === 'held') await expireSession(tx, id);
-    if (now.getTime() >= row.holdExpiresAt.getTime() + LATE_CHARGE_HOURS * HOUR) {
-      await updateSession(tx, id, { charge_checked_at: now });
-    }
+    const isLast = now.getTime() >= row.holdExpiresAt.getTime() + lateChargeHours() * HOUR;
+    await updateSession(tx, id, {
+      charge_looked_at: now,
+      ...(isLast ? { charge_checked_at: now } : {}),
+    });
   });
   return true;
 }

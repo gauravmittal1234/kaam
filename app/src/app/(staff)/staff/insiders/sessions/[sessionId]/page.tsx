@@ -11,8 +11,8 @@ import {
 } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { isAppError } from '@/lib/errors';
-import { getSessionForStaff } from '@/modules/insiders';
-import { formatPaise, PAYMENTS_NOT_LIVE, type SessionStatus } from '@/modules/insiders/constants';
+import { getSessionForStaff, paymentsMode } from '@/modules/insiders';
+import { formatPaise, PAYMENTS_NOTE, type SessionStatus } from '@/modules/insiders/constants';
 import { adjustSessionAction, settleSessionAction } from '../../../../actions';
 import { DecisionForm } from '../../../../DecisionForm';
 import { formatWhen, parsePageId } from '../../../../format';
@@ -45,7 +45,7 @@ export default async function StaffSessionPage({
       <PageHeader
         back={{ href: '/staff/insiders', label: 'Insiders' }}
         title={`Session ${id}`}
-        subtitle={PAYMENTS_NOT_LIVE}
+        subtitle={PAYMENTS_NOTE[paymentsMode()] ?? undefined}
       />
       <Frame
         kind="work"

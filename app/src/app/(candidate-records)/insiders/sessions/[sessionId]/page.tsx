@@ -11,7 +11,14 @@ import {
   Stack,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { getSession, isBookingOn, type SessionDetail } from '@/modules/insiders';
+import {
+  getSession,
+  isBookingOn,
+  PAYMENT_RESULTS,
+  paymentsMode,
+  type PaymentResult,
+  type SessionDetail,
+} from '@/modules/insiders';
 import {
   AbsentButton,
   AskToMoveButton,
@@ -26,7 +33,12 @@ import {
   ReportForm,
   StatusBadge,
 } from '@/modules/insiders/components';
-import { BOOKING_OFF, formatPaise } from '@/modules/insiders/constants';
+import {
+  BOOKING_OFF,
+  formatPaise,
+  testMark,
+  type SessionStatus,
+} from '@/modules/insiders/constants';
 import { PAYOUT_POLICY, REFUND_POLICY } from '@/modules/insiders/policy';
 import { formatTime, formatWhen } from '@/modules/insiders/schedule';
 import { idFrom } from '../../ids';
@@ -100,7 +112,37 @@ function waitingFor(session: SessionDetail): string | null {
   return `${why}${orCancel} If it took place, give your feedback. If ${session.otherName} did not come, say so. Otherwise a person at Rolish decides. Nothing is settled until then.`;
 }
 
-export default async function SessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
+/** What is said after coming back from the payment page. */
+const AFTER_PAYING: Record<PaymentResult, string> = {
+  booked: 'Your payment arrived and this session is booked.',
+  returned:
+    'Your payment arrived after the time was let go, so nothing was booked. All of it goes back to you.',
+  checking: 'We are checking your payment. This page shows the answer in a minute or two.',
+  failed: 'The payment did not go through and nothing was booked. You can try again.',
+  cancelled: 'You came back without paying. Your time is still kept for now.',
+};
+
+/** Only said while it still fits what the session has become. */
+function newsOf(asked: string | string[] | undefined, status: SessionStatus): string | null {
+  const result = PAYMENT_RESULTS.find((name) => name === asked);
+  if (!result) return null;
+  const fits = {
+    booked: status === 'confirmed',
+    returned: status === 'expired',
+    checking: status === 'held',
+    failed: status === 'held',
+    cancelled: status === 'held',
+  }[result];
+  return fits ? AFTER_PAYING[result] : null;
+}
+
+export default async function SessionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ sessionId: string }>;
+  searchParams: Promise<{ payment?: string | string[] }>;
+}) {
   const user = await requirePageUser('candidate');
   const sessionId = idFrom((await params).sessionId);
   const session = sessionId ? await getSession(user.id, sessionId) : null;
@@ -111,6 +153,9 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const ended = outcome(session);
   const waiting = waitingFor(session);
   const isOn = isBookingOn();
+  const mode = paymentsMode();
+  const payment = (await searchParams).payment;
+  const news = isCandidate ? newsOf(payment, session.status) : null;
   const hasNews = session.note || ended || session.isUnderReview || waiting;
   return (
     <Stack>
@@ -120,7 +165,13 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         subtitle={`${session.roleTitle}, ${session.companyName}`}
         actions={<StatusBadge session={session} />}
       />
-      <NotOpenYet isBookingOn={isOn} />
+      <NotOpenYet mode={mode} />
+      {news ? (
+        <p className={styles.notice} role="status" data-testid="payment-news">
+          <Icon name="info" size="sm" />
+          <span>{news}</span>
+        </p>
+      ) : null}
       <Frame
         kind="rail"
         right={
@@ -151,7 +202,10 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
                 <dd>{session.minutes} minutes</dd>
               </div>
               <div>
-                <dt>{isCandidate ? 'Price (test)' : 'Your payout (test)'}</dt>
+                <dt>
+                  {isCandidate ? 'Price' : 'Your payout'}
+                  {testMark(mode)}
+                </dt>
                 <dd>{formatPaise(session.pricePaise ?? session.payoutPaise ?? 0)}</dd>
               </div>
             </dl>
@@ -189,8 +243,8 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
 
           {session.status === 'held' ? (
             <div className={styles.section}>
-              <h2>Book this time (test)</h2>
-              {session.isPaymentChecking ? (
+              <h2>Book this time{testMark(mode)}</h2>
+              {session.isPaymentChecking || payment === 'checking' ? (
                 <p>
                   {session.isPaymentCheckPaused
                     ? 'We did not hear back about your payment, and checking payments is paused for now. A person at Rolish has been given this. If the payment went through, you get this session or all of the money back.'
@@ -203,7 +257,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
                     {session.holdExpiresAt ? formatTime(session.holdExpiresAt) : 'soon'} IST.
                   </p>
                   {isOn ? (
-                    <PayPanel sessionId={id} pricePaise={session.pricePaise ?? 0} />
+                    <PayPanel sessionId={id} pricePaise={session.pricePaise ?? 0} mode={mode} />
                   ) : (
                     <p>{BOOKING_OFF}</p>
                   )}

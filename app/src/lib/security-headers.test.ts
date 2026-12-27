@@ -19,7 +19,7 @@ describe('buildCsp', () => {
   it('forbids framing, plugins and foreign form targets', () => {
     expect(prod['frame-ancestors']).toEqual(["'none'"]);
     expect(prod['object-src']).toEqual(["'none'"]);
-    expect(prod['form-action']).toEqual(["'self'"]);
+    expect(prod['form-action']).toEqual(["'self'", 'https://api.razorpay.com']);
     expect(prod['base-uri']).toEqual(["'self'"]);
     expect(prod['default-src']).toEqual(["'self'"]);
   });
