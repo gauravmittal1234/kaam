@@ -103,6 +103,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // Filter by city, then clear.
   await openFilters(page);
+  // Choosing in a script does not move the keyboard there, as a person's choosing does.
+  await page.getByLabel('City').focus();
   await page.getByLabel('City').selectOption('Pune');
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);

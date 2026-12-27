@@ -355,9 +355,9 @@
   }
 }
 @media (max-width: 767px) {
-  /* All stay on the screen: a label that does not fit takes a second line. */
+  /* All four fit a 375px screen; on a narrower one the row scrolls. */
   .tabs {
-    gap: 20px;
+    gap: 16px;
     overflow-x: auto;
     scrollbar-width: none;
   }
