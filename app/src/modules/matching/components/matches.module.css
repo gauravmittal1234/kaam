@@ -1,117 +1,4 @@
-/* The Jobs list, its filters, and one role. */
-
-.stack {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* ---- which roles: fit, outside, saved, dismissed ---- */
-.views {
-  composes: tabs from '../../../components/ui/Tabs.module.css';
-  padding: 0 var(--pad);
-  border-bottom: 1px solid var(--line);
-}
-
-/* ---- search, sort and filters ---- */
-.filters {
-  padding: 16px var(--pad);
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.filters[aria-busy='true'] {
-  opacity: 0.7;
-}
-.filterTop {
-  display: flex;
-  gap: 8px;
-}
-.search {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-.search > svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--mute);
-  pointer-events: none;
-}
-.search input {
-  padding-left: 36px;
-}
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.pill {
-  width: auto;
-  flex: none;
-  max-width: 200px;
-  /* As wide as what is chosen, not as the longest choice. */
-  field-sizing: content;
-  min-height: 32px;
-  padding: 0 32px 0 12px;
-  border: 1px solid var(--control);
-  border-radius: var(--r-full);
-  font: 500 13px/20px var(--body);
-  color: var(--ink2);
-  cursor: pointer;
-}
-.pill:hover {
-  border-color: var(--ink2);
-  background-color: var(--tint);
-}
-.pill[data-on] {
-  background-color: var(--ind-soft);
-  border-color: var(--ind);
-  color: var(--ind-press);
-}
-label.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 12px;
-}
-label.pill:focus-within {
-  outline: 2px solid var(--ind);
-  outline-offset: 2px;
-}
-/* Only on a phone: there the filters open from it. */
-.filtersButton {
-  display: none;
-}
-.setCount {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-full);
-  background: var(--ind);
-  color: #fff;
-  font: 600 12px/20px var(--body);
-  text-align: center;
-}
-.clear {
-  font: var(--t-label);
-  font-size: 13px;
-  padding: 6px 8px;
-  color: var(--ind);
-}
-.filterNote {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-
 /* ---- the list: each job is a card of its own (components/job-card) ---- */
-.listSide {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
 .list {
   list-style: none;
   padding: 0;
@@ -232,109 +119,17 @@ label.pill:focus-within {
   gap: 8px;
 }
 
-/* ---- the list with one job open beside it ---- */
 .change {
   color: var(--ind);
   font-weight: 600;
 }
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-.pane {
-  display: none;
-}
-.paneIn {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.paneLoading {
-  padding: var(--pad);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-}
 /* The same width as PANE_FROM in PickLink.tsx. */
-@media (min-width: 1100px) {
-  .split[data-pane] {
-    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
-  }
-  /* Scrolls by itself, so that the list keeps its place while a job is read. */
-  .pane {
-    display: block;
-    position: sticky;
-    top: calc(var(--nav-h) + 16px);
-    max-height: calc(100dvh - var(--nav-h) - 32px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--r-lg);
-    scrollbar-width: thin;
-  }
-}
 
 /* ---- one role ---- */
-.roleHead {
-  padding: var(--pad);
-  display: grid;
-  gap: 16px;
-}
-.roleTop {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-.roleTop > div {
-  flex: 1;
-  min-width: 0;
-}
-.roleTop :is(h1, h2) {
-  font: var(--t-page);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.roleCompany {
-  font: 500 16px/24px var(--body);
-  color: var(--ink2);
-  margin-top: 4px;
-}
-/* Pay, place, kind of work and age, each under its name, in the order the cards have them. */
-.keyFacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  padding: 16px 0;
-  border-block: 1px solid var(--line);
-}
-.keyFacts > div {
-  min-width: 0;
-}
-.keyFacts dt {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.keyFacts dd {
-  font: 600 14px/20px var(--body);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.keyFacts dd[data-none] {
-  font-weight: 400;
-  color: var(--mute);
-}
 .roleBadges {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.roleActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
 }
 /* ---- "More": what is done less often ---- */
 .more {
@@ -343,7 +138,7 @@ label.pill:focus-within {
 .morePanel {
   position: absolute;
   top: calc(100% + 4px);
-  left: 0;
+  right: 0;
   z-index: 20;
   width: 280px;
   max-width: calc(100vw - 32px);
@@ -390,19 +185,6 @@ label.pill:focus-within {
 .notice {
   composes: notice needs from '../../../components/ui/Notice.module.css';
 }
-.section {
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.section:first-child {
-  border-top: 0;
-}
-.section h3 {
-  font: var(--t-label);
-}
 .aiNote {
   padding: 12px 14px;
   border-radius: var(--r-md);
@@ -430,25 +212,6 @@ label.pill:focus-within {
   padding-left: 20px;
   display: grid;
   gap: 4px;
-}
-.facts,
-.wants {
-  display: grid;
-  gap: 12px;
-}
-.fact dt,
-.wants dt {
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.fact dd,
-.wants dd {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.fact dd.unknown {
-  font-weight: 400;
-  color: var(--mute);
 }
 .factSources {
   list-style: none;
@@ -479,62 +242,14 @@ label.pill:focus-within {
     /* Above the section tabs along the bottom of a phone. */
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
-  .pill {
-    min-height: 40px;
-  }
 }
 @media (max-width: 640px) {
-  .views {
-    gap: 20px;
-  }
-  .roleTop {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
-  .roleTop > div {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  /* Under the whole line of buttons, so it cannot run off the side. */
-  .roleActions {
-    position: relative;
-  }
   .more {
     position: static;
   }
   .morePanel {
-    right: 0;
+    left: 0;
     width: auto;
     max-width: none;
   }
-  /* The search, and one button that opens the rest under it. */
-  .filters {
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
-  .searchButton {
-    display: none;
-  }
-  .filtersButton {
-    display: inline-flex;
-    padding: 0 12px;
-  }
-  .pills {
-    display: none;
-  }
-  .pills[data-open] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .pills[data-open] .pill {
-    width: 100%;
-    min-height: 44px;
-  }
-}
-
-.factDates {
-  margin-top: 12px;
-  font: var(--t-meta);
-  color: var(--mute);
 }

@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ButtonLink } from '@/components/ui';
-import { aheadOf, fillOf, funnelPath, outlineOf, swollen, type Box } from '../shape';
+import { aheadOf, edgeOf, fillOf, funnelPath, outlineOf, swollen, type Box } from '../shape';
 import { currentStep, STEP_LABEL, STEPS, type Counts, type Step, type Target } from '../targets';
 import { describeStep, type StepAction } from '../words';
 import { useReveal, useTween } from './motion';
@@ -21,6 +21,8 @@ const BOX: Box = { width: 640, height: 160 };
 const COLUMN = BOX.width / STEPS.length;
 /** A mouse crossing a step on its way elsewhere does not choose it. */
 const HOVER_MS = 90;
+/** So far up is one pitch a week more. */
+const PX_A_PITCH = 5;
 
 export interface FunnelProps {
   counts: Counts;
@@ -29,9 +31,8 @@ export interface FunnelProps {
   ahead?: Omit<Counts, 'replied'>;
   /** Null: no link is shown, because the button beside the funnel is the only thing to do. */
   actions: Record<Step, StepAction> | null;
-  isLarge?: boolean;
-  /** Leaves out how many an offer usually takes: on Home that only discourages. */
-  isBrief?: boolean;
+  /** What the pace brings at each step, on its handle. Dragging one up or down moves the pace. */
+  handles?: { labels: Omit<Record<Step, string>, 'replied'>; onDrag: (by: number) => void };
   step?: Step;
   onStep?: (step: Step) => void;
 }
@@ -40,16 +41,7 @@ export interface FunnelProps {
  * Four steps in one tapering shape: the filled part is theirs, the outline is what one
  * offer usually takes. Each step is a button, and choosing one changes the words below.
  */
-export function Funnel({
-  counts,
-  target,
-  ahead,
-  actions,
-  isLarge,
-  isBrief,
-  step,
-  onStep,
-}: FunnelProps) {
+export function Funnel({ counts, target, ahead, actions, handles, step, onStep }: FunnelProps) {
   const [own, setOwn] = useState<Step>(() => currentStep(counts));
   const chosen = step ?? own;
   const at = STEPS.indexOf(chosen);
@@ -122,7 +114,7 @@ export function Funnel({
   const action = actions?.[chosen];
 
   return (
-    <div className={styles.funnel} data-large={isLarge || undefined} data-testid="funnel-shape">
+    <div className={styles.funnel} data-testid="funnel-shape">
       <div className={styles.stage} ref={ref} data-phase={phase}>
         <ul className={styles.steps} onKeyDown={onKeyDown}>
           {STEPS.map((item, index) => (
@@ -144,7 +136,7 @@ export function Funnel({
               >
                 <span className={styles.label}>{STEP_LABEL[item]}</span>{' '}
                 <span className={styles.count}>{counts[item].toLocaleString('en-IN')}</span>{' '}
-                {isBrief ? null : <span className={styles.usual}>{usual[item]}</span>}
+                <span className={styles.usual}>{usual[item]}</span>
               </button>
             </li>
           ))}
@@ -168,6 +160,7 @@ export function Funnel({
             <path className={styles.fillOn} d={paths.fill} clipPath={`url(#${id}at)`} />
           </svg>
         </div>
+        {handles ? <Handles {...handles} open={next} /> : null}
       </div>
       <div className={styles.detail} data-at={chosen} data-action={action ? true : undefined}>
         <div aria-live="polite" data-testid="funnel-detail">
@@ -181,5 +174,62 @@ export function Funnel({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * On the edge of where the pace leads: hold one and pull. Only for a finger or a mouse; the
+ * slider beside the drawing says and does the same for the keyboard and for a screen reader.
+ */
+function Handles({
+  labels,
+  open,
+  onDrag,
+}: {
+  labels: Omit<Record<Step, string>, 'replied'>;
+  /** How open the shape is at each step, 0 to 1. */
+  open: number[];
+  onDrag: (by: number) => void;
+}) {
+  const from = useRef<{ y: number; sent: number } | null>(null);
+  const onMove = (event: PointerEvent) => {
+    const start = from.current;
+    if (!start) return;
+    const pitches = Math.round((start.y - event.clientY) / PX_A_PITCH);
+    if (pitches === start.sent) return;
+    onDrag(pitches - start.sent);
+    start.sent = pitches;
+  };
+  const stop = () => {
+    from.current = null;
+  };
+  return (
+    <svg className={styles.handles} aria-hidden="true" data-testid="funnel-handles">
+      {STEPS.map((step, index) =>
+        step === 'replied' ? null : (
+          <svg
+            key={step}
+            x={`${index * 25}%`}
+            y={`${50 - edgeOf(open[index] ?? 0) * 100}%`}
+            className={styles.handle}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              from.current = { y: event.clientY, sent: 0 };
+            }}
+            onPointerMove={onMove}
+            onPointerUp={stop}
+            onPointerCancel={stop}
+          >
+            <rect className={styles.reach} x="0" y="-22" width="104" height="44" />
+            <rect className={styles.pill} x="8" y="-14" width="92" height="28" rx="14" />
+            <path className={styles.grip} d="M17 -2l3.5 -3.5l3.5 3.5M17 2l3.5 3.5l3.5 -3.5" />
+            <text x="30" y="4.5">
+              {labels[step]}
+            </text>
+          </svg>
+        ),
+      )}
+    </svg>
   );
 }

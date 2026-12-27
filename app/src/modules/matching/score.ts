@@ -167,7 +167,7 @@ function patternFor(term: string, exact: boolean): RegExp {
 }
 
 /** Whole-word search. Very short names ("Go", "R", "C") must match exactly, letter case included. */
-function mentions(haystack: string, haystackLower: string, term: string): boolean {
+export function mentions(haystack: string, haystackLower: string, term: string): boolean {
   const cleaned = term.trim();
   if (!cleaned) return false;
   return cleaned.length <= 2
@@ -198,7 +198,7 @@ const SAME_SKILL: string[][] = [
   ['ci/cd', 'continuous integration'],
   ['machine learning', 'ml'],
 ];
-const namesOf = (skill: string): string[] => {
+export const namesOf = (skill: string): string[] => {
   const name = skill.trim().toLowerCase();
   return SAME_SKILL.find((group) => group.includes(name)) ?? [name];
 };

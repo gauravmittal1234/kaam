@@ -6,9 +6,9 @@ import {
   Card,
   CardHeader,
   CompanyMark,
-  Frame,
+  DrawerButton,
   Icon,
-  PageHeader,
+  Popover,
   Stack,
   type IconName,
 } from '@/components/ui';
@@ -19,7 +19,6 @@ import { EVENT_LABEL, formatDay, formatDayTime, plural } from '../format';
 import {
   FUNNEL_LINE,
   RECONNECT_PATH,
-  STAGE_LABEL,
   type MailStatus,
   type MessageView,
   type TrackerPitch,
@@ -29,6 +28,7 @@ import { FollowUp } from './FollowUp';
 import { ActionButton, ChannelButtons, PageToggle, StageForm } from './OutreachControls';
 import { UndoSelfSent } from './SelfSent';
 import { MailNotice, RECIPIENT_LABEL, SETTLED_TEXT } from './parts';
+import { StageSteps } from './StageTrack';
 import styles from './outreach.module.css';
 import own from './application.module.css';
 
@@ -58,38 +58,41 @@ const shortDay = new Intl.DateTimeFormat('en-IN', {
 });
 
 /** Where the application stands, as steps across the top. */
-function Stepper({ view }: { view: TrackerPitch }) {
-  const stages = stagesOf(view);
-  const at = stages.indexOf(view.stage);
+function Stepper({
+  view,
+  stage,
+  openFollowUps,
+}: {
+  view: TrackerPitch;
+  stage: TrackerStage;
+  openFollowUps: number;
+}) {
   const replied = view.timeline.findLast((event) => event.kind === 'reply_received')?.occurredAt;
-  const dates: Partial<Record<TrackerStage, Date | null | undefined>> = {
-    sent: view.sentAt ?? view.appliedAt ?? (view.selfSent ? new Date(view.selfSent.on) : null),
-    replied,
-  };
+  const sent = view.sentAt ?? view.appliedAt ?? (view.selfSent ? new Date(view.selfSent.on) : null);
+  // Once a hiring team on Rolish has it, they say where it stands.
+  const isSelfSent = view.selfSent !== null && view.appliedAt === null;
+  const canSet = view.sentAt !== null || isSelfSent;
   return (
-    <ol className={own.steps} aria-label="Stage">
-      {stages.map((stage, index) => {
-        const date = index <= at ? dates[stage] : null;
-        return (
-          <li
-            key={stage}
-            aria-current={stage === view.stage ? 'step' : undefined}
-            data-state={index < at ? 'done' : index === at ? 'now' : 'next'}
-          >
-            <span className={own.dot} aria-hidden="true">
-              {index < at ? <Icon name="check" size="sm" /> : null}
-            </span>
-            <span
-              className={own.stepName}
-              data-testid={stage === view.stage ? 'tracker-stage' : undefined}
-            >
-              {STAGE_LABEL[stage]}
-            </span>
-            {date ? <span className={own.stepDate}>{shortDay.format(date)}</span> : null}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <StageSteps
+        pitchId={view.pitchId}
+        stages={stagesOf({ ...view, stage })}
+        current={stage}
+        dates={{
+          ...(sent ? { sent: shortDay.format(sent) } : {}),
+          ...(replied ? { replied: shortDay.format(replied) } : {}),
+        }}
+        canSet={canSet}
+        isSelfSent={isSelfSent}
+        openFollowUps={openFollowUps}
+      />
+      {canSet ? (
+        <details className={own.setStage}>
+          <summary data-testid="open-stage">It ended, or another stage</summary>
+          <StageForm pitchId={view.pitchId} current={view.stage} isSelfSent={isSelfSent} />
+        </details>
+      ) : null}
+    </>
   );
 }
 
@@ -185,7 +188,7 @@ function standing(
       : {
           icon: 'send',
           title: 'You sent this yourself',
-          text: `You sent it ${SELF_SENT_TEXT[via]} on ${writeDay(on)}. Rolish did not send it, so it plans no follow-ups and cannot see replies. When you hear back, set the stage above.`,
+          text: `You sent it ${SELF_SENT_TEXT[via]} on ${writeDay(on)}. Rolish did not send it, so it plans no follow-ups and cannot see replies. When you hear back, press the stage above.`,
           testId: 'self-sent',
         };
   }
@@ -247,7 +250,7 @@ function standing(
   };
 }
 
-function NextCard({
+function NextMove({
   view,
   mail,
   step,
@@ -269,7 +272,7 @@ function NextCard({
       }
     : standing(view, mail, hasInterview, hasOffer);
   return (
-    <Card data-testid={next.testId ?? 'next-step'}>
+    <div data-testid={next.testId ?? 'next-step'} className={own.nextBand}>
       <div className={own.next} data-needs-you={step ? '' : undefined}>
         <span className={own.nextMark} aria-hidden="true">
           <Icon name={next.icon} />
@@ -306,7 +309,7 @@ function NextCard({
           {SETTLED_TEXT}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -340,31 +343,115 @@ const TURNING_POINTS: EventKind[] = [
   'reply_sent',
 ];
 
-function Timeline({ view }: { view: TrackerPitch }) {
+/** How much of what happened is in view before "Earlier". */
+const RECENT = 6;
+
+/** One thing on the line: what it is, and all there is to do about it. */
+export function TimelineItem({
+  icon,
+  needsYou,
+  children,
+}: {
+  icon: IconName;
+  needsYou?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Card data-testid="timeline">
-      <CardHeader title="What has happened" />
-      <ol className={own.timeline}>
-        {view.timeline.map((event) => (
-          <li
-            key={event.id}
-            data-kind={event.kind}
-            data-turning={TURNING_POINTS.includes(event.kind) ? '' : undefined}
-          >
-            <span className={own.eventMark} aria-hidden="true">
-              <Icon name={EVENT_ICON[event.kind] ?? 'info'} size="sm" />
+    <li className={own.item} data-needs-you={needsYou || undefined}>
+      <span className={own.eventMark} aria-hidden="true">
+        <Icon name={icon} size="sm" />
+      </span>
+      <div className={own.content}>{children}</div>
+    </li>
+  );
+}
+
+function Event({ event }: { event: TrackerPitch['timeline'][number] }) {
+  return (
+    <li
+      className={own.event}
+      data-kind={event.kind}
+      data-turning={TURNING_POINTS.includes(event.kind) ? '' : undefined}
+    >
+      <span className={own.eventMark} aria-hidden="true">
+        <Icon name={EVENT_ICON[event.kind] ?? 'info'} size="sm" />
+      </span>
+      <div>
+        <strong>{EVENT_LABEL[event.kind]}</strong>
+        {event.detail ? <p className={styles.small}>{event.detail}</p> : null}
+      </div>
+      <time className={styles.small} dateTime={event.occurredAt.toISOString()}>
+        {formatDayTime(event.occurredAt)}
+      </time>
+    </li>
+  );
+}
+
+/** The emails that go if nobody answers, each with what it waits for. */
+function FollowUps({
+  view,
+  mail,
+  assistantDrafts,
+  open,
+}: {
+  view: TrackerPitch;
+  mail: MailStatus;
+  assistantDrafts: Record<number, string>;
+  open: number;
+}) {
+  return (
+    <section data-testid="follow-ups" id="follow-ups" className={own.anchor}>
+      <CardHeader
+        title="Follow-ups"
+        actions={
+          <>
+            {open > 0 ? (
+              <ActionButton
+                action="cancelFollowUps"
+                id={view.pitchId}
+                variant="ghost"
+                confirm="Cancel every follow-up that has not gone out?"
+              >
+                Cancel all
+              </ActionButton>
+            ) : null}
+            <Popover isIconOnly label="How follow-ups work">
+              Drafted when due. Each goes only after you approve it and press Send. A reply cancels
+              the ones still waiting.
+            </Popover>
+          </>
+        }
+      />
+      {open > 0 && mail.state !== 'ready' ? (
+        <div className={own.within}>
+          <MailNotice mail={mail} returnTo={`/tracker/${view.pitchId}`} />
+        </div>
+      ) : null}
+      {open > 0 && view.areRepliesUnseen ? (
+        <div className={own.within}>
+          <p className={styles.notice} data-testid="replies-unseen">
+            <Icon name="alert" size="sm" />
+            <span>
+              Rolish has not found an email of this pitch in your mailbox, so it cannot tell whether
+              anyone replied. Follow-ups wait, so that nobody who already answered gets another
+              email. Rolish looks again every few minutes. Check your own inbox: if someone replied,
+              set the stage at the top of this page.
             </span>
-            <div>
-              <strong>{EVENT_LABEL[event.kind]}</strong>
-              {event.detail ? <p className={styles.small}>{event.detail}</p> : null}
-            </div>
-            <time className={styles.small} dateTime={event.occurredAt.toISOString()}>
-              {formatDayTime(event.occurredAt)}
-            </time>
-          </li>
+          </p>
+        </div>
+      ) : null}
+      <ul className={styles.list}>
+        {view.followUps.map((message) => (
+          <FollowUp
+            key={message.id}
+            message={message}
+            mail={mail}
+            assistant={assistantDrafts[message.id]}
+            areRepliesUnseen={view.areRepliesUnseen}
+          />
         ))}
-      </ol>
-    </Card>
+      </ul>
+    </section>
   );
 }
 
@@ -392,10 +479,10 @@ const followUpNote = (item: MessageView) =>
       ? `follow-up ${item.step} cancelled`
       : `follow-up ${item.step}${item.dueAt ? `, ${formatDay(item.dueAt)}` : ''}`;
 
-function PeopleCard({ view, first }: { view: TrackerPitch; first: MessageView }) {
+function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
   return (
-    <Card>
-      <CardHeader title="Who it went to" />
+    <section className={own.part}>
+      <h3>Who it went to</h3>
       <ul className={own.people}>
         <Person message={first} note="first email" />
         {first.ccEmail ? (
@@ -416,18 +503,18 @@ function PeopleCard({ view, first }: { view: TrackerPitch; first: MessageView })
           Everyone you chose was on the first email, so no follow-ups are planned.
         </p>
       ) : null}
-    </Card>
+    </section>
   );
 }
 
 /** What was sent, and the page behind the link in the email. */
-function DocumentsCard({ view }: { view: TrackerPitch }) {
+function Files({ view }: { view: TrackerPitch }) {
   const { page } = view;
   // What of it they sent another way is theirs to know.
   const isKnown = view.sentAt !== null || view.appliedAt !== null;
   return (
-    <Card data-testid="pitch-page-card">
-      <CardHeader title={isKnown ? 'What you sent' : 'Your pitch'} />
+    <section data-testid="pitch-page-card" className={own.part}>
+      <h3>{isKnown ? 'What you sent' : 'Your pitch'}</h3>
       <ul className={own.links}>
         <li>
           <ButtonLink href={`/pitches/${view.pitchId}`} variant="ghost">
@@ -482,12 +569,13 @@ function DocumentsCard({ view }: { view: TrackerPitch }) {
           <PageToggle pitchId={view.pitchId} isEnabled={page.isEnabled} />
         </div>
       ) : null}
-    </Card>
+    </section>
   );
 }
 
 /**
- * One application: where it stands, what happens next, and what has happened. Interviews,
+ * One application: where it stands and the next move, then one line of everything there is,
+ * what is coming before what has happened. People and files are a drawer away. Interviews,
  * offers, preparation, notes and pay belong to other modules and are handed in.
  */
 export function TrackerDetail({
@@ -495,11 +583,12 @@ export function TrackerDetail({
   mail,
   assistantDrafts = {},
   step = null,
+  stage = view.stage,
   hasInterview = false,
   hasOffer = false,
   children,
-  after,
-  rail,
+  add,
+  aside,
   logo,
 }: {
   view: TrackerPitch;
@@ -508,172 +597,137 @@ export function TrackerDetail({
   /** Message id to app name, for drafts a connected assistant wrote. */
   assistantDrafts?: Record<number, string>;
   step?: ApplicationStep | null;
+  /** Further than the pitch says, when an interview or an offer shows that it is. */
+  stage?: TrackerStage;
   hasInterview?: boolean;
   hasOffer?: boolean;
-  /** Cards that come before the follow-ups: interviews and offers there are. */
+  /** `TimelineItem`s for what is coming: offers, interviews, the hiring team. */
   children?: ReactNode;
-  /** Cards that come after everything else. */
-  after?: ReactNode;
-  /** More for the right rail, under the people and the documents. */
-  rail?: ReactNode;
+  /** The one way to add what happened elsewhere. */
+  add?: ReactNode;
+  /** More for the drawer, under the people and the files. */
+  aside?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
-  // Once a hiring team on Rolish has it, they say where it stands.
-  const isSelfSent = view.selfSent !== null && view.appliedAt === null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
+  const needsApproval = view.followUps.some((item) => item.status === 'needs_approval');
+  const isWaiting = stage === 'sent';
+  const events = [...view.timeline];
+  const recent = events.slice(0, RECENT);
+  const earlier = events.slice(RECENT);
+  const channels = view.channelText ? (
+    <TimelineItem icon="external">
+      <details
+        id="channels"
+        className={`${own.channels} ${own.anchor}`}
+        open={isWaiting && openFollowUps === 0}
+      >
+        <summary>Write on LinkedIn or WhatsApp</summary>
+        <p className={styles.small}>
+          You send these yourself, from your own account. Rolish does not log in to, read or send on
+          either. It only notes that you pressed the button.
+        </p>
+        <ChannelButtons pitchId={view.pitchId} text={view.channelText} />
+      </details>
+    </TimelineItem>
+  ) : null;
+  const hasDrawer = sent || view.selfSent || aside;
   return (
     <Stack>
       <div className={own.headRow}>
         <BackLink href="/tracker" label="Applications" />
         <div className={own.top}>
           <CompanyMark name={view.companyName} size="lg" logo={logo} />
-          <PageHeader
-            title={view.roleTitle}
-            subtitle={view.companyName}
-            actions={
-              sent ? (
-                <ButtonLink href={`/messages/${view.pitchId}`}>
-                  Messages
-                  {view.replyCount > 0 ? ` (${plural(view.replyCount, 'reply', 'replies')})` : ''}
-                </ButtonLink>
-              ) : undefined
-            }
-          />
+          <div className={own.titles}>
+            <h1>{view.roleTitle}</h1>
+            <p>{view.companyName}</p>
+          </div>
+          <div className={own.actions}>
+            {hasDrawer ? (
+              <DrawerButton
+                title="People and files"
+                label={
+                  <>
+                    <Icon name="people" size="sm" />
+                    People and files
+                  </>
+                }
+              >
+                <div className={own.parts}>
+                  {sent && view.first ? <People view={view} first={view.first} /> : null}
+                  {sent || view.selfSent ? <Files view={view} /> : null}
+                  {aside}
+                </div>
+              </DrawerButton>
+            ) : null}
+            {sent ? (
+              <ButtonLink href={`/messages/${view.pitchId}`}>
+                <Icon name="chat" size="sm" />
+                Messages
+                {view.replyCount > 0 ? ` (${plural(view.replyCount, 'reply', 'replies')})` : ''}
+              </ButtonLink>
+            ) : null}
+            {add}
+          </div>
         </div>
       </div>
-      <Card>
-        <Stepper view={view} />
-        {sent || isSelfSent ? (
-          <details className={own.setStage}>
-            <summary data-testid="open-stage">Set the stage yourself</summary>
-            <p className={styles.small}>
-              {isSelfSent
-                ? 'You sent this yourself, so you say how it goes on. Interviews and offers you add move it on too.'
-                : '“Sent” and “Replied” are set for you, and so are interviews and offers made on Rolish. The rest you set yourself.'}
-            </p>
-            <StageForm pitchId={view.pitchId} current={view.stage} isSelfSent={isSelfSent} />
-          </details>
-        ) : null}
-      </Card>
-
-      <Frame
-        kind="rail"
-        right={
-          <>
-            {sent && view.first ? <PeopleCard view={view} first={view.first} /> : null}
-            {sent || view.selfSent ? <DocumentsCard view={view} /> : null}
-            {rail}
-          </>
-        }
+      <section
+        className={own.hero}
+        aria-label="Where it stands"
+        data-needs-you={step ? '' : undefined}
       >
-        <NextCard
-          view={view}
+        <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
+        <NextMove
+          view={{ ...view, stage }}
           mail={mail}
           step={step}
           hasInterview={hasInterview}
           hasOffer={hasOffer}
         />
-
-        {children}
-
-        {sent && view.followUps.length > 0 ? (
-          <Card data-testid="follow-ups" id="follow-ups" className={styles.anchor}>
-            <CardHeader
-              title="Follow-ups"
-              subtitle="Drafted when due. Each goes only after you approve it and press Send. A reply cancels the ones still waiting."
-              actions={
-                openFollowUps > 0 ? (
-                  <ActionButton
-                    action="cancelFollowUps"
-                    id={view.pitchId}
-                    variant="ghost"
-                    confirm="Cancel every follow-up that has not gone out?"
-                  >
-                    Cancel all
-                  </ActionButton>
-                ) : undefined
-              }
-            />
-            {openFollowUps > 0 && mail.state !== 'ready' ? (
-              <div className={styles.section}>
-                <MailNotice mail={mail} returnTo={`/tracker/${view.pitchId}`} />
-              </div>
-            ) : null}
-            {openFollowUps > 0 && view.areRepliesUnseen ? (
-              <div className={styles.section}>
-                <p className={styles.notice} data-testid="replies-unseen">
-                  <Icon name="alert" size="sm" />
-                  <span>
-                    Rolish has not found an email of this pitch in your mailbox, so it cannot tell
-                    whether anyone replied. Follow-ups wait, so that nobody who already answered
-                    gets another email. Rolish looks again every few minutes. Check your own inbox:
-                    if someone replied, set the stage at the top of this page.
-                  </span>
-                </p>
-              </div>
-            ) : null}
-            <ul className={styles.list}>
-              {view.followUps.map((message) => (
-                <FollowUp
-                  key={message.id}
-                  message={message}
-                  mail={mail}
-                  assistant={assistantDrafts[message.id]}
-                  areRepliesUnseen={view.areRepliesUnseen}
-                />
+      </section>
+      <Card data-testid="timeline">
+        <CardHeader title="Timeline" />
+        <ol className={own.timeline}>
+          {children}
+          {sent && view.followUps.length > 0 ? (
+            <TimelineItem icon="clock" needsYou={needsApproval}>
+              <FollowUps
+                view={view}
+                mail={mail}
+                assistantDrafts={assistantDrafts}
+                open={openFollowUps}
+              />
+            </TimelineItem>
+          ) : null}
+          {channels}
+          {recent.map((event) => (
+            <Event key={event.id} event={event} />
+          ))}
+        </ol>
+        {earlier.length > 0 ? (
+          <details className={own.earlier}>
+            <summary>{plural(earlier.length, 'earlier event')}</summary>
+            <ol className={own.timeline}>
+              {earlier.map((event) => (
+                <Event key={event.id} event={event} />
               ))}
-            </ul>
-          </Card>
+            </ol>
+          </details>
         ) : null}
-
-        {view.timeline.length > 0 ? <Timeline view={view} /> : null}
-
-        {after}
-
-        {view.channelText ? (
-          <Card id="channels" className={own.anchor}>
-            <CardHeader
-              title="Write on LinkedIn or WhatsApp"
-              subtitle="You send these yourself, from your own account. Rolish does not log in to, read or send on either. It only notes that you pressed the button."
-            />
-            <div className={own.channels}>
-              <ChannelButtons pitchId={view.pitchId} text={view.channelText} />
-            </div>
-          </Card>
+        {recent.length === 0 && !children && view.followUps.length === 0 ? (
+          <p className={own.nothing}>Nothing has happened yet. It starts when the pitch goes.</p>
         ) : null}
-      </Frame>
+      </Card>
     </Stack>
   );
 }
 
 /** For what was arranged away from Rolish: kept here once the candidate adds it. */
-export function AddElsewhere({
-  interview,
-  offer,
-}: {
-  /** The button that opens the form. Left out when one is already on the page. */
-  interview?: ReactNode;
-  offer?: ReactNode;
-}) {
-  if (!interview && !offer) return null;
+export function AddElsewhere({ children }: { children: ReactNode }) {
   return (
-    <Card>
-      <CardHeader
-        title="Arranged somewhere else?"
-        subtitle="Add it to keep everything in one place. Only you see it."
-      />
-      {interview ? (
-        <div className={own.add} data-testid="tracker-interviews">
-          <p>An interview by email or phone</p>
-          {interview}
-        </div>
-      ) : null}
-      {offer ? (
-        <div className={own.add} data-testid="tracker-offers">
-          <p>An offer you received</p>
-          {offer}
-        </div>
-      ) : null}
-    </Card>
+    <>
+      <p className={own.addNote}>Arranged somewhere else? Only you see what you add.</p>
+      {children}
+    </>
   );
 }

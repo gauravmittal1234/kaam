@@ -1,0 +1,113 @@
+/* The funnel on Home: one line of it. */
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  transition: border-color var(--fast);
+}
+.strip:hover {
+  border-color: var(--line2);
+}
+.words {
+  min-width: 0;
+}
+.words h2 {
+  font: var(--t-row);
+  text-wrap: balance;
+}
+.words p {
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+/* Each step narrows to the next. */
+.steps li {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 84px;
+  height: 56px;
+  background: var(--sunken);
+  color: var(--mute);
+  clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%);
+}
+.steps li + li {
+  margin-left: -6px;
+}
+.steps li:first-child {
+  clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%);
+}
+.steps li:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12% 50%);
+}
+.steps li[data-has] {
+  background: var(--ind-soft);
+  color: var(--ind-deep);
+}
+.steps li[data-now] {
+  background: var(--ind);
+  color: var(--surface);
+}
+.steps b {
+  font: 600 18px/24px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.steps span {
+  font: var(--t-small);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+/* The whole strip opens the plan. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.link svg {
+  transition: transform var(--menu) var(--ease);
+}
+.strip:hover .link svg {
+  transform: translateX(3px);
+}
+
+@media (max-width: 960px) {
+  .strip {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .steps,
+  .link {
+    grid-column: 1 / -1;
+  }
+  .steps li {
+    flex: 1;
+    width: auto;
+  }
+  .link {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .link svg {
+    transition: none;
+  }
+}

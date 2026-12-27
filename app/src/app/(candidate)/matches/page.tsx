@@ -1,24 +1,45 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Suspense } from 'react';
-import { Badge, ButtonLink, Card, EmptyState, PageHeader, Skeleton, Stack } from '@/components/ui';
+import { Suspense, type ReactNode } from 'react';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  Popover,
+  Skeleton,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { getCompanyLogos } from '@/modules/companies';
 import {
+  countFacets,
   DEFAULT_FILTERS,
   getMatchReadiness,
+  listFilterFacts,
   listMatches,
-  MATCH_VIEWS,
   parseMatchFilters,
+  setFilters,
+  withoutFacet,
+  type MatchFilters,
   type MatchList,
-  type MatchView,
+  type MatchListItem,
+  type SetFilter,
 } from '@/modules/matching';
 import {
+  ArrowKeys,
+  ComparedJobs,
+  DismissedJobs,
+  jobStyles as styles,
+  JobsToolbar,
   MatchActionsProvider,
   MatchesComputing,
-  MatchFiltersForm,
   MatchRow,
-  matchStyles as styles,
+  matchStyles,
+  WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
 import { listTracker, STAGE_LABEL, type TrackerStage } from '@/modules/outreach';
@@ -28,16 +49,10 @@ import { StartPitchButton } from '@/modules/pitch/components';
 import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 import { RoleDetail } from './RoleDetail';
+import { widenAction } from './widen';
 
 export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
-
-const VIEW_LABEL: Record<MatchView, string> = {
-  fits: 'For you',
-  outside: 'Outside your preferences',
-  saved: 'Saved',
-  dismissed: 'Not for me',
-};
 
 export default async function MatchesPage({
   searchParams,
@@ -111,28 +126,66 @@ export default async function MatchesPage({
   const raw = await searchParams;
   const filters = parseMatchFilters(raw);
   const now = new Date();
-  const list = await listMatches(user.id, raw, { now });
+  const [list, facts, wants] = await Promise.all([
+    listMatches(user.id, raw, { now }),
+    listFilterFacts(user.id, filters),
+    getPreferences(user.id),
+  ]);
   const shown = { ...filters, page: list.page };
+  const isOn = setFilters(facts, filters, now, ENGAGEMENT_LABEL);
+  const isFiltered = isOn.length > 0 || filters.search !== '';
+  // Nothing fits the filters: the best few without them are shown in their place.
+  const closest =
+    list.items.length === 0 && isFiltered
+      ? (await listMatches(user.id, { view: filters.view }, { now })).items.slice(0, 3)
+      : [];
+  const items = [...list.items, ...closest];
   const pitchIds = await getPitchIdsForRoles(
     user.id,
-    list.items.map((item) => item.roleId),
+    items.map((item) => item.roleId),
   );
   const stages =
     pitchIds.size > 0
       ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item.stage]))
       : new Map<number, TrackerStage>();
-  const logos = await getCompanyLogos(list.items.map((item) => item.companyId));
+  const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
-  const isFiltered = filtersToQuery({ ...shown, view: DEFAULT_FILTERS.view, page: 1 }) !== '';
-
-  const wants = await getPreferences(user.id);
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
 
+  // Two or more kept jobs are set side by side; what was put aside is only a line each.
+  const isCompared = filters.view === 'saved' && list.items.length > 1;
+  const hasPane = !isCompared && filters.view !== 'dismissed';
   // On a wide screen one job is open beside the list: the one picked, or else the first.
   const asked = Number(raw.role);
-  const picked = (list.items.find((item) => item.roleId === asked) ?? list.items[0])?.roleId;
+  const ordered =
+    filters.view === 'outside' ? groupsOf(list.items).flatMap((group) => group.items) : list.items;
+  const picked = hasPane
+    ? (ordered.find((item) => item.roleId === asked) ?? ordered[0])?.roleId
+    : undefined;
   const query = filtersToQuery(shown);
   const paneHref = (roleId: number) => `/matches${query}${query ? '&' : '?'}role=${roleId}`;
+
+  const actionFor = (item: MatchListItem) =>
+    pitchIds.has(item.roleId) ||
+    (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
+      <StartPitchButton
+        roleId={item.roleId}
+        roleTitle={item.title}
+        pitchId={pitchIds.get(item.roleId) ?? null}
+        size="md"
+      />
+    ) : null;
+  const row = (item: MatchListItem, isAlone = false) => (
+    <MatchRow
+      key={item.roleId}
+      item={item}
+      now={now}
+      logo={logos.get(item.companyId)}
+      flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
+      pane={isAlone ? undefined : { href: paneHref(item.roleId), isPicked: item.roleId === picked }}
+      action={actionFor(item)}
+    />
+  );
 
   return (
     <MatchActionsProvider>
@@ -141,77 +194,66 @@ export default async function MatchesPage({
           title="Jobs"
           subtitle={
             <>
-              {readiness.consideredCount.toLocaleString('en-IN')} open roles compared with what you
-              asked for: {wants.roleTitles.join(', ') || 'any role'} in{' '}
-              {places.join(', ') || 'India'}.{' '}
-              <Link href="/preferences" className={styles.change}>
+              {wants.roleTitles.join(', ') || 'Any role'} in {places.join(', ') || 'India'}.{' '}
+              <Link href="/preferences" className={matchStyles.change}>
                 Change
               </Link>
             </>
           }
         />
-        <Card>
-          <nav className={styles.views} aria-label="Which matches to show">
-            {MATCH_VIEWS.map((view) => (
-              <Link
-                key={view}
-                href={`/matches${filtersToQuery(shown, { view, page: 1 })}`}
-                aria-current={view === filters.view ? 'page' : undefined}
-              >
-                {VIEW_LABEL[view]}
-                <span>{list.counts[view]}</span>
-              </Link>
-            ))}
-          </nav>
-          <MatchFiltersForm
-            filters={filters}
-            choices={{
-              cities: INDIA_CITIES,
-              fundingStages: FUNDING_STAGES,
-              companySizes: COMPANY_SIZE_BANDS,
-              industries: INDUSTRIES,
-            }}
-          />
-        </Card>
+        <JobsToolbar
+          filters={filters}
+          viewCounts={list.counts}
+          counts={countFacets(facts, filters, now)}
+          isOn={isOn}
+          total={list.total}
+          choices={{
+            cities: INDIA_CITIES,
+            fundingStages: FUNDING_STAGES,
+            companySizes: COMPANY_SIZE_BANDS,
+            industries: INDUSTRIES,
+          }}
+        />
         <div className={styles.split} data-pane={picked !== undefined || undefined}>
           <div className={styles.listSide}>
-            {list.items.length > 0 ? (
-              <ol
-                className={styles.cards}
-                aria-label={`${VIEW_LABEL[filters.view]}: ${list.total}`}
-              >
-                {list.items.map((item) => (
-                  <MatchRow
-                    key={item.roleId}
-                    item={item}
-                    now={now}
-                    logo={logos.get(item.companyId)}
-                    flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
-                    pane={{
-                      href: paneHref(item.roleId),
-                      isPicked: item.roleId === picked,
-                    }}
-                    action={
-                      pitchIds.has(item.roleId) ||
-                      (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
-                        <StartPitchButton
-                          roleId={item.roleId}
-                          roleTitle={item.title}
-                          pitchId={pitchIds.get(item.roleId) ?? null}
-                          size="md"
-                        />
-                      ) : null
-                    }
+            {list.items.length === 0 ? (
+              <>
+                <Card>
+                  <NothingToShow
+                    filters={filters}
+                    isOn={isOn}
+                    isFiltered={isFiltered}
+                    list={list}
                   />
-                ))}
-              </ol>
+                </Card>
+                {closest.length > 0 ? (
+                  <section className={styles.closest} aria-label="The closest without filters">
+                    <h2>Closest without the filters</h2>
+                    <ol className={matchStyles.cards}>{closest.map((item) => row(item, true))}</ol>
+                  </section>
+                ) : null}
+              </>
+            ) : isCompared ? (
+              <ComparedJobs items={list.items} now={now} logos={logos} actionFor={actionFor} />
+            ) : filters.view === 'dismissed' ? (
+              <DismissedJobs items={list.items} logos={logos} />
             ) : (
-              <Card>
-                <NothingToShow view={filters.view} isFiltered={isFiltered} list={list} />
-              </Card>
+              <ArrowKeys className={styles.listSide}>
+                {filters.view === 'outside' ? (
+                  <ByMiss
+                    items={list.items}
+                    row={(item) => row(item)}
+                    isWhole={list.pageCount === 1}
+                  />
+                ) : (
+                  <ol className={matchStyles.cards} aria-label={`Jobs: ${list.total}`}>
+                    {list.items.map((item) => row(item))}
+                  </ol>
+                )}
+              </ArrowKeys>
             )}
             {list.pageCount > 1 ? (
-              <nav className={styles.pager} aria-label="Pages">
+              <nav className={matchStyles.pager} aria-label="Pages">
                 <span>
                   Page {list.page} of {list.pageCount} · {list.total.toLocaleString('en-IN')} roles
                 </span>
@@ -235,6 +277,18 @@ export default async function MatchesPage({
                 </div>
               </nav>
             ) : null}
+            <div className={styles.foot}>
+              <p>
+                {readiness.lastSyncAt
+                  ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
+                  : 'These are sample roles: no company job board has been read yet.'}
+              </p>
+              <Popover label="How jobs are picked">
+                {readiness.consideredCount.toLocaleString('en-IN')} open roles were compared with
+                what you asked for. The fit score weighs the kind of role, skills, level, place, pay
+                and company by fixed rules.
+              </Popover>
+            </div>
           </div>
           {picked === undefined ? null : (
             // The key: another job starts at its top.
@@ -245,15 +299,103 @@ export default async function MatchesPage({
             </aside>
           )}
         </div>
-        <p className={styles.small}>
-          The fit score compares the kind of role, skills, level, place, pay and company by fixed
-          rules.{' '}
-          {readiness.lastSyncAt
-            ? `Job boards last read ${formatDay(readiness.lastSyncAt)}.`
-            : 'These are sample roles: no company job board has been read yet.'}
-        </p>
       </Stack>
     </MatchActionsProvider>
+  );
+}
+
+type Miss = 'pay' | 'location' | 'title' | 'engagement' | 'other' | 'several';
+const MISS_TITLE: Record<Miss, string> = {
+  pay: 'Below your minimum pay',
+  location: 'In other places',
+  engagement: 'Another kind of work',
+  title: 'Another kind of role',
+  other: 'Another kind of company',
+  several: 'More than one thing missed',
+};
+
+/** Jobs outside the preferences, by the one thing that kept each out: nearest first. */
+function groupsOf(items: MatchListItem[]) {
+  const missOf = ({ misses }: MatchListItem): Miss => {
+    if (misses.length > 1) return 'several';
+    const [miss] = misses;
+    return miss === 'pay' || miss === 'location' || miss === 'title' || miss === 'engagement'
+      ? miss
+      : 'other';
+  };
+  return (Object.keys(MISS_TITLE) as Miss[]).flatMap((miss) => {
+    const here = items.filter((item) => missOf(item) === miss);
+    return here.length > 0 ? [{ miss, items: here }] : [];
+  });
+}
+
+/** Each group with what would bring its jobs in. */
+function ByMiss({
+  items,
+  row,
+  isWhole,
+}: {
+  items: MatchListItem[];
+  row: (item: MatchListItem) => ReactNode;
+  /** All of them are here, so that a count is the whole count. */
+  isWhole: boolean;
+}) {
+  return groupsOf(items).map((group) => (
+    <section key={group.miss} className={styles.missed} aria-labelledby={`miss-${group.miss}`}>
+      <div className={styles.missedHead}>
+        <h2 id={`miss-${group.miss}`}>
+          {MISS_TITLE[group.miss]} {isWhole ? <span>{group.items.length}</span> : null}
+        </h2>
+        <div>
+          <Widen {...group} />
+        </div>
+      </div>
+      <ol className={matchStyles.cards}>{group.items.map(row)}</ol>
+    </section>
+  ));
+}
+
+function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
+  if (miss === 'location') {
+    const cities = [...new Set(items.flatMap((item) => item.cities))].slice(0, 3);
+    if (cities.length > 0) {
+      return cities.map((city) => (
+        <WidenButton
+          key={city}
+          label={`Add ${city}`}
+          done={`${city} added to your places. Matches are being worked out again.`}
+          widen={widenAction.bind(null, { city })}
+        />
+      ));
+    }
+    return (
+      <WidenButton
+        label="Add remote work"
+        done="Remote work added. Matches are being worked out again."
+        widen={widenAction.bind(null, { remote: true })}
+      />
+    );
+  }
+  if (miss === 'engagement') {
+    const kinds = [...new Set(items.flatMap((item) => (item.engagement ? [item.engagement] : [])))];
+    return kinds.map((engagement) => (
+      <WidenButton
+        key={engagement}
+        label={`Add ${ENGAGEMENT_LABEL[engagement].toLowerCase()}`}
+        done={`${ENGAGEMENT_LABEL[engagement]} added. Matches are being worked out again.`}
+        widen={widenAction.bind(null, { engagement })}
+      />
+    ));
+  }
+  return (
+    <ButtonLink size="sm" href="/preferences">
+      <Icon name="edit" size="sm" />
+      {miss === 'pay'
+        ? 'Change your minimum'
+        : miss === 'title'
+          ? 'Change your roles'
+          : 'Change what you asked for'}
+    </ButtonLink>
   );
 }
 
@@ -276,28 +418,45 @@ function PaneLoading() {
 }
 
 function NothingToShow({
-  view,
+  filters,
+  isOn,
   isFiltered,
   list,
 }: {
-  view: MatchView;
+  filters: MatchFilters;
+  isOn: SetFilter[];
   isFiltered: boolean;
   list: MatchList;
 }) {
-  const clearHref = view === DEFAULT_FILTERS.view ? '/matches' : `/matches?view=${view}`;
+  const { view } = filters;
   if (isFiltered) {
+    // Taking one off, where that alone brings something back.
+    const offs = isOn.filter((each) => each.without > 0);
+    const isOnlySearch = isOn.length === 0;
     return (
       <EmptyState
         art="nothing"
-        title="Nothing fits these filters"
+        title={isOnlySearch ? `No job matches “${filters.search}”` : 'Nothing fits these filters'}
         action={
-          <ButtonLink href={clearHref} variant="quiet">
-            Clear filters
-          </ButtonLink>
+          <div className={styles.offs}>
+            {offs.map((each) => (
+              <ButtonLink
+                key={each.facet}
+                href={`/matches${filtersToQuery(filters, withoutFacet(each.facet))}`}
+                scroll={false}
+              >
+                Remove {each.label}: {each.without} {each.without === 1 ? 'job' : 'jobs'}
+              </ButtonLink>
+            ))}
+            <ButtonLink
+              href={`/matches${filtersToQuery({ ...DEFAULT_FILTERS, view })}`}
+              variant={offs.length > 0 ? 'ghost' : 'quiet'}
+            >
+              {isOnlySearch ? 'Clear the search' : 'Clear filters'}
+            </ButtonLink>
+          </div>
         }
-      >
-        Try a wider search, or clear the filters to see everything in this list.
-      </EmptyState>
+      />
     );
   }
   if (view === 'saved') {

@@ -1,7 +1,7 @@
 import { listMatches, type MatchList } from '@/modules/matching';
 import { getPitchIdsForRoles } from '@/modules/pitch';
 
-export const ROLES_SHOWN = 3;
+export const ROLES_SHOWN = 8;
 /** Pages of matches looked through for ones with no pitch yet. */
 const PAGES_READ = 3;
 

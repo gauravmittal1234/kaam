@@ -1,305 +1,121 @@
-/* ---- the person, beside the page ---- */
-.cover {
-  align-self: stretch;
-  justify-self: stretch;
-  height: 64px;
-  margin: 0 -16px -36px;
-  background: var(--cover);
-}
-/* The picture sits over the edge of the cover. */
-.cover + * {
-  border: 4px solid var(--surface);
-  box-sizing: content-box;
-}
-.me {
-  overflow: hidden;
-  padding: 0 16px 12px;
-  text-align: center;
-  display: grid;
-  justify-items: center;
-}
-.name {
-  font: var(--t-row);
-  margin-top: 12px;
-  overflow-wrap: anywhere;
-}
-.headline {
-  font: var(--t-meta);
-  color: var(--mute);
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-.me ul {
-  list-style: none;
-  width: 100%;
-  margin: 16px 0 0;
-  padding: 8px 0 0;
-  border-top: 1px solid var(--line);
-  text-align: left;
-}
-.me li a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 8px;
-  border-radius: var(--r-md);
-  font: 500 13px/20px var(--body);
-  color: var(--ink2);
-}
-.me li a:hover {
-  background: var(--tint);
-  color: var(--ink);
-  text-decoration: none;
-}
-.me li a span {
-  margin-left: auto;
-  color: var(--mute);
-}
-
-/* ---- what waits: the one strong block on the page ---- */
-.panel {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  background: var(--ink);
-  color: var(--surface);
-  padding: 4px 0 8px;
-  min-width: 0;
-}
-.panel a:focus-visible {
-  outline-color: var(--mar);
-}
-.panelHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px var(--pad) 8px;
-}
-.panelHead h2 {
+.hello {
   font: var(--t-page);
-  letter-spacing: -0.01em;
-}
-.panelHead a,
-.foot a {
-  font: var(--t-label);
-  color: var(--surface);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.steps li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px var(--pad);
-}
-.steps li + li,
-.foot {
-  border-top: 1px solid var(--ink2);
-}
-.steps li > div {
-  flex: 1;
-  min-width: 0;
-}
-.steps li > .stepAction {
-  flex: none;
-}
-.stepIcon {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-md);
-  background: var(--ink2);
-  color: var(--surface);
-}
-.steps li:first-child .stepIcon,
-.steps li[data-urgent] .stepIcon {
-  background: var(--mar);
-  color: var(--ink);
-}
-.stepTitle {
-  font: var(--t-label);
-}
-.steps li:first-child .stepTitle {
-  font: var(--t-section);
-}
-.stepAbout,
-.stepWhen {
-  font: var(--t-meta);
-  color: var(--line);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.stepAbout a {
-  color: var(--surface);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.steps li[data-urgent] .stepWhen {
-  color: var(--surface);
-  font-weight: 600;
-}
-.foot {
-  margin: 0 var(--pad);
-  color: var(--line);
-}
-
-/* ---- the side ---- */
-.side {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* What to do, and the days it has to fit in. */
+.top {
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px 24px;
 }
-.side a {
-  font: var(--t-label);
-  color: var(--ink);
-}
-.side span {
-  display: block;
-  font: var(--t-meta);
-  color: var(--mute);
+.top[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.prep {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding: var(--pad);
-}
-.prep h2 {
-  font: var(--t-row);
-}
-.prep p {
-  font: var(--t-meta);
-  color: var(--ink2);
-}
-.prep > a {
-  margin-top: 8px;
-}
-
-/* ---- first run ---- */
+/* ---- before there is a profile: one thing to do, and what it leads to ---- */
 .first {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr) 460px;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
+  background: var(--surface);
   overflow: hidden;
 }
 .firstMain {
-  padding: 40px 16px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 56px 48px 32px;
 }
-.firstMain > header {
-  padding: 0 var(--pad) 12px;
+.welcome {
+  margin-top: auto;
+  font: var(--t-label);
+  color: var(--mute);
 }
-.firstArt {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 32px;
-  padding: 48px 40px;
-  background: var(--mar-soft);
-  text-align: center;
-}
-.firstArt p {
-  max-width: 32ch;
-  font: var(--t-read);
-  color: var(--ink2);
+.first h1 {
+  margin-top: 8px;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.setup {
+.firstText {
+  max-width: 44ch;
+  margin: 12px 0 24px;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.path {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  width: 100%;
+  margin: auto 0 0;
+  padding: 48px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-.setup li {
-  display: flex;
-  gap: 16px;
-  padding: 20px var(--pad);
-}
-.setup li + li {
-  border-top: 1px solid var(--line);
-}
-.setup h2 {
-  font: var(--t-row);
+.path li {
+  padding-top: 12px;
+  border-top: 3px solid var(--line);
+  font: var(--t-label);
   color: var(--mute);
 }
-.setup p {
-  color: var(--mute);
-  max-width: 56ch;
+.path li > span:first-child {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
 }
-.setup a {
-  margin-top: 16px;
-}
-.setup li[aria-current] h2,
-.setup li[data-done] h2 {
+.path li[aria-current] {
+  border-color: var(--ink);
   color: var(--ink);
 }
-.number {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid var(--control);
-  color: var(--mute);
-  font: var(--t-small);
-}
-.setup li[aria-current] .number {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-}
-.setup li[data-done] .number {
-  background: var(--green-soft);
-  border-color: transparent;
+.path li[data-done] {
+  border-color: var(--green);
   color: var(--green);
 }
+.waiting {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  max-height: 560px;
+  padding: 32px 32px 0;
+  background: var(--ind-soft);
+  overflow: hidden;
+}
+.waiting > img {
+  justify-self: center;
+}
+.waiting > p {
+  font: var(--t-row);
+  text-align: center;
+  text-wrap: balance;
+}
+
 @media (max-width: 960px) {
+  .top,
   .first {
     grid-template-columns: minmax(0, 1fr);
   }
   .firstMain {
-    padding: 24px 0 8px;
+    padding: 28px 20px 24px;
   }
-  .firstArt {
-    order: -1;
-    gap: 0;
-    padding: 24px;
+  .path {
+    padding-top: 32px;
   }
-  .firstArt img {
-    height: 152px;
+  .waiting {
+    max-height: 300px;
+    padding: 24px 20px 0;
   }
-  .firstArt p {
-    display: none;
-  }
-  /* The menu has the same links. */
-  .me {
+  .waiting > img {
     display: none;
   }
 }
 @media (max-width: 640px) {
-  .steps li {
-    flex-wrap: wrap;
+  .firstMain > a {
+    width: 100%;
   }
-  /* The button goes under the words, in line with them. */
-  .steps li > .stepAction {
-    flex: 1 0 100%;
-    padding-left: 56px;
+  .first h1 {
+    font-size: 28px;
+    line-height: 36px;
   }
-}
-.foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }

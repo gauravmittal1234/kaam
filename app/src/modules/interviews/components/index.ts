@@ -5,3 +5,5 @@ export {
   UpcomingInterviewsCard,
   UpcomingInterviewsList,
 } from './InterviewViews';
+export { MonthStrip, type DayMark } from './MonthStrip';
+export { WeekAhead } from './WeekAhead';

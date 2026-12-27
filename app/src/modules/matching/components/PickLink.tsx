@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 
-/** From this width the job opens beside the list. The same number is in matches.module.css. */
+/** From this width the job opens beside the list. The same number is in jobs.module.css. */
 export const PANE_FROM = '(min-width: 1100px)';
 
 /**
@@ -28,6 +28,7 @@ export function PickLink({
   return (
     <Link
       href={href}
+      data-pick
       aria-current={isPicked ? 'true' : undefined}
       aria-busy={isPending || undefined}
       onClick={(event) => {

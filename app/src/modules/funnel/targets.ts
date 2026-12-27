@@ -119,6 +119,29 @@ export function paceOf(weekly: number, counts: Counts, target: Target): Pace {
   };
 }
 
+/** The same, as short as the handles on the drawing need it. Replies have no published rate. */
+export function paceLabels(
+  weekly: number,
+  counts: Counts,
+  target: Target,
+): Omit<Record<Step, string>, 'replied'> {
+  const pace = paceOf(weekly, counts, target);
+  const every = /every (\d+) months/.exec(pace.interviews)?.[1];
+  const many = /About (\d+) interview/.exec(pace.interviews)?.[1] ?? '1';
+  const months = /in about (\d+|a) months?/.exec(pace.offer)?.[1];
+  return {
+    applied: `${weekly} a week`,
+    interview: every ? `1 in ${every} mo` : `${many} a month`,
+    offer: months ? `in ${months === 'a' ? 1 : months} mo` : 'in 2+ years',
+  };
+}
+
+/** What this week still asks for, against the goal in hand. */
+export function weekHeadline(sent: number, goal: number): string {
+  if (sent === 0) return `Send ${goal} this week`;
+  return sent < goal ? `Send ${goal - sent} more this week` : 'Goal reached this week';
+}
+
 /** Where they would usually be after `months` at this pace. Replies have no published rate. */
 export function projected(
   weekly: number,

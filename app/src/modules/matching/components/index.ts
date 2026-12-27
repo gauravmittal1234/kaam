@@ -1,7 +1,12 @@
 export { MatchActionsProvider, NotForMeButton, SaveButton } from './MatchActions';
 export { MatchesComputing } from './MatchesComputing';
-export { MatchFiltersForm, type FilterChoices } from './MatchFiltersForm';
+export { ArrowKeys } from './ArrowKeys';
+export { JobsToolbar, type FilterChoices } from './JobsToolbar';
+export { ComparedJobs, DismissedJobs } from './OtherLists';
+export { WidenButton } from './WidenButton';
+export { default as jobStyles } from './jobs.module.css';
 export { MatchRow } from './MatchRow';
 export { MoreMenu } from './MoreMenu';
 export { ReasonList } from './Reasons';
 export { default as matchStyles } from './matches.module.css';
+export { JobsRail } from './JobsRail';

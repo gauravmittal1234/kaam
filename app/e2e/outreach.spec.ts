@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -75,10 +76,12 @@ async function sendAPitch(
   });
 
   const to = people();
+  await openPanel(page, 'People');
   await addPerson(page, 'hiring_manager', 'Priya Example', to.priya);
   await addPerson(page, 'recruiter', 'Ravi Example', to.ravi);
   await addPerson(page, 'founder', 'Farah Example', to.farah);
   await recipients(page).getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
 
   await approval(page).getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
@@ -91,6 +94,9 @@ async function sendAPitch(
 
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toContainText(to.priya, { timeout: 60_000 });
+  // What comes next: the page, then the two people who are written to later.
+  await expect(page.getByTestId('sent-story')).toContainText('Page opened');
+  await expect(page.getByTestId('sent-story')).toContainText('Farah Example');
   await expectNoSidewaysScroll(page);
   return { email, pitchId, to };
 }
@@ -162,6 +168,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   await expect(page.getByTestId('tracker-stage')).toHaveText('Sent');
   await expect(page.getByTestId('follow-up')).toHaveCount(2);
   await expect(page.getByTestId('follow-up').first()).toHaveAttribute('data-status', 'planned');
+  await page.getByRole('button', { name: 'People and files' }).click();
   await expect(page.getByTestId('page-views')).toHaveText(/^1 view, the latest on /);
   await expect(page.getByTestId('pitch-page-card')).toContainText(
     'A view may be an automated scanner, not a person',
@@ -266,6 +273,11 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
       return null;
     };
   });
+  // It is one row until it is wanted, and stands open when no follow-up is planned.
+  const channels = page.locator('#channels');
+  if ((await channels.getAttribute('open')) === null) {
+    await channels.getByText('Write on LinkedIn or WhatsApp').click();
+  }
   await page.getByTestId('open-linkedin').click();
   await page.getByLabel('Their WhatsApp number').fill('91 00000 00000');
   await page.getByTestId('open-whatsapp').click();
@@ -314,6 +326,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
 
   // The owner turns the page off: the link is gone for everyone.
   await page.goto(`/tracker/${pitchId}`);
+  await page.getByRole('button', { name: 'People and files' }).click();
   await page.getByTestId('page-toggle').click();
   await expect(page.getByTestId('page-off')).toBeVisible();
   expect((await stranger.goto(pageUrl))?.status()).toBe(404);

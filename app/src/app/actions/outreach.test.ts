@@ -113,6 +113,16 @@ describe('outreach actions', () => {
     expect(result).toMatchObject({ ok: true });
     await runSend((await messagesOf(world.pitchId))[0]!.id);
     expect(world.mail.sent).toHaveLength(1);
+    // A call that does not say what the screen said, as from an older one, promises no notes.
+    expect((await getTrackerPitch(world.asha, world.pitchId))!.page!.areSourcesShown).toBe(false);
+  });
+
+  it('show source notes on the page only when the screen said so, in so many words', async () => {
+    await approvePitch(world.asha, world.pitchId);
+    await actions.sendPitchAction(world.pitchId, false, 'yes');
+    await actions.sendPitchAction(world.pitchId, false, true);
+    await runSend((await messagesOf(world.pitchId))[0]!.id);
+    expect((await getTrackerPitch(world.asha, world.pitchId))!.page!.areSourcesShown).toBe(true);
   });
 
   it('carry a follow-up from a typed draft to a queued send, and the page and stage changes', async () => {

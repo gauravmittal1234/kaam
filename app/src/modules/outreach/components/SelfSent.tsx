@@ -1,15 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { discardPitchAction, markSelfSentAction, undoSelfSentAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
-import { Button, Card, CardHeader, Field, Icon, SelectField } from '@/components/ui';
+import { Button, Dialog, Field, Icon } from '@/components/ui';
 import { SELF_SENT_WAYS } from '@/modules/pitch/schema';
 import { SELF_SENT_LABEL } from '@/modules/pitch/types';
 import styles from './outreach.module.css';
 
 /** What still stands between the words and a checked pitch, in one sentence. Null: nothing. */
-function uncheckedText(notChecked: number, flagged: number): string | null {
+export function uncheckedText(notChecked: number, flagged: number): string | null {
   const parts = [
     notChecked > 0
       ? `${notChecked} ${notChecked === 1 ? 'sentence' : 'sentences'} not checked`
@@ -19,35 +19,56 @@ function uncheckedText(notChecked: number, flagged: number): string | null {
   return parts.length > 0 ? `This pitch has ${parts.join(' and ')}.` : null;
 }
 
-function SelfSentForm({ pitchId, today }: { pitchId: number; today: string }) {
-  const { pending, error, run } = useRun();
+/** Which way it went, and when. */
+export function SelfSentForm({
+  id,
+  today,
+  unchecked,
+  error,
+  onSubmit,
+}: {
+  id: string;
+  today: string;
+  unchecked: string | null;
+  error: string | null;
+  onSubmit: (values: { via: string; on: string }) => void;
+}) {
   const [via, setVia] = useState('');
   const [on, setOn] = useState(today);
   return (
     <form
-      className={styles.editorBody}
+      id={id}
+      className={styles.selfSent}
       data-testid="self-sent-form"
       onSubmit={(event) => {
         event.preventDefault();
-        run(() => markSelfSentAction(pitchId, { via, on }));
+        onSubmit({ via, on });
       }}
     >
-      <SelectField
-        name="via"
-        label="How did you send it?"
-        value={via}
-        required
-        onChange={(event) => setVia(event.target.value)}
-      >
-        <option value="" disabled>
-          Choose one
-        </option>
-        {SELF_SENT_WAYS.map((way) => (
-          <option key={way} value={way}>
-            {SELF_SENT_LABEL[way]}
-          </option>
-        ))}
-      </SelectField>
+      {unchecked ? (
+        <p className={styles.notice} data-testid="self-sent-unchecked">
+          <Icon name="alert" size="sm" />
+          <span>{unchecked} You can still mark it as sent.</span>
+        </p>
+      ) : null}
+      <fieldset className={styles.ways}>
+        <legend>How did you send it?</legend>
+        <div>
+          {SELF_SENT_WAYS.map((way) => (
+            <label key={way}>
+              <input
+                type="radio"
+                name="via"
+                value={way}
+                required
+                checked={via === way}
+                onChange={() => setVia(way)}
+              />
+              {SELF_SENT_LABEL[way]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Field
         name="on"
         label="When?"
@@ -57,17 +78,62 @@ function SelfSentForm({ pitchId, today }: { pitchId: number; today: string }) {
         required
         onChange={(event) => setOn(event.target.value)}
       />
-      <p className={styles.small}>
+      <p>
         Rolish sends nothing, plans no follow-ups and cannot see replies to it. The pitch is then
         kept as it is now.
       </p>
       <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" busy={pending}>
-          Mark as sent
-        </Button>
-      </div>
     </form>
+  );
+}
+
+/** Asked in a dialog: the pitch behind it stays as it is until they say so. */
+function SelfSentDialog({
+  pitchId,
+  today,
+  unchecked,
+}: {
+  pitchId: number;
+  today: string;
+  unchecked: string | null;
+}) {
+  const { pending, error, run, setError } = useRun();
+  const id = useId();
+  const [isOpen, setIsOpen] = useState(false);
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
+  };
+  return (
+    <>
+      <Button variant="quiet" aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+        <Icon name="send" size="sm" />I sent it myself
+      </Button>
+      <Dialog
+        title="You sent it yourself"
+        isOpen={isOpen}
+        isLocked={pending}
+        onClose={close}
+        actions={
+          <>
+            <Button type="submit" form={id} variant="primary" busy={pending}>
+              Mark as sent
+            </Button>
+            <Button variant="quiet" disabled={pending} onClick={close}>
+              Go back
+            </Button>
+          </>
+        }
+      >
+        <SelfSentForm
+          id={id}
+          today={today}
+          unchecked={unchecked}
+          error={error}
+          onSubmit={(values) => run(() => markSelfSentAction(pitchId, values), close)}
+        />
+      </Dialog>
+    </>
   );
 }
 
@@ -87,50 +153,32 @@ export function OwnWayCard({
   notChecked: number;
   flagged: number;
 }) {
-  const unchecked = uncheckedText(notChecked, flagged);
-  const discard = (
-    <ConfirmButton
-      variant="ghost"
-      label={
-        <>
-          <Icon name="trash" size="sm" />
-          Discard this pitch
-        </>
-      }
-      question="Discard this pitch? It leaves your applications and you cannot get it back. You can start a new one for this job."
-      confirmLabel="Discard it"
-      keepLabel="Keep it"
-      isDestructive
-      action={() => discardPitchAction(pitchId)}
-    />
-  );
-  // Nothing written yet: throwing it away is all there is, and no reason for a card.
-  if (!canMark)
-    return (
-      <div className={styles.discard} data-testid="own-way">
-        {discard}
-      </div>
-    );
   return (
-    <Card data-testid="own-way">
-      <CardHeader
-        title="Sent it yourself?"
-        subtitle="On the company’s page, LinkedIn, WhatsApp or from your own email. Mark it here to keep track of it."
+    <div className={styles.ownWay} data-testid="own-way" data-alone={canMark ? undefined : ''}>
+      {canMark ? (
+        <SelfSentDialog
+          pitchId={pitchId}
+          today={today}
+          unchecked={uncheckedText(notChecked, flagged)}
+        />
+      ) : null}
+      <ConfirmButton
+        variant="ghost"
+        size="md"
+        label={
+          <>
+            <Icon name="trash" size="sm" />
+            Discard this pitch
+          </>
+        }
+        title="Discard this pitch?"
+        question="It leaves your applications and you cannot get it back. You can start a new one for this job."
+        confirmLabel="Discard it"
+        keepLabel="Keep it"
+        isDestructive
+        action={() => discardPitchAction(pitchId)}
       />
-      <div className={styles.ownWay}>
-        <details className={styles.editor}>
-          <summary>I sent it myself</summary>
-          {unchecked ? (
-            <p className={styles.notice} data-testid="self-sent-unchecked">
-              <Icon name="alert" size="sm" />
-              <span>{unchecked} You can still mark it as sent.</span>
-            </p>
-          ) : null}
-          <SelfSentForm pitchId={pitchId} today={today} />
-        </details>
-        <div className={styles.discard}>{discard}</div>
-      </div>
-    </Card>
+    </div>
   );
 }
 

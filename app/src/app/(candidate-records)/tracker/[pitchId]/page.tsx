@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Card, CardBody, CardHeader } from '@/components/ui';
+import { Card, CardHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
@@ -13,13 +13,10 @@ import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
-import { getTrackerPitch, mailState } from '@/modules/outreach';
-import {
-  AddElsewhere,
-  outreachStyles as styles,
-  TrackerDetail,
-  type ApplicationStep,
-} from '@/modules/outreach/components';
+import { getTrackerPitch, mailState, type TrackerStage } from '@/modules/outreach';
+import { AddElsewhere, TrackerDetail, type ApplicationStep } from '@/modules/outreach/components';
+import { MoreMenu } from '@/modules/matching/components';
+import { TimelineItem } from '@/modules/outreach/components/ApplicationView';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { listPitches } from '@/modules/pitch';
@@ -41,16 +38,17 @@ export default async function ApplicationPage({
   const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
   if (!view || !pitchId) notFound();
   // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
-  const [application, interviews, offers, assistantDrafts, notes, steps, pitches] =
+  const [application, allInterviews, offers, assistantDrafts, notes, steps, pitches] =
     await Promise.all([
       getOwnApplicationForPitch(user.id, pitchId),
-      listOwnInterviews(user.id, { pitchId }),
+      listOwnInterviews(user.id),
       listOwnOffers(user.id, { pitchId }),
       listAssistantDrafts(user.id, view.followUps),
       listNotes(user.id, { pitchId }),
       listNextSteps(user.id),
       listPitches(user.id),
     ]);
+  const interviews = allInterviews.filter((item) => item.pitchId === pitchId);
   const roleId = pitches.find((pitch) => pitch.id === pitchId)?.roleId ?? null;
   const [prepId, pay] =
     roleId === null
@@ -62,30 +60,23 @@ export default async function ApplicationPage({
   const isPreparing = found?.key.startsWith('interview-') ?? false;
   const canPrepare = isPrepOn();
 
-  const interviewsCard =
-    interviews.length > 0 ? (
-      <Card key="interviews" data-testid="tracker-interviews">
-        <CardHeader title={interviews.length === 1 ? 'Your interview' : 'Your interviews'} />
-        <OwnInterviewList
-          interviews={interviews}
-          withTitle={false}
-          canPrepare={canPrepare && !isPreparing && prepId === null}
-        />
-        <div className={styles.section}>
-          <AddOutsideInterview pitchId={pitchId} />
-        </div>
-      </Card>
+  // Offered strongly, as the next step, only once an interview is booked.
+  const prep =
+    roleId !== null && !isPreparing && (prepId !== null || canPrepare) ? (
+      <PrepareForRoleButton roleId={roleId} roleTitle={view.roleTitle} prepId={prepId} />
     ) : null;
-  const offersCard =
-    offers.length > 0 ? (
-      <Card key="offers" data-testid="tracker-offers">
-        <CardHeader title={offers.length === 1 ? 'Your offer' : 'Your offers'} />
-        <OwnOfferList offers={offers} withTitle={false} />
-        <div className={styles.section}>
-          <AddOutsideOffer pitchId={pitchId} />
-        </div>
-      </Card>
-    ) : null;
+  // Offered in the list, beside the interview it is for.
+  const isPrepShown = canPrepare && !isPreparing && prepId === null;
+  const isAnswered = ['replied', 'interview', 'offer'].includes(view.stage);
+  // What is there says how far it has got, even where the pitch itself was not moved along.
+  const isOver = ['closed', 'not_a_fit', 'withdrawn'].includes(view.stage);
+  const stage: TrackerStage = isOver
+    ? view.stage
+    : offers.some((offer) => offer.status === 'open' || offer.status === 'accepted')
+      ? 'offer'
+      : view.stage !== 'offer' && interviews.length > 0
+        ? 'interview'
+        : view.stage;
 
   return (
     <TrackerDetail
@@ -94,41 +85,64 @@ export default async function ApplicationPage({
       mail={await mailState(user.id)}
       assistantDrafts={assistantDrafts}
       step={found ? stepHere(found, pitchId) : null}
+      stage={stage}
       hasInterview={interviews.length > 0}
       hasOffer={offers.length > 0}
-      after={
-        <AddElsewhere
-          interview={
-            interviews.length === 0 ? <AddOutsideInterview pitchId={pitchId} /> : undefined
-          }
-          offer={offers.length === 0 ? <AddOutsideOffer pitchId={pitchId} /> : undefined}
-        />
+      add={
+        <MoreMenu label="Add" about={view.roleTitle}>
+          <AddElsewhere>
+            <AddOutsideInterview pitchId={pitchId} variant="ghost" />
+            <AddOutsideOffer pitchId={pitchId} variant="ghost" />
+          </AddElsewhere>
+        </MoreMenu>
       }
-      rail={
-        <>
-          {/* Offered strongly, as the next step, only once an interview is booked. */}
-          {roleId !== null && !isPreparing && (prepId !== null || canPrepare) ? (
-            <Card>
-              <CardHeader
-                title="Interview prep"
-                subtitle="What the company does, the questions to expect, and answers from your own work."
-              />
-              <CardBody>
-                <PrepareForRoleButton roleId={roleId} roleTitle={view.roleTitle} prepId={prepId} />
-              </CardBody>
-            </Card>
-          ) : null}
-          {notes.length > 0 ? <TrackerNotesCard items={notes} /> : null}
-          {/* While nobody has answered, pay is on the page of the job. */}
-          {pay && ['replied', 'interview', 'offer'].includes(view.stage) ? (
-            <PayCard view={pay} />
-          ) : null}
-        </>
-      }
+      // While nobody has answered, pay is on the page of the job.
+      aside={pay && isAnswered ? <PayCard view={pay} /> : null}
     >
-      {offersCard}
-      {interviewsCard}
-      {application ? <OwnApplicationCard application={application} /> : null}
+      {offers.length > 0 ? (
+        <TimelineItem icon="star" needsYou={offers.some((offer) => offer.status === 'open')}>
+          <Card data-testid="tracker-offers">
+            <CardHeader title={offers.length === 1 ? 'Your offer' : 'Your offers'} />
+            <OwnOfferList offers={offers} withTitle={false} />
+          </Card>
+        </TimelineItem>
+      ) : null}
+      {interviews.length > 0 ? (
+        <TimelineItem
+          icon="calendar"
+          needsYou={interviews.some((interview) => interview.status === 'proposed')}
+        >
+          <Card data-testid="tracker-interviews">
+            <CardHeader
+              title={interviews.length === 1 ? 'Your interview' : 'Your interviews'}
+              actions={isPrepShown ? null : prep}
+            />
+            <OwnInterviewList
+              interviews={interviews}
+              others={allInterviews}
+              withTitle={false}
+              canPrepare={isPrepShown}
+            />
+          </Card>
+        </TimelineItem>
+      ) : null}
+      {notes.length > 0 ? (
+        <TimelineItem icon="mic">
+          <TrackerNotesCard items={notes} />
+        </TimelineItem>
+      ) : null}
+      {application ? (
+        <TimelineItem icon="people" needsYou={application.needsAnswer}>
+          <OwnApplicationCard application={application} />
+        </TimelineItem>
+      ) : null}
+      {interviews.length === 0 && prep && isAnswered ? (
+        <TimelineItem icon="idea">
+          <Card>
+            <CardHeader title="Interview prep" actions={prep} />
+          </Card>
+        </TimelineItem>
+      ) : null}
     </TrackerDetail>
   );
 }

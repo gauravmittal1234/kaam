@@ -22,6 +22,7 @@ import {
 import {
   Button,
   Composer,
+  Dialog,
   Field,
   Icon,
   SelectField,
@@ -102,9 +103,10 @@ export function NewestInView() {
 }
 
 const ACTIONS = {
-  sendPitch: (id: number) => sendPitchAction(id),
+  // Both from a screen that said the page shows where its facts were read.
+  sendPitch: (id: number) => sendPitchAction(id, false, true),
   // The same, from a screen that said the pitch also appears on Rolish.
-  sendPitchAndRolish: (id: number) => sendPitchAction(id, true),
+  sendPitchAndRolish: (id: number) => sendPitchAction(id, true, true),
   requestDraft: requestDraftAction,
   requestReplyDraft: requestReplyDraftAction,
   approveDraft: approveDraftAction,
@@ -153,6 +155,12 @@ export function ActionButton({
 }) {
   const { pending, error, run } = useRun();
   const isSettled = useSettled(action === 'sendDraft');
+  const [isAsking, setIsAsking] = useState(false);
+  const doIt = () =>
+    run(
+      () => (action === 'approveDraft' ? approveDraftAction(id, seen) : ACTIONS[action](id)),
+      () => setIsAsking(false),
+    );
   return (
     <>
       <Button
@@ -161,16 +169,40 @@ export function ActionButton({
         busy={pending}
         disabled={!isSettled}
         data-testid={testId}
-        onClick={() => {
-          if (confirm && !window.confirm(confirm)) return;
-          run(() =>
-            action === 'approveDraft' ? approveDraftAction(id, seen) : ACTIONS[action](id),
-          );
-        }}
+        aria-haspopup={confirm ? 'dialog' : undefined}
+        onClick={confirm ? () => setIsAsking(true) : doIt}
       >
         {children}
       </Button>
-      <Problem error={error} />
+      {confirm ? (
+        <Dialog
+          isAlert
+          size="small"
+          title={confirm}
+          isOpen={isAsking}
+          isLocked={pending}
+          onClose={() => setIsAsking(false)}
+          actions={
+            <>
+              <Button variant="primary" busy={pending} onClick={doIt}>
+                {children}
+              </Button>
+              <Button
+                variant="quiet"
+                data-autofocus
+                disabled={pending}
+                onClick={() => setIsAsking(false)}
+              >
+                Go back
+              </Button>
+            </>
+          }
+        >
+          {error ? <Problem error={error} /> : null}
+        </Dialog>
+      ) : (
+        <Problem error={error} />
+      )}
     </>
   );
 }

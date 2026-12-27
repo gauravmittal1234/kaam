@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import {
   addOutsideOfferAction,
   answerOfferAction,
@@ -9,14 +9,17 @@ import {
   updateOutsideOfferAction,
   withdrawOfferAction,
 } from '@/app/actions/offers';
+import { ConfirmButton, Problem, RupeeField, useRun } from '@/components/forms';
 import {
-  ConfirmButton,
-  panelStyles as styles,
-  Problem,
-  RupeeField,
-  useRun,
-} from '@/components/forms';
-import { Button, Field, SelectField, TextAreaField } from '@/components/ui';
+  Button,
+  Drawer,
+  Field,
+  Icon,
+  Segmented,
+  SelectField,
+  TextAreaField,
+} from '@/components/ui';
+import { Overlay } from '@/components/ui/Overlay';
 import {
   ENGAGEMENT_LABEL,
   ENGAGEMENTS,
@@ -25,8 +28,11 @@ import {
   type Engagement,
   type RatePeriod,
 } from '@/lib/engagement';
-import { parseRupees } from '@/lib/rupees';
-import { ESOP_LIMIT, NOT_A_CONTRACT, NOTE_LIMIT, type OfferTerms } from '../types';
+import { parseRupees, shortRupees } from '@/lib/rupees';
+import { readLetter, type LetterFacts } from '../read-letter';
+import { breakdownOf, ESOP_LIMIT, NOT_A_CONTRACT, NOTE_LIMIT, type OfferTerms } from '../types';
+import { OfferSheet, type SheetOffer } from './OfferSheet';
+import styles from './sheet.module.css';
 
 export interface OfferFormValues extends OfferTerms {
   startDate: string | null;
@@ -44,25 +50,21 @@ function TermFields({
   startWith,
   side,
 }: {
-  initial?: OfferFormValues;
+  initial?: Partial<OfferFormValues>;
   startWith: Engagement;
   side: 'hiring' | 'candidate';
 }) {
   const [engagement, setEngagement] = useState(initial?.engagement ?? startWith);
   return (
     <>
-      <SelectField
+      <Segmented
         label="Kind of work"
-        name="engagement"
-        value={engagement}
-        onChange={(event) => setEngagement(event.target.value as Engagement)}
-      >
-        {ENGAGEMENTS.map((each) => (
-          <option key={each} value={each}>
-            {ENGAGEMENT_LABEL[each]}
-          </option>
-        ))}
-      </SelectField>
+        isBlock
+        options={ENGAGEMENTS.map((value) => ({ value, label: ENGAGEMENT_LABEL[value] }))}
+        current={engagement}
+        onChange={setEngagement}
+      />
+      <input type="hidden" name="engagement" value={engagement} />
       {engagement === 'full_time' ? (
         <>
           <RupeeField
@@ -170,6 +172,27 @@ function termsFrom(form: FormData) {
   };
 }
 
+const CLEAR = { startDate: null, answerBy: null, note: '', source: 'rolish' } as const;
+
+/** What has been typed so far, as the candidate's page would show it. Null: no pay yet. */
+function asTyped(form: HTMLFormElement): SheetOffer | null {
+  const typed = termsFrom(new FormData(form));
+  const known = (amount: number | null) => (Number.isNaN(amount) ? null : amount);
+  const terms = {
+    ...typed,
+    source: 'rolish' as const,
+    engagement: typed.engagement as Engagement,
+    ratePeriod: typed.ratePeriod as RatePeriod | null,
+    fixedYearly: known(typed.fixedYearly),
+    variableYearly: known(typed.variableYearly),
+    joiningBonus: known(typed.joiningBonus),
+    rate: known(typed.rate),
+  };
+  return breakdownOf(terms).lines.some((line) => line.key === 'fixed' || line.key === 'rate')
+    ? terms
+    : null;
+}
+
 /** The hiring team records an offer, or changes the terms of the open one. */
 export function OfferForm({
   applicationId,
@@ -183,40 +206,88 @@ export function OfferForm({
   startWith?: Engagement;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { pending, error, run } = useRun();
+  const [live, setLive] = useState<SheetOffer | null>(null);
+  const { pending, error, run, setError } = useRun();
+  const formId = useId();
   const label = current ? 'Change the terms' : 'Make an offer';
-  if (!isOpen) {
-    return (
-      <Button size="sm" onClick={() => setIsOpen(true)}>
+  const open = () => {
+    setLive(current ? { ...CLEAR, ...current } : null);
+    setIsOpen(true);
+  };
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
+  };
+  return (
+    <>
+      <Button size="sm" aria-haspopup="dialog" onClick={open}>
         {label}
       </Button>
-    );
-  }
-  return (
-    <form
-      className={styles.form}
-      aria-label={label}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const input = termsFrom(new FormData(event.currentTarget));
-        run(
-          () => makeOfferAction(applicationId, input, current?.id ?? null),
-          () => setIsOpen(false),
-        );
-      }}
-    >
-      <TermFields initial={current} startWith={startWith} side="hiring" />
-      <p className={styles.small}>{NOT_A_CONTRACT}</p>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" variant="primary" busy={pending}>
-          {current ? 'Send the new terms' : 'Send this offer'}
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => setIsOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+      <Overlay
+        isOpen={isOpen}
+        isLocked={pending}
+        onClose={close}
+        labelledBy={`${formId}t`}
+        className={styles.composer}
+      >
+        <div className={styles.composerIn}>
+          <header className={styles.composerHead}>
+            <h2 id={`${formId}t`}>{label}</h2>
+            <Button iconOnly variant="ghost" aria-label="Close" disabled={pending} onClick={close}>
+              <Icon name="x" />
+            </Button>
+          </header>
+          <div className={styles.cols}>
+            <form
+              id={formId}
+              className={styles.form}
+              aria-label={label}
+              // Read from the form itself: whatever changed, the page beside it says the same.
+              onInput={(event) => {
+                const form = event.currentTarget;
+                requestAnimationFrame(() => setLive(asTyped(form)));
+              }}
+              onClick={(event) => {
+                const form = event.currentTarget;
+                requestAnimationFrame(() => setLive(asTyped(form)));
+              }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const input = termsFrom(new FormData(event.currentTarget));
+                run(() => makeOfferAction(applicationId, input, current?.id ?? null), close);
+              }}
+            >
+              <TermFields initial={current} startWith={startWith} side="hiring" />
+            </form>
+            <section className={styles.live} aria-label="What the candidate sees">
+              <p className={styles.liveName}>
+                <Icon name="eye" size="sm" />
+                What the candidate sees
+              </p>
+              <div className={styles.liveCard}>
+                {live ? (
+                  <OfferSheet offer={live} side="candidate" />
+                ) : (
+                  <p className={styles.liveEmpty}>
+                    Enter the pay and their offer page appears here.
+                  </p>
+                )}
+              </div>
+              {live ? null : <p className={styles.private}>{NOT_A_CONTRACT}</p>}
+            </section>
+          </div>
+          <footer className={styles.composerFoot}>
+            <Button type="submit" form={formId} variant="primary" busy={pending}>
+              {current ? 'Send the new terms' : 'Send this offer'}
+            </Button>
+            <Button variant="quiet" disabled={pending} onClick={close}>
+              Cancel
+            </Button>
+            <Problem error={error} />
+          </footer>
+        </div>
+      </Overlay>
+    </>
   );
 }
 
@@ -238,17 +309,21 @@ export function AnswerOffer({
   offerId,
   canAccept,
   summary,
+  between,
 }: {
   offerId: number;
   canAccept: boolean;
   /** The terms in a line, repeated where the candidate says yes. */
   summary: ReactNode;
+  /** What else they can do, between yes and no. */
+  between?: ReactNode;
 }) {
   return (
     <>
       {canAccept ? (
         <ConfirmButton
           label="Accept offer"
+          size="md"
           variant="primary"
           title="Accept these terms?"
           question={
@@ -263,8 +338,10 @@ export function AnswerOffer({
           action={() => answerOfferAction(offerId, 'accepted')}
         />
       ) : null}
+      {between}
       <ConfirmButton
         variant="ghost"
+        size="md"
         label="Decline"
         question="Decline this offer? The hiring team is told. To change your mind later you would have to write to them."
         confirmLabel="Yes, decline"
@@ -275,30 +352,32 @@ export function AnswerOffer({
   );
 }
 
+type OutsideOffer = OfferFormValues & {
+  id: number;
+  pitchId: number | null;
+  companyName: string;
+  roleTitle: string;
+};
+
 /** An offer from elsewhere: add one, or change one already added. */
 export function AddOutsideOffer({
   pitchId,
   current,
+  variant = 'outline',
 }: {
   /** The pitch it came from. The names are then known. */
   pitchId?: number;
-  current?: OfferFormValues & {
-    id: number;
-    pitchId: number | null;
-    companyName: string;
-    roleTitle: string;
-  };
+  current?: OutsideOffer;
+  variant?: 'outline' | 'ghost';
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { pending, error, run } = useRun();
+  const { pending, error, run, setError } = useRun();
+  const formId = useId();
   const pitch = current?.pitchId ?? pitchId ?? null;
-  if (!isOpen) {
-    return (
-      <Button size="sm" onClick={() => setIsOpen(true)}>
-        {current ? 'Edit' : 'Add an offer'}
-      </Button>
-    );
-  }
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -310,16 +389,87 @@ export function AddOutsideOffer({
     };
     run(
       () => (current ? updateOutsideOfferAction(current.id, input) : addOutsideOfferAction(input)),
-      () => setIsOpen(false),
+      close,
     );
   };
   return (
-    <form
-      className={styles.form}
-      onSubmit={submit}
-      aria-label={current ? 'Edit the offer' : 'Add an offer from elsewhere'}
-    >
-      {pitch === null ? (
+    <>
+      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+        {current ? null : <Icon name="rupee" size="sm" />}
+        {current ? 'Edit' : 'Add an offer'}
+      </Button>
+      <Drawer
+        title={current ? 'Edit the offer' : 'Add an offer'}
+        isOpen={isOpen}
+        isLocked={pending}
+        onClose={close}
+        actions={
+          <>
+            <Button type="submit" form={formId} variant="primary" busy={pending}>
+              Save offer
+            </Button>
+            <Button variant="quiet" disabled={pending} onClick={close}>
+              Cancel
+            </Button>
+          </>
+        }
+      >
+        <form id={formId} className={styles.form} onSubmit={submit}>
+          <OutsideFields current={current} isNamed={pitch !== null} />
+          <p className={styles.private}>
+            <Icon name="lock" size="sm" />
+            Only you see this. No company is told.
+          </p>
+          <Problem error={error} />
+        </form>
+      </Drawer>
+    </>
+  );
+}
+
+const FACT: Record<keyof LetterFacts, string> = {
+  fixedYearly: 'fixed pay',
+  variableYearly: 'variable',
+  joiningBonus: 'joining bonus',
+};
+
+function OutsideFields({ current, isNamed }: { current?: OutsideOffer; isNamed: boolean }) {
+  /** What the paste filled in. The fields start again from it. */
+  const [read, setRead] = useState<{ times: number; facts: LetterFacts }>({ times: 0, facts: {} });
+  const [said, setSaid] = useState<string | null>(null);
+  const paste = (text: string) => {
+    const facts = readLetter(text);
+    const found = (Object.keys(facts) as (keyof LetterFacts)[]).map(
+      (key) => `${FACT[key]} ${shortRupees(facts[key] ?? 0)}`,
+    );
+    setSaid(
+      !text.trim()
+        ? null
+        : found.length > 0
+          ? `Filled in ${found.join(', ')}. Check it below.`
+          : 'No figure that says what it is. Fill it in below.',
+    );
+    if (found.length > 0) setRead({ times: read.times + 1, facts });
+  };
+  return (
+    <>
+      {current ? null : (
+        <div className={styles.paste}>
+          <TextAreaField
+            label="Paste the offer"
+            name="letter"
+            rows={2}
+            maxLength={20_000}
+            placeholder="The email or letter. We pick out the fixed, variable and bonus figures."
+            onChange={(event) => paste(event.target.value)}
+          />
+          <p role="status" className={styles.found} hidden={!said}>
+            <Icon name="idea" size="sm" />
+            {said}
+          </p>
+        </div>
+      )}
+      {isNamed ? null : (
         <div className={styles.pair}>
           <Field
             label="Company"
@@ -336,19 +486,14 @@ export function AddOutsideOffer({
             defaultValue={current?.roleTitle}
           />
         </div>
-      ) : null}
-      <TermFields initial={current} startWith="full_time" side="candidate" />
-      <p className={styles.small}>Only you see this. No company is told.</p>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" variant="primary" busy={pending}>
-          Save offer
-        </Button>
-        <Button size="sm" variant="quiet" onClick={() => setIsOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+      )}
+      <TermFields
+        key={read.times}
+        initial={{ ...current, ...read.facts }}
+        startWith="full_time"
+        side="candidate"
+      />
+    </>
   );
 }
 

@@ -1,8 +1,4 @@
 export { AddOutsideOffer, AnswerOffer, RemoveOutsideOffer } from './OfferForms';
-export {
-  offerLine,
-  OfferSheet,
-  OfferStateNotice,
-  OwnOfferList,
-  TeamOffersCard,
-} from './OfferViews';
+export { offerLine, OfferStateNotice, OwnOfferList, TeamOffersCard } from './OfferViews';
+export { OfferSheet } from './OfferSheet';
+export { CompareOffers } from './CompareOffers';

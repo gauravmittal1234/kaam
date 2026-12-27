@@ -1,0 +1,148 @@
+/* The times a hiring team offers, laid out on the days they fall. */
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.days[data-of='1'],
+.days[data-of='2'] {
+  max-width: 420px;
+}
+.days > li {
+  min-width: 0;
+  min-height: 148px;
+  padding: 12px 8px;
+}
+.days > li + li {
+  border-left: 1px solid var(--line);
+}
+.days > li[data-empty] {
+  background: var(--tint);
+}
+.day {
+  display: grid;
+  justify-items: center;
+  margin-bottom: 12px;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.day b {
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+[data-empty] .day b {
+  color: var(--mute);
+  font-weight: 400;
+}
+.times {
+  display: grid;
+  gap: 8px;
+}
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 6px;
+  border: 1px solid var(--ind);
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    color var(--fast),
+    transform var(--fast);
+}
+.slot strong {
+  font: var(--t-label);
+  white-space: nowrap;
+}
+.slot em {
+  font: var(--t-small);
+}
+.slot:hover:not(:disabled),
+.slot[aria-busy='true'] {
+  background: var(--ind);
+  color: var(--surface);
+}
+.slot:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.slot:disabled:not([aria-busy='true']) {
+  cursor: default;
+  border-color: var(--line);
+  background: var(--tint);
+  color: var(--mute);
+}
+.clash {
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.busy {
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-small);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.booked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink2);
+}
+.booked b {
+  color: var(--ink);
+}
+.booked svg {
+  flex: none;
+}
+
+/* On a phone each day is a line: the day, then its times. */
+@media (max-width: 640px) {
+  .days,
+  .days[data-of] {
+    max-width: none;
+    grid-auto-flow: row;
+  }
+  .days > li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    min-height: 0;
+    padding: 12px;
+  }
+  .days > li + li {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .days > li[data-empty]:not(:has(.busy)) {
+    display: none;
+  }
+  .day {
+    margin: 0;
+  }
+  .times {
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  }
+  .slot {
+    min-height: 56px;
+    align-content: center;
+  }
+}

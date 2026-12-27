@@ -1,0 +1,73 @@
+/* Forms in a drawer or a dialog. */
+.form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.paste {
+  padding: 14px 16px 16px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
+.found {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  font: var(--t-meta);
+  color: var(--ind-press);
+}
+.found[hidden] {
+  display: none;
+}
+.found svg,
+.private svg,
+.careful svg {
+  flex: none;
+  margin-top: 1px;
+}
+.private {
+  display: flex;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.careful {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-meta);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ctl-sm);
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  font: var(--t-small);
+  color: var(--ink2);
+  transition: border-color var(--fast);
+}
+.chips button:hover {
+  border-color: var(--ind);
+  color: var(--ind-press);
+}
+@media (max-width: 420px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

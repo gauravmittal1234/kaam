@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { CONNECTION_ENDED, type MailStatus, type MessageView, type TrackerPitch } from '../types';
 import { SendCard, TrackerDetail } from './OutreachViews';
-import { OwnWayCard } from './SelfSent';
+import { OwnWayCard, SelfSentForm, uncheckedText } from './SelfSent';
 import { StageTrack } from './StageTrack';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => undefined }) }));
@@ -193,16 +193,26 @@ describe('a pitch that has not gone', () => {
     );
 
   it('can be marked as sent another way, today or before, with unchecked text named', () => {
-    expect(card({})).toContain('max="2026-12-27"');
-    expect(card({})).toContain('cannot see replies');
-    expect(card({})).not.toContain('data-testid="self-sent-unchecked"');
-    expect(card({ notChecked: 2, flagged: 1 })).toContain(
-      'This pitch has 2 sentences not checked and 1 claim not backed.',
-    );
+    // The form is in a dialog, which is not drawn until it is opened.
+    expect(card({})).toContain('I sent it myself');
+    const form = (notChecked: number, flagged: number) =>
+      renderToStaticMarkup(
+        <SelfSentForm
+          id="own"
+          today="2026-12-27"
+          unchecked={uncheckedText(notChecked, flagged)}
+          error={null}
+          onSubmit={() => undefined}
+        />,
+      );
+    expect(form(0, 0)).toContain('max="2026-12-27"');
+    expect(form(0, 0)).toContain('cannot see replies');
+    expect(form(0, 0)).not.toContain('data-testid="self-sent-unchecked"');
+    expect(form(2, 1)).toContain('This pitch has 2 sentences not checked and 1 claim not backed.');
   });
 
   it('can be discarded even when there is nothing written to send', () => {
-    expect(card({ canMark: false })).not.toContain('data-testid="self-sent-form"');
+    expect(card({ canMark: false })).not.toContain('I sent it myself');
     expect(card({ canMark: false })).toContain('Discard this pitch');
   });
 });

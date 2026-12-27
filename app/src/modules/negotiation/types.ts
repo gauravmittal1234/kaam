@@ -1,5 +1,6 @@
 import type { OwnOffer } from '@/modules/offers';
 import type { PayView } from '@/modules/pay';
+import type { PayFact } from './words';
 
 /** Shapes, limits and fixed words for help with an offer. Safe to import from client components. */
 
@@ -133,6 +134,13 @@ export interface OfferHelp {
   againstSimilar: AgainstRange | null;
   /** Fixed pay against the minimum in their preferences. Null when there is none, or for a rate. */
   goal: AgainstGoal | null;
+  /** Posted pay in the offer's own period, to mark on the pay bar. */
+  postedRange: { low: number | null; high: number | null } | null;
+  similarRange: { low: number; high: number } | null;
+  /** Sentences about posted pay that a message may use. */
+  payFacts: PayFact[];
+  /** How the message is signed. */
+  name: string | null;
   questions: OfferQuestion[];
   counter: Counter | null;
   /** Where a counter goes: the thread on Rolish, or nowhere from here. */

@@ -44,15 +44,20 @@ export async function setUpOutreachWorld(): Promise<OutreachWorld> {
 
 /**
  * Approve, press Send and run the send job. Returns the first message's id. The screen
- * said the pitch would also appear on Rolish, unless `rolishNoticeShown` is false.
+ * said the pitch would also appear on Rolish, unless `rolishNoticeShown` is false;
+ * `sourcesNoticeShown` is the same for the source notes on the page.
  */
 export async function sendPitch(
   world: OutreachWorld,
   now = new Date(),
-  { rolishNoticeShown = true } = {},
+  { rolishNoticeShown = true, sourcesNoticeShown = true } = {},
 ): Promise<number> {
   await approvePitch(world.asha, world.pitchId, { now });
-  const { messageId } = await requestSend(world.asha, world.pitchId, { now, rolishNoticeShown });
+  const { messageId } = await requestSend(world.asha, world.pitchId, {
+    now,
+    rolishNoticeShown,
+    sourcesNoticeShown,
+  });
   await runSend(messageId, { now });
   return messageId;
 }

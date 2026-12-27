@@ -1,40 +1,33 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import {
-  Art,
-  Avatar,
-  ButtonLink,
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  Frame,
-  Icon,
-  PageHeader,
-  type IconName,
-} from '@/components/ui';
+import { JobCardSkeleton } from '@/components/job-card';
+import { Art, ButtonLink, Card, EmptyState, Icon, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { indiaClock, writeMoment } from '@/lib/india-time';
+import { indiaClock, indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
+import { WeekAhead } from '@/modules/interviews/components';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
-import { MatchRow, matchStyles } from '@/modules/matching/components';
+import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { MoveStack, type Move } from '@/modules/next-steps/components';
+import { listOwnOffers } from '@/modules/offers';
 import { listTracker, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
+import { marksOf } from '../offers/marks';
 import styles from './home.module.css';
 
 export const metadata: Metadata = { title: 'Home' };
 export const dynamic = 'force-dynamic';
 
-const STEPS_SHOWN = 3;
+/** With fewer than this waiting, one is suggested. */
+const MOVES_WANTED = 3;
 
 const greeting = (now: Date) => {
   const hour = Number(indiaClock(now).slice(11, 13));
@@ -59,159 +52,120 @@ export default async function CandidateHomePage() {
 
   const now = new Date();
   const readiness = await getMatchReadiness(user.id);
-  const [matches, steps, tracker, interviews, funnel] = await Promise.all([
+  const [matches, steps, tracker, interviews, offers, funnel] = await Promise.all([
     readiness.status === 'ready' ? freshMatches(user.id, now) : null,
     listNextSteps(user.id, { now }),
     listTracker(user.id),
     listOwnInterviews(user.id, { now }),
+    listOwnOffers(user.id, { now }),
     getFunnelView(user.id, { now }),
   ]);
   const shown = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
   const logos = await getCompanyLogos(shown.map((item) => item.companyId));
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
-  const upcoming = interviews
-    .filter((item) => item.status === 'booked' && item.startsAt && item.startsAt > now)
-    .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime())
-    .slice(0, 3);
-  const firstName = profile.fullName.split(' ')[0];
+  const moves: Move[] = [
+    ...steps.map(moveOf),
+    ...(prepare === null ? [] : [prepareMove(prepare, interviews)]),
+  ];
+  // Never an empty stack: with room left, the best job to pitch for is a move too.
+  if (moves.length < MOVES_WANTED) {
+    moves.push(
+      suggestion({
+        match: matches?.fresh.find((item) => item.isCompanyReviewed) ?? null,
+        hasMatches: matches !== null && matches.counts.fits > 0,
+        isReady: matches !== null,
+      }),
+    );
+  }
+  const today = indiaDate(now);
+  const ahead = interviews.filter((item) => item.status !== 'cancelled' && !item.hasStarted);
+  const marks = marksOf(ahead, offers, today, (item) =>
+    item.pitchId ? `/tracker/${item.pitchId}` : '/offers',
+  );
+  const isNew = tracker.items.length === 0 && steps.length === 0;
+  // Before anything is sent there is no week to show: the jobs come up in its place.
+  const isQuiet = isNew && marks.length === 0;
 
   return (
-    <Frame
-      kind="rail"
-      right={
-        <>
-          {upcoming.length > 0 ? (
-            <Card data-testid="home-interviews">
-              <CardHeader title="Coming interviews" />
-              <CardBody>
-                <ul className={styles.side}>
-                  {upcoming.map((item) => (
-                    <li key={item.id}>
-                      <Link href={item.pitchId ? `/tracker/${item.pitchId}` : '/offers'}>
-                        {item.companyName}
-                      </Link>
-                      <span>{writeMoment(item.startsAt as Date)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
-          ) : null}
-          <Card className={styles.me}>
-            <span className={styles.cover} aria-hidden="true" />
-            <Avatar name={profile.fullName} size="xl" />
-            <p className={styles.name}>{profile.fullName}</p>
-            {profile.headline ? <p className={styles.headline}>{profile.headline}</p> : null}
-            <ul>
-              <li>
-                <Link href="/profile">
-                  <Icon name="user" size="sm" /> Your profile
-                </Link>
+    <Stack>
+      <h1 className={styles.hello}>
+        {greeting(now)}, {profile.fullName.split(' ')[0]}
+      </h1>
+      <div className={styles.top} data-alone={isQuiet || undefined}>
+        <MoveStack moves={moves} />
+        {isQuiet ? null : <WeekAhead today={today} marks={marks} />}
+      </div>
+      <MatchActionsProvider>
+        {readiness.status === 'computing' ? (
+          <JobsRail
+            title="Finding your first jobs"
+            about="Open roles are being compared with your profile. This usually takes under a minute."
+            label="Jobs on their way"
+            isWaiting
+          >
+            {[0, 1, 2].map((place) => (
+              <li key={place}>
+                <JobCardSkeleton count={1} />
               </li>
-              <li>
-                <Link href="/preferences">
-                  <Icon name="sliders" size="sm" /> What you want
-                </Link>
-              </li>
-              <li>
-                <Link href="/matches?view=saved">
-                  <Icon name="bookmark" size="sm" /> Saved jobs
-                  {matches?.counts.saved ? <span>{matches.counts.saved}</span> : null}
-                </Link>
-              </li>
-            </ul>
-          </Card>
-          {isPrepOn() ? (
-            <Card className={styles.prep}>
-              <Art name="interview" />
-              <h2>Interview preparation</h2>
-              <p>What the company does, what they may ask and what to answer from your own work.</p>
-              <ButtonLink href="/prep">Prepare</ButtonLink>
-            </Card>
-          ) : null}
-        </>
-      }
-    >
-      <PageHeader title={`${greeting(now)}, ${firstName}`} />
-      <NextForYou
-        steps={steps}
-        fallback={
-          <Suggestion
-            match={matches?.fresh.find((item) => item.isCompanyReviewed) ?? null}
-            hasMatches={matches !== null && matches.counts.fits > 0}
-            isReady={matches !== null}
-          />
-        }
-        foot={prepare ? <PrepareLine pitchId={prepare} interviews={interviews} /> : null}
-      />
-      <Card>
-        <CardHeader
-          title="Jobs for you"
-          subtitle={
-            matches
-              ? `${matches.counts.fits.toLocaleString('en-IN')} open ${matches.counts.fits === 1 ? 'role fits' : 'roles fit'} your preferences`
-              : undefined
-          }
-          actions={
-            matches && matches.counts.fits > 0 ? (
-              <ButtonLink href="/matches" variant="ghost" size="sm">
+            ))}
+          </JobsRail>
+        ) : matches && shown.length > 0 ? (
+          <JobsRail
+            title={isNew ? 'Your first jobs' : 'Jobs for you'}
+            about={`${matches.counts.fits.toLocaleString('en-IN')} open ${matches.counts.fits === 1 ? 'role fits' : 'roles fit'} your preferences`}
+            label="Your best matches"
+            link={
+              <ButtonLink href="/matches" variant="ghost">
                 See all
               </ButtonLink>
-            ) : undefined
-          }
-        />
-        {!matches ? (
-          <EmptyState
-            art="jobs"
-            icon="briefcase"
-            title={
-              readiness.status === 'no_sync' ? 'No roles have been read yet' : 'Finding your jobs'
-            }
-            action={<ButtonLink href="/matches">Open Jobs</ButtonLink>}
-          >
-            {readiness.status === 'no_sync'
-              ? 'Roles come from companies’ public job boards. None has been read so far.'
-              : 'Open roles are being compared with your profile. This usually takes under a minute.'}
-          </EmptyState>
-        ) : matches.fresh.length === 0 && matches.counts.fits > 0 ? (
-          <EmptyState
-            art="offer"
-            icon="briefcase"
-            title="You have pitched for your best matches"
-            action={<ButtonLink href="/matches">See all jobs</ButtonLink>}
-          >
-            New roles show here as companies post them.
-          </EmptyState>
-        ) : matches.fresh.length === 0 ? (
-          <EmptyState
-            art="jobs"
-            icon="briefcase"
-            title="No open role fits your preferences right now"
-            action={
-              <ButtonLink href="/matches?view=outside">
-                See roles outside your preferences
-              </ButtonLink>
             }
           >
-            {matches.counts.outside.toLocaleString('en-IN')} open roles miss something you asked
-            for.
-          </EmptyState>
-        ) : (
-          <ol className={matchStyles.list} aria-label="Your best matches">
             {shown.map((item) => (
-              <MatchRow
-                key={item.roleId}
-                item={item}
-                now={now}
-                brief
-                logo={logos.get(item.companyId)}
-              />
+              <MatchRow key={item.roleId} item={item} now={now} logo={logos.get(item.companyId)} />
             ))}
-          </ol>
+          </JobsRail>
+        ) : (
+          <NoJobs counts={matches?.counts ?? null} />
         )}
-      </Card>
-      <FunnelCard view={funnel} waiting={steps} canPrepare={isPrepOn()} />
-    </Frame>
+      </MatchActionsProvider>
+      <FunnelCard view={funnel} />
+    </Stack>
+  );
+}
+
+/** Nothing for the rail: why, and the one way on. */
+function NoJobs({ counts }: { counts: MatchList['counts'] | null }) {
+  const says = !counts
+    ? {
+        title: 'No roles have been read yet',
+        text: 'Roles come from companies’ public job boards. None has been read so far.',
+        href: '/matches',
+        action: 'Open Jobs',
+      }
+    : counts.fits > 0
+      ? {
+          title: 'You have pitched for your best matches',
+          text: 'New roles show here as companies post them.',
+          href: '/matches',
+          action: 'See all jobs',
+        }
+      : {
+          title: 'No open role fits your preferences right now',
+          text: `${counts.outside.toLocaleString('en-IN')} open roles miss something you asked for.`,
+          href: '/matches?view=outside',
+          action: 'See what they miss',
+        };
+  return (
+    <Card>
+      <EmptyState
+        art="jobs"
+        icon="briefcase"
+        title={says.title}
+        action={<ButtonLink href={says.href}>{says.action}</ButtonLink>}
+      >
+        {says.text}
+      </EmptyState>
+    </Card>
   );
 }
 
@@ -220,7 +174,7 @@ async function toPrepare(
   userId: number,
   items: TrackerItem[],
   steps: NextStep[],
-): Promise<number | null> {
+): Promise<TrackerItem | null> {
   const interviewing = items.filter(
     (item) =>
       item.stage === 'interview' &&
@@ -230,26 +184,52 @@ async function toPrepare(
   const roleOf = new Map((await listPitches(userId)).map((pitch) => [pitch.id, pitch.roleId]));
   for (const item of interviewing) {
     const roleId = roleOf.get(item.pitchId);
-    if (roleId && (await findPrepIdForRole(userId, roleId)) === null) return item.pitchId;
+    if (roleId && (await findPrepIdForRole(userId, roleId)) === null) return item;
   }
   return null;
 }
 
-/** At the foot of the panel, when an interview has nothing prepared for it. */
-function PrepareLine({ pitchId, interviews }: { pitchId: number; interviews: OwnInterview[] }) {
-  const booked = interviews.find((item) => item.pitchId === pitchId && item.status === 'booked');
-  return (
-    <p className={styles.foot} data-testid="prepare-line">
-      <span>Interview coming up?</span>{' '}
-      <Link href={booked ? `/prep/new?interview=${booked.id}` : `/tracker/${pitchId}`}>
-        Prepare
-      </Link>
-    </p>
+const moveOf = (step: NextStep): Move => ({
+  key: step.key,
+  icon: step.icon,
+  title: step.title,
+  about: step.about,
+  who: step.about.split(' · ').at(-1) ?? null,
+  when: step.when,
+  isUrgent: step.isUrgent,
+  action: (
+    <ButtonLink href={step.href} variant="primary">
+      {step.action}
+      <span className="visually-hidden">: {step.about}</span>
+    </ButtonLink>
+  ),
+});
+
+function prepareMove(item: TrackerItem, interviews: OwnInterview[]): Move {
+  const booked = interviews.find(
+    (interview) => interview.pitchId === item.pitchId && interview.status === 'booked',
   );
+  return {
+    key: `prepare-${item.pitchId}`,
+    icon: 'mic',
+    title: 'Prepare for your interview',
+    about: `${item.roleTitle} · ${item.companyName}`,
+    who: item.companyName,
+    when: null,
+    isUrgent: false,
+    action: (
+      <ButtonLink
+        href={booked ? `/prep/new?interview=${booked.id}` : `/tracker/${item.pitchId}`}
+        variant="primary"
+      >
+        Prepare
+      </ButtonLink>
+    ),
+  };
 }
 
-/** With nothing waiting: the best job they have not pitched for, or the way to one. */
-function Suggestion({
+/** With room in the stack: the best job they have not pitched for, or the way to one. */
+function suggestion({
   match,
   hasMatches,
   isReady,
@@ -257,213 +237,106 @@ function Suggestion({
   match: MatchList['items'][number] | null;
   hasMatches: boolean;
   isReady: boolean;
-}) {
+}): Move {
+  const move = { key: 'suggestion', who: match?.companyName ?? null, when: null, isUrgent: false };
   if (match) {
-    return (
-      <Line
-        icon="star"
-        title="Pitch your best match"
-        about={
-          <>
-            <Link href={`/matches/${match.roleId}`}>{match.title}</Link> · {match.companyName}
-          </>
-        }
-        action={
-          isPitchDraftingOn() ? (
-            <StartPitchButton
-              roleId={match.roleId}
-              roleTitle={match.title}
-              pitchId={null}
-              size="md"
-              variant="primary"
-            />
-          ) : (
-            <ButtonLink href={`/matches/${match.roleId}`} variant="primary">
-              See the job
-            </ButtonLink>
-          )
-        }
-      />
-    );
+    return {
+      ...move,
+      icon: 'star',
+      title: 'Pitch your best match',
+      about: (
+        <>
+          <Link href={`/matches/${match.roleId}`}>{match.title}</Link> · {match.companyName}
+        </>
+      ),
+      action: isPitchDraftingOn() ? (
+        <StartPitchButton
+          roleId={match.roleId}
+          roleTitle={match.title}
+          pitchId={null}
+          size="md"
+          variant="primary"
+        />
+      ) : (
+        <ButtonLink href={`/matches/${match.roleId}`} variant="primary">
+          See the job
+        </ButtonLink>
+      ),
+    };
   }
   if (!isReady || hasMatches) {
-    return (
-      <Line
-        icon="briefcase"
-        title={isReady ? 'Look through your other jobs' : 'Your jobs are on their way'}
-        about={
-          isReady
-            ? 'You have pitched for the best ones you can pitch for now.'
-            : 'Open roles are being compared with your profile.'
-        }
-        action={
-          <ButtonLink href="/matches" variant="primary">
-            Open Jobs
-          </ButtonLink>
-        }
-      />
-    );
-  }
-  return (
-    <Line
-      icon="sliders"
-      title="Widen what you want"
-      about="No open role fits your preferences right now. More places or titles bring more jobs."
-      action={
-        <ButtonLink href="/preferences" variant="primary">
-          Change your preferences
+    return {
+      ...move,
+      icon: 'briefcase',
+      title: isReady ? 'Look through your other jobs' : 'Your jobs are on their way',
+      about: isReady
+        ? 'You have pitched for the best ones you can pitch for now.'
+        : 'Until they are here, see how your resume reads.',
+      action: (
+        <ButtonLink href={isReady ? '/matches' : '/profile'} variant="primary">
+          {isReady ? 'Open Jobs' : 'See your profile'}
         </ButtonLink>
-      }
-    />
-  );
-}
-
-function Line({
-  icon,
-  title,
-  about,
-  when = null,
-  isUrgent = false,
-  action,
-}: {
-  icon: IconName;
-  title: string;
-  about: ReactNode;
-  when?: string | null;
-  isUrgent?: boolean;
-  action: ReactNode;
-}) {
-  return (
-    <li data-urgent={isUrgent || undefined}>
-      <span className={styles.stepIcon}>
-        <Icon name={icon} />
-      </span>
-      <div>
-        <p className={styles.stepTitle}>{title}</p>
-        <p className={styles.stepAbout}>{about}</p>
-        {when ? <p className={styles.stepWhen}>{when}</p> : null}
-      </div>
-      <div className={styles.stepAction}>{action}</div>
-    </li>
-  );
-}
-
-/**
- * What waits for the person, most pressing first, and never nothing. The one strong block
- * on the page: the first line has the page's main button.
- */
-function NextForYou({
-  steps,
-  fallback,
-  foot,
-}: {
-  steps: NextStep[];
-  /** One line for when nothing waits. */
-  fallback: ReactNode;
-  foot: ReactNode;
-}) {
-  const more = steps.length - STEPS_SHOWN;
-  return (
-    <section className={styles.panel} data-testid="next-steps" aria-labelledby="next-title">
-      <div className={styles.panelHead}>
-        <h2 id="next-title">Next for you</h2>
-        {more > 0 ? <Link href="/tracker">{more} more</Link> : null}
-      </div>
-      <ul className={styles.steps}>
-        {steps.length === 0
-          ? fallback
-          : steps.slice(0, STEPS_SHOWN).map((step, index) => (
-              <Line
-                key={step.key}
-                icon={step.icon}
-                title={step.title}
-                about={step.about}
-                when={step.when}
-                isUrgent={step.isUrgent}
-                action={
-                  <ButtonLink
-                    href={step.href}
-                    size={index === 0 ? 'md' : 'sm'}
-                    variant={index === 0 ? 'primary' : 'outline'}
-                  >
-                    {step.action}
-                    <span className="visually-hidden">: {step.about}</span>
-                  </ButtonLink>
-                }
-              />
-            ))}
-      </ul>
-      {foot}
-    </section>
-  );
+      ),
+    };
+  }
+  return {
+    ...move,
+    icon: 'sliders',
+    title: 'Widen what you want',
+    about: 'More places or titles bring more jobs.',
+    action: (
+      <ButtonLink href="/preferences" variant="primary">
+        Change your preferences
+      </ButtonLink>
+    ),
+  };
 }
 
 /** Before there is a profile and preferences, Home is the way to them and nothing else. */
 function FirstRun({ name, hasStarted }: { name: string | null; hasStarted: boolean }) {
-  const steps = [
-    {
-      title: 'Add your resume',
-      text: 'We read it into a profile. You check every line before anything is used.',
-      href: '/onboarding',
-      action: hasStarted ? 'Continue' : 'Add your resume',
-      isDone: name !== null,
-    },
-    {
-      title: 'Say what you want',
-      text: 'The roles, places and pay you would consider. Your pay is never shown to a company.',
-      href: '/preferences',
-      action: 'Set your preferences',
-      isDone: false,
-    },
-    {
-      title: 'See the jobs that fit',
-      text: 'Open roles from company job boards, each with the reasons it fits you.',
-      href: '/matches',
-      action: 'See jobs',
-      isDone: false,
-    },
-  ];
-  const current = name === null ? 0 : 1;
+  const isResumeDone = name !== null;
+  const now = isResumeDone
+    ? {
+        title: 'Say what you want',
+        text: 'Roles, places and pay. Your pay is never shown to a company.',
+        href: '/preferences',
+        action: 'Set your preferences',
+      }
+    : {
+        title: 'Start with your resume',
+        text: 'We read it into a profile, and you check every line before it is used.',
+        href: '/onboarding',
+        action: hasStarted ? 'Continue' : 'Add your resume',
+      };
+  const steps = ['Your resume', 'What you want', 'Your first jobs'];
+  const at = isResumeDone ? 1 : 0;
   return (
     <div className={styles.first}>
       <div className={styles.firstMain}>
-        <PageHeader
-          title={name ? `Welcome, ${name}` : 'Welcome to Rolish'}
-          subtitle={
-            name
-              ? 'Your profile is confirmed. One step left before we look for jobs.'
-              : 'Two short steps, about five minutes, and then we look for jobs that fit you.'
-          }
-        />
-        <ol className={styles.setup}>
+        <p className={styles.welcome}>{name ? `Welcome, ${name}` : 'Welcome to Rolish'}</p>
+        <h1>{now.title}</h1>
+        <p className={styles.firstText}>{now.text}</p>
+        <ButtonLink href={now.href} variant="primary">
+          {now.action}
+        </ButtonLink>
+        <ol className={styles.path} aria-label="Three steps to your first jobs">
           {steps.map((step, index) => (
             <li
-              key={step.href}
-              aria-current={index === current ? 'step' : undefined}
-              data-done={step.isDone || undefined}
+              key={step}
+              aria-current={index === at ? 'step' : undefined}
+              data-done={index < at || undefined}
             >
-              <span className={styles.number}>
-                {step.isDone ? <Icon name="check" size="sm" /> : index + 1}
-              </span>
-              <div>
-                <h2>{step.title}</h2>
-                <p>{step.text}</p>
-                {index === current ? (
-                  <ButtonLink href={step.href} variant="primary">
-                    {step.action}
-                  </ButtonLink>
-                ) : null}
-              </div>
+              <span>{index < at ? <Icon name="check" size="sm" /> : index + 1}</span>
+              {step}
+              {index < at ? <span className="visually-hidden"> (done)</span> : null}
             </li>
           ))}
         </ol>
       </div>
-      <div className={styles.firstArt}>
-        <Art name="welcome" size="lg" />
-        <p>
-          One good pitch for each job: an email to the right person, a case study and a resume
-          written for that role.
-        </p>
+      <div className={styles.waiting}>
+        <Art name="welcome" />
+        <p>Your first three jobs land here, each with the reasons it was picked.</p>
+        <JobCardSkeleton count={3} />
       </div>
     </div>
   );

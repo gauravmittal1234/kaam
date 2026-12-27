@@ -305,6 +305,8 @@ export async function requestSend(
     now?: Date;
     /** The screen said the pitch would also appear for the hiring team on Rolish. */
     rolishNoticeShown?: boolean;
+    /** The screen said the page shows where its facts about the company were read. */
+    sourcesNoticeShown?: boolean;
   } = {},
 ): Promise<{ messageId: number }> {
   const now = options.now ?? new Date();
@@ -345,6 +347,7 @@ export async function requestSend(
       pageCompanyName: pitch.company.name.slice(0, 200),
       pageCaseStudyTitle: caseStudy?.title?.slice(0, 200) ?? null,
       pageCaseStudyBody: caseStudy?.body ?? '',
+      areSourcesShown: options.sourcesNoticeShown === true,
       voiceIntroId: content.voiceIntroId,
     });
     const values = {

@@ -3,7 +3,8 @@ import type { OwnOffer } from '@/modules/offers';
 import type { LlmPort } from '@/ports/llm';
 import { figureProblems, statesAmount } from '@/test/figures';
 import { LIVE_LLM, liveLlm } from '@/test/live-llm';
-import { composeCounter, sectionsFor, writeAsk, type Asks } from './draft';
+import { sectionsFor, writeAsk } from './draft';
+import { composeCounter, type Asks } from './words';
 
 /**
  * Drafts counters with the real AI, from made-up offers only (how: src/test/live-llm.ts).

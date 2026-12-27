@@ -54,7 +54,7 @@ export function briefReason(text: string): string {
     return text.replace(/, which is (\w+) the roles you asked for.*/, ', $1 what you asked for');
   }
   return text
-    .replace(/^(Mentions \d+ of your skills): .*$/, '$1')
+    .replace(/^Mentions (\d+ of your skills): .*$/, '$1')
     .split('. ')[0]!
     .replace(/\.$/, '');
 }

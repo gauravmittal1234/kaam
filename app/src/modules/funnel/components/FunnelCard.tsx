@@ -1,68 +1,47 @@
 import Link from 'next/link';
-import { ButtonLink, Card, CardHeader } from '@/components/ui';
-import type { NextStep } from '@/modules/next-steps';
+import { Icon, ProgressRing } from '@/components/ui';
 import type { FunnelView } from '../index';
-import { headline, homeHeadline, STEP_LABEL, STEPS, targetFor } from '../targets';
-import { stepActions } from '../words';
-import { Funnel } from './Funnel';
-import styles from './funnel.module.css';
-import { FunnelKey, WeekLine } from './parts';
+import { currentStep, headline, homeHeadline, STEP_LABEL, STEPS, targetFor } from '../targets';
+import styles from './strip.module.css';
 
-/** The funnel on Home. */
-export function FunnelCard({
-  view,
-  waiting,
-  canPrepare,
-}: {
-  view: FunnelView;
-  waiting: NextStep[];
-  canPrepare: boolean;
-}) {
-  const { counts } = view;
+/** The funnel on Home: one line of it, and the way to the plan. */
+export function FunnelCard({ view }: { view: FunnelView }) {
+  const { counts, weeklyGoal } = view;
   const target = targetFor(view.roleType, counts);
-  // Nothing sent yet: a line, not a drawing of zeros.
-  if (counts.applied === 0) {
-    return (
-      <Card data-testid="home-funnel" className={styles.strip}>
-        <div>
-          <p className={styles.stripTitle} data-testid="funnel-headline">
-            {headline(counts, target)}
-          </p>
-          <ol className={styles.stripSteps} aria-label="The steps to an offer">
-            {STEPS.map((step) => (
-              <li key={step}>{STEP_LABEL[step]}</li>
-            ))}
-          </ol>
-        </div>
-        <Link href="/progress">See your plan</Link>
-      </Card>
-    );
-  }
+  const isEmpty = counts.applied === 0;
   const sent = view.weeks.at(-1)?.count ?? 0;
+  const now = currentStep(counts);
   return (
-    <Card data-testid="home-funnel">
-      <CardHeader
-        title="Your funnel"
-        actions={
-          <ButtonLink href="/progress" variant="ghost" size="sm">
-            See your plan
-          </ButtonLink>
-        }
+    <section className={styles.strip} data-testid="home-funnel" aria-labelledby="funnel-title">
+      <ProgressRing
+        label="Sent this week"
+        value={Math.min(sent, weeklyGoal)}
+        of={weeklyGoal}
+        text={String(sent)}
       />
-      {/* What they can do this week comes first; the long way after it. */}
-      <WeekLine sent={sent} goal={view.weeklyGoal} />
-      <div className={styles.body}>
-        <p className={styles.headline} data-testid="funnel-headline">
-          {homeHeadline(counts, target, sent, view.weeklyGoal)}
+      <div className={styles.words}>
+        <h2 id="funnel-title" data-testid="funnel-headline">
+          {isEmpty ? headline(counts, target) : homeHeadline(counts, target, sent, weeklyGoal)}
+        </h2>
+        <p data-testid="funnel-week">
+          This week: {sent} of {weeklyGoal} sent
         </p>
-        <Funnel
-          counts={counts}
-          target={target}
-          isBrief
-          actions={stepActions(waiting, counts, { canPrepare })}
-        />
-        <FunnelKey target={target} />
       </div>
-    </Card>
+      <ol className={styles.steps} aria-label="Your funnel">
+        {STEPS.map((step) => (
+          <li
+            key={step}
+            data-testid={`funnel-step-${step}`}
+            data-has={counts[step] > 0 || undefined}
+            data-now={(!isEmpty && step === now) || undefined}
+          >
+            <b>{counts[step].toLocaleString('en-IN')}</b> <span>{STEP_LABEL[step]}</span>
+          </li>
+        ))}
+      </ol>
+      <Link href="/progress" className={styles.link}>
+        See your plan <Icon name="next" size="sm" />
+      </Link>
+    </section>
   );
 }

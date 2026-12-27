@@ -219,6 +219,8 @@ export interface PageState {
   isEnabled: boolean;
   viewCount: number;
   lastViewedAt: Date | null;
+  /** It shows where its facts about the company were read. */
+  areSourcesShown: boolean;
 }
 
 export interface TrackerPitch {

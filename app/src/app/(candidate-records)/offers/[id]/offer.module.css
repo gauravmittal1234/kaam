@@ -1,0 +1,56 @@
+.head {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.name > div {
+  min-width: 0;
+}
+.name h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.name p {
+  color: var(--mute);
+}
+.name > div:nth-child(2) {
+  flex: 1 1 200px;
+}
+.own {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sheet {
+  padding-top: 20px;
+}
+/* What they offer on the left, what to say about it on the right. */
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+/* On the narrowest phones the three answers share one line: the rest is still read out. */
+@media (max-width: 389px) {
+  .wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

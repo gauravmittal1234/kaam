@@ -42,6 +42,8 @@ export const pitchOutreach = pgTable('pitch_outreach', {
   pageCompanyName: varchar('page_company_name', { length: 200 }).notNull(),
   pageCaseStudyTitle: varchar('page_case_study_title', { length: 200 }),
   pageCaseStudyBody: text('page_case_study_body').notNull(),
+  /** The sender was told, before Send, that the page shows where its facts were read. */
+  areSourcesShown: boolean('are_sources_shown').notNull().default(false),
   voiceIntroId: integer('voice_intro_id'),
   /** When a look for replies was last queued. Null: never. */
   lastCheckedAt: ts('last_checked_at'),

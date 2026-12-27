@@ -8,6 +8,7 @@ import {
   signInAsNew,
   startPitchFromJobs,
 } from './helpers';
+import { closeSheet, openPanel } from './pitch-panels';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -72,6 +73,7 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
     timeout: 90_000,
   });
+  await openPanel(page, 'People');
   const recipients = page.getByTestId('recipients');
   const run = unique();
   for (const [type, name, address] of [
@@ -88,6 +90,7 @@ async function sendPitch(page: Page): Promise<{ pitchId: string; applicationId: 
   }
   // Asked only now that the answer decides who is first.
   await page.getByTestId('recipients').getByLabel('About 50 to 500 people').check();
+  await closeSheet(page);
   await page.getByTestId('approval').getByRole('button', { name: 'Approve this pitch' }).click();
   await page.getByTestId('send-pitch').click();
   await expect(page.getByTestId('sent')).toBeVisible({ timeout: 60_000 });
@@ -143,14 +146,15 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.goto(`/hiring/applications/${applicationId}`);
   const team = hiring.getByTestId('interviews-card');
   await team.getByRole('button', { name: 'Plan interview' }).click();
-  await team.getByRole('button', { name: 'Add another time' }).click();
-  await team.getByLabel('Option 1, India time').fill(inDays(2, '10:30'));
-  await team.getByLabel('Option 2, India time').fill(inDays(3, '15:00'));
-  await team.getByLabel('Video link').fill('https://meet.example.test/abc');
-  await team.getByLabel('Who will be there').fill('Priya Example, Head of Product');
+  const plan = hiring.getByRole('dialog');
+  await plan.getByRole('button', { name: 'Add another time' }).click();
+  await plan.getByLabel('Option 1, India time').fill(inDays(2, '10:30'));
+  await plan.getByLabel('Option 2, India time').fill(inDays(3, '15:00'));
+  await plan.getByLabel('Video link').fill('https://meet.example.test/abc');
+  await plan.getByLabel('Who will be there').fill('Priya Example, Head of Product');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'interview-propose');
-  await team.getByRole('button', { name: 'Send times to the candidate' }).click();
+  await plan.getByRole('button', { name: 'Send times to the candidate' }).click();
   await expect(team).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Interview');
   await expectNoSidewaysScroll(hiring);
@@ -176,8 +180,8 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // They ask to move it, and the team offers another time.
   await mine.getByRole('button', { name: 'Ask to move it' }).click();
-  await mine.getByLabel('When could you do it?').fill('After 5 pm, please');
-  await mine.getByRole('button', { name: 'Ask the hiring team' }).click();
+  await page.getByRole('dialog').getByLabel('When could you do it?').fill('After 5 pm, please');
+  await page.getByRole('dialog').getByRole('button', { name: 'Ask the hiring team' }).click();
   await expect(mine).toContainText('Waiting for new times');
   // The time they gave up can be taken out of their calendar.
   await expect(mine.getByTestId('given-up-time')).toContainText('no longer stands');
@@ -192,8 +196,8 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.reload();
   await expect(team).toContainText('After 5 pm, please');
   await team.getByRole('button', { name: 'Offer other times' }).click();
-  await team.getByLabel('Day and time, in India').fill(inDays(4, '17:30'));
-  await team.getByRole('button', { name: 'Send times to the candidate' }).click();
+  await plan.getByLabel('Day and time, in India').fill(inDays(4, '17:30'));
+  await plan.getByRole('button', { name: 'Send times to the candidate' }).click();
   await expect(team).toContainText('Waiting for the candidate');
   await page.goto('/offers');
   await page
@@ -204,13 +208,17 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // One arranged elsewhere is added by hand.
   await page.getByRole('button', { name: 'Add an interview' }).click();
-  await page.getByLabel('Company').fill('Orchard Labs (fictional)');
-  await page.getByLabel('Role', { exact: true }).fill('Group Product Manager');
-  await page.getByLabel('Starts, India time').fill(inDays(5, '16:00'));
-  await page.getByRole('button', { name: 'Save interview' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('Paste the invite').fill('https://meet.example.test/orchard');
+  await expect(drawer.getByLabel('Video link')).toHaveValue('https://meet.example.test/orchard');
+  await drawer.getByLabel('Company').fill('Orchard Labs (fictional)');
+  await drawer.getByLabel('Role', { exact: true }).fill('Group Product Manager');
+  await drawer.getByLabel('Starts, India time').fill(inDays(5, '16:00'));
+  await drawer.getByRole('button', { name: 'Save interview' }).click();
   await expect(page.getByTestId('own-interview').filter({ hasText: 'Orchard Labs' })).toContainText(
     'Added by you',
   );
+  await expect(page.getByTestId('month-strip')).toContainText('4:00 pm');
   await expectNoSidewaysScroll(page);
   await shot(page, 'offers-list');
 
@@ -227,15 +235,18 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // --- offers ---
   const offerCard = hiring.getByTestId('offers-card');
   await offerCard.getByRole('button', { name: 'Make an offer' }).click();
-  await offerCard.getByLabel('Fixed pay for a year (₹)').fill('48,00,000');
-  await offerCard.getByLabel('Variable for a year (₹)').fill('6,00,000');
-  await offerCard.getByLabel('Joining bonus (₹)').fill('2,00,000');
-  await offerCard.getByLabel('ESOP, if any').fill('500 options, four-year vesting');
-  await offerCard.getByLabel('Answer by').fill(inDays(10, '00:00').slice(0, 10));
-  await expect(offerCard).toContainText('₹48 lakh');
+  const composer = hiring.getByRole('dialog');
+  await composer.getByLabel('Fixed pay for a year (₹)').fill('48,00,000');
+  await composer.getByLabel('Variable for a year (₹)').fill('6,00,000');
+  await composer.getByLabel('Joining bonus (₹)').fill('2,00,000');
+  await composer.getByLabel('ESOP, if any').fill('500 options, four-year vesting');
+  await composer.getByLabel('Answer by').fill(inDays(10, '00:00').slice(0, 10));
+  // What the candidate will see is worked out as it is typed.
+  await expect(composer.getByTestId('offer-total')).toHaveText('₹56 lakh');
+  await expect(composer).toContainText('not a signed contract');
   await expectNoSidewaysScroll(hiring);
   await shot(hiring, 'offer-form');
-  await offerCard.getByRole('button', { name: 'Send this offer' }).click();
+  await composer.getByRole('button', { name: 'Send this offer' }).click();
   await expect(offerCard).toContainText('Waiting for the candidate');
   await expect(hiring.getByTestId('application-stage')).toHaveText('Offer');
   await expect(offerCard.getByTestId('offer-total')).toHaveText('₹56 lakh');
@@ -260,13 +271,20 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await expect(page.getByTestId('own-goal')).toContainText('Above your minimum');
   expect(await page.content()).not.toMatch(/42,00,000|4200000|₹42 lakh/);
   const counter = page.getByTestId('counter-card');
-  await counter.getByLabel('Fixed pay you want, a year (₹)').fill('52,00,000');
+  const ask = page.getByLabel('Fixed pay you want, a year (₹)');
+  const message = counter.getByLabel('Your message');
+  // The bar moves the ask, and the message beside it follows.
+  await page.getByRole('slider', { name: 'Slide to your ask' }).press('ArrowRight');
+  await expect(message).toHaveValue(/₹48\.5 lakh a year/);
+  await ask.fill('52,00,000');
   await counter
     .getByLabel('Your reasons, in your words')
     .fill('I have led payments teams for 6 years.');
+  await counter.getByText('Add a question').click();
   await counter.getByLabel(/What is the strike price/).check();
-  await counter.getByRole('button', { name: 'Draft my message' }).click();
-  const message = counter.getByLabel('Your message');
+  await expect(message).toHaveValue(/₹52 lakh a year[\s\S]*strike price[\s\S]*Asha Sample$/);
+  await counter.getByRole('button', { name: 'Reword it with AI' }).click();
+  await expect(counter).toContainText('Put together by AI');
   await expect(message).toHaveValue(/₹52 lakh a year[\s\S]*strike price[\s\S]*Asha Sample$/);
   await expectNoSidewaysScroll(page);
   await shot(page, 'offer-counter');
@@ -356,7 +374,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
     await expect(row).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
   await expect(row).toContainText('Contract for 3 months');
-  await expect(page.getByLabel('Kind of work')).toHaveValue('contract');
+  await expect(page.getByRole('link', { name: 'Remove Contract' })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-filter');
   await page.goto('/matches?work=project');

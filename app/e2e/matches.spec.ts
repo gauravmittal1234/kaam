@@ -43,12 +43,10 @@ const RANKED = [
 
 const CHECKOUT = RANKED[0] as string;
 
-/** On a phone the filters are behind one button; on a wide screen they are always there. */
-async function openFilters(page: Page): Promise<void> {
-  const button = page.getByRole('button', { name: /^Filters/ });
-  if ((await button.isVisible()) && (await button.getAttribute('aria-expanded')) === 'false') {
-    await button.click();
-  }
+/** Every filter is behind one button, in a drawer that stays while the list follows it. */
+async function openFilters(page: Page) {
+  await page.getByRole('button', { name: /^Filters/ }).click();
+  return page.getByRole('dialog', { name: 'Filters' });
 }
 
 // This file counts open roles: one left open by a test that stopped halfway must not count.
@@ -84,7 +82,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(best).toContainText('Tidewater Pay (fictional)');
   await expect(best).toContainText('Strong fit');
   await expect(best).toContainText('Bengaluru');
-  await expect(best).toContainText('Mentions 5 of your skills');
+  await expect(best).toContainText('5 of your skills');
   // Their profile has "Experiment design": the same skill by another name is no gap.
   await expect(best).not.toContainText('A/B testing');
   await expect(best).toContainText('₹45 to 60 lakh a year');
@@ -101,17 +99,23 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // Filter by city, then clear.
-  await openFilters(page);
-  // Choosing in a script does not move the keyboard there, as a person's choosing does.
-  await page.getByLabel('City').focus();
-  await page.getByLabel('City').selectOption('Pune');
+  let sheet = await openFilters(page);
+  // Each choice says how many jobs it leaves, and one that leaves none is not offered.
+  await expect(sheet.getByRole('radio', { name: 'Pune 2' })).not.toBeChecked();
+  await expect(sheet.getByRole('radio', { name: /^Mumbai/ })).toHaveCount(0);
+  await sheet.getByRole('radio', { name: /^Pune/ }).check();
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
-  // The keyboard is still on the filter, though the form was made anew.
-  await expect(page.getByLabel('City')).toBeFocused();
+  // The keyboard is still on the filter, though the list was made anew.
+  await expect(sheet.getByRole('radio', { name: /^Pune/ })).toBeFocused();
   await expectNoSidewaysScroll(page);
-  await page.getByLabel('City').selectOption('Mumbai');
+  await sheet.getByRole('button', { name: 'Show 2 jobs' }).click();
+  await expect(sheet).toBeHidden();
+  // An address with a filter that nothing fits: what to take off, and the closest jobs.
+  await page.goto('/matches?city=Mumbai');
   await expect(page.getByRole('heading', { name: 'Nothing fits these filters' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.getByRole('link', { name: 'Remove Mumbai: 7 jobs' })).toBeVisible();
   await page.getByRole('link', { name: 'Clear filters' }).click();
   await expect(rows(page)).toHaveCount(7);
 
@@ -119,10 +123,11 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.getByLabel('Search roles and companies').fill('quillstack');
   await page.getByLabel('Search roles and companies').press('Enter');
   await expect(rows(page)).toHaveCount(2);
-  await openFilters(page);
-  await page.getByLabel('Sort by').selectOption('newest');
+  sheet = await openFilters(page);
+  await sheet.getByRole('radio', { name: 'Newest first' }).check();
   await expect(page).toHaveURL(/\bsort=newest(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[1], RANKED[4]] as string[]);
+  await sheet.getByRole('button', { name: /^Show 2/ }).click();
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(rows(page)).toHaveCount(7);
 
@@ -157,17 +162,22 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   ).toBeVisible();
 
   // Roles that miss a hard preference are kept apart, not hidden.
-  await views.getByRole('link', { name: /^Outside your preferences/ }).click();
+  await views.getByRole('link', { name: /^Outside/ }).click();
   await expect(rows(page)).toHaveCount(5);
   await expect(row(page, 'Senior Product Manager, Marketplace')).toContainText(
     'The top of the posted pay range is below your minimum',
   );
   await expect(row(page, 'Senior Product Manager, Risk')).toContainText('In Mumbai');
+  // Grouped by what kept each out, with what would bring it in.
+  await expect(page.getByRole('region', { name: /^In other places/ })).toContainText('Mumbai');
+  await expect(page.getByRole('button', { name: 'Add Mumbai' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // Open the best role.
   await views.getByRole('link', { name: /^For you/ }).click();
   await openRole(page, CHECKOUT);
+  // The company's line beside the candidate's own.
+  await expect(page.getByTestId('evidence')).toContainText('They need');
   await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeVisible();
   await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
@@ -178,7 +188,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // The facts of the job and the company together, with each source named once.
   const facts = page.getByTestId('role-facts');
   await expect(facts).toContainText('Fintech');
+  await facts.getByRole('button', { name: 'Where this comes from' }).click();
   await expect(facts.getByText('Sample data. This company is made up.')).toHaveCount(1);
+  await page.keyboard.press('Escape');
   await expect(page.getByText('Posted', { exact: true })).toBeVisible();
   // Said in one line with the facts, each with its own day.
   await expect(facts).toContainText(/First seen by us \d{1,2} \w{3,4} \d{4}/);

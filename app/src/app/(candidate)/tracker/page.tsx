@@ -2,19 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Badge,
+  Board,
+  BoardCard,
   ButtonLink,
   Card,
-  CardHeader,
+  CompanyMark,
   EmptyState,
   PageHeader,
+  Segmented,
   Stack,
 } from '@/components/ui';
-import { JobCard } from '@/components/job-card';
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
-import { getMatchReadiness } from '@/modules/matching';
-import { MatchRow, matchStyles } from '@/modules/matching/components';
-import { getCompanyLogos } from '@/modules/companies';
+import { getCompanyLogos, type CompanyLogos } from '@/modules/companies';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
@@ -24,19 +24,25 @@ import {
   type TrackerItem,
   type TrackerStage,
 } from '@/modules/outreach';
-import { outreachStyles as styles, StageTrack } from '@/modules/outreach/components';
-import { formatDay, plural, STAGE_TONE } from '@/modules/outreach/format';
-import { isPitchDraftingOn, listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
-import { StartPitchButton } from '@/modules/pitch/components';
-import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
+import { StageTrack } from '@/modules/outreach/components';
+import { formatDay, plural } from '@/modules/outreach/format';
+import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import styles from './tracker.module.css';
 
 export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
 
-/** With a longer list than this, the list is the page. */
-const FEW = 4;
-
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+const ON_BOARD = ['sent', 'replied', 'interview', 'offer'] as const;
+const ENDED: readonly TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
+
+interface Entry {
+  item: TrackerItem;
+  step: NextStep | null;
+  /** Further than the pitch says, when an interview or an offer shows that it is. */
+  stage: TrackerStage;
+  isBeingWritten: boolean;
+}
 
 export default async function ApplicationsPage({
   searchParams,
@@ -46,90 +52,117 @@ export default async function ApplicationsPage({
   const user = await requirePageUser('candidate');
   const params = await searchParams;
   const now = new Date();
+  const isBoard = one(params.view) === 'board';
   const rawStage = one(params.stage);
   const rawCompany = one(params.company);
-  const stage = (TRACKER_STAGES as readonly string[]).includes(rawStage ?? '')
-    ? (rawStage as TrackerStage)
-    : null;
+  const stage =
+    !isBoard && (TRACKER_STAGES as readonly string[]).includes(rawStage ?? '')
+      ? (rawStage as TrackerStage)
+      : null;
   const companyId = rawCompany && /^[1-9]\d{0,9}$/.test(rawCompany) ? Number(rawCompany) : null;
   const [tracker, steps, pitches] = await Promise.all([
     listTracker(user.id, { stage, companyId }),
     listNextSteps(user.id),
     listPitches(user.id),
   ]);
-  const readiness =
-    tracker.total > 0 && tracker.total <= FEW && !stage && !companyId
-      ? await getMatchReadiness(user.id)
-      : null;
-  const more = readiness?.status === 'ready' ? await freshMatches(user.id, now) : null;
-  const logos = await getCompanyLogos(
-    [...tracker.items, ...(more?.fresh.slice(0, ROLES_SHOWN) ?? [])].map((item) => item.companyId),
-  );
+  const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
-  const stepOf = (item: TrackerItem) => steps.findIndex((step) => step.pitchId === item.pitchId);
-  const items = tracker.items
-    .map((item) => ({ item, at: stepOf(item) }))
-    .map(({ item, at }) => ({ item, step: steps[at] ?? null, order: at < 0 ? steps.length : at }))
-    .sort((a, b) => a.order - b.order);
+  const entries = tracker.items
+    .map((item) => {
+      const at = steps.findIndex((step) => step.pitchId === item.pitchId);
+      const step = steps[at] ?? null;
+      const entry: Entry = {
+        item,
+        step,
+        stage: stageOf(item, step),
+        isBeingWritten: isDrafting(item, statusOf.get(item.pitchId)),
+      };
+      return { entry, order: at < 0 ? steps.length : at };
+    })
+    .sort((a, b) => a.order - b.order)
+    .map(({ entry }) => entry);
+  const company = tracker.companies.find((item) => item.id === companyId);
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
     (item) => tracker.funnel[item] > 0 || item === stage,
   );
-  const company = tracker.companies.find((item) => item.id === companyId);
+  const groups = [
+    { title: 'Needs you', isYours: true, entries: entries.filter((each) => each.step) },
+    {
+      title: 'In progress',
+      entries: entries.filter((each) => !each.step && !ENDED.includes(each.stage)),
+    },
+    {
+      title: 'Ended',
+      entries: entries.filter((each) => !each.step && ENDED.includes(each.stage)),
+    },
+  ].filter((group) => group.entries.length > 0);
 
   return (
     <Stack>
       <PageHeader
         title="Applications"
-        subtitle={
-          tracker.total > 0 ? 'Every job you pitched for, and what happens next.' : undefined
-        }
         actions={
           <>
             <ButtonLink href="/progress">Your plan</ButtonLink>
             <ButtonLink href="/offers">Interviews and offers</ButtonLink>
-            <ButtonLink href="/matches" className={styles.wideOnly}>
-              Find a job
-            </ButtonLink>
           </>
         }
       />
-      <Card>
-        {tracker.total === 0 ? (
+      {tracker.total === 0 ? (
+        <Card>
           <EmptyState
             art="applications"
             icon="send"
             title="No applications yet"
             tall
-            action={<ButtonLink href="/matches">See jobs that fit you</ButtonLink>}
+            action={
+              <ButtonLink href="/matches" variant="primary">
+                See jobs that fit you
+              </ButtonLink>
+            }
           >
-            Choose a job and start a pitch: an email, a one-page case study and a resume written for
-            that role. You approve every word before it goes.
+            Choose a job and start a pitch. You approve every word before it goes.
           </EmptyState>
-        ) : (
-          <>
-            <nav className={styles.stageTabs} aria-label="Stage" data-testid="funnel">
-              <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
-                All<span>{tracker.total.toLocaleString('en-IN')}</span>
-              </Link>
-              {shownStages.map((item) => (
-                <Link
-                  key={item}
-                  href={`/tracker?stage=${item}`}
-                  aria-current={stage === item ? 'page' : undefined}
-                  data-testid={`funnel-${item}`}
-                >
-                  {STAGE_LABEL[item]}
-                  <span>{tracker.funnel[item].toLocaleString('en-IN')}</span>
+        </Card>
+      ) : (
+        <>
+          <div className={styles.bar}>
+            <Segmented
+              label="How to show them"
+              current={isBoard ? 'board' : 'list'}
+              options={[
+                { value: 'list', label: 'List', href: '/tracker' },
+                { value: 'board', label: 'Board', href: '/tracker?view=board' },
+              ]}
+            />
+            {isBoard ? null : (
+              <nav className={styles.stages} aria-label="Stage" data-testid="funnel">
+                <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
+                  All <b>{tracker.total.toLocaleString('en-IN')}</b>
                 </Link>
-              ))}
-            </nav>
-            {company ? (
-              <p className={styles.filterLine}>
-                Only {company.name}. <Link href="/tracker">Show every company</Link>
-              </p>
-            ) : null}
-            {items.length === 0 ? (
+                {shownStages.map((item) => (
+                  <Link
+                    key={item}
+                    href={`/tracker?stage=${item}`}
+                    aria-current={stage === item ? 'page' : undefined}
+                    data-testid={`funnel-${item}`}
+                  >
+                    {STAGE_LABEL[item]} <b>{tracker.funnel[item].toLocaleString('en-IN')}</b>
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+          {company ? (
+            <p className={styles.only}>
+              Only {company.name}. <Link href="/tracker">Show every company</Link>
+            </p>
+          ) : null}
+          {isBoard ? (
+            <Stages entries={entries} now={now} logos={logos} />
+          ) : entries.length === 0 ? (
+            <Card>
               <EmptyState
                 title="Nothing here"
                 action={
@@ -142,79 +175,140 @@ export default async function ApplicationsPage({
                   ? `Nothing is at “${STAGE_LABEL[stage]}” right now.`
                   : 'Try another company.'}
               </EmptyState>
-            ) : (
-              <ul className={styles.rows} aria-label="Applications">
-                {items.map(({ item, step }) => (
-                  <Row
-                    key={item.pitchId}
-                    item={item}
-                    step={step}
-                    status={statusOf.get(item.pitchId)}
-                    now={now}
-                    logo={logos.get(item.companyId)}
-                  />
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </Card>
-      {more && more.fresh.length > 0 ? (
-        <Card data-testid="more-jobs">
-          <CardHeader
-            title="Pitch your next one"
-            actions={
-              <ButtonLink href="/matches" variant="ghost" size="sm">
-                See all jobs
-              </ButtonLink>
-            }
-          />
-          <ol className={matchStyles.list} aria-label="More jobs that fit you">
-            {more.fresh.slice(0, ROLES_SHOWN).map((item) => (
-              <MatchRow
-                key={item.roleId}
-                item={item}
-                now={now}
-                logo={logos.get(item.companyId)}
-                brief
-                action={
-                  isPitchDraftingOn() && item.isCompanyReviewed ? (
-                    <StartPitchButton roleId={item.roleId} roleTitle={item.title} pitchId={null} />
-                  ) : null
-                }
-              />
-            ))}
-          </ol>
-        </Card>
-      ) : null}
+            </Card>
+          ) : (
+            groups.map((group) => (
+              <section key={group.title} aria-label={group.title} className={styles.group}>
+                <h2 data-yours={group.isYours}>
+                  {group.title} <span>{group.entries.length.toLocaleString('en-IN')}</span>
+                </h2>
+                <ul>
+                  {group.entries.map((entry, index) => (
+                    <Row
+                      isFirst={group.isYours === true && index === 0}
+                      key={entry.item.pitchId}
+                      entry={entry}
+                      now={now}
+                      logo={logos.get(entry.item.companyId)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+        </>
+      )}
     </Stack>
   );
 }
 
-/** What is happening, when nothing waits for the candidate. */
-function standing(item: TrackerItem, status: PitchStatus | undefined): string {
-  if (status === 'drafting') return 'Your pitch is being written. It takes a minute or two.';
-  if (item.selfSent && item.stage === 'sent') return 'Set the stage when you hear back.';
-  if (item.stage === 'sent' && item.openFollowUps > 0) {
-    return `Waiting for a reply. ${plural(item.openFollowUps, 'follow-up')} planned.`;
-  }
-  if (item.stage === 'sent') return 'Waiting for a reply.';
-  return '';
+function stageOf(item: TrackerItem, step: NextStep | null): TrackerStage {
+  if (ENDED.includes(item.stage) || item.stage === 'offer') return item.stage;
+  if (step?.key.startsWith('offer-')) return 'offer';
+  return /^(interview|times)-/.test(step?.key ?? '') ? 'interview' : item.stage;
+}
+
+const isDrafting = (item: TrackerItem, status: PitchStatus | undefined) =>
+  item.stage === 'drafted' && status === 'drafting';
+
+const hasGone = (item: TrackerItem) =>
+  item.sentAt !== null || item.appliedAt !== null || item.selfSent !== null;
+const hrefOf = (item: TrackerItem, stage: TrackerStage) =>
+  hasGone(item) || (ON_BOARD as readonly string[]).includes(stage)
+    ? `/tracker/${item.pitchId}`
+    : `/pitches/${item.pitchId}`;
+
+/** How long nothing has happened, once that is worth saying. */
+function quiet(item: TrackerItem, now: Date): string | null {
+  const days = Math.floor((now.getTime() - item.lastAt.getTime()) / 86_400_000);
+  return days < 1 ? null : `${plural(days, 'day')} quiet`;
+}
+
+/** What is happening: the thing that waits for the candidate, or else what they wait for. */
+function nowText({ item, step, stage, isBeingWritten }: Entry): string {
+  if (step) return step.title;
+  if (isBeingWritten) return 'It takes a minute or two.';
+  if (item.selfSent && stage === 'sent') return 'Set the stage when you hear back.';
+  if (stage !== 'sent') return '';
+  return item.openFollowUps > 0
+    ? `Waiting for a reply. ${plural(item.openFollowUps, 'follow-up')} planned.`
+    : 'Waiting for a reply.';
+}
+
+/** The stages side by side, for how far each has got. What has not gone or has ended is in the list. */
+function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: CompanyLogos }) {
+  const notSent = entries.filter(({ stage }) => stage === 'drafted' || stage === 'approved').length;
+  const ended = entries.filter(({ stage }) => ENDED.includes(stage)).length;
+  const others = [
+    notSent > 0 ? `${notSent.toLocaleString('en-IN')} not sent yet` : null,
+    ended > 0 ? `${ended.toLocaleString('en-IN')} ended` : null,
+  ].filter(Boolean);
+  return (
+    <>
+      <Board
+        label="Applications by stage"
+        empty="None yet"
+        columns={ON_BOARD.map((key) => {
+          const here = entries.filter(({ stage }) => stage === key);
+          return {
+            key,
+            title: STAGE_LABEL[key],
+            count: here.length,
+            isYours: here.some(({ step }) => step !== null),
+            children: here.map((entry) => {
+              const { item, step } = entry;
+              return (
+                <BoardCard
+                  key={item.pitchId}
+                  data-testid="board-application"
+                  picture={
+                    <CompanyMark
+                      name={item.companyName}
+                      size="sm"
+                      logo={logos.get(item.companyId)}
+                    />
+                  }
+                  title={
+                    <Link href={hrefOf(item, key)}>
+                      {item.companyName}
+                      <span className="visually-hidden">, {item.roleTitle}</span>
+                    </Link>
+                  }
+                  detail={item.roleTitle}
+                  foot={
+                    <div className={styles.foot} data-yours={step ? '' : undefined}>
+                      <span>{step ? step.title : nowText(entry)}</span>
+                      <small>{step?.when ?? quiet(item, now) ?? formatDay(item.lastAt)}</small>
+                    </div>
+                  }
+                />
+              );
+            }),
+          };
+        })}
+      />
+      {others.length > 0 ? (
+        <p className={styles.only}>
+          {others.join(' and ')}: <Link href="/tracker">see them in the list</Link>
+        </p>
+      ) : null}
+    </>
+  );
 }
 
 function Row({
-  item,
-  step,
-  status,
+  entry,
   now,
   logo,
+  isFirst,
 }: {
-  item: TrackerItem;
-  logo: string | undefined;
+  entry: Entry;
   now: Date;
-  step: NextStep | null;
-  status: PitchStatus | undefined;
+  logo: string | undefined;
+  /** The most pressing one: its button is the filled one. */
+  isFirst: boolean;
 }) {
+  const { item, step, stage, isBeingWritten } = entry;
   const facts = [
     item.sentAt
       ? `Sent ${formatDay(item.sentAt)}`
@@ -222,64 +316,54 @@ function Row({
         ? `Applied through Rolish ${formatDay(item.appliedAt)}`
         : item.selfSent
           ? `Sent by you, ${SELF_SENT_TEXT[item.selfSent.via]}, ${writeDay(item.selfSent.on)}`
-          : `Updated ${formatDay(item.lastAt)}`,
+          : null,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
   ].filter(Boolean);
-  const went = item.sentAt !== null || item.appliedAt !== null || item.selfSent !== null;
-  const isOnTrack = ['sent', 'replied', 'interview', 'offer'].includes(item.stage);
-  // The badge and the button already say what a draft waits for.
-  const next = item.stage === 'drafted' && step ? null : (step?.title ?? standing(item, status));
+  const isOnTrack = (ON_BOARD as readonly string[]).includes(stage);
+  const text = nowText(entry);
   const followUp =
     item.nextFollowUpAt && item.nextFollowUpAt > now
       ? `Next follow-up: ${formatDay(item.nextFollowUpAt)}`
-      : '';
+      : null;
+  const when = step?.when ?? followUp ?? (isOnTrack ? quiet(item, now) : null);
   return (
-    <JobCard
-      look="row"
-      data-testid="tracker-row"
-      data-stage={item.stage}
-      company={item.companyName}
-      logo={logo}
-      title={
-        <Link href={went ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`}>
-          {item.roleTitle}
-        </Link>
-      }
-      detail={facts.join(' · ')}
-      hasLongDetail={facts.length > 1 || item.appliedAt !== null || item.selfSent !== null}
-      track={
-        <>
-          {/* A stage the track has no step for is named beside it. */}
-          {isOnTrack ? (
-            <span className={styles.stageNow} data-stage={STAGE_LABEL[item.stage]} aria-hidden />
-          ) : (
-            <Badge
-              tone={
-                item.stage === 'drafted' && status === 'drafting'
-                  ? 'indigo'
-                  : STAGE_TONE[item.stage]
-              }
-            >
-              {item.stage === 'drafted' && status === 'drafting'
-                ? 'Being written'
-                : STAGE_LABEL[item.stage]}
-            </Badge>
-          )}
-          <StageTrack stage={item.stage} replyCount={item.replyCount} />
-          {next || followUp ? (
-            <p className={styles.small}>{[next, followUp].filter(Boolean).join(' ')}</p>
-          ) : null}
-        </>
-      }
-      actions={
-        step ? (
-          <ButtonLink href={step.href} size="sm">
-            {step.action}
-            <span className="visually-hidden">: {item.roleTitle}</span>
-          </ButtonLink>
-        ) : undefined
-      }
-    />
+    <li className={styles.row} data-testid="tracker-row" data-stage={item.stage}>
+      <CompanyMark name={item.companyName} size="lg" logo={logo} />
+      <div className={styles.what}>
+        <h3>
+          <Link href={hrefOf(item, stage)}>{item.roleTitle}</Link>
+        </h3>
+        <p>{item.companyName}</p>
+        {facts.length > 0 ? <p>{facts.join(' · ')}</p> : null}
+      </div>
+      <div className={styles.status}>
+        {isOnTrack ? (
+          <>
+            {/* Said aloud by the track under it. */}
+            <strong aria-hidden="true">{STAGE_LABEL[stage]}</strong>
+            <div className={styles.meter}>
+              <StageTrack stage={stage} replyCount={item.replyCount} />
+            </div>
+          </>
+        ) : (
+          <strong data-quiet={ENDED.includes(stage) || undefined}>
+            {isBeingWritten ? 'Being written' : STAGE_LABEL[stage]}
+          </strong>
+        )}
+        {text && stage !== 'drafted' ? <p>{text}</p> : null}
+        {when ? step?.isUrgent ? <Badge tone="amber">{when}</Badge> : <p>{when}</p> : null}
+      </div>
+      {step ? (
+        <ButtonLink
+          href={step.href}
+          variant={isFirst ? 'primary' : 'outline'}
+          className={styles.action}
+        >
+          {step.action}
+          <span className="visually-hidden">: {item.roleTitle}</span>
+        </ButtonLink>
+      ) : null}
+    </li>
   );
 }
