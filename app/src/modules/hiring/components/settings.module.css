@@ -56,12 +56,103 @@
 }
 
 /* ---- the company ---- */
+.cover {
+  overflow: hidden;
+}
+.band {
+  height: 96px;
+  background: var(--cover);
+}
+.faces {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.faces > span {
+  display: flex;
+}
+.faces > span > * + * {
+  margin-left: -8px;
+}
+.faces > span > * {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.rolesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px var(--pad);
+}
+.rolesHead h2 {
+  font: var(--t-row);
+}
+.rolesHead h2 span {
+  font-weight: 400;
+  color: var(--mute);
+}
+.roles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.roles li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  transition: background-color var(--fast);
+}
+.roles li:hover {
+  background: var(--tint);
+}
+.roles li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roles li > span,
+.roles li > svg {
+  flex: none;
+}
+.roles a {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.roles a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.roles small {
+  display: block;
+  font: var(--t-meta);
+}
+.noRoles {
+  padding: 0 var(--pad) 20px;
+  color: var(--mute);
+}
 .company {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 20px;
-  padding: 28px var(--pad) 24px;
+  padding: 0 var(--pad) 24px;
+}
+/* The mark sits on the edge of the cover. */
+.company > :first-child {
+  margin-top: -32px;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.company > div {
+  padding-top: 16px;
 }
 .company h1 {
   font: 600 24px/32px var(--disp);
@@ -166,6 +257,14 @@
   justify-content: space-between;
   gap: 12px 24px;
   padding: 20px var(--pad);
+}
+.leave + .leave {
+  border-top: 1px solid var(--line);
+}
+.leave b {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .leave > div {
   flex: 1 1 300px;
@@ -292,61 +391,37 @@
   font-weight: 600;
   color: var(--ind);
 }
-.alone {
+/* The one thing to do here. */
+.invite {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
   align-items: center;
-  gap: 16px;
-  padding: 20px var(--pad);
-  border-top: 1px solid var(--line);
+  gap: 24px 40px;
+  padding: 28px var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: var(--surface);
 }
-.alone > span {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--control);
-  border-radius: 50%;
-  color: var(--mute);
+.invite h2 {
+  font: 600 24px/32px var(--disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
-.how {
-  list-style: none;
-  counter-reset: how;
-  margin: 0;
-  padding: 0;
+.invite h2 + p {
+  margin-top: 8px;
+}
+.invite form {
   display: grid;
   gap: 12px;
 }
-.how li {
-  counter-increment: how;
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 12px;
+.invite label {
+  color: var(--surface);
 }
-.how li::before {
-  content: counter(how);
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--ind-soft);
-  color: var(--ind);
-  font: 600 12px/16px var(--body);
+.invite input {
+  color: var(--ink);
 }
-.link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 8px 8px 8px 16px;
-  border-radius: var(--r-md);
-  background: var(--sunken);
-}
-.link code {
-  flex: 1;
-  min-width: 0;
-  font: 500 14px/20px var(--body);
+.invite form > p {
+  font: var(--t-meta);
   overflow-wrap: anywhere;
 }
 
@@ -536,8 +611,18 @@
 @media (max-width: 640px) {
   .company {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 16px;
+    gap: 8px 16px;
+    padding: 0 var(--pad) 16px;
+  }
+  .band {
+    height: 72px;
+  }
+  .invite {
+    grid-template-columns: minmax(0, 1fr);
     padding: 20px var(--pad);
+  }
+  .invite h2 {
+    font: 600 20px/28px var(--disp);
   }
   .company > a {
     grid-column: 1 / -1;

@@ -27,18 +27,21 @@ export function FunnelCard({ view }: { view: FunnelView }) {
           This week: {sent} of {weeklyGoal} sent
         </p>
       </div>
-      <ol className={styles.steps} aria-label="Your funnel">
-        {STEPS.map((step) => (
-          <li
-            key={step}
-            data-testid={`funnel-step-${step}`}
-            data-has={counts[step] > 0 || undefined}
-            data-now={(!isEmpty && step === now) || undefined}
-          >
-            <b>{counts[step].toLocaleString('en-IN')}</b> <span>{STEP_LABEL[step]}</span>
-          </li>
-        ))}
-      </ol>
+      <div className={styles.all}>
+        <p>Since you started</p>
+        <ol className={styles.steps} aria-label="Your funnel since you started">
+          {STEPS.map((step) => (
+            <li
+              key={step}
+              data-testid={`funnel-step-${step}`}
+              data-has={counts[step] > 0 || undefined}
+              data-now={(!isEmpty && step === now) || undefined}
+            >
+              <b>{counts[step].toLocaleString('en-IN')}</b> <span>{STEP_LABEL[step]}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
       <Link href="/progress" className={styles.link}>
         See your plan <Icon name="next" size="sm" />
       </Link>

@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
-import { Avatar, BackLink, CompanyMark, Stack } from '@/components/ui';
+import { Avatar, BackLink, Badge, CompanyMark, Stack } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { isAppError } from '@/lib/errors';
 import { getCompanyLogos } from '@/modules/companies';
-import { listCompanyPeople } from '@/modules/hiring';
+import { listCompanyPeople, listRolesForStaff } from '@/modules/hiring';
 import { listStaffActions, recordOpened } from '@/modules/staff';
 import { approveCompanyAction, letPersonBackAction, removePersonAction } from '../../../actions';
 import { ActionLog } from '../../../ActionLog';
@@ -13,6 +13,18 @@ import { DeclineForm, HoldForm, LiftHoldForm } from '../../../holds';
 import { Cell, NoneWaiting, Part, Table } from '../../../parts';
 import { StandingBadge } from '../../../StandingBadge';
 import styles from '../../../staff.module.css';
+
+const ROLES_SHOWN = 10;
+
+function Count({ n, one, many }: { n: number; one: string; many: string }) {
+  return (
+    <li>
+      <p>
+        <strong>{n.toLocaleString('en-IN')}</strong> <span>{n === 1 ? one : many}</span>
+      </p>
+    </li>
+  );
+}
 
 export default async function StaffCompanyPage({
   params,
@@ -26,10 +38,13 @@ export default async function StaffCompanyPage({
   });
   // Names and work emails: who read them is on the record.
   await recordOpened(staff, { action: 'company.open_people', type: 'company', id });
-  const [logos, history] = await Promise.all([
+  const [logos, history, roles] = await Promise.all([
     getCompanyLogos([id]),
     listStaffActions({ subject: { type: 'company', id }, limit: 20 }),
+    listRolesForStaff(id),
   ]);
+  const open = roles.filter((role) => role.isOpen);
+  const applicants = roles.reduce((sum, role) => sum + role.applicants, 0);
   const isWaiting = !company.isReviewed && !company.isOnHold;
   return (
     <Stack>
@@ -64,6 +79,42 @@ export default async function StaffCompanyPage({
           </div>
         </div>
       </header>
+
+      <ul className={styles.lines} aria-label="What it has on Rolish">
+        <Count n={open.length} one="open role" many="open roles" />
+        <Count n={applicants} one="applicant" many="applicants" />
+        <Count n={verified.length} one="person acts for it" many="people act for it" />
+      </ul>
+
+      {roles.length > 0 ? (
+        <Part title="Roles" help="How many applied, and nothing about who.">
+          <Table label="Roles" columns={['Role', 'Applicants', 'Came from', 'Status']}>
+            {(open.length > 0 ? open : roles).slice(0, ROLES_SHOWN).map((role) => (
+              <tr key={role.roleId} data-testid="company-role">
+                <Cell kind="main">
+                  <span>
+                    <strong>{role.title}</strong>
+                    <small>Listed {formatWhen(role.listedAt)}</small>
+                  </span>
+                </Cell>
+                <Cell label="Applicants" isNumber>
+                  {role.applicants.toLocaleString('en-IN')}
+                </Cell>
+                <Cell>{role.isPostedHere ? 'Posted on Rolish' : 'Not posted here'}</Cell>
+                <Cell>
+                  {role.isOpen ? <Badge tone="green">Open</Badge> : <Badge>Closed</Badge>}
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+          {roles.length > ROLES_SHOWN || (open.length > 0 && open.length < roles.length) ? (
+            <p className={styles.pager}>
+              {Math.min(open.length || roles.length, ROLES_SHOWN)} of {roles.length} roles, the
+              newest {open.length > 0 ? 'open ones' : 'ones'} first.
+            </p>
+          ) : null}
+        </Part>
+      ) : null}
 
       <Part title="People who act for it" help="Each has a checked work email there.">
         {verified.length === 0 ? (

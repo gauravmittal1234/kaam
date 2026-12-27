@@ -4,6 +4,9 @@
   padding: 16px var(--pad) 20px;
   color: var(--mute);
 }
+.stageFilter {
+  display: none;
+}
 .notice {
   composes: notice from '../../../components/ui/Notice.module.css';
 }
@@ -56,13 +59,52 @@
   }
 }
 @media (max-width: 640px) {
-  .roleFilter {
-    width: 100%;
+  .roleFilter,
+  .stageFilter {
+    display: block;
+    width: auto;
   }
   .tabs {
     padding: 0 var(--pad);
   }
   .paper {
     padding: 16px var(--pad) 24px;
+  }
+}
+
+/* Over a conversation: what this person wrote for the company, which is why they talk. */
+.idea {
+  display: grid;
+  gap: 6px;
+  margin: 24px 24px 0;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--ind-band);
+  overflow-wrap: anywhere;
+}
+.idea strong {
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.01em;
+  color: var(--surface);
+  text-wrap: balance;
+}
+.idea span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-label);
+  color: var(--mar);
+}
+.idea svg {
+  transition: transform var(--fast);
+}
+.idea:hover svg {
+  transform: translateX(3px);
+}
+@media (max-width: 960px) {
+  .idea {
+    margin: 16px 16px 0;
+    padding: 16px;
   }
 }

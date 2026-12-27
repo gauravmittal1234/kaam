@@ -13,7 +13,7 @@ export default function NotFound() {
       <Shell>
         <StatusPage
           title="Page not found"
-          art="nothing"
+          art="lost"
           action={
             <ButtonLink href="/" variant="primary">
               Go to your home

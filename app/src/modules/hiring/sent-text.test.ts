@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backedClaims, blocksOf, headlineOf, ideaOf, openingOf } from './sent-text';
+import { backedClaims, blocksOf, figureOf, headlineOf, ideaOf, openingOf } from './sent-text';
 
 const RESUME = [
   'Asha Sample',
@@ -16,6 +16,18 @@ const RESUME = [
   'Skills',
   'Payments, SQL',
 ].join('\n');
+
+describe('the figure beside the idea', () => {
+  const claims = (...list: string[]) => list.map((claim) => ({ claim, line: claim }) as never);
+  it('is one the candidate wrote, with its whole sentence', () => {
+    const claim = 'At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters.';
+    expect(figureOf(claims(claim))).toEqual({ figure: '31% to 22%', claim });
+  });
+  it('is not there when no claim has one', () => {
+    expect(figureOf(claims('I coached product managers who now lead teams.'))).toBeNull();
+    expect(figureOf([])).toBeNull();
+  });
+});
 
 describe('the idea a candidate leads with', () => {
   it('is the title of the case study, or the subject of the email without one', () => {

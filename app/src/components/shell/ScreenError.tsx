@@ -7,7 +7,7 @@ export function ScreenError({ reset, homeHref }: { reset: () => void; homeHref?:
   return (
     <StatusPage
       title="This screen did not load"
-      art="nothing"
+      art="unplugged"
       action={
         <Button variant="primary" onClick={reset}>
           Try again

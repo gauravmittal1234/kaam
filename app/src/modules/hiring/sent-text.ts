@@ -154,6 +154,24 @@ export function backedClaims(
     .map(({ claim, evidence, where: place }) => ({ claim, evidence, where: place }));
 }
 
+const AMOUNT =
+  /(?:₹\s?)?\d[\d,]*(?:\.\d+)?(?:\s?%|\s?(?:percentage points|points|lakh|crore|million|billion|times)\b|x\b)|₹\s?\d[\d,]*(?:\.\d+)?|\b\d{1,3}(?:,\d{2,3})+\b/;
+const FROM_TO = new RegExp(`(?:from\\s+)?(${AMOUNT.source})\\s+to\\s+(${AMOUNT.source})`);
+
+/**
+ * One figure to show large: the first in their sentences that their resume backs, cut out as
+ * they wrote it, with the sentence it comes from. Null when none of them has a figure.
+ */
+export function figureOf(claims: Backed[]): { figure: string; claim: string } | null {
+  for (const { claim } of claims) {
+    const change = FROM_TO.exec(claim);
+    if (change) return { figure: `${change[1]} to ${change[2]}`, claim };
+    const amount = AMOUNT.exec(claim);
+    if (amount) return { figure: amount[0], claim };
+  }
+  return null;
+}
+
 const sentencesOf = (text: string) =>
   text
     .split(/\n+|(?<=[.!?])\s+(?=[\p{Lu}\p{N}])/u)

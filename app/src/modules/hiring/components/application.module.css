@@ -76,7 +76,7 @@
 
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   gap: 24px;
   align-items: start;
 }
@@ -85,6 +85,34 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
+}
+/* Beside a long page to read, the work on it stays in view. */
+.beside {
+  composes: column;
+  position: sticky;
+  top: calc(var(--nav-h) + 16px);
+}
+.deskTabs {
+  composes: tabs from '../../../components/ui/Tabs.module.css';
+  gap: 20px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.deskTabs > [data-yours]::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mar);
+}
+/* A long conversation scrolls in its own place, from the newest message up. */
+.thread {
+  display: flex;
+  flex-direction: column-reverse;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--line);
 }
 /* The idea is the title of the page they wrote. */
 .idea {
@@ -128,9 +156,6 @@
 }
 .reply {
   padding: 16px var(--pad) 20px;
-}
-ol + .reply {
-  border-top: 1px solid var(--line);
 }
 .claims {
   list-style: none;
@@ -181,6 +206,7 @@ ol + .reply {
 .notes {
   display: grid;
   gap: 16px;
+  padding: 20px var(--pad) var(--pad);
 }
 .notes ul {
   list-style: none;
@@ -204,7 +230,7 @@ ol + .reply {
 
 @media (max-width: 1200px) {
   .page {
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) 340px;
     gap: 16px;
   }
   .idea {
@@ -224,6 +250,9 @@ ol + .reply {
   }
   .page {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .beside {
+    position: static;
   }
   .who {
     padding: 20px var(--pad);

@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { saveFunnelGoalsAction } from '@/app/actions/funnel';
-import { Art, ButtonLink, Card, CardHeader, SelectField } from '@/components/ui';
+import { reach } from '@/components/forms';
+import { Art, ButtonLink, Card, CardHeader, Icon, SelectField } from '@/components/ui';
 import { JobCard } from '@/components/job-card';
 import { writeDay } from '@/lib/india-time';
 import { ROLE_TYPE_LABEL, ROLE_TYPES, WEEKLY_GOAL, type RoleType } from '../rates';
@@ -79,16 +80,12 @@ export function Plan(props: PlanProps) {
     [weekly, counts, target],
   );
   const pace = paceOf(weekly, counts, target);
+  const more = Math.min(WEEKLY_GOAL.max, weekly + 2);
+  const quicker = more > weekly ? paceOf(more, counts, target) : null;
 
   const save = async (goals: { roleType?: RoleType; weeklyGoal?: number }) => {
-    try {
-      const result = await saveFunnelGoalsAction(goals);
-      setNote(
-        result.ok ? { text: 'Saved', isError: false } : { text: result.error, isError: true },
-      );
-    } catch {
-      setNote({ text: 'That was not saved. Check your connection and try again.', isError: true });
-    }
+    const result = await reach(() => saveFunnelGoalsAction(goals));
+    setNote(result.ok ? { text: 'Saved', isError: false } : { text: result.error, isError: true });
   };
   const flush = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -127,6 +124,17 @@ export function Plan(props: PlanProps) {
             <p className={styles.pace} data-testid="funnel-pace">
               {pace.interviews}, and {pace.offer}
             </p>
+            {quicker ? (
+              <p className={styles.quicker} data-testid="funnel-quicker">
+                <Icon name="send" size="sm" />
+                <span>
+                  Send {more - weekly} more a week:{' '}
+                  {quicker.interviews === pace.interviews
+                    ? quicker.offer
+                    : `${quicker.interviews.toLowerCase()}, and ${quicker.offer}`}
+                </span>
+              </p>
+            ) : null}
           </div>
           <div>
             <GoalSlider

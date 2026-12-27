@@ -163,23 +163,72 @@
   font: var(--t-label);
   overflow-wrap: anywhere;
 }
-/* One line, cut: the idea in full is the first thing on the application. */
-.idea {
-  display: block;
-  max-width: 460px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink);
+/* What asks for an answer, large, before the board. */
+.ideas {
+  padding: 20px var(--pad) var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: var(--surface);
 }
-.needs {
+.ideas h2 {
+  font: var(--t-row);
+}
+.ideas ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.ideas li {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.09);
+  transition: background-color var(--fast);
+}
+.ideas li:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.ideas li p {
+  font: 600 18px/26px var(--disp);
+  overflow-wrap: anywhere;
+}
+.ideas a {
+  color: inherit;
+}
+.ideas a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-md);
+}
+.ideas a:focus-visible {
+  outline: 0;
+}
+.ideas a:focus-visible::after {
+  outline: 2px solid var(--mar);
+}
+.ideas li > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ideas li b {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.ideas em {
+  flex: none;
   font: 600 13px/18px var(--body);
-  color: var(--mar-text);
-}
-.came small {
-  display: block;
-  font: var(--t-meta);
-  color: var(--mute);
+  color: var(--mar);
 }
 .posting {
   display: grid;
@@ -229,9 +278,6 @@
 }
 
 @media (max-width: 1100px) {
-  .idea {
-    max-width: 300px;
-  }
   .table td {
     white-space: normal;
   }
@@ -254,11 +300,29 @@
   .new {
     height: 24px;
   }
-  .zero {
+  /* Two roles often differ only at the end of the name, so nothing is cut here. */
+  .table table tbody tr {
+    align-items: start;
+  }
+  .table table tbody tr > :nth-child(n) {
+    overflow: visible;
+    white-space: normal;
+  }
+  .phoneOnly .stageBar {
+    max-width: 180px;
+    margin-top: 8px;
+  }
+  .phoneOnly:has(.stageBar) {
+    display: inline;
+  }
+  .ideas {
+    padding: 16px;
+  }
+  .ideas li:nth-child(n + 3) {
     display: none;
   }
-  .idea {
-    max-width: none;
+  .zero {
+    display: none;
   }
   .facts > div {
     flex: 1 1 50%;

@@ -1,9 +1,11 @@
+import Link from 'next/link';
 import {
   Avatar,
   Badge,
   ButtonLink,
   Card,
   EmptyState,
+  Icon,
   Inbox,
   InboxList,
   InboxReply,
@@ -18,7 +20,7 @@ import type { Conversation } from '../inbox';
 import { STAGE_LABEL } from '../types';
 import styles from './company.module.css';
 import { HiringMessageForm, ThreadSeenMarker } from './HiringControls';
-import { Thread } from './parts';
+import { Thread, type ThreadEvent } from './parts';
 
 // --- conversations --------------------------------------------------------------------------
 
@@ -100,6 +102,17 @@ export function MessagesView({
   );
 }
 
+/** What happened besides the messages, as the company knows it. */
+function eventsOf(application: ApplicationDetail): ThreadEvent[] {
+  const { stage, stageChangedAt, receivedAt, candidateName } = application;
+  return [
+    { id: 'received', text: `${candidateName}’s pitch arrived.`, at: receivedAt },
+    ...(stage === 'new'
+      ? []
+      : [{ id: 'stage', text: `Stage now: ${STAGE_LABEL[stage]}.`, at: stageChangedAt }]),
+  ];
+}
+
 function OpenConversation({ application }: { application: ApplicationDetail }) {
   const { applicationId, candidateName, messages, paged, stage } = application;
   const isOlder = paged.messagesBefore !== undefined;
@@ -112,11 +125,7 @@ function OpenConversation({ application }: { application: ApplicationDetail }) {
       title={candidateName}
       about={application.roleTitle}
       badge={<Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>}
-      action={
-        <ButtonLink href={`/hiring/applications/${applicationId}`} size="sm">
-          Application<span className="visually-hidden">: {candidateName}</span>
-        </ButtonLink>
-      }
+      open={{ href: `/hiring/applications/${applicationId}`, label: 'Application' }}
       startAtEnd={!isOlder}
       reply={
         <InboxReply>
@@ -125,9 +134,19 @@ function OpenConversation({ application }: { application: ApplicationDetail }) {
       }
     >
       {isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null}
+      {isOlder ? null : (
+        <Link href={`/hiring/applications/${applicationId}`} className={styles.idea}>
+          <span>{candidateName}’s idea for you</span>
+          <strong>{application.caseStudyTitle ?? application.emailSubject}</strong>
+          <span>
+            Read it <Icon name="next" size="sm" />
+          </span>
+        </Link>
+      )}
       {messages.length > 0 || isOlder ? (
         <Thread
           messages={messages}
+          events={eventsOf(application)}
           mine="hiring"
           path="/hiring/messages"
           query={`application=${applicationId}`}

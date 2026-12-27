@@ -327,6 +327,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     sizeTier: pitch.sizeTier,
     sizeTierSource: pitch.sizeTierSource,
     documents,
+    partDocuments: documents ? undefined : [email, caseStudy, resume].filter((doc) => doc !== null),
     resumeContact: (await resumeContactOf(pitch)).map((item) => item.text),
     claims: claimViews,
     counts: {

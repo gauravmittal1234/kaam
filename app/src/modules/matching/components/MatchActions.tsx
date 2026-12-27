@@ -153,8 +153,7 @@ export function NotForMeButton({
       aria-label={`Not for me: ${title}`}
       onClick={() => change(roleId, title, 'dismissed')}
     >
-      <Icon name="x" size={iconOnly ? 'md' : 'sm'} />
-      {iconOnly ? null : 'Not for me'}
+      {iconOnly ? <Icon name="x" /> : 'Not for me'}
     </Button>
   );
 }

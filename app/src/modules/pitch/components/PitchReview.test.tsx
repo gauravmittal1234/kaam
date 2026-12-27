@@ -132,6 +132,17 @@ describe('a pitch still in review', () => {
   });
 });
 
+describe('a pitch with a part missing', () => {
+  it('still shows the parts that did load, with nothing to approve', () => {
+    const email = pitchOf().documents!.email;
+    const out = render(pitchOf({ documents: null, partDocuments: [email] }));
+    expect(out).toContain('data-testid="pitch-unreadable"');
+    expect(out).toContain('data-testid="part-document"');
+    expect(out).toContain(email.body);
+    expect(out).not.toContain('Approve this pitch');
+  });
+});
+
 describe('the numbers beside a sentence', () => {
   it('are kept apart: claims 1 and 2 do not read as 12', () => {
     const blocks: DocumentView['blocks'] = [

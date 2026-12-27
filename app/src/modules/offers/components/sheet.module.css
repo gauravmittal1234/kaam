@@ -14,6 +14,9 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.partsName {
+  font: var(--t-section);
+}
 .bar {
   display: block;
   width: 100%;
@@ -154,6 +157,30 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  list-style: none;
+  font: var(--t-label);
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary svg {
+  color: var(--mute);
+  transition: transform var(--menu) var(--ease);
+}
+.fold[open] summary svg {
+  transform: rotate(180deg);
+}
+.fold > div {
+  display: grid;
+  gap: 16px;
+  padding-top: 8px;
+}
 .paste {
   padding: 14px 16px 16px;
   border-radius: var(--r-lg);
@@ -287,4 +314,13 @@
   .bar rect {
     transition: none;
   }
+}
+
+/* The other way in, under the box to paste into. */
+.byHand {
+  justify-self: start;
+}
+/* Alone, it has room for a whole message. */
+.paste[data-alone] textarea {
+  min-height: 176px;
 }

@@ -100,13 +100,19 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* In the place of the times: the one that was chosen, as large as they were together. */
 .booked {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--green-soft);
   color: var(--ink2);
 }
 .booked b {
+  display: block;
+  font: 600 20px/28px var(--disp);
   color: var(--ink);
 }
 .booked svg {

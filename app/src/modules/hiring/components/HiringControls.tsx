@@ -88,6 +88,16 @@ function told(stage: ApplicationStage): string {
     : `They are told at once: “${STAGE_NOTICE[stage]}”`;
 }
 
+/** Where an application goes from each stage. Any other move is one press further. */
+const USUAL_NEXT: Record<ApplicationStage, ApplicationStage[]> = {
+  new: ['shortlisted', 'interview', 'not_moving_forward'],
+  shortlisted: ['interview', 'offer', 'not_moving_forward'],
+  interview: ['offer', 'shortlisted', 'not_moving_forward'],
+  offer: ['hired', 'interview', 'not_moving_forward'],
+  hired: ['offer', 'not_moving_forward'],
+  not_moving_forward: ['shortlisted', 'interview'],
+};
+
 /** Choose a stage, read what the candidate is told, then move them. */
 export function StageMover({
   applicationId,
@@ -101,8 +111,11 @@ export function StageMover({
   const { pending, error, run, setError } = useRun();
   const [isOpen, setOpen] = useState(false);
   const [chosen, setChosen] = useState<ApplicationStage | null>(null);
+  const [isAll, setAll] = useState(false);
+  const usual = USUAL_NEXT[current];
   const close = () => {
     setOpen(false);
+    setAll(false);
     setChosen(null);
     setError(null);
   };
@@ -138,7 +151,9 @@ export function StageMover({
       >
         <div className={controls.mover} data-testid="stage-mover">
           <div role="group" aria-label="Stage" className={controls.choices}>
-            {APPLICATION_STAGES.map((stage) => (
+            {APPLICATION_STAGES.filter(
+              (stage) => isAll || stage === current || usual.includes(stage),
+            ).map((stage) => (
               <button
                 key={stage}
                 type="button"
@@ -152,6 +167,11 @@ export function StageMover({
               </button>
             ))}
           </div>
+          {isAll ? null : (
+            <button type="button" className={controls.other} onClick={() => setAll(true)}>
+              Another stage
+            </button>
+          )}
           <p aria-live="polite" className={controls.told}>
             {chosen ? told(chosen) : 'You see what they are told before anything happens.'}
             {isEnd ? ' No reason is given.' : null}
@@ -258,6 +278,33 @@ export function RoleFilter({
       {roles.map((role) => (
         <option key={role.roleId} value={role.roleId}>
           {role.title} ({role.total}){role.isOpen ? '' : ', closed'}
+        </option>
+      ))}
+    </SelectField>
+  );
+}
+
+/** The same places as the stage tabs, as one choice for a phone. */
+export function StageFilter({
+  value,
+  options,
+}: {
+  value: string;
+  options: { href: string; label: string }[];
+}) {
+  const router = useRouter();
+  return (
+    <SelectField
+      label="Stage"
+      name="stage"
+      hideLabel
+      className={company.stageFilter}
+      value={value}
+      onChange={(event) => router.push(event.target.value)}
+    >
+      {options.map(({ href, label }) => (
+        <option key={href} value={href}>
+          {label}
         </option>
       ))}
     </SelectField>
@@ -409,7 +456,8 @@ export function ThreadSeenMarker({
   useEffect(() => {
     let live = true;
     const mark = side === 'hiring' ? markHiringThreadSeenAction : markApplicationThreadSeenAction;
-    void mark(applicationId).then((result) => {
+    // Left unread when it cannot be reached: the next look marks it.
+    void reach(() => mark(applicationId)).then((result) => {
       if (live && result.ok) router.refresh();
     });
     return () => {

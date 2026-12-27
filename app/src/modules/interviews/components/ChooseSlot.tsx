@@ -81,14 +81,15 @@ export function ChooseSlot({ interviewId, days }: { interviewId: number; days: S
 }
 
 /** For the moment a time has just been accepted on this screen, and only then. */
-export function JustBooked({ isBooked }: { isBooked: boolean }) {
+export function JustBooked({ isBooked, when }: { isBooked: boolean; when: string | null }) {
   const [wasBooked] = useState(isBooked);
   if (wasBooked || !isBooked) return null;
   return (
     <p className={styles.booked} role="status">
       <SuccessMark />
       <span>
-        <b>You are booked.</b> The hiring team is told.
+        <b>{when ?? 'You are booked'}</b>
+        You are booked, and the hiring team is told.
       </span>
     </p>
   );

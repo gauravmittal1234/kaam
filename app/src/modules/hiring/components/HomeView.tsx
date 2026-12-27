@@ -6,7 +6,7 @@ import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural } from '../format';
 import type { HiringHome } from '../inbox';
 import type { CompanyRoleSummary } from '../roles';
-import { backedClaims, headlineOf, ideaOf, openingOf } from '../sent-text';
+import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-text';
 import { STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
 import styles from './home.module.css';
@@ -18,6 +18,8 @@ const ROLES_SHOWN = 5;
 /** What the home shows of an applicant: their own words, cut to what is read in a minute. */
 function toRead(application: ApplicationDetail): ToRead {
   const { applicationId, candidateName, roleTitle, hasVoiceIntro } = application;
+  const claims = backedClaims(application);
+  const figure = figureOf(claims);
   return {
     applicationId,
     candidateName,
@@ -26,7 +28,11 @@ function toRead(application: ApplicationDetail): ToRead {
     headline: headlineOf(application.resumeBody, candidateName),
     idea: ideaOf(application),
     opening: openingOf(application.caseStudyBody),
-    claims: backedClaims(application, 2).map(({ claim }) => claim),
+    figure,
+    claims: claims
+      .map(({ claim }) => claim)
+      .filter((claim) => claim !== figure?.claim)
+      .slice(0, figure ? 1 : 2),
   };
 }
 

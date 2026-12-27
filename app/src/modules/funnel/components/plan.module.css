@@ -19,6 +19,21 @@
   color: var(--ink2);
   text-wrap: balance;
 }
+.quicker {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-label);
+}
+.quicker svg {
+  flex: none;
+  margin-top: 2px;
+}
 .goalHead {
   display: flex;
   align-items: baseline;

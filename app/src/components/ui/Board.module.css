@@ -1,9 +1,7 @@
 .board {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(228px, 1fr);
+  display: flex;
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
   padding-bottom: 12px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -11,19 +9,31 @@
   scrollbar-width: thin;
 }
 .column {
+  container-type: inline-size;
+  flex: 2 1 0;
+  min-width: 156px;
+  max-width: 420px;
   min-height: 240px;
   padding: 4px 8px 8px;
   border-radius: 14px;
   background: var(--sunken);
   scroll-snap-align: start;
 }
+.column[data-empty] {
+  flex-grow: 1;
+  min-width: 108px;
+}
 .column h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 8px;
+  min-height: 52px;
+  padding: 6px 8px;
   font: var(--t-label);
+}
+.column h2 b {
+  min-width: 0;
+  font-weight: inherit;
 }
 .column h2 span {
   font: 500 13px/18px var(--body);
@@ -74,9 +84,7 @@
 .who h3 {
   min-width: 0;
   font: var(--t-label);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .who h3 a::after {
   content: '';
@@ -93,7 +101,7 @@
 .detail {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   font: var(--t-body);
   color: var(--ink2);
@@ -106,9 +114,28 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+/* In a narrow column the name needs the room more than its picture. */
+@container (max-width: 210px) {
+  .who > :not(h3) {
+    display: none;
+  }
+  .foot {
+    flex-wrap: wrap;
+  }
+}
 @media (max-width: 640px) {
+  .column,
+  .column[data-empty] {
+    flex: none;
+    width: calc(100vw - var(--gutter) * 2 - 28px);
+    max-width: none;
+    min-height: 0;
+  }
+  /* Nothing to see in it, and a whole screen to swipe past. */
+  .board:has(.column:not([data-empty])) .column[data-empty] {
+    display: none;
+  }
   .board {
-    grid-auto-columns: calc(100vw - var(--gutter) * 2 - 28px);
     margin-inline: calc(var(--gutter) * -1);
     padding-inline: var(--gutter);
     scroll-padding-inline: var(--gutter);

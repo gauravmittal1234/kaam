@@ -47,6 +47,38 @@
   vertical-align: baseline;
   transition: background-color var(--fast);
 }
+.sentence .blank[data-long] {
+  height: auto;
+  min-height: 40px;
+  padding: 4px 10px;
+  overflow: hidden;
+  resize: none;
+  vertical-align: top;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.starters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  color: var(--ink2);
+  font: var(--t-meta);
+  text-align: left;
+  transition: background-color var(--fast);
+}
+.starters button:hover {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
 /* Browsers that cannot fit a field to its words. */
 @supports not (field-sizing: content) {
   .sentence .blank[type='number'] {
@@ -199,5 +231,8 @@
   }
   .pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .starters button {
+    min-height: 40px;
   }
 }

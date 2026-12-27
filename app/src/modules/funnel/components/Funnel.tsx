@@ -137,6 +137,13 @@ export function Funnel({ counts, target, ahead, actions, handles, step, onStep }
                 <span className={styles.label}>{STEP_LABEL[item]}</span>{' '}
                 <span className={styles.count}>{counts[item].toLocaleString('en-IN')}</span>{' '}
                 <span className={styles.usual}>{usual[item]}</span>
+                {handles && item !== 'replied' ? (
+                  <Handle
+                    label={handles.labels[item]}
+                    open={next[index] ?? 0}
+                    onDrag={handles.onDrag}
+                  />
+                ) : null}
               </button>
             </li>
           ))}
@@ -160,7 +167,6 @@ export function Funnel({ counts, target, ahead, actions, handles, step, onStep }
             <path className={styles.fillOn} d={paths.fill} clipPath={`url(#${id}at)`} />
           </svg>
         </div>
-        {handles ? <Handles {...handles} open={next} /> : null}
       </div>
       <div className={styles.detail} data-at={chosen} data-action={action ? true : undefined}>
         <div aria-live="polite" data-testid="funnel-detail">
@@ -178,17 +184,18 @@ export function Funnel({ counts, target, ahead, actions, handles, step, onStep }
 }
 
 /**
- * On the edge of where the pace leads: hold one and pull. Only for a finger or a mouse; the
- * slider beside the drawing says and does the same for the keyboard and for a screen reader.
+ * On the edge of where the pace leads: hold it and pull. It is a part of the step's own button,
+ * so a press that does not move chooses the step, wherever the handle stands. Only for a finger
+ * or a mouse; the slider beside the drawing does the same for the keyboard and a screen reader.
  */
-function Handles({
-  labels,
+function Handle({
+  label,
   open,
   onDrag,
 }: {
-  labels: Omit<Record<Step, string>, 'replied'>;
-  /** How open the shape is at each step, 0 to 1. */
-  open: number[];
+  label: string;
+  /** How open the shape is at this step, 0 to 1. */
+  open: number;
   onDrag: (by: number) => void;
 }) {
   const from = useRef<{ y: number; sent: number } | null>(null);
@@ -205,31 +212,24 @@ function Handles({
   };
   return (
     <svg className={styles.handles} aria-hidden="true" data-testid="funnel-handles">
-      {STEPS.map((step, index) =>
-        step === 'replied' ? null : (
-          <svg
-            key={step}
-            x={`${index * 25}%`}
-            y={`${50 - edgeOf(open[index] ?? 0) * 100}%`}
-            className={styles.handle}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              event.currentTarget.setPointerCapture(event.pointerId);
-              from.current = { y: event.clientY, sent: 0 };
-            }}
-            onPointerMove={onMove}
-            onPointerUp={stop}
-            onPointerCancel={stop}
-          >
-            <rect className={styles.reach} x="0" y="-22" width="104" height="44" />
-            <rect className={styles.pill} x="8" y="-14" width="92" height="28" rx="14" />
-            <path className={styles.grip} d="M17 -2l3.5 -3.5l3.5 3.5M17 2l3.5 3.5l3.5 -3.5" />
-            <text x="30" y="4.5">
-              {labels[step]}
-            </text>
-          </svg>
-        ),
-      )}
+      <svg
+        y={`${50 - edgeOf(open) * 100}%`}
+        className={styles.handle}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          from.current = { y: event.clientY, sent: 0 };
+        }}
+        onPointerMove={onMove}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+      >
+        <rect className={styles.reach} x="0" y="-22" width="104" height="44" />
+        <rect className={styles.pill} x="8" y="-14" width="92" height="28" rx="14" />
+        <path className={styles.grip} d="M17 -2l3.5 -3.5l3.5 3.5M17 2l3.5 3.5l3.5 -3.5" />
+        <text x="30" y="4.5">
+          {label}
+        </text>
+      </svg>
     </svg>
   );
 }

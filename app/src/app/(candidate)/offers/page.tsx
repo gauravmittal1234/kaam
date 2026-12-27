@@ -4,6 +4,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  Icon,
   PageHeader,
   Popover,
   Stack,
@@ -14,8 +15,11 @@ import { getCompanyLogos } from '@/modules/companies';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import {
   AddOutsideInterview,
+  FromTheStart,
   MonthStrip,
   OwnInterviewList,
+  SHOWN_DAYS,
+  WhileWaiting,
   type DayMark,
 } from '@/modules/interviews/components';
 import { listOwnOffers } from '@/modules/offers';
@@ -37,9 +41,51 @@ export default async function OffersPage() {
   const logos = await getCompanyLogos(offers.map((offer) => offer.companyId));
   const isAhead = (item: OwnInterview) => item.status !== 'cancelled' && !item.hasStarted;
   const ahead = interviews.filter(isAhead);
-  const earlier = interviews.filter((item) => !isAhead(item));
-  const today = indiaDate(new Date());
+  const now = new Date();
+  const today = indiaDate(now);
   const isEmpty = offers.length + interviews.length === 0;
+  const canPrepare = isPrepOn();
+  const isAsked = (item: OwnInterview) =>
+    isAhead(item) &&
+    item.status === 'proposed' &&
+    !item.isOnHold &&
+    item.slots.some((slot) => !slot.isPast);
+  const toAnswer = offers.filter(
+    (offer) => offer.status === 'open' && !offer.isPastDue && !offer.isOnHold,
+  );
+  // Under the calendar is only what asks for an answer. What is booked opens from its day, and
+  // what is on no day is folded away under it.
+  const end = indiaDate(new Date(now.getTime() + (SHOWN_DAYS - 1) * 86_400_000));
+  const isOnDay = (item: OwnInterview) =>
+    isAhead(item) && item.startsAt !== null && indiaDate(item.startsAt) <= end;
+  const others = interviews.filter((item) => !isAsked(item) && !isOnDay(item));
+  const otherOffers = offers.filter((offer) => !toAnswer.includes(offer));
+  const restCount = others.length + otherOffers.length;
+  const next = ahead
+    .filter((item) => item.status === 'booked' && isOnDay(item))
+    .sort((a, b) => Number(a.startsAt) - Number(b.startsAt))[0];
+  const isAnswered = toAnswer.length === 0 && !interviews.some(isAsked);
+  const marks = marksOf(ahead, offers, today, () => '#interviews').map((mark) => {
+    const item = ahead.find((each) => mark.key.startsWith(`${each.id}-`));
+    return !item || isAsked(item)
+      ? mark
+      : {
+          ...mark,
+          opens: {
+            title: `Interview with ${item.companyName}`,
+            content: (
+              <div className={styles.opened}>
+                <OwnInterviewList
+                  interviews={[item]}
+                  others={ahead}
+                  withTitle
+                  canPrepare={canPrepare}
+                />
+              </div>
+            ),
+          },
+        };
+  });
   return (
     <Stack>
       <PageHeader
@@ -56,11 +102,7 @@ export default async function OffersPage() {
           </>
         }
       />
-      <MonthStrip
-        today={today}
-        marks={isEmpty ? sampleMarks(today) : marksOf(ahead, offers, today, () => '#interviews')}
-        isSample={isEmpty}
-      />
+      <MonthStrip today={today} marks={isEmpty ? sampleMarks(today) : marks} isSample={isEmpty} />
       {isEmpty ? (
         <Card>
           <EmptyState
@@ -77,36 +119,48 @@ export default async function OffersPage() {
           </EmptyState>
         </Card>
       ) : null}
-      <div
-        className={styles.cols}
-        data-both={(offers.length > 0 && interviews.length > 0) || undefined}
-      >
-        {interviews.length > 0 ? (
-          <Stack>
-            {ahead.length > 0 ? (
-              <Card data-testid="interviews-list" id="interviews">
-                <CardHeader title="Interviews" />
-                <OwnInterviewList interviews={ahead} withTitle canPrepare={isPrepOn()} />
-              </Card>
-            ) : null}
-            {earlier.length > 0 ? (
-              <Card>
-                <CardHeader title="Past and cancelled interviews" />
-                <OwnInterviewList interviews={earlier} withTitle />
-              </Card>
-            ) : null}
-          </Stack>
-        ) : null}
-        {offers.length > 0 ? (
+      <FromTheStart isShown={isAnswered && next !== undefined}>
+        <Card data-testid="next-interview">
+          <CardHeader title="Next interview" />
+          <OwnInterviewList
+            interviews={next ? [next] : []}
+            others={ahead}
+            withTitle
+            canPrepare={canPrepare}
+          />
+        </Card>
+      </FromTheStart>
+      <div className={styles.cols}>
+        <Card data-testid="interviews-list" id="interviews" className={styles.asked}>
+          <CardHeader title="Choose a time" />
+          {ahead.map((item) => (
+            <WhileWaiting key={item.id} isWaiting={isAsked(item)}>
+              <OwnInterviewList interviews={[item]} others={ahead} withTitle />
+            </WhileWaiting>
+          ))}
+        </Card>
+        {toAnswer.length > 0 ? (
           <Stack>
             <Card data-testid="offers-list">
-              <CardHeader title="Offers" />
-              <OwnOfferList offers={offers} withTitle logos={logos} />
+              <CardHeader title={toAnswer.length === 1 ? 'Offer to answer' : 'Offers to answer'} />
+              <OwnOfferList offers={toAnswer} withTitle logos={logos} />
             </Card>
             <CompareOffers offers={offers} logos={logos} />
           </Stack>
         ) : null}
       </div>
+      {restCount > 0 ? (
+        <Card>
+          <details className={styles.rest} data-testid="not-on-calendar">
+            <summary>
+              Not on the calendar <span>{restCount.toLocaleString('en-IN')}</span>
+              <Icon name="down" size="sm" />
+            </summary>
+            <OwnInterviewList interviews={others} others={ahead} withTitle />
+            <OwnOfferList offers={otherOffers} withTitle logos={logos} />
+          </details>
+        </Card>
+      ) : null}
     </Stack>
   );
 }

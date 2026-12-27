@@ -254,6 +254,8 @@ export interface PitchView {
   sizeTier: SizeTier | null;
   sizeTierSource: 'company' | 'candidate' | null;
   documents: { email: DocumentView; caseStudy: DocumentView; resume: DocumentView } | null;
+  /** What there is when one of the three is missing: to read, never to approve. */
+  partDocuments?: DocumentView[];
   /** How the attached resume says the candidate can be reached. */
   resumeContact: string[];
   claims: ClaimView[];

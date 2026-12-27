@@ -34,12 +34,12 @@
   justify-content: space-between;
   gap: 8px 16px;
 }
-.pay > p {
+.amount > p {
   font: 600 24px/32px var(--disp);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.pay > p[data-none] {
+.amount > p[data-none] {
   font: var(--t-body);
   letter-spacing: 0;
   color: var(--mute);
@@ -85,7 +85,7 @@
 .hero[data-pane] .who h2 {
   font: var(--t-section);
 }
-.hero[data-pane] .pay > p {
+.hero[data-pane] .amount > p {
   font: 600 20px/28px var(--disp);
 }
 .pane > :not(.hero, .paneBody) {
@@ -208,29 +208,65 @@
   transform: rotate(180deg);
 }
 
-/* ---- the company ---- */
+/* ---- the company, under the job ---- */
 .about {
-  display: grid;
-  gap: 10px;
-  padding: 0 var(--pad) var(--pad);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
-.facts {
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.payMore {
+  margin-left: -8px;
+}
+/* The drawer is its box. */
+.payIn {
+  --pad: 0px;
+}
+.payIn > * {
+  border: 0;
+}
+.payIn > * > :first-child {
+  display: none;
+}
+
+/* ---- why them, beside what is asked ---- */
+.two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
-  margin: 0;
+  gap: 16px 24px;
+  align-items: start;
 }
-.facts dt {
-  font: var(--t-meta);
-  color: var(--mute);
+.two > div {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
 }
-.facts dd {
-  margin: 0;
+.moreFits summary::-webkit-details-marker {
+  display: none;
+}
+.moreFits summary {
+  list-style: none;
+  width: max-content;
+  padding: 6px 0;
+  color: var(--ind);
   font: var(--t-label);
-  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 @media (max-width: 960px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
   /* The bar at the foot has it. */
   .hero:not([data-pane]) .pitch {
     display: none;

@@ -1,9 +1,6 @@
 /* Asking for more: a bar to slide on the offer, and the message it writes beside it. */
 .ask {
-  margin: 0 var(--pad) 16px;
-  padding: 16px;
-  border-radius: var(--r-lg);
-  background: var(--tint);
+  padding: 20px var(--pad) var(--pad);
   display: grid;
   gap: 12px;
 }
@@ -15,8 +12,8 @@
   gap: 4px 16px;
   min-height: 28px;
 }
-.now h3 {
-  font: var(--t-label);
+.now h2 {
+  font: var(--t-section);
 }
 .now p {
   display: flex;
@@ -160,7 +157,7 @@
   border-color: var(--ind);
 }
 .paper textarea {
-  min-height: 232px;
+  min-height: 168px;
   padding: 16px;
   border: 0;
   background: none;
@@ -295,16 +292,13 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+/* Still side by side: the message comes right under the bar. */
 @media (max-width: 420px) {
   .pair {
-    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
   }
 }
 @media (max-width: 640px) {
-  .ask {
-    margin-inline: 12px;
-    padding: 14px;
-  }
   .check {
     min-height: 40px;
   }

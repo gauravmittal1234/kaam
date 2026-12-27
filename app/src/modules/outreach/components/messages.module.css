@@ -12,7 +12,7 @@
   gap: 6px;
   justify-self: start;
   width: fit-content;
-  max-width: min(94%, 600px);
+  max-width: min(94%, 680px);
   scroll-margin-top: 16px;
 }
 .entries > li.mine {
@@ -102,12 +102,6 @@
 }
 .sorted summary::-webkit-details-marker {
   display: none;
-}
-/* On a wide screen the column beside the conversation says this. */
-@media (min-width: 1200px) {
-  .besideAbout {
-    display: none;
-  }
 }
 @media (max-width: 960px) {
   .entries {

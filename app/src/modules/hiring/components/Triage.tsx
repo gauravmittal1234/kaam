@@ -26,6 +26,8 @@ export interface ToRead {
   headline: string | null;
   idea: string;
   opening: string | null;
+  /** A figure from one of those sentences, to show large. */
+  figure: { figure: string; claim: string } | null;
   /** Sentences of theirs that their resume says too. */
   claims: string[];
   hasVoiceIntro: boolean;
@@ -117,8 +119,22 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
               </div>
             ) : null}
           </header>
-          <div key={`words-${read.applicationId}`} className={styles.words}>
+          <div
+            key={`words-${read.applicationId}`}
+            className={styles.words}
+            data-figure={read.figure ? '' : undefined}
+          >
             <p className={styles.idea}>{read.idea}</p>
+            {read.figure ? (
+              <figure className={styles.figure}>
+                <strong>{read.figure.figure}</strong>
+                <blockquote>{read.figure.claim}</blockquote>
+                <figcaption>
+                  <Icon name="check" size="sm" />
+                  Their resume says it too
+                </figcaption>
+              </figure>
+            ) : null}
             {read.opening ? <p className={styles.opening}>{read.opening}</p> : null}
             {read.claims.length > 0 ? (
               <ul className={styles.claims} aria-label="What they say that their resume says too">

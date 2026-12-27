@@ -30,97 +30,105 @@ export function ComparedJobs({
   return (
     // A part that scrolls has to be reachable by keyboard.
     <div className={styles.compare} role="region" aria-label="Your saved jobs" tabIndex={0}>
-      <ul>
-        {items.map((item) => {
-          const pay = yearly(item);
-          const low = pay ? (pay.min ?? pay.max ?? 0) : 0;
-          const high = pay ? (pay.max ?? pay.min ?? 0) : 0;
-          return (
-            <li
-              key={item.roleId}
-              className={styles.column}
-              data-testid="match-row"
-              data-best={
-                (!item.isOutsidePreferences && item.score === best && items.length > 1) || undefined
-              }
-            >
-              <header>
-                <CompanyMark name={item.companyName} size="lg" logo={logos.get(item.companyId)} />
-                <SaveButton roleId={item.roleId} title={item.title} state={item.state} iconOnly />
-              </header>
-              <h2>
-                <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
-              </h2>
-              <p className={styles.quiet}>
-                {item.companyName}
-                {item.unreviewedDomain ? ` (${item.unreviewedDomain})` : ''}
-              </p>
-              <dl>
-                <div>
-                  <dt>Pay</dt>
-                  <dd>
-                    {item.pay ? <Money {...item.pay} /> : <span>Not stated</span>}
-                    <svg aria-hidden="true" width="100%" height="8">
-                      <rect width="100%" height="8" rx="4" className={styles.track} />
-                      {pay && most > 0 ? (
-                        <rect
-                          x={`${Math.round((low / most) * 90)}%`}
-                          width={`${Math.max(3, Math.round(((high - low) / most) * 90))}%`}
-                          height="8"
-                          rx="4"
-                          className={styles.fill}
-                        />
-                      ) : null}
-                    </svg>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Fit</dt>
-                  <dd>
-                    {item.isOutsidePreferences ? (
-                      <Badge tone="amber">Outside your preferences</Badge>
-                    ) : (
-                      <Fit score={item.score} />
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Place</dt>
-                  <dd>{whereText(item.cities, item.remote)}</dd>
-                </div>
-                <div>
-                  <dt>Kind of work</dt>
-                  <dd>
-                    {item.engagement
-                      ? engagementText(item.engagement, item.contractMonths)
-                      : 'Not stated'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Posted</dt>
-                  <dd>
-                    {postedShort(item.postedAt, now) ?? 'No date given'}
-                    {isOldPosting(item.postedAt, now) ? ', may be filled' : ''}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Worth knowing</dt>
-                  <dd>
-                    <ReasonList reasons={item.topReasons} isBrief />
-                  </dd>
-                </div>
-              </dl>
-              <footer>
-                {item.isCompanyReviewed ? (
-                  actionFor(item)
-                ) : (
-                  <Badge tone="amber">Company not reviewed</Badge>
-                )}
-              </footer>
-            </li>
-          );
-        })}
-      </ul>
+      <div className={styles.sides}>
+        <div className={styles.names} aria-hidden="true">
+          {['Pay', 'Fit', 'Place', 'Kind of work', 'Posted', 'Worth knowing'].map((name) => (
+            <span key={name}>{name}</span>
+          ))}
+        </div>
+        <ul>
+          {items.map((item) => {
+            const pay = yearly(item);
+            const low = pay ? (pay.min ?? pay.max ?? 0) : 0;
+            const high = pay ? (pay.max ?? pay.min ?? 0) : 0;
+            return (
+              <li
+                key={item.roleId}
+                className={styles.column}
+                data-testid="match-row"
+                data-best={
+                  (!item.isOutsidePreferences && item.score === best && items.length > 1) ||
+                  undefined
+                }
+              >
+                <header>
+                  <CompanyMark name={item.companyName} size="lg" logo={logos.get(item.companyId)} />
+                  <SaveButton roleId={item.roleId} title={item.title} state={item.state} iconOnly />
+                </header>
+                <h2>
+                  <Link href={`/matches/${item.roleId}`}>{item.title}</Link>
+                </h2>
+                <p className={styles.quiet}>
+                  {item.companyName}
+                  {item.unreviewedDomain ? ` (${item.unreviewedDomain})` : ''}
+                </p>
+                <dl>
+                  <div>
+                    <dt>Pay</dt>
+                    <dd>
+                      {item.pay ? <Money {...item.pay} /> : <span>Not stated</span>}
+                      <svg aria-hidden="true" width="100%" height="8">
+                        <rect width="100%" height="8" rx="4" className={styles.track} />
+                        {pay && most > 0 ? (
+                          <rect
+                            x={`${Math.round((low / most) * 90)}%`}
+                            width={`${Math.max(3, Math.round(((high - low) / most) * 90))}%`}
+                            height="8"
+                            rx="4"
+                            className={styles.fill}
+                          />
+                        ) : null}
+                      </svg>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Fit</dt>
+                    <dd>
+                      {item.isOutsidePreferences ? (
+                        <Badge tone="amber">Outside your preferences</Badge>
+                      ) : (
+                        <Fit score={item.score} />
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Place</dt>
+                    <dd>{whereText(item.cities, item.remote)}</dd>
+                  </div>
+                  <div>
+                    <dt>Kind of work</dt>
+                    <dd>
+                      {item.engagement
+                        ? engagementText(item.engagement, item.contractMonths)
+                        : 'Not stated'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Posted</dt>
+                    <dd>
+                      {postedShort(item.postedAt, now) ?? 'No date given'}
+                      {isOldPosting(item.postedAt, now) ? ', may be filled' : ''}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Worth knowing</dt>
+                    <dd>
+                      <ReasonList reasons={item.topReasons} isBrief />
+                    </dd>
+                  </div>
+                </dl>
+                <footer>
+                  {item.isCompanyReviewed ? (
+                    actionFor(item)
+                  ) : (
+                    <Badge tone="amber">Company not reviewed</Badge>
+                  )}
+                </footer>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

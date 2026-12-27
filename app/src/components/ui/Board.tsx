@@ -13,8 +13,9 @@ export interface BoardColumn {
 }
 
 /**
- * Stages side by side, for people or applications that move from one to the next. On a phone one
- * column fills the screen and the edge of the next one shows; a swipe goes to it.
+ * Stages side by side, for people or applications that move from one to the next. All of them
+ * fit a wide screen: a stage with nobody in it is narrow. On a phone one column fills the screen
+ * and the edge of the next one shows; a swipe goes to it.
  */
 export function Board({
   label,
@@ -37,9 +38,15 @@ export function Board({
       data-testid={rest['data-testid']}
     >
       {columns.map(({ key, title, count, isYours, children }) => (
-        <section key={key} className={styles.column} aria-label={title} data-stage={key}>
+        <section
+          key={key}
+          className={styles.column}
+          aria-label={title}
+          data-stage={key}
+          data-empty={count ? undefined : ''}
+        >
           <h2 data-yours={isYours || undefined}>
-            {title}
+            <b>{title}</b>
             <span>{(count ?? 0).toLocaleString('en-IN')}</span>
           </h2>
           {count ? <ul>{children}</ul> : <p className={styles.empty}>{empty}</p>}

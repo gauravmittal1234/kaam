@@ -71,3 +71,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The other way in, under the box to paste into. */
+.byHand {
+  justify-self: start;
+}
+/* Alone, it has room for a whole message. */
+.paste[data-alone] textarea {
+  min-height: 176px;
+}

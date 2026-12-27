@@ -68,6 +68,8 @@ export async function loadActions(options: {
   areas: string[] | null;
   staffMemberId: number | null;
   subject: { type: string; id: number } | null;
+  /** Actions, or the number of a record of any kind: either is enough. */
+  search: { actions: string[]; subjectId: number | null } | null;
 }): Promise<StaffActionRow[]> {
   const { rows } = await sqlPool().query<StaffActionRow>(
     `SELECT a.id, m.name AS "staffName", a.action, a.subject_type AS "subjectType",
@@ -77,6 +79,7 @@ export async function loadActions(options: {
        AND ($4::varchar[] IS NULL OR split_part(a.action, '.', 1) = ANY($4))
        AND ($5::int IS NULL OR a.staff_member_id = $5)
        AND ($6::varchar IS NULL OR (a.subject_type = $6 AND a.subject_id = $7))
+       AND ($8::varchar[] IS NULL OR a.action = ANY($8) OR a.subject_id = $9)
      ORDER BY a.id DESC LIMIT $1`,
     [
       options.limit,
@@ -86,6 +89,8 @@ export async function loadActions(options: {
       options.staffMemberId,
       options.subject?.type ?? null,
       options.subject?.id ?? null,
+      options.search?.actions ?? null,
+      options.search?.subjectId ?? null,
     ],
   );
   return rows;

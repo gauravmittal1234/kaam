@@ -10,6 +10,9 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.steps li {
+  position: relative;
+}
 /* The whole column is the button, drawing included. */
 .steps button {
   width: 100%;
@@ -106,6 +109,8 @@
 /* ---- the handles, on the edge of where the pace leads ---- */
 .handles {
   position: absolute;
+  /* Over the drawing, which comes after the buttons. */
+  z-index: 1;
   inset: auto 0 16px;
   width: 100%;
   height: var(--shape);

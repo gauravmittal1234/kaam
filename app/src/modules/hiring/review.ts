@@ -15,6 +15,7 @@ import {
   setCompanyEmailDomain,
   settleHeldCompanies,
 } from './queries';
+import { loadRoleTotals } from './role-queries';
 
 /**
  * A person's look at companies hiring users added, through the staff desk
@@ -26,6 +27,16 @@ import {
 export async function listCompaniesToReview() {
   const [companies, held] = await Promise.all([loadUnreviewedCompanies(), loadHeldCompanies()]);
   return { companies, held };
+}
+
+/** What a company has on Rolish, for the people who decide about it: roles, and counts only. */
+export async function listRolesForStaff(companyId: number) {
+  return (await loadRoleTotals(companyId)).map(({ provider, firstSeenAt, closedAt, ...role }) => ({
+    ...role,
+    isPostedHere: provider === 'kaam',
+    isOpen: closedAt === null,
+    listedAt: firstSeenAt,
+  }));
 }
 
 /** Shared with the alerts. */

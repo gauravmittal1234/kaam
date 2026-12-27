@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
 import { JobCard } from '@/components/job-card';
-import { Badge, Card, CardHeader, Icon, Popover, type BadgeTone } from '@/components/ui';
+import { Badge, Icon, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
@@ -9,6 +9,7 @@ import type { CompanyLogos } from '@/modules/companies';
 import { breakdownOf, type Offer, type OwnOffer, type TeamOffer } from '../types';
 import { OfferForm, WithdrawOffer } from './OfferForms';
 import { OfferSheet } from './OfferSheet';
+import type { PostedPay } from './PayBar';
 import own from './offers.module.css';
 
 function stateOf(offer: Offer, side: 'hiring' | 'candidate'): { text: string; tone: BadgeTone } {
@@ -131,30 +132,31 @@ export function OwnOfferList({
   });
 }
 
-/** Offers of one application, on its page. */
+/** Offers of one application, on its page. When an offer is the next thing to do, its filled button is elsewhere. */
 export function TeamOffersCard({
   applicationId,
   offers,
   isClosed,
   startWith,
+  posted,
 }: {
   applicationId: number;
   offers: TeamOffer[];
   isClosed: boolean;
   startWith?: Engagement;
+  posted?: PostedPay | null;
 }) {
   const live = offers.find((offer) => offer.status === 'open' || offer.status === 'accepted');
   const earlier = offers.filter((offer) => offer !== live);
   return (
-    <Card data-testid="offers-card">
-      <CardHeader
-        title="Offer"
-        actions={
-          <Popover isIconOnly label="How offers work">
-            You enter what you will offer, in figures. The candidate can ask, accept or decline.
-          </Popover>
-        }
-      />
+    <section className={own.team} data-testid="offers-card" aria-label="Offer">
+      {live ? null : (
+        <p className={own.none}>
+          {isClosed
+            ? 'No offer stands here.'
+            : 'You enter what you will offer, in figures. The candidate can ask, accept or decline.'}
+        </p>
+      )}
       {live ? (
         <>
           <div className={styles.section}>
@@ -176,6 +178,7 @@ export function TeamOffersCard({
               applicationId={applicationId}
               current={live}
               startWith={startWith}
+              posted={posted}
               key={live?.id ?? 0}
             />
             {live ? <WithdrawOffer offerId={live.id} /> : null}
@@ -192,6 +195,6 @@ export function TeamOffersCard({
           ))}
         </div>
       ) : null}
-    </Card>
+    </section>
   );
 }

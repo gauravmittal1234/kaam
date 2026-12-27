@@ -75,8 +75,8 @@ export function SendCard({
             />
             <path className={styles.plane} d="M276 6 238 20l14 6 6 14z" />
           </svg>
+          {since ? <Story since={since} first={first} wentAt={wentAt} /> : null}
         </div>
-        {since ? <Story since={since} first={first} wentAt={wentAt} /> : null}
         {first?.isSettled ? (
           <p className={styles.notice} data-testid="settled">
             <Icon name="info" size="sm" />

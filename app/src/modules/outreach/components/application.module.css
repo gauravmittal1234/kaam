@@ -21,6 +21,7 @@
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -126,15 +127,82 @@
 .stepDate {
   font: 400 12px/16px var(--body);
 }
+/* A step to press looks like one; a step that Rolish sets by itself does not. */
+.steps li[data-state='next'] button .dot {
+  border-color: var(--ind);
+}
+.steps li[data-state='next'] button .stepName {
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.stepSet {
+  margin-top: -2px;
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font: var(--t-small);
+  white-space: nowrap;
+  transition: background-color var(--fast);
+}
+.stepSet i {
+  font-style: normal;
+}
+.steps button:hover .stepSet {
+  background: var(--ind);
+  color: var(--surface);
+}
+.steps li[data-fixed] .dot {
+  border-style: dashed;
+}
 .stepError {
   padding: 0 var(--pad) 8px;
 }
-.setStage {
+.ending {
   padding: 0 var(--pad);
 }
-.setStage summary,
+.ending ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.ending li {
+  flex: 0 1 220px;
+}
+.ending button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 56px;
+  align-content: center;
+  padding: 10px 16px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast);
+}
+.ending button:hover {
+  border-color: var(--ind);
+  background: var(--tint);
+}
+.ending button b {
+  font: var(--t-label);
+}
+.ending button span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.ending summary,
 .about summary,
-.channels summary,
 .earlier summary {
   display: flex;
   align-items: center;
@@ -144,13 +212,19 @@
   font: 600 13px/20px var(--body);
   color: var(--ind);
 }
-.setStage summary {
+.ending summary {
+  list-style: none;
+  gap: 4px;
   margin-inline: auto;
 }
-.setStage form {
-  max-width: 420px;
-  margin-inline: auto;
-  padding-bottom: 20px;
+.ending summary::-webkit-details-marker {
+  display: none;
+}
+.ending summary svg {
+  transition: transform var(--menu);
+}
+.ending[open] summary svg {
+  transform: rotate(180deg);
 }
 .undo {
   position: fixed;
@@ -321,9 +395,21 @@
 .within {
   padding-bottom: 12px;
 }
-.channels[open] {
+/* One line with one thing to do at its end. */
+.write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 40px;
+}
+.write h2 {
+  font: var(--t-row);
+}
+.writing {
   display: grid;
-  gap: 10px;
+  gap: 16px;
 }
 
 /* ---- the drawer: people and files ---- */
@@ -414,6 +500,17 @@
     font-size: 11px;
     line-height: 14px;
   }
+  .stepSet i {
+    display: none;
+  }
+  .stepSet {
+    padding-inline: 8px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+  .ending li {
+    flex: 1 0 100%;
+  }
   .next {
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 4px 12px;
@@ -424,7 +521,7 @@
     width: 40px;
     height: 40px;
   }
-  .next > a {
+  .next > :is(a, button) {
     grid-column: 1 / -1;
     margin-top: 12px;
   }

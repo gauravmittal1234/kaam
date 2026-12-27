@@ -1,14 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import {
-  Avatar,
-  Badge,
-  ButtonLink,
-  CompanyMark,
-  Icon,
-  InboxAbout,
-  InboxReply,
-  InboxThread,
-} from '@/components/ui';
+import { Avatar, Badge, CompanyMark, Icon, InboxReply, InboxThread } from '@/components/ui';
 import { CATEGORY_SOURCE_TEXT, formatDayTime, STAGE_TONE } from '../format';
 import {
   REPLY_CATEGORY_LABEL,
@@ -67,18 +58,8 @@ export function ConversationView({
       mark={<CompanyMark name={conversation.companyName} logo={logo} />}
       title={conversation.roleTitle}
       about={conversation.companyName}
-      badge={
-        <span className={own.besideAbout}>
-          <Badge tone={STAGE_TONE[conversation.stage]}>{STAGE_LABEL[conversation.stage]}</Badge>
-        </span>
-      }
-      action={
-        <div className={own.besideAbout}>
-          <ButtonLink href={`/tracker/${conversation.pitchId}`} size="sm" variant="ghost">
-            Application<span className="visually-hidden">: {conversation.roleTitle}</span>
-          </ButtonLink>
-        </div>
-      }
+      badge={<Badge tone={STAGE_TONE[conversation.stage]}>{STAGE_LABEL[conversation.stage]}</Badge>}
+      open={{ href: `/tracker/${conversation.pitchId}`, label: 'Application' }}
       reply={
         <InboxReply data-testid="reply-card">
           {!replyTo ? (
@@ -274,34 +255,6 @@ function SentLetter({ message }: { message: MessageView }) {
         ),
       )}
     </div>
-  );
-}
-
-/** What the conversation is about, beside it on a wide screen. */
-export function ConversationAbout({
-  conversation,
-  logo,
-}: {
-  conversation: Conversation;
-  logo?: string | null;
-}) {
-  const sent = conversation.entries.filter((entry) => entry.type === 'sent').length;
-  const replies = conversation.entries.length - sent;
-  return (
-    <InboxAbout
-      mark={<CompanyMark name={conversation.companyName} logo={logo} size="xl" />}
-      title={conversation.roleTitle}
-      about={conversation.companyName}
-      facts={[
-        { label: 'Stage', value: STAGE_LABEL[conversation.stage] },
-        { label: 'You wrote', value: `${sent} ${sent === 1 ? 'email' : 'emails'}` },
-        { label: 'Replies', value: replies },
-      ]}
-    >
-      <ButtonLink href={`/tracker/${conversation.pitchId}`} block>
-        Open application
-      </ButtonLink>
-    </InboxAbout>
   );
 }
 

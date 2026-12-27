@@ -192,31 +192,66 @@
 
 /* ---- outside: by what missed ---- */
 .missed {
+  position: relative;
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.missed > details {
+  grid-area: 1 / 1 / 2 / -1;
   min-width: 0;
 }
-.missed + .missed {
-  margin-top: 16px;
-}
-.missedHead {
-  display: grid;
-  gap: 8px;
-}
-.missedHead h2 {
+.missed summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  font: var(--t-row);
+  min-height: 56px;
+  /* Room for the button at the end of the line. */
+  padding: 0 132px 0 14px;
+  list-style: none;
+  cursor: pointer;
 }
-.missedHead h2 span {
+.missed summary::-webkit-details-marker {
+  display: none;
+}
+.missed summary svg {
+  flex: none;
+  color: var(--mute);
+  transform: rotate(-90deg);
+  transition: transform var(--menu);
+}
+.missed details[open] summary svg {
+  transform: none;
+}
+.missed h2 {
+  font: var(--t-label);
+}
+.missed h2 span {
+  margin-left: 4px;
   color: var(--mute);
   font-weight: 500;
 }
-.missedHead > div {
-  display: flex;
-  flex-wrap: wrap;
+.missed details > ol {
+  padding: 0 12px 12px;
+}
+.include {
+  grid-area: 1 / 2;
+  z-index: 1;
+  display: grid;
   gap: 8px;
+  padding: 10px 12px 0 0;
+}
+.include > :nth-child(n + 2) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .missed summary svg {
+    transition: none;
+  }
 }
 
 /* ---- saved: side by side ---- */
@@ -228,7 +263,7 @@
   background: var(--surface);
   scroll-snap-type: x proximity;
 }
-.compare > ul {
+.sides > ul {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -317,6 +352,10 @@
   align-self: end;
 }
 
+.names {
+  display: none;
+}
+
 /* ---- not for me: a line each ---- */
 .aside {
   list-style: none;
@@ -392,6 +431,11 @@
     flex: 1 0 100%;
   }
 }
+@media (max-width: 960px) {
+  .include {
+    padding-top: 6px;
+  }
+}
 @media (max-width: 640px) {
   .toolbar .bar {
     gap: 10px 8px;
@@ -412,8 +456,45 @@
   .clear {
     padding: 10px 8px;
   }
-  .compare > ul {
-    grid-auto-columns: 172px;
+  /* Two at a time, and the names of the lines stay where they are while the jobs pass. */
+  .compare {
+    container-type: inline-size;
+    scroll-snap-type: x mandatory;
+  }
+  .sides {
+    display: grid;
+    width: max-content;
+    min-width: 100%;
+    grid-template-rows: repeat(3, auto) repeat(6, auto) 1fr;
+  }
+  .sides > ul {
+    grid-area: 1 / 1 / -1 / 2;
+    grid-template-rows: subgrid;
+    grid-auto-columns: 50cqw;
+  }
+  .names {
+    grid-area: 4 / 1 / 10 / 2;
+    justify-self: start;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: subgrid;
+    margin-top: 12px;
+    padding-left: 14px;
+    font: var(--t-small);
+    color: var(--mute);
+    pointer-events: none;
+  }
+  .names > span {
+    align-self: start;
+    margin-top: 11px;
+    padding-right: 8px;
+    background: var(--surface);
+  }
+  /* Kept for the ear, and for the room it takes. */
+  .column dt {
+    opacity: 0;
   }
   .column {
     padding: 14px;

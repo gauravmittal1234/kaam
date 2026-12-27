@@ -11,6 +11,7 @@ import { NoneWaiting, Part } from '../parts';
 import { loadQueueSummaries, type QueueSummary } from '../queues';
 import styles from '../staff.module.css';
 
+const OVERDUE_SHOWN = 4;
 const dollars = (amount: number) => `$${amount.toFixed(2)}`;
 
 export default async function StaffHomePage() {
@@ -27,10 +28,32 @@ export default async function StaffHomePage() {
   const busy = queues
     .filter((queue) => queue.waiting > 0)
     .sort((a, b) => b.late - a.late || b.waiting - a.waiting);
+  const overdue = queues
+    .flatMap(({ label, overdue: items }) => items.map((item) => ({ ...item, queue: label })))
+    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
   const clear = queues.filter((queue) => queue.waiting === 0);
   return (
     <Stack>
       <PageHeader title="Staff desk" />
+      {overdue.length > 0 ? (
+        <section className={styles.overdue} aria-label="Past its time" data-testid="overdue">
+          <h2>Past its time</h2>
+          <ul>
+            {overdue.slice(0, OVERDUE_SHOWN).map((item) => (
+              <li key={`${item.href}-${item.label}`}>
+                <Link href={item.href} prefetch={false}>
+                  {item.label}: {item.queue.toLowerCase().replace(/s$/, '')} {item.id}
+                </Link>
+                <span>{formatClock(item.dueAt, now).text}</span>
+                <Icon name="next" size="sm" />
+              </li>
+            ))}
+          </ul>
+          {overdue.length > OVERDUE_SHOWN ? (
+            <p>{overdue.length - OVERDUE_SHOWN} more in the queues below.</p>
+          ) : null}
+        </section>
+      ) : null}
       {busy.length > 0 ? (
         <ul className={styles.tiles}>
           {busy.map((queue) => (

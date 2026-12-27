@@ -20,8 +20,26 @@
 .by {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 14px;
   font: 400 16px/23px var(--body);
+}
+.by > p {
+  flex: 0 1 auto;
+  max-width: calc(100% - 70px);
+}
+.by > .voice {
+  margin-left: 24px;
+  padding-left: 24px;
+  border-left: 1px solid currentColor;
+}
+@media (max-width: 720px) {
+  .by > .voice {
+    flex-basis: 100%;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+  }
 }
 .by p {
   min-width: 0;

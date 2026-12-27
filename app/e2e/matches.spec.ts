@@ -183,8 +183,11 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
   await expect(page.getByText('Nothing we compared is missing.')).toBeVisible();
   // The posting's own pay, exactly as posted.
+  await page.getByRole('button', { name: 'More about the pay' }).click();
   await expect(page.getByTestId('pay-card').getByText('₹45 to 60 lakh a year')).toBeVisible();
   await expect(page.getByTestId('pay-card').getByText(/^Posted by the company\./)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('pay-card')).toBeHidden();
   // The facts of the job and the company together, with each source named once.
   const facts = page.getByTestId('role-facts');
   await expect(facts).toContainText('Fintech');
@@ -230,8 +233,11 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // A role whose posting states no pay says so plainly, and shows its second posting.
   await page.getByRole('link', { name: 'All jobs' }).click();
   await openRole(page, RANKED[2] as string);
+  await page.getByRole('button', { name: 'More about the pay' }).click();
   await expect(page.getByTestId('pay-card').getByText('Not stated')).toBeVisible();
   await expect(page.getByText(/^We never estimate pay\./)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('pay-card')).toBeHidden();
   await expect(page.getByRole('link', { name: /^Pune, India/ })).toHaveAttribute(
     'href',
     'https://jobs.tidewater.example/gpm-growth-pune',

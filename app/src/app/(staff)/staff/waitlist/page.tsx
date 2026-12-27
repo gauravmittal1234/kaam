@@ -24,7 +24,7 @@ export default async function StaffWaitlistPage() {
     <Stack>
       <PageHeader
         title="Waitlist"
-        subtitle={`${confirmed} confirmed, ${unconfirmed} not confirmed yet. Only those who confirmed are listed: anyone could have typed the others.`}
+        subtitle={`${confirmed} confirmed. ${unconfirmed} not confirmed yet, so not listed.`}
         actions={
           <>
             <DecisionForm
@@ -86,7 +86,7 @@ export default async function StaffWaitlistPage() {
       {entries.length === 0 ? (
         <NoneWaiting>Nobody has confirmed yet.</NoneWaiting>
       ) : (
-        <Card>
+        <Card className={styles.short}>
           <Table label="Confirmed entries" columns={['Person', 'Wants', 'Agreed', 'State', '']}>
             {entries.map((entry) => (
               <tr key={entry.id} data-testid="waitlist-entry">
@@ -101,8 +101,7 @@ export default async function StaffWaitlistPage() {
                 </Cell>
                 <Cell>
                   <span>
-                    {KIND_LABEL[entry.kind]}
-                    {entry.wanted ? <small>{entry.wanted}</small> : null}
+                    {KIND_LABEL[entry.kind]} {entry.wanted ? <small>{entry.wanted}</small> : null}
                   </span>
                 </Cell>
                 <Cell label="Agreed">

@@ -7,6 +7,7 @@ import {
   BackLink,
   Badge,
   ButtonLink,
+  Card,
   CompanyMark,
   Icon,
   Popover,
@@ -33,7 +34,7 @@ import {
 import { writeDay } from '@/lib/india-time';
 import { RECIPIENT_LABELS, SIZE_BLOCKER, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
-import { SELF_SENT_TEXT } from '../types';
+import { DOC_LABELS, SELF_SENT_TEXT } from '../types';
 import type {
   ClaimView,
   ContactHelp,
@@ -208,6 +209,7 @@ export function PitchReview({
             stage={pitch.stage}
             startedAtMs={pitch.createdAt.getTime()}
             companyName={pitch.company.name}
+            roleTitle={pitch.role.title}
           />
         ) : pitch.status === 'failed' ? (
           <Trouble pitch={pitch} logo={logo} title="The draft did not finish">
@@ -222,9 +224,23 @@ export function PitchReview({
             title="We could not load this draft"
             testId="pitch-unreadable"
           >
-            <p>Some of its text is missing on our side, so there is nothing to approve.</p>
+            <p>
+              {pitch.partDocuments?.length
+                ? 'Some of its text is missing on our side, so it cannot be approved. The rest is below.'
+                : 'Some of its text is missing on our side, so there is nothing to approve.'}
+            </p>
           </Trouble>
         )}
+        {!hasWords && pitch.status !== 'drafting'
+          ? pitch.partDocuments?.map((doc) => (
+              <Card key={doc.kind} title={DOC_LABELS[doc.kind]} data-testid="part-document">
+                <div className={styles.part}>
+                  {doc.title ? <h3>{doc.title}</h3> : null}
+                  <p>{doc.body}</p>
+                </div>
+              </Card>
+            ))
+          : null}
         <div className={styles.after}>
           {hasWords ? below : null}
           {ownWay}
@@ -324,7 +340,7 @@ function Trouble({
 }) {
   return (
     <section className={styles.trouble} data-testid={testId}>
-      <Art name="nothing" size="lg" />
+      <Art name="draft" size="lg" />
       <h2>{title}</h2>
       {children}
       <div className={styles.troubleJob}>
@@ -638,19 +654,18 @@ function PeoplePanel({
         <ul className={styles.people} aria-label="Who this pitch goes to">
           {people.map((recipient) => (
             <li key={recipient.id} data-testid="recipient">
-              <Avatar name={recipientName(recipient)} />
+              <Avatar name={recipientName(recipient)} size="sm" />
               <div>
-                <p className={styles.slot} data-testid="recipient-slot">
-                  {slotText(
-                    stepOf.get(recipient.id),
-                    recipient,
-                    plan?.skipped.includes(recipient.type) ?? false,
-                    isLocked,
-                  )}
-                </p>
                 <p className={styles.person}>
-                  {recipientName(recipient)}
-                  {recipient.fullName ? <span> · {RECIPIENT_LABELS[recipient.type]}</span> : null}
+                  {recipientName(recipient)}{' '}
+                  <span className={styles.slot} data-testid="recipient-slot">
+                    {slotText(
+                      stepOf.get(recipient.id),
+                      recipient,
+                      plan?.skipped.includes(recipient.type) ?? false,
+                      isLocked,
+                    )}
+                  </span>
                 </p>
                 <p className={styles.address}>
                   {recipient.email ?? 'No address yet'}
@@ -661,25 +676,33 @@ function PeoplePanel({
                     </>
                   ) : null}
                 </p>
-                <p className={styles.sources} data-testid="recipient-sources">
-                  {nameSourceText(recipient) ? `Name: ${nameSourceText(recipient)}. ` : ''}
-                  Address: {addressSourceText(recipient)}.
-                  {recipient.emailSource !== 'candidate' && confidenceText(recipient)
-                    ? ` ${confidenceText(recipient)}.`
-                    : ''}
-                </p>
                 {!isLocked && recipient.nameSource === 'finder' ? (
                   <SomeoneElse pitchId={pitch.id} type={recipient.type} disabled={isChecking} />
                 ) : null}
               </div>
-              {isLocked ? null : (
-                <RemoveRecipientButton
-                  pitchId={pitch.id}
-                  recipientId={recipient.id}
-                  name={recipientName(recipient)}
-                  disabled={isChecking}
-                />
-              )}
+              <div className={styles.personActs}>
+                <Popover
+                  isIconOnly
+                  label={`How we found ${recipientName(recipient)}`}
+                  title={RECIPIENT_LABELS[recipient.type]}
+                >
+                  <p data-testid="recipient-sources">
+                    {nameSourceText(recipient) ? `Name: ${nameSourceText(recipient)}. ` : ''}
+                    Address: {addressSourceText(recipient)}.
+                    {recipient.emailSource !== 'candidate' && confidenceText(recipient)
+                      ? ` ${confidenceText(recipient)}.`
+                      : ''}
+                  </p>
+                </Popover>
+                {isLocked ? null : (
+                  <RemoveRecipientButton
+                    pitchId={pitch.id}
+                    recipientId={recipient.id}
+                    name={recipientName(recipient)}
+                    disabled={isChecking}
+                  />
+                )}
+              </div>
             </li>
           ))}
         </ul>

@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { getApplication, getCompanyRole, requireVerifiedHiringPage } from '@/modules/hiring';
 import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
 import { listForApplication } from '@/modules/interviews';
-import { TeamInterviewsCard } from '@/modules/interviews/components';
+import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication } from '@/modules/offers';
-import { TeamOffersCard } from '@/modules/offers/components';
+import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
 
 export const metadata: Metadata = { title: 'Application' };
 export const dynamic = 'force-dynamic';
@@ -42,9 +42,28 @@ export default async function ApplicationPage({
     getCompanyRole(actor, application.roleId),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
+  const pay = role?.pay;
+  const terms = {
+    applicationId: application.applicationId,
+    startWith: role?.engagement ?? undefined,
+    // Only a yearly figure in rupees says anything about fixed pay for a year.
+    posted:
+      pay?.interval === 'year' && pay.currency === 'INR' ? { low: pay.min, high: pay.max } : null,
+  };
+  const hasLiveOffer = offers.some(({ status }) => status === 'open' || status === 'accepted');
   return (
     <ApplicationView
       application={application}
+      doors={{
+        interviews: (
+          <InterviewDoor
+            applicationId={application.applicationId}
+            interviews={interviews}
+            now={now}
+          />
+        ),
+        offer: hasLiveOffer ? undefined : <OfferForm {...terms} isMain />,
+      }}
       interviews={
         <TeamInterviewsCard
           applicationId={application.applicationId}
@@ -53,14 +72,7 @@ export default async function ApplicationPage({
           now={now}
         />
       }
-      offers={
-        <TeamOffersCard
-          applicationId={application.applicationId}
-          offers={offers}
-          startWith={role?.engagement ?? undefined}
-          isClosed={isClosed}
-        />
-      }
+      offers={<TeamOffersCard {...terms} offers={offers} isClosed={isClosed} />}
     />
   );
 }

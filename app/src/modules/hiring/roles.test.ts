@@ -11,6 +11,7 @@ import { addCandidate } from '@/test/pitch';
 import { untilSomeoneWaits, whileHolding } from '@/test/locks';
 import { useTestPorts } from '@/test/ports';
 import { readPay } from './posted-pay';
+import { listRolesForStaff } from './review';
 import {
   getCompanyRole,
   getPostedRoleInfo,
@@ -93,6 +94,22 @@ describe('posting a role', () => {
       title: ROLE.title,
       companyName: 'Harbourline (fictional)',
     });
+  });
+
+  it('is listed for staff with a count, and nothing about anyone who applied', async () => {
+    const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
+    const roles = await listRolesForStaff(meera.companyId);
+    expect(roles).toEqual([
+      {
+        roleId,
+        title: ROLE.title,
+        applicants: 0,
+        isPostedHere: true,
+        isOpen: true,
+        listedAt: expect.any(Date),
+      },
+    ]);
+    expect(await listRolesForStaff(meera.companyId + 1)).toEqual([]);
   });
 
   it('checks what was typed', async () => {

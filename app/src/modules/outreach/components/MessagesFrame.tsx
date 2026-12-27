@@ -23,7 +23,6 @@ export function MessagesFrame({
   threads,
   current,
   logos,
-  aside,
   children,
 }: {
   conversations: ConversationItem[];
@@ -31,8 +30,6 @@ export function MessagesFrame({
   /** The address of the conversation that is open. None on the list's own page. */
   current: string | null;
   logos?: CompanyLogos;
-  /** What the open conversation is about: an `InboxAbout`. */
-  aside?: ReactNode;
   children: ReactNode;
 }) {
   const names = [...threads, ...conversations].map((item) => item.companyName);
@@ -47,7 +44,6 @@ export function MessagesFrame({
           <p>Nothing goes out by email until you approve it and press Send.</p>
         </Popover>
       }
-      aside={aside}
       isOpen={current !== null}
       list={
         <>

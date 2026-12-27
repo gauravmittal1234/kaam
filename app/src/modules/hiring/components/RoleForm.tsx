@@ -1,7 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition, type FormEvent, type InputHTMLAttributes } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { postRoleAction, updateRoleAction } from '@/app/actions/hiring';
 import { reach } from '@/components/forms';
 import {
@@ -9,6 +17,7 @@ import {
   ButtonLink,
   Card,
   Field,
+  Icon,
   SelectField,
   TagInput,
   TextAreaField,
@@ -128,6 +137,45 @@ function Blank({
   );
 }
 
+/** The one gap that can be long: it wraps, so that the end of a title is never out of sight. */
+function LongBlank({
+  label,
+  value,
+  onChange,
+  ...input
+}: { label: string; value: string; onChange: (value: string) => void } & Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'onChange' | 'value'
+>) {
+  return (
+    <textarea
+      {...input}
+      className={styles.blank}
+      data-long=""
+      aria-label={label}
+      autoComplete="off"
+      // For browsers that cannot fit a field to its words.
+      cols={26}
+      rows={Math.max(1, Math.ceil(value.length / 26))}
+      value={value}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+        // A title is one line of text, however it is shown: Enter does what it does in any field.
+        event.preventDefault();
+        event.currentTarget.form?.requestSubmit();
+      }}
+      onChange={(event) => onChange(event.target.value.replace(/\s*\n\s*/g, ' '))}
+    />
+  );
+}
+
+/** Ways to begin a line of the description. The rest is theirs to write. */
+const STARTERS = [
+  'In the first six months you will ',
+  'You will work with ',
+  'You will do well here if ',
+];
+
 /** A word in the sentence to choose. */
 function Choice<Value extends string>({
   label,
@@ -180,6 +228,19 @@ export function RoleForm({
   const set = (change: Partial<TypedRole>) => {
     setTyped((now) => ({ ...now, ...change }));
     setWrong({});
+  };
+
+  const work = useRef<HTMLElement>(null);
+  const starters = STARTERS.filter((starter) => !typed.description.includes(starter.trim()));
+  const begin = (starter: string) => {
+    const before = typed.description.trimEnd();
+    const text = `${before}${before ? '\n\n' : ''}${starter}`;
+    set({ description: text });
+    requestAnimationFrame(() => {
+      const field = work.current?.querySelector('textarea');
+      field?.focus();
+      field?.setSelectionRange(text.length, text.length);
+    });
   };
 
   const { engagement, payPeriod, applyMethod } = typed;
@@ -273,10 +334,9 @@ export function RoleForm({
           </h2>
           <div className={styles.sentence}>
             <span>We need a</span>{' '}
-            <Blank
+            <LongBlank
               label="Role title"
               name="title"
-              size={24}
               value={typed.title}
               onChange={(title) => set({ title })}
               placeholder="Product Manager, Refunds"
@@ -414,8 +474,18 @@ export function RoleForm({
             <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
           </div>
         </section>
-        <section aria-labelledby={`${id}-who`}>
+        <section ref={work} aria-labelledby={`${id}-who`}>
           <h2 id={`${id}-who`}>The work itself</h2>
+          {starters.length > 0 ? (
+            <div className={styles.starters} role="group" aria-label="Start a line with">
+              {starters.map((starter) => (
+                <button key={starter} type="button" onClick={() => begin(starter)}>
+                  <Icon name="plus" size="sm" />
+                  {starter.trim()}…
+                </button>
+              ))}
+            </div>
+          ) : null}
           <TextAreaField
             label="Description"
             name="description"

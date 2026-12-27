@@ -91,6 +91,48 @@
     transform: translateX(16px);
   }
 }
+/* Their own figure, large, beside the idea. */
+.words[data-figure] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 32px;
+}
+.words[data-figure] > :not(.figure) {
+  grid-column: 1;
+}
+.words .more {
+  justify-self: start;
+}
+.figure {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  align-self: start;
+  margin: 0;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: var(--surface);
+  display: grid;
+  gap: 8px;
+}
+.figure strong {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  color: var(--mar);
+  overflow-wrap: anywhere;
+}
+.figure blockquote {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.figure figcaption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--t-meta);
+  opacity: 0.8;
+}
 .idea {
   max-width: 22em;
   font: 600 32px/40px var(--disp);
@@ -334,6 +376,22 @@
   }
   .words {
     padding: 16px var(--pad) 12px;
+  }
+  .words[data-figure] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .words[data-figure] > .opening {
+    display: none;
+  }
+  .figure {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 16px;
+    padding: 16px;
+  }
+  .figure strong {
+    font: 600 28px/36px var(--disp);
   }
   .idea {
     font: 600 24px/32px var(--disp);

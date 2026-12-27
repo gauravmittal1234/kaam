@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Badge, Icon, type BadgeTone, type IconName } from '@/components/ui';
 import type { StaffActionRow } from '@/modules/staff';
-import { formatTime, formatWhen, groupByDay } from './format';
+import { formatTime, formatWhen, groupByDay, parsePageId } from './format';
 import styles from './staff.module.css';
 
 const LABEL: Record<string, string> = {
@@ -35,6 +35,21 @@ const LABEL: Record<string, string> = {
   'waitlist.invite': 'invited people from the waitlist',
   'waitlist.delete': 'deleted a waitlist entry',
 };
+
+/** What was typed in the log's search: a record's number, or words of what was done. */
+export function searchLog(text: string): { actions: string[]; subjectId: number | null } | null {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  const only = words.length === 1 ? parsePageId(words[0]) : null;
+  return {
+    actions: only
+      ? []
+      : Object.entries(LABEL)
+          .filter(([, label]) => words.every((word) => label.includes(word)))
+          .map(([action]) => action),
+    subjectId: only,
+  };
+}
 
 /** The parts of the desk, by the first words of what was done there. */
 export const LOG_AREAS: { key: string; label: string; areas: string[]; icon: IconName }[] = [

@@ -43,9 +43,17 @@ export function StageTrack({ stage, replyCount }: { stage: TrackerStage; replyCo
   );
 }
 
+/** The ways it can end, each with what it means. */
+const ENDINGS: { stage: TrackerStage; label: string; about: string }[] = [
+  { stage: 'not_a_fit', label: 'They said no', about: 'Moves it to Not a fit' },
+  { stage: 'withdrawn', label: 'I stepped back', about: 'Moves it to Withdrawn' },
+  { stage: 'closed', label: 'It closed', about: 'The job is gone, or nobody answered' },
+];
+
 /**
  * Where one application stands, as steps across the top. The later ones are buttons: a press
- * on a step moves it there. A move that can be taken back is made at once, with Undo; one that
+ * on a step moves it there, and one that Rolish sets by itself says so and is no button.
+ * How it ended is a choice of its own under them. A move that can be taken back is made at once, with Undo; one that
  * cannot is asked about first, because it also stops the follow-ups that have not gone.
  */
 export function StageSteps({
@@ -73,6 +81,12 @@ export function StageSteps({
   const [error, setError] = useState<string | null>(null);
   const settable: readonly string[] = canSet ? (isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES) : [];
   const at = stages.indexOf(current);
+  const isOver = ENDINGS.some(({ stage }) => stage === current);
+  const endings = ENDINGS.filter(({ stage }) => stage !== current && settable.includes(stage));
+  // Once it has ended the line shows only what happened: the way back is a choice too.
+  const back = (['interview', 'offer'] as const).filter(
+    (stage) => isOver && settable.includes(stage) && !stages.includes(stage),
+  );
 
   const move = (to: TrackerStage, canUndo: boolean) => {
     setError(null);
@@ -94,6 +108,7 @@ export function StageSteps({
       <ol className={own.steps} aria-label="Stage" data-busy={isPending || undefined}>
         {stages.map((stage, index) => {
           const isNow = index === at;
+          const canPress = !isNow && settable.includes(stage);
           const words = (
             <>
               <span className={own.dot} aria-hidden="true">
@@ -102,6 +117,11 @@ export function StageSteps({
               <span className={own.stepName} data-testid={isNow ? 'tracker-stage' : undefined}>
                 {STAGE_LABEL[stage]}
               </span>
+              {canPress && index > at ? (
+                <span className={own.stepSet} aria-hidden="true">
+                  Move<i> here</i>
+                </span>
+              ) : null}
             </>
           );
           return (
@@ -109,8 +129,9 @@ export function StageSteps({
               key={stage}
               aria-current={isNow ? 'step' : undefined}
               data-state={index < at ? 'done' : isNow ? 'now' : 'next'}
+              data-fixed={(canSet && index > at && !canPress) || undefined}
             >
-              {!isNow && settable.includes(stage) ? (
+              {canPress ? (
                 <button
                   type="button"
                   disabled={isPending}
@@ -124,11 +145,38 @@ export function StageSteps({
               )}
               {dates[stage] && index <= at ? (
                 <span className={own.stepDate}>{dates[stage]}</span>
+              ) : canSet && stage === 'replied' && index > at && !canPress ? (
+                <span className={own.stepDate}>Sets itself</span>
               ) : null}
             </li>
           );
         })}
       </ol>
+      {endings.length > 0 ? (
+        <details className={own.ending}>
+          <summary data-testid="open-stage">
+            {isOver ? 'It ended another way' : 'It ended'}
+            <Icon name="down" size="sm" />
+          </summary>
+          <ul>
+            {[
+              ...endings,
+              ...back.map((stage) => ({
+                stage,
+                label: 'It is on again',
+                about: `Moves it to ${STAGE_LABEL[stage]}`,
+              })),
+            ].map(({ stage, label, about }) => (
+              <li key={stage}>
+                <button type="button" disabled={isPending} onClick={() => press(stage)}>
+                  <b>{label}</b>
+                  <span>{about}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {error ? (
         <p role="alert" className={`${styles.formError} ${own.stepError}`}>
           {error}

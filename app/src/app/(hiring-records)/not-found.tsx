@@ -5,7 +5,7 @@ export default function HiringRecordNotFound() {
   return (
     <StatusPage
       title="There is nothing at this address"
-      art="nothing"
+      art="lost"
       action={
         <ButtonLink href="/hiring" variant="primary">
           Go to hiring home

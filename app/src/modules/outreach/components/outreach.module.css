@@ -454,9 +454,11 @@
 
 /* ---- since it went: one line from the first email to the last follow-up ---- */
 .story {
+  grid-column: 1 / -1;
   list-style: none;
-  margin: 28px 0 12px;
-  padding: 0;
+  margin: 0;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--ink2);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -475,10 +477,10 @@
   top: 17px;
   right: 100%;
   left: calc(-100% + 36px);
-  border-top: 2px dashed var(--line2);
+  border-top: 2px dashed var(--mute);
 }
 .story li[data-look='done']::before {
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--mar);
 }
 .story i {
   position: relative;
@@ -488,22 +490,23 @@
   height: 36px;
   margin-bottom: 8px;
   border-radius: 50%;
-  background: var(--sunken);
-  color: var(--ink2);
+  background: var(--ink2);
+  color: var(--surface);
   font-style: normal;
 }
 .story li[data-look='done'] i {
-  background: var(--ink);
-  color: #fff;
+  background: var(--mar);
+  color: var(--ink);
 }
 .story li[data-look='yours'] i {
   box-shadow: 0 0 0 3px var(--mar);
 }
 .story b {
   font: var(--t-label);
+  color: var(--surface);
 }
-.story span {
-  color: var(--ink2);
+.story li > span {
+  color: var(--line2);
 }
 .story li[data-look='off'] {
   opacity: 0.75;
@@ -531,7 +534,7 @@
   }
   .story {
     grid-auto-flow: row;
-    margin: 20px 4px 4px;
+    padding-top: 20px;
   }
   .story li {
     grid-template-columns: 36px minmax(0, 1fr);

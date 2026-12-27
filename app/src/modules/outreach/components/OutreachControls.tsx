@@ -16,7 +16,6 @@ import {
   sendPitchAction,
   setPageEnabledAction,
   setReplyCategoryAction,
-  setStageAction,
   settleSendAction,
 } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
@@ -31,8 +30,8 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@/components/ui';
-import { MANUAL_STAGES, OUTREACH_STAGES, REPLY_CATEGORIES, type ReplyCategory } from '../constants';
-import { MESSAGE_BODY_LIMIT, REPLY_CATEGORY_LABEL, STAGE_LABEL } from '../types';
+import { REPLY_CATEGORIES, type ReplyCategory } from '../constants';
+import { MESSAGE_BODY_LIMIT, REPLY_CATEGORY_LABEL } from '../types';
 import styles from './outreach.module.css';
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -82,7 +81,7 @@ export function SeenMarker({ pitchId }: { pitchId: number }) {
   const router = useRouter();
   useEffect(() => {
     let live = true;
-    void markConversationSeenAction(pitchId).then((result) => {
+    void reach(() => markConversationSeenAction(pitchId)).then((result) => {
       if (live && result.ok) router.refresh();
     });
     return () => {
@@ -336,54 +335,6 @@ export function ReplyBox({
         ) : null
       }
     />
-  );
-}
-
-/** Set where a sent pitch stands. One they sent themself takes every stage from them. */
-export function StageForm({
-  pitchId,
-  current,
-  isSelfSent = false,
-}: {
-  pitchId: number;
-  current: string;
-  isSelfSent?: boolean;
-}) {
-  const stages: readonly string[] = isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES;
-  const { pending, error, run } = useRun();
-  const [stage, setStage] = useState<string>(stages.includes(current) ? current : 'interview');
-  return (
-    <form
-      className={styles.editorBody}
-      onSubmit={(event) => {
-        event.preventDefault();
-        run(() => setStageAction(pitchId, stage));
-      }}
-    >
-      <SelectField
-        name="stage"
-        label="Where does this stand now?"
-        value={stage}
-        hint={
-          isSelfSent
-            ? undefined
-            : 'Setting a stage here stops any follow-ups that have not gone out.'
-        }
-        onChange={(event) => setStage(event.target.value)}
-      >
-        {(isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES).map((item) => (
-          <option key={item} value={item}>
-            {STAGE_LABEL[item]}
-          </option>
-        ))}
-      </SelectField>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button type="submit" size="sm" busy={pending} data-testid="set-stage">
-          Set stage
-        </Button>
-      </div>
-    </form>
   );
 }
 

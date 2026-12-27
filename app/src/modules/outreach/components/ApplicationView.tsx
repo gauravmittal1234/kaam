@@ -25,7 +25,7 @@ import {
   type TrackerStage,
 } from '../types';
 import { FollowUp } from './FollowUp';
-import { ActionButton, ChannelButtons, PageToggle, StageForm } from './OutreachControls';
+import { ActionButton, ChannelButtons, PageToggle } from './OutreachControls';
 import { UndoSelfSent } from './SelfSent';
 import { MailNotice, RECIPIENT_LABEL, SETTLED_TEXT } from './parts';
 import { StageSteps } from './StageTrack';
@@ -73,26 +73,18 @@ function Stepper({
   const isSelfSent = view.selfSent !== null && view.appliedAt === null;
   const canSet = view.sentAt !== null || isSelfSent;
   return (
-    <>
-      <StageSteps
-        pitchId={view.pitchId}
-        stages={stagesOf({ ...view, stage })}
-        current={stage}
-        dates={{
-          ...(sent ? { sent: shortDay.format(sent) } : {}),
-          ...(replied ? { replied: shortDay.format(replied) } : {}),
-        }}
-        canSet={canSet}
-        isSelfSent={isSelfSent}
-        openFollowUps={openFollowUps}
-      />
-      {canSet ? (
-        <details className={own.setStage}>
-          <summary data-testid="open-stage">It ended, or another stage</summary>
-          <StageForm pitchId={view.pitchId} current={view.stage} isSelfSent={isSelfSent} />
-        </details>
-      ) : null}
-    </>
+    <StageSteps
+      pitchId={view.pitchId}
+      stages={stagesOf({ ...view, stage })}
+      current={stage}
+      dates={{
+        ...(sent ? { sent: shortDay.format(sent) } : {}),
+        ...(replied ? { replied: shortDay.format(replied) } : {}),
+      }}
+      canSet={canSet}
+      isSelfSent={isSelfSent}
+      openFollowUps={openFollowUps}
+    />
   );
 }
 
@@ -109,6 +101,8 @@ interface NextUp {
   title: string;
   text: string;
   action?: { label: string; href: string; isMain: boolean };
+  /** The thing to do is to write to them another way: its button opens the drawer for that. */
+  isWriting?: boolean;
   testId?: string;
 }
 
@@ -244,36 +238,42 @@ function standing(
       : view.channelText
         ? 'We tell you when someone answers. No follow-up is planned, so if it stays quiet, write to them on LinkedIn.'
         : 'Nothing is needed from you. We tell you when someone answers.',
-    ...(!next && view.channelText
-      ? { action: { label: 'Write on LinkedIn', href: '#channels', isMain: false } }
-      : {}),
+    isWriting: !next && Boolean(view.channelText),
   };
 }
 
-function NextMove({
-  view,
-  mail,
-  step,
-  hasInterview,
-  hasOffer,
+/** The message for LinkedIn or WhatsApp, in a drawer: they send it, from their own account. */
+function WriteElsewhere({
+  pitchId,
+  text,
+  isQuiet = false,
 }: {
-  view: TrackerPitch;
-  mail: MailStatus;
-  step: ApplicationStep | null;
-  hasInterview: boolean;
-  hasOffer: boolean;
+  pitchId: number;
+  text: string;
+  isQuiet?: boolean;
 }) {
-  const next: NextUp = step
-    ? {
-        icon: 'bell',
-        title: step.title,
-        text: step.when ?? '',
-        action: step.action ? { ...step.action, isMain: true } : undefined,
-      }
-    : standing(view, mail, hasInterview, hasOffer);
+  return (
+    <DrawerButton
+      title="Write on LinkedIn or WhatsApp"
+      label="Write on LinkedIn"
+      variant={isQuiet ? 'quiet' : 'primary'}
+      size={isQuiet ? 'sm' : 'md'}
+      data-testid="open-channels"
+    >
+      <div className={own.writing}>
+        <p className={styles.small}>
+          You send it from your own account. Rolish only notes that you pressed the button.
+        </p>
+        <ChannelButtons pitchId={pitchId} text={text} />
+      </div>
+    </DrawerButton>
+  );
+}
+
+function NextMove({ view, isYours, next }: { view: TrackerPitch; isYours: boolean; next: NextUp }) {
   return (
     <div data-testid={next.testId ?? 'next-step'} className={own.nextBand}>
-      <div className={own.next} data-needs-you={step ? '' : undefined}>
+      <div className={own.next} data-needs-you={isYours ? '' : undefined}>
         <span className={own.nextMark} aria-hidden="true">
           <Icon name={next.icon} />
         </span>
@@ -285,6 +285,8 @@ function NextMove({
           <ButtonLink href={next.action.href} variant={next.action.isMain ? 'primary' : 'outline'}>
             {next.action.label}
           </ButtonLink>
+        ) : next.isWriting && view.channelText ? (
+          <WriteElsewhere pitchId={view.pitchId} text={view.channelText} />
         ) : null}
       </div>
       {view.needsAnswer ? (
@@ -611,26 +613,27 @@ export function TrackerDetail({
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
   const needsApproval = view.followUps.some((item) => item.status === 'needs_approval');
-  const isWaiting = stage === 'sent';
+  const next: NextUp = step
+    ? {
+        icon: 'bell',
+        title: step.title,
+        text: step.when ?? '',
+        action: step.action ? { ...step.action, isMain: true } : undefined,
+      }
+    : standing({ ...view, stage }, mail, hasInterview, hasOffer);
   const events = [...view.timeline];
   const recent = events.slice(0, RECENT);
   const earlier = events.slice(RECENT);
-  const channels = view.channelText ? (
-    <TimelineItem icon="external">
-      <details
-        id="channels"
-        className={`${own.channels} ${own.anchor}`}
-        open={isWaiting && openFollowUps === 0}
-      >
-        <summary>Write on LinkedIn or WhatsApp</summary>
-        <p className={styles.small}>
-          You send these yourself, from your own account. Rolish does not log in to, read or send on
-          either. It only notes that you pressed the button.
-        </p>
-        <ChannelButtons pitchId={view.pitchId} text={view.channelText} />
-      </details>
-    </TimelineItem>
-  ) : null;
+  // Offered once: at the top when it is the next move, and here when something else is.
+  const channels =
+    view.channelText && !next.isWriting ? (
+      <TimelineItem icon="external">
+        <div className={own.write}>
+          <h2>Write to them yourself</h2>
+          <WriteElsewhere pitchId={view.pitchId} text={view.channelText} isQuiet />
+        </div>
+      </TimelineItem>
+    ) : null;
   const hasDrawer = sent || view.selfSent || aside;
   return (
     <Stack>
@@ -663,8 +666,16 @@ export function TrackerDetail({
             {sent ? (
               <ButtonLink href={`/messages/${view.pitchId}`}>
                 <Icon name="chat" size="sm" />
-                Messages
-                {view.replyCount > 0 ? ` (${plural(view.replyCount, 'reply', 'replies')})` : ''}
+                {view.replyCount > 0 ? (
+                  <span>
+                    Messages {view.replyCount.toLocaleString('en-IN')}
+                    <span className="visually-hidden">
+                      {view.replyCount === 1 ? ' reply' : ' replies'}
+                    </span>
+                  </span>
+                ) : (
+                  'Messages'
+                )}
               </ButtonLink>
             ) : null}
             {add}
@@ -677,13 +688,7 @@ export function TrackerDetail({
         data-needs-you={step ? '' : undefined}
       >
         <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
-        <NextMove
-          view={{ ...view, stage }}
-          mail={mail}
-          step={step}
-          hasInterview={hasInterview}
-          hasOffer={hasOffer}
-        />
+        <NextMove view={{ ...view, stage }} isYours={step !== null} next={next} />
       </section>
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />

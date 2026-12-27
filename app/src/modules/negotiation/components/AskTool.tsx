@@ -119,7 +119,7 @@ export function AskBar() {
   return (
     <section className={styles.ask} aria-label="What you would ask for">
       <div className={styles.now}>
-        <h3>{asksFor === 'year' ? 'Fixed pay' : 'The rate'}, slide to your ask</h3>
+        <h2>{asksFor === 'year' ? 'Ask for more fixed pay' : 'Ask for a higher rate'}</h2>
         <p aria-live="polite">
           {wanted ? (
             <>
@@ -294,7 +294,7 @@ export function AskMessage({ sent }: { sent?: ReactNode }) {
           hideLabel
           label="Your message"
           name="message"
-          rows={9}
+          rows={7}
           maxLength={COUNTER_LIMIT}
           value={text}
           placeholder="Slide the bar, or choose a question, and your message writes itself here."

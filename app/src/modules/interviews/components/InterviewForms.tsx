@@ -175,6 +175,13 @@ export function AddOutsideInterview({
   variant?: 'outline' | 'ghost' | 'primary';
 }) {
   const sheet = useSheet();
+  /** The paste comes first; the fields open from it, or for filling in by hand. */
+  const [isOpened, setOpened] = useState(false);
+  const hasFields = current !== undefined || isOpened;
+  const close = () => {
+    sheet.close();
+    setOpened(false);
+  };
   const pitch = current?.pitchId ?? pitchId ?? null;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -191,7 +198,7 @@ export function AddOutsideInterview({
         current
           ? updateOutsideInterviewAction(current.interviewId, input)
           : addOutsideInterviewAction(input),
-      sheet.close,
+      close,
     );
   };
   return (
@@ -204,20 +211,27 @@ export function AddOutsideInterview({
         title={current ? 'Edit the interview' : 'Add an interview'}
         isOpen={sheet.isOpen}
         isLocked={sheet.pending}
-        onClose={sheet.close}
+        onClose={close}
         actions={
           <>
-            <Button type="submit" form={sheet.formId} variant="primary" busy={sheet.pending}>
-              Save interview
-            </Button>
-            <Button variant="quiet" disabled={sheet.pending} onClick={sheet.close}>
+            {hasFields ? (
+              <Button type="submit" form={sheet.formId} variant="primary" busy={sheet.pending}>
+                Save interview
+              </Button>
+            ) : null}
+            <Button variant="quiet" disabled={sheet.pending} onClick={close}>
               Cancel
             </Button>
           </>
         }
       >
         <form id={sheet.formId} className={styles.form} onSubmit={submit}>
-          <OutsideFields current={current} isNamed={pitch !== null} />
+          <OutsideFields
+            current={current}
+            isNamed={pitch !== null}
+            isOpened={hasFields}
+            onOpen={() => setOpened(true)}
+          />
           <p className={styles.private}>
             <Icon name="lock" size="sm" />
             Only you see this. The company is not told.
@@ -229,52 +243,85 @@ export function AddOutsideInterview({
   );
 }
 
-function OutsideFields({ current, isNamed }: { current?: OutsideValues; isNamed: boolean }) {
+function OutsideFields({
+  current,
+  isNamed,
+  isOpened,
+  onOpen,
+}: {
+  current?: OutsideValues;
+  isNamed: boolean;
+  isOpened: boolean;
+  onOpen: () => void;
+}) {
   /** What the paste filled in. The fields start again from it. */
   const [read, setRead] = useState<{ times: number; facts: InviteFacts }>({ times: 0, facts: {} });
   const { startsAt, ...details } = read.facts;
   return (
     <>
       {current ? null : (
-        <PasteInvite onRead={(facts) => setRead({ times: read.times + 1, facts })} />
+        <PasteInvite
+          isAlone={!isOpened}
+          onRead={(facts) => {
+            if (facts) setRead({ times: read.times + 1, facts });
+            onOpen();
+          }}
+        />
       )}
-      {isNamed ? null : (
-        <div className={styles.pair}>
+      {isOpened ? (
+        <>
+          {isNamed ? null : (
+            <div className={styles.pair}>
+              <Field
+                label="Company"
+                name="company"
+                required
+                maxLength={200}
+                defaultValue={current?.companyName}
+              />
+              <Field
+                label="Role"
+                name="role"
+                required
+                maxLength={300}
+                defaultValue={current?.roleTitle}
+              />
+            </div>
+          )}
           <Field
-            label="Company"
-            name="company"
+            key={`at${read.times}`}
+            label="Starts, India time"
+            name="startsAt"
+            type="datetime-local"
             required
-            maxLength={200}
-            defaultValue={current?.companyName}
+            defaultValue={startsAt ?? current?.startsAt}
           />
-          <Field
-            label="Role"
-            name="role"
-            required
-            maxLength={300}
-            defaultValue={current?.roleTitle}
+          <DetailFields
+            key={`details${read.times}`}
+            initial={{ ...EMPTY, ...current, ...details }}
+            noteLabel="Your notes"
           />
-        </div>
+        </>
+      ) : (
+        <Button size="sm" className={styles.byHand} onClick={onOpen}>
+          <Icon name="edit" size="sm" />
+          Fill it in by hand
+        </Button>
       )}
-      <Field
-        key={`at${read.times}`}
-        label="Starts, India time"
-        name="startsAt"
-        type="datetime-local"
-        required
-        defaultValue={startsAt ?? current?.startsAt}
-      />
-      <DetailFields
-        key={`details${read.times}`}
-        initial={{ ...EMPTY, ...current, ...details }}
-        noteLabel="Your notes"
-      />
     </>
   );
 }
 
 /** Read here, in the browser: nothing pasted leaves the page until the form is saved. */
-function PasteInvite({ onRead }: { onRead: (facts: InviteFacts) => void }) {
+function PasteInvite({
+  onRead,
+  isAlone,
+}: {
+  /** Null: nothing was found in it. */
+  onRead: (facts: InviteFacts | null) => void;
+  /** Nothing else is open yet. */
+  isAlone: boolean;
+}) {
   const [said, setSaid] = useState<string | null>(null);
   const read = (text: string) => {
     if (!text.trim()) {
@@ -294,10 +341,10 @@ function PasteInvite({ onRead }: { onRead: (facts: InviteFacts) => void }) {
         ? `Filled in ${found.join(', ')}. Check it below.`
         : 'No day, time or link found in that. Fill it in below.',
     );
-    if (found.length > 0) onRead(facts);
+    onRead(found.length > 0 ? facts : null);
   };
   return (
-    <div className={styles.paste}>
+    <div className={styles.paste} data-alone={isAlone || undefined}>
       <TextAreaField
         label="Paste the invite"
         name="invite"

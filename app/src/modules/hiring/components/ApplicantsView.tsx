@@ -9,7 +9,6 @@ import {
   DotLine,
   DrawerButton,
   EmptyState,
-  Icon,
   PageHeader,
   RecordList,
   RecordRow,
@@ -26,10 +25,11 @@ import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, SOURCE_TEXT } from '../format';
 import type { Applicant, ApplicantList } from '../inbox';
 import { nextMove, type NextMove } from '../next-move';
-import { backedClaims, headlineOf, ideaOf, openingOf } from '../sent-text';
+import { headlineOf, ideaOf } from '../sent-text';
 import { APPLICANTS_SHOWN, STAGE_LABEL } from '../types';
 import styles from './applicants.module.css';
-import { MoveButton, PassButton, RoleFilter } from './HiringControls';
+import { Documents } from './Documents';
+import { MoveButton, PassButton, RoleFilter, StageFilter } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
 
@@ -100,6 +100,15 @@ export function ApplicantsView({
           {list.roles.length > 1 || place.roleId !== null ? (
             <RoleFilter roles={list.roles} {...place} />
           ) : null}
+          {place.view === 'list' ? (
+            <StageFilter
+              value={hrefOf(place)}
+              options={stageOptions(list, place).map(({ label, href, count }) => ({
+                href,
+                label: `${label} (${count})`,
+              }))}
+            />
+          ) : null}
           {interviews ? (
             <DrawerButton size="sm" variant="ghost" title="Upcoming interviews" label="Interviews">
               {interviews}
@@ -155,23 +164,36 @@ export function ApplicantsView({
   );
 }
 
-function StageTabs({ list, place }: { list: ApplicantList; place: ApplicantsPlace }) {
+/** Everybody, then each stage with someone in it. */
+function stageOptions(list: ApplicantList, place: ApplicantsPlace) {
   const stages = APPLICATION_STAGES.filter((item) => list.counts[item] > 0 || item === place.stage);
+  return [
+    {
+      value: 'all' as ApplicationStage | 'all',
+      label: 'All',
+      href: hrefOf({ ...place, stage: null }),
+      count: list.total,
+    },
+    ...stages.map((item) => ({
+      value: item,
+      label: STAGE_LABEL[item],
+      href: hrefOf({ ...place, stage: item }),
+      count: list.counts[item],
+    })),
+  ];
+}
+
+/** On a phone `StageFilter` stands in for these: six names do not fit in a row there. */
+function StageTabs({ list, place }: { list: ApplicantList; place: ApplicantsPlace }) {
   return (
-    <Tabs
-      label="Stage"
-      data-testid="stage-tabs"
-      current={place.stage ?? 'all'}
-      options={[
-        { value: 'all', label: 'All', href: hrefOf({ ...place, stage: null }), count: list.total },
-        ...stages.map((item) => ({
-          value: item,
-          label: STAGE_LABEL[item],
-          href: hrefOf({ ...place, stage: item }),
-          count: list.counts[item],
-        })),
-      ]}
-    />
+    <div className={styles.stages}>
+      <Tabs
+        label="Stage"
+        data-testid="stage-tabs"
+        current={place.stage ?? 'all'}
+        options={stageOptions(list, place)}
+      />
+    </div>
   );
 }
 
@@ -279,8 +301,8 @@ function ApplicantsBoard({ list }: { list: ApplicantList }) {
 }
 
 /**
- * One applicant, to decide on without leaving the list: their idea, how their case study opens,
- * and what their resume says too. Quotes only: nothing here is written by Rolish.
+ * One applicant, to decide on without leaving the list: their idea and the case study behind it,
+ * with their email and resume a press away. Nothing here is written by Rolish.
  */
 function ApplicantPane({
   application,
@@ -293,8 +315,6 @@ function ApplicantPane({
   const full = `/hiring/applications/${applicationId}`;
   const move = nextMove(application.state);
   const headline = headlineOf(application.resumeBody, candidateName);
-  const opening = openingOf(application.caseStudyBody);
-  const claims = backedClaims(application).slice(0, 3);
   /** The main button already leads to the conversation. */
   const isReply = move.action && 'href' in move.action && move.action.href === '#messages';
   const isClosed = stage === 'hired' || stage === 'not_moving_forward';
@@ -348,26 +368,15 @@ function ApplicantPane({
           ]}
         />
         <h3>{ideaOf(application)}</h3>
-        {opening ? <p className={styles.opening}>{opening}</p> : null}
-        <Link href={`${full}#sent`} className={styles.more}>
-          Read the whole case study
-          <Icon name="next" size="sm" />
-        </Link>
-        {claims.length > 0 ? (
-          <section className={styles.proof}>
-            <h4>Their words, and their resume</h4>
-            <ul>
-              {claims.map(({ claim, evidence, where }) => (
-                <li key={evidence}>
-                  <p>{claim}</p>
-                  <p>
-                    “{evidence}”{where ? <span> {where}</span> : null}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <Documents
+          sent={{
+            caseStudyTitle: application.caseStudyTitle,
+            caseStudyBody: application.caseStudyBody,
+            emailSubject: application.emailSubject,
+            emailBody: application.emailBody,
+            resumeBody: application.resumeBody,
+          }}
+        />
       </div>
     </SplitPane>
   );

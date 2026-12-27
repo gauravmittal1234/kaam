@@ -21,15 +21,7 @@ export {
   type TextAreaFieldProps,
 } from './Field';
 export { Icon, type IconName } from './Icon';
-export {
-  Inbox,
-  InboxAbout,
-  InboxList,
-  InboxReply,
-  InboxRow,
-  InboxThread,
-  type InboxRowProps,
-} from './Inbox';
+export { Inbox, InboxList, InboxReply, InboxRow, InboxThread, type InboxRowProps } from './Inbox';
 export { Money } from './Money';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
 export { BackLink, Frame, PageHeader, Stack, type PageHeaderProps } from './Page';

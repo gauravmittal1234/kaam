@@ -14,8 +14,9 @@ import {
   type IconName,
 } from '@/components/ui';
 import { formatDay, plural } from '../format';
+import type { CompanyRoleSummary } from '../roles';
 import type { HiringAccount, TeamMember } from '../verify';
-import { EditName, InviteButton, LeaveButton, VerifyForm } from './CompanyControls';
+import { EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
 import styles from './settings.module.css';
 
 const PAGES = [
@@ -27,20 +28,25 @@ const PAGES = [
 /** The company, its team and the person's own account: one place, with a list at the side. */
 export function CompanyFrame({
   current,
+  hasAccount,
   children,
 }: {
   current: (typeof PAGES)[number]['href'];
+  /** Before the work email is checked the account is a page of its own. After, it is on Company. */
+  hasAccount?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={styles.frame}>
       <TabRow label="Company and account" current={current} className={styles.pages}>
-        {PAGES.map(({ href, label, icon }) => (
-          <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>
-            <Icon name={icon} size="sm" />
-            {label}
-          </Link>
-        ))}
+        {PAGES.filter(({ href }) => hasAccount || href !== '/hiring/account').map(
+          ({ href, label, icon }) => (
+            <Link key={href} href={href} aria-current={href === current ? 'page' : undefined}>
+              <Icon name={icon} size="sm" />
+              {label}
+            </Link>
+          ),
+        )}
       </TabRow>
       <div className={styles.main}>{children}</div>
     </div>
@@ -175,11 +181,22 @@ export function CompanyView({
   account,
   facts,
   logo,
+  roles,
+  team,
+  signInEmail,
+  deletion,
 }: {
   account: HiringAccount;
   /** What Rolish has on file about the company, as candidates read it. */
   facts: { label: string; value: string }[];
   logo?: string | null;
+  /** Its open roles, the newest first. Empty while it may not act. */
+  roles: CompanyRoleSummary[];
+  team: TeamMember[];
+  /** Where their sign-in codes go. */
+  signInEmail: string;
+  /** The way to delete their account. */
+  deletion: ReactNode;
 }) {
   const { company, held, recheck } = account;
   if (!company) return <VerifyFirst title="Your work email" account={account} />;
@@ -204,7 +221,8 @@ export function CompanyView({
         </Card>
       ) : null}
       <div className={styles.main} data-testid="verified-summary">
-        <Card>
+        <Card className={styles.cover}>
+          <div className={styles.band} aria-hidden="true" />
           <div className={styles.company}>
             <CompanyMark name={company.name} size="xl" logo={logo} />
             <div>
@@ -214,9 +232,16 @@ export function CompanyView({
                 {company.domain ? <span>{company.domain}</span> : null}
               </p>
             </div>
-            {company.isOnHold || company.isDeclined ? null : (
-              <ButtonLink href="/hiring/roles">See its roles</ButtonLink>
-            )}
+            {team.length > 0 ? (
+              <Link href="/hiring/team" className={styles.faces}>
+                <span aria-hidden="true">
+                  {team.slice(0, 3).map((member, index) => (
+                    <Avatar key={index} name={member.name} />
+                  ))}
+                </span>
+                {plural(team.length, 'person', 'people')}
+              </Link>
+            ) : null}
           </div>
           {facts.length > 0 ? (
             <dl className={styles.facts}>
@@ -245,8 +270,9 @@ export function CompanyView({
             </ol>
           ) : null}
         </Card>
+        {company.isOnHold || company.isDeclined ? null : <OpenRoles roles={roles} />}
         <Card>
-          <div className={styles.you}>
+          <div className={styles.you} id="account">
             <Avatar name={account.displayName ?? account.workEmail ?? '?'} size="lg" />
             <div>
               <h2>{account.displayName ?? 'Name not given'}</h2>
@@ -266,6 +292,14 @@ export function CompanyView({
         <Card>
           <div className={styles.leave}>
             <div>
+              <h2>Signing in</h2>
+              <p>
+                We send a code to <b>{signInEmail}</b> each time. There is no password.
+              </p>
+            </div>
+          </div>
+          <div className={styles.leave}>
+            <div>
               <h2>Leave this company</h2>
               <p>
                 You stop acting for it. If nobody verified is left, its roles posted on Rolish are
@@ -274,9 +308,53 @@ export function CompanyView({
             </div>
             <LeaveButton companyName={company.name} />
           </div>
+          <div className={styles.leave} data-testid="delete-account">
+            <div>
+              <h2>Delete my account</h2>
+              <p>You see what goes and what stays before anything happens.</p>
+            </div>
+            {deletion}
+          </div>
         </Card>
       </div>
     </CompanyFrame>
+  );
+}
+
+const ROLES_SHOWN = 4;
+
+/** What candidates can find there now, and who came for it. */
+function OpenRoles({ roles }: { roles: CompanyRoleSummary[] }) {
+  const open = roles.filter((role) => role.isOpen);
+  return (
+    <Card>
+      <div className={styles.rolesHead}>
+        <h2>
+          Open roles <span>{open.length}</span>
+        </h2>
+        <ButtonLink href={open.length > 0 ? '/hiring/roles' : '/hiring/roles/new'} size="sm">
+          {open.length > 0 ? 'All roles' : 'Post a role'}
+        </ButtonLink>
+      </div>
+      {open.length > 0 ? (
+        <ul className={styles.roles}>
+          {open.slice(0, ROLES_SHOWN).map((role) => (
+            <li key={role.roleId}>
+              <div>
+                <Link href={`/hiring/roles/${role.roleId}`}>{role.title}</Link>
+                <small>{role.places.join(', ') || 'No place given'}</small>
+              </div>
+              <span>{role.total > 0 ? plural(role.total, 'applicant') : 'Nobody yet'}</span>
+              <Icon name="next" size="sm" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.noRoles}>
+          None now. Candidates find a role in their jobs once you post it.
+        </p>
+      )}
+    </Card>
   );
 }
 
@@ -294,14 +372,17 @@ export function TeamView({
   /** Where a colleague signs up. */
   joinUrl: string;
 }) {
-  const invite = <InviteButton companyName={companyName} domain={domain} joinUrl={joinUrl} />;
-  const isAlone = team.length === 1;
   return (
     <CompanyFrame current="/hiring/team">
       <PageHeader
         title="Team"
         subtitle={`Everyone here can post roles and see applications for ${companyName}.`}
-        actions={isAlone ? undefined : invite}
+      />
+      <Invite
+        companyName={companyName}
+        domain={domain}
+        joinUrl={joinUrl}
+        isAlone={team.length === 1}
       />
       <Card>
         <table className={styles.team} data-testid="team-list">
@@ -336,17 +417,6 @@ export function TeamView({
             ))}
           </tbody>
         </table>
-        {isAlone ? (
-          <div className={styles.alone}>
-            <span>
-              <Icon name="plus" size="sm" />
-            </span>
-            <p className={styles.quiet}>
-              You are the only one here. A colleague can read applications and answer with you.
-            </p>
-            {invite}
-          </div>
-        ) : null}
       </Card>
     </CompanyFrame>
   );

@@ -1,11 +1,24 @@
 import Link from 'next/link';
-import { Avatar, Badge, ButtonLink, Card, Field, PageHeader, Stack, Tabs } from '@/components/ui';
+import {
+  Avatar,
+  Badge,
+  ButtonLink,
+  Card,
+  Field,
+  Icon,
+  PageHeader,
+  Stack,
+  Tabs,
+} from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import {
   findInsiders,
   listInsiderReports,
+  listReportNames,
   listWaitingSessions,
   paymentsMode,
+  type InsiderReport,
+  type ReportNames,
   type WaitingSession,
 } from '@/modules/insiders';
 import { formatPaise, PAYMENTS_NOTE, REPORT_CATEGORY_LABEL } from '@/modules/insiders/constants';
@@ -65,6 +78,44 @@ function Said({
   );
 }
 
+/** Until the session is settled the report cannot be closed: they disagree about who came. */
+const mustSettleFirst = (report: InsiderReport, now: Date): boolean =>
+  report.sessionStatus === 'confirmed' &&
+  ((report.category === 'absence' && report.startsAt !== null && report.startsAt <= now) ||
+    report.candidateObjected ||
+    report.insiderObjected);
+
+/** One side of a report, by name, with what they are on Rolish under it. */
+function Side({ person, verb }: { person: ReportNames['by']; verb: string }) {
+  const { name, insider } = person;
+  const shown = name ?? 'No name given';
+  return (
+    <div className={styles.side}>
+      <Avatar name={shown} />
+      <span>
+        <small>{verb}</small>
+        <b>{shown}</b>
+        <small>
+          {insider
+            ? `Insider${insider.companyName ? ` at ${insider.companyName}` : ''}`
+            : 'Candidate'}
+        </small>
+      </span>
+    </div>
+  );
+}
+
+function Sides({ names }: { names: ReportNames | undefined }) {
+  if (!names) return null;
+  return (
+    <div className={styles.sides}>
+      <Side person={names.by} verb="Reported by" />
+      <Icon name="next" size="sm" />
+      <Side person={names.about} verb="About" />
+    </div>
+  );
+}
+
 export default async function StaffInsidersPage({ searchParams }: PageProps<'/staff/insiders'>) {
   const staff = await requireStaff();
   // Private words of both sides: who read them is on the record.
@@ -78,6 +129,9 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
     findInsiders(),
     text ? findInsiders(text) : [],
   ]);
+  const names = await listReportNames(
+    !text && view === 'reports' ? reports.map(({ id }) => id) : [],
+  );
   const now = new Date();
   const insiders = text ? found : suspended;
   const tab = (value: View, label: string, count: number) => ({
@@ -139,9 +193,6 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
                         <time title={formatWhen(report.createdAt)}>
                           {formatAge(report.createdAt, now)} ago
                         </time>
-                        <span>
-                          By person {report.reporterUserId}, about person {report.aboutUserId}
-                        </span>
                         {report.sessionId ? (
                           <Link
                             href={`/staff/insiders/sessions/${report.sessionId}`}
@@ -152,19 +203,31 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
                         ) : null}
                       </p>
                     </header>
+                    <Sides names={names.get(report.id)} />
                     {report.details ? <Quote>{report.details}</Quote> : null}
                     <Said {...report} />
                   </div>
                   <div className={styles.decisions}>
+                    {report.sessionId && mustSettleFirst(report, now) ? (
+                      <ButtonLink
+                        href={`/staff/insiders/sessions/${report.sessionId}`}
+                        size="sm"
+                        prefetch={false}
+                      >
+                        Settle the session first
+                      </ButtonLink>
+                    ) : null}
                     <DecisionForm
                       action={closeInsiderReportAction}
                       values={{ reportId: report.id, resolution: 'action_taken' }}
+                      variant={mustSettleFirst(report, now) ? 'ghost' : 'outline'}
                       submit="Close: action taken"
                       about={`report ${report.id}`}
                     />
                     <DecisionForm
                       action={closeInsiderReportAction}
                       values={{ reportId: report.id, resolution: 'no_action' }}
+                      variant="ghost"
                       submit="Close: nothing to do"
                       about={`report ${report.id}`}
                     />

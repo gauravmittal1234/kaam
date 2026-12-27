@@ -18,6 +18,7 @@ export function MatchRow({
   brief,
   pane,
   logo,
+  isMissNamed,
 }: {
   item: MatchListItem;
   now: Date;
@@ -29,11 +30,14 @@ export function MatchRow({
   /** In the list with a job open beside it: where a click goes, and whether this is the one. */
   pane?: { href: string; isPicked: boolean };
   logo?: string | null;
+  /** The heading over it says what it misses: it is not said again to the eye. */
+  isMissNamed?: boolean;
 }) {
   const href = `/matches/${item.roleId}`;
   const isOld = isOldPosting(item.postedAt, now);
   // Among a few there is room for one, where the pay would be.
   const reasons = brief ? (item.pay ? [] : item.topReasons.slice(0, 1)) : item.topReasons;
+  const misses = isMissNamed ? reasons.filter((reason) => reason.kind === 'outside') : [];
   return (
     <JobCard
       look={brief ? 'row' : 'card'}
@@ -59,13 +63,25 @@ export function MatchRow({
           ? engagementText(item.engagement, item.contractMonths)
           : null
       }
-      detail={`${postedShort(item.postedAt, now)}${isOld ? ', may be filled' : ''}`}
+      detail={
+        <>
+          {postedShort(item.postedAt, now) ?? 'No date given'}
+          {isOld ? ', may be filled' : ''}
+          {misses.map((reason) => (
+            <span key={reason.text} className="visually-hidden">
+              . Outside your preferences: {reason.text}
+            </span>
+          ))}
+        </>
+      }
       hasLongDetail={isOld}
       pay={item.pay}
       fit={item.isOutsidePreferences ? null : <Fit score={item.score} />}
-      reasons={reasons.map((reason) => (
-        <ReasonList key={`${reason.dimension}:${reason.text}`} reasons={[reason]} isBrief />
-      ))}
+      reasons={reasons
+        .filter((reason) => !misses.includes(reason))
+        .map((reason) => (
+          <ReasonList key={`${reason.dimension}:${reason.text}`} reasons={[reason]} isBrief />
+        ))}
       status={item.isCompanyReviewed ? flag : <Badge tone="amber">Company not reviewed</Badge>}
       actions={
         brief ? (

@@ -158,7 +158,11 @@ export default async function MatchesPage({
   // On a wide screen one job is open beside the list: the one picked, or else the first.
   const asked = Number(raw.role);
   const ordered =
-    filters.view === 'outside' ? groupsOf(list.items).flatMap((group) => group.items) : list.items;
+    list.items.length === 0
+      ? closest
+      : filters.view === 'outside'
+        ? groupsOf(list.items).flatMap((group) => group.items)
+        : list.items;
   const picked = hasPane
     ? (ordered.find((item) => item.roleId === asked) ?? ordered[0])?.roleId
     : undefined;
@@ -175,14 +179,15 @@ export default async function MatchesPage({
         size="md"
       />
     ) : null;
-  const row = (item: MatchListItem, isAlone = false) => (
+  const row = (item: MatchListItem, isMissNamed = false) => (
     <MatchRow
       key={item.roleId}
       item={item}
       now={now}
       logo={logos.get(item.companyId)}
       flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
-      pane={isAlone ? undefined : { href: paneHref(item.roleId), isPicked: item.roleId === picked }}
+      pane={hasPane ? { href: paneHref(item.roleId), isPicked: item.roleId === picked } : undefined}
+      isMissNamed={isMissNamed}
       action={actionFor(item)}
     />
   );
@@ -229,7 +234,7 @@ export default async function MatchesPage({
                 {closest.length > 0 ? (
                   <section className={styles.closest} aria-label="The closest without filters">
                     <h2>Closest without the filters</h2>
-                    <ol className={matchStyles.cards}>{closest.map((item) => row(item, true))}</ol>
+                    <ol className={matchStyles.cards}>{closest.map((item) => row(item))}</ol>
                   </section>
                 ) : null}
               </>
@@ -242,7 +247,8 @@ export default async function MatchesPage({
                 {filters.view === 'outside' ? (
                   <ByMiss
                     items={list.items}
-                    row={(item) => row(item)}
+                    row={row}
+                    picked={picked}
                     isWhole={list.pageCount === 1}
                   />
                 ) : (
@@ -311,7 +317,7 @@ const MISS_TITLE: Record<Miss, string> = {
   engagement: 'Another kind of work',
   title: 'Another kind of role',
   other: 'Another kind of company',
-  several: 'More than one thing missed',
+  several: 'Several things missed',
 };
 
 /** Jobs outside the preferences, by the one thing that kept each out: nearest first. */
@@ -329,44 +335,55 @@ function groupsOf(items: MatchListItem[]) {
   });
 }
 
-/** Each group with what would bring its jobs in. */
+/** Each group on a line of its own, with what would bring its jobs in. The nearest is open. */
 function ByMiss({
   items,
   row,
+  picked,
   isWhole,
 }: {
   items: MatchListItem[];
-  row: (item: MatchListItem) => ReactNode;
+  row: (item: MatchListItem, isMissNamed: boolean) => ReactNode;
+  /** The job open beside the list: its group is open too. */
+  picked: number | undefined;
   /** All of them are here, so that a count is the whole count. */
   isWhole: boolean;
 }) {
-  return groupsOf(items).map((group) => (
+  return groupsOf(items).map((group, index) => (
     <section key={group.miss} className={styles.missed} aria-labelledby={`miss-${group.miss}`}>
-      <div className={styles.missedHead}>
-        <h2 id={`miss-${group.miss}`}>
-          {MISS_TITLE[group.miss]} {isWhole ? <span>{group.items.length}</span> : null}
-        </h2>
-        <div>
-          <Widen {...group} />
-        </div>
+      <details open={index === 0 || group.items.some((item) => item.roleId === picked)}>
+        <summary>
+          <Icon name="down" size="sm" />
+          <h2 id={`miss-${group.miss}`}>
+            {MISS_TITLE[group.miss]} {isWhole ? <span>{group.items.length}</span> : null}
+          </h2>
+        </summary>
+        <ol className={matchStyles.cards}>
+          {group.items.map((item) => row(item, group.miss !== 'several'))}
+        </ol>
+      </details>
+      <div className={styles.include}>
+        <Widen {...group} />
       </div>
-      <ol className={matchStyles.cards}>{group.items.map(row)}</ol>
     </section>
   ));
 }
 
 function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
   if (miss === 'location') {
-    const cities = [...new Set(items.flatMap((item) => item.cities))].slice(0, 3);
+    const cities = [...new Set(items.flatMap((item) => item.cities))];
     if (cities.length > 0) {
-      return cities.map((city) => (
-        <WidenButton
-          key={city}
-          label={`Add ${city}`}
-          done={`${city} added to your places. Matches are being worked out again.`}
-          widen={widenAction.bind(null, { city })}
-        />
-      ));
+      // One stands on the line of its group; the rest are a line under it.
+      return cities
+        .slice(0, 3)
+        .map((city) => (
+          <WidenButton
+            key={city}
+            label={`Add ${city}`}
+            done={`${city} added to your places. Matches are being worked out again.`}
+            widen={widenAction.bind(null, { city })}
+          />
+        ));
     }
     return (
       <WidenButton
@@ -389,12 +406,14 @@ function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
   }
   return (
     <ButtonLink size="sm" href="/preferences">
-      <Icon name="edit" size="sm" />
-      {miss === 'pay'
-        ? 'Change your minimum'
-        : miss === 'title'
-          ? 'Change your roles'
-          : 'Change what you asked for'}
+      Change
+      <span className="visually-hidden">
+        {miss === 'pay'
+          ? ' your minimum'
+          : miss === 'title'
+            ? ' your roles'
+            : ' what you asked for'}
+      </span>
     </ButtonLink>
   );
 }

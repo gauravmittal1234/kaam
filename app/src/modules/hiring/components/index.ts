@@ -6,7 +6,6 @@ export {
   AlsoOnRolishNotice,
   ApplyThroughRolishCard,
   OwnApplicationCard,
-  OwnThreadAbout,
   OwnThreadView,
 } from './CandidateViews';
 export { HiringHomeView } from './HomeView';

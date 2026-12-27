@@ -4,9 +4,54 @@
   gap: 16px;
   align-items: start;
 }
+/* Each interview there is, is held here until it is answered: with none waiting, no card. */
+.asked:not(:has([data-testid='own-interview'])) {
+  display: none;
+}
+.cols:not(:has([data-testid='own-interview'], [data-testid='own-offer'])) {
+  display: none;
+}
+/* In the drawer: its own space is enough. */
+.opened {
+  --pad: 0px;
+}
+.opened > section {
+  padding-top: 0;
+  border-top: 0;
+}
+.rest summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 var(--pad);
+  list-style: none;
+  font: var(--t-row);
+  cursor: pointer;
+}
+.rest summary::-webkit-details-marker {
+  display: none;
+}
+.rest summary span {
+  color: var(--mute);
+  font-weight: 500;
+}
+.rest summary svg {
+  margin-left: auto;
+  color: var(--mute);
+  transition: transform var(--menu);
+}
+.rest[open] summary svg {
+  transform: rotate(180deg);
+}
 @media (min-width: 961px) {
-  .cols[data-both] {
+  .cols:has([data-testid='own-interview']):has([data-testid='own-offer']) {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rest summary svg {
+    transition: none;
   }
 }

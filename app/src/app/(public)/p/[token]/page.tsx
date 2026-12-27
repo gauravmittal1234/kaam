@@ -65,6 +65,9 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
                 <strong>{page.candidateName}</strong>
                 for {page.roleTitle} at {page.companyName}
               </p>
+              {page.hasVoiceIntro ? (
+                <VoicePlayer src={`/p/${token}/voice`} name={firstName} />
+              ) : null}
             </div>
             <h1 data-size={sizeOf(title)}>{title}</h1>
             <div className={styles.answer}>
@@ -76,9 +79,6 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
                   <strong>Want to talk?</strong> Reply to the message this link came in.
                 </span>
               </p>
-              {page.hasVoiceIntro ? (
-                <VoicePlayer src={`/p/${token}/voice`} name={firstName} />
-              ) : null}
             </div>
           </div>
         </header>

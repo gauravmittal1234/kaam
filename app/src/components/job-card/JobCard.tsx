@@ -41,7 +41,7 @@ export interface JobCardProps {
   actions?: ReactNode;
   /** A line of its own under everything. */
   foot?: ReactNode;
-  /** The job opens beside the list on a wide screen: the main step shows on hover. */
+  /** The job opens beside the list on a wide screen: the main step is there. */
   opensBeside?: boolean;
   isPicked?: boolean;
   'data-testid'?: string;

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnThread, listOwnApplications } from '@/modules/hiring';
-import { OwnThreadAbout, OwnThreadView } from '@/modules/hiring/components';
+import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
 
@@ -47,9 +47,8 @@ export default async function HiringThreadPage({
       threads={threads}
       current={`/messages/hiring/${thread.applicationId}`}
       logos={logos}
-      aside={<OwnThreadAbout thread={thread} stage={own?.stage ?? null} logo={logo} />}
     >
-      <OwnThreadView thread={thread} logo={logo} needsAnswer={own?.needsAnswer ?? false} />
+      <OwnThreadView thread={thread} application={own} logo={logo} />
     </MessagesFrame>
   );
 }

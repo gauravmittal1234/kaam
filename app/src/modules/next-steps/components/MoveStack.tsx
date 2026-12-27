@@ -15,6 +15,8 @@ export interface Move {
   who: string | null;
   when: string | null;
   isUrgent: boolean;
+  /** The figure it is about, large beside it: what is offered, the time that is booked. */
+  figure?: { value: string; label: string };
   /** The one thing to do about it. */
   action: ReactNode;
 }
@@ -87,7 +89,7 @@ export function MoveStack({ moves }: { moves: Move[] }) {
     <section className={styles.moves} data-testid="next-steps" aria-labelledby="next-title">
       <header>
         <h2 id="next-title">{WORD[shown.length]} for today</h2>
-        {moves.length > SHOWN ? <Link href="/tracker">{moves.length} waiting</Link> : null}
+        {moves.length > SHOWN ? <Link href="/tracker">{moves.length - SHOWN} more</Link> : null}
       </header>
       <ol ref={list}>
         {shown.map((move, index) =>
@@ -97,6 +99,7 @@ export function MoveStack({ moves }: { moves: Move[] }) {
               data-move-key={move.key}
               data-front
               data-urgent={move.isUrgent || undefined}
+              data-figure={move.figure ? true : undefined}
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onEnd}
@@ -114,6 +117,12 @@ export function MoveStack({ moves }: { moves: Move[] }) {
                   </p>
                 ) : null}
               </div>
+              {move.figure ? (
+                <p className={styles.figure}>
+                  <b>{move.figure.value}</b>
+                  <span>{move.figure.label}</span>
+                </p>
+              ) : null}
               <div className={styles.actions}>
                 {move.action}
                 {next ? (

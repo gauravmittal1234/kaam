@@ -171,6 +171,9 @@ test('staff work through every queue, and each decision is on the record', async
   await page.goto('/staff/insiders');
   const report = page.getByTestId('insider-report').filter({ hasText: word });
   await expect(report).toContainText(`details ${word}`);
+  // By name, never by number.
+  await expect(report).toContainText('Reported by');
+  await expect(report).not.toContainText(/person \d/i);
   await expectNoSidewaysScroll(page);
   await report.getByRole('link', { name: `Session ${made.sessionId}` }).click();
   await expect(
@@ -193,5 +196,10 @@ test('staff work through every queue, and each decision is on the record', async
     await expect(log.filter({ hasText: String(about) }).first()).toContainText('Desk Sample');
   }
   await expect(page.locator('body')).not.toContainText(word);
+  // It is searched by what was done, or by the number of a record.
+  await page.getByRole('searchbox', { name: 'Find by words or a number' }).fill('settled');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/find=settled/);
+  await expect(log.first()).toContainText('settled insider session');
   await expectNoSidewaysScroll(page);
 });

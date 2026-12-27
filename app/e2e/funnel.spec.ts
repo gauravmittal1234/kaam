@@ -64,6 +64,7 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
 
   const pace = page.getByTestId('funnel-pace');
   await expect(pace).toHaveText('About 2 interviews a month, and an offer in about 8 months');
+  await expect(page.getByTestId('funnel-quicker')).toContainText('Send 2 more a week');
   const slider = page.getByRole('slider', { name: 'Pitches a week' });
   // A handle on the drawing moves the same goal: 50 px up is ten more a week.
   const handle = page.getByTestId('funnel-handles').getByText('10 a week');

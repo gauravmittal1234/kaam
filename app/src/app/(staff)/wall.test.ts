@@ -40,7 +40,7 @@ describe('the staff desk', () => {
 
   it('is the only screen or action that uses the company review functions', () => {
     const calls =
-      /\b(listCompaniesToReview|markCompanyReviewed|resolveHeldCompany|listDoubtfulDomains|holdCompany|liftCompanyHold|listCompaniesOnHold|findCompaniesByName|listCompanyPeople|removeCompanyPerson|letPersonBack)\b/;
+      /\b(listCompaniesToReview|markCompanyReviewed|resolveHeldCompany|listDoubtfulDomains|holdCompany|liftCompanyHold|listCompaniesOnHold|findCompaniesByName|listCompanyPeople|listRolesForStaff|removeCompanyPerson|letPersonBack)\b/;
     const users = files(path.join(SRC, 'app')).filter((file) => calls.test(text(file)));
     expect(users.length).toBeGreaterThan(0);
     expect(users.map(relative).filter((name) => !name.startsWith('app/(staff)/'))).toEqual([]);

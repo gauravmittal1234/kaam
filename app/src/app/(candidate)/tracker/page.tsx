@@ -15,6 +15,10 @@ import {
 import { requirePageUser } from '@/lib/auth';
 import { writeDay } from '@/lib/india-time';
 import { getCompanyLogos, type CompanyLogos } from '@/modules/companies';
+import { getFunnelView } from '@/modules/funnel';
+import { FunnelCard } from '@/modules/funnel/components';
+import { getMatchReadiness } from '@/modules/matching';
+import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
@@ -27,6 +31,7 @@ import {
 import { StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
 
 export const metadata: Metadata = { title: 'Applications' };
@@ -34,6 +39,8 @@ export const dynamic = 'force-dynamic';
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 const ON_BOARD = ['sent', 'replied', 'interview', 'offer'] as const;
+/** With fewer than this there is room for what comes next: the week's plan, and jobs to pitch. */
+const FEW = 4;
 const ENDED: readonly TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
 
 interface Entry {
@@ -82,12 +89,17 @@ export default async function ApplicationsPage({
     })
     .sort((a, b) => a.order - b.order)
     .map(({ entry }) => entry);
+  // What waits but belongs to no pitch: an interview or an offer they added themselves.
+  const loose =
+    stage || companyId || isBoard
+      ? []
+      : steps.filter((step) => step.section === 'applications' && step.pitchId === null);
   const company = tracker.companies.find((item) => item.id === companyId);
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
     (item) => tracker.funnel[item] > 0 || item === stage,
   );
   const groups = [
-    { title: 'Needs you', isYours: true, entries: entries.filter((each) => each.step) },
+    { title: 'Needs you', isYours: true, loose, entries: entries.filter((each) => each.step) },
     {
       title: 'In progress',
       entries: entries.filter((each) => !each.step && !ENDED.includes(each.stage)),
@@ -96,7 +108,7 @@ export default async function ApplicationsPage({
       title: 'Ended',
       entries: entries.filter((each) => !each.step && ENDED.includes(each.stage)),
     },
-  ].filter((group) => group.entries.length > 0);
+  ].filter((group) => group.entries.length + (group.loose?.length ?? 0) > 0);
 
   return (
     <Stack>
@@ -109,7 +121,7 @@ export default async function ApplicationsPage({
           </>
         }
       />
-      {tracker.total === 0 ? (
+      {tracker.total === 0 && loose.length === 0 ? (
         <Card>
           <EmptyState
             art="applications"
@@ -161,7 +173,7 @@ export default async function ApplicationsPage({
           ) : null}
           {isBoard ? (
             <Stages entries={entries} now={now} logos={logos} />
-          ) : entries.length === 0 ? (
+          ) : groups.length === 0 ? (
             <Card>
               <EmptyState
                 title="Nothing here"
@@ -180,7 +192,10 @@ export default async function ApplicationsPage({
             groups.map((group) => (
               <section key={group.title} aria-label={group.title} className={styles.group}>
                 <h2 data-yours={group.isYours}>
-                  {group.title} <span>{group.entries.length.toLocaleString('en-IN')}</span>
+                  {group.title}{' '}
+                  <span>
+                    {(group.entries.length + (group.loose?.length ?? 0)).toLocaleString('en-IN')}
+                  </span>
                 </h2>
                 <ul>
                   {group.entries.map((entry, index) => (
@@ -192,13 +207,57 @@ export default async function ApplicationsPage({
                       logo={logos.get(entry.item.companyId)}
                     />
                   ))}
+                  {group.loose?.map((step, index) => (
+                    <LooseRow
+                      key={step.key}
+                      step={step}
+                      isFirst={group.entries.length === 0 && index === 0}
+                    />
+                  ))}
                 </ul>
               </section>
             ))
           )}
         </>
       )}
+      {tracker.total < FEW && !isBoard && !stage && !company ? (
+        <WhatNext userId={user.id} now={now} isNew={tracker.total === 0} />
+      ) : null}
     </Stack>
+  );
+}
+
+async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isNew: boolean }) {
+  const [funnel, readiness] = await Promise.all([
+    getFunnelView(userId, { now }),
+    getMatchReadiness(userId),
+  ]);
+  const fresh =
+    readiness.status === 'ready'
+      ? (await freshMatches(userId, now)).fresh.slice(0, ROLES_SHOWN)
+      : [];
+  const logos = await getCompanyLogos(fresh.map((item) => item.companyId));
+  return (
+    <>
+      {isNew ? null : <FunnelCard view={funnel} />}
+      {fresh.length > 0 ? (
+        <MatchActionsProvider>
+          <JobsRail
+            title="Pitch for these next"
+            label="Jobs to pitch for next"
+            link={
+              <ButtonLink href="/matches" variant="ghost">
+                See all jobs
+              </ButtonLink>
+            }
+          >
+            {fresh.map((item) => (
+              <MatchRow key={item.roleId} item={item} now={now} logo={logos.get(item.companyId)} />
+            ))}
+          </JobsRail>
+        </MatchActionsProvider>
+      ) : null}
+    </>
   );
 }
 
@@ -293,6 +352,42 @@ function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: C
         </p>
       ) : null}
     </>
+  );
+}
+
+/** An interview or an offer from elsewhere that waits: it has no pitch, so no stage. */
+function LooseRow({ step, isFirst }: { step: NextStep; isFirst: boolean }) {
+  const [role, ...rest] = step.about.split(' · ');
+  const company = rest.join(' · ');
+  return (
+    <li className={styles.row} data-testid="tracker-loose">
+      <CompanyMark name={company || step.about} size="lg" />
+      <div className={styles.what}>
+        <h3>
+          <Link href={step.href}>{role}</Link>
+        </h3>
+        {company ? <p>{company}</p> : null}
+        <p>Added by you</p>
+      </div>
+      <div className={styles.status}>
+        <strong>{step.title}</strong>
+        {step.when ? (
+          step.isUrgent ? (
+            <Badge tone="amber">{step.when}</Badge>
+          ) : (
+            <p>{step.when}</p>
+          )
+        ) : null}
+      </div>
+      <ButtonLink
+        href={step.href}
+        variant={isFirst ? 'primary' : 'outline'}
+        className={styles.action}
+      >
+        {step.action}
+        <span className="visually-hidden">: {step.about}</span>
+      </ButtonLink>
+    </li>
   );
 }
 

@@ -273,11 +273,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
       return null;
     };
   });
-  // It is one row until it is wanted, and stands open when no follow-up is planned.
-  const channels = page.locator('#channels');
-  if ((await channels.getAttribute('open')) === null) {
-    await channels.getByText('Write on LinkedIn or WhatsApp').click();
-  }
+  await page.getByTestId('open-channels').click();
   await page.getByTestId('open-linkedin').click();
   await page.getByLabel('Their WhatsApp number').fill('91 00000 00000');
   await page.getByTestId('open-whatsapp').click();
@@ -285,6 +281,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   expect(opened[0]).toBe('https://www.linkedin.com/');
   expect(opened[1]).toMatch(/^https:\/\/wa\.me\/910000000000\?text=Hi%2C%20I'm%20Asha%20Sample/);
   expect(decodeURIComponent(opened[1] as string)).toContain(pageUrl);
+  await closeSheet(page);
   await eventually(page, async () => {
     await expect(page.getByTestId('timeline')).toContainText('You opened WhatsApp', {
       timeout: 1000,
@@ -296,9 +293,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   expect(requests.join('\n')).not.toMatch(/0000000000|00000 00000/);
 
   // The candidate sets a later stage by hand.
-  await page.getByTestId('open-stage').click();
-  await page.getByLabel('Where does this stand now?').selectOption({ label: 'Interview' });
-  await page.getByTestId('set-stage').click();
+  await page.getByRole('button', { name: 'Move to Interview' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   await page.goto('/home');
   await expect(page.getByTestId('home-funnel').getByTestId('funnel-step-interview')).toContainText(

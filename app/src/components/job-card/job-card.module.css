@@ -48,6 +48,9 @@
 }
 
 /* ---- the three looks ---- */
+.job[data-look='card'] > .body:not(:has(.actions)) {
+  padding-bottom: 12px;
+}
 .job[data-look='card'] {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -208,16 +211,20 @@
 .reasons {
   flex: 1;
   min-width: 0;
-  /* One line: the second reason shows only where all of it fits. */
+  /* As many lines as they need: a reason is never cut. */
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
-  height: 18px;
-  overflow: hidden;
 }
-.reasons:has([data-kind='outside']) {
-  height: auto;
-  max-height: 36px;
+/* In little room the strongest one is enough to see. The others are read out. */
+@container (max-width: 599px) {
+  .reasons > :nth-child(n + 2) {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
 }
 .status {
   flex: none;
@@ -400,15 +407,6 @@
     .job[data-look='card'] .reasons {
       flex: 0 0 100%;
       display: block;
-      height: auto;
-      max-height: 36px;
-    }
-    .job[data-look='card'] .reasons > :nth-child(n + 2) {
-      position: absolute;
-      clip-path: inset(50%);
-      height: 1px;
-      width: 1px;
-      overflow: hidden;
     }
     .job[data-look='card'] .actions > [data-corner='words'] {
       margin: 4px 0;
@@ -546,7 +544,7 @@
   }
 }
 
-/* ---- the job opens beside the list: the pitch is there, and here on hover ---- */
+/* ---- the job opens beside the list, and the pitch with it: nothing here moves on hover ---- */
 @media (min-width: 1100px) {
   .job[data-beside] > .body {
     padding: 12px 14px 6px;
@@ -562,20 +560,6 @@
   }
   .job[data-beside] .actions > :not([data-corner]) {
     display: none;
-    min-height: 32px;
-    padding: 0 12px;
-    order: 0;
-    margin: 0 4px 0 0;
-  }
-  .job[data-beside]:not([data-picked]):is(:hover, :focus-within) .actions > :not([data-corner]) {
-    display: inline-flex;
-    animation: appear var(--menu) var(--ease);
-  }
-  /* "Open pitch" says what the badge said. */
-  .job[data-beside]:not([data-picked]):is(:hover, :focus-within)
-    .last:has(.actions > :not([data-corner]))
-    .status {
-    display: none;
   }
   .job[data-look='card'][data-picked],
   .job[data-look='card'][data-picked]:hover {
@@ -589,13 +573,6 @@
     color: var(--ind-press);
   }
 }
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateX(4px);
-  }
-}
-
 /* ---- on its way ---- */
 .waiting {
   display: grid;

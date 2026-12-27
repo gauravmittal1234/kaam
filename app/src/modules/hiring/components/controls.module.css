@@ -65,3 +65,12 @@
   border-radius: var(--r-md);
   background: var(--sunken);
 }
+.other {
+  justify-self: start;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.other:hover {
+  text-decoration: underline;
+}

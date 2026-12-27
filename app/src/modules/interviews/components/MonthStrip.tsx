@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
 import { addDays, dayParts, daysFrom, spanOfDays } from '../week';
 import styles from './month.module.css';
+import { OpenMark } from './OnCalendar';
 
 export interface DayMark {
   key: string;
@@ -15,6 +17,8 @@ export interface DayMark {
   /** Read out, and shown on hover. */
   text: string;
   href: string;
+  /** Opens here, in a drawer, in place of going to `href`. */
+  opens?: { title: string; content: ReactNode };
 }
 
 const ICON: Record<DayMark['kind'], IconName> = {
@@ -25,6 +29,8 @@ const ICON: Record<DayMark['kind'], IconName> = {
 /** Two weeks at least, and as far as there is something, up to six. */
 const LEAST_WEEKS = 2;
 const MOST_WEEKS = 6;
+/** What is later than this is on no day of it. */
+export const SHOWN_DAYS = MOST_WEEKS * 7;
 
 /** The next weeks with every interview and answer-by date on its day. */
 export function MonthStrip({
@@ -86,13 +92,32 @@ export function MonthStrip({
                   {date === '1' ? <small> {month}</small> : null}
                 </span>
               </span>
-              {here.map((mark) =>
-                isSample ? (
-                  <span key={mark.key} className={styles.mark} data-kind={mark.kind}>
+              {here.map((mark) => {
+                const words = (
+                  <>
                     <Icon name={ICON[mark.kind]} size="sm" />
                     <b>{mark.short}</b>
                     <span>{mark.name}</span>
-                  </span>
+                  </>
+                );
+                if (isSample) {
+                  return (
+                    <span key={mark.key} className={styles.mark} data-kind={mark.kind}>
+                      {words}
+                    </span>
+                  );
+                }
+                return mark.opens ? (
+                  <OpenMark
+                    key={mark.key}
+                    name={mark.text}
+                    title={mark.opens.title}
+                    className={styles.mark}
+                    kind={mark.kind}
+                    label={words}
+                  >
+                    {mark.opens.content}
+                  </OpenMark>
                 ) : (
                   <Link
                     key={mark.key}
@@ -102,12 +127,10 @@ export function MonthStrip({
                     title={mark.text}
                     aria-label={mark.text}
                   >
-                    <Icon name={ICON[mark.kind]} size="sm" />
-                    <b>{mark.short}</b>
-                    <span>{mark.name}</span>
+                    {words}
                   </Link>
-                ),
-              )}
+                );
+              })}
             </li>
           );
         })}

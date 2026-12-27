@@ -54,3 +54,15 @@
     margin-top: -8px;
   }
 }
+
+/* ---- the hiring team's side of an application, inside its desk ---- */
+.team > :first-child {
+  border-top: 0;
+}
+.none {
+  padding: 20px var(--pad) 4px;
+  color: var(--ink2);
+}
+.none + * {
+  border-top: 0;
+}

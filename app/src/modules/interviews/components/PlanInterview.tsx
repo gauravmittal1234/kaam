@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { proposeInterviewAction, proposeNewTimesAction } from '@/app/actions/interviews';
 import { Problem, useRun } from '@/components/forms';
 import { Button, Dialog, Field, Icon, Popover } from '@/components/ui';
@@ -20,6 +20,8 @@ export function ProposeTimes({
   earliest,
   initial,
   variant = 'outline',
+  size = 'sm',
+  block,
 }: {
   target: Target;
   label: string;
@@ -27,6 +29,8 @@ export function ProposeTimes({
   earliest: string;
   initial?: InterviewFormValues;
   variant?: 'outline' | 'primary';
+  size?: 'sm' | 'md';
+  block?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const { pending, error, run, setError } = useRun();
@@ -37,7 +41,13 @@ export function ProposeTimes({
   };
   return (
     <>
-      <Button size="sm" variant={variant} aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+      <Button
+        size={size}
+        block={block}
+        variant={variant}
+        aria-haspopup="dialog"
+        onClick={() => setIsOpen(true)}
+      >
         {label}
       </Button>
       <Dialog
@@ -112,12 +122,27 @@ function PlanForm({
       : [...options, { key: nextKey(options), value: time }];
     change([...next].sort((a, b) => (a.value || '~').localeCompare(b.value || '~')));
   };
+  const details = useRef<HTMLDetailsElement>(null);
+  const [isAsked, setIsAsked] = useState(false);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (chosen.length === 0) {
+      setIsAsked(true);
+      return;
+    }
     onSend({ ...valuesFrom(new FormData(event.currentTarget)), slots: chosen });
   };
   return (
-    <form id={id} className={styles.plan} onSubmit={submit} aria-label="Plan the interview">
+    <form
+      id={id}
+      className={styles.plan}
+      onSubmit={submit}
+      aria-label="Plan the interview"
+      // The browser can only point at what it can see.
+      onInvalidCapture={() => {
+        if (details.current) details.current.open = true;
+      }}
+    >
       <section className={styles.left} aria-label="When">
         <div className={styles.lead}>
           <p>
@@ -127,6 +152,11 @@ function PlanForm({
             {chosen.length} of {MAX_SLOTS}
           </span>
         </div>
+        {isAsked && chosen.length === 0 ? (
+          <p role="alert" className={styles.missing}>
+            Press at least one time first.
+          </p>
+        ) : null}
         <WeekPicker
           earliest={earliest}
           latest={`${addDays(earliest.slice(0, 10), MAX_DAYS_AHEAD - 1)}T23:59`}
@@ -136,63 +166,77 @@ function PlanForm({
           onToggle={toggle}
         />
       </section>
-      <section className={styles.right} aria-label="Details">
+      <section className={styles.right} aria-label="What you send">
         <Preview times={chosen} minutes={minutes} />
-        <fieldset className={styles.exact}>
-          <legend>
-            Exact times
-            <Popover isIconOnly label="About exact times">
-              For a time that is not on the half hour, or is before 9 am or after 7 pm.
-            </Popover>
-          </legend>
-          {options.map((option, index) => (
-            <div key={option.key} className={styles.option}>
-              <Field
-                hideLabel
-                label={
-                  options.length === 1
-                    ? 'Day and time, in India'
-                    : `Option ${index + 1}, India time`
-                }
-                name="slot"
-                type="datetime-local"
-                min={earliest}
-                required={index === 0}
-                value={option.value}
-                onChange={(event) =>
-                  change(
-                    options.map((each) =>
-                      each.key === option.key ? { ...each, value: event.target.value } : each,
-                    ),
-                  )
-                }
-              />
-              {options.length > 1 ? (
+        <details ref={details} className={styles.details}>
+          <summary>
+            <span>
+              Details
+              <small>Length, link, who comes, exact times</small>
+            </span>
+            <Icon name="down" size="sm" />
+          </summary>
+          <div>
+            <DetailFields
+              initial={initial}
+              noteLabel="Note to the candidate"
+              onLength={setMinutes}
+            />
+            <fieldset className={styles.exact}>
+              <legend>
+                Exact times
+                <Popover isIconOnly label="About exact times">
+                  For a time that is not on the half hour, or is before 9 am or after 7 pm.
+                </Popover>
+              </legend>
+              {options.map((option, index) => (
+                <div key={option.key} className={styles.option}>
+                  <Field
+                    hideLabel
+                    label={
+                      options.length === 1
+                        ? 'Day and time, in India'
+                        : `Option ${index + 1}, India time`
+                    }
+                    name="slot"
+                    type="datetime-local"
+                    min={earliest}
+                    value={option.value}
+                    onChange={(event) =>
+                      change(
+                        options.map((each) =>
+                          each.key === option.key ? { ...each, value: event.target.value } : each,
+                        ),
+                      )
+                    }
+                  />
+                  {options.length > 1 ? (
+                    <Button
+                      iconOnly
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Remove option ${index + 1}`}
+                      title="Remove"
+                      onClick={() => change(options.filter((each) => each.key !== option.key))}
+                    >
+                      <Icon name="x" size="sm" />
+                    </Button>
+                  ) : null}
+                </div>
+              ))}
+              {options.length < MAX_SLOTS ? (
                 <Button
-                  iconOnly
                   size="sm"
                   variant="ghost"
-                  aria-label={`Remove option ${index + 1}`}
-                  title="Remove"
-                  onClick={() => change(options.filter((each) => each.key !== option.key))}
+                  onClick={() => change([...options, { key: nextKey(options), value: '' }])}
                 >
-                  <Icon name="x" size="sm" />
+                  <Icon name="plus" size="sm" />
+                  Add another time
                 </Button>
               ) : null}
-            </div>
-          ))}
-          {options.length < MAX_SLOTS ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => change([...options, { key: nextKey(options), value: '' }])}
-            >
-              <Icon name="plus" size="sm" />
-              Add another time
-            </Button>
-          ) : null}
-        </fieldset>
-        <DetailFields initial={initial} noteLabel="Note to the candidate" onLength={setMinutes} />
+            </fieldset>
+          </div>
+        </details>
       </section>
     </form>
   );

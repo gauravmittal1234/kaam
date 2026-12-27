@@ -8,7 +8,6 @@ import {
   DateMark,
   DotLine,
   Icon,
-  Popover,
   RecordList,
   RecordRow,
   type BadgeTone,
@@ -163,7 +162,10 @@ function GivenUpTime({ interview }: { interview: Interview }) {
           download
         >
           <Icon name="download" size="sm" />
-          Get the calendar cancellation
+          {/* The line above says it is for a calendar; a phone has no room to say it twice. */}
+          <span>
+            Get the <span className="visually-hidden">calendar </span>cancellation
+          </span>
         </ButtonLink>
       </div>
     </>
@@ -335,7 +337,10 @@ export function OwnInterviewList({
               <Badge tone={badge.tone}>{badge.text}</Badge>
             </div>
           </div>
-          <JustBooked isBooked={interview.status === 'booked'} />
+          <JustBooked
+            isBooked={interview.status === 'booked'}
+            when={interview.startsAt ? writeMoment(interview.startsAt) : null}
+          />
           {isOnHold ? (
             <p className={styles.notice} role="status" data-testid="interview-on-hold">
               This interview is on hold while Rolish checks the company’s details. For now you can’t
@@ -374,7 +379,7 @@ export function OwnInterviewList({
                 </ButtonLink>
               ) : null}
               {interview.source === 'outside' ? (
-                <>
+                <span className={own.together}>
                   <AddOutsideInterview
                     current={{
                       interviewId: interview.id,
@@ -390,7 +395,7 @@ export function OwnInterviewList({
                     }}
                   />
                   <RemoveOutsideInterview interviewId={interview.id} />
-                </>
+                </span>
               ) : (
                 <>
                   {interview.status === 'change_asked' || isOnHold ? null : (
@@ -412,7 +417,32 @@ export function OwnInterviewList({
 
 // --- the hiring team -----------------------------------------------------------------
 
-/** Interviews of one application, on its page. */
+/** The filled button for when planning an interview is the next thing to do on an application. */
+export function InterviewDoor({
+  applicationId,
+  interviews,
+  now,
+}: {
+  applicationId: number;
+  interviews: TeamInterview[];
+  now: Date;
+}) {
+  const earliest = indiaClock(new Date(now.getTime() + MIN_NOTICE_MINUTES * 60_000));
+  const asked = interviews.find(({ status }) => status === 'change_asked');
+  return (
+    <ProposeTimes
+      target={asked ? { interviewId: asked.id } : { applicationId }}
+      label={asked ? 'Offer other times' : 'Plan interview'}
+      earliest={earliest}
+      initial={asked}
+      variant="primary"
+      size="md"
+      block
+    />
+  );
+}
+
+/** Interviews of one application, on its page. Its one filled button is `InterviewDoor`. */
 export function TeamInterviewsCard({
   applicationId,
   interviews,
@@ -430,15 +460,14 @@ export function TeamInterviewsCard({
     (each) => each.status === 'proposed' || each.status === 'change_asked',
   );
   return (
-    <Card data-testid="interviews-card">
-      <CardHeader
-        title="Interviews"
-        actions={
-          <Popover isIconOnly label="How interviews work">
-            Offer a few times. The candidate accepts one or asks for others.
-          </Popover>
-        }
-      />
+    <section className={own.team} data-testid="interviews-card" aria-label="Interviews">
+      {interviews.length === 0 ? (
+        <p className={own.none}>
+          {isClosed
+            ? 'No interview was planned here.'
+            : 'Offer a few times. The candidate accepts one or asks for others.'}
+        </p>
+      ) : null}
       {interviews.map((interview) => {
         const badge = statusOf(interview, 'hiring');
         const initial = {
@@ -484,7 +513,6 @@ export function TeamInterviewsCard({
                   label="Offer other times"
                   earliest={earliest}
                   initial={initial}
-                  variant={interview.status === 'change_asked' ? 'primary' : 'outline'}
                 />
                 <EditDetails interviewId={interview.id} initial={initial} />
                 <CancelInterview interviewId={interview.id} side="hiring" />
@@ -508,12 +536,11 @@ export function TeamInterviewsCard({
           />
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 
-/** On the hiring home: what is booked for the company, soonest first. */
-/** The same as rows, for a drawer that already says what they are. India time. */
+/** What is booked for the company, as rows for a drawer that says what they are. India time. */
 export function UpcomingInterviewsList({ interviews }: { interviews: TeamInterview[] }) {
   return (
     <RecordList label="Booked with your team, India time">
@@ -537,6 +564,7 @@ export function UpcomingInterviewsList({ interviews }: { interviews: TeamIntervi
   );
 }
 
+/** On the hiring home: what is booked for the company, soonest first. */
 export function UpcomingInterviewsCard({ interviews }: { interviews: TeamInterview[] }) {
   if (interviews.length === 0) return null;
   return (

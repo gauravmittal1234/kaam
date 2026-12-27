@@ -116,7 +116,7 @@
 }
 .bubble {
   justify-self: start;
-  max-width: min(560px, 86%);
+  max-width: min(640px, 86%);
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -146,11 +146,42 @@
   color: var(--mute);
   overflow-wrap: anywhere;
 }
-/* On a wide screen the column beside the conversation says this. */
-@media (min-width: 1200px) {
-  .besideAbout {
-    display: none;
-  }
+.event {
+  justify-self: center;
+  max-width: 52ch;
+  font: var(--t-meta);
+  color: var(--mute);
+  text-align: center;
+  text-wrap: balance;
+}
+.eventCard {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 480px);
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--mar);
+  color: var(--ink);
+}
+.eventCard > svg {
+  flex: none;
+}
+.eventCard > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font: var(--t-meta);
+}
+.eventCard strong {
+  font: var(--t-label);
+  text-wrap: balance;
+}
+.eventCard a {
+  flex: none;
+  border-color: transparent;
 }
 @media (max-width: 960px) {
   .section,

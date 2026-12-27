@@ -8,11 +8,14 @@ export function PersonFilter({
   people,
   current,
   about,
+  find,
 }: {
   people: { id: number; name: string }[];
   current: number | null;
   /** The part of the desk that is chosen, kept. */
   about: string | null;
+  /** What was searched for, kept. */
+  find: string;
 }) {
   const router = useRouter();
   return (
@@ -24,6 +27,7 @@ export function PersonFilter({
       onChange={(event) => {
         const query = new URLSearchParams();
         if (about) query.set('about', about);
+        if (find) query.set('find', find);
         if (event.target.value) query.set('by', event.target.value);
         router.push(query.size > 0 ? `/staff/log?${query}` : '/staff/log');
       }}

@@ -73,6 +73,7 @@ export async function listStaffActions(
     areas?: string[];
     staffMemberId?: number;
     subject?: { type: string; id: number };
+    search?: { actions: string[]; subjectId: number | null };
   } = {},
 ): Promise<StaffActionRow[]> {
   return loadActions({
@@ -82,6 +83,7 @@ export async function listStaffActions(
     areas: options.areas ?? null,
     staffMemberId: options.staffMemberId ?? null,
     subject: options.subject ?? null,
+    search: options.search ?? null,
   });
 }
 

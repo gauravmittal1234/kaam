@@ -36,7 +36,8 @@
 .reasonsBrief li > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* Ours are far shorter. A title quoted from outside could be any length. */
+  -webkit-line-clamp: 4;
   overflow: hidden;
 }
 .reasons li {
@@ -69,10 +70,6 @@
   background: var(--mar-soft);
   border-radius: 50%;
   stroke-width: 2.5;
-}
-
-.reasonsBrief li[data-kind='outside'] > span {
-  -webkit-line-clamp: 3;
 }
 
 /* ---- undo bar ---- */
@@ -160,9 +157,8 @@
 .apply .small {
   overflow-wrap: anywhere;
 }
-/* Under the words of the link, past its icon. */
 .morePanel .apply .small {
-  padding: 0 12px 8px 36px;
+  padding: 0 12px 8px;
   margin-top: -8px;
 }
 .apply {

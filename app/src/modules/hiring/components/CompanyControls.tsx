@@ -246,62 +246,74 @@ export function EditName({ fullName, jobTitle }: { fullName: string; jobTitle: s
   );
 }
 
-/** How a colleague joins, and the address to send them. Rolish sends nothing itself. */
-export function InviteButton({
+/**
+ * Bring in a colleague, on the page itself. Rolish sends nothing: the button opens the person's
+ * own email with the words written, and the link can be copied for a chat.
+ */
+export function Invite({
   companyName,
   domain,
   joinUrl,
+  isAlone,
 }: {
   companyName: string;
   domain: string | null;
   joinUrl: string;
+  isAlone: boolean;
 }) {
-  const [isOpen, setOpen] = useState(false);
-  const [isCopied, setCopied] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const write = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const to = String(new FormData(event.currentTarget).get('colleague') ?? '').trim();
+    const body = [
+      `Join me on the hiring team of ${companyName} on Rolish.`,
+      `1. Open ${joinUrl}`,
+      '2. Sign in as “Hiring”.',
+      `3. Check your work email${domain ? ` at ${domain}` : ''}. Then you are in.`,
+    ].join('\n\n');
+    const query = `subject=${encodeURIComponent(`Join ${companyName} on Rolish`)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${encodeURIComponent(to)}?${query}`;
+    setSaid('Your email app has the message. Read it, then send it there.');
+  };
   return (
-    <>
-      <Button
-        variant="primary"
-        aria-haspopup="dialog"
-        onClick={() => {
-          setCopied(false);
-          setOpen(true);
-        }}
-      >
-        <Icon name="plus" size="sm" />
-        Bring in a colleague
-      </Button>
-      <Dialog
-        title="Bring in a colleague"
-        size="small"
-        isOpen={isOpen}
-        onClose={() => setOpen(false)}
-      >
-        <ol className={styles.how}>
-          <li>Send them the link below, from your own email or chat.</li>
-          <li>They sign in as “Hiring”.</li>
-          <li>
-            They check their work email{domain ? ` at ${domain}` : ''}. Then they are on the team of{' '}
-            {companyName}.
-          </li>
-        </ol>
-        <div className={styles.link}>
-          <code>{joinUrl}</code>
+    <section className={styles.invite} aria-labelledby="invite-title">
+      <div>
+        <h2 id="invite-title">
+          {isAlone ? 'Read applications with a colleague' : 'Bring in a colleague'}
+        </h2>
+        <p>
+          They sign in as “Hiring” and check their work email{domain ? ` at ${domain}` : ''}. Then
+          they are on the team.
+        </p>
+      </div>
+      <form onSubmit={write}>
+        <Field
+          label="Colleague’s work email"
+          name="colleague"
+          type="email"
+          autoComplete="off"
+          maxLength={320}
+          placeholder={domain ? `name@${domain}` : undefined}
+          required
+        />
+        <div className={styles.row}>
+          <Button type="submit" variant="primary">
+            Write the email
+          </Button>
           <Button
-            size="sm"
-            data-autofocus
             onClick={() => {
               void navigator.clipboard.writeText(joinUrl).then(
-                () => setCopied(true),
-                () => setCopied(false),
+                () => setSaid('Link copied.'),
+                () => setSaid(`Copy it from here: ${joinUrl}`),
               );
             }}
           >
-            <Icon name={isCopied ? 'check' : 'copy'} size="sm" />
-            {isCopied ? 'Copied' : 'Copy link'}
+            <Icon name="copy" size="sm" />
+            Copy the link
           </Button>
         </div>
-      </Dialog>
-    </>
+        <p role="status">{said ?? 'It opens in your own email. Rolish sends nothing.'}</p>
+      </form>
+    </section>
   );
 }

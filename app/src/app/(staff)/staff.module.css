@@ -150,6 +150,59 @@
   gap: 16px 24px;
 }
 
+/* What is past its time, before anything else. */
+.overdue {
+  padding: 20px var(--pad) 12px;
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: var(--surface);
+}
+.overdue h2 {
+  font: var(--t-row);
+}
+.overdue ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.overdue li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 48px;
+}
+.overdue li + li {
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+.overdue a {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-label);
+  color: inherit;
+}
+.overdue a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.overdue a:focus-visible {
+  outline: 0;
+}
+.overdue a:focus-visible::after {
+  outline: 2px solid var(--mar);
+  outline-offset: -2px;
+}
+.overdue li span {
+  flex: none;
+  font: 600 13px/18px var(--body);
+  color: var(--mar);
+}
+.overdue > p {
+  padding: 8px 0;
+  font: var(--t-meta);
+}
+
 /* ---- a part of a page ---- */
 .part {
   display: grid;
@@ -196,6 +249,13 @@
   position: relative;
   width: 280px;
   max-width: 100%;
+}
+/* The search and what narrows it, under one another where there is no room. */
+.finds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100vw - 2 * var(--gutter));
 }
 .search svg {
   position: absolute;
@@ -369,6 +429,34 @@
   border-radius: 50%;
   background: var(--mar);
   vertical-align: 2px;
+}
+/* Who reported whom. */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 24px;
+}
+.sides > svg {
+  color: var(--mute);
+}
+.side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.side > span:last-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side b {
+  font: var(--t-label);
+}
+.side small {
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .factList,
 .money {
@@ -803,6 +891,38 @@
   /* A quiet button alone starts where the text does. */
   .table .buttons:has(> :only-child [data-variant='ghost'], > [data-variant='ghost']:only-child) {
     margin-left: -12px;
+  }
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sides > svg {
+    display: none;
+  }
+  .overdue li {
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+  .overdue a {
+    flex-basis: 100%;
+  }
+  .overdue li svg {
+    display: none;
+  }
+  /* A long list: a person on two lines, with the button at the edge. */
+  .short .table tr {
+    position: relative;
+    padding: 10px 96px 10px var(--pad);
+  }
+  .short .table td[data-label='Agreed'] {
+    display: none;
+  }
+  .short .table td[data-kind='actions'] {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+  }
+  .short .table td[data-kind='actions'] .buttons {
+    margin: 0;
   }
   .table td[data-empty] {
     display: none;

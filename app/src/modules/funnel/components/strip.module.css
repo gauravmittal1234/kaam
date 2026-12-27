@@ -26,6 +26,11 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.all > p {
+  margin-bottom: 4px;
+  font: var(--t-small);
+  color: var(--mute);
+}
 .steps {
   list-style: none;
   margin: 0;
@@ -94,7 +99,7 @@
   .strip {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .steps,
+  .all,
   .link {
     grid-column: 1 / -1;
   }

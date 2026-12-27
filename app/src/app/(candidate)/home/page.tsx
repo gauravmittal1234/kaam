@@ -1,19 +1,27 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { JobCardSkeleton } from '@/components/job-card';
-import { Art, ButtonLink, Card, EmptyState, Icon, Stack } from '@/components/ui';
+import { Fit, JobCard, JobCardSkeleton } from '@/components/job-card';
+import { Badge, ButtonLink, Card, EmptyState, Icon, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { indiaClock, indiaDate } from '@/lib/india-time';
+import { indiaClock, indiaDate, writeDay } from '@/lib/india-time';
+import { shortRupees } from '@/lib/rupees';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { WeekAhead } from '@/modules/interviews/components';
+import { clockWords } from '@/modules/interviews/week';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
-import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
+import {
+  JobsRail,
+  MatchActionsProvider,
+  MatchRow,
+  ReasonList,
+} from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import { MoveStack, type Move } from '@/modules/next-steps/components';
-import { listOwnOffers } from '@/modules/offers';
+import { listOwnOffers, type OwnOffer } from '@/modules/offers';
+import { breakdownOf } from '@/modules/offers/types';
 import { listTracker, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
@@ -64,7 +72,7 @@ export default async function CandidateHomePage() {
   const logos = await getCompanyLogos(shown.map((item) => item.companyId));
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const moves: Move[] = [
-    ...steps.map(moveOf),
+    ...steps.map((step) => ({ ...moveOf(step), figure: figureOf(step, offers, interviews) })),
     ...(prepare === null ? [] : [prepareMove(prepare, interviews)]),
   ];
   // Never an empty stack: with room left, the best job to pitch for is a move too.
@@ -205,6 +213,27 @@ const moveOf = (step: NextStep): Move => ({
   ),
 });
 
+/** What a step is about, as a figure: the money offered, or the hour that is booked. */
+function figureOf(step: NextStep, offers: OwnOffer[], interviews: OwnInterview[]): Move['figure'] {
+  const [, kind, id] = /^(offer|interview)-(\d+)$/.exec(step.key) ?? [];
+  if (kind === 'offer') {
+    const offer = offers.find((item) => item.id === Number(id));
+    const total = offer ? breakdownOf(offer).total : null;
+    if (offer && total) {
+      const isYear = offer.engagement === 'full_time';
+      return {
+        value: shortRupees(total.amount),
+        label: isYear ? 'First year on paper' : total.label,
+      };
+    }
+  }
+  const startsAt =
+    kind === 'interview' ? interviews.find((item) => item.id === Number(id))?.startsAt : null;
+  if (!startsAt) return undefined;
+  const clock = indiaClock(startsAt);
+  return { value: clockWords(clock.slice(11, 16)), label: writeDay(clock.slice(0, 10)) };
+}
+
 function prepareMove(item: TrackerItem, interviews: OwnInterview[]): Move {
   const booked = interviews.find(
     (interview) => interview.pitchId === item.pitchId && interview.status === 'booked',
@@ -334,9 +363,28 @@ function FirstRun({ name, hasStarted }: { name: string | null; hasStarted: boole
         </ol>
       </div>
       <div className={styles.waiting}>
-        <Art name="welcome" />
         <p>Your first three jobs land here, each with the reasons it was picked.</p>
-        <JobCardSkeleton count={3} />
+        <Badge>An example</Badge>
+        <JobCard
+          as="div"
+          level={null}
+          company="A company you would like"
+          title="Senior Product Manager"
+          place="Bengaluru"
+          detail="2d ago"
+          pay={{ min: 4_500_000, max: 6_000_000, interval: 'year' }}
+          fit={<Fit score={92} />}
+          reasons={[
+            <ReasonList
+              key="skills"
+              isBrief
+              reasons={[{ kind: 'fit', dimension: 'skills', text: '5 of your skills' }]}
+            />,
+          ]}
+        />
+        <div className={styles.after}>
+          <JobCardSkeleton count={1} />
+        </div>
       </div>
     </div>
   );

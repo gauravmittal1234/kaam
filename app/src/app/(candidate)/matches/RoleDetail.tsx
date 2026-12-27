@@ -6,7 +6,7 @@ import {
   Card,
   CardHeader,
   CompanyMark,
-  Frame,
+  DrawerButton,
   Icon,
   Money,
   Popover,
@@ -47,6 +47,8 @@ import { getConfirmedProfile } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import own from './role.module.css';
 
+/** The strongest come first; the rest are one press away. */
+const FITS_SHOWN = 3;
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
 
 /**
@@ -110,7 +112,7 @@ export async function RoleDetail({
         variant={canPitch ? 'ghost' : 'outline'}
         prefetch={false}
       >
-        <Icon name="external" size="sm" />
+        {canPitch ? null : <Icon name="external" size="sm" />}
         {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
         <span className="visually-hidden"> (opens in a new tab)</span>
       </ButtonLink>
@@ -149,57 +151,69 @@ export async function RoleDetail({
       ]
     : [];
   const unknown = companyFacts.filter((fact) => fact.value === null);
+  // One line under the job: the company in a few facts, and where each comes from.
   const facts = (
-    <Card data-testid="role-facts">
-      <CardHeader
-        title={`About ${role.companyName}`}
-        actions={
-          <Popover isIconOnly label="Where this comes from">
-            <ul className={styles.factSources} data-testid="fact-sources">
-              <li>
-                {role.provider === 'manual'
-                  ? 'A sample role. It is not read from a job board.'
-                  : role.provider === 'kaam'
-                    ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
-                    : 'Dates: the company’s job board, each time we read it.'}
-              </li>
-              {factSources.map((source) => (
-                <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
-                  <Source source={source} />
-                </li>
-              ))}
-            </ul>
-          </Popover>
-        }
-      />
-      <div className={own.about}>
-        <dl className={own.facts}>
-          {companyFacts
-            .filter((fact) => fact.value !== null)
-            .map((fact) => (
-              <div key={fact.label}>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          {company?.board ? (
-            <div>
-              <dt>Job board</dt>
-              <dd>{BOARD_NAME[company.board.provider]}</dd>
+    <div className={own.about} data-testid="role-facts">
+      <dl className={own.line}>
+        {companyFacts
+          .filter((fact) => fact.value !== null)
+          .map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
             </div>
-          ) : null}
-        </dl>
-        {unknown.length > 0 ? (
-          <p className={styles.small}>
-            Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.
-          </p>
+          ))}
+        {company?.board ? (
+          <div>
+            <dt>Job board</dt>
+            <dd>{BOARD_NAME[company.board.provider]}</dd>
+          </div>
         ) : null}
-        <p className={styles.small}>
-          First seen by us {formatDay(role.firstSeenAt)} · Last checked {formatDay(role.lastSeenAt)}
-        </p>
-      </div>
-    </Card>
+      </dl>
+      <Popover label="Where this comes from">
+        <ul className={styles.factSources} data-testid="fact-sources">
+          <li>
+            {role.provider === 'manual'
+              ? 'A sample role. It is not read from a job board.'
+              : role.provider === 'kaam'
+                ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                : 'Dates: the company’s job board, each time we read it.'}
+          </li>
+          {factSources.map((source) => (
+            <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
+              <Source source={source} />
+            </li>
+          ))}
+          <li>
+            First seen by us {formatDay(role.firstSeenAt)} · Last checked{' '}
+            {formatDay(role.lastSeenAt)}
+          </li>
+          {unknown.length > 0 ? (
+            <li>Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.</li>
+          ) : null}
+        </ul>
+      </Popover>
+    </div>
   );
+  // The pay is said once, large. What it can be held against is one press away.
+  const payDrawer = pay ? (
+    <DrawerButton
+      label={
+        <>
+          <Icon name="rupee" size="sm" />
+          {pay.range ? 'What similar roles pay' : 'More about the pay'}
+        </>
+      }
+      title="Pay"
+      variant="ghost"
+      size="sm"
+      className={own.payMore}
+    >
+      <div className={own.payIn}>
+        <PayCard view={pay} />
+      </div>
+    </DrawerButton>
+  ) : null;
 
   const pitchButton = canPitch ? (
     <StartPitchButton
@@ -316,9 +330,12 @@ export async function RoleDetail({
         {match.isOutsidePreferences ? null : <Fit score={match.score} />}
       </div>
       <div className={own.pay}>
-        <p data-none={!pay?.posted || undefined}>
-          {pay?.posted ? <Money {...pay.posted} /> : 'Pay not stated'}
-        </p>
+        <div className={own.amount}>
+          <p data-none={!pay?.posted || undefined}>
+            {pay?.posted ? <Money {...pay.posted} /> : 'Pay not stated'}
+          </p>
+          {payDrawer}
+        </div>
         {actions}
       </div>
       {scale && !inPane ? (
@@ -350,6 +367,7 @@ export async function RoleDetail({
               <dd>{when}</dd>
             </div>
           </dl>
+          {facts}
           {flags}
           {notices}
         </>
@@ -357,7 +375,7 @@ export async function RoleDetail({
     </header>
   );
 
-  const main = (
+  const apply = (
     <>
       {appliesHere && role.isOpen ? (
         <ApplyThroughRolishCard
@@ -369,118 +387,130 @@ export async function RoleDetail({
           isCompanyOnHold={standing?.isOnHold ?? false}
         />
       ) : null}
-      <Card>
-        <CardHeader
-          title="Why you"
-          actions={
-            <Popover isIconOnly label="How this is worked out">
-              Worked out from your profile and preferences on {formatDay(match.computedAt)}. The
-              lines are quoted from the posting and from your resume, unchanged.
-            </Popover>
-          }
-        />
-        {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
-        <div className={own.reasons}>
-          {outside.length > 0 ? (
-            <Reasons id="why-outside" title="Outside your preferences">
-              <ReasonList reasons={outside} />
-            </Reasons>
-          ) : null}
-          <Reasons id="why-fits" title="Why it matches">
-            {fits.length > 0 ? (
-              <ReasonList reasons={fits} />
-            ) : (
-              <p className={styles.small}>Nothing we compared lines up with this role.</p>
-            )}
-          </Reasons>
-          <Reasons id="why-missing" title="What’s missing">
-            {gaps.length > 0 ? (
-              <ReasonList reasons={gaps} />
-            ) : (
-              <p className={styles.small}>Nothing we compared is missing.</p>
-            )}
-            {notes.length > 0 ? (
-              <>
-                <h3>Not compared</h3>
-                <ReasonList reasons={notes} />
-              </>
-            ) : null}
-          </Reasons>
-        </div>
-        {match.aiNote ? (
-          <div className={own.ai}>
-            <div className={styles.aiNote} data-testid="ai-note">
-              <p>{match.aiNote}</p>
-              <small>
-                Written by AI from the posting and your profile. It can be wrong, and it does not
-                change the reasons above.
-                {match.aiAdjustment !== 0
-                  ? ` It moved the score ${match.aiAdjustment > 0 ? 'up' : 'down'} by ${Math.abs(match.aiAdjustment)}.`
-                  : null}
-              </small>
-            </div>
-          </div>
-        ) : null}
-      </Card>
-
-      <Card>
-        <CardHeader title="The posting" />
-        {sections.length > 0 ? (
-          <div data-testid="role-description">
-            {/* Text from outside: rendered as text, in the order it came. */}
-            {sections.map((section, index) =>
-              section.title === null ? (
-                <div key={index} className={own.words}>
-                  <Words text={section.text} />
-                </div>
-              ) : (
-                // The first two are open: what the job is, and what is done in it.
-                <details key={index} className={own.fold} open={index < 2}>
-                  <summary>
-                    <h3>{section.title}</h3>
-                    <Icon name="down" size="sm" />
-                  </summary>
-                  <div className={own.words}>
-                    <Words text={section.text} />
-                  </div>
-                </details>
-              ),
-            )}
-          </div>
-        ) : (
-          <p className={own.words}>The posting has no description.</p>
-        )}
-        {role.otherPostings.length > 0 ? (
-          <div className={own.words}>
-            <p className={styles.small}>
-              The company posted this role more than once. The other postings:
-            </p>
-            <ul className={styles.others}>
-              {role.otherPostings.map((posting) => (
-                <li key={posting.id}>
-                  <a href={posting.applyUrl} target="_blank" rel="noopener noreferrer">
-                    {posting.locations.join(', ') || 'Another posting'}
-                    <span className="visually-hidden"> (opens in a new tab)</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </Card>
-      {known.total > 0 ? (
-        <div id="known-people" className={styles.anchor}>
-          <KnownPeopleCard
-            companyId={role.companyId}
-            companyName={role.companyName}
-            total={known.total}
-            people={known.people}
-            role={{ title: role.title, companyName: role.companyName }}
-          />
-        </div>
-      ) : null}
     </>
   );
+  const whyYou = (
+    <Card>
+      <CardHeader
+        title="Why you"
+        actions={
+          <Popover isIconOnly label="How this is worked out">
+            Worked out from your profile and preferences on {formatDay(match.computedAt)}. The lines
+            are quoted from the posting and from your resume, unchanged.
+          </Popover>
+        }
+      />
+      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
+      <div className={own.reasons}>
+        {outside.length > 0 ? (
+          <Reasons id="why-outside" title="Outside your preferences">
+            <ReasonList reasons={outside} />
+          </Reasons>
+        ) : null}
+        <Reasons id="why-fits" title="Why it matches">
+          {fits.length > 0 ? (
+            <>
+              <ReasonList reasons={fits.slice(0, FITS_SHOWN)} />
+              {fits.length > FITS_SHOWN ? (
+                <details className={own.moreFits}>
+                  <summary>{fits.length - FITS_SHOWN} more</summary>
+                  <ReasonList reasons={fits.slice(FITS_SHOWN)} />
+                </details>
+              ) : null}
+            </>
+          ) : (
+            <p className={styles.small}>Nothing we compared lines up with this role.</p>
+          )}
+        </Reasons>
+        <Reasons id="why-missing" title="What’s missing">
+          {gaps.length > 0 ? (
+            <ReasonList reasons={gaps} />
+          ) : (
+            <p className={styles.small}>Nothing we compared is missing.</p>
+          )}
+          {notes.length > 0 ? (
+            <>
+              <h3>Not compared</h3>
+              <ReasonList reasons={notes} />
+            </>
+          ) : null}
+        </Reasons>
+      </div>
+      {match.aiNote ? (
+        <div className={own.ai}>
+          <div className={styles.aiNote} data-testid="ai-note">
+            <p>{match.aiNote}</p>
+            <small>
+              Written by AI from the posting and your profile. It can be wrong, and it does not
+              change the reasons above.
+              {match.aiAdjustment !== 0
+                ? ` It moved the score ${match.aiAdjustment > 0 ? 'up' : 'down'} by ${Math.abs(match.aiAdjustment)}.`
+                : null}
+            </small>
+          </div>
+        </div>
+      ) : null}
+    </Card>
+  );
+  const posting = (
+    <Card>
+      <CardHeader title="The posting" />
+      {sections.length > 0 ? (
+        <div data-testid="role-description">
+          {/* Text from outside: rendered as text, in the order it came. */}
+          {sections.map((section, index) =>
+            section.title === null ? (
+              <div key={index} className={own.words}>
+                <Words text={section.text} />
+              </div>
+            ) : (
+              // The first two are open: what the job is, and what is done in it.
+              <details key={index} className={own.fold} open={index < 2}>
+                <summary>
+                  <h3>{section.title}</h3>
+                  <Icon name="down" size="sm" />
+                </summary>
+                <div className={own.words}>
+                  <Words text={section.text} />
+                </div>
+              </details>
+            ),
+          )}
+        </div>
+      ) : (
+        <p className={own.words}>The posting has no description.</p>
+      )}
+      {role.otherPostings.length > 0 ? (
+        <div className={own.words}>
+          <p className={styles.small}>
+            The company posted this role more than once. The other postings:
+          </p>
+          <ul className={styles.others}>
+            {role.otherPostings.map((posting) => (
+              <li key={posting.id}>
+                <a href={posting.applyUrl} target="_blank" rel="noopener noreferrer">
+                  {posting.locations.join(', ') || 'Another posting'}
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </Card>
+  );
+  const people =
+    known.total > 0 ? (
+      <div id="known-people" className={styles.anchor}>
+        <KnownPeopleCard
+          companyId={role.companyId}
+          companyName={role.companyName}
+          total={known.total}
+          people={known.people}
+          role={{ title: role.title, companyName: role.companyName }}
+        />
+      </div>
+    ) : null;
   if (inPane) {
     return (
       <div className={own.pane}>
@@ -491,30 +521,30 @@ export async function RoleDetail({
               .filter(Boolean)
               .join(' · ')}
           </p>
+          {facts}
           {knownLink}
           {flags}
           {notices}
         </div>
-        {main}
-        {pay ? <PayCard view={pay} /> : null}
-        {facts}
+        {apply}
+        {whyYou}
+        {posting}
+        {people}
       </div>
     );
   }
   return (
     <>
       {hero}
-      <Frame
-        kind="rail"
-        right={
-          <>
-            {pay ? <PayCard view={pay} /> : null}
-            {facts}
-          </>
-        }
-      >
-        {main}
-      </Frame>
+      {apply}
+      {/* What they ask for and what the candidate has, side by side. */}
+      <div className={own.two}>
+        <div>
+          {whyYou}
+          {people}
+        </div>
+        <div>{posting}</div>
+      </div>
       {pitchButton ? <ActionBar isPhoneOnly>{pitchButton}</ActionBar> : null}
     </>
   );

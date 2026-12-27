@@ -1,10 +1,12 @@
 'use client';
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { ApplicationDetail } from '../applications';
 import { blocksOf } from '../sent-text';
+import { Clamp } from './Clamp';
 import styles from './company.module.css';
 
-export interface SentDocument {
+interface SentDocument {
   key: string;
   label: string;
   /** The subject or title the candidate gave it. */
@@ -14,6 +16,35 @@ export interface SentDocument {
   body: string;
   kind: 'letter' | 'report' | 'resume';
 }
+
+/** More than a phone screen of text. */
+const LONG = 450;
+
+type Sent = Pick<
+  ApplicationDetail,
+  'caseStudyTitle' | 'caseStudyBody' | 'emailSubject' | 'emailBody' | 'resumeBody'
+>;
+
+/** Everything they sent, in the order it is read. */
+const documentsOf = (sent: Sent): SentDocument[] => [
+  {
+    key: 'case',
+    label: 'Case study',
+    title: sent.caseStudyTitle,
+    body: sent.caseStudyBody,
+    kind: 'report',
+    // The page already leads with it.
+    isTitleSaid: true,
+  },
+  {
+    key: 'email',
+    label: 'Pitch email',
+    title: sent.emailSubject,
+    body: sent.emailBody,
+    kind: 'letter',
+  },
+  { key: 'resume', label: 'Resume', title: null, body: sent.resumeBody, kind: 'resume' },
+];
 
 /** Text a person wrote, laid out for reading. Rendered as text, never as markup. */
 function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'label'>) {
@@ -40,7 +71,8 @@ function Paper({ title, isTitleSaid, body, kind }: Omit<SentDocument, 'key' | 'l
 }
 
 /** What the candidate sent, one document at a time. All of them are on the page. */
-export function Documents({ documents }: { documents: SentDocument[] }) {
+export function Documents({ sent }: { sent: Sent }) {
+  const documents = documentsOf(sent);
   const id = useId();
   const [open, setOpen] = useState(documents[0]?.key);
   const list = useRef<HTMLDivElement>(null);
@@ -89,7 +121,9 @@ export function Documents({ documents }: { documents: SentDocument[] }) {
           aria-labelledby={`${id}-tab-${key}`}
           hidden={key !== open}
         >
-          <Paper {...paper} />
+          <Clamp isLong={paper.body.length > LONG}>
+            <Paper {...paper} />
+          </Clamp>
         </div>
       ))}
     </>

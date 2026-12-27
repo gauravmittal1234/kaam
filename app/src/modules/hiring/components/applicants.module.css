@@ -34,13 +34,21 @@
   color: var(--mute);
 }
 .person :is(h2, p) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
-.read {
+.read > :is(.facts, h3) {
   max-width: 720px;
-  padding: 28px 32px 40px;
+  margin-inline: 32px;
+}
+.read > .facts {
+  padding-top: 24px;
+}
+.read [role='tablist'] {
+  margin-top: 8px;
+  padding-inline: 32px;
+}
+.read [role='tabpanel'] > div {
+  padding-inline: 32px;
 }
 .facts {
   font: var(--t-meta);
@@ -52,57 +60,6 @@
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
-}
-.opening {
-  margin-top: 12px;
-  font: 400 16px/26px var(--body);
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-}
-.more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  margin-top: 4px;
-  font: var(--t-label);
-  color: var(--ind);
-}
-.more:hover {
-  text-decoration: underline;
-}
-.proof {
-  margin-top: 20px;
-}
-.proof h4 {
-  font: 600 13px/18px var(--body);
-  color: var(--mute);
-}
-.proof ul {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-}
-.proof li {
-  display: grid;
-  gap: 4px;
-  padding: 14px 0;
-}
-.proof li + li {
-  border-top: 1px solid var(--line);
-}
-.proof li p {
-  overflow-wrap: anywhere;
-}
-.proof li p:first-child {
-  font: 500 16px/24px var(--body);
-}
-.proof li p + p {
-  font: var(--t-body);
-  color: var(--mute);
-}
-.proof li p span {
-  display: block;
 }
 .phone {
   display: none;
@@ -137,8 +94,12 @@
   }
 }
 @media (max-width: 960px) {
-  .read {
-    padding: 20px 16px 32px;
+  .read > :is(.facts, h3) {
+    margin-inline: 16px;
+  }
+  .read [role='tablist'],
+  .read [role='tabpanel'] > div {
+    padding-inline: 16px;
   }
   .read h3 {
     font-size: 20px;
@@ -158,15 +119,17 @@
   .tools {
     display: contents;
   }
-  /* The title and interviews, then the role and the way to look at it. */
-  .tools > :first-child:not(:last-child) {
+  /* The title and interviews, then the role and the stage, then the way to look at them. */
+  .stages {
+    display: none;
+  }
+  .tools > div:has(select) {
     flex: 1 1 0;
     min-width: 0;
     order: 2;
   }
   .views {
-    flex: 1 1 0;
-    min-width: 136px;
+    flex: 1 0 100%;
     order: 3;
   }
   .bar::before {

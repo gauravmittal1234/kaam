@@ -363,6 +363,8 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // A private note, a stage move and a message.
   await hiring.page.goto(`/hiring/applications/${applicationId}`);
   const note = 'PRIVATE-NOTE strong on pricing, check ledger depth';
+  const desk = hiring.page.getByTestId('desk');
+  await desk.getByRole('tab', { name: /^Notes/ }).click();
   await hiring.page.getByTestId('note-form').getByLabel('Add a private note').fill(note);
   await hiring.page.getByTestId('note-form').getByRole('button', { name: 'Save note' }).click();
   await expect(hiring.page.getByTestId('note')).toContainText(note);
@@ -375,6 +377,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await hiring.page.getByRole('button', { name: 'Move to Shortlisted' }).click();
   await expect(hiring.page.getByTestId('application-stage')).toHaveText('Shortlisted');
   const message = 'Could we talk on Tuesday? <b>bold</b>';
+  await desk.getByRole('tab', { name: /^Messages/ }).click();
   await hiring.page
     .getByTestId('hiring-message-form')
     .getByLabel('Message the candidate')

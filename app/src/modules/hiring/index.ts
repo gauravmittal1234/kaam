@@ -55,6 +55,7 @@ export {
   heldCompaniesQueue,
   listCompaniesToReview,
   listDoubtfulDomains,
+  listRolesForStaff,
   resolveHeldCompany,
   type HeldDecision,
 } from './review';

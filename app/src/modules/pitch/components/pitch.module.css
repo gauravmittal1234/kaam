@@ -120,10 +120,18 @@
   background: var(--sunken);
   transform-origin: left;
 }
-.draft .draftSubject {
-  width: 62%;
-  height: 22px;
-  border-radius: 8px;
+.draftFor {
+  display: grid;
+  gap: 4px;
+  font: 600 24px/30px var(--disp);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.draftFor span {
+  font: var(--t-body);
+  letter-spacing: 0;
+  color: var(--ink2);
 }
 .draftHead {
   display: grid;
@@ -169,7 +177,7 @@
 .writing[data-stage='writing'] .draftLines i::after {
   animation: type 7.2s var(--ease) infinite;
 }
-.writing[data-stage='writing'] :is(.draftSubject, .draftHead i),
+.writing[data-stage='writing'] .draftHead i,
 .writing[data-stage='checking'] .draft i {
   background: var(--ink2);
 }
@@ -1178,6 +1186,26 @@ a.chip:hover {
 .address {
   color: var(--ink2);
 }
+.people .slot {
+  display: inline-block;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.personActs {
+  display: flex;
+  align-items: center;
+  margin: -8px -12px 0 -8px;
+}
+.part {
+  display: grid;
+  gap: 8px;
+  max-width: 72ch;
+}
+.part p {
+  color: var(--ink2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .sources {
   margin-top: 2px;
   font: var(--t-small);
@@ -1204,7 +1232,7 @@ a.chip:hover {
   margin-top: var(--sp-2);
 }
 .people li button {
-  margin: -4px -8px 0 0;
+  margin: 0;
   color: var(--mute);
 }
 .people li .elseButton {
@@ -1383,6 +1411,7 @@ a.chip:hover {
     display: inline-flex;
     padding: 0 14px;
   }
+  .railIcon:not([data-yours]),
   .railIcon svg {
     display: none;
   }

@@ -88,6 +88,8 @@
   color: #fff;
 }
 .mark {
+  width: 100%;
+  text-align: left;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0 6px;
@@ -121,7 +123,7 @@
   color: var(--ink);
   box-shadow: inset 3px 0 0 var(--mar);
 }
-a.mark:hover {
+:is(a, button).mark:hover {
   transform: translateY(-1px);
 }
 .month[data-sample] .mark {

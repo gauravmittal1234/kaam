@@ -4,9 +4,7 @@ import {
   Avatar,
   BackLink,
   Badge,
-  ButtonLink,
   Card,
-  CardBody,
   CardHeader,
   DotLine,
   Icon,
@@ -19,7 +17,8 @@ import { nextMove, type NextMove } from '../next-move';
 import { backedClaims, headlineOf, ideaOf } from '../sent-text';
 import { CLOSED_STAGES, STAGE_LABEL } from '../types';
 import styles from './application.module.css';
-import { Documents, type SentDocument } from './Documents';
+import { Desk, DeskButton, type DeskKey, type DeskPart } from './Desk';
+import { Documents } from './Documents';
 import {
   HiringMessageForm,
   MoveButton,
@@ -34,19 +33,36 @@ const PATH: ApplicationStage[] = APPLICATION_STAGES.filter(
   (stage) => stage !== 'not_moving_forward',
 );
 
+/** Where the page starts: at what waits, else at what is under way. */
+function firstPart(
+  { state, paged }: ApplicationDetail,
+  move: NextMove,
+  isUnread: boolean,
+): DeskKey {
+  if (paged.notesBefore !== undefined) return 'notes';
+  if (paged.messagesBefore !== undefined) return 'messages';
+  if (move.action && 'href' in move.action) return move.action.href.slice(1) as DeskKey;
+  if (isUnread) return 'messages';
+  if (state.offer !== 'none') return 'offer';
+  return state.interview === 'none' ? 'messages' : 'interviews';
+}
+
 /**
  * One application, as a page to read: who wrote, their idea and the case study behind it. What
- * the team does with it stands beside: interviews, the offer, private notes.
+ * the team does with it stands beside, one part at a time.
  */
 export function ApplicationView({
   application,
   interviews,
   offers,
+  doors,
 }: {
   application: ApplicationDetail;
-  /** Cards for this application from other modules. */
+  /** Parts for this application from other modules. */
   interviews: ReactNode;
   offers: ReactNode;
+  /** The filled button that starts each of them, for when it is the next thing to do. */
+  doors: Partial<Record<'interviews' | 'offer', ReactNode>>;
 }) {
   const { applicationId, candidateName, stage, messages, notes, paged } = application;
   const path = `/hiring/applications/${applicationId}`;
@@ -57,43 +73,91 @@ export function ApplicationView({
   const headline = headlineOf(application.resumeBody, candidateName);
   const isClosed = CLOSED_STAGES.includes(stage);
   const isReply = move.action && 'href' in move.action && move.action.href === '#messages';
-  const documents: SentDocument[] = [
+  const parts: DeskPart[] = [
     {
-      key: 'case',
-      label: 'Case study',
-      title: application.caseStudyTitle,
-      body: application.caseStudyBody,
-      kind: 'report',
-      // The page already leads with it.
-      isTitleSaid: true,
+      key: 'messages',
+      label: 'Messages',
+      isYours: isUnread || application.state.isUnanswered,
+      whenOpen: isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null,
+      children: (
+        <div data-testid="messages-card">
+          {messages.length > 0 || isOlder ? (
+            <div className={styles.thread}>
+              <Thread
+                messages={messages}
+                mine="hiring"
+                path={path}
+                hasOlder={application.hasOlderMessages}
+                isOlder={isOlder}
+              />
+            </div>
+          ) : null}
+          <div className={styles.reply}>
+            <HiringMessageForm applicationId={applicationId} />
+          </div>
+        </div>
+      ),
     },
     {
-      key: 'email',
-      label: 'Pitch email',
-      title: application.emailSubject,
-      body: application.emailBody,
-      kind: 'letter',
+      key: 'interviews',
+      label: 'Interview',
+      isYours: application.state.interview === 'times_asked',
+      children: interviews,
     },
-    { key: 'resume', label: 'Resume', title: null, body: application.resumeBody, kind: 'resume' },
+    {
+      key: 'offer',
+      label: 'Offer',
+      isYours: !isClosed && ['accepted', 'declined'].includes(application.state.offer),
+      children: offers,
+    },
+    {
+      key: 'notes',
+      label: 'Notes',
+      count: notes.length,
+      children: (
+        <div className={styles.notes} data-testid="notes-card">
+          <Pages
+            what="notes"
+            path={path}
+            param="notesBefore"
+            first={notes[0]?.id}
+            hasOlder={application.hasOlderNotes}
+            isOlder={paged.notesBefore !== undefined}
+          />
+          {notes.length > 0 ? (
+            <ul>
+              {notes.map((note) => (
+                <li key={note.id} data-testid="note">
+                  <p>{note.body}</p>
+                  <span>
+                    {note.isYours ? 'You' : note.authorName} · {formatDayTime(note.createdAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <NoteForm applicationId={applicationId} />
+        </div>
+      ),
+    },
   ];
   const decide = (
     <>
       {move.action ? (
         <div className={styles.main}>
-          <MainAction applicationId={applicationId} action={move.action} />
+          <MainAction applicationId={applicationId} action={move.action} doors={doors} />
         </div>
       ) : null}
       {isReply ? null : (
-        <ButtonLink href="#messages" variant={move.action ? 'quiet' : 'primary'}>
+        <DeskButton to="messages" variant={move.action ? 'quiet' : 'primary'}>
           Message
-        </ButtonLink>
+        </DeskButton>
       )}
       {isClosed ? null : <PassButton applicationId={applicationId} candidateName={candidateName} />}
     </>
   );
   return (
     <Stack>
-      {isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null}
       <BackLink href={`/hiring/roles/${application.roleId}`} label={application.roleTitle} />
       <header className={styles.top}>
         <div className={styles.who}>
@@ -148,61 +212,23 @@ export function ApplicationView({
                 </div>
               ) : null}
             </div>
-            <Documents documents={documents} />
+            <Documents
+              sent={{
+                caseStudyTitle: application.caseStudyTitle,
+                caseStudyBody: application.caseStudyBody,
+                emailSubject: application.emailSubject,
+                emailBody: application.emailBody,
+                resumeBody: application.resumeBody,
+              }}
+            />
             <p className={styles.all}>
               This is everything they chose to share. Rolish shows you nothing else about them.
             </p>
           </Card>
-          <Card data-testid="messages-card" id="messages" className={styles.anchor}>
-            <CardHeader title="Messages" />
-            {messages.length > 0 || isOlder ? (
-              <Thread
-                messages={messages}
-                mine="hiring"
-                path={path}
-                hasOlder={application.hasOlderMessages}
-                isOlder={isOlder}
-              />
-            ) : null}
-            <div className={styles.reply}>
-              <HiringMessageForm applicationId={applicationId} />
-            </div>
-          </Card>
         </div>
-        <div className={styles.column}>
+        <div className={styles.beside}>
+          <Desk parts={parts} first={firstPart(application, move, isUnread)} />
           <Backed application={application} />
-          <div id="interviews" className={styles.anchor}>
-            {interviews}
-          </div>
-          <div id="offer" className={styles.anchor}>
-            {offers}
-          </div>
-          <Card data-testid="notes-card">
-            <CardHeader title="Private notes" />
-            <CardBody className={styles.notes}>
-              <Pages
-                what="notes"
-                path={path}
-                param="notesBefore"
-                first={notes[0]?.id}
-                hasOlder={application.hasOlderNotes}
-                isOlder={paged.notesBefore !== undefined}
-              />
-              {notes.length > 0 ? (
-                <ul>
-                  {notes.map((note) => (
-                    <li key={note.id} data-testid="note">
-                      <p>{note.body}</p>
-                      <span>
-                        {note.isYours ? 'You' : note.authorName} · {formatDayTime(note.createdAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <NoteForm applicationId={applicationId} />
-            </CardBody>
-          </Card>
         </div>
       </div>
       <ActionBar isPhoneOnly data-testid="action-bar">
@@ -225,21 +251,26 @@ function StagePath({ stage }: { stage: ApplicationStage }) {
   );
 }
 
-/** The next thing to do as one button: a stage to move to, or the way to its card. */
+/** The next thing to do as one button: a stage to move to, or the thing itself. */
 function MainAction({
   applicationId,
   action,
+  doors,
 }: {
   applicationId: number;
   action: NonNullable<NextMove['action']>;
+  doors: Partial<Record<string, ReactNode>>;
 }) {
   if ('stage' in action) {
     return <MoveButton applicationId={applicationId} to={action.stage} label={action.label} />;
   }
+  const part = action.href.slice(1);
   return (
-    <ButtonLink href={action.href} variant="primary" block>
-      {action.label}
-    </ButtonLink>
+    doors[part] ?? (
+      <DeskButton to={part as DeskKey} variant="primary" block>
+        {action.label}
+      </DeskButton>
+    )
   );
 }
 

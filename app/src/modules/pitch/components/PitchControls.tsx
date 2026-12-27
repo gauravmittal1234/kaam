@@ -177,11 +177,13 @@ export function PitchProgress({
   stage: loaded,
   startedAtMs,
   companyName,
+  roleTitle,
 }: {
   pitchId: number;
   stage: PitchStage;
   startedAtMs: number;
   companyName: string;
+  roleTitle: string;
 }) {
   const { arrive } = useWorkspace();
   const latest = usePitchStatus(pitchId, (polled) => {
@@ -213,7 +215,11 @@ export function PitchProgress({
       aria-label="Drafting your pitch"
     >
       <div className={styles.draft} aria-hidden="true">
-        <i className={styles.draftSubject} />
+        {/* The words of the draft are kept only once every claim is checked: until then, whose it is. */}
+        <p className={styles.draftFor}>
+          {roleTitle}
+          <span>{companyName}</span>
+        </p>
         <div className={styles.draftHead}>
           <i />
           <i />

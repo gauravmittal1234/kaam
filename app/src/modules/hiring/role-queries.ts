@@ -214,6 +214,26 @@ export async function countApplicationsByStage(
   return byRole;
 }
 
+/**
+ * A company's roles with how many ever applied for each, on hold or not. Counts only: nothing
+ * about anyone who applied.
+ */
+export async function loadRoleTotals(companyId: number) {
+  return getDb()
+    .select({
+      roleId: roles.id,
+      title: roles.title,
+      provider: roles.provider,
+      firstSeenAt: roles.firstSeenAt,
+      closedAt: roles.closedAt,
+      applicants: sql<number>`(SELECT count(*)::int FROM applications a WHERE a.role_id = "roles"."id")`,
+    })
+    .from(roles)
+    .where(eq(roles.companyId, companyId))
+    .orderBy(sql`${roles.closedAt} IS NOT NULL`, desc(roles.firstSeenAt), desc(roles.id))
+    .limit(300);
+}
+
 /** How many applied for each role on each of the last `days` days, in India's days, oldest first. */
 export async function countArrivalsByDay(
   companyId: number,

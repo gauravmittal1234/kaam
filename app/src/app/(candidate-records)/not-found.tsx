@@ -5,7 +5,7 @@ export default function RecordNotFound() {
   return (
     <StatusPage
       title="This pitch was not found"
-      art="nothing"
+      art="lost"
       action={
         <ButtonLink href="/pitches" variant="primary">
           Go to your pitches

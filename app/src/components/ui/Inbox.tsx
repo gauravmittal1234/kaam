@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { HTMLAttributes, ReactNode } from 'react';
+import { ButtonLink } from './Button';
+import { Icon } from './Icon';
 import styles from './Inbox.module.css';
 import { RecordList, RecordRow } from './RecordRow';
 import { SplitList, SplitPane, SplitView } from './SplitView';
@@ -7,14 +9,13 @@ import { shortWhen } from './when';
 
 /**
  * Messages, for candidates and for hiring teams: a `SplitView` of conversations. The list at the
- * left, one conversation beside it and, on a wide screen, what it is about.
+ * left and one conversation beside it, over the whole width that is left.
  */
 export function Inbox({
   href,
   note,
   isOpen,
   list,
-  aside,
   children,
 }: {
   /** The address of the list by itself. */
@@ -25,15 +26,12 @@ export function Inbox({
   isOpen: boolean;
   /** One or more `InboxList`. */
   list: ReactNode;
-  /** An `InboxAbout`. */
-  aside?: ReactNode;
   /** The open conversation, or what stands in its place. */
   children: ReactNode;
 }) {
   return (
     <SplitView
       isOpen={isOpen}
-      aside={aside}
       list={
         <SplitList
           head={
@@ -148,7 +146,7 @@ export function InboxThread({
   title,
   about,
   badge,
-  action,
+  open,
   reply,
   startAtEnd,
   children,
@@ -160,7 +158,8 @@ export function InboxThread({
   title: string;
   about: ReactNode;
   badge?: ReactNode;
-  action?: ReactNode;
+  /** The page of what it is about. A phone shows only its icon, so the title keeps the room. */
+  open?: { href: string; label: string };
   /** An `InboxReply`. */
   reply?: ReactNode;
   startAtEnd?: boolean;
@@ -181,12 +180,21 @@ export function InboxThread({
             <p>{about}</p>
           </div>
           {badge ? <span className={styles.badge}>{badge}</span> : null}
-          {action}
+          {open ? (
+            <span className={styles.open}>
+              <ButtonLink href={open.href} size="sm" title={open.label}>
+                <Icon name="briefcase" size="sm" />
+                <span className={styles.openWords}>{open.label}</span>
+                <span className="visually-hidden">: {title}</span>
+              </ButtonLink>
+            </span>
+          ) : null}
         </>
       }
       foot={reply}
     >
-      {children}
+      {/* Few words stand by the place to answer them, not at the top of an empty page. */}
+      <div className={styles.flow}>{children}</div>
     </SplitPane>
   );
 }
@@ -194,39 +202,4 @@ export function InboxThread({
 /** The answer, at the foot of the conversation: a `Composer`, or why there is none. */
 export function InboxReply(props: HTMLAttributes<HTMLElement>) {
   return <section aria-label="Reply" {...props} className={styles.reply} />;
-}
-
-/** What the open conversation is about, beside it on a wide screen. */
-export function InboxAbout({
-  mark,
-  title,
-  about,
-  facts,
-  children,
-}: {
-  mark: ReactNode;
-  title: string;
-  about: string;
-  facts?: { label: string; value: ReactNode }[];
-  /** At most two quiet buttons. */
-  children?: ReactNode;
-}) {
-  return (
-    <div className={styles.about}>
-      {mark}
-      <h2>{title}</h2>
-      <p>{about}</p>
-      {facts?.length ? (
-        <dl>
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-      {children ? <div className={styles.aboutActions}>{children}</div> : null}
-    </div>
-  );
 }

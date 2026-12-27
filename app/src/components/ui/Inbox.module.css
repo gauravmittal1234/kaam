@@ -14,21 +14,19 @@
 }
 .who h1 {
   font: 600 16px/24px var(--body);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .who p {
   font: var(--t-meta);
   color: var(--mute);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .badge {
   flex: none;
 }
 .reply {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
@@ -37,48 +35,18 @@
   font: var(--t-label);
   overflow-wrap: anywhere;
 }
-.about {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 32px 20px 24px;
-  text-align: center;
-}
-.about h2 {
-  margin-top: 12px;
-  font: 600 16px/22px var(--body);
-  text-wrap: balance;
-}
-.about > p {
-  color: var(--mute);
-}
-.about dl {
-  justify-self: stretch;
-  margin: 20px 0 0;
-  border-top: 1px solid var(--line);
-}
-.about dl > div {
+.flow {
+  /* Words only for a screen reader stay inside the part that scrolls. */
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--line);
-  font: var(--t-meta);
+  flex-direction: column;
+  min-height: 100%;
 }
-.about dt {
-  color: var(--mute);
+.flow > ol:last-child {
+  margin-top: auto;
 }
-.about dd {
-  margin: 0;
-  font-weight: 600;
-  text-align: right;
-}
-.aboutActions {
-  justify-self: stretch;
-  display: grid;
-  gap: 8px;
-  margin-top: 20px;
+.open {
+  flex: none;
 }
 @media (max-width: 960px) {
   .title h1 {
@@ -86,5 +54,20 @@
   }
   .badge {
     display: none;
+  }
+  .who h1 {
+    line-height: 20px;
+  }
+  .open a {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .openWords {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

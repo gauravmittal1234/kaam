@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
+  Avatar,
   Badge,
+  Board,
+  BoardCard,
   ButtonLink,
   Card,
   DataTable,
@@ -15,10 +18,11 @@ import {
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { engagementText } from '@/lib/engagement';
 import { APPLICATION_STAGES } from '../constants';
-import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY, STAGE_TONE } from '../format';
+import { formatDay, plural, publishedPay, SOURCE_TEXT as CAME_BY } from '../format';
 import type { Applicant } from '../inbox';
 import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
 import { APPLICANTS_SHOWN, STAGE_LABEL, WORK_MODE_LABEL } from '../types';
+import { Clamp } from './Clamp';
 import { RoleOpenButton } from './HiringControls';
 import { NEED } from './needs';
 import { OnlyNewest } from './parts';
@@ -94,6 +98,7 @@ export function RolesTable({
               : role.isOpen
                 ? ' · Nobody yet'
                 : ' · Nobody'}
+            {role.total > 0 ? <StageBar {...role} /> : null}
           </span>
         </>
       ),
@@ -241,40 +246,74 @@ const experienceText = (min: number | null, max: number | null): string | null =
   return max !== null ? `Up to ${plural(max, 'year')}` : null;
 };
 
-const PEOPLE: Column<Applicant>[] = [
-  { key: 'name', header: 'Applicant', cell: (item) => item.candidateName, onPhone: 'title' },
-  {
-    key: 'idea',
-    header: 'Their idea',
-    cell: (item) => <span className={styles.idea}>{item.idea}</span>,
-    onPhone: 'detail',
-  },
-  {
-    key: 'stage',
-    header: 'Stage',
-    cell: (item) => {
-      const [need] = item.needs;
-      return need && need.kind !== 'new_application' ? (
-        <span className={styles.needs}>{NEED[need.kind].short}</span>
-      ) : (
-        <Badge tone={STAGE_TONE[item.stage]}>{STAGE_LABEL[item.stage]}</Badge>
-      );
-    },
-    onPhone: 'value',
-  },
-  {
-    key: 'came',
-    header: 'Came in',
-    cell: (item) => (
-      <span className={styles.came}>
-        {formatDay(item.receivedAt)}
-        <small>{CAME_BY[item.source]}</small>
-      </span>
-    ),
-  },
-];
+/** The ideas that wait for an answer, each the way to its application. */
+const IDEAS_SHOWN = 3;
+/** With fewer people than this the board alone says it. */
+const FEW = 4;
 
-/** One role: its facts in a strip, the people, then the words candidates read. */
+function WaitingIdeas({ applicants }: { applicants: Applicant[] }) {
+  const waiting = applicants.filter((item) => item.needs.length > 0).slice(0, IDEAS_SHOWN);
+  if (applicants.length < FEW || waiting.length === 0) return null;
+  return (
+    <section className={styles.ideas} aria-label="Waiting for you" data-testid="role-ideas">
+      <h2>Waiting for you</h2>
+      <ul>
+        {waiting.map((item) => {
+          const [need] = item.needs;
+          return (
+            <li key={item.applicationId}>
+              <p>
+                <Link href={`/hiring/applications/${item.applicationId}`}>{item.idea}</Link>
+              </p>
+              <span>
+                <Avatar name={item.candidateName} size="sm" />
+                <b>{item.candidateName}</b>
+                <em>{need ? NEED[need.kind].short : null}</em>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function RoleBoard({ role, applicants }: { role: CompanyRoleDetail; applicants: Applicant[] }) {
+  return (
+    <Board
+      label={`Applicants for ${role.title} by stage`}
+      columns={APPLICATION_STAGES.map((stage) => {
+        const people = applicants.filter((item) => item.stage === stage);
+        return {
+          key: stage,
+          title: STAGE_LABEL[stage],
+          count: role.counts[stage],
+          isYours: people.some((item) => item.needs.length > 0),
+          children: people.map((item) => (
+            <BoardCard
+              key={item.applicationId}
+              data-testid="application-row"
+              picture={<Avatar name={item.candidateName} size="sm" />}
+              title={
+                <Link href={`/hiring/applications/${item.applicationId}`}>
+                  {item.candidateName}
+                </Link>
+              }
+              detail={item.idea}
+              foot={
+                <span>
+                  {CAME_BY[item.source]}, {formatDay(item.receivedAt)}
+                </span>
+              }
+            />
+          )),
+        };
+      })}
+    />
+  );
+}
+
+/** One role: what waits, the people by stage, then its facts and the words candidates read. */
 export function RoleDetailView({
   role,
   applicants,
@@ -330,72 +369,60 @@ export function RoleDetailView({
           ) : undefined
         }
       />
-      <dl className={styles.facts}>
-        {facts.map(([name, value]) =>
-          value ? (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{value}</dd>
-            </div>
-          ) : null,
-        )}
-      </dl>
+      <WaitingIdeas applicants={applicants} />
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>
           <h2>
             Applicants <span>{role.total.toLocaleString('en-IN')}</span>
           </h2>
           <StageCounts role={role} />
-          {role.total > 1 ? (
-            <ButtonLink
-              href={`/hiring/applicants?role=${role.roleId}&view=board`}
-              variant="ghost"
-              size="sm"
-            >
-              Show as a board
-            </ButtonLink>
-          ) : null}
         </header>
-        <Card>
-          {applicants.length === 0 ? (
+        {applicants.length === 0 ? (
+          <Card>
             <EmptyState art="hiring" icon="people" title="Nobody has applied yet" headingLevel={3}>
               {role.isOpen
                 ? 'Each person arrives with one idea for your team, a case study and a resume.'
                 : 'Reopen the role for candidates to find it again.'}
             </EmptyState>
-          ) : (
-            <div className={styles.table}>
-              <DataTable
-                caption={`Applicants for ${role.title}`}
-                columns={PEOPLE}
-                rows={applicants}
-                rowKey={(item) => item.applicationId}
-                rowHref={(item) => `/hiring/applications/${item.applicationId}`}
-                rowTestId="application-row"
-              />
-            </div>
-          )}
-          <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
-        </Card>
+          </Card>
+        ) : (
+          <RoleBoard role={role} applicants={applicants} />
+        )}
+        <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </section>
       <section className={styles.part}>
         <h2>What candidates read</h2>
+        <dl className={styles.facts}>
+          {facts.map(([name, value]) =>
+            value ? (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
         <Card>
           <div className={styles.posting}>
             {/* Plain text from a job post: rendered as text, never as markup. */}
-            <div className={styles.description} data-testid="role-description">
-              {descriptionBlocks(role.descriptionText).map((block, index) =>
-                block.kind === 'list' ? (
-                  <ul key={index}>
-                    {block.items.map((item, itemIndex) => (
-                      <li key={itemIndex}>{item}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p key={index}>{block.text}</p>
-                ),
-              )}
-            </div>
+            <Clamp
+              isLong={role.descriptionText.length > 300}
+              isAlways={role.descriptionText.length > 1200}
+            >
+              <div className={styles.description} data-testid="role-description">
+                {descriptionBlocks(role.descriptionText).map((block, index) =>
+                  block.kind === 'list' ? (
+                    <ul key={index}>
+                      {block.items.map((item, itemIndex) => (
+                        <li key={itemIndex}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p key={index}>{block.text}</p>
+                  ),
+                )}
+              </div>
+            </Clamp>
             <aside>
               {posted && posted.skills.length > 0 ? (
                 <>

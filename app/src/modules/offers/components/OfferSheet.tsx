@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Badge, Icon, Popover, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
@@ -49,12 +48,12 @@ export type SheetOffer = OfferTerms & Pick<Offer, 'startDate' | 'answerBy' | 'no
 export function OfferSheet({
   offer,
   side,
-  tool,
+  withTotal = true,
 }: {
   offer: SheetOffer;
   side: 'hiring' | 'candidate';
-  /** Stands between the total and its parts. */
-  tool?: ReactNode;
+  /** Off where the page says the total itself: only its parts are drawn. */
+  withTotal?: boolean;
 }) {
   const { lines, total } = breakdownOf(offer);
   const noteLabel =
@@ -67,14 +66,19 @@ export function OfferSheet({
     <div data-testid="offer-sheet">
       {total ? (
         <div className={own.hero}>
-          <p className={own.small}>{total.label}, before tax</p>
-          <p className={own.amount} data-testid="offer-total">
-            {shortRupees(total.amount)}
-          </p>
+          {withTotal ? (
+            <>
+              <p className={own.small}>{total.label}, before tax</p>
+              <p className={own.amount} data-testid="offer-total">
+                {shortRupees(total.amount)}
+              </p>
+            </>
+          ) : (
+            <h2 className={own.partsName}>What is in it</h2>
+          )}
           <Shares lines={lines} total={total.amount} />
         </div>
       ) : null}
-      {tool}
       <ul className={own.lines}>
         {lines.map((line) => (
           <li
