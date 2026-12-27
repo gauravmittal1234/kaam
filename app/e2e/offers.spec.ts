@@ -1,7 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, readSignInCode, signInAsNew, startPitchFromJobs } from './helpers';
+import {
+  expectNoSidewaysScroll,
+  openRole,
+  readSignInCode,
+  signInAsNew,
+  startPitchFromJobs,
+} from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -101,7 +107,7 @@ test('pay research on a role shows only what is posted, and keeps the candidateâ
   test.setTimeout(180_000);
   seedMatches(await signInAsNew(page, browser, baseURL as string, 'payer'));
   await page.goto('/matches');
-  await page.getByRole('link', { name: SAMPLE_ROLE }).first().click();
+  await openRole(page, SAMPLE_ROLE);
   const card = page.getByTestId('pay-card');
   // The sample roles are made up, so they are never counted as evidence of pay.
   await expect(card.getByTestId('similar-pay')).toContainText('Not enough posted pay to compare');

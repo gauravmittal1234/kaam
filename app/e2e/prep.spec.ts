@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -45,7 +45,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
 
   // From the role itself.
   await page.goto('/matches');
-  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
+  await openRole(page, ROLE);
   await page.getByRole('button', { name: /^More/ }).click();
   await page.getByRole('button', { name: /^Prepare for the interview/ }).click();
   await expect(page).toHaveURL(/\/prep\/\d+$/, { timeout: 30_000 });

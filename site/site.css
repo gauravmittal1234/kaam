@@ -243,6 +243,8 @@ section{padding:88px 0}
 .close .lede{color:var(--ink);margin-top:16px}
 .close h2{font-size:clamp(36px,4.6vw,64px);max-width:16ch}
 .close .row{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
+.close .art{width:auto;max-width:min(100%,420px);height:auto;max-height:280px;align-self:center}
+.close .row>div .btn{margin-top:32px}
 .close .btn{background:var(--ink);color:#fff}
 .close .btn:hover{background:var(--ink-2)}
 .close ::selection{background:var(--ink);color:var(--mar)}

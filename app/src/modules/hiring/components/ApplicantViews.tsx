@@ -259,7 +259,7 @@ export function MessagesView({
         <PageHeader title="Messages" />
         <Card>
           <EmptyState
-            icon="chat"
+            art="messages"
             title="No conversations yet"
             tall
             action={
@@ -326,7 +326,7 @@ export function MessagesView({
           ) : (
             <Card>
               <EmptyState
-                icon="chat"
+                art="messages"
                 tall
                 title={
                   conversations.some((item) => item.unread > 0)

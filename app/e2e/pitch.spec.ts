@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+import { expectNoSidewaysScroll, openRole, signInAsNew, startPitchFromJobs } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const ROLE = 'Senior Product Manager, Checkout';
@@ -240,8 +240,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
 
   // The role now leads to this pitch instead of starting another.
   await page.goto('/matches');
-  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
-  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await openRole(page, ROLE);
   await expect(page.getByRole('link', { name: `Open pitch for ${ROLE}` })).toBeVisible();
 });
 
@@ -255,7 +254,7 @@ test('another person cannot open, poll or change someone else’s pitch', async 
   seedMatchesFor(email);
   await page.goto('/matches');
   // From the role's own screen this time.
-  await page.getByRole('link', { name: ROLE, exact: true }).click();
+  await openRole(page, ROLE);
   await page.getByRole('button', { name: `Start pitch for ${ROLE}` }).click();
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchPath = new URL(page.url()).pathname;

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { closePostedRoles, expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { closePostedRoles, expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 
@@ -91,10 +91,11 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByText('These are sample roles: no company job board has been read yet.'),
   ).toBeVisible();
-  // Each match offers a pitch; on a phone that is on the role's own page.
-  await expect(best.getByRole('button', { name: `Start pitch for ${CHECKOUT}` })).toBeVisible({
-    visible: (page.viewportSize()?.width ?? 0) > 640,
-  });
+  // On a wide screen the best one is open beside the list, with its pitch button. On a phone
+  // that is on the role's own page.
+  await expect(page.getByRole('button', { name: `Start pitch for ${CHECKOUT}` })).toHaveCount(
+    (page.viewportSize()?.width ?? 0) >= 1100 ? 1 : 0,
+  );
   // The candidate's own minimum pay is never printed on this screen.
   await expect(page.getByText(/42,00,000|4200000/)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
@@ -163,9 +164,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // Open the best role.
   await views.getByRole('link', { name: /^For you/ }).click();
-  await row(page, CHECKOUT).getByRole('link', { name: CHECKOUT }).click();
-  await expect(page).toHaveURL(/\/matches\/\d+$/);
-  await expect(page.getByRole('heading', { level: 1, name: CHECKOUT })).toBeVisible();
+  await openRole(page, CHECKOUT);
   await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeVisible();
   await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
@@ -215,9 +214,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
 
   // A role whose posting states no pay says so plainly, and shows its second posting.
   await page.getByRole('link', { name: 'All jobs' }).click();
-  await row(page, RANKED[2] as string)
-    .getByRole('link', { name: RANKED[2] })
-    .click();
+  await openRole(page, RANKED[2] as string);
   await expect(page.getByTestId('pay-card').getByText('Not stated')).toBeVisible();
   await expect(page.getByText(/^We never estimate pay\./)).toBeVisible();
   await expect(page.getByRole('link', { name: /^Pune, India/ })).toHaveAttribute(

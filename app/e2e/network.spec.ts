@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, openRole, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const FIXTURES = path.resolve(APP_DIR, 'src/test/fixtures');
@@ -94,7 +94,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
 
     // On a role at that company: "You know 2 people at this company".
     await page.goto('/matches');
-    await page.getByRole('link', { name: SAMPLE_ROLE }).first().click();
+    await openRole(page, SAMPLE_ROLE);
     const known = page.getByTestId('known-people');
     await expect(known.getByRole('heading')).toHaveText('You know 2 people at this company');
     await expect(known.getByTestId('known-person')).toHaveCount(2);

@@ -162,9 +162,11 @@ def hero_buttons(label, to, more, more_label):
         return f'<div class="cta"><a class="btn m" href="{more}">{more_label}</a><a class="btn g" href="{SIGN_IN}">Invited? Sign in</a></div>'
     return f'<div class="cta">{join(label, to)}<a class="btn g" href="{more}">{more_label}</a></div>'
 
-def close(h, sub, href='start.html', label='Get early access', quiet=False):
+def close(h, sub, href='start.html', label='Get early access', quiet=False, art=None):
     if IS_PRIVATE: sub = 'Rolish is in private testing with a few invited people. Sign-ups open soon.'
-    return f'''<section class="close{' quiet' if quiet else ''}"><div class="wrap"><div class="row"><div><h2>{h}</h2><p class="lede">{sub}</p></div>{join(label, href, '')}</div></div></section>'''
+    # The same drawn pictures as in the app (app/src/components/ui/art). They add no words.
+    picture = f'<img class="art" src="img/art-{art[0]}.webp" alt="" width="{art[1]}" height="{art[2]}" loading="lazy">' if art else ''
+    return f'''<section class="close{' quiet' if quiet else ''}"><div class="wrap"><div class="row"><div><h2>{h}</h2><p class="lede">{sub}</p>{join(label, href, '') if art else ''}</div>{picture if art else join(label, href, '')}</div></div></section>'''
 
 def ini(name, bg, fg, c=''): return f'<span class="ini {c}" style="background:{bg};color:{fg}" aria-hidden="true">{"".join(w[0] for w in name.split()[:2])}</span>'
 TONES = [('#E7E9FB', '#2A2EA8'), ('#DDF1E6', '#0B5E3A'), ('#FFF1D6', '#6B4400'), ('#F9E3E0', '#8C2017'), ('#E2E4EC', '#3A3D55')]
@@ -326,7 +328,7 @@ f'''<section class="hero dark"><div class="wrap hero-g">
   {insiders(3)}
 </div></section>
 <section class="light faq-s" id="faq"><div class="wrap faq-g"><h2>Questions people ask first.</h2><div class="faq">{''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in FAQ)}</div></div></section>
-''' + close('Your next role starts with one good email.', 'Early access opens in small groups, for people looking for work in India.'))
+''' + close('Your next role starts with one good email.', 'Early access opens in small groups, for people looking for work in India.', art=('messages', 640, 522)))
 
 # ------------------------------------------------------------------ hiring
 page('hiring.html', 'Rolish for hiring teams · Read ideas, not resumes',
@@ -365,7 +367,7 @@ f'''<section class="sub-hero dark"><div class="wrap hero-g">
       <div class="urow">{ini('Aarav Mehta', *TONES[3])}<span class="bd"><b>Aarav Mehta</b><span>Pitched by email · last week</span></span><span class="chip g">Interview</span></div></div>
     <div><h3>Everyone arrives with an idea</h3><p>You get the email, the case study and a resume written for your role, exactly as the candidate approved them. Rolish shows you nothing else about them, and never what they earn or would accept.</p><a class="tlink" href="trust.html#teams">What Rolish checks, and what it does not{ic('right', 's')}</a></div></div>
 </div></section>
-''' + close('Post the role. Meet the people with ideas for it.', 'Free to post during early access.', 'start.html?as=hiring', 'Post your first role'),
+''' + close('Post the role. Meet the people with ideas for it.', 'Free to post during early access.', 'start.html?as=hiring', 'Post your first role', art=('resume', 597, 560)),
      cta='start.html?as=hiring', cta_label='Post a role')
 
 # ------------------------------------------------------------------ insiders
@@ -397,7 +399,7 @@ f'''<section class="sub-hero dark"><div class="wrap hero-g">
     <ul class="ticks"><li>{ic('check')}You choose when you are free</li><li>{ic('check')}You never have to refer anyone</li><li>{ic('check')}Hiring accounts cannot see that you are an insider</li></ul>
     <div class="cta">{join('Apply to be an insider', 'start.html?as=insider', 'i')}</div></div>
 </div></section>
-''' + close('Walk into the interview already knowing the room.', 'Join the list and we will write to you when your group opens.'))
+''' + close('Walk into the interview already knowing the room.', 'Join the list and we will write to you when your group opens.', art=('interview', 640, 220)))
 
 # ------------------------------------------------------------------ trust
 page('trust.html', 'How Rolish works · What we automate and what we never do',

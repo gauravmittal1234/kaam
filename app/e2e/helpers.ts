@@ -108,13 +108,28 @@ export async function closePostedRoles(): Promise<void> {
 }
 
 /**
- * From Jobs, open a role and start a pitch for it. Through the role's own page, because on
- * a phone the list has no pitch button.
+ * On Jobs, press a role and end on the role's own page. On a wide screen the press opens it
+ * beside the list first, which is checked here; the page is where its title leads otherwise.
  */
+export async function openRole(page: Page, title: string): Promise<void> {
+  const link = page
+    .getByTestId('match-row')
+    .getByRole('link', { name: title, exact: true })
+    .first();
+  const address = (await link.getAttribute('href')) as string;
+  await link.click();
+  if ((page.viewportSize()?.width ?? 0) >= 1100) {
+    await expect(page).toHaveURL(new RegExp(`[?&]role=${address.split('/').pop()}(&|$)`));
+    await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+    await page.goto(address);
+  }
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+}
+
+/** From Jobs, open a role and start a pitch for it. */
 export async function startPitchFromJobs(page: Page, title: string): Promise<void> {
   await page.goto('/matches');
-  await page.getByRole('link', { name: title, exact: true }).first().click();
-  // The list has a button of the same name on a wide screen: wait for the role's own page.
-  await expect(page).toHaveURL(/\/matches\/\d+$/);
+  await openRole(page, title);
   await page.getByRole('button', { name: `Start pitch for ${title}` }).click();
 }

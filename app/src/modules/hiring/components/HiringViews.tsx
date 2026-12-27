@@ -175,6 +175,10 @@ function RoleRow({ role }: { role: CompanyRoleSummary }) {
   );
 }
 
+/** The roles someone has applied to come first. Within each part the order stays. */
+const withPeopleFirst = (roles: CompanyRoleSummary[]) =>
+  [...roles].sort((a, b) => Number(b.total > 0) - Number(a.total > 0));
+
 function RoleRows({ roles, testId }: { roles: CompanyRoleSummary[]; testId?: string }) {
   return (
     <ul className={styles.roleRows} data-testid={testId}>
@@ -293,12 +297,7 @@ export function HiringHomeView({
               Post a new one, or reopen one that was closed.
             </EmptyState>
           ) : (
-            <RoleRows
-              // The roles with people in them first; the rest keep their order.
-              roles={[...open]
-                .sort((a, b) => Number(b.total > 0) - Number(a.total > 0))
-                .slice(0, ROLES_SHOWN)}
-            />
+            <RoleRows roles={withPeopleFirst(open).slice(0, ROLES_SHOWN)} />
           )}
         </Card>
       )}
@@ -564,7 +563,7 @@ export function RolesView({ roles }: { roles: CompanyRoleSummary[] }) {
             {open.length === 0 ? (
               <p className={styles.pad}>No role is open.</p>
             ) : (
-              <RoleRows roles={open} />
+              <RoleRows roles={withPeopleFirst(open)} />
             )}
           </Card>
           {closed.length > 0 ? (
