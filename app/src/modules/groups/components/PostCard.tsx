@@ -10,7 +10,8 @@ import {
   removeCommentAction,
   removePostAction,
 } from '@/app/actions/groups';
-import { Avatar, Button, CompanyMark, Icon } from '@/components/ui';
+import { JobCard } from '@/components/job-card';
+import { Avatar, Badge, Button, Icon } from '@/components/ui';
 import { formatDayTime } from '../format';
 import type { CommentView, PostView } from '../posts';
 import { Composer } from './Composer';
@@ -215,17 +216,19 @@ export function PostCard({
         <>
           {post.body ? <PostText text={post.body} /> : null}
           {post.sharedRole ? (
-            <div className={styles.shared} data-testid="shared-role">
-              <CompanyMark name={post.sharedRole.companyName} />
-              <div>
-                <Link className={styles.sharedTitle} href={`/matches/${post.sharedRole.roleId}`}>
-                  {post.sharedRole.title}
-                </Link>
-                <p>
-                  {post.sharedRole.companyName}
-                  {post.sharedRole.isOpen ? '' : ' · no longer open'}
-                </p>
-                <p className={styles.small}>
+            <JobCard
+              as="div"
+              look="inset"
+              level={null}
+              data-testid="shared-role"
+              company={post.sharedRole.companyName}
+              logo={post.sharedRole.logo}
+              title={
+                <Link href={`/matches/${post.sharedRole.roleId}`}>{post.sharedRole.title}</Link>
+              }
+              flags={post.sharedRole.isOpen ? null : <Badge>No longer open</Badge>}
+              status={
+                <>
                   Opens if the role is in your own matches.
                   {post.sharedRole.postingUrl ? (
                     <>
@@ -241,9 +244,9 @@ export function PostCard({
                       </a>
                     </>
                   ) : null}
-                </p>
-              </div>
-            </div>
+                </>
+              }
+            />
           ) : null}
         </>
       )}

@@ -38,6 +38,7 @@ describe('sharing a role into a group', () => {
       roleId: world.roleId,
       title: 'Senior Product Manager, Checkout',
       companyName: 'Tidewater Pay (fictional)',
+      logo: null,
       isOpen: true,
       postingUrl: 'https://jobs.tidewater.example/spm-checkout',
     });
