@@ -30,6 +30,8 @@ export class ScriptedAssistant implements OAuthClientProvider {
     private readonly name: string,
     private readonly server: Server,
     private readonly mode: 'legacy' | 'auto',
+    /** Where the server listens when its public https address is a proxy's in real life. */
+    private readonly directTo: string | null,
   ) {
     this.callback = new Promise((resolve) => {
       server.on('request', (request, response) => {
@@ -45,10 +47,11 @@ export class ScriptedAssistant implements OAuthClientProvider {
     baseURL: string,
     name: string,
     mode: 'legacy' | 'auto' = 'auto',
+    directTo: string | null = null,
   ): Promise<ScriptedAssistant> {
     const server = createServer();
     await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
-    return new ScriptedAssistant(new URL('/mcp', baseURL), name, server, mode);
+    return new ScriptedAssistant(new URL('/mcp', baseURL), name, server, mode, directTo);
   }
 
   get redirectUrl(): string {
@@ -79,12 +82,22 @@ export class ScriptedAssistant implements OAuthClientProvider {
   };
   discoveryState = () => this.discovery;
 
+  /** The same page, at the address where the server listens. */
+  private direct(url: string | URL): string {
+    const asked = new URL(url);
+    if (this.directTo === null || asked.origin !== this.address.origin) return asked.href;
+    return new URL(`${asked.pathname}${asked.search}`, this.directTo).href;
+  }
+
   private open() {
     this.client = new Client(
       { name: this.name, version: '1.0.0' },
       { versionNegotiation: { mode: this.mode } },
     );
-    return new StreamableHTTPClientTransport(this.address, { authProvider: this });
+    return new StreamableHTTPClientTransport(this.address, {
+      authProvider: this,
+      fetch: (url, init) => fetch(this.direct(url), init),
+    });
   }
 
   /** Try to connect; the server says to sign in, and the address to do it at comes back. */
@@ -95,7 +108,7 @@ export class ScriptedAssistant implements OAuthClientProvider {
       if (!(error instanceof UnauthorizedError)) throw error;
     }
     if (!this.authorizationUrl) throw new Error('The assistant was not asked to sign in.');
-    return this.authorizationUrl.href;
+    return this.direct(this.authorizationUrl);
   }
 
   async reconnect(): Promise<void> {

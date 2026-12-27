@@ -191,7 +191,9 @@ describe('what is kept of an error', () => {
   });
 
   it('masks addresses and removes sign-in values', async () => {
-    const id = await failWith(new Error('No mailbox asha.k@example.test at /cb?code=4/0abcdefghij'));
+    const id = await failWith(
+      new Error('No mailbox asha.k@example.test at /cb?code=4/0abcdefghij'),
+    );
     expect((await getJob(id))?.lastError).toBe(
       'No mailbox a***@example.test at /cb?code=[redacted]',
     );

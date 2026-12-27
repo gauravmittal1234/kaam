@@ -24,7 +24,9 @@ process.env.ENV_FILES = 'off';
 export const PRODUCTION_SERVER_ENV = {
   ENV_FILES: 'off',
   DATABASE_URL: TEST_DATABASE_URL,
-  APP_URL: `http://localhost:${PORT}`,
+  // Production takes only an https address. The server itself speaks http, as it does behind
+  // the host's proxy; the tests that follow this address go straight to the server.
+  APP_URL: `https://localhost:${PORT}`,
   AUTH_SECRET: 'smoke-test-auth-secret-not-a-real-one-0123456789',
   TRUSTED_PROXY_HOPS: '0',
   NOTIFY_ADAPTER: 'webhook',
