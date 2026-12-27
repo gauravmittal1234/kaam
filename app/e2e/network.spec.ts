@@ -83,7 +83,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
 
     // Search by name goes through an action, never the address bar.
     await page.getByLabel('Search by name').fill('Farah');
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByTestId('connection-row')).toHaveCount(1);
     expect(page.url()).not.toContain('Farah');
 
