@@ -52,6 +52,7 @@ const refundSchema = z.object({
   // Razorpay sends an empty list where there are no notes.
   notes: z.record(z.string(), z.unknown()).catch({}),
 });
+const balanceSchema = z.object({ balance: z.number() });
 const listOf = <T extends z.ZodType>(item: T) => z.object({ items: z.array(item) });
 
 const noticeSchema = z.object({
@@ -140,7 +141,7 @@ export class RazorpayPayments implements PaymentsPort {
     );
     const ours = items.filter((refund) => refund.notes.reference === request.reference);
     if (ours.some((refund) => refund.status !== 'failed')) return;
-    await this.call(
+    const giveBack = this.call(
       'refund a payment',
       'POST',
       `${path}/refund`,
@@ -154,6 +155,18 @@ export class RazorpayPayments implements PaymentsPort {
         ),
       },
     );
+    await giveBack.catch(async (error: unknown) => {
+      // Razorpay takes refunds out of our balance there, which its fees make smaller than the
+      // payments, and answers only "invalid request sent" when that is too little.
+      const held = await this.call('read the balance', 'GET', 'balance', balanceSchema).catch(
+        () => null,
+      );
+      if (held === null || held.balance >= request.amountMinor) throw error;
+      throw new RazorpayError(
+        'refund a payment',
+        'the Razorpay balance is too low, so money has to be added in its dashboard',
+      );
+    });
   }
 
   async readReturn(fields: Record<string, string>): Promise<string | null> {

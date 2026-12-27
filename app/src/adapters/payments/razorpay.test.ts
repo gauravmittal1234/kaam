@@ -164,6 +164,16 @@ describe('giving money back', () => {
     await expect(payments.refund({ ...refund, reference: 'refund:9' })).rejects.toThrow('400');
   });
 
+  it('says so when our balance at Razorpay is too low, and sends it once money is there', async () => {
+    const { id: chargeId } = service.pay(await open());
+    const refund = { chargeId, amountMinor: 20_000, reference: 'refund:7' };
+    service.balance = 19_410;
+    await expect(payments.refund(refund)).rejects.toThrow('balance is too low');
+    service.balance = 40_000;
+    await payments.refund(refund);
+    expect(service.refunds).toHaveLength(1);
+  });
+
   it('tries again under a new key when Razorpay itself failed the refund', async () => {
     const { id: chargeId } = service.pay(await open());
     const refund = { chargeId, amountMinor: 20_000, reference: 'refund:7' };

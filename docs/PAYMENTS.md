@@ -36,3 +36,14 @@ Real keys are refused unless `PAYMENTS_LIVE=yes`, and need the webhook secret. B
 - a decision on how insiders are paid, and advice on holding money meant for them;
 - the live keys limited to the server's address in the dashboard;
 - `payments.refund_failed` seen by a person.
+- Money kept in the Razorpay balance for refunds. Razorpay keeps its fee (₹45 on a ₹1,500 test
+  card payment) and pays refunds out of our balance, so the very first full refund can fail. The
+  worker tries again every minute and logs `insiders.refund_not_sent` with "the Razorpay balance
+  is too low" until money is added.
+
+## Tried for real, in test mode (27 Dec 2026)
+
+Paid with Razorpay's own test card on its page, came back signed, session booked. Cancelled: the
+full ₹1,500 refund was processed. Wrong code and "Cancel payment" both came back with nothing
+booked and the time still held. The page works although we send no name, email or phone. Not
+tried: notices to a public address, UPI, real money

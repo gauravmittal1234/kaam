@@ -27,6 +27,8 @@ export class FakeRazorpay {
   readonly keys: string[] = [];
   readonly requests: string[] = [];
   lose: string | null = null;
+  /** What Razorpay holds for us, in paise. Refunds come out of it. */
+  balance = 10_000_000;
   private count = 0;
 
   /** The buyer pays on Razorpay's page. */
@@ -95,11 +97,14 @@ export class FakeRazorpay {
         const given = this.refunds
           .filter((refund) => refund.payment === id && refund.status !== 'failed')
           .reduce((sum, refund) => sum + refund.amount, 0);
-        if (!payment || given + amount > payment.amount) return refuse();
+        if (!payment || given + amount > payment.amount || amount > this.balance) return refuse();
+        this.balance -= amount;
         const refund = { payment: id, amount, status: 'processed', notes };
         this.refunds.push(refund);
         return Response.json(refund);
       }
+      case 'GET balance':
+        return Response.json({ balance: this.balance });
       default:
         return refuse(404);
     }
