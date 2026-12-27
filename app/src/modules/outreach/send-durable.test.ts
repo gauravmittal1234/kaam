@@ -1,10 +1,11 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { enqueueIn } from '@/lib/jobs/queue';
 import {
   addDoNotContact,
   approvePitch,
   FOLLOW_UP_GAP_DAYS,
+  getApprovedPitch,
   getPitch,
   saveDocument,
 } from '@/modules/pitch';
@@ -23,8 +24,16 @@ import {
   setUpOutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, claimsFrom, draftedPitch, S, verdictsFrom } from '@/test/pitch';
+import * as resumes from '@/modules/resumes';
+import { mailHash } from './hash';
 import { getTrackerPitch, requestSend, runDraft, runSend, runTick, sendDraft } from './index';
 import { inTransaction } from './queries';
+
+// Real files, unless a test makes one fail.
+vi.mock('@/modules/resumes', async (original) => {
+  const real = await original<typeof import('@/modules/resumes')>();
+  return { ...real, pitchAttachments: vi.fn(real.pitchAttachments) };
+});
 
 let world: OutreachWorld;
 const NOW = new Date('2026-12-26T06:00:00Z');
@@ -389,5 +398,93 @@ describe('a follow-up that is about to go', () => {
     expect(row.failure).toBeNull();
     expect(row.status).toBe('cancelled');
     expect(row.cancel_reason).toBe('reply');
+  });
+});
+
+describe('the PDFs that go with a pitch', () => {
+  beforeEach(async () => {
+    world = await setUpOutreachWorld();
+    await getPool().query('DELETE FROM jobs');
+  });
+
+  it('never lets a pitch go without them, and Send works again afterwards', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    vi.mocked(resumes.pitchAttachments).mockRejectedValueOnce(new Error('no font'));
+    await runSend(messageId, { now: NOW });
+    expect(await sendRow(messageId)).toMatchObject({
+      status: 'failed',
+      failure: expect.stringMatching(/PDF files, so nothing was sent/),
+      send_key: null,
+      handed_at: null,
+    });
+    expect(world.mail.sent).toHaveLength(0);
+    await requestSend(world.asha, world.pitchId, { now: NOW });
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent[0]?.attachments).toHaveLength(2);
+  });
+
+  it('sends the very same mail on a second try, and nothing when they cannot be made again', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    world.mail.failNextSend(new MailDeliveryUnknownError());
+    await expect(runSend(messageId, { now: NOW })).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+    const committed = (await sendRow(messageId)).send_hash;
+
+    vi.mocked(resumes.pitchAttachments).mockRejectedValueOnce(new Error('no font'));
+    await expect(runSend(messageId, { now: NOW })).rejects.toThrow();
+    expect(world.mail.sent).toHaveLength(0);
+    expect((await sendRow(messageId)).status).toBe('sending');
+
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(1);
+    // The fake mailbox adds its own thread to what it keeps; the mail handed over had none.
+    expect(mailHash({ ...world.mail.sent[0]!, threadId: undefined })).toBe(committed);
+  });
+
+  it('finishes a mail begun when the files were plain text as that same mail', async () => {
+    await approvePitch(world.asha, world.pitchId, { now: NOW });
+    const approval = await getApprovedPitch(world.asha, world.pitchId);
+    const { messageId } = await requestSend(world.asha, world.pitchId, { now: NOW });
+    world.mail.failNextSend(new MailDeliveryUnknownError());
+    await expect(runSend(messageId, { now: NOW })).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+    // As it would have been committed to by the version before this one.
+    const [study, resume] = approval!.content.attachments;
+    const key = (await sendRow(messageId)).send_key;
+    const bytes = (text: string) => new TextEncoder().encode(text);
+    const seen: OutboundMail[] = [];
+    overridePorts({
+      mail: {
+        send: async (mail) => {
+          seen.push(mail);
+          throw new MailDeliveryUnknownError();
+        },
+        lookUp: (query) => world.mail.lookUp(query),
+        listThreadReplies: (query) => world.mail.listThreadReplies(query),
+      },
+    });
+    await expect(runSend(messageId, { now: NOW })).rejects.toBeInstanceOf(MailDeliveryUnknownError);
+    const old = {
+      ...seen[0]!,
+      attachments: [
+        {
+          filename: 'case-study.md',
+          contentType: 'text/markdown',
+          content: bytes(`# ${study!.title}\n\n${study!.body}\n`),
+        },
+        { filename: 'resume.txt', contentType: 'text/plain', content: bytes(`${resume!.body}\n`) },
+      ],
+    };
+    await getPool().query('UPDATE outreach_messages SET send_hash = $2 WHERE id = $1', [
+      messageId,
+      mailHash(old),
+    ]);
+    overridePorts({ mail: world.mail });
+    await runSend(messageId, { now: NOW });
+    expect(world.mail.sent).toHaveLength(1);
+    expect(world.mail.sent[0]).toMatchObject({
+      idempotencyKey: key,
+      attachments: [{ filename: 'case-study.md' }, { filename: 'resume.txt' }],
+    });
   });
 });

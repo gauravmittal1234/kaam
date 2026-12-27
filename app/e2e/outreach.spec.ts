@@ -119,8 +119,8 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   const mailBody = await mail.getByTestId('dev-sent-body').innerText();
   expect(mailBody).toContain('At Lantern Labs I cut checkout drop-off from 31% to 22%');
   expect(mailBody).not.toMatch(/<img|<html|\.gif|\.png/i);
-  await expect(mail.getByTestId('dev-sent-attachments')).toContainText('case-study.md');
-  await expect(mail.getByTestId('dev-sent-attachments')).toContainText('resume.txt');
+  await expect(mail.getByTestId('dev-sent-attachments')).toContainText(' - Case study.pdf');
+  await expect(mail.getByTestId('dev-sent-attachments')).toContainText(' - Resume.pdf');
   // The follow-up people have had nothing.
   await expect(sentMail(page, to.farah)).toHaveCount(0);
   // The only link is the pitch page, at an address that carries nothing but a random token.
