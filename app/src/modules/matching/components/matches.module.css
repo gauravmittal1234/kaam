@@ -501,6 +501,9 @@
   }
 }
 @media (max-width: 820px) {
+  .views a {
+    min-height: 40px;
+  }
   .views,
   .filters,
   .row,
@@ -539,6 +542,9 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
+  }
+  .filterTop .search {
+    flex-basis: 100%;
   }
   .filterTop select {
     flex: 1 1 140px;

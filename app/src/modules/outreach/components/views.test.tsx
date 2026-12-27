@@ -90,6 +90,7 @@ describe('follow-ups on the tracker', () => {
     companyName: 'Tidewater',
     stage: 'sent',
     sentAt: at,
+    appliedAt: null,
     timeline: [],
     first: message({ status: 'sent', sentAt: at }),
     followUps: [message({ id: 2, kind: 'follow_up', step: 1, status: 'approved' })],

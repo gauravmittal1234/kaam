@@ -186,6 +186,8 @@ export interface TrackerItem {
   /** The latest thing that happened, for the list. */
   lastAt: Date;
   sentAt: Date | null;
+  /** When the candidate applied with it through Rolish: no email went out. */
+  appliedAt: Date | null;
   replyCount: number;
   viewCount: number;
   /** Follow-ups not yet sent, skipped or cancelled. */
@@ -220,6 +222,8 @@ export interface TrackerPitch {
   companyName: string;
   stage: TrackerStage;
   sentAt: Date | null;
+  /** When the candidate applied with it through Rolish: no email went out. */
+  appliedAt: Date | null;
   timeline: TimelineEvent[];
   first: MessageView | null;
   followUps: MessageView[];

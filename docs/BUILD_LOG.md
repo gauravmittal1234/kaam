@@ -987,3 +987,35 @@ Decisions 360 to 373.
 
 - `loadCompanyStanding(s)`, `lockCompanyStanding(tx, id)` and `companyIsReviewedSql(alias)`: use these, never the columns.
 - `held.test.ts` in the hiring module fails when a new function that takes a hiring user is not in its list.
+
+## Leaving, long threads, the waitlist, policy drafts and UI testing (27 Dec 2026, `lane/account`)
+
+Decisions 390 to 404.
+
+### Built
+
+- Deleting an account, for candidates and hiring users: `/account`, `/hiring/account`. Each module has an `account.ts` that erases its own tables; `modules/account-deletion` runs them. A new column that points at a person fails a test until it is erased or listed as kept.
+- Messages and notes in pages of 100. Waitlist invitations from the staff desk. Four policy drafts in `site/policies/`, built only on this computer.
+- Migrations `20261227_1300` and `_1310`.
+- A job due "now" could be missed by the first look for work, because the database counts finer than a millisecond. Fixed in `claim()`.
+
+- Inviting one person from the waitlist could tell everyone on it. The limit sat inside the update's own condition, and Postgres runs that once per row when it thinks the table is tiny, as it is just after opening. The people are now chosen once, first. The test takes the statistics at one row, and fails on the old query.
+
+### Found by UI testing with Maestro, and fixed
+
+- After applying through Rolish, the tracker, Home, Pitches and the assistant said "Drafted" and "Nothing has been sent yet". `mapAppliedPitches` in the hiring module now tells them, and the stage follows the hiring team's.
+- The apply page showed today's pitch, not what was sent, if the pitch had changed since.
+- On a phone: the tracker's counters filled the screen, the profile text was squeezed, and some buttons were small.
+- "Added by you" stuck to the sentence before it; buttons were not level with their fields; Interviews and offers had no title; a long thread opened far from its newest message; Messages said "No conversations yet" beside one.
+
+### Run the UI tests
+
+The flows are in `app/maestro`. With the app and the worker running on made-up data (they sign in as the sample people):
+
+```sh
+maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:3100 app/maestro/candidate-tour.yaml
+```
+
+- The three tours only look. `hiring-journey.yaml` posts a role, then `pitch-journey.yaml` applies to it. Run those two in that order, on a database you can throw away.
+- One address gets three codes in 15 minutes, so one person's flows cannot be repeated quickly.
+- Maestro's browser is never narrower than 500 pixels. True phone width was checked with Playwright at 375.

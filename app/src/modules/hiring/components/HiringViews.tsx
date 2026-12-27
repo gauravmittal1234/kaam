@@ -112,6 +112,9 @@ function RoleRow({ role }: { role: CompanyRoleSummary }) {
   );
 }
 
+/** With more messages than this, the newest is out of sight when the page opens. */
+const LONG_THREAD = 8;
+
 function Thread({
   messages,
   mine,
@@ -136,10 +139,16 @@ function Thread({
         hasOlder={hasOlder}
         isOlder={isOlder}
       />
+      {messages.length > LONG_THREAD && !isOlder ? (
+        <p className={styles.toNewest}>
+          <a href="#newest-message">Go to the newest message</a>
+        </p>
+      ) : null}
       <ol className={styles.thread} data-testid="application-thread">
-        {messages.map((message) => (
+        {messages.map((message, index) => (
           <li
             key={message.id}
+            id={index === messages.length - 1 ? 'newest-message' : undefined}
             className={message.side === mine ? `${styles.bubble} ${styles.mine}` : styles.bubble}
           >
             <span className={styles.bubbleMeta}>
@@ -918,7 +927,10 @@ export function ApplyPreviewView({ preview }: { preview: ApplyPreview }) {
         </div>
       </Card>
       <Card data-testid="apply-content">
-        <CardHeader title="What will be sent" subtitle={`From ${preview.candidateName}`} />
+        <CardHeader
+          title={preview.applicationId === null ? 'What will be sent' : 'What you sent'}
+          subtitle={`From ${preview.candidateName}`}
+        />
         <div className={styles.section}>
           <h3>Pitch email</h3>
           <div className={styles.letter}>

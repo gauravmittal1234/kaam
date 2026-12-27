@@ -464,8 +464,12 @@
     padding-right: 16px;
   }
   .funnel {
+    /* Four beside each other, so the pitches themselves stay in sight. */
     padding: 12px 16px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .funnel a {
+    padding: 6px 8px;
   }
   .funnelSide {
     padding: 0 16px 12px;

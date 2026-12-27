@@ -23,7 +23,13 @@ export default async function OffersPage() {
       <Link href="/tracker" className={styles.back}>
         ← Tracker
       </Link>
-      <h1 className="visually-hidden">Interviews and offers</h1>
+      <Card>
+        <CardHeader
+          level={1}
+          title="Interviews and offers"
+          subtitle="Everything that follows a good reply, in one place."
+        />
+      </Card>
       <Card data-testid="offers-list">
         <CardHeader
           title="Offers"

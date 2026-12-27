@@ -135,6 +135,7 @@ export default async function TrackerPage({
 function Row({ item }: { item: TrackerItem }) {
   const facts = [
     item.sentAt ? `sent ${formatDay(item.sentAt)}` : null,
+    item.appliedAt ? `applied through Rolish ${formatDay(item.appliedAt)}` : null,
     item.replyCount > 0 ? plural(item.replyCount, 'reply', 'replies') : null,
     item.viewCount > 0 ? plural(item.viewCount, 'page view') : null,
     item.draftsToApprove > 0
@@ -143,7 +144,8 @@ function Row({ item }: { item: TrackerItem }) {
         ? `${plural(item.openFollowUps, 'follow-up')} planned`
         : null,
   ].filter(Boolean);
-  const href = item.sentAt ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`;
+  const href =
+    item.sentAt || item.appliedAt ? `/tracker/${item.pitchId}` : `/pitches/${item.pitchId}`;
   return (
     <li data-testid="tracker-row" data-stage={item.stage}>
       <div className={styles.listMain}>

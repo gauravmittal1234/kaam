@@ -462,6 +462,16 @@ describe('letting people in', () => {
     expect((await listWaitlist()).toInvite).toEqual({ candidate: 0, hiring: 1, insider: 0 });
   });
 
+  it('tells no more than it was asked to when the database thinks the list is short', async () => {
+    await joinAndConfirm({ email: 'one@example.test' });
+    // Counted at one row, Postgres picks a plan that runs a LIMIT inside the update's own
+    // condition once per row, and everyone would be told.
+    await getPool().query('ANALYZE waitlist_entries');
+    await joinAndConfirm({ email: 'two@example.test' }, 5);
+    await joinAndConfirm({ email: 'three@example.test' }, 10);
+    expect(await inviteFromWaitlist({ kind: 'candidate', count: 1 }, { now: at(20) })).toBe(1);
+  });
+
   it('sends nothing to someone who left before the email went out', async () => {
     await joinAndConfirm();
     notices.length = 0;

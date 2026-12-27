@@ -1,0 +1,24 @@
+# Signed in as a hiring user. Needs APP and WORK_EMAIL. The name is filled in already. Ends on the hiring home.
+url: ${APP}
+---
+- openLink: ${APP}/hiring/verify
+- tapOn: 'Your job title'
+- inputText: 'Head of Product'
+- tapOn: 'Work email'
+- inputText: ${WORK_EMAIL}
+- tapOn: 'Send code'
+- extendedWaitUntil:
+    visible: 'Code from the email'
+    timeout: 20000
+- runScript:
+    file: read-code.js
+    env:
+      APP: ${APP}
+      EMAIL: ${WORK_EMAIL}
+- tapOn: 'Code from the email'
+- inputText: ${output.code}
+- takeScreenshot: j-01-work-email
+- tapOn: 'Check my work email'
+- extendedWaitUntil:
+    visible: 'Post a role'
+    timeout: 20000

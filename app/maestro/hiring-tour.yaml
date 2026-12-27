@@ -1,0 +1,55 @@
+# Hiring tour. Opens each main screen, checks its title and takes two pictures.
+url: ${APP}
+name: Hiring tour
+tags:
+  - tour
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      EMAIL: meera.demo@lanternlabs.example
+- openLink: ${APP}/hiring
+- extendedWaitUntil:
+    visible: '.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: h-home-1
+- scroll
+- takeScreenshot: h-home-2
+- openLink: ${APP}/hiring/roles
+- extendedWaitUntil:
+    visible: '.*oles.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: h-roles-1
+- scroll
+- takeScreenshot: h-roles-2
+- openLink: ${APP}/hiring/roles/new
+- extendedWaitUntil:
+    visible: '.*ole.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: h-role-new-1
+- scroll
+- takeScreenshot: h-role-new-2
+- openLink: ${APP}/hiring/team
+- extendedWaitUntil:
+    visible: '.*eam.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: h-team-1
+- scroll
+- takeScreenshot: h-team-2
+- openLink: ${APP}/hiring/account
+- extendedWaitUntil:
+    visible: 'Your account'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: h-account-1
+- scroll
+- takeScreenshot: h-account-2

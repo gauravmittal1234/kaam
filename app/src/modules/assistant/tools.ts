@@ -556,6 +556,7 @@ export const TOOLS: Tool[] = [
             stage: item.stage,
             last_activity_at: time(item.lastAt),
             sent_at: time(item.sentAt),
+            applied_through_rolish_at: time(item.appliedAt),
             replies: item.replyCount,
             page_views: item.viewCount,
             open_follow_ups: item.openFollowUps,

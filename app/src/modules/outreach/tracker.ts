@@ -1,4 +1,5 @@
 import { errors } from '@/lib/errors';
+import { mapAppliedPitches, type AppliedPitch } from '@/modules/hiring';
 import { listPitches, type PitchSummary } from '@/modules/pitch';
 import { channelMessage } from './page';
 import {
@@ -44,8 +45,23 @@ import {
 
 /** What the tracker, the funnel and the messages screens read. Everything is the caller's own. */
 
-function stageOf(pitch: PitchSummary, outreach: OutreachRow | undefined): TrackerStage {
+/** Where the hiring team has moved an application, in the tracker's own stages. */
+const STAGE_OF_APPLICATION: Record<NonNullable<AppliedPitch['stage']>, TrackerStage> = {
+  shortlisted: 'sent',
+  interview: 'interview',
+  offer: 'offer',
+  hired: 'offer',
+  not_moving_forward: 'not_a_fit',
+};
+
+function stageOf(
+  pitch: PitchSummary,
+  outreach: OutreachRow | undefined,
+  applied: AppliedPitch | undefined,
+): TrackerStage {
   if (pitch.sentAt && outreach) return outreach.stage;
+  // Applied through Rolish: the hiring team has it, though no email went out.
+  if (applied) return applied.stage ? STAGE_OF_APPLICATION[applied.stage] : 'sent';
   return pitch.status === 'approved' ? 'approved' : 'drafted';
 }
 
@@ -104,15 +120,17 @@ const latest = (...dates: (Date | null | undefined)[]) =>
   new Date(Math.max(...dates.map((date) => date?.getTime() ?? 0)));
 
 async function loadAll(userId: number) {
-  const [pitches, outreach, messages, replies, events] = await Promise.all([
+  const [pitches, outreach, messages, replies, events, applied] = await Promise.all([
     listPitches(userId),
     listOwnOutreach(userId),
     listOwnMessages(userId),
     listOwnReplies(userId),
     eventSummaries(userId),
+    mapAppliedPitches(userId),
   ]);
   return {
     pitches,
+    applied,
     outreach: new Map(outreach.map((row) => [row.pitchId, row])),
     messages: groupBy(messages),
     replies: groupBy(replies),
@@ -135,7 +153,8 @@ export async function listTracker(
   const companies = new Map<number, string>();
   const items: TrackerItem[] = [];
   for (const pitch of all.pitches) {
-    const stage = stageOf(pitch, all.outreach.get(pitch.id));
+    const applied = all.applied.get(pitch.id);
+    const stage = stageOf(pitch, all.outreach.get(pitch.id), applied);
     funnel[stage] += 1;
     companies.set(pitch.companyId, pitch.companyName);
     if (filters.stage && filters.stage !== stage) continue;
@@ -149,8 +168,9 @@ export async function listTracker(
       companyId: pitch.companyId,
       companyName: pitch.companyName,
       stage,
-      lastAt: latest(pitch.updatedAt, events?.lastAt),
+      lastAt: latest(pitch.updatedAt, events?.lastAt, applied?.at),
       sentAt: pitch.sentAt,
+      appliedAt: applied?.at ?? null,
       replyCount: (all.replies.get(pitch.id) ?? []).filter((row) => isRealReply(row.category))
         .length,
       viewCount: events?.views ?? 0,
@@ -185,6 +205,7 @@ export async function getTrackerPitch(
   const pitch = (await listPitches(userId)).find((item) => item.id === pitchId);
   if (!pitch) return null;
   const outreach = (await loadOwnOutreach(userId, pitchId)) ?? undefined;
+  const applied = (await mapAppliedPitches(userId)).get(pitchId);
   const sent = pitch.sentAt && outreach ? outreach : null;
   // The first email's own row is read even before it has gone, so the Send card can say
   // "sending" or why it failed. Everything else exists only once the pitch is sent.
@@ -201,8 +222,9 @@ export async function getTrackerPitch(
     roleTitle: pitch.roleTitle,
     companyId: pitch.companyId,
     companyName: pitch.companyName,
-    stage: stageOf(pitch, outreach),
+    stage: stageOf(pitch, outreach, applied),
     sentAt: pitch.sentAt,
+    appliedAt: applied?.at ?? null,
     timeline: events.map((event) => ({
       id: event.id,
       kind: event.kind,

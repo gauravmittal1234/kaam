@@ -17,6 +17,7 @@ export default async function MessagesPage() {
     listConversations(user.id),
     listOwnApplications(user.id),
   ]);
+  const hasThreads = applications.some((item) => item.messageCount > 0);
   return (
     <div className={styles.stack}>
       <OwnThreadsCard applications={applications} />
@@ -28,16 +29,16 @@ export default async function MessagesPage() {
         />
         {conversations.length === 0 ? (
           <EmptyState
-            title="No conversations yet"
-            tall
+            title={hasThreads ? 'No email conversations yet' : 'No conversations yet'}
+            tall={!hasThreads}
             action={
               <ButtonLink href="/pitches" variant="primary">
                 Go to your pitches
               </ButtonLink>
             }
           >
-            A conversation starts when you send a pitch. Replies to it will appear here, and you can
-            answer from here.
+            A conversation starts when you send a pitch by email. Replies to it will appear here,
+            and you can answer from here.
           </EmptyState>
         ) : (
           <ul className={styles.list} aria-label="Conversations">

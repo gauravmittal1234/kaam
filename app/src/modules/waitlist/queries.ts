@@ -241,13 +241,16 @@ export async function markInvited(
   count: number,
   now: Date,
 ): Promise<number[]> {
+  // Chosen once, in a named query. As a subquery of the update, Postgres may run it again for
+  // each row, and more people than were asked for would be told.
   const { rows } = await tx.execute<{ id: number }>(
-    sql`UPDATE waitlist_entries SET invited_at = ${now.toISOString()}, updated_at = now()
-        WHERE id IN (
+    sql`WITH next AS MATERIALIZED (
           SELECT id FROM waitlist_entries
           WHERE kind = ${kind} AND confirmed_at IS NOT NULL AND invited_at IS NULL
           ORDER BY confirmed_at, id LIMIT ${count} FOR UPDATE SKIP LOCKED)
-        RETURNING id`,
+        UPDATE waitlist_entries SET invited_at = ${now.toISOString()}, updated_at = now()
+        FROM next WHERE waitlist_entries.id = next.id
+        RETURNING waitlist_entries.id`,
   );
   return rows.map((row) => row.id);
 }

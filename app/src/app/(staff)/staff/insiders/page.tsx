@@ -185,7 +185,10 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Let a suspended insider back" />
+        <CardHeader
+          title="Let a suspended insider back"
+          subtitle="The insider’s number is in the log, beside the suspension."
+        />
         <CardBody>
           <DecisionForm
             action={liftSuspensionAction}
@@ -199,7 +202,6 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
               name="insiderId"
               inputMode="numeric"
               autoComplete="off"
-              hint="It is in the log, beside the suspension."
               required
             />
           </DecisionForm>

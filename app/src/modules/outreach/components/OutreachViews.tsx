@@ -538,7 +538,21 @@ export function TrackerDetail({
 
       {children}
 
-      {!sent ? (
+      {!sent && view.appliedAt ? (
+        <Card data-testid="applied-on-rolish">
+          <EmptyState
+            title="You applied through Rolish"
+            action={
+              <ButtonLink href={`/apply/${view.pitchId}`} variant="quiet">
+                See what you sent
+              </ButtonLink>
+            }
+          >
+            The hiring team has had this pitch since {formatDay(view.appliedAt)}. No email went out,
+            so there are no follow-ups or page views to show.
+          </EmptyState>
+        </Card>
+      ) : !sent ? (
         <Card>
           <EmptyState
             title={view.stage === 'approved' ? 'Approved, not sent yet' : 'Not sent yet'}

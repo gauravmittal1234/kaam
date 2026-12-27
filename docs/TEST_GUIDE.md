@@ -77,7 +77,12 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 ## 7. The staff desk (3 minutes)
 
 1. Sign in as `desk@rolish.example` and open `/staff`: new companies, reports, the waitlist, and a log of everything staff do.
+   On **Waitlist**, "Let people in" emails the next people in line that they can sign in, once each (to the pretend mailbox).
 2. Under **Companies**, press **Take back…** and put a sample company on hold. Its hiring team then sees no applicants at all, and the candidate sees "On hold". Lift the hold, and it all comes back.
+
+## Leaving
+
+Use an account you made for this, not Asha: it cannot be undone. Press the name at the top right, then **Send me a code**. The code is in `/dev/mailbox`. The page says what goes and what stays. Afterwards the same address can join again as someone new.
 
 ## 8. The website (3 minutes)
 
@@ -103,7 +108,7 @@ Open http://localhost:3105 and join the waitlist. The confirmation is in `/dev/m
 - **Payments:** pretend.
 - **Finding a hiring manager's address:** you type it. A paid finder service is not connected.
 - **LinkedIn and WhatsApp:** Rolish writes the message and opens the app. You press send there.
-- **Not built:** deleting an account, removing a colleague who has left, and the policy pages.
+- **Drafts only:** the privacy, terms, refund and complaints pages. No page links to them. With the website running, open http://localhost:3105/privacy.html, `terms.html`, `refunds.html` and `grievance.html`. The marked parts wait for you, a lawyer or an accountant.
 
 ## When something is wrong
 

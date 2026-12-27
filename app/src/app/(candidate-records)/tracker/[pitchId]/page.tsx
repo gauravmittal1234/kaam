@@ -40,6 +40,7 @@ export default async function TrackerPitchPage({
   return (
     <>
       <TrackerDetail view={view} mail={await mailState(user.id)} assistantDrafts={assistantDrafts}>
+        {application ? <OwnApplicationCard application={application} /> : null}
         <Card data-testid="tracker-offers">
           <CardHeader title="Offers" subtitle="What they offered, on Rolish or elsewhere." />
           <OwnOfferList offers={offers} withTitle={false} />
@@ -58,7 +59,6 @@ export default async function TrackerPitchPage({
           </div>
         </Card>
       </TrackerDetail>
-      {application ? <OwnApplicationCard application={application} /> : null}
       {notes.length > 0 ? <TrackerNotesCard items={notes} /> : null}
     </>
   );

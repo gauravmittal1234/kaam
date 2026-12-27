@@ -481,6 +481,24 @@ export async function loadOwnApplications(
     .limit(500);
 }
 
+/** What one of the caller's own applications was sent with, as the hiring team has it. */
+export async function loadOwnSentContent(userId: number, applicationId: number) {
+  const [row] = await getDb()
+    .select({
+      candidateName: applications.candidateName,
+      subject: applications.emailSubject,
+      body: applications.emailBody,
+      caseStudyTitle: applications.caseStudyTitle,
+      caseStudyBody: applications.caseStudyBody,
+      resumeBody: applications.resumeBody,
+      voiceIntroId: applications.voiceIntroId,
+    })
+    .from(applications)
+    .where(and(eq(applications.id, applicationId), eq(applications.candidateUserId, userId)))
+    .limit(1);
+  return row ?? null;
+}
+
 /** Row lock for a change the candidate makes in one of their own applications' threads. */
 export async function lockOwnApplication(tx: DbOrTx, userId: number, applicationId: number) {
   const [row] = await tx

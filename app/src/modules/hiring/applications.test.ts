@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { recomputeMatchesForUser } from '@/modules/matching';
-import { getTrackerPitch, requestSend, runSend } from '@/modules/outreach';
+import { getTrackerPitch, listTracker, requestSend, runSend } from '@/modules/outreach';
 import {
   approvePitch,
   getPitch,
@@ -406,6 +406,43 @@ describe('apply through Rolish', () => {
     });
     expect(await applicationRows()).toHaveLength(1);
     expect((await getApplyPreview(world.asha, pitchId))?.applicationId).toBe(applicationId);
+  });
+
+  it('is on the candidate’s tracker as sent, follows the team’s stage, and keeps what went', async () => {
+    const { pitchId } = await rolishRoleWithPitch();
+    const before = await getApplyPreview(world.asha, pitchId);
+    expect((await listTracker(world.asha)).items[0]).toMatchObject({
+      stage: 'drafted',
+      appliedAt: null,
+    });
+    const { applicationId } = await applyThroughRolish(
+      world.asha,
+      pitchId,
+      before?.fingerprint as string,
+      { now: NOW },
+    );
+    const tracker = await listTracker(world.asha);
+    expect(tracker.items[0]).toMatchObject({ stage: 'sent', sentAt: null, appliedAt: NOW });
+    // The other one is the world's own pitch, still a draft.
+    expect(tracker.funnel).toMatchObject({ drafted: 1, sent: 1 });
+    expect(await getTrackerPitch(world.asha, pitchId)).toMatchObject({
+      stage: 'sent',
+      appliedAt: NOW,
+      followUps: [],
+    });
+
+    await moveStage(priya.actor, applicationId, 'interview');
+    expect((await listTracker(world.asha)).items[0]?.stage).toBe('interview');
+    await moveStage(priya.actor, applicationId, 'not_moving_forward');
+    expect((await listTracker(world.asha)).items[0]?.stage).toBe('not_a_fit');
+
+    // The pitch may change afterwards. What the hiring team was sent is what is shown.
+    await getPool().query('UPDATE applications SET email_body = $1 WHERE id = $2', [
+      'The words that went',
+      applicationId,
+    ]);
+    expect((await getApplyPreview(world.asha, pitchId))?.body).toBe('The words that went');
+    expect(await getApplyPreview(priya.actor.userId, pitchId)).toBeNull();
   });
 
   it('refuses a fingerprint taken before the content changed', async () => {

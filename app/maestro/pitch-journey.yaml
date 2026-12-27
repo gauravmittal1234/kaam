@@ -1,0 +1,67 @@
+# After hiring-journey.yaml: a candidate finds the posted role, gets a pitch drafted, applies
+# through Rolish, and the hiring team opens the application. No email is sent.
+url: ${APP}
+name: Pitch journey
+tags:
+  - journey
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      EMAIL: asha.sample@candidates.example
+- openLink: ${APP}/matches?q=Refunds
+- tapOn: 'Product Manager, Refunds'
+- extendedWaitUntil:
+    visible: 'Posted on Rolish.*'
+    timeout: 20000
+- takeScreenshot: p-01-role
+- scroll
+- takeScreenshot: p-02-role-more
+- openLink: ${APP}/matches?q=Refunds
+- tapOn:
+    text: 'Start pitch'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Needs your review'
+    timeout: 120000
+- takeScreenshot: p-03-pitch
+- scroll
+- takeScreenshot: p-04-pitch-more
+- scroll
+- takeScreenshot: p-05-pitch-more
+- openLink: ${APP}/matches?q=Refunds
+- tapOn: 'Product Manager, Refunds'
+- tapOn: 'Review and apply'
+- extendedWaitUntil:
+    visible: 'Apply.*'
+    timeout: 20000
+- takeScreenshot: p-06-apply
+- scrollUntilVisible:
+    element:
+      css: '[data-testid="apply-through-rolish"]'
+- tapOn:
+    css: '[data-testid="apply-through-rolish"]'
+- extendedWaitUntil:
+    visible:
+      css: '[data-testid="applied-notice"]'
+    timeout: 20000
+- takeScreenshot: p-07-applied
+- openLink: ${APP}/tracker
+- takeScreenshot: p-08-tracker
+- openLink: ${APP}/messages
+- takeScreenshot: p-09-messages
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      EMAIL: meera.demo@lanternlabs.example
+- openLink: ${APP}/hiring
+- takeScreenshot: p-10-hiring-home
+- tapOn: 'Asha Sample'
+- extendedWaitUntil:
+    visible: 'What the candidate sent'
+    timeout: 20000
+- takeScreenshot: p-11-application
+- scroll
+- takeScreenshot: p-12-application-more
+- scroll
+- takeScreenshot: p-13-application-more

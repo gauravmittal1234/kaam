@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
-import { canReceiveOnRolish } from '@/modules/hiring';
+import { canReceiveOnRolish, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard, networkStyles } from '@/modules/network/components';
@@ -28,6 +28,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   // Said before Send: a sent pitch also appears for the company's verified hiring team on Rolish.
   const alsoOnRolish =
     outreach && !pitch.sentAt ? await canReceiveOnRolish(pitch.company.id) : false;
+  const appliedAt = (await mapAppliedPitches(user.id)).get(pitch.id)?.at ?? null;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const mail = await mailState(user.id);
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
@@ -38,6 +39,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
         pitch={pitch}
         fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
         now={new Date()}
+        appliedAt={appliedAt}
         sendSlot={
           outreach ? (
             <>

@@ -395,6 +395,9 @@
   .listSide {
     justify-content: flex-start;
   }
+  .stages button {
+    min-height: 40px;
+  }
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -415,4 +418,15 @@
 }
 .section .pages {
   padding: 0;
+}
+.toNewest {
+  padding: 12px 20px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.section .toNewest {
+  padding: 8px 0 0;
+}
+#newest-message {
+  scroll-margin-top: calc(var(--nav-h) + 12px);
 }

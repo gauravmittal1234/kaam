@@ -184,6 +184,20 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expectNoSidewaysScroll(page);
   await page.getByTestId('apply-through-rolish').click();
   await expect(page.getByTestId('applied-notice')).toBeVisible();
+  await expect(page.getByText('What you sent')).toBeVisible();
+  // Every list says it went, though no email did.
+  await page.goto('/tracker');
+  const tracked = page.getByTestId('tracker-row').filter({ hasText: title });
+  await expect(tracked).toHaveAttribute('data-stage', 'sent');
+  await expect(tracked).toContainText('applied through Rolish');
+  await expect(page.getByText('Nothing has been sent yet')).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await page.goto('/pitches');
+  await expect(
+    page.getByLabel('Applied through Rolish').getByTestId('pitch-row').filter({ hasText: title }),
+  ).toBeVisible();
+  await page.goto(`/tracker/${pitchId}`);
+  await expect(page.getByTestId('applied-on-rolish')).toBeVisible();
   await page.goto('/dev/mailbox');
   await expect(
     page.locator('[data-testid="dev-sent-mail"]').filter({ hasText: title }),

@@ -1,0 +1,36 @@
+# A hiring user proves their work email, posts a role and looks around.
+url: ${APP}
+name: Hiring journey
+tags:
+  - journey
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      EMAIL: meera.demo@lanternlabs.example
+- runFlow:
+    file: parts/verify-work-email.yaml
+    env:
+      WORK_EMAIL: meera.demo@tidewater.example
+- takeScreenshot: j-02-hiring-home
+- openLink: ${APP}/hiring/roles/new
+- tapOn: 'Role title'
+- inputText: 'Product Manager, Refunds'
+- tapOn: 'Location'
+- inputText: 'Bengaluru'
+- tapOn: 'Description'
+- inputText: 'Own refunds for small merchants, from the first complaint to the money arriving. You will work with six engineers and talk to merchants every week.'
+- takeScreenshot: j-03-role-form
+- scrollUntilVisible:
+    element: 'Post role'
+- takeScreenshot: j-04-role-form-end
+- tapOn: 'Post role'
+- extendedWaitUntil:
+    visible: 'Close role'
+    timeout: 20000
+- takeScreenshot: j-05-role
+- openLink: ${APP}/hiring/roles
+- assertVisible: 'Product Manager, Refunds.*'
+- takeScreenshot: j-06-roles
+- openLink: ${APP}/hiring/team
+- takeScreenshot: j-07-team

@@ -211,11 +211,16 @@
 .addRow {
   display: flex;
   gap: 8px;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 .addRow > :first-child {
   flex: 1;
   min-width: 0;
+}
+.addRow > button {
+  /* Level with the input: the label above it is 18px and a 6px gap. */
+  height: 44px;
+  margin-top: 24px;
 }
 .seg {
   display: flex;
@@ -489,6 +494,7 @@ li[data-state='now'] .stepDot {
   padding-left: 2px;
 }
 .own {
+  display: block;
   font-size: 12px;
   font-weight: 500;
   color: var(--mute);
@@ -674,6 +680,18 @@ a.fileRow:hover {
   .heroText h1 {
     font-size: 22px;
     line-height: 28px;
+  }
+  /* The photo and Edit share a line; the words get the full width under it. */
+  .hero {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+  }
+  .heroText {
+    order: 1;
+    flex: 1 0 100%;
   }
   .entry {
     padding: 12px;

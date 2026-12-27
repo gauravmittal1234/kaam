@@ -5,7 +5,12 @@ import type { DbOrTx } from '@/lib/db';
 import { lockCompanyStanding } from '@/modules/companies';
 import { getPitchDocuments, type PitchDocuments } from '@/modules/pitch';
 import { lockCompanyRoles } from '@/modules/roles';
-import { insertApplication, loadOwnApplications, loadPitchesToTakeIn } from './application-queries';
+import {
+  insertApplication,
+  loadOwnApplications,
+  loadOwnSentContent,
+  loadPitchesToTakeIn,
+} from './application-queries';
 import {
   countVerifiedUsers,
   hadVerifiedUserAt,
@@ -120,7 +125,7 @@ export interface ApplyPreview {
   caseStudyBody: string;
   resumeBody: string;
   includesVoiceIntro: boolean;
-  /** Stands for exactly the content above. Applying needs it back unchanged. */
+  /** Stands for exactly the content above, until it has gone. Applying needs it back unchanged. */
   fingerprint: string;
   /** Why applying is not possible right now, in plain words. */
   blockers: string[];
@@ -141,6 +146,8 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
   const docs = await getPitchDocuments(userId, pitchId);
   if (!docs) return null;
   const [existing] = await loadOwnApplications(userId, { pitchId });
+  // Once it has gone, what went is shown, whatever the pitch says now.
+  const content = (existing && (await loadOwnSentContent(userId, existing.applicationId))) ?? docs;
   const [posted, company] = await Promise.all([
     loadApplyMethod(docs.roleId),
     loadCompanyIdentity(docs.companyId),
@@ -160,13 +167,13 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
     companyName: docs.companyName,
     companyDomain: company?.domain ?? null,
     isCompanyReviewed: company?.isReviewed ?? false,
-    candidateName: docs.candidateName,
-    subject: docs.subject,
-    body: docs.body,
-    caseStudyTitle: docs.caseStudyTitle,
-    caseStudyBody: docs.caseStudyBody,
-    resumeBody: docs.resumeBody,
-    includesVoiceIntro: docs.voiceIntroId !== null,
+    candidateName: content.candidateName,
+    subject: content.subject,
+    body: content.body,
+    caseStudyTitle: content.caseStudyTitle,
+    caseStudyBody: content.caseStudyBody,
+    resumeBody: content.resumeBody,
+    includesVoiceIntro: content.voiceIntroId !== null,
     fingerprint: docs.fingerprint,
     blockers,
     canApply: blockers.length === 0 && !existing,

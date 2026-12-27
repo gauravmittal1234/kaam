@@ -99,6 +99,22 @@ export async function listOwnApplications(userId: number): Promise<OwnApplicatio
   return own(userId);
 }
 
+/** A pitch the candidate applied with through Rolish. No email went out for it. */
+export interface AppliedPitch {
+  at: Date;
+  /** As in `OwnApplication`: what the candidate has been told. */
+  stage: OwnApplication['stage'];
+}
+
+/** The caller's applications made through Rolish itself, by pitch. */
+export async function mapAppliedPitches(userId: number): Promise<Map<number, AppliedPitch>> {
+  return new Map(
+    (await own(userId))
+      .filter((item) => item.source === 'kaam_apply')
+      .map((item) => [item.pitchId, { at: item.receivedAt, stage: item.stage }]),
+  );
+}
+
 /** The application that came from one of the caller's pitches, if there is one. */
 export async function getOwnApplicationForPitch(
   userId: number,

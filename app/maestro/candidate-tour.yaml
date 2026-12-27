@@ -1,0 +1,181 @@
+# Candidate tour. Opens each main screen, checks its title and takes two pictures.
+url: ${APP}
+name: Candidate tour
+tags:
+  - tour
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      EMAIL: asha.sample@candidates.example
+- openLink: ${APP}/home
+- extendedWaitUntil:
+    visible: '.*Asha.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-home-1
+- scroll
+- takeScreenshot: c-home-2
+- openLink: ${APP}/profile
+- extendedWaitUntil:
+    visible: '.*Asha.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-profile-1
+- scroll
+- takeScreenshot: c-profile-2
+- openLink: ${APP}/profile/edit
+- extendedWaitUntil:
+    visible: '.*rofile.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-profile-edit-1
+- scroll
+- takeScreenshot: c-profile-edit-2
+- openLink: ${APP}/preferences
+- extendedWaitUntil:
+    visible: '.*references.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-preferences-1
+- scroll
+- takeScreenshot: c-preferences-2
+- openLink: ${APP}/matches
+- extendedWaitUntil:
+    visible: 'Matches.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-matches-1
+- scroll
+- takeScreenshot: c-matches-2
+- openLink: ${APP}/pitches
+- extendedWaitUntil:
+    visible: 'Pitches.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-pitches-1
+- scroll
+- takeScreenshot: c-pitches-2
+- openLink: ${APP}/tracker
+- extendedWaitUntil:
+    visible: 'Tracker.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-tracker-1
+- scroll
+- takeScreenshot: c-tracker-2
+- openLink: ${APP}/messages
+- extendedWaitUntil:
+    visible: 'Messages.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-messages-1
+- scroll
+- takeScreenshot: c-messages-2
+- openLink: ${APP}/offers
+- extendedWaitUntil:
+    visible: '.*ffers.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-offers-1
+- scroll
+- takeScreenshot: c-offers-2
+- openLink: ${APP}/network
+- extendedWaitUntil:
+    visible: '.*etwork.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-network-1
+- scroll
+- takeScreenshot: c-network-2
+- openLink: ${APP}/groups
+- extendedWaitUntil:
+    visible: '.*roups.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-groups-1
+- scroll
+- takeScreenshot: c-groups-2
+- openLink: ${APP}/groups/browse
+- extendedWaitUntil:
+    visible: '.*roups.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-groups-browse-1
+- scroll
+- takeScreenshot: c-groups-browse-2
+- openLink: ${APP}/groups/new
+- extendedWaitUntil:
+    visible: '.*roup.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-groups-new-1
+- scroll
+- takeScreenshot: c-groups-new-2
+- openLink: ${APP}/insiders
+- extendedWaitUntil:
+    visible: '.*nsiders.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-insiders-1
+- scroll
+- takeScreenshot: c-insiders-2
+- openLink: ${APP}/insiders/offer
+- extendedWaitUntil:
+    visible: '.*nsider.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-insiders-offer-1
+- scroll
+- takeScreenshot: c-insiders-offer-2
+- openLink: ${APP}/insiders/sessions
+- extendedWaitUntil:
+    visible: '.*essions.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-insiders-sessions-1
+- scroll
+- takeScreenshot: c-insiders-sessions-2
+- openLink: ${APP}/notetaker
+- extendedWaitUntil:
+    visible: '.*nterview.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-notetaker-1
+- scroll
+- takeScreenshot: c-notetaker-2
+- openLink: ${APP}/connect-ai
+- extendedWaitUntil:
+    visible: '.*AI.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-connect-ai-1
+- scroll
+- takeScreenshot: c-connect-ai-2
+- openLink: ${APP}/account
+- extendedWaitUntil:
+    visible: 'Your account'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: c-account-1
+- scroll
+- takeScreenshot: c-account-2

@@ -1,0 +1,64 @@
+# Staff tour. Opens each main screen, checks its title and takes two pictures.
+url: ${APP}
+name: Staff tour
+tags:
+  - tour
+---
+- runFlow:
+    file: parts/sign-in.yaml
+    env:
+      EMAIL: desk@rolish.example
+- openLink: ${APP}/staff
+- extendedWaitUntil:
+    visible: '.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: s-home-1
+- scroll
+- takeScreenshot: s-home-2
+- openLink: ${APP}/staff/companies
+- extendedWaitUntil:
+    visible: '.*ompan.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: s-companies-1
+- scroll
+- takeScreenshot: s-companies-2
+- openLink: ${APP}/staff/groups
+- extendedWaitUntil:
+    visible: '.*eport.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: s-groups-1
+- scroll
+- takeScreenshot: s-groups-2
+- openLink: ${APP}/staff/insiders
+- extendedWaitUntil:
+    visible: '.*nsider.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: s-insiders-1
+- scroll
+- takeScreenshot: s-insiders-2
+- openLink: ${APP}/staff/waitlist
+- extendedWaitUntil:
+    visible: 'Let people in'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: s-waitlist-1
+- scroll
+- takeScreenshot: s-waitlist-2
+- openLink: ${APP}/staff/log
+- extendedWaitUntil:
+    visible: '.*'
+    timeout: 45000
+- assertNotVisible: 'Something went wrong.*'
+- assertNotVisible: 'Page not found.*'
+- takeScreenshot: s-log-1
+- scroll
+- takeScreenshot: s-log-2

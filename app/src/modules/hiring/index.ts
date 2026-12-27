@@ -97,8 +97,10 @@ export {
   getOwnApplicationForPitch,
   getOwnThread,
   listOwnApplications,
+  mapAppliedPitches,
   markThreadSeen,
   sendCandidateMessage,
+  type AppliedPitch,
   type OwnApplication,
   type OwnThread,
 } from './candidate';

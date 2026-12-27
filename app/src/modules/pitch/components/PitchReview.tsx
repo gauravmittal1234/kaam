@@ -49,9 +49,12 @@ export function PitchReview({
   pitch,
   fromEmail,
   now,
+  appliedAt = null,
   sendSlot,
 }: {
   pitch: PitchView;
+  /** When the candidate applied with this pitch through Rolish, if they did. */
+  appliedAt?: Date | null;
   /** The candidate's own address: the email will go from their mailbox. */
   /** Null while no mailbox is connected: the address is not known yet. */
   fromEmail: string | null;
@@ -67,9 +70,13 @@ export function PitchReview({
       <Card>
         <div className={styles.head}>
           <div className={styles.row}>
-            <Badge tone={STATUS_TONE[pitch.status]}>
-              <span data-testid="pitch-status">{STATUS_LABEL[pitch.status]}</span>
-            </Badge>
+            {/* A review is no longer waited for once the pitch has gone to the hiring team. */}
+            {appliedAt && pitch.status === 'needs_review' ? null : (
+              <Badge tone={STATUS_TONE[pitch.status]}>
+                <span data-testid="pitch-status">{STATUS_LABEL[pitch.status]}</span>
+              </Badge>
+            )}
+            {appliedAt ? <Badge tone="indigo">Applied through Rolish</Badge> : null}
             {!pitch.role.isOpen ? <Badge tone="red">Role no longer listed</Badge> : null}
           </div>
           <h1>Pitch for {pitch.role.title}</h1>
@@ -80,7 +87,9 @@ export function PitchReview({
           <p className={styles.small}>
             {pitch.sentAt
               ? 'This pitch has been sent. It is kept here exactly as it went out.'
-              : 'Nothing is sent until you approve the exact words and then press Send.'}
+              : appliedAt
+                ? `The hiring team has had this pitch since ${formatDay(appliedAt)}, as it was then. Changing it here changes nothing there.`
+                : 'Nothing is sent until you approve the exact words and then press Send.'}
           </p>
         </div>
       </Card>

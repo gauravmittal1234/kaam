@@ -1,0 +1,22 @@
+# Needs APP and EMAIL. Ends on the person's home page.
+url: ${APP}
+---
+- launchApp:
+    clearState: true
+- openLink: ${APP}/sign-in
+- tapOn: 'Email'
+- inputText: ${EMAIL}
+- tapOn: 'Send code'
+- extendedWaitUntil:
+    visible: 'Code sent.*'
+    timeout: 20000
+- runScript:
+    file: read-code.js
+    env:
+      APP: ${APP}
+      EMAIL: ${EMAIL}
+- inputText: ${output.code}
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible: 'Code sent.*'
+    timeout: 30000
