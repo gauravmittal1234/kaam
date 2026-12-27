@@ -227,6 +227,8 @@ test('a LinkedIn export becomes a draft to check', async ({ page, browser, baseU
     ]),
   });
   await expect(page.getByRole('heading', { name: 'Check your profile' })).toBeVisible();
-  await expect(page.locator('input[value="Lantern Labs"]')).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Job 1' }).getByText('Lantern Labs', { exact: true }),
+  ).toBeVisible();
   await expectNoSidewaysScroll(page);
 });

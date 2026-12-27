@@ -101,7 +101,8 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
 
   // The profile is what was confirmed.
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: 'Your menu' }).click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByText('Senior Product Manager, payments')).toBeVisible();
