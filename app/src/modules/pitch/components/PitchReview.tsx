@@ -133,7 +133,6 @@ export function PitchReview({
             <>
               {pitch.documents ? <EvidenceCard pitch={pitch} isLocked={isLocked} /> : null}
               {below}
-              {pitch.documents ? null : aside}
               {ownWay}
             </>
           }
@@ -148,7 +147,9 @@ export function PitchReview({
                 )}
                 {aside}
               </>
-            ) : null
+            ) : (
+              aside
+            )
           }
         >
           {pitch.status === 'drafting' ? (

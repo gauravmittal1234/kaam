@@ -104,7 +104,7 @@ export function OwnWayCard({
     />
   );
   // Nothing written yet: throwing it away is all there is, and no reason for a card.
-  if (!canMark) return <div data-testid="own-way">{discard}</div>;
+  if (!canMark) return <div className={styles.discard}>{discard}</div>;
   return (
     <Card data-testid="own-way">
       <CardHeader
