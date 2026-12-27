@@ -128,18 +128,26 @@ export function SendCard({
               ? `The email goes from ${mail.address} to the recipients you approved.`
               : 'The email goes from your own mailbox to the recipients you approved.'}
         </li>
-        <li>
-          One line is added under your text: “The case study is also online:” and a link to a page
-          that shows the case study{hasVoiceIntro ? ' and your voice intro' : ''}, and nothing else
-          about you. You can turn that page off at any time.
-        </li>
         <li>The case study and the resume are attached as PDF files.</li>
-        <li>
-          No tracking image is added. We count visits to the page link only, never who opened the
-          email.
-        </li>
-        <li>Follow-ups are drafted for you when they are due. Each one waits for your approval.</li>
       </ul>
+      <details className={styles.more}>
+        <summary>More about what is sent</summary>
+        <ul className={styles.points}>
+          <li>
+            One line is added under your text: “The case study is also online:” and a link to a page
+            that shows the case study{hasVoiceIntro ? ' and your voice intro' : ''}, and nothing
+            else about you. You can turn that page off at any time.
+          </li>
+          <li>
+            No tracking image is added. We count visits to the page link only, never who opened the
+            email.
+          </li>
+          <li>
+            Follow-ups are drafted for you when they are due. Each one waits for your approval.
+          </li>
+          <li>You can send up to {OUTREACH_SENDS_PER_DAY} messages in 24 hours.</li>
+        </ul>
+      </details>
       <MailNotice mail={mail} returnTo={`/pitches/${pitchId}`} />
       {mail.state === 'ready' ? (
         <div className={styles.row}>
@@ -154,9 +162,6 @@ export function SendCard({
           </ActionButton>
         </div>
       ) : null}
-      <p className={styles.small}>
-        You can send up to {OUTREACH_SENDS_PER_DAY} messages in 24 hours.
-      </p>
     </>
   );
 }

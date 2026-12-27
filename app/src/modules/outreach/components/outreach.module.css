@@ -397,3 +397,14 @@
 .discard button:hover {
   background: var(--red-soft);
 }
+
+.more > summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--ind);
+  font: var(--t-label);
+  cursor: pointer;
+}
+.more > ul {
+  margin-top: 8px;
+}

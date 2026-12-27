@@ -9,7 +9,8 @@ export const PANE_FROM = '(min-width: 1100px)';
 
 /**
  * The title of a job in the list. It leads to the page of the job; where there is room, a
- * plain click opens the job beside the list instead. A new tab always gets the page.
+ * plain click opens the job beside the list instead. Back returns to the
+ * job before it. A new tab always gets the page.
  */
 export function PickLink({
   href,
@@ -33,7 +34,7 @@ export function PickLink({
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         if (!window.matchMedia(PANE_FROM).matches) return;
         event.preventDefault();
-        start(() => router.replace(paneHref, { scroll: false }));
+        start(() => router.push(paneHref, { scroll: false }));
       }}
     >
       {children}

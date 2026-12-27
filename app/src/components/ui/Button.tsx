@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import styles from './Button.module.css';
 
 export type ButtonVariant = 'outline' | 'primary' | 'quiet' | 'ghost' | 'danger';
@@ -34,8 +34,11 @@ function classes(
     .join(' ');
 }
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, LookProps {
-  /** Work in progress: shows a spinner and disables the button. */
+export interface ButtonProps extends ComponentProps<'button'>, LookProps {
+  /**
+   * Work in progress: shows a spinner, and pressing it does nothing. It is not `disabled`,
+   * which would drop the keyboard to the top of the page.
+   */
   busy?: boolean;
   children: ReactNode;
 }
@@ -50,6 +53,7 @@ export function Button({
   children,
   type = 'button',
   disabled,
+  onClick,
   ...rest
 }: ButtonProps) {
   return (
@@ -58,8 +62,11 @@ export function Button({
       type={type}
       data-variant={variant}
       className={classes({ variant, size, block, iconOnly }, className)}
-      disabled={disabled || busy}
+      disabled={disabled}
+      aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
+      // Stopping the click also stops a form from being sent twice, with Enter as well.
+      onClick={busy ? (event) => event.preventDefault() : onClick}
     >
       {busy ? <span className={styles.dot} aria-hidden="true" /> : null}
       {children}

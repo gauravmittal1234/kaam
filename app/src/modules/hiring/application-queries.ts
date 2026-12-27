@@ -541,6 +541,7 @@ export async function loadCompanyThreads(companyId: number, limit: number) {
       lastBody: sql<string>`left(${applicationMessages.body}, 200)`,
       lastAt: applicationMessages.createdAt,
       unread: UNREAD_FROM_CANDIDATE,
+      needsAnswer: sql<boolean>`(${UNANSWERED_AT}) IS NOT NULL`,
     })
     .from(applicationMessages)
     .innerJoin(applications, eq(applications.id, applicationMessages.applicationId))
@@ -680,6 +681,11 @@ export async function loadOwnMessageCounts(userId: number) {
       unread: sql<number>`(count(*) FILTER (WHERE ${applicationMessages.senderSide} = 'hiring'
         AND ${applicationMessages.seenAt} IS NULL))::int`,
       lastAt: sql<Date>`max(${applicationMessages.createdAt})`,
+      lastSide: sql<
+        'hiring' | 'candidate'
+      >`(array_agg(${applicationMessages.senderSide} ORDER BY ${applicationMessages.id} DESC))[1]`,
+      // Enough for one line of a list.
+      lastBody: sql<string>`left((array_agg(${applicationMessages.body} ORDER BY ${applicationMessages.id} DESC))[1], 160)`,
       // The team wrote last, and the candidate has neither answered nor said it needs none.
       isTheirTurn: sql<boolean>`(array_agg(${applicationMessages.senderSide} = 'hiring'
         AND ${applicationMessages.answerDismissedAt} IS NULL ORDER BY ${applicationMessages.id} DESC))[1]`,

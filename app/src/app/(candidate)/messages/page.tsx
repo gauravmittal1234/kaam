@@ -27,7 +27,7 @@ export default async function MessagesPage() {
     <Stack>
       <PageHeader
         title="Messages"
-        subtitle="Rolish reads replies only on the threads it started for you."
+        subtitle="Rolish reads replies only to emails you sent from here."
       />
       {newest ? <OpenNewest href={newest.href} /> : null}
       {isEmpty ? (

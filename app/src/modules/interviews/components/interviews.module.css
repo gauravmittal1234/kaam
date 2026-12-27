@@ -162,3 +162,13 @@
     padding: 12px;
   }
 }
+
+.option {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.option > :first-child {
+  flex: 1;
+  min-width: 0;
+}

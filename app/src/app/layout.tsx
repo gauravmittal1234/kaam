@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
-import { ToastProvider } from '@/components/ui';
+import { FocusKeeper, ToastProvider } from '@/components/ui';
 import { getConfig } from '@/lib/config';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
@@ -37,6 +37,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a className="skip" href="#main">
           Skip to content
         </a>
+        <FocusKeeper />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

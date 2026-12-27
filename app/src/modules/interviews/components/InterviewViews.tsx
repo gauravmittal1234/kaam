@@ -407,7 +407,7 @@ export function TeamInterviewsCard({
         <div className={styles.section}>
           <ProposeTimes
             target={{ applicationId }}
-            label={interviews.length ? 'Propose another interview' : 'Propose times'}
+            label={interviews.length ? 'Plan another interview' : 'Plan interview'}
             earliest={earliest}
           />
         </div>

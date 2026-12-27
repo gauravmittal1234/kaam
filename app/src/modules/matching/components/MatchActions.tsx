@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -29,6 +30,7 @@ const ActionsContext = createContext<Actions | null>(null);
 export function MatchActionsProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [pendingId, setPendingId] = useState<number | null>(null);
+  const pending = useRef<number | null>(null);
   const [undo, setUndo] = useState<{ roleId: number; title: string; previous: MatchState } | null>(
     null,
   );
@@ -36,10 +38,13 @@ export function MatchActionsProvider({ children }: { children: ReactNode }) {
 
   const change = useCallback(
     (roleId: number, title: string, next: MatchState) => {
+      if (pending.current === roleId) return;
+      pending.current = roleId;
       setPendingId(roleId);
       startTransition(async () => {
         const result = await setMatchStateAction(roleId, next);
         setPendingId(null);
+        pending.current = null;
         if (!result.ok) {
           toast(result.error);
           return;
@@ -94,7 +99,7 @@ export function SaveButton({
     return (
       <Button
         variant="outline"
-        disabled={pendingId === roleId}
+        aria-busy={pendingId === roleId || undefined}
         aria-label={`Put back ${title}`}
         onClick={() => change(roleId, title, 'new')}
       >
@@ -108,7 +113,7 @@ export function SaveButton({
       variant={iconOnly ? 'ghost' : 'outline'}
       iconOnly={iconOnly}
       className={iconOnly ? styles.iconButton : styles.save}
-      disabled={pendingId === roleId}
+      aria-busy={pendingId === roleId || undefined}
       aria-pressed={isSaved}
       title={iconOnly ? word : undefined}
       aria-label={`${word} ${title}`}
@@ -136,7 +141,7 @@ export function NotForMeButton({
       variant="ghost"
       iconOnly={iconOnly}
       className={iconOnly ? styles.iconButton : undefined}
-      disabled={pendingId === roleId}
+      aria-busy={pendingId === roleId || undefined}
       title={iconOnly ? 'Not for me' : undefined}
       aria-label={`Not for me: ${title}`}
       onClick={() => change(roleId, title, 'dismissed')}

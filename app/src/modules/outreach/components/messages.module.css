@@ -261,3 +261,10 @@
     min-height: calc(100dvh - var(--nav-h) - 48px);
   }
 }
+
+.toAnswer {
+  flex: none;
+  color: var(--mar-text);
+  font: var(--t-meta);
+  font-weight: 600;
+}

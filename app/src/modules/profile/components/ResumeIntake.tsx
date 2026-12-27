@@ -51,7 +51,7 @@ export function ResumeIntake({
     if (!candidate) return null;
     if (candidate.type !== 'application/pdf') {
       setFile(null);
-      setFileError('Upload your resume as a PDF file.');
+      setFileError('Upload your resume as a PDF file, or paste its text instead.');
       return null;
     }
     if (candidate.size > LIMITS.resumePdfBytes) {

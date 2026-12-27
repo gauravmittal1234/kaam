@@ -93,7 +93,7 @@ const MOVE: Record<NeedKind, Omit<NextMove, 'isYours'>> = {
   },
   interview_to_plan: {
     text: 'No interview is planned yet.',
-    action: { label: 'Plan an interview', href: '#interviews' },
+    action: { label: 'Plan interview', href: '#interviews' },
   },
 };
 

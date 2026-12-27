@@ -4,12 +4,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { ButtonLink } from '@/components/ui';
 import { DOC_KINDS, type DocKind } from '../schema';
 import styles from './pitch.module.css';
 
@@ -139,5 +141,50 @@ export function ApprovalRegion({ children }: { children: ReactNode }) {
     >
       {children}
     </section>
+  );
+}
+
+export const SENDING_ID = 'sending';
+
+/**
+ * Approving and sending both change what is on the screen, on a phone far from the button
+ * that was pressed. This brings the person to it: what to do next, or that it has gone.
+ */
+export function BringToSending({ stage }: { stage: 'review' | 'approved' | 'sent' }) {
+  const before = useRef(stage);
+  useEffect(() => {
+    const hasMovedOn =
+      (before.current === 'review' && stage !== 'review') ||
+      (before.current === 'approved' && stage === 'sent');
+    before.current = stage;
+    if (!hasMovedOn) return;
+    const card = document.getElementById(SENDING_ID);
+    if (!card) return;
+    card.tabIndex = -1;
+    card.focus({ preventScroll: true });
+    const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
+  }, [stage]);
+  return null;
+}
+
+/** The way to Send on a phone. It leaves once the card it leads to is on the screen. */
+export function SendBar({ to }: { to: string | null }) {
+  const [isThere, setIsThere] = useState(false);
+  useEffect(() => {
+    const card = document.getElementById(SENDING_ID);
+    if (!card) return;
+    const watcher = new IntersectionObserver(([entry]) => setIsThere(!!entry?.isIntersecting));
+    watcher.observe(card);
+    return () => watcher.disconnect();
+  }, []);
+  if (isThere) return null;
+  return (
+    <div className={`${styles.bar} ${styles.phoneOnly}`} data-testid="send-bar">
+      <p className={styles.barText}>Approved, not sent yet.</p>
+      <ButtonLink href={`#${SENDING_ID}`} variant="primary">
+        {to ? `Send to ${to}` : 'Go to Send'}
+      </ButtonLink>
+    </div>
   );
 }

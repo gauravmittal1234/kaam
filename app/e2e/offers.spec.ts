@@ -141,7 +141,8 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // --- interviews ---
   await hiring.goto(`/hiring/applications/${applicationId}`);
   const team = hiring.getByTestId('interviews-card');
-  await team.getByRole('button', { name: 'Propose times' }).click();
+  await team.getByRole('button', { name: 'Plan interview' }).click();
+  await team.getByRole('button', { name: 'Add another time' }).click();
   await team.getByLabel('Option 1, India time').fill(inDays(2, '10:30'));
   await team.getByLabel('Option 2, India time').fill(inDays(3, '15:00'));
   await team.getByLabel('Video link').fill('https://meet.example.test/abc');
@@ -190,7 +191,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   await hiring.reload();
   await expect(team).toContainText('After 5 pm, please');
   await team.getByRole('button', { name: 'Offer other times' }).click();
-  await team.getByLabel('Option 1, India time').fill(inDays(4, '17:30'));
+  await team.getByLabel('Day and time, in India').fill(inDays(4, '17:30'));
   await team.getByRole('button', { name: 'Send times to the candidate' }).click();
   await expect(team).toContainText('Waiting for the candidate');
   await page.goto('/offers');
@@ -363,7 +364,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   await expect(page.getByText('₹9,000 to ₹12,000 a day').first()).toBeVisible();
   await expect(page.getByText(/Pay is a rate for this piece of work/)).toBeVisible();
   await expect(page.getByText('below your minimum')).toHaveCount(0);
-  await expect(page.getByTestId('similar-pay')).toContainText('contracts paid by the day');
+  await expect(page.getByTestId('similar-pay')).toContainText('Not enough posted pay');
   await expectNoSidewaysScroll(page);
   await shot(page, 'contract-role');
 

@@ -24,3 +24,4 @@ export { Money } from './Money';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
 export { BackLink, Frame, PageHeader, Stack, type PageHeaderProps } from './Page';
 export { Skeleton } from './Skeleton';
+export { FocusKeeper } from './FocusKeeper';

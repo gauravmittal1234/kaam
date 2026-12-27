@@ -1094,3 +1094,9 @@ ol + .reply {
 .nowrap {
   white-space: nowrap;
 }
+.toAnswer {
+  flex: none;
+  color: var(--mar-text);
+  font: var(--t-meta);
+  font-weight: 600;
+}

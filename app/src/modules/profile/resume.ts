@@ -203,7 +203,8 @@ export async function submitResumePdf(
   const isPdf =
     declaredType.split(';')[0]?.trim().toLowerCase() === 'application/pdf' &&
     new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes(PDF_MAGIC);
-  if (!isPdf) throw errors.validation('Upload your resume as a PDF file.');
+  if (!isPdf)
+    throw errors.validation('Upload your resume as a PDF file, or paste its text instead.');
   if (bytes.length > LIMITS.resumePdfBytes) {
     throw errors.validation('That file is over 5 MB. Upload a smaller PDF.');
   }

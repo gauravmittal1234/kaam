@@ -14,6 +14,8 @@ export interface HiringThreadItem {
   companyName: string;
   unreadMessages: number;
   needsAnswer: boolean;
+  /** The start of the last message, and whether the candidate wrote it. */
+  lastMessage: { side: 'hiring' | 'candidate'; text: string } | null;
   lastMessageAt: Date | null;
 }
 
@@ -24,6 +26,7 @@ function Row({
   at,
   preview,
   unread,
+  isWaiting = false,
   isCurrent,
   testId,
 }: {
@@ -33,6 +36,8 @@ function Row({
   at: Date | null;
   preview: string;
   unread: number;
+  /** The other side wrote last and waits for an answer. */
+  isWaiting?: boolean;
   isCurrent: boolean;
   testId: string;
 }) {
@@ -55,6 +60,8 @@ function Row({
               {unread}
               <span className="visually-hidden"> new</span>
             </span>
+          ) : isWaiting ? (
+            <span className={own.toAnswer}>To answer</span>
           ) : null}
         </div>
       </div>
@@ -101,12 +108,11 @@ export function MessagesFrame({
                   companyName={thread.companyName}
                   at={thread.lastMessageAt}
                   preview={
-                    thread.unreadMessages > 0
-                      ? 'New message'
-                      : thread.needsAnswer
-                        ? 'Waits for your answer'
-                        : 'Stays inside Rolish'
+                    thread.lastMessage
+                      ? `${thread.lastMessage.side === 'candidate' ? 'You: ' : ''}${thread.lastMessage.text}`
+                      : 'No messages yet'
                   }
+                  isWaiting={thread.needsAnswer}
                   unread={thread.unreadMessages}
                   isCurrent={current === `/messages/hiring/${thread.applicationId}`}
                 />

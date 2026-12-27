@@ -47,6 +47,8 @@ export interface OwnApplication {
   messageCount: number;
   unreadMessages: number;
   lastMessageAt: Date | null;
+  /** The start of the last message, and who wrote it. */
+  lastMessage: { side: 'hiring' | 'candidate'; text: string } | null;
   /** The team wrote last, and the candidate has not answered or said it needs no answer. */
   needsAnswer: boolean;
   /** The hiring team has written, or has proposed an interview or made an offer. */
@@ -92,6 +94,7 @@ async function own(
       messageCount: messages?.total ?? 0,
       unreadMessages: messages?.unread ?? 0,
       lastMessageAt: messages?.lastAt ? new Date(messages.lastAt) : null,
+      lastMessage: messages ? { side: messages.lastSide, text: messages.lastBody } : null,
       needsAnswer:
         messages?.isTheirTurn === true && !row.isOnHold && stages.at(-1) !== 'not_moving_forward',
       canReply: repliesOpenedAt !== null || (messages?.total ?? 0) > 0,

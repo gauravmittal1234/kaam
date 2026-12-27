@@ -11,7 +11,7 @@ import {
   updateOutsideInterviewAction,
 } from '@/app/actions/interviews';
 import { panelStyles as styles, Problem, useRun } from '@/components/forms';
-import { Button, Field, SelectField, TextAreaField } from '@/components/ui';
+import { Button, Field, Icon, SelectField, TextAreaField } from '@/components/ui';
 import {
   ATTENDEES_LIMIT,
   CHANGE_NOTE_LIMIT,
@@ -138,7 +138,7 @@ export function ProposeTimes({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   // Each option keeps its own key, so removing one does not shift what was typed in others.
-  const [options, setOptions] = useState([0, 1]);
+  const [options, setOptions] = useState([0]);
   const { pending, error, run } = useRun();
   if (!isOpen) {
     return (
@@ -165,14 +165,27 @@ export function ProposeTimes({
   return (
     <form className={styles.form} onSubmit={submit} aria-label={label}>
       {options.map((key, index) => (
-        <div key={key} className={styles.form}>
+        <div key={key} className={own.option}>
           <Field
-            label={`Option ${index + 1}, India time`}
+            label={
+              options.length === 1 ? 'Day and time, in India' : `Option ${index + 1}, India time`
+            }
             name="slot"
             type="datetime-local"
             min={earliest}
             required={index === 0}
           />
+          {options.length > 1 ? (
+            <Button
+              iconOnly
+              variant="ghost"
+              aria-label={`Remove option ${index + 1}`}
+              title="Remove"
+              onClick={() => setOptions(options.filter((other) => other !== key))}
+            >
+              <Icon name="x" size="sm" />
+            </Button>
+          ) : null}
         </div>
       ))}
       <div className={styles.row}>
@@ -183,11 +196,6 @@ export function ProposeTimes({
             onClick={() => setOptions([...options, Math.max(...options) + 1])}
           >
             Add another time
-          </Button>
-        ) : null}
-        {options.length > 1 ? (
-          <Button size="sm" variant="quiet" onClick={() => setOptions(options.slice(0, -1))}>
-            Remove the last one
           </Button>
         ) : null}
       </div>

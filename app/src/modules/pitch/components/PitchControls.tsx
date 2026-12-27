@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
   addPitchRecipientAction,
   approvePitchAction,
@@ -488,7 +488,8 @@ export function SizePicker({
         ))}
       </div>
       <p className={styles.small}>
-        We could not tell, and we do not guess. It decides who gets the first email.
+        {chosen ? '' : 'We could not tell, and we do not guess. '}It decides who gets the first
+        email.
       </p>
       <Problem error={error} />
     </fieldset>
@@ -523,10 +524,17 @@ export function AddRecipientForm({
   const [type, setType] = useState<string>('hiring_manager');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setIsOpen(false);
+    setFullName('');
+    setEmail('');
+    requestAnimationFrame(() => opener.current?.focus());
+  };
   if (!isOpen) {
     return (
       <div>
-        <Button size="sm" disabled={disabled} onClick={() => setIsOpen(true)}>
+        <Button ref={opener} size="sm" disabled={disabled} onClick={() => setIsOpen(true)}>
           <Icon name="plus" size="sm" />
           Add someone
         </Button>
@@ -542,8 +550,7 @@ export function AddRecipientForm({
         run(async () => {
           const result = await addPitchRecipientAction(pitchId, { type, fullName, email });
           if (result.ok) {
-            setFullName('');
-            setEmail('');
+            close();
             if (!result.hasEmail) {
               toast('Saved the name. No address was found for them: add one if you have it.');
             }
@@ -557,6 +564,7 @@ export function AddRecipientForm({
         label="Who is this?"
         value={type}
         disabled={disabled}
+        autoFocus
         onChange={(event) => setType(event.target.value)}
       >
         {PERSON_TYPES.map(([value, label]) => (
@@ -594,6 +602,9 @@ export function AddRecipientForm({
       <div className={styles.row}>
         <Button type="submit" variant="outline" busy={pending} disabled={disabled}>
           Add this person
+        </Button>
+        <Button variant="ghost" onClick={close}>
+          Cancel
         </Button>
       </div>
     </form>

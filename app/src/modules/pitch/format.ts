@@ -65,7 +65,11 @@ const CONTACT_HELP_TEXT: Record<ContactHelp['reason'], string> = {
   finder_off:
     'There is no person with an address to send this to yet. Here is what you can do yourself.',
 };
-export const contactHelpText = (help: ContactHelp) => CONTACT_HELP_TEXT[help.reason];
+/** `hasInbox`: the careers inbox is on the list already, so it is not true that there is nobody. */
+export const contactHelpText = (help: ContactHelp, hasInbox = false) =>
+  hasInbox
+    ? 'This goes to the careers inbox. A named person is more likely to answer, so add one if you can.'
+    : CONTACT_HELP_TEXT[help.reason];
 
 const CONTACT_OPTION_LABEL: Record<ContactOption['kind'], string> = {
   careers_inbox: 'Write to the inbox the company gives for applications',

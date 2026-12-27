@@ -314,6 +314,8 @@ export function MessagesView({
                             {item.unread}
                             <span className="visually-hidden"> unread</span>
                           </span>
+                        ) : item.needsAnswer ? (
+                          <span className={styles.toAnswer}>To answer</span>
                         ) : null}
                       </span>
                     </span>

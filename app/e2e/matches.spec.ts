@@ -82,9 +82,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   // Something it asks for is missing, so it is never 100.
   await expect(best.getByTestId('match-score')).toContainText('95');
   await expect(best).toContainText('Tidewater Pay (fictional)');
-  await expect(best).toContainText('Bengaluru · Series B');
+  await expect(best).toContainText('Bengaluru · ');
   await expect(best).toContainText('Mentions 5 of your skills');
-  await expect(best).toContainText('mentions A/B testing, which is not in your profile.');
+  await expect(best).toContainText('Also asks for A/B testing');
   await expect(best).toContainText('₹45 to 60 lakh a year');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');
@@ -105,6 +105,8 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await page.getByLabel('City').selectOption('Pune');
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
+  // The keyboard is still on the filter, though the form was made anew.
+  await expect(page.getByLabel('City')).toBeFocused();
   await expectNoSidewaysScroll(page);
   await page.getByLabel('City').selectOption('Mumbai');
   await expect(page.getByRole('heading', { name: 'Nothing fits these filters' })).toBeVisible();
@@ -128,6 +130,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
     'aria-pressed',
     'true',
   );
+  await expect(best.getByRole('button', { name: `Saved ${CHECKOUT}` })).toBeFocused();
   const views = page.getByRole('navigation', { name: 'Which matches to show' });
   await expect(views.getByRole('link', { name: /^Saved/ })).toContainText('1');
 

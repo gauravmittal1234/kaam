@@ -61,9 +61,12 @@ import { PitchDownloads } from './PitchDownloads';
 import { CaseStudySheet, EmailSheet, ResumeSheet, titleUnit } from './Sheets';
 import {
   ApprovalRegion,
+  BringToSending,
   DocumentTabs,
   OpenDocument,
   PitchWorkspace,
+  SendBar,
+  SENDING_ID,
   WithDocument,
 } from './Workspace';
 import styles from './pitch.module.css';
@@ -119,6 +122,7 @@ export function PitchReview({
   const canChange = !isLocked && pitch.checkStatus !== 'running';
   return (
     <PitchWorkspace>
+      <BringToSending stage={isSent ? 'sent' : isApproved ? 'approved' : 'review'} />
       <Stack>
         <Head pitch={pitch} appliedAt={appliedAt} />
         <Frame
@@ -165,7 +169,7 @@ export function PitchReview({
         </Frame>
         {pitch.documents && !isLocked ? (
           isApproved ? (
-            <SendBar />
+            <SendBar to={pitch.plan?.to ? recipientName(pitch.plan.to) : null} />
           ) : (
             <ApprovalBar pitch={pitch} />
           )
@@ -599,7 +603,7 @@ function ContactHelpBox({ help, pitch }: { help: ContactHelp; pitch: PitchView }
   return (
     <div className={styles.nobody} data-testid="nobody-found">
       <h3>Nobody to write to by name yet</h3>
-      <p>{contactHelpText(help)}</p>
+      <p>{contactHelpText(help, taken.size > 0)}</p>
       <ul>
         {options.map((option) => (
           <li key={option.kind}>
@@ -837,9 +841,8 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
               </h2>
             )}
             <p>
-              You approve the email, case study and resume
-              {voice.isIncluded ? ', with your voice intro,' : ''} exactly as written. Nothing is
-              sent until you press Send.
+              You approve the words{voice.isIncluded ? ' and your voice intro' : ''} exactly as
+              written. Nothing is sent until you press Send.
             </p>
           </>
         )}
@@ -849,21 +852,9 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
   );
 }
 
-/** Approved: sending is at the top of the panel, which on a phone is under the documents. */
-function SendBar() {
-  return (
-    <div className={`${styles.bar} ${styles.phoneOnly}`}>
-      <p className={styles.barText}>Approved, not sent yet.</p>
-      <ButtonLink href="#sending" variant="outline">
-        Go to Send
-      </ButtonLink>
-    </div>
-  );
-}
-
 function SendPanel({ pitch, sendSlot }: { pitch: PitchView; sendSlot?: ReactNode }) {
   return (
-    <Card data-testid="approval" id="sending" className={styles.anchor}>
+    <Card data-testid="approval" id={SENDING_ID} className={styles.anchor}>
       <CardHeader title={pitch.sentAt ? 'Sent' : 'Ready to send'} />
       <div className={styles.send}>
         {pitch.sentAt || !pitch.approval.approvedAt ? null : (

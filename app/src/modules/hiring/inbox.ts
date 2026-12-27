@@ -115,6 +115,8 @@ export interface Conversation {
   lastAt: Date;
   /** Messages from the candidate nobody at the company has opened yet. */
   unread: number;
+  /** The candidate wrote last, and nobody has answered or said it needs no answer. */
+  needsAnswer: boolean;
 }
 
 /** The caller's company's threads with candidates, unread ones first. */

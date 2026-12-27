@@ -34,9 +34,9 @@ describe('Button', () => {
     expect(out).toContain('type="submit"');
   });
 
-  it('shows a busy state that also disables it', () => {
+  it('shows a busy state that cannot be pressed, and keeps the keyboard where it is', () => {
     const out = html(<Button busy>Send</Button>);
-    expect(out).toContain('disabled=""');
+    expect(out).toContain('aria-disabled="true"');
     expect(out).toContain('aria-busy="true"');
   });
 
