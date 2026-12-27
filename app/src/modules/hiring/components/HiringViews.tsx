@@ -1,90 +1,148 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon } from '@/components/ui';
-import { engagementText, PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
-import type {
-  ApplicationDetail,
-  ApplicationSummary,
-  HiringHome,
-  ThreadMessage,
-} from '../applications';
-import type { OwnApplication, OwnThread } from '../candidate';
-import { APPLICATION_STAGES } from '../constants';
-import { formatDay, formatDayTime, plural, publishedPay, SOURCE_TEXT, STAGE_TONE } from '../format';
-import type { ApplyPreview } from '../intake';
-import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
-import { ROLE_APPLICATIONS_SHOWN, STAGE_LABEL, THREAD_ON_HOLD, WORK_MODE_LABEL } from '../types';
-import type { HiringAccount, TeamMember } from '../verify';
 import {
-  ApplyButton,
-  CandidateMessageForm,
-  HiringMessageForm,
-  LeaveButton,
-  NoteForm,
-  RoleForm,
-  RoleOpenButton,
-  StageMover,
-  ThreadSeenMarker,
-  VerifyForm,
-} from './HiringControls';
-import styles from './hiring.module.css';
+  Avatar,
+  Badge,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  CompanyMark,
+  EmptyState,
+  Frame,
+  Icon,
+  PageHeader,
+  Stack,
+} from '@/components/ui';
+import { engagementText, PAY_PERIODS_FOR, type PostedPayPeriod } from '@/lib/engagement';
+import { APPLICATION_STAGES } from '../constants';
+import { formatDay, formatDayTime, plural, publishedPay } from '../format';
+import type { Applicant, AttentionItem, HiringHome } from '../inbox';
+import type { CompanyRoleDetail, CompanyRoleSummary } from '../roles';
+import { APPLICANTS_SHOWN, STAGE_LABEL, WORK_MODE_LABEL } from '../types';
+import type { HiringAccount, TeamMember } from '../verify';
+import { ApplicantRow, NEED } from './ApplicantViews';
+import styles from './company.module.css';
+import { LeaveButton, RoleForm, RoleOpenButton, VerifyForm } from './HiringControls';
+import { OnlyNewest } from './parts';
 
 // --- shared pieces ---------------------------------------------------------------
+
+/** Steps to follow in order: the ones behind, the one to do now with its button, the rest. */
+function Steps({
+  steps,
+  current,
+}: {
+  steps: { title: string; text: string; action?: ReactNode }[];
+  current: number;
+}) {
+  return (
+    <ol className={styles.setup}>
+      {steps.map((step, index) => (
+        <li
+          key={step.title}
+          aria-current={index === current ? 'step' : undefined}
+          data-done={index < current || undefined}
+        >
+          <span className={styles.number}>
+            {index < current ? <Icon name="check" size="sm" /> : index + 1}
+          </span>
+          <div>
+            <h2>{step.title}</h2>
+            <p>{step.text}</p>
+            {index === current ? step.action : null}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 /** Shown on every hiring screen until the person's work email is checked. */
 export function VerifyFirst({ title }: { title: string }) {
   return (
-    <Card>
-      <CardHeader level={1} title={title} />
-      <EmptyState
-        title="Check your work email first"
-        tall
-        icon="shield"
-        action={
-          <ButtonLink href="/hiring/verify" variant="primary">
-            Check my work email
-          </ButtonLink>
-        }
-      >
-        To post roles or see applications for a company, show that you work there: we email a
-        one-time code to your address at the company’s own domain.
-      </EmptyState>
-    </Card>
+    <Frame kind="single">
+      <PageHeader title={title} subtitle="Two steps before candidates can reach you here." />
+      <Card>
+        <Steps
+          current={0}
+          steps={[
+            {
+              title: 'Check your work email first',
+              text: 'It shows that you work at the company. We email a one-time code to your address at the company’s own domain.',
+              action: (
+                <ButtonLink href="/hiring/verify" variant="primary">
+                  Check my work email
+                </ButtonLink>
+              ),
+            },
+            {
+              title: 'Post a role',
+              text: 'It is matched to candidates like any other open role.',
+            },
+            {
+              title: 'Read who applies',
+              text: 'Each applicant arrives with a pitch, a case study and a resume written for your role.',
+            },
+          ]}
+        />
+      </Card>
+    </Frame>
   );
 }
 
 /** Shown on every hiring screen with company data while Rolish has the company on hold. */
 export function CompanyOnHold({ title }: { title: string }) {
   return (
-    <Card data-testid="company-on-hold">
-      <CardHeader level={1} title={title} />
-      <EmptyState
-        title="Your company is on hold"
-        tall
-        icon="shield"
-        action={<ButtonLink href="/hiring/team">Open the Team page</ButtonLink>}
-      >
-        Rolish is checking your company’s details. For now you cannot see applications, write to
-        candidates or post roles. Nothing has been deleted.
-      </EmptyState>
-    </Card>
+    <Frame kind="single">
+      <PageHeader title={title} />
+      <Card data-testid="company-on-hold">
+        <EmptyState
+          title="Your company is on hold"
+          tall
+          icon="shield"
+          action={<ButtonLink href="/hiring/team">Open the Team page</ButtonLink>}
+        >
+          Rolish is checking your company’s details. For now you cannot see applications, write to
+          candidates or post roles. Nothing has been deleted.
+        </EmptyState>
+      </Card>
+    </Frame>
   );
 }
 
+/** Applications of one role by stage. A stage with someone in it opens the people. */
 function StageCounts({ role }: { role: CompanyRoleSummary }) {
   return (
     <ul className={styles.counts} aria-label={`Applications for ${role.title} by stage`}>
-      {APPLICATION_STAGES.map((stage) => (
-        <li key={stage} data-zero={role.counts[stage] === 0} data-testid={`count-${stage}`}>
-          <strong>{role.counts[stage].toLocaleString('en-IN')}</strong>
-          {STAGE_LABEL[stage]}
-        </li>
-      ))}
+      {APPLICATION_STAGES.map((stage) => {
+        const count = role.counts[stage];
+        const inside = (
+          <>
+            <strong>{count.toLocaleString('en-IN')}</strong>
+            <span>{stage === 'not_moving_forward' ? 'Closed' : STAGE_LABEL[stage]}</span>
+          </>
+        );
+        return (
+          <li
+            key={stage}
+            data-testid={`count-${stage}`}
+            data-zero={count === 0 || undefined}
+            data-new={(stage === 'new' && count > 0) || undefined}
+          >
+            {count > 0 ? (
+              <Link href={`/hiring/applicants?role=${role.roleId}&stage=${stage}`}>{inside}</Link>
+            ) : (
+              <div>{inside}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-const SOURCE_BADGE = {
+const SOURCE_TEXT = {
   kaam: 'Posted on Rolish',
   feed: 'From your public job board',
   sample: 'Sample data',
@@ -93,246 +151,255 @@ const SOURCE_BADGE = {
 function RoleRow({ role }: { role: CompanyRoleSummary }) {
   return (
     <li data-testid="role-row">
-      <div className={styles.listMain}>
-        <Link href={`/hiring/roles/${role.roleId}`}>{role.title}</Link>
-        <p>
-          {[role.places.join(', '), `Listed ${formatDay(role.listedAt)}`]
+      <div className={styles.rowMain}>
+        <h3>
+          <Link href={`/hiring/roles/${role.roleId}`}>{role.title}</Link>
+        </h3>
+        <p className={styles.quiet}>
+          {[
+            role.places.join(', '),
+            SOURCE_TEXT[role.source],
+            `${role.isOpen ? 'Listed' : 'Closed. Listed'} ${formatDay(role.listedAt)}`,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </p>
+      </div>
+      {role.total > 0 ? (
         <StageCounts role={role} />
-      </div>
-      <div className={styles.listSide}>
-        <Badge tone={role.source === 'kaam' ? 'indigo' : 'neutral'}>
-          {SOURCE_BADGE[role.source]}
-        </Badge>
-        <Badge tone={role.isOpen ? 'green' : 'neutral'}>{role.isOpen ? 'Open' : 'Closed'}</Badge>
-      </div>
+      ) : (
+        <p className={styles.none}>{role.isOpen ? 'No applicants yet' : 'No applicants'}</p>
+      )}
     </li>
   );
 }
 
-/** With more messages than this, the newest is out of sight when the page opens. */
-const LONG_THREAD = 8;
-
-function Thread({
-  messages,
-  mine,
-  path,
-  hasOlder,
-  isOlder,
-}: {
-  messages: ThreadMessage[];
-  mine: 'hiring' | 'candidate';
-  /** The page this thread is on. */
-  path: string;
-  hasOlder: boolean;
-  isOlder: boolean;
-}) {
+function RoleRows({ roles, testId }: { roles: CompanyRoleSummary[]; testId?: string }) {
   return (
-    <>
-      <Pages
-        what="messages"
-        path={path}
-        param="messagesBefore"
-        first={messages[0]?.id}
-        hasOlder={hasOlder}
-        isOlder={isOlder}
-      />
-      {messages.length > LONG_THREAD && !isOlder ? (
-        <p className={styles.toNewest}>
-          <a href="#newest-message">Go to the newest message</a>
-        </p>
-      ) : null}
-      <ol className={styles.thread} data-testid="application-thread">
-        {messages.map((message, index) => (
-          <li
-            key={message.id}
-            id={index === messages.length - 1 ? 'newest-message' : undefined}
-            className={message.side === mine ? `${styles.bubble} ${styles.mine}` : styles.bubble}
-          >
-            <span className={styles.bubbleMeta}>
-              {message.side === mine ? 'You' : message.senderName}
-              {message.side === mine && mine === 'hiring' ? ` (${message.senderName})` : ''} ·{' '}
-              {formatDayTime(message.sentAt)}
-            </span>
-            <div className={styles.letter}>
-              {/* Text a person typed: rendered as text, never as markup. */}
-              <div className={styles.letterBody} data-testid="thread-message">
-                {message.body}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </>
+    <ul className={styles.roleRows} data-testid={testId}>
+      {roles.map((role) => (
+        <RoleRow key={role.roleId} role={role} />
+      ))}
+    </ul>
   );
 }
 
-/** Above a list that is cut: the way to what came before, and back to the newest. */
-function Pages({
-  what,
-  path,
-  param,
-  first,
-  hasOlder,
-  isOlder,
-}: {
-  what: 'messages' | 'notes';
-  path: string;
-  param: 'messagesBefore' | 'notesBefore';
-  /** The oldest one on this page. */
-  first?: number;
-  hasOlder: boolean;
-  /** This page is not the newest one. */
-  isOlder: boolean;
-}) {
-  if (!hasOlder && !isOlder) return null;
-  return (
-    <nav className={styles.pages} aria-label={`Older and newer ${what}`}>
-      {hasOlder && first ? (
-        <ButtonLink href={`${path}?${param}=${first}`} size="sm">
-          Show older {what}
-        </ButtonLink>
-      ) : null}
-      {isOlder ? (
-        <ButtonLink href={path} size="sm" variant="ghost">
-          Back to the newest
-        </ButtonLink>
-      ) : null}
-    </nav>
-  );
-}
-
-/** Said where a list is cut: the newest are shown, and there may be older ones. */
-function OnlyNewest({ count, limit, what }: { count: number; limit: number; what: string }) {
-  if (count < limit) return null;
-  return (
-    <p className={styles.small}>
-      Only the newest {limit.toLocaleString('en-IN')} {what} are shown.
-    </p>
-  );
-}
-
-/** What stands between this person and full use of their company's place on Rolish. */
-function AccountNotices({ account }: { account: HiringAccount }) {
-  const { company, recheck } = account;
-  if (!company || (company.isReviewed && !recheck?.isDueSoon)) return null;
-  return (
-    <Card>
-      <div className={styles.section}>
-        {company.isReviewed ? null : (
-          <p className={`${styles.notice} ${styles.warn}`} data-testid="waiting-for-review">
-            <Icon name="alert" size="sm" />
-            <span>
-              {company.name} is waiting for review by Rolish. You can post roles now, and candidates
-              see them marked “Not reviewed by Rolish” with your domain
-              {company.domain ? ` (${company.domain})` : ''}. Until the review is done, nobody can
-              apply through Rolish and no pitches appear here.
-            </span>
-          </p>
-        )}
-        {recheck?.isDueSoon ? (
-          <p className={`${styles.notice} ${styles.warn}`} data-testid="recheck-due">
-            <Icon name="alert" size="sm" />
-            <span>
-              Check your work email again by {formatDay(recheck.by)}. After that you stop acting for{' '}
-              {company.name} until you do. <Link href="/hiring/verify">Check it now</Link>
-            </span>
-          </p>
-        ) : null}
-      </div>
-    </Card>
-  );
-}
+/** How a company's review works, wherever it matters. No time is promised: none is set. */
+const WHILE_WAITING =
+  'Someone at Rolish looks at every company added here. Until they have, candidates see your roles marked “Not reviewed by Rolish”, nobody can apply through Rolish and no pitches arrive.';
 
 // --- hiring home -----------------------------------------------------------------
 
-export function HiringHomeView({ account, home }: { account: HiringAccount; home: HiringHome }) {
+const STEPS_SHOWN = 6;
+const ROLES_SHOWN = 6;
+
+export function HiringHomeView({
+  account,
+  home,
+  aside,
+}: {
+  account: HiringAccount;
+  home: HiringHome;
+  /** Cards for the side from other modules: coming interviews. */
+  aside?: ReactNode;
+}) {
+  const { company } = account;
+  const open = home.roles.filter((role) => role.isOpen);
+  const hasSteps = home.attention.length > 0 || account.recheck?.isDueSoon;
   return (
-    <div className={styles.stack}>
-      <Card>
-        <CardHeader
-          level={1}
-          title={account.company?.name ?? 'Hiring'}
-          subtitle="Your roles and the people who applied to them."
-          actions={
-            <ButtonLink href="/hiring/roles/new" variant="primary" size="sm">
+    <Frame
+      kind="rail"
+      right={
+        <>
+          {aside}
+          {company ? (
+            <Card>
+              <div className={styles.company}>
+                <CompanyMark name={company.name} size="lg" />
+                <div>
+                  <p>{company.name}</p>
+                  {company.domain ? <p className={styles.quiet}>{company.domain}</p> : null}
+                </div>
+              </div>
+              <ul className={styles.sideLinks}>
+                <li>
+                  <Link href="/hiring/verify">
+                    <Icon name="shield" size="sm" />
+                    {company.isReviewed ? 'Reviewed by Rolish' : 'Not reviewed yet'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/hiring/team">
+                    <Icon name="people" size="sm" />
+                    Your team
+                  </Link>
+                </li>
+              </ul>
+            </Card>
+          ) : null}
+        </>
+      }
+    >
+      <PageHeader
+        title={company?.name ?? 'Hiring'}
+        actions={
+          home.roles.length > 0 ? (
+            <ButtonLink href="/hiring/roles/new" variant={hasSteps ? 'outline' : 'primary'}>
+              <Icon name="plus" size="sm" />
               Post a role
             </ButtonLink>
-          }
-        />
-      </Card>
-      <AccountNotices account={account} />
-
-      <Card data-testid="needs-attention">
-        <CardHeader
-          title="Needs attention"
-          subtitle="New applications, and messages from candidates that nobody has answered."
-        />
-        {home.attention.length === 0 ? (
-          <EmptyState title="Nothing is waiting">
-            New applications and unanswered messages will be listed here.
-          </EmptyState>
-        ) : (
-          <ul className={styles.list}>
-            {home.attention.map((item) => (
-              <li key={`${item.kind}-${item.applicationId}`} data-testid="attention-item">
-                <div className={styles.listMain}>
-                  <Link href={`/hiring/applications/${item.applicationId}`}>
-                    {item.candidateName}
-                  </Link>
-                  <p>
-                    {item.roleTitle} · {formatDayTime(item.at)}
-                  </p>
-                </div>
-                <div className={styles.listSide}>
-                  <Badge tone={item.kind === 'new_application' ? 'amber' : 'indigo'}>
-                    {item.kind === 'new_application' ? 'New application' : 'Message to answer'}
-                  </Badge>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card data-testid="home-roles">
-        <CardHeader
-          title="Roles"
-          subtitle={
-            home.roles.length > 0
-              ? `${plural(home.roles.length, 'role')}, open ones first.`
-              : undefined
-          }
-          actions={
-            home.roles.length > 0 ? (
-              <ButtonLink href="/hiring/roles" size="sm">
-                All roles
-              </ButtonLink>
-            ) : undefined
-          }
-        />
-        {home.roles.length === 0 ? (
-          <EmptyState
-            title="No roles yet"
-            action={
-              <ButtonLink href="/hiring/roles/new" variant="primary">
-                Post a role
+          ) : undefined
+        }
+      />
+      <NextForYou account={account} items={home.attention} openRoles={open.length} />
+      {home.roles.length === 0 ? (
+        <Card data-testid="home-roles">
+          <Steps
+            current={1}
+            steps={[
+              {
+                title: 'Work email checked',
+                text: `You can act for ${company?.name ?? 'your company'}.`,
+              },
+              {
+                title: 'Post a role',
+                text: 'It is matched to candidates like any other open role.',
+                action: (
+                  <ButtonLink href="/hiring/roles/new" variant="primary">
+                    Post a role
+                  </ButtonLink>
+                ),
+              },
+              {
+                title: 'Read who applies',
+                text: 'Each applicant arrives with a pitch, a case study and a resume written for your role.',
+              },
+            ]}
+          />
+        </Card>
+      ) : (
+        <Card data-testid="home-roles">
+          <CardHeader
+            title="Open roles"
+            actions={
+              <ButtonLink href="/hiring/roles" variant="ghost" size="sm">
+                All {plural(home.roles.length, 'role')}
               </ButtonLink>
             }
-          >
-            Post a role and it is matched to candidates like any other. Applications appear here.
-          </EmptyState>
-        ) : (
-          <ul className={styles.list}>
-            {home.roles.slice(0, 8).map((role) => (
-              <RoleRow key={role.roleId} role={role} />
-            ))}
-          </ul>
-        )}
-      </Card>
-    </div>
+          />
+          {open.length === 0 ? (
+            <EmptyState icon="briefcase" title="No role is open" headingLevel={3}>
+              Post a new one, or reopen one that was closed.
+            </EmptyState>
+          ) : (
+            <RoleRows roles={open.slice(0, ROLES_SHOWN)} />
+          )}
+        </Card>
+      )}
+    </Frame>
+  );
+}
+
+/** Everything that waits for the team, most pressing first. The first button is the solid one. */
+function NextForYou({
+  account,
+  items,
+  openRoles,
+}: {
+  account: HiringAccount;
+  items: AttentionItem[];
+  openRoles: number;
+}) {
+  const { company, recheck } = account;
+  const isWaiting = company !== null && !company.isReviewed;
+  const isDue = company !== null && recheck?.isDueSoon === true;
+  if (items.length === 0 && !isWaiting && !isDue && openRoles === 0) return null;
+  const row = (item: AttentionItem, isFirst: boolean) => (
+    <li
+      key={`${item.kind}-${item.applicationId}`}
+      data-testid="attention-item"
+      data-urgent={item.kind !== 'new_application' || undefined}
+    >
+      <span className={styles.stepIcon}>
+        <Icon name={NEED[item.kind].icon} />
+      </span>
+      <div>
+        <p className={styles.stepTitle}>{NEED[item.kind].title}</p>
+        <p className={styles.quiet}>
+          <b>{item.candidateName}</b> · {item.roleTitle}
+        </p>
+        {item.kind === 'times_asked' && item.note ? (
+          <p className={styles.said}>“{item.note}”</p>
+        ) : null}
+        <p className={styles.quiet}>{formatDayTime(item.at)}</p>
+      </div>
+      <ButtonLink
+        href={NEED[item.kind].href(item.applicationId)}
+        size="sm"
+        variant={isFirst ? 'primary' : 'outline'}
+      >
+        {NEED[item.kind].action}
+        <span className="visually-hidden">: {item.candidateName}</span>
+      </ButtonLink>
+    </li>
+  );
+  const more = items.slice(STEPS_SHOWN);
+  return (
+    <Card data-testid="needs-attention">
+      <CardHeader title="Next for you" />
+      {items.length === 0 && !isWaiting && !isDue ? (
+        <p className={styles.allDone}>
+          <Icon name="check" size="sm" />
+          Nothing is waiting. New applicants, messages and answers appear here.
+        </p>
+      ) : (
+        <ul className={styles.steps}>
+          {isDue && recheck ? (
+            <li data-urgent data-testid="recheck-due">
+              <span className={styles.stepIcon}>
+                <Icon name="shield" />
+              </span>
+              <div>
+                <p className={styles.stepTitle}>
+                  Check your work email again by {formatDay(recheck.by)}
+                </p>
+                <p className={styles.quiet}>
+                  After that you stop acting for {company?.name} until you do.
+                </p>
+              </div>
+              <ButtonLink href="/hiring/verify" size="sm" variant="primary">
+                Check it now
+              </ButtonLink>
+            </li>
+          ) : null}
+          {items.slice(0, STEPS_SHOWN).map((item, index) => row(item, index === 0 && !isDue))}
+          {isWaiting ? (
+            <li data-testid="waiting-for-review">
+              <span className={styles.stepIcon}>
+                <Icon name="clock" />
+              </span>
+              <div>
+                <p className={styles.stepTitle}>
+                  {openRoles > 0
+                    ? `${plural(openRoles, 'open role')} waiting for review by Rolish`
+                    : 'Your company is waiting for review by Rolish'}
+                </p>
+                <p className={styles.quiet}>{WHILE_WAITING} You have nothing to do for this.</p>
+              </div>
+            </li>
+          ) : null}
+        </ul>
+      )}
+      {more.length > 0 ? (
+        <details className={styles.more}>
+          <summary>
+            Show {more.length} more
+            <Icon name="down" size="sm" />
+          </summary>
+          <ul className={styles.steps}>{more.map((item) => row(item, false))}</ul>
+        </details>
+      ) : null}
+    </Card>
   );
 }
 
@@ -352,41 +419,58 @@ const HELD_TEXT = {
 export function VerifyView({ account }: { account: HiringAccount }) {
   const { company, held, recheck } = account;
   return (
-    <div className={styles.stack}>
-      <Card>
-        <CardHeader
-          level={1}
-          title="Your work email"
-          subtitle="Checking it shows you work at the company. It is the only thing “verified” means here."
-        />
+    <Frame kind="single">
+      <PageHeader
+        title="Your work email"
+        subtitle={
+          company
+            ? undefined
+            : 'We send a one-time code to it, to check that you work at the company. Then you can post a role.'
+        }
+      />
+      <Stack>
         {held ? (
-          <div className={styles.section}>
-            <p
-              className={`${styles.notice} ${held.status === 'waiting' || held.status === 'refused' ? styles.warn : styles.good}`}
-              role="status"
-              data-testid="company-held"
-            >
-              <Icon name="info" size="sm" />
-              <span>{HELD_TEXT[held.status](held.name, held.domain)}</span>
-            </p>
-          </div>
+          <p
+            className={styles.notice}
+            data-tone={held.status === 'waiting' || held.status === 'refused' ? 'needs' : 'good'}
+            role="status"
+            data-testid="company-held"
+          >
+            <Icon name={held.status === 'waiting' ? 'clock' : 'info'} size="sm" />
+            <span>{HELD_TEXT[held.status](held.name, held.domain)}</span>
+          </p>
+        ) : null}
+        {company && recheck?.isDueSoon ? (
+          <Card data-testid="recheck">
+            <CardHeader
+              title={`Check it again by ${formatDay(recheck.by)}`}
+              subtitle="We ask every so often, so people who have left a company do not keep its candidates."
+            />
+            <VerifyForm
+              displayName={account.displayName ?? ''}
+              jobTitle={account.jobTitle ?? ''}
+              pendingEmail={account.pending?.email ?? null}
+              email={account.workEmail ?? undefined}
+            />
+          </Card>
         ) : null}
         {company ? (
-          <div className={styles.section} data-testid="verified-summary">
-            <p className={`${styles.notice} ${styles.good}`}>
-              <Icon name="check" size="sm" />
-              <span>
-                Work email checked{account.verifiedAt ? ` on ${formatDay(account.verifiedAt)}` : ''}
-                . You can act for {company.name}.
-              </span>
-            </p>
+          <Card data-testid="verified-summary">
+            <div className={styles.verified}>
+              <Icon name="check" />
+              <div>
+                <h2>{account.workEmail}</h2>
+                <p className={styles.quiet}>
+                  Checked{account.verifiedAt ? ` on ${formatDay(account.verifiedAt)}` : ''}. You can
+                  act for {company.name}.
+                </p>
+              </div>
+            </div>
             <dl className={styles.facts}>
               <dt>Name</dt>
               <dd>{account.displayName ?? 'Not given'}</dd>
               <dt>Job title</dt>
               <dd>{account.jobTitle ?? 'Not given'}</dd>
-              <dt>Work email</dt>
-              <dd>{account.workEmail}</dd>
               <dt>Company</dt>
               <dd>
                 {company.name}
@@ -398,782 +482,337 @@ export function VerifyView({ account }: { account: HiringAccount }) {
                   ? 'On hold while Rolish checks your company’s details.'
                   : company.isReviewed
                     ? 'Reviewed by Rolish'
-                    : 'Not reviewed yet. Rolish looks at every company added here. Until then candidates see “Not reviewed by Rolish” on your roles, and cannot apply through Rolish.'}
+                    : `Not reviewed yet. ${WHILE_WAITING}`}
               </dd>
-              {recheck ? (
+              {recheck && !recheck.isDueSoon ? (
                 <>
                   <dt>Check again by</dt>
                   <dd>{formatDay(recheck.by)}</dd>
                 </>
               ) : null}
             </dl>
-            <div className={styles.row}>
-              <ButtonLink href="/hiring" variant="primary" size="sm">
-                Go to hiring home
-              </ButtonLink>
-            </div>
-          </div>
+          </Card>
         ) : (
-          <VerifyForm
-            displayName={account.displayName ?? ''}
-            jobTitle={account.jobTitle ?? ''}
-            pendingEmail={account.pending?.email ?? null}
-          />
+          <Card>
+            <VerifyForm
+              displayName={account.displayName ?? ''}
+              jobTitle={account.jobTitle ?? ''}
+              pendingEmail={account.pending?.email ?? null}
+            />
+          </Card>
         )}
-      </Card>
-      {company && recheck?.isDueSoon ? (
-        <Card data-testid="recheck">
-          <CardHeader
-            title="Check it again"
-            subtitle={`We ask every so often, so people who have left a company do not keep its candidates. Do it by ${formatDay(recheck.by)}.`}
-          />
-          <VerifyForm
-            displayName={account.displayName ?? ''}
-            jobTitle={account.jobTitle ?? ''}
-            pendingEmail={account.pending?.email ?? null}
-            email={account.workEmail ?? undefined}
-          />
-        </Card>
-      ) : null}
-      {company ? null : (
-        <Card>
-          <CardHeader title="How the check works" />
-          <ol className={styles.steps}>
-            <li>Enter your address at your company’s own domain.</li>
-            <li>We email a one-time code to that address.</li>
-            <li>
-              Enter the code. You can then post roles and see applications for that company only.
-            </li>
-          </ol>
-        </Card>
-      )}
-    </div>
+        {company ? null : (
+          <p className={styles.quiet}>
+            “Verified” on Rolish means only this: the address was checked. You then see applications
+            for that company and no other.
+          </p>
+        )}
+      </Stack>
+    </Frame>
   );
 }
 
 // --- roles ---------------------------------------------------------------------------
 
 export function RolesView({ roles }: { roles: CompanyRoleSummary[] }) {
+  const open = roles.filter((role) => role.isOpen);
+  const closed = roles.filter((role) => !role.isOpen);
   return (
-    <Card>
-      <CardHeader
-        level={1}
+    <Stack>
+      <PageHeader
         title="Roles"
-        subtitle="Roles you posted on Rolish can be edited. Roles read from your public job board can be viewed."
         actions={
-          <ButtonLink href="/hiring/roles/new" variant="primary" size="sm">
-            Post a role
-          </ButtonLink>
+          roles.length > 0 ? (
+            <ButtonLink href="/hiring/roles/new" variant="primary">
+              <Icon name="plus" size="sm" />
+              Post a role
+            </ButtonLink>
+          ) : undefined
         }
       />
       {roles.length === 0 ? (
-        <EmptyState
-          title="No roles yet"
-          tall
-          action={
-            <ButtonLink href="/hiring/roles/new" variant="primary">
-              Post a role
-            </ButtonLink>
-          }
-        >
-          Post a role and it is matched to candidates like any other.
-        </EmptyState>
+        <Card>
+          <EmptyState
+            icon="briefcase"
+            title="No roles yet"
+            tall
+            action={
+              <ButtonLink href="/hiring/roles/new" variant="primary">
+                Post a role
+              </ButtonLink>
+            }
+          >
+            Post one and it is matched to candidates like any other open role.
+          </EmptyState>
+        </Card>
       ) : (
-        <ul className={styles.list} data-testid="roles-list">
-          {roles.map((role) => (
-            <RoleRow key={role.roleId} role={role} />
-          ))}
-        </ul>
+        <div className={styles.lists} data-testid="roles-list">
+          <Card>
+            <CardHeader title={`Open (${open.length.toLocaleString('en-IN')})`} />
+            {open.length === 0 ? (
+              <p className={styles.pad}>No role is open.</p>
+            ) : (
+              <RoleRows roles={open} />
+            )}
+          </Card>
+          {closed.length > 0 ? (
+            <Card>
+              <CardHeader title={`Closed (${closed.length.toLocaleString('en-IN')})`} />
+              <RoleRows roles={closed} />
+            </Card>
+          ) : null}
+        </div>
       )}
-    </Card>
+    </Stack>
   );
 }
 
-export function RoleFormView({ role }: { role?: CompanyRoleDetail }) {
+export function RoleFormView({
+  role,
+  company,
+  isFirst = false,
+}: {
+  role?: CompanyRoleDetail;
+  /** For a new role: whose it is, and whether Rolish has reviewed them. */
+  company?: { name: string; isReviewed: boolean } | null;
+  /** Nobody at the company has posted here yet. */
+  isFirst?: boolean;
+}) {
   const posted = role?.posted;
   return (
-    <div className={styles.stack}>
-      <Link href={role ? `/hiring/roles/${role.roleId}` : '/hiring/roles'} className={styles.back}>
-        ← {role ? role.title : 'Roles'}
-      </Link>
-      <Card>
-        <CardHeader
-          level={1}
-          title={role ? 'Edit role' : 'Post a role'}
-          subtitle="Candidates see this role in their matches, marked as posted on Rolish."
-        />
-        <RoleForm
-          roleId={role?.roleId}
-          initial={
-            role && posted
-              ? {
-                  title: role.title,
-                  workMode: posted.workMode,
-                  location: posted.location,
-                  description: posted.description,
-                  skills: posted.skills,
-                  experienceMinYears: posted.experienceMinYears,
-                  experienceMaxYears: posted.experienceMaxYears,
-                  // A role posted before this was asked: full time by the year, as the form then said.
-                  engagement: role.engagement ?? 'full_time',
-                  contractMonths: role.contractMonths,
-                  payPeriod: (role.pay?.interval ??
-                    PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
-                  payMinInr: role.pay?.min ?? null,
-                  payMaxInr: role.pay?.max ?? null,
-                  applyMethod: posted.applyMethod,
-                  applyLink: posted.applyLink,
-                }
-              : undefined
-          }
-        />
-      </Card>
-    </div>
+    <Frame kind="single">
+      <PageHeader
+        back={
+          role
+            ? { href: `/hiring/roles/${role.roleId}`, label: role.title }
+            : { href: '/hiring/roles', label: 'Roles' }
+        }
+        title={role ? 'Edit role' : 'Post a role'}
+        subtitle={
+          role
+            ? 'Candidates see the change at once.'
+            : isFirst && company
+              ? `Your work email is checked. This is the first role ${company.name} posts here.`
+              : 'Candidates it fits see it in their jobs, marked as posted on Rolish.'
+        }
+      />
+      <Stack>
+        {company && !company.isReviewed ? (
+          <p className={styles.notice}>
+            <Icon name="clock" size="sm" />
+            <span>You can post now. {WHILE_WAITING}</span>
+          </p>
+        ) : null}
+        <Card>
+          <RoleForm
+            roleId={role?.roleId}
+            initial={
+              role && posted
+                ? {
+                    title: role.title,
+                    workMode: posted.workMode,
+                    location: posted.location,
+                    description: posted.description,
+                    skills: posted.skills,
+                    experienceMinYears: posted.experienceMinYears,
+                    experienceMaxYears: posted.experienceMaxYears,
+                    // A role posted before this was asked: full time by the year, as the form then said.
+                    engagement: role.engagement ?? 'full_time',
+                    contractMonths: role.contractMonths,
+                    payPeriod: (role.pay?.interval ??
+                      PAY_PERIODS_FOR[role.engagement ?? 'full_time'][0]) as PostedPayPeriod,
+                    payMinInr: role.pay?.min ?? null,
+                    payMaxInr: role.pay?.max ?? null,
+                    applyMethod: posted.applyMethod,
+                    applyLink: posted.applyLink,
+                  }
+                : undefined
+            }
+          />
+        </Card>
+      </Stack>
+    </Frame>
   );
 }
+
+const experienceText = (min: number | null, max: number | null): string | null => {
+  if (min !== null && max !== null)
+    return min === max ? plural(min, 'year') : `${min} to ${max} years`;
+  if (min !== null) return `${plural(min, 'year')} or more`;
+  return max !== null ? `Up to ${plural(max, 'year')}` : null;
+};
 
 export function RoleDetailView({
   role,
-  applications,
+  applicants,
 }: {
   role: CompanyRoleDetail;
-  applications: ApplicationSummary[];
+  applicants: Applicant[];
 }) {
-  const pay = publishedPay(role.pay);
+  const experience = role.posted
+    ? experienceText(role.posted.experienceMinYears, role.posted.experienceMaxYears)
+    : null;
   return (
-    <div className={styles.stack}>
-      <Link href="/hiring/roles" className={styles.back}>
-        ← Roles
-      </Link>
-      <Card>
-        <div className={styles.head}>
-          <div className={styles.row}>
+    <Frame
+      kind="rail"
+      right={
+        <Card>
+          <CardHeader title="About this role" />
+          <dl className={`${styles.facts} ${styles.factsStacked}`}>
+            {role.engagement ? (
+              <>
+                <dt>Kind of work</dt>
+                <dd>{engagementText(role.engagement, role.contractMonths)}</dd>
+              </>
+            ) : null}
+            <dt>Place</dt>
+            <dd>
+              {[role.places.join(', '), role.posted ? WORK_MODE_LABEL[role.posted.workMode] : null]
+                .filter(Boolean)
+                .join(' · ') || 'Not given'}
+            </dd>
+            <dt>Published pay</dt>
+            <dd>{publishedPay(role.pay) ?? 'None published'}</dd>
+            {experience ? (
+              <>
+                <dt>Experience</dt>
+                <dd>{experience}</dd>
+              </>
+            ) : null}
+            {role.posted && role.posted.skills.length > 0 ? (
+              <>
+                <dt>Skills</dt>
+                <dd>{role.posted.skills.join(', ')}</dd>
+              </>
+            ) : null}
+            <dt>How candidates apply</dt>
+            <dd>{role.posted?.applyMethod === 'kaam' ? 'Through Rolish' : role.applyUrl}</dd>
+            <dt>Listed</dt>
+            <dd>{formatDay(role.listedAt)}</dd>
+          </dl>
+          {role.isEditable ? (
+            <div className={styles.closeRole}>
+              <RoleOpenButton roleId={role.roleId} isOpen={role.isOpen} />
+              <p className={styles.quiet}>
+                {role.isOpen
+                  ? 'Candidates no longer see a closed role. You keep its applicants.'
+                  : 'Reopen it to edit it or to be found by candidates again.'}
+              </p>
+            </div>
+          ) : (
+            <p className={styles.closeRole}>
+              Read from your company’s public job board. Change it there and it updates here.
+            </p>
+          )}
+        </Card>
+      }
+    >
+      <PageHeader
+        back={{ href: '/hiring/roles', label: 'Roles' }}
+        title={role.title}
+        subtitle={
+          <span className={styles.roleState}>
             <Badge tone={role.isOpen ? 'green' : 'neutral'}>
               {role.isOpen ? 'Open' : 'Closed'}
             </Badge>
-            <Badge tone={role.source === 'kaam' ? 'indigo' : 'neutral'}>
-              {SOURCE_BADGE[role.source]}
-            </Badge>
-          </div>
-          <h1>{role.title}</h1>
-          <p className={styles.small}>
-            {[
-              role.engagement ? engagementText(role.engagement, role.contractMonths) : null,
-              role.posted ? WORK_MODE_LABEL[role.posted.workMode] : null,
-              role.places.join(', '),
-              `Listed ${formatDay(role.listedAt)}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          <StageCounts role={role} />
-          {role.isEditable ? (
-            <div className={styles.row}>
-              {role.isOpen ? (
-                <ButtonLink href={`/hiring/roles/${role.roleId}/edit`} size="sm">
-                  Edit
-                </ButtonLink>
-              ) : null}
-              <RoleOpenButton roleId={role.roleId} isOpen={role.isOpen} />
-            </div>
-          ) : (
-            <p className={styles.notice}>
-              <Icon name="info" size="sm" />
-              <span>
-                This role is read from your company’s public job board, so it cannot be edited here.
-                Change it on the job board and it updates here.
-              </span>
-            </p>
-          )}
-        </div>
-      </Card>
-
+            {SOURCE_TEXT[role.source]}
+          </span>
+        }
+        actions={
+          role.isEditable && role.isOpen ? (
+            <ButtonLink href={`/hiring/roles/${role.roleId}/edit`}>
+              <Icon name="edit" size="sm" />
+              Edit
+            </ButtonLink>
+          ) : undefined
+        }
+      />
       <Card data-testid="role-applications">
-        <CardHeader
-          title="Applications"
-          subtitle={
-            applications.length > 0
-              ? `${plural(applications.length, 'application')}, newest first.`
-              : undefined
-          }
-        />
-        {applications.length === 0 ? (
-          <EmptyState title="No applications yet">
+        <CardHeader title="Applicants" />
+        <div className={styles.strip}>
+          <StageCounts role={role} />
+        </div>
+        {applicants.length === 0 ? (
+          <EmptyState icon="people" title="Nobody has applied yet" headingLevel={3}>
             When a candidate pitches or applies for this role, they appear here with exactly what
             they chose to send.
           </EmptyState>
         ) : (
-          <ul className={styles.list}>
-            {applications.map((application) => (
-              <li key={application.applicationId} data-testid="application-row">
-                <div className={styles.listMain}>
-                  <Link href={`/hiring/applications/${application.applicationId}`}>
-                    {application.candidateName}
-                  </Link>
-                  <p>
-                    {SOURCE_TEXT[application.source]} · {formatDayTime(application.receivedAt)}
-                    {application.noteCount > 0 ? ` · ${plural(application.noteCount, 'note')}` : ''}
-                  </p>
-                </div>
-                <div className={styles.listSide}>
-                  {application.unreadFromCandidate > 0 ? (
-                    <span className={styles.unread}>
-                      {application.unreadFromCandidate}
-                      <span className="visually-hidden"> unread messages</span>
-                    </span>
-                  ) : null}
-                  <Badge tone={STAGE_TONE[application.stage]}>
-                    {STAGE_LABEL[application.stage]}
-                  </Badge>
-                </div>
-              </li>
+          <ul className={styles.rows}>
+            {applicants.map((applicant) => (
+              <ApplicantRow
+                key={applicant.applicationId}
+                applicant={applicant}
+                testId="application-row"
+                withRole={false}
+              />
             ))}
           </ul>
         )}
-        <OnlyNewest
-          count={applications.length}
-          limit={ROLE_APPLICATIONS_SHOWN}
-          what="applications"
-        />
+        <OnlyNewest count={applicants.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </Card>
-
       <Card>
-        <CardHeader title="What candidates see" />
-        <div className={styles.section}>
-          <dl className={styles.facts}>
-            <dt>Published pay</dt>
-            <dd>{pay ?? 'None published'}</dd>
-            <dt>How to apply</dt>
-            <dd>{role.posted?.applyMethod === 'kaam' ? 'Apply through Rolish' : role.applyUrl}</dd>
-          </dl>
-          <div className={styles.letter}>
-            {/* Plain text from a job post: rendered as text, never as markup. */}
-            <div className={styles.letterBody} data-testid="role-description">
-              {role.descriptionText}
-            </div>
+        <CardHeader title="What candidates read" />
+        <CardBody>
+          {/* Plain text from a job post: rendered as text, never as markup. */}
+          <div className={styles.description} data-testid="role-description">
+            {role.descriptionText}
           </div>
-        </div>
+        </CardBody>
       </Card>
-    </div>
-  );
-}
-
-// --- one application ---------------------------------------------------------------
-
-export function ApplicationView({
-  application,
-  children,
-}: {
-  application: ApplicationDetail;
-  /** Cards for this application from other modules: interviews, offers. */
-  children?: ReactNode;
-}) {
-  const path = `/hiring/applications/${application.applicationId}`;
-  const isOlder = application.paged.messagesBefore !== undefined;
-  // Only the newest page marks the thread as read: an older one does not show what is new.
-  const unread = !isOlder && application.messages.some((message) => message.isUnread);
-  return (
-    <div className={styles.stack}>
-      {unread ? <ThreadSeenMarker applicationId={application.applicationId} side="hiring" /> : null}
-      <Link href={`/hiring/roles/${application.roleId}`} className={styles.back}>
-        ← {application.roleTitle}
-      </Link>
-      <Card>
-        <div className={styles.head}>
-          <div className={styles.row}>
-            <Badge tone={STAGE_TONE[application.stage]}>
-              <span data-testid="application-stage">{STAGE_LABEL[application.stage]}</span>
-            </Badge>
-            {application.roleIsOpen ? null : <Badge>Role closed</Badge>}
-          </div>
-          <h1 data-testid="candidate-name">{application.candidateName}</h1>
-          <p className={styles.small}>
-            {application.roleTitle} · {SOURCE_TEXT[application.source]} ·{' '}
-            {formatDayTime(application.receivedAt)}
-          </p>
-          <StageMover applicationId={application.applicationId} current={application.stage} />
-          <p className={styles.small}>
-            The candidate is told, in neutral words, when you move them to Shortlisted, Interview,
-            Offer, Hired or Not moving forward. Your notes are never shared.
-          </p>
-        </div>
-      </Card>
-
-      <div className={styles.split}>
-        <div className={styles.side} data-testid="application-content">
-          <Card>
-            <CardHeader
-              title="What the candidate sent"
-              subtitle="This is everything they chose to share. Rolish shows you nothing else about them."
-            />
-            <div className={styles.section}>
-              <h3>Pitch email</h3>
-              <div className={styles.letter}>
-                <div className={styles.letterHead}>
-                  <strong>{application.emailSubject}</strong>
-                </div>
-                <div className={styles.letterBody}>{application.emailBody}</div>
-              </div>
-            </div>
-            <div className={styles.section}>
-              <h3>Case study</h3>
-              <div className={styles.letter}>
-                {application.caseStudyTitle ? (
-                  <div className={styles.letterHead}>
-                    <strong>{application.caseStudyTitle}</strong>
-                  </div>
-                ) : null}
-                <div className={styles.letterBody}>{application.caseStudyBody}</div>
-              </div>
-            </div>
-            <div className={styles.section}>
-              <h3>Tailored resume</h3>
-              <div className={styles.letter}>
-                <div className={styles.letterBody}>{application.resumeBody}</div>
-              </div>
-            </div>
-            {application.hasVoiceIntro ? (
-              <div className={styles.section}>
-                <h3>Voice intro</h3>
-                <audio
-                  className={styles.audio}
-                  controls
-                  preload="none"
-                  src={`/api/hiring/applications/${application.applicationId}/voice`}
-                />
-              </div>
-            ) : null}
-          </Card>
-        </div>
-
-        <div className={styles.side}>
-          {children}
-          <Card data-testid="notes-card">
-            <CardHeader
-              title="Private notes"
-              subtitle="For your company’s verified hiring team only."
-            />
-            <div className={styles.section}>
-              <Pages
-                what="notes"
-                path={path}
-                param="notesBefore"
-                first={application.notes[0]?.id}
-                hasOlder={application.hasOlderNotes}
-                isOlder={application.paged.notesBefore !== undefined}
-              />
-              {application.notes.length > 0 ? (
-                <ul className={styles.notes}>
-                  {application.notes.map((note) => (
-                    <li key={note.id} className={styles.note} data-testid="note">
-                      <p>{note.body}</p>
-                      <span>
-                        {note.isYours ? 'You' : note.authorName} · {formatDayTime(note.createdAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              <NoteForm applicationId={application.applicationId} />
-            </div>
-          </Card>
-
-          <Card data-testid="messages-card">
-            <CardHeader
-              title="Messages"
-              subtitle="Between your team and the candidate, inside Rolish."
-            />
-            {application.messages.length > 0 || isOlder ? (
-              <Thread
-                messages={application.messages}
-                mine="hiring"
-                path={path}
-                hasOlder={application.hasOlderMessages}
-                isOlder={isOlder}
-              />
-            ) : null}
-            <div className={styles.section}>
-              <HiringMessageForm applicationId={application.applicationId} />
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
+    </Frame>
   );
 }
 
 // --- team ------------------------------------------------------------------------------
 
-export function TeamView({ companyName, team }: { companyName: string; team: TeamMember[] }) {
-  return (
-    <div className={styles.stack}>
-      <Card>
-        <CardHeader
-          level={1}
-          title="Team"
-          subtitle={`People whose work email at ${companyName} is checked. Each of them can post roles and see applications.`}
-        />
-        <ul className={styles.list} data-testid="team-list">
-          {team.map((member, index) => (
-            <li key={index}>
-              <div className={styles.listMain}>
-                <strong>{member.name}</strong>
-                <p>{member.jobTitle || 'No job title given'}</p>
-              </div>
-              {member.isYou ? (
-                <div className={styles.listSide}>
-                  <Badge>You</Badge>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card>
-        <CardHeader
-          title="Leave"
-          subtitle="You stop acting for this company. If nobody verified is left, its roles posted on Rolish are closed."
-        />
-        <div className={styles.section}>
-          <LeaveButton companyName={companyName} />
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-// --- candidate side ----------------------------------------------------------------------
-
-/** Shown to the candidate before they press Send, when the company's hiring team is on Rolish. */
-export function AlsoOnRolishNotice({
+export function TeamView({
   companyName,
-  hasVoiceIntro,
+  domain,
+  team,
 }: {
   companyName: string;
-  hasVoiceIntro: boolean;
+  domain: string | null;
+  team: TeamMember[];
 }) {
   return (
-    <Card data-testid="also-on-rolish">
-      <div className={styles.section}>
-        <p className={styles.notice}>
-          <Icon name="info" size="sm" />
-          <span>
-            People at {companyName} whose work email is checked use Rolish. When you send this
-            pitch, they also see it on Rolish: your name, this email, the case study and the
-            tailored resume
-            {hasVoiceIntro ? ', and your voice intro' : ''}. They see nothing else about you, and
-            never your pay.
-          </span>
-        </p>
-      </div>
-    </Card>
-  );
-}
-
-/** Exactly what the hiring team would receive, for the candidate to approve. */
-export function ApplyPreviewView({ preview }: { preview: ApplyPreview }) {
-  return (
-    <div className={styles.stack}>
-      <Link href={`/pitches/${preview.pitchId}`} className={styles.back}>
-        ← Your pitch
-      </Link>
-      <Card>
-        <div className={styles.head}>
-          <h1>Apply through Rolish</h1>
-          <p className={styles.small}>
-            {preview.roleTitle} · {preview.companyName}
-            {preview.companyDomain ? ` (${preview.companyDomain})` : ''}
-            {preview.isCompanyReviewed ? '' : ' · Not reviewed by Rolish'}
-          </p>
-          {preview.applicationId !== null ? (
-            <>
-              <p className={`${styles.notice} ${styles.good}`} data-testid="applied-notice">
-                <Icon name="check" size="sm" />
-                <span>You applied. The hiring team has this pitch on Rolish.</span>
-              </p>
-              <div className={styles.row}>
-                <ButtonLink href={`/tracker/${preview.pitchId}`} variant="primary" size="sm">
-                  Open in the tracker
-                </ButtonLink>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className={styles.notice}>
-                <Icon name="info" size="sm" />
-                <span>
-                  This goes to the people at {preview.companyName} whose work email
-                  {preview.companyDomain ? ` at ${preview.companyDomain}` : ''} is checked. They see
-                  your name and exactly what is below, and nothing else: not your pay, your other
-                  applications, your matches or your contact details. No email is sent.
-                </span>
-              </p>
-              {preview.blockers.length > 0 ? (
-                <ul className={`${styles.notice} ${styles.warn}`} data-testid="apply-blockers">
-                  {preview.blockers.map((blocker) => (
-                    <li key={blocker}>{blocker}</li>
-                  ))}
-                </ul>
-              ) : (
-                <ApplyButton pitchId={preview.pitchId} fingerprint={preview.fingerprint} />
-              )}
-              <div className={styles.row}>
-                <ButtonLink href={`/pitches/${preview.pitchId}`} size="sm">
-                  Edit the pitch first
-                </ButtonLink>
-              </div>
-            </>
-          )}
-        </div>
-      </Card>
-      <Card data-testid="apply-content">
-        <CardHeader
-          title={preview.applicationId === null ? 'What will be sent' : 'What you sent'}
-          subtitle={`From ${preview.candidateName}`}
-        />
-        <div className={styles.section}>
-          <h3>Pitch email</h3>
-          <div className={styles.letter}>
-            <div className={styles.letterHead}>
-              <strong>{preview.subject}</strong>
-            </div>
-            <div className={styles.letterBody}>{preview.body}</div>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <h3>Case study</h3>
-          <div className={styles.letter}>
-            {preview.caseStudyTitle ? (
-              <div className={styles.letterHead}>
-                <strong>{preview.caseStudyTitle}</strong>
-              </div>
-            ) : null}
-            <div className={styles.letterBody}>{preview.caseStudyBody}</div>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <h3>Tailored resume</h3>
-          <div className={styles.letter}>
-            <div className={styles.letterBody}>{preview.resumeBody}</div>
-          </div>
-        </div>
-        <div className={styles.section}>
-          <h3>Voice intro</h3>
-          <p className={styles.small}>
-            {preview.includesVoiceIntro
-              ? 'Included: the hiring team can play your saved voice intro.'
-              : 'Not included.'}
-          </p>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-const OWN_STAGE_TONE = STAGE_TONE;
-
-/** On the candidate's tracker page for one pitch: where the application stands with the company. */
-export function OwnApplicationCard({ application }: { application: OwnApplication }) {
-  return (
-    <Card data-testid="hiring-application-card" data-application-id={application.applicationId}>
-      <CardHeader
-        title="With the hiring team on Rolish"
-        subtitle={`${application.companyName} has this pitch on Rolish. Updates from them appear here.`}
-        actions={
-          application.stage ? (
-            <Badge tone={OWN_STAGE_TONE[application.stage]}>
-              <span data-testid="hiring-stage">{STAGE_LABEL[application.stage]}</span>
-            </Badge>
-          ) : undefined
-        }
+    <Frame kind="single">
+      <PageHeader
+        title="Team"
+        subtitle={`Everyone here can post roles and see applications for ${companyName}.`}
       />
-      <ol className={styles.timeline} data-testid="hiring-timeline">
-        {application.timeline.map((event) => (
-          <li key={event.id}>
-            <span>{event.text}</span>
-            <span className={styles.small}>{formatDayTime(event.occurredAt)}</span>
-          </li>
-        ))}
-      </ol>
-      {application.isOnHold ? (
-        <div className={styles.section}>
-          <p className={styles.small} data-testid="hiring-on-hold">
-            {THREAD_ON_HOLD}
+      <Stack>
+        <Card>
+          <ul className={styles.team} data-testid="team-list">
+            {team.map((member, index) => (
+              <li key={index}>
+                <Avatar name={member.name} />
+                <div>
+                  <p className={styles.stepTitle}>{member.name}</p>
+                  <p className={styles.quiet}>{member.jobTitle || 'No job title given'}</p>
+                </div>
+                {member.isYou ? <Badge>You</Badge> : null}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.join}>
+            <Icon name="plus" size="sm" />
+            <span>
+              To join, a colleague signs up on Rolish as a hiring member and checks their work email
+              {domain ? ` at ${domain}` : ''}.
+            </span>
           </p>
-        </div>
-      ) : null}
-      {application.canReply ? (
-        <div className={styles.section}>
-          <div className={styles.row}>
-            <ButtonLink href={`/messages/hiring/${application.applicationId}`} size="sm">
-              {application.isOnHold
-                ? 'Open messages with the hiring team'
-                : application.unreadMessages > 0
-                  ? `Read ${plural(application.unreadMessages, 'new message')}`
-                  : application.messageCount > 0
-                    ? 'Open messages with the hiring team'
-                    : 'Write to the hiring team'}
-            </ButtonLink>
-          </div>
-        </div>
-      ) : null}
-    </Card>
-  );
-}
-
-/** On the candidate's Messages page: threads with hiring teams, where there are any. */
-export function OwnThreadsCard({ applications }: { applications: OwnApplication[] }) {
-  const threads = applications.filter((application) => application.messageCount > 0);
-  if (threads.length === 0) return null;
-  return (
-    <Card data-testid="hiring-threads">
-      <CardHeader
-        title="From hiring teams on Rolish"
-        subtitle="Messages a company’s hiring team wrote to you here. They stay inside Rolish."
-      />
-      <ul className={styles.list}>
-        {threads.map((thread) => (
-          <li key={thread.applicationId}>
-            <div className={styles.listMain}>
-              <Link href={`/messages/hiring/${thread.applicationId}`}>{thread.roleTitle}</Link>
-              <p>
-                {thread.companyName}
-                {thread.lastMessageAt ? ` · ${formatDayTime(thread.lastMessageAt)}` : ''}
-              </p>
-            </div>
-            <div className={styles.listSide}>
-              {thread.unreadMessages > 0 ? (
-                <span className={styles.unread}>
-                  {thread.unreadMessages}
-                  <span className="visually-hidden"> new messages</span>
-                </span>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-export function OwnThreadView({ thread }: { thread: OwnThread }) {
-  const isOlder = thread.messagesBefore !== undefined;
-  const unread = !isOlder && thread.messages.some((message) => message.isUnread);
-  return (
-    <div className={styles.stack}>
-      {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
-      <Link href="/messages" className={styles.back}>
-        ← Messages
-      </Link>
-      <Card>
-        <div className={styles.head}>
-          <h1>{thread.roleTitle}</h1>
-          <p className={styles.small}>{thread.companyName} · hiring team on Rolish</p>
-          <div className={styles.row}>
-            <ButtonLink href={`/tracker/${thread.pitchId}`} size="sm">
-              Open in the tracker
-            </ButtonLink>
-          </div>
-        </div>
-      </Card>
-      <Card>
-        <CardHeader
-          title="Conversation"
-          subtitle="Stored in Rolish. Nothing here is sent by email."
-        />
-        {thread.messages.length === 0 && !isOlder ? (
-          <EmptyState title="No messages yet">
-            When the hiring team writes to you, it appears here and you can reply.
-          </EmptyState>
-        ) : (
-          <Thread
-            messages={thread.messages}
-            mine="candidate"
-            path={`/messages/hiring/${thread.applicationId}`}
-            hasOlder={thread.hasOlder}
-            isOlder={isOlder}
+        </Card>
+        <Card>
+          <CardHeader
+            title="Leave this company"
+            subtitle="You stop acting for it. If nobody verified is left, its roles posted on Rolish are closed."
           />
-        )}
-        {thread.canReply ? (
-          <div className={styles.section}>
-            <CandidateMessageForm applicationId={thread.applicationId} />
-          </div>
-        ) : thread.isOnHold ? (
-          <div className={styles.section}>
-            <p className={`${styles.notice} ${styles.warn}`} data-testid="thread-on-hold">
-              <Icon name="alert" size="sm" />
-              <span>{THREAD_ON_HOLD}</span>
-            </p>
-          </div>
-        ) : null}
-      </Card>
-    </div>
-  );
-}
-
-/** On a candidate's role page, for a role posted on Rolish that takes applications here. */
-export function ApplyThroughRolishCard({
-  pitchId,
-  isDrafted,
-  applied,
-  canPitch,
-  isCompanyReviewed,
-  isCompanyOnHold = false,
-}: {
-  pitchId: number | null;
-  /** The pitch has its email, case study and resume. */
-  isDrafted: boolean;
-  applied: boolean;
-  canPitch: boolean;
-  /** Until Rolish has reviewed the company, nothing can be applied for here. */
-  isCompanyReviewed: boolean;
-  isCompanyOnHold?: boolean;
-}) {
-  return (
-    <Card data-testid="apply-rolish-card">
-      <CardHeader
-        title="Apply through Rolish"
-        subtitle={
-          isCompanyReviewed || applied
-            ? 'This company takes applications here. You approve exactly what they see before anything goes.'
-            : undefined
-        }
-      />
-      <div className={styles.section}>
-        {applied && pitchId ? (
-          <div className={styles.row}>
-            <Badge tone="green">Applied</Badge>
-            <ButtonLink href={`/tracker/${pitchId}`} size="sm">
-              Open in the tracker
-            </ButtonLink>
-          </div>
-        ) : !isCompanyReviewed ? (
-          <p className={styles.small}>
-            {isCompanyOnHold
-              ? 'Not open for now: this company is on hold while Rolish checks its details.'
-              : 'Not open yet: Rolish has not reviewed this company. When it has, you can apply here.'}
-          </p>
-        ) : pitchId && isDrafted ? (
-          <div className={styles.row}>
-            <ButtonLink href={`/apply/${pitchId}`} variant="primary" size="sm">
-              Review and apply
-            </ButtonLink>
-          </div>
-        ) : pitchId ? (
-          <div className={styles.row}>
-            <p className={styles.small}>Your pitch for this role is not drafted yet.</p>
-            <ButtonLink href={`/pitches/${pitchId}`} size="sm">
-              Open your pitch
-            </ButtonLink>
-          </div>
-        ) : (
-          <p className={styles.small}>
-            {canPitch
-              ? 'Start a pitch for this role first. When it is drafted, you can review it and apply here.'
-              : 'Applying needs a pitch for this role. Pitch drafting is not switched on in this build.'}
-          </p>
-        )}
-      </div>
-    </Card>
+          <CardBody>
+            <LeaveButton companyName={companyName} />
+          </CardBody>
+        </Card>
+      </Stack>
+    </Frame>
   );
 }

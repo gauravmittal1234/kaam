@@ -61,6 +61,12 @@ async function eventually(page: Page, check: () => Promise<void>): Promise<void>
   }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
 }
 
+/** The home shows the first few things that wait; the rest are behind one press. */
+async function showAllAttention(page: Page): Promise<void> {
+  const more = page.getByTestId('needs-attention').getByText(/^Show \d+ more$/);
+  if ((await more.count()) > 0) await more.click();
+}
+
 /** A second signed-in person, in their own browser context. */
 async function newPerson(
   browser: Browser,
@@ -74,13 +80,13 @@ async function newPerson(
   return { page, email, close: () => context.close() };
 }
 
-/** Check a work email through the development mailbox. Ends on the hiring home. */
+/** Check a work email through the development mailbox. Ends on the form for a first role. */
 async function verifyWorkEmail(
   page: Page,
   browser: Browser,
   baseURL: string,
   input: { name: string; title: string; email: string; companyName?: string },
-  endsOn = /\/hiring$/,
+  endsOn = /\/hiring\/roles\/new$/,
 ): Promise<void> {
   await page.goto('/hiring/verify');
   const form = page.getByTestId('verify-form');
@@ -121,6 +127,12 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
     title: 'Head of Product',
     email: `meera.${unique()}@tidewater.example`,
   });
+  // The check leads straight to the form. The home leads there too.
+  await expect(hiring.page.getByTestId('role-form')).toBeVisible();
+  await hiring.page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Home' })
+    .click();
   await expect(hiring.page.getByRole('heading', { level: 1, name: COMPANY })).toBeVisible();
   await expectNoSidewaysScroll(hiring.page);
 
@@ -137,7 +149,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await form.getByLabel('Experience to (years)').fill('9');
   await expectNoSidewaysScroll(hiring.page);
   await form.getByRole('button', { name: 'Post role' }).click();
-  await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/);
+  // The development server builds the role's page the first time it opens.
+  await expect(hiring.page).toHaveURL(/\/hiring\/roles\/\d+$/, { timeout: 30_000 });
   const roleId = new URL(hiring.page.url()).pathname.split('/').pop() as string;
   await expect(hiring.page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(hiring.page.getByText('Posted on Rolish').first()).toBeVisible();
@@ -184,18 +197,16 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expectNoSidewaysScroll(page);
   await page.getByTestId('apply-through-rolish').click();
   await expect(page.getByTestId('applied-notice')).toBeVisible();
-  await expect(page.getByText('What you sent')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'You applied through Rolish' }),
+  ).toBeVisible();
   // Every list says it went, though no email did.
   await page.goto('/tracker');
   const tracked = page.getByTestId('tracker-row').filter({ hasText: title });
   await expect(tracked).toHaveAttribute('data-stage', 'sent');
-  await expect(tracked).toContainText('applied through Rolish');
+  await expect(tracked).toContainText('Applied through Rolish');
   await expect(page.getByText('Nothing has been sent yet')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
-  await page.goto('/pitches');
-  await expect(
-    page.getByLabel('Applied through Rolish').getByTestId('pitch-row').filter({ hasText: title }),
-  ).toBeVisible();
   await page.goto(`/tracker/${pitchId}`);
   await expect(page.getByTestId('applied-on-rolish')).toBeVisible();
   await page.goto('/dev/mailbox');
@@ -210,6 +221,18 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(row).toContainText('Asha Sample');
   await expect(row).toContainText('Applied through Rolish');
   await expect(hiring.page.getByTestId('count-new')).toContainText('1');
+  // And among everyone who applied, by role and by stage, with a badge in the navigation.
+  await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=new`);
+  const applicant = hiring.page.getByTestId('applicant-row');
+  await expect(applicant).toHaveCount(1);
+  await expect(applicant).toContainText('Asha Sample');
+  await expect(applicant).toContainText(title);
+  await expect(hiring.page.getByTestId('nav-badge-applicants')).toBeVisible();
+  await expectNoSidewaysScroll(hiring.page);
+  await hiring.page.goto(`/hiring/applicants?role=${roleId}&stage=offer`);
+  await expect(hiring.page.getByText('Nobody here right now')).toBeVisible();
+  await expect(applicant).toHaveCount(0);
+  await hiring.page.goto(`/hiring/roles/${roleId}`);
 
   // Closing the role takes it out of what candidates are offered (and leaves the sample
   // company as the other browser tests expect it).
@@ -287,6 +310,7 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   // The hiring home lists it as a new application. (Other tests' pitches to this sample
   // company are listed too, so this one is picked by its own address.)
   await hiring.page.goto('/hiring');
+  await showAllAttention(hiring.page);
   const attention = hiring.page
     .getByTestId('attention-item')
     .filter({ has: hiring.page.locator(`a[href="/hiring/applications/${applicationId}"]`) });
@@ -302,13 +326,23 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(hiring.page.getByTestId('candidate-name')).toHaveText('Asha Sample');
   const content = hiring.page.getByTestId('application-content');
   await expect(content).toContainText('An idea for your checkout team');
+  await content.getByRole('tab', { name: 'Case study' }).click();
+  await expect(
+    content.getByRole('heading', { name: 'A first 90 days for your checkout' }),
+  ).toBeVisible();
   await expect(content).toContainText('What I would do in the first 90 days');
   await expect(content).toContainText('Lantern Labs');
   expect(await hiring.page.locator('body').innerText()).not.toMatch(PRIVATE_PAY);
   expect(await hiring.page.content()).not.toMatch(PRIVATE_PAY);
   expect(await hiring.page.content()).not.toContain(candidateEmail);
   await expectNoSidewaysScroll(hiring.page);
-  for (const path of ['/hiring', '/hiring/roles', '/hiring/team']) {
+  for (const path of [
+    '/hiring',
+    '/hiring/roles',
+    '/hiring/applicants',
+    '/hiring/messages',
+    '/hiring/team',
+  ]) {
     await hiring.page.goto(path);
     expect(await hiring.page.content(), path).not.toMatch(PRIVATE_PAY);
     await expectNoSidewaysScroll(hiring.page);
@@ -377,8 +411,22 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
     hiring.page
       .getByTestId('attention-item')
       .filter({ hasText: 'Message to answer' })
-      .locator(`a[href="/hiring/applications/${applicationId}"]`),
+      .locator(`a[href="/hiring/messages?application=${applicationId}"]`),
   ).toHaveCount(1);
+  // Messages lists it as unread; opening it shows the thread and clears the mark.
+  await hiring.page.goto('/hiring/messages');
+  await expect(hiring.page.getByTestId('nav-badge-messages')).toBeVisible();
+  const conversation = hiring.page.getByTestId('conversation-row').filter({
+    has: hiring.page.locator(`a[href="/hiring/messages?application=${applicationId}"]`),
+  });
+  await expect(conversation).toContainText('Tuesday works for me.');
+  await expect(conversation).toContainText('1 unread');
+  await conversation.getByRole('link').click();
+  await expect(hiring.page.getByTestId('open-conversation')).toContainText('Tuesday works for me.');
+  await expectNoSidewaysScroll(hiring.page);
+  await eventually(hiring.page, async () => {
+    await expect(conversation).not.toContainText('unread', { timeout: 1000 });
+  });
 
   // Another candidate cannot open the thread or the application's tracker page.
   const stranger = await newPerson(browser, base, 'stranger', 'candidate');
@@ -399,10 +447,21 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
     email: `zed@${domain}`,
     companyName: addedName,
   });
+  await outsider.page.goto('/hiring');
   await expect(outsider.page.getByRole('heading', { level: 1, name: addedName })).toBeVisible();
   await expect(outsider.page.getByTestId('attention-item')).toHaveCount(0);
+  for (const path of [
+    '/hiring/applicants',
+    '/hiring/messages',
+    `/hiring/messages?application=${applicationId}`,
+  ]) {
+    await outsider.page.goto(path);
+    await expect(outsider.page.getByRole('heading', { level: 1 }), path).toBeVisible();
+    expect(await outsider.page.content(), path).not.toMatch(/Asha Sample|Tuesday/);
+  }
   expect((await outsider.page.goto(`/hiring/applications/${applicationId}`))?.status()).toBe(404);
   expect(await outsider.page.content()).not.toContain('Asha Sample');
+  await hiring.page.goto('/hiring/roles');
   const roleLink = await hiring.page
     .getByTestId('role-row')
     .filter({ hasText: SAMPLE_ROLE })
@@ -421,7 +480,13 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   const heldId = await companyIdOf(COMPANY);
   expect(reviewCompanies('hold', heldId, 'reports')).toContain('is on hold');
   try {
-    for (const path of ['/hiring', '/hiring/roles', `/hiring/applications/${applicationId}`]) {
+    for (const path of [
+      '/hiring',
+      '/hiring/roles',
+      '/hiring/applicants',
+      `/hiring/messages?application=${applicationId}`,
+      `/hiring/applications/${applicationId}`,
+    ]) {
       await hiring.page.goto(path);
       const held = hiring.page.getByTestId('company-on-hold');
       await expect(held, path).toContainText('Your company is on hold');
@@ -466,6 +531,7 @@ test('a company its own hiring user added takes no applications until Rolish rev
     companyName: name,
   });
   // They are told plainly that it is waiting, and can still post.
+  await owner.page.goto('/hiring');
   await expect(owner.page.getByTestId('waiting-for-review')).toBeVisible();
   await expectNoSidewaysScroll(owner.page);
   const title = `Senior Product Manager, Lamps ${run}`;
@@ -545,7 +611,14 @@ test('a hiring user whose work email is not checked is blocked everywhere', asyn
 }) => {
   test.setTimeout(120_000);
   await signInAsNew(page, browser, baseURL as string, 'unverified', 'hiring');
-  for (const path of ['/hiring', '/hiring/roles', '/hiring/roles/new', '/hiring/team']) {
+  for (const path of [
+    '/hiring',
+    '/hiring/roles',
+    '/hiring/roles/new',
+    '/hiring/applicants',
+    '/hiring/messages',
+    '/hiring/team',
+  ]) {
     await page.goto(path);
     await expect(page.getByText('Check your work email first')).toBeVisible();
     await expect(page.getByTestId('role-form')).toHaveCount(0);

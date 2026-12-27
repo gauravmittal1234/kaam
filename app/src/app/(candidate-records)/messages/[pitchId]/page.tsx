@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
-import { getConversation, mailState } from '@/modules/outreach';
-import { ConversationView } from '@/modules/outreach/components';
+import { listOwnApplications } from '@/modules/hiring';
+import { getConversation, listConversations, mailState } from '@/modules/outreach';
+import { ConversationView, MessagesFrame } from '@/modules/outreach/components';
 import { isPitchDraftingOn } from '@/modules/pitch';
 
 export const metadata: Metadata = { title: 'Messages' };
@@ -22,12 +23,24 @@ export default async function ConversationPage({
     pitchId && pitchId <= 2_147_483_647 ? await getConversation(user.id, pitchId) : null;
   if (!conversation) notFound();
   const { draft } = conversation;
+  const [mail, assistantDrafts, conversations, applications] = await Promise.all([
+    mailState(user.id),
+    listAssistantDrafts(user.id, draft ? [draft] : []),
+    listConversations(user.id),
+    listOwnApplications(user.id),
+  ]);
   return (
-    <ConversationView
-      conversation={conversation}
-      mail={await mailState(user.id)}
-      canUseAi={isPitchDraftingOn()}
-      assistantDrafts={await listAssistantDrafts(user.id, draft ? [draft] : [])}
-    />
+    <MessagesFrame
+      conversations={conversations}
+      threads={applications.filter((item) => item.messageCount > 0)}
+      current={`/messages/${conversation.pitchId}`}
+    >
+      <ConversationView
+        conversation={conversation}
+        mail={mail}
+        canUseAi={isPitchDraftingOn()}
+        assistantDrafts={assistantDrafts}
+      />
+    </MessagesFrame>
   );
 }

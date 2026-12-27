@@ -34,7 +34,7 @@ export function ReportForm({
           Reported. The group’s moderators and Rolish can see it. They are not told it was you.
         </span>
         <div className={styles.row}>
-          <Button size="sm" variant="quiet" onClick={onClose}>
+          <Button size="sm" onClick={onClose}>
             Close
           </Button>
         </div>
@@ -82,7 +82,7 @@ export function ReportForm({
         <Button size="sm" variant="primary" busy={pending} disabled={!category} onClick={send}>
           Send report
         </Button>
-        <Button size="sm" variant="quiet" onClick={onClose}>
+        <Button size="sm" onClick={onClose}>
           Cancel
         </Button>
       </div>

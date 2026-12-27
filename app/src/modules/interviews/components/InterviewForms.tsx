@@ -24,6 +24,7 @@ import {
   PLACE_LIMIT,
   type InterviewFormat,
 } from '../types';
+import own from './interviews.module.css';
 
 const PLACE: Record<InterviewFormat, { label: string; hint: string }> = {
   video: {
@@ -250,7 +251,10 @@ export function EditDetails({
 
 export interface SlotChoice {
   id: number;
+  /** The whole moment in words, for the name of the button. */
   text: string;
+  day: string;
+  time: string;
   isPast: boolean;
 }
 
@@ -260,26 +264,30 @@ export function ChooseSlot({ interviewId, slots }: { interviewId: number; slots:
   const [chosen, setChosen] = useState<number | null>(null);
   return (
     <>
-      <ul className={styles.slots} data-testid="slots">
+      <ul className={own.slots} data-testid="slots">
         {slots.map((slot) => (
           <li key={slot.id}>
-            <span>{slot.text}</span>
-            {slot.isPast ? (
-              <span className={styles.small}>Passed</span>
-            ) : (
-              <Button
-                size="sm"
-                variant="primary"
-                busy={pending && chosen === slot.id}
-                disabled={pending}
-                onClick={() => {
-                  setChosen(slot.id);
-                  run(() => acceptSlotAction(interviewId, slot.id));
-                }}
-              >
-                Accept<span className="visually-hidden"> {slot.text}</span>
-              </Button>
-            )}
+            <button
+              type="button"
+              className={own.slot}
+              aria-label={slot.isPast ? `${slot.text}, passed` : `Accept ${slot.text}`}
+              aria-busy={pending && chosen === slot.id}
+              disabled={slot.isPast || pending}
+              onClick={() => {
+                setChosen(slot.id);
+                run(() => acceptSlotAction(interviewId, slot.id));
+              }}
+            >
+              <span>{slot.day}</span>
+              <strong>{slot.time}</strong>
+              <em>
+                {slot.isPast
+                  ? 'Passed'
+                  : pending && chosen === slot.id
+                    ? 'Accepting'
+                    : 'Accept this time'}
+              </em>
+            </button>
           </li>
         ))}
       </ul>

@@ -85,9 +85,7 @@ function Confirmed({
   if (!isOpen) {
     return (
       <div>
-        <Button variant="quiet" onClick={() => setOpen(true)}>
-          {label}
-        </Button>
+        <Button onClick={() => setOpen(true)}>{label}</Button>
       </div>
     );
   }
@@ -177,9 +175,7 @@ export function MovePanel({
   if (!isOpen) {
     return (
       <div>
-        <Button variant="quiet" onClick={() => setOpen(true)}>
-          Move to another time
-        </Button>
+        <Button onClick={() => setOpen(true)}>Move to another time</Button>
       </div>
     );
   }

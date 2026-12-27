@@ -16,6 +16,7 @@ export function CancelInterview({
 }) {
   return (
     <ConfirmButton
+      variant="ghost"
       label="Cancel interview"
       question={`Cancel this interview? ${side === 'hiring' ? 'The candidate' : 'The hiring team'} is told. This can’t be undone, but another can be arranged.`}
       confirmLabel="Yes, cancel it"
@@ -32,6 +33,7 @@ export function CancelInterview({
 export function RemoveOutsideInterview({ interviewId }: { interviewId: number }) {
   return (
     <ConfirmButton
+      variant="ghost"
       label="Remove"
       question="Remove this interview from your list?"
       confirmLabel="Yes, remove it"

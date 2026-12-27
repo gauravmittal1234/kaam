@@ -6,11 +6,6 @@ import { expectNoSidewaysScroll, fictionalEmail, readSignInCode, requestCode } f
 
 /** The whole way from the public website, on its own origin, to the list and off it again. */
 
-/** The website asks Google for its fonts. The tests contact nobody. */
-test.beforeEach(async ({ context }) => {
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
-});
-
 /** The links in the newest email to this address, once there are at least `count` emails. */
 async function mailTo(browser: Browser, baseURL: string, email: string, count = 1) {
   const context = await browser.newContext({ baseURL });

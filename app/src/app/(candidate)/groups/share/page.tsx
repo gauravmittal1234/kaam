@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import { ButtonLink, Card, CardBody, EmptyState, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listMyGroups } from '@/modules/groups';
-import { groupStyles as styles } from '@/modules/groups/components';
-import { ShareRole } from '@/modules/groups/components/ShareRole';
+import { ShareRole } from '@/modules/groups/components';
 import { getMatchForRole } from '@/modules/matching';
 import { getRole } from '@/modules/roles';
 
@@ -30,25 +29,25 @@ export default async function ShareRolePage({
   const role = usable && (await getMatchForRole(user.id, roleId)) ? await getRole(roleId) : null;
   const groups = role ? await listMyGroups(user.id) : [];
   return (
-    <div className={styles.stack}>
+    <Frame kind="single">
+      <PageHeader
+        back={
+          role
+            ? { href: `/matches/${role.id}`, label: 'Back to the job' }
+            : { href: '/matches', label: 'Jobs' }
+        }
+        title="Share a role in a group"
+        subtitle="Members get a link to the role. Nothing about you or your match is shared with it."
+      />
       <Card>
-        <CardHeader
-          level={1}
-          title="Share a role in a group"
-          subtitle="Members get a link to the role. Nothing about you or your match is shared with it."
-          actions={
-            <ButtonLink href={role ? `/matches/${role.id}` : '/matches'} variant="quiet" size="sm">
-              Back
-            </ButtonLink>
-          }
-        />
         {!role ? (
           <EmptyState
+            icon="briefcase"
             title="Choose a role from your matches"
-            headingLevel={2}
+            tall
             action={
-              <ButtonLink href="/matches" variant="outline">
-                Go to Matches
+              <ButtonLink href="/matches" variant="primary">
+                Go to Jobs
               </ButtonLink>
             }
           >
@@ -56,25 +55,26 @@ export default async function ShareRolePage({
           </EmptyState>
         ) : groups.length === 0 ? (
           <EmptyState
+            icon="people"
             title="Join a group first"
-            headingLevel={2}
+            tall
             action={
-              <ButtonLink href="/groups" variant="outline">
-                Go to Groups
+              <ButtonLink href="/groups/browse" variant="primary">
+                Find open groups
               </ButtonLink>
             }
           >
             You are not in any group yet.
           </EmptyState>
         ) : (
-          <div className={styles.section}>
+          <CardBody>
             <ShareRole
               role={{ roleId: role.id, title: role.title, companyName: role.companyName }}
               groups={groups.map((group) => ({ groupId: group.groupId, name: group.name }))}
             />
-          </div>
+          </CardBody>
         )}
       </Card>
-    </div>
+    </Frame>
   );
 }

@@ -7,8 +7,10 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { AddressProvenance, FinderConfidence, FinderDepartment } from '@/ports/email-finder';
 
 /** Drizzle definitions for pitches. The SQL in `drizzle/` is the source of truth. */
 
@@ -42,7 +44,7 @@ export type SourceKind = (typeof SOURCE_KINDS)[number];
 export const RECIPIENT_TYPES = ['hiring_manager', 'recruiter', 'founder', 'careers_inbox'] as const;
 export type RecipientType = (typeof RECIPIENT_TYPES)[number];
 
-export type NameSource = 'job_post' | 'candidate';
+export type NameSource = 'job_post' | 'candidate' | 'finder';
 export type EmailSource = 'job_post' | 'company_site' | 'candidate' | 'finder';
 export type ApprovedSlot = 'to' | 'cc' | 'follow_up';
 export type RunKind = 'generate' | 'recheck';
@@ -134,6 +136,9 @@ export const pitchRecipients = pgTable('pitch_recipients', {
   emailSource: varchar('email_source', { length: 12 }).$type<EmailSource>(),
   emailConfidence: varchar('email_confidence', { length: 6 }).$type<'high' | 'medium' | 'low'>(),
   isEmailVerified: boolean('is_email_verified').notNull().default(false),
+  foundReason: varchar('found_reason', { length: 300 }),
+  emailProvenance: varchar('email_provenance', { length: 10 }).$type<AddressProvenance>(),
+  foundSourceUrl: varchar('found_source_url', { length: 500 }),
   approvedSlot: varchar('approved_slot', { length: 10 }).$type<ApprovedSlot>(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -145,6 +150,39 @@ export const doNotContactEntries = pgTable('do_not_contact_entries', {
   kind: varchar('kind', { length: 8 }).$type<'address' | 'domain'>().notNull(),
   value: varchar('value', { length: 255 }).notNull(),
   reason: varchar('reason', { length: 200 }).notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  deletedAt: ts('deleted_at'),
+});
+
+/** The latest search of one department of a company, also when it found nobody. */
+export const companyPeopleLookups = pgTable(
+  'company_people_lookups',
+  {
+    id: id(),
+    companyId: integer('company_id').notNull(),
+    department: varchar('department', { length: 20 }).$type<FinderDepartment>().notNull(),
+    result: varchar('result', { length: 8 }).$type<'found' | 'nobody'>().notNull(),
+    lookedUpAt: ts('looked_up_at').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (table) => [unique('company_people_lookups_key').on(table.companyId, table.department)],
+);
+
+/** People found at a company, shared by every candidate. Work contact details only. */
+export const companyPeople = pgTable('company_people', {
+  id: id(),
+  companyId: integer('company_id').notNull(),
+  department: varchar('department', { length: 20 }).$type<FinderDepartment>().notNull(),
+  fullName: varchar('full_name', { length: 120 }).notNull(),
+  position: varchar('position', { length: 120 }).notNull(),
+  email: varchar('email', { length: 255 }).notNull(),
+  provenance: varchar('provenance', { length: 10 }).$type<AddressProvenance>().notNull(),
+  sourceUrl: varchar('source_url', { length: 500 }),
+  isVerified: boolean('is_verified').notNull().default(false),
+  confidence: varchar('confidence', { length: 6 }).$type<FinderConfidence>().notNull(),
+  foundAt: ts('found_at').notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
   deletedAt: ts('deleted_at'),

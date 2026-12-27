@@ -10,4 +10,4 @@ ALTER TABLE resume_files
   ADD CONSTRAINT resume_files_source_valid CHECK (source IN ('pdf', 'text', 'linkedin'));
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261227_1900_allow_linkedin_resume_source.sql', now(), 'kaam-build@localhost');
+VALUES ('20261227_2300_allow_linkedin_resume_source.sql', now(), 'kaam-build@localhost');

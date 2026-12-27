@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { Badge, ButtonLink, Card, CardBody, CardHeader } from '@/components/ui';
+import { Badge, ButtonLink, Card, CardBody, CardHeader, Frame, PageHeader } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { summariseSpend } from '@/modules/ai-spend';
 import { listStaffActions } from '@/modules/staff';
 import { getConfig } from '@/lib/config';
 import { ActionLog } from '../ActionLog';
 import { formatClock } from '../format';
+import { Cell, Table } from '../parts';
 import { loadQueueSummaries } from '../queues';
 import styles from '../staff.module.css';
 
@@ -19,65 +20,97 @@ export default async function StaffHomePage() {
     listStaffActions({ limit: 10 }),
     summariseSpend(now),
   ]);
+  const limit = getConfig().aiDollarsPerDay;
+  const late = queues.reduce((sum, queue) => sum + queue.late, 0);
+  const waiting = queues.reduce((sum, queue) => sum + queue.waiting, 0);
   return (
     <>
-      <Card>
-        <CardHeader level={1} title="Staff desk" subtitle="What is waiting for a person." />
-        <ul className={styles.rows}>
-          {queues.map((queue) => (
-            <li key={queue.key} className={styles.row} data-testid={`queue-${queue.key}`}>
-              <div className={styles.title}>
-                <Link href={queue.href} prefetch={false}>
-                  {queue.label}
-                </Link>
-              </div>
-              <div className={styles.side}>
-                {queue.late > 0 ? <Badge tone="red">{queue.late} overdue</Badge> : null}
-                {queue.nextDue ? (
-                  <Badge tone="amber">Next limit: {formatClock(queue.nextDue, now).text}</Badge>
-                ) : null}
-                <Badge tone={queue.waiting > 0 ? 'indigo' : 'neutral'}>
-                  {queue.waiting} waiting
-                </Badge>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <Card data-testid="ai-spend">
-        <CardHeader
-          title="What Claude costs"
-          subtitle={`Today ${dollars(spend.today)} of a ${dollars(getConfig().aiDollarsPerDay)} daily limit, of which interview preparation may use 60%. This month ${dollars(spend.month)}.`}
-        />
-        {spend.tasks.length > 0 ? (
-          <ul className={styles.rows}>
-            {spend.tasks.slice(0, 10).map((row) => (
-              <li key={row.task} className={styles.row}>
-                <div className={styles.title}>{row.task}</div>
-                <div className={styles.side}>
-                  <Badge tone="neutral">
-                    {row.calls} {row.calls === 1 ? 'call' : 'calls'}
-                  </Badge>
-                  <Badge tone="neutral">{dollars(row.dollars)}</Badge>
-                </div>
-              </li>
+      <PageHeader
+        title="Staff desk"
+        subtitle={
+          waiting === 0
+            ? 'Nothing is waiting for a person.'
+            : `${waiting} waiting for a person${late > 0 ? `, ${late} past the time limit` : ''}.`
+        }
+      />
+      <Frame
+        kind="rail"
+        right={
+          <Card data-testid="ai-spend">
+            <CardHeader title="What Claude costs" />
+            <CardBody className={styles.spend}>
+              <p>
+                <strong>{dollars(spend.today)}</strong> today, of {dollars(limit)}
+              </p>
+              <progress max={limit} value={spend.today} aria-label="Of the daily limit" />
+              <p className={styles.quiet}>
+                Interview preparation may use 60% of a day. This month: {dollars(spend.month)}.
+              </p>
+              {spend.tasks.length > 0 ? (
+                <ul className={styles.costs} aria-label="This month by task">
+                  {spend.tasks.slice(0, 10).map((row) => (
+                    <li key={row.task}>
+                      <span>{row.task}</span>
+                      <span>
+                        {row.calls} {row.calls === 1 ? 'call' : 'calls'} · {dollars(row.dollars)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Nothing has been spent this month.</p>
+              )}
+            </CardBody>
+          </Card>
+        }
+      >
+        <Card>
+          <CardHeader title="Queues" />
+          <Table label="Queues" columns={['Queue', 'Waiting', 'Late', 'Next limit']}>
+            {queues.map((queue) => (
+              <tr key={queue.key} className={styles.opens} data-testid={`queue-${queue.key}`}>
+                <Cell>
+                  <Link href={queue.href} prefetch={false}>
+                    {queue.label}
+                  </Link>
+                </Cell>
+                <Cell label="Waiting" isNumber>
+                  {queue.waiting > 0 ? (
+                    <strong>{queue.waiting}</strong>
+                  ) : (
+                    <span className={styles.quiet}>0</span>
+                  )}
+                </Cell>
+                <Cell label="Late" isEmpty={queue.late === 0}>
+                  {queue.late > 0 ? (
+                    <Badge tone="red">{queue.late} overdue</Badge>
+                  ) : (
+                    <span className={styles.quiet}>None</span>
+                  )}
+                </Cell>
+                <Cell label="Next limit" isEmpty={!queue.nextDue}>
+                  {queue.nextDue ? (
+                    formatClock(queue.nextDue, now).text
+                  ) : (
+                    <span className={styles.quiet}>None</span>
+                  )}
+                </Cell>
+              </tr>
             ))}
-          </ul>
-        ) : (
-          <CardBody>Nothing has been spent this month.</CardBody>
-        )}
-      </Card>
-      <Card>
-        <CardHeader
-          title="Latest actions"
-          actions={
-            <ButtonLink href="/staff/log" size="sm" variant="quiet" prefetch={false}>
-              Full log
-            </ButtonLink>
-          }
-        />
-        {recent.length > 0 ? <ActionLog rows={recent} /> : <CardBody>Nothing yet.</CardBody>}
-      </Card>
+          </Table>
+        </Card>
+        <Card>
+          <CardHeader
+            title="Latest actions"
+            actions={
+              <ButtonLink href="/staff/log" size="sm" prefetch={false}>
+                Full log
+              </ButtonLink>
+            }
+          />
+          {recent.length > 0 ? <ActionLog rows={recent} /> : <CardBody>Nothing yet.</CardBody>}
+        </Card>
+      </Frame>
     </>
   );
 }

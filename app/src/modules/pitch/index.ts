@@ -15,10 +15,13 @@ import { getMatchForRole } from '@/modules/matching';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
-import { greetingLine, loadContext, withGreeting } from './context';
+import { loadContext } from './context';
 import { lockEditablePitch, voidApproval } from './documents';
-import { findWorkEmail, recipientInputSchema } from './people';
+import { regreet } from './greeting';
+import { findWorkEmail, foundRecipient, recipientInputSchema } from './people';
+import { storedChoices } from './company-people';
 import {
+  countNamedWithoutAddress,
   countRunsSince,
   currentVersions,
   findDoNotContact,
@@ -40,13 +43,11 @@ import {
   retireRecipient,
   setApprovedSlots,
   updatePitch,
-  updateVersionBody,
   type PitchRow,
 } from './queries';
-import { planRecipients, RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
+import { RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
 import {
   SIZE_TIERS,
-  type SizeTier,
   type ApprovedSlot,
   type CheckStatus,
   type PitchStage,
@@ -54,17 +55,24 @@ import {
 } from './schema';
 import {
   PITCH_GENERATIONS_PER_DAY,
+  PITCH_NAME_LOOKUPS_PER_DAY,
   PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
+  type OtherPerson,
   type PitchSummary,
   type PitchView,
 } from './types';
+import type { FoundType } from './finder-rules';
 import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { getPitchDocuments, type PitchDocuments } from './application';
 export { restoreDocumentVersion, saveDocument } from './documents';
-export { addDoNotContact, isDoNotContact, isSendableAddress, mailboxOf } from './people';
+export { isDoNotContact, isSendableAddress, mailboxOf } from './people';
+export { addDoNotContact, forgetPerson } from './removal';
+export { findPeopleForRole, runCompanyPeopleUpkeep } from './company-people';
+export { preferredTitleIn, typesToFind, type FoundType } from './finder-rules';
+export { contactHelpText, contactOptionLabel } from './format';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
   PitchFailure,
@@ -101,10 +109,14 @@ export {
   DOC_LABELS,
   DOC_LIMITS,
   PITCH_GENERATIONS_PER_DAY,
+  PITCH_NAME_LOOKUPS_PER_DAY,
   PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
   type ClaimView,
+  type ContactHelp,
+  type ContactOption,
   type DocumentView,
+  type OtherPerson,
   type PitchSummary,
   type PitchView,
   type PlanView,
@@ -117,6 +129,8 @@ export { mayPitchTo } from './queries';
 /** Job kinds. The handlers are registered in ./jobs.ts. */
 export const PITCH_GENERATE_JOB = 'pitch.generate';
 export const PITCH_RECHECK_JOB = 'pitch.recheck';
+/** Deletes found people who are no longer needed. The worker books it on a timer. */
+export const PEOPLE_UPKEEP_JOB = 'pitch.people_upkeep';
 
 const NOT_FOUND = 'That pitch was not found.';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -276,18 +290,6 @@ export async function getPitchIdsForRoles(
   return loadOwnPitchIdsByRole(userId, roleIds);
 }
 
-/**
- * Keep the program's greeting in step with who the first email goes to. Called wherever
- * that can change, which also voids the approval. An opening the candidate wrote stays.
- */
-async function regreet(tx: DbOrTx, pitchId: number, tier: SizeTier | null, now: Date) {
-  const email = currentVersions(await loadVersions(pitchId, tx)).email;
-  if (!email) return;
-  const to = tier ? planRecipients(tier, await loadRecipients(pitchId, tx)).to : null;
-  const body = withGreeting(email.body, greetingLine(to?.fullName));
-  if (body !== null && body !== email.body) await updateVersionBody(tx, email.id, body, now);
-}
-
 /** The candidate says how big the company is. Only asked when the stored fact does not settle it. */
 export async function setSizeTier(userId: number, pitchId: number, tier: unknown): Promise<void> {
   const parsed = z.enum(SIZE_TIERS).safeParse(tier);
@@ -337,8 +339,10 @@ export async function addRecipient(
       isEmailVerified: false,
     };
   } else {
-    const context = await loadContext(own);
-    found = await findWorkEmail(fullName, context?.company?.websiteDomain ?? null);
+    // Each name may cost a paid search from the credits everybody shares.
+    const asked = await countNamedWithoutAddress(userId, new Date(Date.now() - DAY_MS));
+    const context = asked < PITCH_NAME_LOOKUPS_PER_DAY ? await loadContext(own) : null;
+    found = await findWorkEmail(fullName, context?.company ?? null);
   }
   if (found?.email && (await findDoNotContact(found.email))) {
     throw errors.conflict(
@@ -359,6 +363,8 @@ export async function addRecipient(
         emailSource: found?.emailSource ?? null,
         emailConfidence: found?.emailConfidence ?? null,
         isEmailVerified: found?.isEmailVerified ?? false,
+        emailProvenance: found?.emailProvenance ?? null,
+        foundSourceUrl: found?.foundSourceUrl ?? null,
       },
       now,
     );
@@ -367,6 +373,65 @@ export async function addRecipient(
     await updatePitch(tx, pitchId, {});
   });
   return { hasEmail: Boolean(found?.email) };
+}
+
+export const FOUND_TYPES = ['hiring_manager', 'recruiter', 'founder'] as const;
+
+async function otherChoices(pitch: PitchRow, type: FoundType) {
+  const context = await loadContext(pitch);
+  if (!context?.company) return [];
+  const recipients = await loadRecipients(pitch.id);
+  return storedChoices({
+    type,
+    role: context.role,
+    company: context.company,
+    tier: pitch.sizeTier,
+    taken: recipients.flatMap((recipient) => recipient.email ?? []),
+  });
+}
+
+/**
+ * Up to two other people for one place on the caller's own pitch, for "someone else". Only
+ * from what was found already, so asking costs nothing.
+ */
+export async function listOtherPeople(
+  userId: number,
+  pitchId: number,
+  type: FoundType,
+): Promise<OtherPerson[]> {
+  const pitch = await loadOwnPitch(userId, pitchId);
+  if (!pitch) throw errors.notFound(NOT_FOUND);
+  return (await otherChoices(pitch, type)).map(({ person, reason }) => ({
+    personId: person.id,
+    fullName: person.fullName,
+    position: person.position,
+    reason,
+  }));
+}
+
+/** Put one of the people from `listOtherPeople` in that place. Cancels the approval. */
+export async function chooseOtherPerson(
+  userId: number,
+  pitchId: number,
+  input: unknown,
+): Promise<void> {
+  const parsed = z
+    .object({ type: z.enum(FOUND_TYPES), personId: z.number().int().positive() })
+    .safeParse(input);
+  if (!parsed.success) throw errors.validation('Choose one of the people shown.');
+  const { type, personId } = parsed.data;
+  const own = await loadOwnPitch(userId, pitchId);
+  if (!own) throw errors.notFound(NOT_FOUND);
+  const choice = (await otherChoices(own, type)).find(({ person }) => person.id === personId);
+  if (!choice) throw errors.notFound('That person can no longer be chosen.');
+  const now = new Date();
+  await inTransaction(async (tx) => {
+    const pitch = await lockEditablePitch(tx, userId, pitchId);
+    await replaceRecipient(tx, pitchId, foundRecipient(type, choice), now);
+    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await voidApproval(tx, pitch, now);
+    await updatePitch(tx, pitchId, {});
+  });
 }
 
 export async function removeRecipient(

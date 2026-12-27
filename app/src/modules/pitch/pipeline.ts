@@ -243,11 +243,14 @@ export async function runPitchGeneration(
     if (!context) throw new PitchFailure(FAILURE_MESSAGES.gone);
 
     const existing = await loadRecipients(pitchId);
+    const tier = pitch.sizeTier ?? tierForSizeBand(context.company?.facts.sizeBand.value ?? null);
     const discovered =
       existing.length === 0
-        ? await discoverRecipients(context.role, context.company, context.research)
+        ? await discoverRecipients(context.role, context.company, context.research, {
+            tier,
+            signal: options.signal,
+          })
         : [];
-    const tier = pitch.sizeTier ?? tierForSizeBand(context.company?.facts.sizeBand.value ?? null);
 
     await stage('writing');
     const draft = await writeDraft(context.profile, context.sources);

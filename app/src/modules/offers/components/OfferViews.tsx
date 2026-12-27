@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
-import { Badge, Card, CardHeader, type BadgeTone } from '@/components/ui';
+import { Badge, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
 import { ENGAGEMENT_LABEL, monthsText, type Engagement } from '@/lib/engagement';
 import { writeDay } from '@/lib/india-time';
 import { formatRupees } from '@/lib/rupees';
@@ -73,9 +73,32 @@ function Facts({ offer, noteLabel }: { offer: Offer; noteLabel: string }) {
   );
 }
 
+/** The parts of the first year on one bar, in the proportions they have. */
+function Shares({ lines, total }: { lines: BreakdownLine[]; total: number }) {
+  const parts = lines.filter((line) => line.yearly !== null && line.yearly > 0);
+  if (parts.length < 2 || total <= 0) return null;
+  const widths = parts.map((line) => ((line.yearly ?? 0) / total) * 100);
+  return (
+    // Drawn with attributes, not styles: the security policy allows no inline style.
+    <svg className={own.bar} viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+      {parts.map((line, index) => (
+        <rect
+          key={line.key}
+          x={widths.slice(0, index).reduce((sum, width) => sum + width, 0)}
+          y="0"
+          width={Math.max((widths[index] ?? 0) - (index < parts.length - 1 ? 0.4 : 0), 0.4)}
+          height="10"
+          data-part={line.key}
+        />
+      ))}
+    </svg>
+  );
+}
+
 /** The whole offer, split into what is fixed and what is not. */
 export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'candidate' }) {
   const { lines, total } = breakdownOf(offer);
+  const hasBar = total !== null && lines.filter((line) => line.yearly).length > 1;
   return (
     <div data-testid="offer-sheet">
       {total ? (
@@ -84,12 +107,20 @@ export function OfferSheet({ offer, side }: { offer: Offer; side: 'hiring' | 'ca
           <p className={own.amount} data-testid="offer-total">
             {formatRupees(total.amount)}
           </p>
+          <Shares lines={lines} total={total.amount} />
         </div>
       ) : null}
       <ul className={own.lines}>
         {lines.map((line) => (
           <li key={line.key} data-testid={`offer-${line.key}`}>
             <span className={own.name}>
+              {hasBar ? (
+                <i
+                  className={own.key}
+                  data-part={line.yearly ? line.key : undefined}
+                  aria-hidden="true"
+                />
+              ) : null}
               {line.label}
               <Badge tone={CERTAINTY[line.certainty].tone}>{CERTAINTY[line.certainty].text}</Badge>
             </span>
@@ -166,26 +197,27 @@ export function OwnOfferList({ offers, withTitle }: { offers: OwnOffer[]; withTi
     return (
       <section
         key={offer.id}
-        className={styles.section}
+        className={own.row}
         data-testid="own-offer"
         data-status={offer.status}
       >
-        <div className={styles.between}>
-          <p className={styles.title}>
+        <div className={own.rowWords}>
+          <h3>
             <Link href={`/offers/${offer.id}`}>
               {withTitle ? offer.roleTitle : offerLine(offer)}
-            </Link>{' '}
-            {withTitle ? <span className={styles.small}>{offer.companyName}</span> : null}
+            </Link>
+          </h3>
+          {withTitle ? <p>{offer.companyName}</p> : null}
+          <p className={styles.small}>
+            {withTitle ? `${offerLine(offer)} · ` : ''}
+            {ENGAGEMENT_LABEL[offer.engagement]}
+            {offer.answerBy && offer.status === 'open'
+              ? ` · Answer by ${writeDay(offer.answerBy)}`
+              : ''}
           </p>
-          <Badge tone={state.tone}>{state.text}</Badge>
         </div>
-        <p className={styles.small}>
-          {withTitle ? `${offerLine(offer)} · ` : ''}
-          {ENGAGEMENT_LABEL[offer.engagement]}
-          {offer.answerBy && offer.status === 'open'
-            ? ` · Answer by ${writeDay(offer.answerBy)}`
-            : ''}
-        </p>
+        <Badge tone={state.tone}>{state.text}</Badge>
+        <Icon name="next" size="sm" />
       </section>
     );
   });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AddressProvenance } from '@/ports/email-finder';
 import type {
   CheckStatus,
   ClaimStatus,
@@ -17,6 +18,8 @@ import type {
 
 /** How many times a candidate may ask the AI to draft a pitch in 24 hours. Bounds AI cost. */
 export const PITCH_GENERATIONS_PER_DAY = 10;
+/** People a candidate may name in 24 hours for whom the paid email finder is asked. */
+export const PITCH_NAME_LOOKUPS_PER_DAY = 5;
 /** How many re-checks of edited text a candidate may ask for in 24 hours. */
 export const PITCH_RECHECKS_PER_DAY = 30;
 /** After removing unsupported sentences the text is checked again, at most this many times. */
@@ -138,6 +141,37 @@ export interface RecipientView {
   emailSource: EmailSource | null;
   emailConfidence: 'high' | 'medium' | 'low' | null;
   isEmailVerified: boolean;
+  /** Why this person, when the email finder named them. */
+  foundReason: string | null;
+  /** Whether the finder saw the address on the web or worked it out. Null: it does not say. */
+  emailProvenance: AddressProvenance | null;
+  /** A public page that shows the address. */
+  foundSourceUrl: string | null;
+}
+
+/** Something the candidate can do themselves when nobody was found to write to. */
+export type ContactOption =
+  /** The inbox the company itself prints. */
+  | { kind: 'careers_inbox'; email: string }
+  /** The company's own page for applying to this role. */
+  | { kind: 'apply_link'; url: string }
+  /** Name a person and type their address: `addRecipient`. */
+  | { kind: 'type_address' }
+  /** The email as text, to send on LinkedIn or anywhere else. */
+  | { kind: 'copy_text'; subject: string; body: string };
+
+export interface ContactHelp {
+  /** Why nobody is there. For the words, see `contactHelpText`. */
+  reason: 'nobody_found' | 'limit_reached' | 'finder_off';
+  options: ContactOption[];
+}
+
+/** Another person at the company the candidate may choose instead. */
+export interface OtherPerson {
+  personId: number;
+  fullName: string;
+  position: string;
+  reason: string;
 }
 
 export interface PlanView {
@@ -195,6 +229,8 @@ export interface PitchView {
   counts: { supported: number; flagged: number; notChecked: number };
   recipients: RecipientView[];
   plan: PlanView | null;
+  /** Set when no person with an address is on the pitch. */
+  contactHelp: ContactHelp | null;
   voice: { isAvailable: boolean; isIncluded: boolean; durationSeconds: number | null };
   research: {
     status: string;

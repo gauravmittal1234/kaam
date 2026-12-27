@@ -5,7 +5,7 @@ import { getConfig } from '@/lib/config';
 import { canReceiveOnRolish, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
-import { KnownPeopleCard, networkStyles } from '@/modules/network/components';
+import { KnownPeopleCard } from '@/modules/network/components';
 import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
@@ -15,6 +15,9 @@ import { PitchReview } from '@/modules/pitch/components';
 
 export const metadata: Metadata = { title: 'Pitch' };
 export const dynamic = 'force-dynamic';
+
+/** From here on the first email is with the mailbox: the pitch cannot be changed. */
+const SENDING = ['queued', 'sending', 'sent'];
 
 export default async function PitchPage({ params }: { params: Promise<{ pitchId: string }> }) {
   const user = await requirePageUser('candidate');
@@ -33,44 +36,46 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const mail = await mailState(user.id);
   const known = await listConnectionsAtCompany(user.id, pitch.company.id);
   const pay = await getPayView(user.id, pitch.role.id);
+  const first = outreach?.first;
   return (
-    <div className={networkStyles.stack}>
-      <PitchReview
-        pitch={pitch}
-        fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
-        now={new Date()}
-        appliedAt={appliedAt}
-        sendSlot={
-          outreach ? (
-            <>
-              {alsoOnRolish ? (
-                <AlsoOnRolishNotice
-                  companyName={pitch.company.name}
-                  hasVoiceIntro={pitch.voice.isIncluded}
-                />
-              ) : null}
-              <SendCard
-                pitchId={pitch.id}
-                mail={mail}
-                isDevMailbox={getConfig().adapters.mail === 'dev'}
-                first={outreach.first}
-                sentAt={pitch.sentAt}
+    <PitchReview
+      pitch={pitch}
+      fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
+      now={new Date()}
+      appliedAt={appliedAt}
+      isSending={first ? first.isInDoubt || SENDING.includes(first.status) : false}
+      sendSlot={
+        outreach ? (
+          <>
+            {alsoOnRolish ? (
+              <AlsoOnRolishNotice
+                companyName={pitch.company.name}
                 hasVoiceIntro={pitch.voice.isIncluded}
-                rolishNoticeShown={alsoOnRolish}
-                holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
               />
-            </>
-          ) : null
-        }
-      />
-      {pay ? <PayCard view={pay} title="Pay for this role" /> : null}
-      <KnownPeopleCard
-        companyId={pitch.company.id}
-        companyName={pitch.company.name}
-        total={known.total}
-        people={known.people}
-        role={{ title: pitch.role.title, companyName: pitch.company.name }}
-      />
-    </div>
+            ) : null}
+            <SendCard
+              pitchId={pitch.id}
+              mail={mail}
+              isDevMailbox={getConfig().adapters.mail === 'dev'}
+              first={outreach.first}
+              sentAt={pitch.sentAt}
+              hasVoiceIntro={pitch.voice.isIncluded}
+              rolishNoticeShown={alsoOnRolish}
+              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
+            />
+          </>
+        ) : null
+      }
+      aside={pay ? <PayCard view={pay} title="Pay for this role" /> : null}
+      below={
+        <KnownPeopleCard
+          companyId={pitch.company.id}
+          companyName={pitch.company.name}
+          total={known.total}
+          people={known.people}
+          role={{ title: pitch.role.title, companyName: pitch.company.name }}
+        />
+      }
+    />
   );
 }

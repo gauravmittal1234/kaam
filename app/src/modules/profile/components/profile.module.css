@@ -1,595 +1,250 @@
-/* Profile, onboarding and preferences screens. Built from the demo's "Check your profile"
-   card (.sgrid, .fct, .seg, .foot, .player, .file) and its tokens. */
+/* The person's own profile page, and the voice introduction. The forms are in form.module.css. */
 
-.stack {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-.narrowCol {
-  max-width: 760px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-/* ---- sections inside a card ---- */
-.section {
-  padding: var(--pad);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
-.section:first-of-type {
-  border-top: 0;
-}
-.sectionHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-}
-.sectionHead h2,
-.sectionHead h3 {
-  font: 600 16px/22px var(--disp);
-  flex: 1;
-  min-width: 0;
-}
-.lede {
-  color: var(--ink2);
-  font-size: 14px;
-  line-height: 20px;
-  max-width: 68ch;
-}
-.small {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
-}
-.grid2 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-}
-.span2 {
-  grid-column: 1 / -1;
-}
-
-/* ---- where an item came from ---- */
-.source {
-  margin-top: 6px;
-  padding-left: 10px;
-  border-left: 2px solid var(--ind-band);
-  font-size: 12px;
-  line-height: 17px;
+.quiet {
+  font: var(--t-meta);
   color: var(--mute);
   overflow-wrap: anywhere;
 }
-.source b {
-  font-weight: 600;
-  color: var(--ink2);
-}
-.sourceMissing {
-  margin-top: 6px;
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-  font-size: 12px;
-  line-height: 17px;
+.error {
+  color: var(--red);
+  font: var(--t-meta);
   font-weight: 500;
+}
+
+/* ---- a newer resume waits ---- */
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
   color: var(--mar-text);
 }
-
-/* ---- one job or one school ---- */
-.entry {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--tint);
-  padding: 16px;
-  display: grid;
-  gap: 14px;
-  min-width: 0;
+.waiting p {
+  flex: 1 1 240px;
 }
-.entryHead {
+.waiting b {
+  font-weight: 600;
+}
+
+/* ---- who ---- */
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.cover {
+  grid-area: 1 / 1 / 2 / 4;
+  height: 88px;
+  background: var(--ind-deep);
+}
+.face {
+  grid-area: 2 / 1;
+  margin: -56px 0 0 calc(var(--pad) - 4px);
+  padding: 4px;
+  border-radius: var(--r-full);
+  background: var(--surface);
+}
+.edit {
+  grid-area: 2 / 3;
+  align-self: start;
+  margin: 16px var(--pad) 0 0;
+}
+.who {
+  grid-area: 3 / 1 / 4 / 4;
+  padding: 12px var(--pad) var(--pad);
+}
+.who h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.headline {
+  font: var(--t-read);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.place {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-.entryHead span {
-  flex: 1;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 4px;
+  margin-top: 4px;
   color: var(--mute);
+  overflow-wrap: anywhere;
 }
-.dates {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-}
-.datePair {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 8px;
-  align-items: end;
-}
-.groupLabel {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--mute);
-  margin-bottom: 6px;
-}
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  min-height: 32px;
-  cursor: pointer;
-}
-.highlights {
-  display: grid;
-  gap: 10px;
-}
-.hlRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-  align-items: start;
-}
-.iconBtn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-md);
-  display: grid;
-  place-items: center;
-  color: var(--mute);
-  flex: none;
-  transition: background 0.12s;
-}
-.iconBtn:hover {
-  background: var(--ground);
-  color: var(--ink);
-}
-.muted {
-  color: var(--mute);
+.summary {
+  white-space: pre-line;
+  max-width: 68ch;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
 }
 
-/* ---- chips: skills, tags, toggles ---- */
+/* ---- jobs, newest first, on one line through time ---- */
+.timeline,
+.schools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline > li,
+.schools > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 0 16px;
+}
+.timeline > li + li,
+.schools > li + li {
+  padding-top: 24px;
+}
+.timeline > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 23px;
+  top: 56px;
+  bottom: -16px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.timeline > li + li:not(:last-child)::before {
+  top: 80px;
+}
+.item {
+  min-width: 0;
+}
+.item h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.at {
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.bullets {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  display: grid;
+  gap: 6px;
+  max-width: 68ch;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.bullets li::marker {
+  color: var(--mute);
+}
+.origin {
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.nothing {
+  color: var(--mute);
+}
+.nothing a {
+  color: var(--ind);
+  font-weight: 600;
+}
 .chips {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 32px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--r-md);
-  background: var(--ground);
-  font-size: 13px;
-  font-weight: 500;
-  max-width: 100%;
-}
-.tag > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tag button {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-sm);
-  display: grid;
-  place-items: center;
-  color: var(--mute);
-  flex: none;
-}
-.tag button:hover {
-  color: var(--ink);
-  background: var(--line);
-}
-.tagFlag {
-  background: var(--mar-soft);
-  color: var(--mar-text);
-}
-.staticTag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r-md);
-  background: var(--ground);
-  font-size: 13px;
-  font-weight: 500;
-}
-.addRow {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-.addRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-.addRow > button {
-  /* Level with the input: the label above it is 18px and a 6px gap. */
-  height: 44px;
-  margin-top: 24px;
-}
-.seg {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.seg button {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--line2);
-  font-weight: 500;
-  font-size: 13px;
-  transition: background 0.12s;
-}
-.seg button:hover {
-  background: var(--tint);
-}
-.seg button[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-}
-.seg button:active {
-  transform: scale(0.97);
-}
-
-/* ---- sticky footer of a form card ---- */
-.foot {
-  display: flex;
-  align-items: center;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-  position: sticky;
-  bottom: 0;
-  background: var(--surface);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  min-height: 61px;
-  z-index: 2;
-}
-.footNote {
-  flex: 1 1 220px;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--mute);
-}
-.formError {
-  flex: 1 1 100%;
-  color: var(--red);
-  font-weight: 500;
-  font-size: 13px;
-}
-.private {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--mute);
-}
-
-/* ---- resume intake ---- */
-.choice {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.choice > div {
-  padding: var(--pad);
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  min-width: 0;
-}
-.choice > div:first-child {
-  border-right: 1px solid var(--line);
-}
-.choice h2 {
-  font: 600 16px/22px var(--disp);
-  display: flex;
-  align-items: center;
   gap: 8px;
 }
-.drop {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 24px 16px;
-  border: 1.5px dashed var(--line2);
-  border-radius: var(--r-lg);
-  background: var(--tint);
-  text-align: center;
-  cursor: pointer;
-  color: var(--ink2);
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.drop:hover,
-.dropOver {
-  border-color: var(--ind);
-  background: var(--ind-soft);
-}
-.drop:focus-within {
-  outline: 2px solid var(--ind);
-  outline-offset: 2px;
-}
-.drop b {
-  font-weight: 600;
-  color: var(--ink);
+.chips li {
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: 500 13px/20px var(--body);
   overflow-wrap: anywhere;
 }
-.choice textarea {
-  min-height: 168px;
-  max-height: 320px;
-  overflow: auto;
+
+/* ---- the side ---- */
+/* Level with the heading beside it, its word at the card's edge. */
+.editWanted {
+  margin: -4px -12px -4px 0;
 }
-.altRow {
-  padding: 14px var(--pad);
-  border-top: 1px solid var(--line);
-  display: flex;
-  align-items: center;
+.facts {
+  margin: 0;
+  display: grid;
   gap: 12px;
-  flex-wrap: wrap;
-  font-size: 13px;
+}
+.facts dt {
+  font: var(--t-meta);
   color: var(--mute);
 }
-.altRow span {
-  flex: 1 1 200px;
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-
-/* ---- reading progress ---- */
-.reading {
-  padding: 40px 20px 44px;
+.resume {
   display: grid;
-  gap: 20px;
-  justify-items: center;
-  text-align: center;
-}
-.steps {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-  text-align: left;
-}
-.steps li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--mute);
-}
-.steps li[data-state='done'] {
-  color: var(--ink2);
-}
-.steps li[data-state='now'] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.stepDot {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--line2);
-  display: grid;
-  place-items: center;
-  flex: none;
-  color: #fff;
-}
-li[data-state='done'] .stepDot {
-  background: var(--green);
-  border-color: var(--green);
-}
-li[data-state='now'] .stepDot {
-  border-color: var(--line2);
-  border-top-color: var(--ind);
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-/* ---- a notice inside a card ---- */
-.notice {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 14px;
-  line-height: 20px;
-}
-.notice b {
-  font-weight: 600;
-  display: block;
-}
-.actionsRow {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* ---- profile view ---- */
-.hero {
-  padding: var(--pad);
-  display: flex;
+  justify-items: start;
   gap: 16px;
-  align-items: flex-start;
 }
-.heroText {
+.file {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  color: var(--ink2);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.file:hover {
+  background: var(--tint);
+  border-color: var(--ink2);
+}
+.file > span {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 2px;
 }
-.heroText h1 {
-  font: 700 28px/36px var(--disp);
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-.heroText p {
-  color: var(--ink2);
-  font-size: 15px;
-  line-height: 22px;
-}
-.summary {
-  margin-top: 8px;
-  white-space: pre-line;
-  max-width: 72ch;
-}
-.item {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.item + .item {
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.itemTitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 22px;
-}
-.itemMeta {
-  color: var(--mute);
-  font-size: 13px;
-  line-height: 18px;
-}
-.bullets {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 8px;
-  color: var(--ink2);
-}
-.bullets li {
-  padding-left: 2px;
-}
-.own {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--mute);
-}
-.quote summary {
-  cursor: pointer;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--ind);
-  font-weight: 500;
-  width: fit-content;
-  list-style: none;
-}
-.quote summary::-webkit-details-marker {
-  display: none;
-}
-.quote summary:hover {
-  text-decoration: underline;
-}
-.quote[open] summary {
-  color: var(--mute);
-}
-.twoCol {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 24px;
-  align-items: start;
-}
-.fileRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 6px 14px 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-a.fileRow:hover {
-  border-color: var(--ind);
-  background: var(--ind-soft);
-}
-.fileIcon {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-sm);
-  background: var(--red-soft);
-  color: var(--red);
-  display: grid;
-  place-items: center;
-  font: 600 9px/1 var(--body);
-  flex: none;
-}
-.fileText {
-  min-width: 0;
-  display: grid;
-}
-.kv {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-  padding: 3px 0;
-}
-.kv > span:first-child {
-  color: var(--mute);
-  flex: none;
-}
-.kv > span:last-child {
-  font-weight: 600;
-  text-align: right;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.file b {
+  font: var(--t-label);
+  color: var(--ink);
 }
 
-/* ---- voice intro ---- */
+/* ---- voice introduction ---- */
 .voice {
   display: grid;
   gap: 12px;
+}
+.voiceText {
+  color: var(--ink2);
 }
 .voice audio {
   width: 100%;
   height: 40px;
 }
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .recBar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
+  padding: 0 12px;
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--sunken);
 }
 .recDot {
   width: 10px;
@@ -611,11 +266,11 @@ a.fileRow:hover {
   appearance: none;
   border: 0;
   border-radius: 3px;
-  background: var(--line);
+  background: var(--line2);
   overflow: hidden;
 }
 .recBar progress::-webkit-progress-bar {
-  background: var(--line);
+  background: var(--line2);
 }
 .recBar progress::-webkit-progress-value {
   background: var(--ind);
@@ -624,76 +279,18 @@ a.fileRow:hover {
   background: var(--ind);
 }
 .recTime {
+  font: var(--t-label);
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  font-weight: 600;
   min-width: 36px;
   text-align: right;
 }
 
-@media (max-width: 1000px) {
-  .twoCol {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+@media (max-width: 640px) {
+  .cover {
+    height: 72px;
   }
-}
-@media (max-width: 960px) {
-  .section,
-  .choice > div,
-  .hero {
-    padding: 16px;
-  }
-  .grid2,
-  .dates,
-  .choice {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .choice > div:first-child {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .foot {
-    padding: 10px 16px;
-    position: static;
-  }
-  .foot > button,
-  .foot > a {
-    flex: 1 1 100%;
-  }
-  .altRow {
-    padding: 14px 16px;
-  }
-  .iconBtn {
-    width: 44px;
-    height: 44px;
-  }
-  .tag {
-    min-height: 40px;
-  }
-  .tag button {
-    width: 36px;
-    height: 36px;
-  }
-  .seg button {
-    min-height: 40px;
-  }
-  .heroText h1 {
-    font-size: 22px;
-    line-height: 28px;
-  }
-  /* The photo and Edit share a line; the words get the full width under it. */
-  .hero {
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px;
-  }
-  .heroText {
-    order: 1;
-    flex: 1 0 100%;
-  }
-  .entry {
-    padding: 12px;
+  .timeline > li,
+  .schools > li {
+    gap: 0 12px;
   }
 }

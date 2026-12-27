@@ -77,4 +77,4 @@ CREATE UNIQUE INDEX resume_page_addresses_in_use_key ON resume_page_addresses (p
 CREATE INDEX resume_page_addresses_page_id_idx ON resume_page_addresses (page_id);
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261227_1910_create_resume_pages.sql', now(), 'kaam-build@localhost');
+VALUES ('20261227_2310_create_resume_pages.sql', now(), 'kaam-build@localhost');

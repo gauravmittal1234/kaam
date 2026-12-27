@@ -27,7 +27,6 @@ import { assertVerifiedHiring } from './access';
 import {
   addNote,
   getApplication,
-  getHiringHome,
   listRoleApplications,
   markHiringThreadSeen,
   moveStage,
@@ -48,6 +47,7 @@ import {
   getApplyPreview,
   runIntakeSweep,
 } from './intake';
+import { getHiringHome } from './inbox';
 import { postRole } from './roles';
 import { STAGE_NOTICES_PER_DAY } from './types';
 import { leaveCompany, markCompanyReviewed } from './verify';

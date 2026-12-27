@@ -1,13 +1,39 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Badge, ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import {
+  Avatar,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Frame,
+  Icon,
+  PageHeader,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { canModerate, getGroup, listFeed, markGroupRead, TOPIC_LABEL } from '@/modules/groups';
-import { Composer, Feed, groupStyles as styles, JoinButton } from '@/modules/groups/components';
+import {
+  canModerate,
+  getGroup,
+  getGroupProfile,
+  listFeed,
+  listMembers,
+  markGroupRead,
+  TOPIC_LABEL,
+} from '@/modules/groups';
+import {
+  Composer,
+  Feed,
+  GrievanceNote,
+  groupStyles as styles,
+  JoinButton,
+} from '@/modules/groups/components';
 import { idFrom } from '../ids';
 
 export const metadata: Metadata = { title: 'Group', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
+
+const MEMBERS_SHOWN = 5;
 
 export default async function GroupPage({ params }: { params: Promise<{ groupId: string }> }) {
   const user = await requirePageUser('candidate');
@@ -17,85 +43,137 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   const group = groupId ? await getGroup(user.id, groupId) : null;
   if (!group) notFound();
 
+  const size = `${group.memberCount} ${group.memberCount === 1 ? 'member' : 'members'}`;
   const about = (
-    <div className={styles.section}>
-      {group.description ? <p className={styles.text}>{group.description}</p> : null}
-      <div className={styles.badges}>
-        <Badge>{group.joinMode === 'open' ? 'Open' : 'Invite only'}</Badge>
-        <Badge>
-          {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
-        </Badge>
-        {group.topics.map((topic) => (
-          <Badge key={topic}>{TOPIC_LABEL[topic] ?? topic}</Badge>
-        ))}
-      </div>
-    </div>
+    <Card>
+      <CardHeader title="About" />
+      <CardBody className={styles.stack}>
+        {group.description ? <p className={styles.about}>{group.description}</p> : null}
+        <ul className={styles.facts}>
+          <li>
+            <Icon name={group.joinMode === 'open' ? 'people' : 'lock'} size="sm" />
+            {group.joinMode === 'open'
+              ? 'Open: any candidate can join'
+              : 'Invite only: people join with a link'}
+          </li>
+          <li>
+            <Icon name="shield" size="sm" />
+            Only members can read posts. Hiring teams cannot see groups.
+          </li>
+          {group.topics.length > 0 ? (
+            <li>
+              <Icon name="text" size="sm" />
+              {group.topics.map((topic) => TOPIC_LABEL[topic] ?? topic).join(', ')}
+            </li>
+          ) : null}
+        </ul>
+      </CardBody>
+    </Card>
   );
 
   if (!group.isMember) {
     // An open group, seen by a candidate who has not joined: what it is, and nothing in it.
     return (
-      <div className={styles.stack}>
-        <Card>
-          <CardHeader
-            level={1}
-            title={group.name}
-            subtitle="An open group. Join to read and write posts."
-            actions={
-              <ButtonLink href="/groups/browse" variant="quiet" size="sm">
-                Open groups
-              </ButtonLink>
-            }
-          />
-          {about}
-          <div className={styles.section}>
-            <div className={styles.row}>
-              <JoinButton groupId={group.groupId} />
-            </div>
-          </div>
-        </Card>
-      </div>
+      <Frame kind="single">
+        <PageHeader
+          back={{ href: '/groups/browse', label: 'Open groups' }}
+          title={group.name}
+          subtitle={`${size}. Join to read and write posts.`}
+          actions={<JoinButton groupId={group.groupId} />}
+        />
+        {about}
+      </Frame>
     );
   }
 
-  const feed = await listFeed(user.id, group.groupId, {});
+  const [feed, members, profile] = await Promise.all([
+    listFeed(user.id, group.groupId, {}),
+    listMembers(user.id, group.groupId),
+    getGroupProfile(user.id),
+  ]);
   await markGroupRead(user.id, group.groupId);
   const moderates = group.role !== null && canModerate(group.role);
+  const base = `/groups/${group.groupId}`;
   return (
     <div className={styles.stack}>
-      <Card>
-        <CardHeader
-          level={1}
-          title={group.name}
-          subtitle="Only members can read this. Hiring teams cannot see groups."
-          actions={
-            <>
-              <ButtonLink href={`/groups/${group.groupId}/members`} variant="quiet" size="sm">
-                Members
-              </ButtonLink>
-              {moderates ? (
-                <ButtonLink href={`/groups/${group.groupId}/manage`} variant="quiet" size="sm">
-                  Manage
-                </ButtonLink>
-              ) : null}
-            </>
-          }
-        />
-        {about}
-        <div className={styles.section}>
-          <Composer target={{ kind: 'post', groupId: group.groupId }} />
-        </div>
-      </Card>
-      <Card>
-        <CardHeader title="Posts" subtitle="Newest first. Reload the page to see new posts." />
+      <PageHeader
+        back={{ href: '/groups', label: 'Groups' }}
+        title={group.name}
+        subtitle={size}
+        actions={
+          moderates ? (
+            <ButtonLink href={`${base}/manage`}>
+              <Icon name="gear" size="sm" />
+              Manage
+            </ButtonLink>
+          ) : undefined
+        }
+      />
+      <Frame
+        kind="rail"
+        right={
+          <>
+            {about}
+            <Card>
+              <CardHeader
+                title="Members"
+                actions={
+                  <ButtonLink href={`${base}/members`} variant="ghost" size="sm">
+                    See all
+                  </ButtonLink>
+                }
+              />
+              <CardBody>
+                <ul className={styles.faces}>
+                  {members.slice(0, MEMBERS_SHOWN).map((member) => (
+                    <li key={member.memberId}>
+                      <Avatar name={member.displayName} size="sm" />
+                      <div>
+                        <p>
+                          {member.displayName}
+                          {member.isYou ? ' (you)' : ''}
+                        </p>
+                        {member.role !== 'member' ? (
+                          <p className={styles.small}>
+                            {member.role === 'owner' ? 'Owner' : 'Moderator'}
+                          </p>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+            <GrievanceNote />
+          </>
+        }
+      >
+        <Card>
+          <CardBody>
+            <Composer
+              target={{ kind: 'post', groupId: group.groupId }}
+              name={profile.displayName}
+            />
+          </CardBody>
+        </Card>
         {feed.posts.length === 0 ? (
-          <EmptyState title="No posts yet" headingLevel={3}>
-            Write the first one above.
-          </EmptyState>
+          <Card>
+            <EmptyState
+              icon="chat"
+              title="No posts yet"
+              action={
+                moderates && group.joinMode === 'invite' && group.memberCount === 1 ? (
+                  <ButtonLink href={`${base}/manage`}>Invite people</ButtonLink>
+                ) : undefined
+              }
+            >
+              Write the first one above.
+            </EmptyState>
+          </Card>
         ) : (
           <Feed groupId={group.groupId} first={feed} canModerate={moderates} />
         )}
-      </Card>
+      </Frame>
     </div>
   );
 }

@@ -16,9 +16,10 @@ import {
   setMemberRoleAction,
   transferOwnershipAction,
 } from '@/app/actions/groups';
-import { Badge, Button, Field, SelectField } from '@/components/ui';
+import { Avatar, Badge, Button, Field, SelectField } from '@/components/ui';
 import { DISPLAY_NAME_MAX, INVITE_EXPIRY_DAYS, type MemberRole } from '../constants';
 import { formatDay } from '../format';
+import { MoreMenu, type MenuItem } from './MoreMenu';
 import { ReportForm } from './ReportForm';
 import styles from './groups.module.css';
 
@@ -49,12 +50,24 @@ const Problem = ({ error }: { error: string | null }) => (
 );
 
 /** Join an open group, or the group an invite link leads to. */
-export function JoinButton({ groupId, token }: { groupId: number; token?: string }) {
+export function JoinButton({
+  groupId,
+  token,
+  inList,
+  name,
+}: {
+  groupId: number;
+  token?: string;
+  /** One of many: outlined and small. */
+  inList?: boolean;
+  name?: string;
+}) {
   const { act, error, pending, router } = useAct();
   return (
     <>
       <Button
-        variant="primary"
+        variant={inList ? 'outline' : 'primary'}
+        size={inList ? 'sm' : 'md'}
         busy={pending}
         data-testid="join-group"
         onClick={() =>
@@ -64,7 +77,8 @@ export function JoinButton({ groupId, token }: { groupId: number; token?: string
           )
         }
       >
-        Join group
+        {inList ? 'Join' : 'Join group'}
+        {name ? <span className="visually-hidden"> {name}</span> : null}
       </Button>
       <Problem error={error} />
     </>
@@ -76,7 +90,12 @@ export function LeaveButton({ groupId, isOwner }: { groupId: number; isOwner: bo
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Button size="sm" variant="ghost" className={styles.danger} onClick={() => setAsking(true)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        className={`${styles.danger} ${styles.flush}`}
+        onClick={() => setAsking(true)}
+      >
         Leave group
       </Button>
     );
@@ -91,7 +110,7 @@ export function LeaveButton({ groupId, isOwner }: { groupId: number; isOwner: bo
       <div className={styles.row}>
         <Button
           size="sm"
-          className={styles.danger}
+          variant="danger"
           busy={pending}
           onClick={() =>
             act(
@@ -102,7 +121,7 @@ export function LeaveButton({ groupId, isOwner }: { groupId: number; isOwner: bo
         >
           Yes, leave
         </Button>
-        <Button size="sm" variant="quiet" onClick={() => setAsking(false)}>
+        <Button size="sm" onClick={() => setAsking(false)}>
           Stay
         </Button>
       </div>
@@ -205,72 +224,56 @@ export function MemberRow({
     !member.isYou &&
     member.role !== 'owner' &&
     (isOwner || (viewerRole === 'moderator' && member.role === 'member'));
-  return (
-    <>
-      <div className={styles.member} data-testid="group-member">
-        <div>
-          <span className={styles.groupName}>
-            {member.displayName}
-            {member.isYou ? ' (you)' : ''}
-          </span>
-          <span className={styles.small}>Joined {formatDay(member.joinedAt)}</span>
-          <div className={styles.badges}>
-            {member.role !== 'member' ? (
-              <Badge tone="indigo">{ROLE_LABEL[member.role]}</Badge>
-            ) : null}
-            {member.isBlockedByYou ? <Badge>Blocked by you</Badge> : null}
-          </div>
-        </div>
-        {member.isYou ? null : (
-          <div className={styles.actions}>
-            {isOwner && member.role !== 'owner' ? (
-              <Button
-                size="sm"
-                variant="quiet"
-                busy={pending}
-                onClick={() =>
+  const isModerator = member.role === 'moderator';
+  const items: MenuItem[] = member.isYou
+    ? []
+    : [
+        ...(isOwner && member.role !== 'owner'
+          ? [
+              {
+                label: isModerator ? 'Remove as moderator' : 'Make moderator',
+                onPick: () =>
                   act(() =>
                     setMemberRoleAction(
                       groupId,
                       member.memberId,
-                      member.role === 'moderator' ? 'member' : 'moderator',
+                      isModerator ? 'member' : 'moderator',
                     ),
-                  )
-                }
-              >
-                {member.role === 'moderator' ? 'Remove as moderator' : 'Make moderator'}
-              </Button>
-            ) : null}
-            {isOwner ? (
-              <Button size="sm" variant="ghost" onClick={() => setPanel('transfer')}>
-                Make owner
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="ghost"
-              busy={pending}
-              onClick={() =>
-                act(() => blockMemberAction(groupId, member.memberId, !member.isBlockedByYou))
-              }
-            >
-              {member.isBlockedByYou ? 'Unblock' : 'Block'}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setPanel('report')}>
-              Report
-            </Button>
-            {canRemove ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                className={styles.danger}
-                onClick={() => setPanel('remove')}
-              >
-                Remove
-              </Button>
-            ) : null}
-          </div>
-        )}
+                  ),
+              },
+            ]
+          : []),
+        ...(isOwner ? [{ label: 'Make owner', onPick: () => setPanel('transfer') }] : []),
+        {
+          label: member.isBlockedByYou ? 'Unblock' : 'Block',
+          onPick: () =>
+            act(() => blockMemberAction(groupId, member.memberId, !member.isBlockedByYou)),
+        },
+        { label: 'Report', onPick: () => setPanel('report') },
+        ...(canRemove
+          ? [
+              {
+                label: 'Remove from the group',
+                onPick: () => setPanel('remove'),
+                isDanger: true,
+              },
+            ]
+          : []),
+      ];
+  return (
+    <>
+      <div className={styles.member} data-testid="group-member">
+        <Avatar name={member.displayName} />
+        <div>
+          <p className={styles.memberName}>
+            {member.displayName}
+            {member.isYou ? ' (you)' : ''}
+          </p>
+          <p className={styles.small}>Joined {formatDay(member.joinedAt)}</p>
+        </div>
+        {member.role !== 'member' ? <Badge>{ROLE_LABEL[member.role]}</Badge> : null}
+        {member.isBlockedByYou ? <Badge>Blocked by you</Badge> : null}
+        <MoreMenu about={member.displayName} items={items} />
       </div>
       {panel === 'report' ? (
         <ReportForm kind="member" id={member.memberId} onClose={() => setPanel(null)} />
@@ -285,7 +288,7 @@ export function MemberRow({
           <div className={styles.row}>
             <Button
               size="sm"
-              className={panel === 'remove' ? styles.danger : undefined}
+              variant={panel === 'remove' ? 'danger' : 'primary'}
               busy={pending}
               onClick={() =>
                 act(
@@ -299,7 +302,7 @@ export function MemberRow({
             >
               {panel === 'remove' ? 'Yes, remove' : 'Yes, hand over'}
             </Button>
-            <Button size="sm" variant="quiet" onClick={() => setPanel(null)}>
+            <Button size="sm" onClick={() => setPanel(null)}>
               Cancel
             </Button>
           </div>
@@ -355,7 +358,7 @@ export function InviteLinks({
   const live = invites.filter((invite) => invite.isLive);
   return (
     <div className={styles.stack}>
-      <div className={styles.row}>
+      <div className={styles.inviteRow}>
         <SelectField
           name="invite-expiry"
           label="The link works for"
@@ -369,8 +372,6 @@ export function InviteLinks({
           ))}
           <option value="">Until you turn it off</option>
         </SelectField>
-      </div>
-      <div className={styles.row}>
         <Button variant="primary" busy={working} onClick={make} data-testid="make-invite">
           Make an invite link
         </Button>
@@ -381,7 +382,7 @@ export function InviteLinks({
             Copy this link now and send it yourself. It is shown only this once. Anyone with the
             link who is a candidate on Rolish can join, so share it with care.
           </span>
-          <code className={styles.link} data-testid="invite-link">
+          <code className={styles.code} data-testid="invite-link">
             {link}
           </code>
           <div className={styles.row}>
@@ -395,7 +396,7 @@ export function InviteLinks({
         </div>
       ) : null}
       {live.length > 0 ? (
-        <ul className={styles.list} aria-label="Working invite links">
+        <ul className={styles.invites} aria-label="Working invite links">
           {live.map((invite) => (
             <li key={invite.inviteId}>
               <div className={styles.member}>
@@ -451,8 +452,9 @@ export function ReportRow({ groupId, report }: { groupId: number; report: Report
   return (
     <div className={styles.post} data-testid="group-report">
       <div className={styles.byline}>
-        <strong>{report.categoryLabel}</strong>
-        <span>reported {formatDay(report.createdAt)}</span>
+        <p>
+          <strong>{report.categoryLabel}</strong> · reported {formatDay(report.createdAt)}
+        </p>
       </div>
       <span className={styles.small}>{what}</span>
       {/* Members' words: shown as text only. */}
@@ -468,7 +470,7 @@ export function ReportRow({ groupId, report }: { groupId: number; report: Report
         <div className={styles.actions}>
           <Button
             size="sm"
-            className={styles.danger}
+            variant="danger"
             busy={pending}
             onClick={() => act(() => resolveReportAction(report.reportId, 'remove'))}
           >
@@ -477,7 +479,7 @@ export function ReportRow({ groupId, report }: { groupId: number; report: Report
           {report.canDismiss ? (
             <Button
               size="sm"
-              variant="quiet"
+
               busy={pending}
               onClick={() => act(() => resolveReportAction(report.reportId, 'dismiss'))}
             >
@@ -489,7 +491,7 @@ export function ReportRow({ groupId, report }: { groupId: number; report: Report
             </span>
           )}
           {report.postId ? (
-            <Link className={styles.small} href={`/groups/${groupId}/posts/${report.postId}`}>
+            <Link className={styles.link} href={`/groups/${groupId}/posts/${report.postId}`}>
               Open the post
             </Link>
           ) : null}

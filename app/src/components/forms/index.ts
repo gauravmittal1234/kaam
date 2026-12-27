@@ -2,3 +2,4 @@ export { Problem, useRun, type ActionOutcome } from './use-run';
 export { RupeeField } from './RupeeField';
 export { ConfirmButton } from './ConfirmButton';
 export { default as panelStyles } from './panel.module.css';
+export { MessagePage } from './MessagePage';

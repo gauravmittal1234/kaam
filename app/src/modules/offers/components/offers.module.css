@@ -1,10 +1,86 @@
 .hero {
-  padding: var(--pad);
+  padding: 20px var(--pad) 24px;
   display: grid;
   gap: 4px;
 }
+.bar {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: 12px;
+  border-radius: var(--r-sm);
+}
+.bar rect {
+  fill: var(--line2);
+}
+.bar rect[data-part='fixed'] {
+  fill: var(--ink);
+}
+.bar rect[data-part='variable'] {
+  fill: var(--control);
+}
+/* The same shade beside each line, so that the bar can be read. */
+.key {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.key[data-part] {
+  background: var(--line2);
+}
+.key[data-part='fixed'] {
+  background: var(--ink);
+}
+.key[data-part='variable'] {
+  background: var(--control);
+}
+/* ---- one offer in a list ---- */
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+  transition: background-color var(--fast);
+}
+.row:hover {
+  background: var(--tint);
+}
+.row > svg {
+  flex: none;
+  color: var(--mute);
+}
+.rowWords {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rowWords h3 {
+  font: var(--t-row);
+}
+.rowWords a {
+  color: var(--ink);
+}
+.rowWords a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.row:hover .rowWords a {
+  color: var(--ind);
+}
+.rowWords a:focus-visible {
+  outline: 0;
+}
+.rowWords a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
 .amount {
-  font: 700 32px/40px var(--disp);
+  font: 700 36px/44px var(--disp);
   overflow-wrap: anywhere;
 }
 .lines {
@@ -54,5 +130,18 @@
   }
   .figure {
     text-align: left;
+  }
+}
+
+/* The arrow stays at the end of its row, whatever wraps. */
+@media (max-width: 640px) {
+  .row {
+    padding-right: 48px;
+  }
+  .row > svg {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    margin-top: -8px;
   }
 }

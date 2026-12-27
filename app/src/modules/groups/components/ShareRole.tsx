@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { SelectField } from '@/components/ui';
+import { CompanyMark, SelectField } from '@/components/ui';
 import { Composer } from './Composer';
 import styles from './groups.module.css';
 
@@ -19,9 +19,11 @@ export function ShareRole({
   return (
     <div className={styles.form}>
       <div className={styles.shared} data-testid="share-role">
-        <span>You are sharing</span>
-        <strong>{role.title}</strong>
-        <span>{role.companyName}</span>
+        <CompanyMark name={role.companyName} />
+        <div>
+          <p className={styles.sharedTitle}>{role.title}</p>
+          <p>{role.companyName}</p>
+        </div>
       </div>
       <SelectField
         name="share-group"
@@ -40,6 +42,36 @@ export function ShareRole({
         target={{ kind: 'post', groupId, sharedRoleId: role.roleId }}
         onDone={() => router.push(`/groups/${groupId}`)}
       />
+    </div>
+  );
+}
+
+/** Write a post from the groups home: pick which of your groups it goes to. */
+export function PostToGroup({
+  groups,
+  name,
+}: {
+  groups: { groupId: number; name: string }[];
+  name: string;
+}) {
+  const [groupId, setGroupId] = useState(groups[0]?.groupId ?? 0);
+  return (
+    <div className={styles.stackSmall}>
+      <SelectField
+        name="post-group"
+        label="Post in"
+        className={styles.postIn}
+        value={groupId}
+        onChange={(event) => setGroupId(Number(event.target.value))}
+      >
+        {groups.map((group) => (
+          <option key={group.groupId} value={group.groupId}>
+            {group.name}
+          </option>
+        ))}
+      </SelectField>
+      {/* The words typed stay when another group is picked. */}
+      <Composer target={{ kind: 'post', groupId }} name={name} />
     </div>
   );
 }

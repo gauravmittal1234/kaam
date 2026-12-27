@@ -46,7 +46,7 @@ tags:
 - takeScreenshot: c-preferences-2
 - openLink: ${APP}/matches
 - extendedWaitUntil:
-    visible: 'Matches.*'
+    visible: 'Jobs.*'
     timeout: 45000
 - assertNotVisible: 'Something went wrong.*'
 - assertNotVisible: 'Page not found.*'
@@ -55,7 +55,7 @@ tags:
 - takeScreenshot: c-matches-2
 - openLink: ${APP}/pitches
 - extendedWaitUntil:
-    visible: 'Pitches.*'
+    visible: 'Applications.*'
     timeout: 45000
 - assertNotVisible: 'Something went wrong.*'
 - assertNotVisible: 'Page not found.*'
@@ -64,7 +64,7 @@ tags:
 - takeScreenshot: c-pitches-2
 - openLink: ${APP}/tracker
 - extendedWaitUntil:
-    visible: 'Tracker.*'
+    visible: 'Applications.*'
     timeout: 45000
 - assertNotVisible: 'Something went wrong.*'
 - assertNotVisible: 'Page not found.*'

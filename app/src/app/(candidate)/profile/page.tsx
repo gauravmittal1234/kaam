@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   getConfirmedProfile,
@@ -22,20 +22,23 @@ export default async function ProfilePage() {
   ]);
   if (!profile) {
     return (
-      <Card>
-        <CardHeader level={1} title="Profile" />
-        <EmptyState
-          title="Your profile isn't set up yet"
-          tall
-          action={
-            <ButtonLink href="/onboarding" variant="primary">
-              {onboarding.stage === 'start' ? 'Set up your profile' : 'Continue setting up'}
-            </ButtonLink>
-          }
-        >
-          Add your resume and check what we read from it. It takes a few minutes.
-        </EmptyState>
-      </Card>
+      <Frame kind="single">
+        <PageHeader title="Profile" />
+        <Card>
+          <EmptyState
+            title="Your profile isn't set up yet"
+            icon="user"
+            tall
+            action={
+              <ButtonLink href="/onboarding" variant="primary">
+                {onboarding.stage === 'start' ? 'Set up your profile' : 'Continue setting up'}
+              </ButtonLink>
+            }
+          >
+            Add your resume and check what we read from it. It takes a few minutes.
+          </EmptyState>
+        </Card>
+      </Frame>
     );
   }
   return (
@@ -44,6 +47,7 @@ export default async function ProfilePage() {
       preferences={preferences}
       voiceIntro={voiceIntro}
       hasPendingResume={onboarding.stage !== 'start'}
+      now={new Date()}
     />
   );
 }

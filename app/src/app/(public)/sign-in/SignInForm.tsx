@@ -3,15 +3,25 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { signInAction, type SignInState } from '@/app/actions/auth';
-import { Button, Field } from '@/components/ui';
+import { Button, Field, Icon, type IconName } from '@/components/ui';
+import type { AccountKind } from '@/lib/db/schema';
 import styles from './SignIn.module.css';
 
 const initialState: SignInState = { step: 'email', email: '', accountKind: 'candidate' };
 
+const KINDS: { value: AccountKind; name: string; text: string; icon: IconName }[] = [
+  { value: 'candidate', name: 'Looking for work', text: 'Find jobs and pitch', icon: 'briefcase' },
+  { value: 'hiring', name: 'Hiring', text: 'Post roles, meet people', icon: 'people' },
+];
+
+/** Email, then the code sent to it. */
 export function SignInForm({
+  heading,
   showDevMailboxLink,
   returnTo,
 }: {
+  /** The page's title, when the form carries it. It changes with the step. */
+  heading?: { title: string; text: string };
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
@@ -20,60 +30,66 @@ export function SignInForm({
 
   if (state.step === 'email') {
     return (
-      <form action={action} className={styles.form} noValidate>
-        <input type="hidden" name="intent" value="request" />
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          defaultValue={state.email}
-          error={state.error}
-          required
-          autoFocus
-        />
-        {returnTo ? (
-          <input type="hidden" name="accountKind" value="candidate" />
-        ) : (
-          <fieldset className={styles.kinds}>
-            <legend>If this is your first time, you are</legend>
-            <div className={styles.seg}>
-              <label>
-                <input
-                  type="radio"
-                  name="accountKind"
-                  value="candidate"
-                  defaultChecked={state.accountKind === 'candidate'}
-                />
-                Looking for work
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="accountKind"
-                  value="hiring"
-                  defaultChecked={state.accountKind === 'hiring'}
-                />
-                Hiring
-              </label>
-            </div>
-          </fieldset>
-        )}
-        <Button type="submit" variant="primary" block busy={pending}>
-          Send code
-        </Button>
-      </form>
+      <div className={styles.whole}>
+        {heading ? (
+          <div className={styles.head}>
+            <h1>{heading.title}</h1>
+            <p>{heading.text}</p>
+          </div>
+        ) : null}
+        <form action={action} className={styles.form} noValidate>
+          <input type="hidden" name="intent" value="request" />
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            defaultValue={state.email}
+            error={state.error}
+            required
+            autoFocus
+          />
+          {returnTo ? (
+            <input type="hidden" name="accountKind" value="candidate" />
+          ) : (
+            <fieldset className={styles.kinds}>
+              <legend>New here? You are</legend>
+              <div className={styles.cards}>
+                {KINDS.map((kind) => (
+                  <label key={kind.value}>
+                    <input
+                      type="radio"
+                      name="accountKind"
+                      value={kind.value}
+                      defaultChecked={state.accountKind === kind.value}
+                    />
+                    <Icon name={kind.icon} />
+                    <span className={styles.kindName}>{kind.name}</span>
+                    <span className={styles.kindText}>{kind.text}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <Button type="submit" variant="primary" block busy={pending}>
+            Send code
+          </Button>
+        </form>
+      </div>
     );
   }
 
   return (
-    <div className={styles.form}>
-      <p className={styles.lead}>
-        Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
-      </p>
+    <div className={styles.whole} data-step="code">
+      <div className={styles.head}>
+        {heading ? <h1>Check your email</h1> : null}
+        <p>
+          Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
+        </p>
+      </div>
       <form action={action} className={styles.form} noValidate>
         <input type="hidden" name="intent" value="verify" />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}

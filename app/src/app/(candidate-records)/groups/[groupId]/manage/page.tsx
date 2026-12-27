@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import { Card, CardBody, CardHeader, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { canModerate, getGroup, listGroupReports, listInvites } from '@/modules/groups';
@@ -34,52 +34,43 @@ export default async function ManageGroupPage({
     listInvites(user.id, group.groupId),
   ]);
   return (
-    <div className={styles.stack}>
+    <Frame kind="single">
+      <PageHeader
+        back={{ href: `/groups/${group.groupId}`, label: group.name }}
+        title="Manage group"
+      />
       <Card>
         <CardHeader
-          level={1}
-          title={`Manage ${group.name}`}
-          subtitle="For the group’s owner and moderators."
-          actions={
-            <ButtonLink href={`/groups/${group.groupId}`} variant="quiet" size="sm">
-              Back to the group
-            </ButtonLink>
-          }
+          title="Invite links"
+          subtitle="Send a link to someone you want in the group. You can turn a link off at any time."
         />
+        <CardBody>
+          <InviteLinks groupId={group.groupId} invites={invites} appUrl={getConfig().appUrl} />
+        </CardBody>
       </Card>
       <Card>
         <CardHeader
-          title="Reports"
-          subtitle="What members have reported. You are not shown who reported it."
+          title={reports.length === 0 ? 'No open reports' : 'Reports'}
+          subtitle={
+            reports.length === 0
+              ? 'When a member reports a post, a comment or another member, it appears here.'
+              : 'What members have reported. You are not shown who reported it.'
+          }
         />
-        {reports.length === 0 ? (
-          <EmptyState title="No open reports" headingLevel={3}>
-            When a member reports a post, a comment or another member, it appears here.
-          </EmptyState>
-        ) : (
-          <ul className={styles.list} aria-label="Open reports">
+        {reports.length > 0 ? (
+          <ul className={styles.reports} aria-label="Open reports">
             {reports.map((report) => (
               <li key={report.reportId}>
                 <ReportRow groupId={group.groupId} report={report} />
               </li>
             ))}
           </ul>
-        )}
-        <GrievanceNote />
-      </Card>
-      <Card>
-        <CardHeader
-          title="Invite links"
-          subtitle="Send a link to someone you want in the group. You can turn a link off at any time."
-        />
-        <div className={styles.section}>
-          <InviteLinks groupId={group.groupId} invites={invites} appUrl={getConfig().appUrl} />
-        </div>
+        ) : null}
       </Card>
       {group.role === 'owner' ? (
         <Card>
           <CardHeader title="Group details" subtitle="Only the owner can change these." />
-          <div className={styles.section}>
+          <CardBody>
             <GroupForm
               groupId={group.groupId}
               initial={{
@@ -89,9 +80,10 @@ export default async function ManageGroupPage({
                 joinMode: group.joinMode,
               }}
             />
-          </div>
+          </CardBody>
         </Card>
       ) : null}
-    </div>
+      <GrievanceNote />
+    </Frame>
   );
 }

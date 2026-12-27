@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Rolish works · What we automate and what we never do</title>
-<meta name="description" content="Email is sent for you after you approve. LinkedIn is drafted for you and sent by you. WhatsApp is never used cold. Every claim in a pitch is traced to your resume.">
+<meta name="description" content="Email goes out after you approve it. LinkedIn and WhatsApp messages are sent by you. Claims in a pitch are traced to your profile, and your pay is never shown to a hiring team.">
 <meta property="og:title" content="How Rolish works · What we automate and what we never do">
-<meta property="og:description" content="Email is sent for you after you approve. LinkedIn is drafted for you and sent by you. WhatsApp is never used cold. Every claim in a pitch is traced to your resume.">
+<meta property="og:description" content="Email goes out after you approve it. LinkedIn and WhatsApp messages are sent by you. Claims in a pitch are traced to your profile, and your pay is never shown to a hiring team.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#12142B">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta property="og:site_name" content="Rolish">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="img/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="nav dark">
   <div class="nav-in">
     <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
@@ -24,36 +28,38 @@
     <button class="menu" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
-<main>
-<section class="sub-hero dark"><div class="wrap hero-g"><div><h1 style="font-size:clamp(38px,4.6vw,64px)">What Rolish does on its own, <em>and what it never does.</em></h1><p class="lede">Automation in job hunting gets people blocked, ignored or embarrassed. These are the lines we drew, channel by channel.</p></div>
-  <div class="ui"><div class="ui-h"><b style="flex:1">This week</b><small>3 pitches, each approved by you</small></div>
-    <div class="urow"><span class="logo" style="background:#3B3FD8" aria-hidden="true">L</span><span class="bd"><b>Lumen Pay</b><span>Step 4 of 5 · Call booked</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i></span></div>
-    <div class="urow"><span class="logo" style="background:#0E3A5C" aria-hidden="true">H</span><span class="bd"><b>Harbor Insure</b><span>Step 3 of 5 · Replied</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i><i class=""></i></span></div>
-    <div class="urow"><span class="logo" style="background:#1F2937" aria-hidden="true">R</span><span class="bd"><b>Rivet Freight</b><span>Step 2 of 5 · Opened</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="now"></i><i class=""></i><i class=""></i><i class=""></i></span></div></div></div></section>
+<main id="main" tabindex="-1">
+<section class="sub-hero dark"><div class="wrap hero-g"><div><h1 style="font-size:clamp(38px,4.6vw,64px)">What Rolish does on its own, <em>and what it never does.</em></h1><p class="lede">Careless automation gets job seekers blocked, ignored or embarrassed. These are the lines we drew.</p></div>
+  <div class="ui"><div class="ui-h"><b style="flex:1">Applications</b><small>Each one approved by you</small></div>
+    <div class="urow"><span class="logo" style="background:#3B3FD8" aria-hidden="true">L</span><span class="bd"><b>Lumen Pay</b><span>Interview · Thursday, 3:30 pm</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i></span></div>
+    <div class="urow"><span class="logo" style="background:#0E3A5C" aria-hidden="true">H</span><span class="bd"><b>Harbor Insure</b><span>Replied · follow-ups stopped</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="now"></i><i class=""></i><i class=""></i></span></div>
+    <div class="urow"><span class="logo" style="background:#1F2937" aria-hidden="true">R</span><span class="bd"><b>Rivet Freight</b><span>Sent · 2 page views</span></span><span class="meter " aria-hidden="true"><i class="now"></i><i class=""></i><i class=""></i><i class=""></i></span></div></div></div></section>
 
 <section class="light"><div class="wrap">
   <table class="tbl"><thead><tr><th>Where</th><th>What Rolish does</th><th>What stays with you</th></tr></thead><tbody>
-    <tr><td>Email</td><td data-l="Rolish">Finds the hiring manager’s work address and sends your pitch <b>from your own Gmail</b>, with the case study, resume and voice intro attached. Follows up once if there is no reply.</td><td data-l="You">You read and approve every pitch before it goes. One click stops any follow-up.</td></tr>
-    <tr><td>LinkedIn</td><td data-l="Rolish">Writes a note under 300 characters and opens the person’s profile.</td><td data-l="You">You press send. Rolish <span class="never">never</span> logs in as you or sends on its own, because that gets accounts restricted.</td></tr>
-    <tr><td>WhatsApp</td><td data-l="Rolish">Adds a link in your email that the hiring manager can tap to message you.</td><td data-l="You">Rolish <span class="never">never</span> messages anyone on WhatsApp who has not tapped that link.</td></tr>
-    <tr><td>Your facts</td><td data-l="Rolish">Builds every pitch only from your resume and LinkedIn, and shows the source of each claim beside it.</td><td data-l="You">If you edit a pitch, changed lines are marked “not checked” until you confirm them. You can restore the sourced version.</td></tr>
-    <tr><td>Your voice</td><td data-l="Rolish">Uses the voice intro you record.</td><td data-l="You">Rolish <span class="never">never</span> generates speech in your voice without a recording and your consent for that pitch.</td></tr>
-    <tr><td>Referrals</td><td data-l="Rolish">Lets you book time with verified employees.</td><td data-l="You">Referrals are <span class="never">never</span> sold. Insiders are paid for their time only.</td></tr>
-    <tr><td>Hiring teams</td><td data-l="Rolish">Verifies each candidate’s identity and employer before a pitch is shown.</td><td data-l="You">Teams commit to a reply window. Candidates see whether it is kept.</td></tr>
+    <tr><td>Email</td><td data-l="What Rolish does">Sends your pitch <b>from your own Gmail</b>, with the case study and resume attached and a link to a page that shows the case study and, if you add one, your voice intro. Drafts follow-ups. Counts visits to that page, never who made them, and puts no tracking in the email.</td><td data-l="What stays with you">You choose who gets it and approve every email, follow-ups too. You can skip any follow-up, and a reply stops them all.</td></tr>
+    <tr><td>LinkedIn</td><td data-l="What Rolish does">Writes a short message, copies it and opens LinkedIn.</td><td data-l="What stays with you">You send it. Rolish <span class="never">never</span> signs in as you or sends on its own, because that gets accounts restricted.</td></tr>
+    <tr><td>WhatsApp</td><td data-l="What Rolish does">Opens WhatsApp with the message filled in, to a number you type. The number stays in your browser.</td><td data-l="What stays with you">You send it. Rolish <span class="never">never</span> messages anyone on WhatsApp.</td></tr>
+    <tr><td>Your facts</td><td data-l="What Rolish does">Writes about you only from the profile you confirmed, and shows the source of each claim. A claim it cannot back is removed from its draft.</td><td data-l="What stays with you">If you edit a pitch, changed lines are marked “not checked” until you ask for a check. You can go back to any earlier version.</td></tr>
+    <tr><td>Your pay</td><td data-l="What Rolish does">Uses your minimum to set roles aside, and to tell you whether an offer reaches it.</td><td data-l="What stays with you">What you earn and the least you would accept are <span class="never">never</span> shown to a hiring team or given to an AI model.</td></tr>
+    <tr><td>Your voice</td><td data-l="What Rolish does">Plays the voice intro you recorded, if you add it to a pitch.</td><td data-l="What stays with you">Rolish <span class="never">never</span> generates speech in your voice.</td></tr>
+    <tr><td>Interviews</td><td data-l="What Rolish does">Researches the company and shows its sources. Coming with our browser extension: notes from a call you record, which quote the transcript. The sound is deleted once it is written up.</td><td data-l="What stays with you">You start each recording, once you have told the others, or you record only your own voice. Rolish does not score you or them.</td></tr>
+    <tr id="teams"><td>Hiring teams</td><td data-l="What Rolish does">Checks the work email of everyone who posts a role or reads an application, and again every 90 days. A person at Rolish reviews each company a hiring team adds before it can receive applications.</td><td data-l="What stays with you">We do <b>not</b> check a candidate’s identity or past employers. Hiring teams should do that themselves, as they would anywhere.</td></tr>
+    <tr><td>Referrals</td><td data-l="What Rolish does">Shows who you already know at a company. Insider sessions are not open yet.</td><td data-l="What stays with you">Referrals are <span class="never">never</span> sold through Rolish.</td></tr>
   </tbody></table>
 </div></section>
 
 <section class="tinted"><div class="wrap split">
-  <div><h2>Why sending fewer, better messages wins.</h2></div><div><p class="lede">A hiring manager can tell a mass message in one line. Rolish is built to send a small number of pitches that each took real thought, to the one person who should read them.</p><a class="tlink" href="index.html#faq" style="margin-top:20px">Questions people ask first<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <div><h2>Why we send fewer, better messages.</h2></div><div><p class="lede">A hiring manager can tell a mass message in one line. So through Rolish, one address gets at most one new pitch a week, whoever is sending, and nothing goes out that you have not read.</p><a class="tlink" href="index.html#faq" style="margin-top:20px">Questions people ask first<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
 </div></section>
-<section class="close quiet"><div class="wrap"><div class="row"><div><h2>See it on your own resume.</h2><p class="lede" style="color:var(--ink);margin-top:16px">Join the list. We write to you when your group opens.</p></div><a class="btn" href="start.html">Get early access<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div></section>
+<section class="close quiet"><div class="wrap"><div class="row"><div><h2>See it on your own resume.</h2><p class="lede">Join the list. We write to you when your group opens.</p></div><a class="btn " href="start.html">Get early access<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div></section>
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-g">
       <div><a class="brand" href="index.html"><i></i>Rolish</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
       <div><h4>Candidates</h4><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
-      <div><h4>Hiring teams</h4><a href="hiring.html">Post a role</a><a href="pricing.html">Pricing</a><a href="start.html?as=hiring">Talk to us</a></div>
+      <div><h4>Hiring teams</h4><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
       <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a></div>
     </div>
     <div class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are illustrative.</span></div>

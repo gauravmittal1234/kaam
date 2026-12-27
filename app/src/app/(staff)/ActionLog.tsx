@@ -1,8 +1,7 @@
 import { Badge, type BadgeTone } from '@/components/ui';
 import type { StaffActionRow } from '@/modules/staff';
 import { formatWhen } from './format';
-import { Facts } from './parts';
-import styles from './staff.module.css';
+import { Cell, Table } from './parts';
 
 const LABEL: Record<string, string> = {
   'company.approve': 'Approved a company',
@@ -43,32 +42,31 @@ const OUTCOME: Record<StaffActionRow['outcome'], [string, BadgeTone]> = {
 
 export function ActionLog({ rows }: { rows: StaffActionRow[] }) {
   return (
-    <ol className={styles.rows}>
+    <Table label="Staff actions" columns={['What', 'By', 'When', 'Result']} isCompact>
       {rows.map((row) => {
         const [outcome, tone] = OUTCOME[row.outcome];
+        const detail = Object.entries(row.detail)
+          .map(([name, value]) => `${name}: ${String(value)}`)
+          .join(' · ');
         return (
-          <li key={row.id} className={styles.row} data-testid="staff-action">
-            <div className={styles.main}>
-              <div className={styles.title}>
+          <tr key={row.id} data-testid="staff-action">
+            <Cell label="What">
+              <span>
                 {LABEL[row.action] ?? row.action}
-                {row.subjectId ? <span className="num">{row.subjectId}</span> : null}
-              </div>
-              <Facts>
-                <span>{row.staffName}</span>
-                <time dateTime={row.createdAt.toISOString()}>{formatWhen(row.createdAt)}</time>
-                {Object.entries(row.detail).map(([name, value]) => (
-                  <span key={name}>
-                    {name}: {String(value)}
-                  </span>
-                ))}
-              </Facts>
-            </div>
-            <div className={styles.side}>
+                {row.subjectId ? <span className="num"> {row.subjectId}</span> : null}
+                {detail ? <small>{detail}</small> : null}
+              </span>
+            </Cell>
+            <Cell label="By">{row.staffName}</Cell>
+            <Cell label="When" isNumber>
+              <time dateTime={row.createdAt.toISOString()}>{formatWhen(row.createdAt)}</time>
+            </Cell>
+            <Cell label="Result">
               <Badge tone={tone}>{outcome}</Badge>
-            </div>
-          </li>
+            </Cell>
+          </tr>
         );
       })}
-    </ol>
+    </Table>
   );
 }

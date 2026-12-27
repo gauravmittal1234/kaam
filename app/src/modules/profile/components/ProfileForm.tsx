@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState, useTransition, type ReactNode } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
+import { flushSync } from 'react-dom';
 import { saveProfileAction } from '@/app/actions/profile';
 import {
   Badge,
@@ -10,13 +11,18 @@ import {
   Card,
   CardHeader,
   Field,
+  Frame,
   Icon,
-  SelectField,
+  PageHeader,
   TextAreaField,
   useToast,
 } from '@/components/ui';
 import { LIMITS, type ProfileInput } from '../types';
-import styles from './profile.module.css';
+import { CheckList } from './CheckList';
+import { EntryShell, MonthField, RemoveButton, Source, YearField } from './FormParts';
+import { FIELD, listChecks, period, when, type Check } from './review';
+import { SetupStep } from './SetupStep';
+import styles from './form.module.css';
 
 /**
  * The one form used to check a profile read from a resume, to type one in by hand,
@@ -35,6 +41,8 @@ export interface ProfileFormProps {
   sources: Record<string, string | null>;
   /** The resume being confirmed (confirm mode only). */
   resumeFileId: number | null;
+  /** Part of setting up for the first time: preferences come next. */
+  isSetup?: boolean;
 }
 
 interface Highlight {
@@ -70,28 +78,13 @@ interface Skill {
   name: string;
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 const COPY: Record<
   ProfileFormMode,
   { title: string; lede: string; submit: string; busy: string; done: string }
 > = {
   confirm: {
     title: 'Check your profile',
-    lede: 'This is what we read from your resume. Correct anything that is wrong, remove what you do not want used, and add what is missing. Nothing is used until you confirm.',
+    lede: 'This is what we read from your resume. Correct what is wrong and remove what you do not want used. Nothing is used until you confirm.',
     submit: 'Confirm profile',
     busy: 'Confirming',
     done: 'Profile confirmed.',
@@ -105,7 +98,7 @@ const COPY: Record<
   },
   edit: {
     title: 'Edit your profile',
-    lede: 'Changes you make here are marked as your own words, not as read from your resume.',
+    lede: 'What you change here is marked as your own words, not as read from your resume.',
     submit: 'Save changes',
     busy: 'Saving',
     done: 'Changes saved.',
@@ -114,92 +107,26 @@ const COPY: Record<
 
 const str = (value: string | number | null | undefined) => (value == null ? '' : String(value));
 
-function Source({ quote }: { quote: string | null | undefined }) {
-  if (quote === undefined) return null;
-  return quote ? (
-    <p className={styles.source}>
-      <b>From your resume:</b> “{quote}”
-    </p>
-  ) : (
-    <p className={styles.sourceMissing}>
-      <Icon name="alert" size="sm" />
-      We could not find where this came from in your resume. Check it.
-    </p>
-  );
-}
-
-function YearField(props: {
-  label: string;
-  name: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  hideLabel?: boolean;
-}) {
-  return (
-    <Field
-      label={props.label}
-      name={props.name}
-      hideLabel={props.hideLabel}
-      value={props.value}
-      onChange={(event) => props.onChange(event.target.value.replace(/\D/g, '').slice(0, 4))}
-      inputMode="numeric"
-      placeholder="Year"
-      autoComplete="off"
-      disabled={props.disabled}
-    />
-  );
-}
-
-function MonthField(props: {
-  label: string;
-  name: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <SelectField
-      label={props.label}
-      name={props.name}
-      hideLabel
-      value={props.value}
-      onChange={(event) => props.onChange(event.target.value)}
-      disabled={props.disabled}
-    >
-      <option value="">Month</option>
-      {MONTHS.map((month, index) => (
-        <option key={month} value={index + 1}>
-          {month}
-        </option>
-      ))}
-    </SelectField>
-  );
-}
-
-function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className={styles.iconBtn} aria-label={label} onClick={onClick}>
-      <Icon name="trash" size="sm" />
-    </button>
-  );
-}
-
-function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className={styles.sectionHead}>
-      <h2>{title}</h2>
-      {children}
-    </div>
-  );
-}
-
 const toYear = (value: string): number | null | 'bad' => {
   if (value === '') return null;
   return /^\d{4}$/.test(value) ? Number(value) : 'bad';
 };
 
-export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFormProps) {
+function bringIntoView(id: string) {
+  const field = document.getElementById(id);
+  field?.scrollIntoView({ block: 'center' });
+  field?.focus({ preventScroll: true });
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+export function ProfileForm({
+  mode,
+  initial,
+  sources,
+  resumeFileId,
+  isSetup = false,
+}: ProfileFormProps) {
   const copy = COPY[mode];
   const router = useRouter();
   const toast = useToast();
@@ -251,6 +178,43 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
     })),
   );
   const [newSkill, setNewSkill] = useState('');
+  /** Lines the person has said are right. Kept here only: it shortens the list to check. */
+  const [agreed, setAgreed] = useState<ReadonlySet<string>>(new Set());
+  const agree = (...refs: (string | null)[]) =>
+    setAgreed((list) => new Set([...list, ...refs.filter((ref) => ref !== null)]));
+
+  const checks =
+    mode === 'confirm'
+      ? listChecks(
+          { fullName, headline, location, summary, experience, education, skills },
+          sources,
+          agreed,
+        )
+      : [];
+  /** Jobs and schools that show their fields. The rest show what they say. */
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    () => new Set(checks.filter((check) => check.kind === 'missing').map((it) => it.entry ?? '')),
+  );
+  const setIsOpen = (target: string, isOpen: boolean) =>
+    setOpen((list) => {
+      const next = new Set(list);
+      if (isOpen) next.add(target);
+      else next.delete(target);
+      return next;
+    });
+
+  /** Open the job it is in, if any, and put the cursor on the control that settles it. */
+  function goTo(check: Check) {
+    const { entry } = check;
+    if (entry) flushSync(() => setIsOpen(entry, true));
+    document.getElementById(check.target)?.focus();
+  }
+  const isUnsure = (ref: string | null) =>
+    ref !== null && sources[ref] === null && !agreed.has(ref);
+  const source = (ref: string | null) =>
+    ref === null ? null : (
+      <Source quote={sources[ref]} isAgreed={agreed.has(ref)} onAgree={() => agree(ref)} />
+    );
 
   const patchExperience = (target: string, patch: Partial<Experience>) =>
     setExperience((list) =>
@@ -331,8 +295,26 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
 
   function submit() {
     const input = build();
+    // What a job or a school must have. Shown where it is missing, so it can be seen.
+    const blank = [
+      ...experience.filter((entry) => !entry.company.trim() || !entry.title.trim()),
+      ...education.filter((entry) => !entry.institution.trim()),
+    ];
+    const badYears = [...experience, ...education].filter((entry) =>
+      [entry.startYear, entry.endYear].some((year) => toYear(year) === 'bad'),
+    );
+    if (blank.length > 0 || badYears.length > 0) {
+      setOpen((list) => new Set([...list, ...[...blank, ...badYears].map((entry) => entry.uid)]));
+    }
+    // The first of them comes into view: it may be far from the button that was pressed.
+    const [toFix] = [...badYears, ...blank];
+    const at = !fullName.trim() ? FIELD.name : toFix ? FIELD.of(toFix.uid, 'first') : null;
+    const show = () => {
+      if (at) requestAnimationFrame(() => bringIntoView(at));
+    };
     if (typeof input === 'string') {
       setError(input);
+      show();
       return;
     }
     setError(null);
@@ -340,6 +322,7 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
       const result = await saveProfileAction(input, mode === 'confirm' ? resumeFileId : null);
       if (!result.ok) {
         setError(result.error);
+        show();
         return;
       }
       toast(copy.done);
@@ -348,26 +331,35 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
     });
   }
 
+  const { length: toCheck } = checks;
   return (
     <form
-      className={styles.narrowCol}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
+      // What the last save said is out of date as soon as something changes.
+      onChange={() => setError(null)}
     >
-      <Card>
-        <CardHeader
-          level={1}
-          title={copy.title}
-          actions={mode === 'confirm' ? <Badge tone="green">Resume read</Badge> : undefined}
-        />
-        <div className={styles.section}>
-          <p className={styles.lede}>{copy.lede}</p>
-          <div className={styles.grid2}>
+      <Frame kind="single">
+        <div className={styles.top}>
+          {isSetup ? <SetupStep step={1} /> : null}
+          <PageHeader
+            title={copy.title}
+            subtitle={copy.lede}
+            back={mode === 'edit' ? { href: '/profile', label: 'Profile' } : undefined}
+          />
+        </div>
+
+        {mode === 'confirm' ? <CheckList checks={checks} onGo={goTo} /> : null}
+
+        <Card>
+          <CardHeader title="About you" />
+          <div className={styles.fields}>
             <div>
               <Field
+                id={FIELD.name}
                 label="Full name"
                 name="fullName"
                 value={fullName}
@@ -376,10 +368,11 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                 maxLength={120}
                 required
               />
-              <Source quote={sources.fullName} />
+              {source('fullName')}
             </div>
             <div>
               <Field
+                id={FIELD.location}
                 label="Location"
                 name="location"
                 value={location}
@@ -387,10 +380,11 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                 maxLength={120}
                 placeholder="City"
               />
-              <Source quote={sources.location} />
+              {source('location')}
             </div>
-            <div className={styles.span2}>
+            <div className={styles.wide}>
               <Field
+                id={FIELD.headline}
                 label="Headline"
                 name="headline"
                 value={headline}
@@ -398,10 +392,11 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                 maxLength={200}
                 placeholder="Your current role, in a few words"
               />
-              <Source quote={sources.headline} />
+              {source('headline')}
             </div>
-            <div className={styles.span2}>
+            <div className={styles.wide}>
               <TextAreaField
+                id={FIELD.summary}
                 label="Summary"
                 name="summary"
                 value={summary}
@@ -409,141 +404,179 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                 maxLength={2000}
                 rows={3}
               />
-              <Source quote={sources.summary} />
+              {source('summary')}
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className={styles.section}>
-          <SectionHead title="Experience" />
-          {experience.length === 0 ? (
-            <p className={styles.small}>No jobs yet. Add the ones you want pitches to draw on.</p>
-          ) : null}
-          {experience.map((entry, index) => (
-            <fieldset key={entry.uid} className={styles.entry} aria-label={`Job ${index + 1}`}>
-              <div className={styles.entryHead}>
-                <span>Job {index + 1}</span>
-                <RemoveButton
-                  label={`Remove job ${index + 1}`}
-                  onClick={() => setExperience((list) => list.filter((it) => it.uid !== entry.uid))}
-                />
-              </div>
-              <div className={styles.grid2}>
-                <Field
-                  label="Company"
-                  name={`company-${entry.uid}`}
-                  value={entry.company}
-                  onChange={(event) => patchExperience(entry.uid, { company: event.target.value })}
-                  maxLength={200}
-                />
-                <Field
-                  label="Job title"
-                  name={`title-${entry.uid}`}
-                  value={entry.title}
-                  onChange={(event) => patchExperience(entry.uid, { title: event.target.value })}
-                  maxLength={200}
-                />
-                <div className={styles.span2}>
+        <Card>
+          <CardHeader
+            title="Experience"
+            subtitle={
+              experience.length === 0 ? 'Add the jobs you want pitches to draw on.' : undefined
+            }
+          />
+          {experience.map((entry, index) => {
+            const said = {
+              start: when(Number(entry.startYear) || null, Number(entry.startMonth) || null),
+              end: when(Number(entry.endYear) || null, Number(entry.endMonth) || null),
+            };
+            const unsure = [entry, ...entry.highlights].filter((line) => isUnsure(line.ref));
+            return (
+              <EntryShell
+                key={entry.uid}
+                what={`job ${index + 1}`}
+                title={entry.title || 'No job title yet'}
+                subtitle={entry.company || 'No company yet'}
+                meta={[period(said.start, said.end, entry.isCurrent), entry.location]
+                  .filter(Boolean)
+                  .join(' · ')}
+                badge={
+                  unsure.length > 0 ? (
+                    <Badge tone="amber">{plural(unsure.length, 'line')} to check</Badge>
+                  ) : undefined
+                }
+                quotes={[entry, ...entry.highlights].flatMap(({ ref }) =>
+                  ref && sources[ref] ? [sources[ref]] : [],
+                )}
+                isOpen={open.has(entry.uid)}
+                onToggle={(isOpen) => setIsOpen(entry.uid, isOpen)}
+                onRemove={() => setExperience((list) => list.filter((it) => it.uid !== entry.uid))}
+                read={
+                  <>
+                    {isUnsure(entry.ref) ? source(entry.ref) : null}
+                    {entry.highlights.length > 0 ? (
+                      <ul className={styles.lines}>
+                        {entry.highlights.map((highlight) => (
+                          <li key={highlight.uid}>
+                            {highlight.text}
+                            {isUnsure(highlight.ref) ? source(highlight.ref) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </>
+                }
+              >
+                <div className={styles.grid2}>
                   <Field
-                    label="Location"
-                    name={`location-${entry.uid}`}
-                    value={entry.location}
+                    id={FIELD.of(entry.uid, 'first')}
+                    label="Company"
+                    name={`company-${entry.uid}`}
+                    value={entry.company}
                     onChange={(event) =>
-                      patchExperience(entry.uid, { location: event.target.value })
+                      patchExperience(entry.uid, { company: event.target.value })
                     }
-                    maxLength={120}
+                    maxLength={200}
                   />
-                </div>
-              </div>
-              <div className={styles.dates}>
-                <div>
-                  <span className={styles.groupLabel}>Started</span>
-                  <div className={styles.datePair}>
-                    <MonthField
-                      label={`Job ${index + 1} start month`}
-                      name={`startMonth-${entry.uid}`}
-                      value={entry.startMonth}
-                      onChange={(value) => patchExperience(entry.uid, { startMonth: value })}
-                    />
-                    <YearField
-                      label={`Job ${index + 1} start year`}
-                      name={`startYear-${entry.uid}`}
-                      hideLabel
-                      value={entry.startYear}
-                      onChange={(value) => patchExperience(entry.uid, { startYear: value })}
+                  <Field
+                    label="Job title"
+                    name={`title-${entry.uid}`}
+                    value={entry.title}
+                    onChange={(event) => patchExperience(entry.uid, { title: event.target.value })}
+                    maxLength={200}
+                  />
+                  <div className={styles.wide}>
+                    <Field
+                      label="Location"
+                      name={`location-${entry.uid}`}
+                      value={entry.location}
+                      onChange={(event) =>
+                        patchExperience(entry.uid, { location: event.target.value })
+                      }
+                      maxLength={120}
                     />
                   </div>
-                </div>
-                <div>
-                  <span className={styles.groupLabel}>Ended</span>
-                  <div className={styles.datePair}>
-                    <MonthField
-                      label={`Job ${index + 1} end month`}
-                      name={`endMonth-${entry.uid}`}
-                      value={entry.isCurrent ? '' : entry.endMonth}
-                      onChange={(value) => patchExperience(entry.uid, { endMonth: value })}
-                      disabled={entry.isCurrent}
-                    />
-                    <YearField
-                      label={`Job ${index + 1} end year`}
-                      name={`endYear-${entry.uid}`}
-                      hideLabel
-                      value={entry.isCurrent ? '' : entry.endYear}
-                      onChange={(value) => patchExperience(entry.uid, { endYear: value })}
-                      disabled={entry.isCurrent}
-                    />
-                  </div>
-                </div>
-              </div>
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={entry.isCurrent}
-                  onChange={(event) =>
-                    patchExperience(entry.uid, { isCurrent: event.target.checked })
-                  }
-                />
-                I work here now
-              </label>
-              {entry.ref ? <Source quote={sources[entry.ref]} /> : null}
-
-              <div className={styles.highlights}>
-                <span className={styles.groupLabel}>What you did there</span>
-                {entry.highlights.map((highlight, at) => (
-                  <div key={highlight.uid}>
-                    <div className={styles.hlRow}>
-                      <TextAreaField
-                        label={`Job ${index + 1}, highlight ${at + 1}`}
-                        hideLabel
-                        name={`highlight-${highlight.uid}`}
-                        value={highlight.text}
-                        onChange={(event) =>
-                          patchHighlights(entry.uid, (list) =>
-                            list.map((it) =>
-                              it.uid === highlight.uid ? { ...it, text: event.target.value } : it,
-                            ),
-                          )
-                        }
-                        maxLength={600}
-                        rows={1}
+                  <div>
+                    <span className={styles.groupLabel}>Started</span>
+                    <div className={styles.datePair}>
+                      <MonthField
+                        label={`Job ${index + 1} start month`}
+                        name={`startMonth-${entry.uid}`}
+                        value={entry.startMonth}
+                        onChange={(value) => patchExperience(entry.uid, { startMonth: value })}
                       />
-                      <RemoveButton
-                        label={`Remove highlight ${at + 1} of job ${index + 1}`}
-                        onClick={() =>
-                          patchHighlights(entry.uid, (list) =>
-                            list.filter((it) => it.uid !== highlight.uid),
-                          )
-                        }
+                      <YearField
+                        id={FIELD.of(entry.uid, 'start')}
+                        label={`Job ${index + 1} start year`}
+                        name={`startYear-${entry.uid}`}
+                        hideLabel
+                        value={entry.startYear}
+                        onChange={(value) => patchExperience(entry.uid, { startYear: value })}
                       />
                     </div>
-                    {highlight.ref ? <Source quote={sources[highlight.ref]} /> : null}
                   </div>
-                ))}
-                {entry.highlights.length < LIMITS.highlightsPerEntry ? (
                   <div>
+                    <span className={styles.groupLabel}>Ended</span>
+                    <div className={styles.datePair}>
+                      <MonthField
+                        label={`Job ${index + 1} end month`}
+                        name={`endMonth-${entry.uid}`}
+                        value={entry.isCurrent ? '' : entry.endMonth}
+                        onChange={(value) => patchExperience(entry.uid, { endMonth: value })}
+                        disabled={entry.isCurrent}
+                      />
+                      <YearField
+                        id={FIELD.of(entry.uid, 'end')}
+                        label={`Job ${index + 1} end year`}
+                        name={`endYear-${entry.uid}`}
+                        hideLabel
+                        value={entry.isCurrent ? '' : entry.endYear}
+                        onChange={(value) => patchExperience(entry.uid, { endYear: value })}
+                        disabled={entry.isCurrent}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={entry.isCurrent}
+                    onChange={(event) =>
+                      patchExperience(entry.uid, { isCurrent: event.target.checked })
+                    }
+                  />
+                  I work here now
+                </label>
+                {source(entry.ref)}
+
+                <div className={styles.highlights}>
+                  <span className={styles.groupLabel}>What you did there</span>
+                  {entry.highlights.map((highlight, at) => (
+                    <div key={highlight.uid}>
+                      <div className={styles.lineRow}>
+                        <TextAreaField
+                          label={`Job ${index + 1}, highlight ${at + 1}`}
+                          hideLabel
+                          name={`highlight-${highlight.uid}`}
+                          value={highlight.text}
+                          onChange={(event) =>
+                            patchHighlights(entry.uid, (list) =>
+                              list.map((it) =>
+                                it.uid === highlight.uid ? { ...it, text: event.target.value } : it,
+                              ),
+                            )
+                          }
+                          maxLength={600}
+                          rows={1}
+                        />
+                        <RemoveButton
+                          label={`Remove highlight ${at + 1} of job ${index + 1}`}
+                          onClick={() =>
+                            patchHighlights(entry.uid, (list) =>
+                              list.filter((it) => it.uid !== highlight.uid),
+                            )
+                          }
+                        />
+                      </div>
+                      {source(highlight.ref)}
+                    </div>
+                  ))}
+                  {entry.highlights.length < LIMITS.highlightsPerEntry ? (
                     <Button
                       variant="ghost"
                       size="sm"
+                      className={styles.start}
                       onClick={() =>
                         patchHighlights(entry.uid, (list) => [
                           ...list,
@@ -554,61 +587,67 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                       <Icon name="plus" size="sm" />
                       Add a highlight
                     </Button>
-                  </div>
-                ) : null}
-              </div>
-            </fieldset>
-          ))}
+                  ) : null}
+                </div>
+              </EntryShell>
+            );
+          })}
           {experience.length < LIMITS.experience ? (
-            <div>
+            <div className={styles.add}>
               <Button
-                variant="quiet"
+                id={FIELD.addJob}
                 size="sm"
-                onClick={() =>
-                  setExperience((list) => [
-                    ...list,
-                    {
-                      uid: uid(),
-                      ref: null,
-                      company: '',
-                      title: '',
-                      location: '',
-                      startMonth: '',
-                      startYear: '',
-                      endMonth: '',
-                      endYear: '',
-                      isCurrent: false,
-                      highlights: [],
-                    },
-                  ])
-                }
+                onClick={() => {
+                  const added = uid();
+                  flushSync(() => {
+                    setExperience((list) => [
+                      ...list,
+                      {
+                        uid: added,
+                        ref: null,
+                        company: '',
+                        title: '',
+                        location: '',
+                        startMonth: '',
+                        startYear: '',
+                        endMonth: '',
+                        endYear: '',
+                        isCurrent: false,
+                        highlights: [],
+                      },
+                    ]);
+                    setIsOpen(added, true);
+                  });
+                  document.getElementById(FIELD.of(added, 'first'))?.focus();
+                }}
               >
                 <Icon name="plus" size="sm" />
                 Add a job
               </Button>
             </div>
           ) : null}
-        </div>
+        </Card>
 
-        <div className={styles.section}>
-          <SectionHead title="Education" />
-          {education.length === 0 ? <p className={styles.small}>No education added.</p> : null}
+        <Card>
+          <CardHeader title="Education" />
           {education.map((entry, index) => (
-            <fieldset
+            <EntryShell
               key={entry.uid}
-              className={styles.entry}
-              aria-label={`Education ${index + 1}`}
+              what={`education ${index + 1}`}
+              title={entry.institution || 'No school or college yet'}
+              subtitle={[entry.degree, entry.fieldOfStudy].filter(Boolean).join(', ')}
+              meta={period(entry.startYear || null, entry.endYear || null, false) ?? ''}
+              badge={isUnsure(entry.ref) ? <Badge tone="amber">To check</Badge> : undefined}
+              quotes={entry.ref && sources[entry.ref] ? [sources[entry.ref] as string] : []}
+              isOpen={open.has(entry.uid)}
+              onToggle={(isOpen) => setIsOpen(entry.uid, isOpen)}
+              onRemove={() => setEducation((list) => list.filter((it) => it.uid !== entry.uid))}
+              read={isUnsure(entry.ref) ? source(entry.ref) : null}
             >
-              <div className={styles.entryHead}>
-                <span>Education {index + 1}</span>
-                <RemoveButton
-                  label={`Remove education ${index + 1}`}
-                  onClick={() => setEducation((list) => list.filter((it) => it.uid !== entry.uid))}
-                />
-              </div>
               <div className={styles.grid2}>
-                <div className={styles.span2}>
+                <div className={styles.wide}>
                   <Field
+                    id={FIELD.of(entry.uid, 'first')}
                     label="School or college"
                     name={`institution-${entry.uid}`}
                     value={entry.institution}
@@ -647,48 +686,51 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                   onChange={(value) => patchEducation(entry.uid, { endYear: value })}
                 />
               </div>
-              {entry.ref ? <Source quote={sources[entry.ref]} /> : null}
-            </fieldset>
+              {source(entry.ref)}
+            </EntryShell>
           ))}
           {education.length < LIMITS.education ? (
-            <div>
+            <div className={styles.add}>
               <Button
-                variant="quiet"
+                id={FIELD.addEducation}
                 size="sm"
-                onClick={() =>
-                  setEducation((list) => [
-                    ...list,
-                    {
-                      uid: uid(),
-                      ref: null,
-                      institution: '',
-                      degree: '',
-                      fieldOfStudy: '',
-                      startYear: '',
-                      endYear: '',
-                    },
-                  ])
-                }
+                onClick={() => {
+                  const added = uid();
+                  flushSync(() => {
+                    setEducation((list) => [
+                      ...list,
+                      {
+                        uid: added,
+                        ref: null,
+                        institution: '',
+                        degree: '',
+                        fieldOfStudy: '',
+                        startYear: '',
+                        endYear: '',
+                      },
+                    ]);
+                    setIsOpen(added, true);
+                  });
+                  document.getElementById(FIELD.of(added, 'first'))?.focus();
+                }}
               >
                 <Icon name="plus" size="sm" />
                 Add education
               </Button>
             </div>
           ) : null}
-        </div>
+        </Card>
 
-        <div className={styles.section}>
-          <SectionHead title="Skills" />
-          {skills.length > 0 ? (
-            <ul className={styles.chips} aria-label="Skills" role="list">
-              {skills.map((skill) => {
-                const quote = skill.ref ? sources[skill.ref] : undefined;
-                return (
+        <Card>
+          <CardHeader title="Skills" />
+          <div className={styles.skills}>
+            {skills.length > 0 ? (
+              <ul className={styles.chips} aria-label="Skills" role="list">
+                {skills.map((skill) => (
                   <li
                     key={skill.uid}
-                    className={[styles.tag, quote === null && styles.tagFlag]
-                      .filter(Boolean)
-                      .join(' ')}
+                    className={styles.tag}
+                    data-unsure={isUnsure(skill.ref) || undefined}
                   >
                     <span>{skill.name}</span>
                     <button
@@ -699,67 +741,77 @@ export function ProfileForm({ mode, initial, sources, resumeFileId }: ProfileFor
                       <Icon name="x" size="sm" />
                     </button>
                   </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className={styles.small}>No skills added.</p>
-          )}
-          {skills.some((skill) => skill.ref && sources[skill.ref] === null) ? (
-            <p className={styles.sourceMissing}>
-              <Icon name="alert" size="sm" />
-              The highlighted skills were not found word for word in your resume. Keep them only if
-              they are true.
-            </p>
-          ) : null}
-          {skillQuotes.map(([quote, names]) => (
-            <p key={quote} className={styles.source}>
-              <b>From your resume:</b> “{quote}” <span>({names.join(', ')})</span>
-            </p>
-          ))}
-          {skills.length < LIMITS.skills ? (
-            <div className={styles.addRow}>
-              <Field
-                label="Add a skill"
-                name="newSkill"
-                value={newSkill}
-                onChange={(event) => setNewSkill(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    addSkill();
-                  }
-                }}
-                maxLength={80}
-                autoComplete="off"
-              />
-              <Button variant="quiet" onClick={addSkill}>
-                Add
-              </Button>
-            </div>
-          ) : null}
-        </div>
+                ))}
+              </ul>
+            ) : null}
+            {skills.some((skill) => isUnsure(skill.ref)) ? (
+              <p className={styles.unsure}>
+                <Icon name="alert" size="sm" />
+                <span>
+                  The marked skills are not in your resume word for word. Keep them only if they are
+                  true.
+                </span>
+                <button type="button" onClick={() => agree(...skills.map((skill) => skill.ref))}>
+                  They are true
+                </button>
+              </p>
+            ) : null}
+            {skills.length < LIMITS.skills ? (
+              <div className={styles.addRow}>
+                <Field
+                  id={FIELD.skill}
+                  label="Add a skill"
+                  name="newSkill"
+                  value={newSkill}
+                  onChange={(event) => setNewSkill(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      addSkill();
+                    }
+                  }}
+                  maxLength={80}
+                  autoComplete="off"
+                />
+                <Button onClick={addSkill}>Add</Button>
+              </div>
+            ) : null}
+            {skillQuotes.length > 0 ? (
+              <details className={styles.quotes}>
+                <summary>From your resume</summary>
+                <ul>
+                  {skillQuotes.map(([quote, names]) => (
+                    <li key={quote}>
+                      “{quote}” <span>({names.join(', ')})</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </div>
+        </Card>
 
-        <div className={styles.foot}>
-          {error ? (
-            <p className={styles.formError} role="alert">
-              {error}
-            </p>
-          ) : null}
-          <span className={styles.footNote}>
-            <Icon name="shield" size="sm" />
-            Pitches only use facts from your confirmed profile.
-          </span>
-          {mode === 'edit' ? (
-            <ButtonLink href="/profile" variant="quiet">
-              Cancel
-            </ButtonLink>
-          ) : null}
+        <p className={styles.promise}>
+          <Icon name="shield" size="sm" />
+          Pitches only use facts from your confirmed profile.
+        </p>
+
+        <div className={styles.saveBar}>
+          <div className={styles.saveNote}>
+            {error ? (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            ) : toCheck > 0 ? (
+              <p>{plural(toCheck, 'thing')} left to check</p>
+            ) : null}
+          </div>
+          {mode === 'edit' ? <ButtonLink href="/profile">Cancel</ButtonLink> : null}
           <Button type="submit" variant="primary" busy={pending}>
             {pending ? copy.busy : copy.submit}
           </Button>
         </div>
-      </Card>
+      </Frame>
     </form>
   );
 }

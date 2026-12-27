@@ -28,7 +28,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await signInAsNew(page, browser, baseURL as string, 'asha');
 
   // Home points a new candidate at onboarding.
-  await page.getByRole('link', { name: 'Set up your profile' }).click();
+  await page.getByRole('link', { name: 'Add your resume' }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
   // Too little text is refused before anything is sent.
@@ -41,14 +41,27 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
 
   // Every section is there to check, each with the resume line it came from.
   await expect(page.getByLabel('Full name')).toHaveValue('Asha Sample');
-  await expect(page.getByLabel('Company').first()).toHaveValue('Lantern Labs (fictional)');
-  await expect(page.getByLabel('School or college')).toHaveValue('Example Institute of Technology');
+  const job = page.getByRole('group', { name: 'Job 1' });
+  await expect(job.getByRole('heading', { name: 'Senior Product Manager' })).toBeVisible();
+  await expect(job.getByText('Lantern Labs (fictional)', { exact: true })).toBeVisible();
   await expect(
-    page.getByText(
+    job.getByText('Led a team of 6 across design and engineering.', { exact: true }),
+  ).toBeVisible();
+  await job.getByText('From your resume').click();
+  await expect(
+    job.getByText(
       '“Lantern Labs (fictional) - Senior Product Manager, Jan 2022 to now, Bengaluru”',
     ),
   ).toBeVisible();
-  await expect(page.getByText('“Skills: SQL, Experiment design, Pricing”')).toBeVisible();
+  const skillSource = page.getByText('“Skills: SQL, Experiment design, Pricing”');
+  await expect(skillSource).toBeHidden();
+  await page.getByText('From your resume').last().click();
+  await expect(skillSource).toBeVisible();
+  // Edit turns what a job or a school says into fields.
+  await page.getByRole('button', { name: 'Edit job 1' }).click();
+  await expect(page.getByLabel('Company')).toHaveValue('Lantern Labs (fictional)');
+  await page.getByRole('button', { name: 'Edit education 1' }).click();
+  await expect(page.getByLabel('School or college')).toHaveValue('Example Institute of Technology');
   await expectNoSidewaysScroll(page);
 
   // Nothing is in the profile until it is confirmed.
@@ -82,28 +95,35 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
   await page.getByRole('button', { name: 'Save preferences' }).click();
 
-  // And then to the confirmed profile.
+  // And then to the jobs that fit.
+  await expect(page).toHaveURL(/\/matches$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Jobs', exact: true })).toBeVisible();
+
+  // The profile is what was confirmed.
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('link', { name: 'Profile' }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByText('Senior Product Manager, payments')).toBeVisible();
   await expect(page.getByText('Roadmapping')).toBeVisible();
   await expect(page.getByText('Pricing', { exact: true })).toHaveCount(0);
-  const highlight = page
-    .getByRole('listitem')
+  const confirmed = page
+    .getByRole('article')
     .filter({ hasText: 'Cut checkout drop-off from 31% to 22% in two quarters.' });
-  await expect(highlight).toBeVisible();
-  // The resume line behind it is one click away.
-  await highlight.getByText('From your resume').click();
-  await expect(highlight.getByText('“Cut checkout drop-off')).toBeVisible();
+  await expect(confirmed).toBeVisible();
+  // The resume lines behind it are one click away.
+  await expect(confirmed.getByText('“Cut checkout drop-off')).toBeHidden();
+  await confirmed.getByText('From your resume').click();
+  await expect(confirmed.getByText('“Cut checkout drop-off')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
-  // The top bar now links to each working section, and home knows the profile is ready.
-  const nav = page.getByRole('navigation', { name: 'Main' });
+  // The top bar says where we are, and home greets them by name now that they are set up.
   await expect(nav.getByRole('link', { name: 'Resume' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Home' }).click();
-  // Phase 2: home now says so above a summary of matches, in place of the old placeholder.
-  await expect(page.getByText('Your profile and preferences are set.')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Matches', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Asha$/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Jobs for you' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
@@ -115,10 +135,8 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   await signInAsNew(page, browser, baseURL as string, 'ravi');
 
   // Preferences can be set before there is a profile.
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Preferences' })
-    .click();
+  await page.getByRole('button', { name: 'Your menu' }).click();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await expect(page).toHaveURL(/\/preferences$/);
   await page.getByLabel('Roles you want').fill('Data Analyst');
   await page.getByLabel('Roles you want').press('Enter');
@@ -170,11 +188,13 @@ test('a candidate edits their preferences and profile, and the changes stay', as
   // Preferences were already saved, so this goes straight to the profile.
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Ravi Example' })).toBeVisible();
-  await expect(page.getByText('Data Analyst · Quillstone Analytics (fictional)')).toBeVisible();
-  await expect(page.getByText('2021 to now')).toBeVisible();
+  const job = page.getByRole('article').filter({ hasText: 'Quillstone Analytics (fictional)' });
+  await expect(job.getByRole('heading', { name: 'Data Analyst' })).toBeVisible();
+  await expect(job.getByText('2021 to now')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Edit', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await expect(page).toHaveURL(/\/profile\/edit$/);
+  await page.getByRole('button', { name: 'Edit job 1' }).click();
   await expect(page.getByLabel('Company')).toHaveValue('Quillstone Analytics (fictional)');
   await page.getByRole('button', { name: 'Add a highlight' }).click();
   await page

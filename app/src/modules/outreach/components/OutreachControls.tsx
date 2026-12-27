@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
   approveDraftAction,
   cancelFollowUpsAction,
@@ -85,6 +85,17 @@ export function SeenMarker({ pitchId }: { pitchId: number }) {
     };
   }, [pitchId, router]);
   return null;
+}
+
+/** Put in the newest entry of a conversation: opens the page there when it is out of sight. */
+export function NewestInView() {
+  const mark = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const entry = mark.current?.parentElement;
+    if (!entry || entry.getBoundingClientRect().bottom < window.innerHeight * 0.7) return;
+    entry.scrollIntoView({ block: 'start' });
+  }, []);
+  return <span ref={mark} hidden />;
 }
 
 const ACTIONS = {
@@ -270,7 +281,9 @@ export function ReplyBox({
       <TextAreaField
         name="reply"
         label="Your reply"
-        rows={5}
+        hideLabel
+        placeholder="Write your reply"
+        rows={3}
         value={text}
         maxLength={MESSAGE_BODY_LIMIT}
         hint="Saving makes a draft. Nothing is sent until you approve the exact text and press Send."

@@ -1,11 +1,11 @@
 import Link from 'next/link';
-import { Badge, Card, CardBody, CardHeader } from '@/components/ui';
+import { Badge, Card, PageHeader } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { listReportQueue, REPORT_CATEGORY, type ReportCategory } from '@/modules/groups';
 import { acknowledgeReportAction } from '../../actions';
 import { DecisionForm } from '../../DecisionForm';
 import { formatWhen } from '../../format';
-import { Clock, Facts } from '../../parts';
+import { Cell, Clock, NoneWaiting, Table } from '../../parts';
 import styles from '../../staff.module.css';
 
 const LIMIT = 200;
@@ -15,57 +15,70 @@ export default async function StaffGroupReportsPage() {
   const now = new Date();
   const reports = await listReportQueue({ now, limit: LIMIT });
   return (
-    <Card>
-      <CardHeader
-        level={1}
+    <>
+      <PageHeader
         title="Group reports"
-        subtitle="Most urgent first. Acknowledging emails the person who reported. Open a report to read it and decide; opening one is logged."
+        subtitle="Most urgent first. Acknowledging emails the person who reported. Opening a report is logged."
       />
-      {reports.length === 0 ? <CardBody>None waiting.</CardBody> : null}
-      <ul className={styles.rows}>
-        {reports.map((report) => (
-          <li key={report.reportId} className={styles.row} data-testid="group-report-row">
-            <div className={styles.main}>
-              <div className={styles.title}>
-                <Link href={`/staff/groups/${report.reportId}`} prefetch={false}>
-                  Report {report.reportId}
-                </Link>
-                <span>{REPORT_CATEGORY[report.category as ReportCategory]?.label}</span>
-              </div>
-              <Facts>
-                <span>About a {report.targetKind}</span>
-                <span>Made {formatWhen(report.createdAt)}</span>
-                {report.isContentGone ? <span>Already gone from the group</span> : null}
-              </Facts>
+      {reports.length === 0 ? (
+        <NoneWaiting>None waiting.</NoneWaiting>
+      ) : (
+        <Card>
+          <Table
+            label="Group reports"
+            columns={['Report', 'About', 'Made', 'Decide by', 'Acknowledge by']}
+          >
+            {reports.map((report) => (
+              <tr key={report.reportId} data-testid="group-report-row">
+                <Cell>
+                  <span>
+                    <Link href={`/staff/groups/${report.reportId}`} prefetch={false}>
+                      Report {report.reportId}
+                    </Link>
+                    <small>{REPORT_CATEGORY[report.category as ReportCategory]?.label}</small>
+                  </span>
+                </Cell>
+                <Cell label="About">
+                  <span>
+                    A {report.targetKind}
+                    {report.isContentGone ? <small>Already gone from the group</small> : null}
+                  </span>
+                </Cell>
+                <Cell label="Made" isNumber>
+                  {formatWhen(report.createdAt)}
+                </Cell>
+                <Cell label="Decide by">
+                  {report.needsDecision ? (
+                    <Clock dueAt={report.dueAt} now={now} />
+                  ) : (
+                    <Badge>Decided</Badge>
+                  )}
+                </Cell>
+                <Cell label="Acknowledge by">
+                  {report.acknowledgedAt ? (
+                    <Badge tone="green">Acknowledged</Badge>
+                  ) : (
+                    <div className={styles.decide}>
+                      <Clock dueAt={report.ackDueAt} now={now} />
+                      <DecisionForm
+                        action={acknowledgeReportAction}
+                        values={{ reportId: report.reportId }}
+                        submit="Acknowledge"
+                        about={`report ${report.reportId}`}
+                      />
+                    </div>
+                  )}
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+          {reports.length === LIMIT ? (
+            <div className={styles.pager}>
+              Only the first {LIMIT} are shown. Decide some to see more.
             </div>
-            <div className={styles.side}>
-              {report.needsDecision ? (
-                <Clock label="Decide" dueAt={report.dueAt} now={now} />
-              ) : (
-                <Badge>Decided</Badge>
-              )}
-              {report.acknowledgedAt ? (
-                <Badge tone="green">Acknowledged</Badge>
-              ) : (
-                <>
-                  <Clock label="Acknowledge" dueAt={report.ackDueAt} now={now} />
-                  <DecisionForm
-                    action={acknowledgeReportAction}
-                    values={{ reportId: report.reportId }}
-                    submit="Acknowledge"
-                    about={`report ${report.reportId}`}
-                  />
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {reports.length === LIMIT ? (
-        <div className={styles.pager}>
-          Only the first {LIMIT} are shown. Decide some to see more.
-        </div>
-      ) : null}
-    </Card>
+          ) : null}
+        </Card>
+      )}
+    </>
   );
 }

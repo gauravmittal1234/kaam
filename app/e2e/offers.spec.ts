@@ -54,7 +54,7 @@ async function verifiedHiring(browser: Browser, baseURL: string): Promise<Page> 
   await expect(code).toContainText(email);
   await code.getByLabel('Code from the email').fill(await readSignInCode(browser, baseURL, email));
   await code.getByRole('button', { name: 'Check my work email' }).click();
-  await expect(page).toHaveURL(/\/hiring$/);
+  await expect(page).toHaveURL(/\/hiring\/roles\/new$/);
   return page;
 }
 
@@ -281,6 +281,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
 
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
+  await hiring.getByRole('button', { name: 'Yes, close it' }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');

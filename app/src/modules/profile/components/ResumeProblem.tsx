@@ -3,8 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { discardResumeAction } from '@/app/actions/profile';
-import { Button, ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
-import styles from './profile.module.css';
+import { MessagePage } from '@/components/forms/MessagePage';
+import { Button, ButtonLink } from '@/components/ui';
+import styles from './intake.module.css';
 
 const COPY = {
   unreadable: {
@@ -33,36 +34,30 @@ export function ResumeProblem({
   const [pending, start] = useTransition();
   const copy = COPY[kind];
   return (
-    <div className={styles.narrowCol}>
-      <Card>
-        <CardHeader level={1} title={copy.title} />
-        <div className={styles.section}>
-          <div className={styles.notice} role="alert">
-            <Icon name="alert" />
-            <div>
-              <b>{copy[source]}</b>
-              {copy.next}
-            </div>
-          </div>
-          <div className={styles.actionsRow}>
-            <Button
-              variant="primary"
-              busy={pending}
-              onClick={() =>
-                start(async () => {
-                  await discardResumeAction();
-                  router.refresh();
-                })
-              }
-            >
-              {kind === 'failed' ? 'Try again' : 'Try another resume'}
-            </Button>
-            <ButtonLink href="/onboarding/manual" variant="quiet">
-              Fill it in myself
-            </ButtonLink>
-          </div>
+    <MessagePage
+      title={copy.title}
+      icon="alert"
+      action={
+        <div className={styles.actions}>
+          <Button
+            variant="primary"
+            busy={pending}
+            onClick={() =>
+              start(async () => {
+                await discardResumeAction();
+                router.refresh();
+              })
+            }
+          >
+            {kind === 'failed' ? 'Try again' : 'Try another resume'}
+          </Button>
+          <ButtonLink href="/onboarding/manual">Fill it in myself</ButtonLink>
         </div>
-      </Card>
-    </div>
+      }
+    >
+      <div role="alert">
+        <b className={styles.why}>{copy[source]}</b> {copy.next}
+      </div>
+    </MessagePage>
   );
 }

@@ -1,3 +1,3 @@
 export { StartPitchButton } from './PitchControls';
 export { PitchReview } from './PitchReview';
-export { default as pitchStyles } from './pitch.module.css';
+export { CaseStudySheet, EmailSheet, plainBlocks, plainTitle, ResumeSheet } from './Sheets';

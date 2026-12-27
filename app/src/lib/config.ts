@@ -108,7 +108,11 @@ const schema = z.object({
   GOOGLE_TEST_BASE_URL: loopbackBase,
   // How often the worker looks for follow-ups that have fallen due and for new replies.
   OUTREACH_TICK_SECONDS: z.coerce.number().int().min(1).max(3600).default(300),
-  EMAIL_FINDER_ADAPTER: z.enum(['fake', 'off']).optional(),
+  // "hunter" finds the people a pitch can go to, with HUNTER_API_KEY. Each search costs credits.
+  EMAIL_FINDER_ADAPTER: z.enum(['fake', 'hunter', 'off']).optional(),
+  HUNTER_API_KEY: optionalString,
+  // Credits the finder may use in one month (in India), for everybody together. 50: the free plan.
+  EMAIL_FINDER_CREDITS_PER_MONTH: z.coerce.number().int().min(0).max(100_000).default(50),
   PAYMENTS_ADAPTER: z.enum(['fake', 'off']).optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
   NOTIFY_ADAPTER: z.enum(['dev', 'webhook', 'resend']).optional(),
@@ -208,11 +212,13 @@ export interface Config {
     webResearch: 'fake' | 'live' | 'off';
     webSearch: 'fake' | 'claude' | 'off';
     mail: 'dev' | 'gmail' | 'fake' | 'off';
-    emailFinder: 'fake' | 'off';
+    emailFinder: 'fake' | 'hunter' | 'off';
     payments: 'fake' | 'off';
     storage: 'local';
     notify: 'dev' | 'webhook' | 'resend';
   };
+  hunterApiKey: string | undefined;
+  emailFinderCreditsPerMonth: number;
   prepResearchPerDay: number;
   aiDollarsPerDay: number;
   /** Set when `adapters.notify` is "webhook". */
@@ -313,7 +319,7 @@ function productionProblems(
       ['WEB_RESEARCH_ADAPTER', 'live or off'],
       ['WEB_SEARCH_ADAPTER', 'claude or off'],
       ['MAIL_ADAPTER', 'gmail or off'],
-      ['EMAIL_FINDER_ADAPTER', 'off'],
+      ['EMAIL_FINDER_ADAPTER', 'hunter or off'],
       ['PAYMENTS_ADAPTER', 'off'],
     ] as const
   ).filter(([name]) => values[name] === 'fake');
@@ -446,6 +452,9 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   if (values.WEB_SEARCH_ADAPTER === 'claude' && !values.ANTHROPIC_API_KEY) {
     problems.push('ANTHROPIC_API_KEY is required when WEB_SEARCH_ADAPTER=claude.');
   }
+  if (values.EMAIL_FINDER_ADAPTER === 'hunter' && !values.HUNTER_API_KEY) {
+    problems.push('HUNTER_API_KEY is required when EMAIL_FINDER_ADAPTER=hunter.');
+  }
   if (!values.GOOGLE_CLIENT_ID !== !values.GOOGLE_CLIENT_SECRET) {
     problems.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.');
   } else if (values.MAIL_ADAPTER === 'gmail' && !values.GOOGLE_CLIENT_ID) {
@@ -538,6 +547,8 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       storage: values.STORAGE_ADAPTER,
       notify,
     },
+    hunterApiKey: values.HUNTER_API_KEY,
+    emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,
     prepResearchPerDay: values.PREP_RESEARCH_PER_DAY,
     aiDollarsPerDay: values.AI_DOLLARS_PER_DAY,
     notifyWebhook:

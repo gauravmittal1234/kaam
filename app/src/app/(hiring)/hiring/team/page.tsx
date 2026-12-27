@@ -9,5 +9,11 @@ export default async function TeamPage() {
   const { user, actor } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Team" />;
   const [account, team] = await Promise.all([getHiringAccount(user), listTeam(actor)]);
-  return <TeamView companyName={account.company?.name ?? 'your company'} team={team} />;
+  return (
+    <TeamView
+      companyName={account.company?.name ?? 'your company'}
+      domain={account.company?.domain ?? null}
+      team={team}
+    />
+  );
 }

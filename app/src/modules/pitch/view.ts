@@ -1,4 +1,6 @@
+import { getConfig } from '@/lib/config';
 import { loadCompanyStanding } from '@/modules/companies';
+import { creditsLeft } from '@/modules/finder-credits';
 import { getVoiceIntro } from '@/modules/profile';
 import { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 import type { PitchContext } from './context';
@@ -11,13 +13,21 @@ import {
   type RecipientRow,
   type VersionRow,
 } from './queries';
-import { planRecipients, RECIPIENT_LABELS, type RecipientPlan } from './recipients';
+import {
+  findCareersInbox,
+  findContactsInPosting,
+  planRecipients,
+  RECIPIENT_LABELS,
+  type RecipientPlan,
+} from './recipients';
 import { guardResumeText, resumeCheckLines } from './resume';
 import { DOC_KINDS, type DocKind } from './schema';
 import { paragraphsOf, resumeLines, sentencesOf } from './text';
 import {
   PITCH_ON_HOLD,
   type ClaimView,
+  type ContactHelp,
+  type ContactOption,
   type DocumentView,
   type PitchView,
   type PlanView,
@@ -38,6 +48,9 @@ export function toRecipientView(row: RecipientRow): RecipientView {
     emailSource: row.emailSource,
     emailConfidence: row.emailConfidence,
     isEmailVerified: row.isEmailVerified,
+    foundReason: row.foundReason,
+    emailProvenance: row.emailProvenance,
+    foundSourceUrl: row.foundSourceUrl,
   };
 }
 
@@ -205,6 +218,36 @@ export function currentHash(state: ApprovalState): string | null {
   return state.content ? approvalHash(state.content) : null;
 }
 
+/** What the candidate can do when there is no person to send this to. Null: there is one. */
+async function contactHelp(loaded: Loaded, context: PitchContext): Promise<ContactHelp | null> {
+  const isThere = loaded.recipients.some((item) => item.type !== 'careers_inbox' && item.email);
+  if (isThere || loaded.pitch.sentAt || loaded.pitch.status === 'drafting') return null;
+  const { adapters, emailFinderCreditsPerMonth } = getConfig();
+  const options: ContactOption[] = [];
+  const domain = context.company?.websiteDomain ?? null;
+  const printed =
+    findContactsInPosting(context.role.descriptionText, domain).find(
+      (contact) => contact.type === 'careers_inbox',
+    )?.email ??
+    findCareersInbox(context.research?.pages.flatMap((page) => page.emails) ?? [], domain);
+  if (printed && !(await findDoNotContact(printed))) {
+    options.push({ kind: 'careers_inbox', email: printed });
+  }
+  if (/^https?:\/\//.test(context.role.applyUrl)) {
+    options.push({ kind: 'apply_link', url: context.role.applyUrl });
+  }
+  options.push({ kind: 'type_address' });
+  const email = currentVersions(loaded.versions).email;
+  if (email) options.push({ kind: 'copy_text', subject: email.title ?? '', body: email.body });
+  const reason =
+    adapters.emailFinder === 'off'
+      ? 'finder_off'
+      : adapters.emailFinder === 'hunter' && (await creditsLeft(emailFinderCreditsPerMonth)) < 1
+        ? 'limit_reached'
+        : 'nobody_found';
+  return { reason, options };
+}
+
 export async function buildPitchView(loaded: Loaded, context: PitchContext): Promise<PitchView> {
   const { pitch } = loaded;
   const held = currentVersions(loaded.versions);
@@ -279,6 +322,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     },
     recipients: loaded.recipients.map(toRecipientView),
     plan: state.plan,
+    contactHelp: await contactHelp(loaded, context),
     voice: {
       isAvailable: voiceIntro !== null,
       isIncluded: pitch.isVoiceIntroIncluded,

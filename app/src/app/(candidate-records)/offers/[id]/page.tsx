@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { panelStyles as styles } from '@/components/forms';
-import { ButtonLink, Card, CardHeader } from '@/components/ui';
+import { ButtonLink, Card, CardBody, CardHeader, Frame, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getOfferHelp } from '@/modules/negotiation';
 import { CompareCard, CounterCard } from '@/modules/negotiation/components';
@@ -34,17 +33,49 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
           (each) => each.applicationId === offer.applicationId && each.status !== 'replaced',
         )
       : undefined;
-  return (
-    <div className={styles.stack}>
-      <Link href="/offers" className={styles.back}>
-        ← Interviews and offers
-      </Link>
+  const isOpen = offer.status === 'open';
+  const canAccept = isOpen && !offer.isPastDue && !offer.isOnHold;
+  const head = (
+    <>
+      <PageHeader
+        back={{ href: '/offers', label: 'Interviews and offers' }}
+        title={offer.roleTitle}
+        subtitle={offer.companyName}
+      />
       <OfferStateNotice offer={offer} newerId={newer?.id ?? null} />
-      <Card>
-        <CardHeader level={1} title={offer.roleTitle} subtitle={offer.companyName} />
-        <OfferSheet offer={offer} side="candidate" />
-        <div className={styles.section}>
-          <div className={styles.row}>
+    </>
+  );
+  return (
+    <Stack>
+      {isOpen ? head : null}
+      <Frame
+        kind={isOpen ? 'work' : 'single'}
+        right={
+          isOpen ? (
+            <>
+              <CompareCard help={help} />
+              {help.pay ? <PayCard view={help.pay} /> : null}
+            </>
+          ) : undefined
+        }
+      >
+        {isOpen ? null : head}
+        <Card>
+          <CardHeader title={offer.source === 'outside' ? 'Your offer' : 'What they offer'} />
+          <OfferSheet offer={offer} side="candidate" />
+        </Card>
+        <Card>
+          <CardHeader
+            title="What you can do"
+            subtitle={
+              offer.source === 'outside'
+                ? 'Only you see this offer. Answer the company the way they wrote to you.'
+                : canAccept
+                  ? 'You can ask a question, or ask for more, before you answer.'
+                  : undefined
+            }
+          />
+          <CardBody className={styles.row}>
             {offer.source === 'outside' ? (
               <>
                 <AddOutsideOffer current={offer} />
@@ -52,10 +83,10 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
               </>
             ) : (
               <>
-                {offer.status === 'open' ? (
+                {isOpen ? (
                   <AnswerOffer
                     offerId={offer.id}
-                    canAccept={!offer.isPastDue && !offer.isOnHold}
+                    canAccept={canAccept}
                     summary={offerLine(offer)}
                   />
                 ) : null}
@@ -64,18 +95,10 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
                 </ButtonLink>
               </>
             )}
-          </div>
-        </div>
-      </Card>
-      {offer.status === 'open' ? (
-        <div className={styles.split}>
-          <CounterCard help={help} />
-          <div className={styles.stack}>
-            <CompareCard help={help} />
-            {help.pay ? <PayCard view={help.pay} /> : null}
-          </div>
-        </div>
-      ) : null}
-    </div>
+          </CardBody>
+        </Card>
+        {isOpen ? <CounterCard help={help} /> : null}
+      </Frame>
+    </Stack>
   );
 }

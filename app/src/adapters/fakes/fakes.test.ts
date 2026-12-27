@@ -47,6 +47,21 @@ describe('FakeMail', () => {
   });
 });
 
+describe('FakeEmailFinder', () => {
+  it('finds only the people a test put in, by department', async () => {
+    const finder = new FakeEmailFinder();
+    const query = { companyDomain: 'example.test', seniorities: [], limit: 1 };
+    expect(await finder.findPeople({ ...query, departments: ['hr'] })).toEqual([]);
+    finder.addPerson('example.test', { fullName: 'A B', position: 'Recruiter', department: 'hr' });
+    finder.addPerson('example.test', { fullName: 'C D', position: 'HR Lead', department: 'hr' });
+    expect(await finder.findPeople({ ...query, departments: ['hr'] })).toEqual([
+      expect.objectContaining({ fullName: 'A B', email: 'a.b@example.test', isVerified: false }),
+    ]);
+    expect(await finder.findPeople({ ...query, departments: ['it'] })).toEqual([]);
+    expect(finder.searches).toHaveLength(3);
+  });
+});
+
 describe('FakeJobFeed and FakeEmailFinder', () => {
   it('return only what a test put in', async () => {
     const feed = new FakeJobFeed();

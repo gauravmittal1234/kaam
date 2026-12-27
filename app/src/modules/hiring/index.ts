@@ -9,6 +9,7 @@
  * - nothing here reads a candidate's pay, preferences, matches, groups or tracker. The
  *   hiring side is given what the candidate sent, and that is all.
  */
+export { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB } from './alerts';
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
 export {
   getHiringPageActor,
@@ -79,7 +80,6 @@ export {
 export {
   addNote,
   getApplication,
-  getHiringHome,
   listRoleApplications,
   markHiringThreadSeen,
   moveStage,
@@ -87,11 +87,21 @@ export {
   sendHiringMessage,
   type ApplicationDetail,
   type ApplicationSummary,
-  type AttentionItem,
-  type HiringHome,
   type NoteView,
   type ThreadMessage,
 } from './applications';
+export {
+  countHiringWaiting,
+  getHiringHome,
+  listApplicants,
+  listConversations,
+  type Applicant,
+  type ApplicantList,
+  type AttentionItem,
+  type Conversation,
+  type HiringHome,
+  type Need,
+} from './inbox';
 export {
   getHiringAttention,
   getOwnApplicationForPitch,

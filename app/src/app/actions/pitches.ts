@@ -6,6 +6,9 @@ import { errors } from '@/lib/errors';
 import {
   addRecipient,
   approvePitch,
+  chooseOtherPerson,
+  FOUND_TYPES,
+  listOtherPeople,
   removeRecipient,
   requestRecheck,
   restoreDocumentVersion,
@@ -14,6 +17,7 @@ import {
   setSizeTier,
   setVoiceIntroIncluded,
   startPitch,
+  type OtherPerson,
 } from '@/modules/pitch';
 import { asCandidate, type ActionResult } from './as-candidate';
 
@@ -124,6 +128,30 @@ export async function removePitchRecipientAction(
   return asCandidate('pitch.remove_recipient_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await removeRecipient(user.id, id, recipientId);
+    refresh(id);
+    return {};
+  });
+}
+
+/** Who else the finder already has for the same place. Reads only what is stored. */
+export async function otherPitchPeopleAction(
+  pitchId: unknown,
+  type: unknown,
+): Promise<ActionResult<{ people: OtherPerson[] }>> {
+  return asCandidate('pitch.other_people_failed', async (user) => {
+    const place = z.enum(FOUND_TYPES).safeParse(type);
+    if (!place.success) throw errors.validation('Choose a person on this pitch.');
+    return { people: await listOtherPeople(user.id, pitchIdOf(pitchId), place.data) };
+  });
+}
+
+export async function choosePitchPersonAction(
+  pitchId: unknown,
+  input: unknown,
+): Promise<ActionResult> {
+  return asCandidate('pitch.choose_person_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await chooseOtherPerson(user.id, id, input);
     refresh(id);
     return {};
   });

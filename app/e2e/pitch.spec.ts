@@ -26,6 +26,7 @@ const emailCard = (page: Page) => page.getByTestId('doc-email');
 const claims = (page: Page) => page.getByTestId('claims');
 const recipients = (page: Page) => page.getByTestId('recipients');
 const approval = (page: Page) => page.getByTestId('approval');
+const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const NEW_SENTENCE = 'I led a team of 6 across design and engineering.';
 
 /** Change the email text in the editor and save it. */
@@ -49,10 +50,10 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   // There is a way in from the navigation, and nothing there yet.
   await page
     .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Pitches' })
+    .getByRole('link', { name: 'Applications' })
     .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Pitches' })).toBeVisible();
-  await expect(page.getByText('No pitches yet')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Applications' })).toBeVisible();
+  await expect(page.getByText('No applications yet')).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   // Start from a row in Matches.
@@ -72,15 +73,37 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   const body = page.getByTestId('email-body');
   await expect(body).toContainText('Hello,');
   await expect(body).toContainText('Asha Sample');
-  // The case study and the tailored resume, built from the confirmed profile.
+  // The case study and the tailored resume, built from the confirmed profile, on their own tabs.
+  await expect(page.getByTestId('case-study-body')).toBeHidden();
+  await tab(page, 'Case study').click();
+  await expect(body).toBeHidden();
+  await expect(page.getByTestId('case-study-body')).toBeVisible();
   await expect(page.getByTestId('case-study-body')).toContainText(
     'What I would do in the first 90 days',
   );
+  await expectNoSidewaysScroll(page);
+  // The evidence follows the open document. A claim about the company names the page it came
+  // from, with a link and the day it was read.
+  const aboutThem = claims(page)
+    .getByTestId('claim')
+    .filter({ hasText: 'More than 12,000 merchants use Tidewater checkout.' })
+    .first();
+  await expect(aboutThem).toBeVisible();
+  const source = aboutThem.getByTestId('claim-source');
+  await expect(source.getByRole('link')).toHaveAttribute('href', 'https://tidewater.example/');
+  await expect(source.getByRole('link')).toHaveAttribute('rel', /noopener/);
+  await expect(source).toContainText(/read \d{1,2} \w{3} \d{4}/);
+  await tab(page, 'Resume').click();
+  await expect(aboutThem).toBeHidden();
   const resume = page.getByTestId('resume-body');
+  await expect(resume).toBeVisible();
   await expect(resume).toContainText(
     'Senior Product Manager — Lantern Labs (fictional) · Jan 2022 to now · Bengaluru',
   );
   await expect(resume).toContainText('Payments, Pricing, Experiment design, SQL');
+
+  await expectNoSidewaysScroll(page);
+  await tab(page, 'Email').click();
 
   // Every claim sits beside its evidence: the quoted words and where they are from.
   await expect(page.getByTestId('count-supported')).toHaveText('10 claims backed');
@@ -94,14 +117,6 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   );
   await expect(aboutMe.getByTestId('claim-source')).toHaveText('Your confirmed profile');
   await expect(aboutMe).toContainText('Backed by the source');
-  // A claim about the company names the page it came from, with a link and the day it was read.
-  const aboutThem = claims(page)
-    .getByTestId('claim')
-    .filter({ hasText: 'More than 12,000 merchants use Tidewater checkout.' })
-    .first();
-  await expect(aboutThem.getByRole('link')).toHaveAttribute('href', 'https://tidewater.example/');
-  await expect(aboutThem.getByRole('link')).toHaveAttribute('rel', /noopener/);
-  await expect(aboutThem.getByTestId('claim-source')).toContainText(/read \d{1,2} \w{3} \d{4}/);
   // The sentence in the email is marked and points at its evidence.
   await expect(
     body.locator('[data-state="supported"]').filter({ hasText: '31% to 22%' }),
@@ -149,14 +164,18 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(body).not.toContainText('national product award');
 
   // The tailored resume refuses anything the profile does not hold.
+  await tab(page, 'Resume').click();
   const resumeCard = page.getByTestId('doc-resume');
   await resumeCard.getByRole('button', { name: 'Edit tailored resume' }).click();
   const resumeBox = resumeCard.getByLabel('Resume text');
   await resumeBox.fill((await resumeBox.inputValue()).replace('31% to 22%', '31% to 9%'));
   await resumeCard.getByRole('button', { name: 'Save tailored resume' }).click();
   await expect(resumeCard.getByRole('alert')).toContainText('not add to it');
+  // Words that are not saved cannot be approved.
+  await expect(approval(page)).toContainText('Save or cancel your edit first');
   await resumeCard.getByRole('button', { name: 'Cancel' }).click();
   await expect(resume).toContainText('31% to 22%');
+  await tab(page, 'Email').click();
 
   // Recipients. The company's size is not settled by what we hold, so the candidate is asked.
   await expect(approval(page).getByTestId('approval-blockers')).toContainText(
@@ -205,9 +224,11 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expectNoSidewaysScroll(page);
 
   // It is listed as approved, and survives a reload.
+  // The old address of the list still works.
   await page.goto('/pitches');
-  const listed = page.getByRole('region', { name: 'Approved, not sent' }).getByTestId('pitch-row');
-  await expect(listed).toContainText(ROLE);
+  await expect(page).toHaveURL(/\/tracker$/);
+  const listed = page.getByTestId('tracker-row').filter({ hasText: ROLE });
+  await expect(listed).toHaveAttribute('data-stage', 'approved');
   await expectNoSidewaysScroll(page);
   await listed.getByRole('link', { name: ROLE, exact: true }).click();
   await expect(status(page)).toHaveText('Approved');
@@ -257,7 +278,7 @@ test('another person cannot open, poll or change someone else’s pitch', async 
     // A pitch that does not exist looks exactly the same.
     expect((await other.goto('/pitches/987654'))?.status()).toBe(404);
     await other.goto('/pitches');
-    await expect(other.getByText('No pitches yet')).toBeVisible();
+    await expect(other.getByText('No applications yet')).toBeVisible();
   } finally {
     await otherContext.close();
   }

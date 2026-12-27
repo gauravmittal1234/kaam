@@ -1,9 +1,19 @@
 import Link from 'next/link';
-import { panelStyles as styles } from '@/components/forms';
-import { Badge, ButtonLink, Card, CardHeader, type BadgeTone } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardHeader,
+  CompanyMark,
+  Icon,
+  type BadgeTone,
+  type IconName,
+} from '@/components/ui';
+import { panelStyles as panel } from '@/components/forms';
 import { writeMoment } from '@/lib/india-time';
 import type { OwnInterview } from '@/modules/interviews';
 import type { PrepSummary } from '../types';
+import styles from './prep.module.css';
 
 const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> = {
   researching: { text: 'Researching', tone: 'indigo' },
@@ -14,17 +24,18 @@ const STATUS: Record<PrepSummary['status'], { text: string; tone: BadgeTone }> =
 
 export function PrepList({ preps }: { preps: PrepSummary[] }) {
   return preps.map((prep) => (
-    <section key={prep.id} className={styles.section} data-testid="prep-item">
-      <div className={styles.between}>
-        <p className={styles.title}>
-          <Link href={`/prep/${prep.id}`}>{prep.roleTitle}</Link>{' '}
-          <span className={styles.small}>{prep.companyName}</span>
-        </p>
-        <Badge tone={STATUS[prep.status].tone}>{STATUS[prep.status].text}</Badge>
+    <section key={prep.id} className={styles.row} data-testid="prep-item">
+      <CompanyMark name={prep.companyName} />
+      <div className={styles.rowWords}>
+        <h3>
+          <Link href={`/prep/${prep.id}`}>{prep.roleTitle}</Link>
+        </h3>
+        <p>{prep.companyName}</p>
+        {prep.startsAt ? (
+          <p className={panel.small}>Interview on {writeMoment(prep.startsAt)}, India time</p>
+        ) : null}
       </div>
-      {prep.startsAt ? (
-        <p className={styles.small}>Interview on {writeMoment(prep.startsAt)}, India time</p>
-      ) : null}
+      <Badge tone={STATUS[prep.status].tone}>{STATUS[prep.status].text}</Badge>
     </section>
   ));
 }
@@ -34,24 +45,57 @@ export function UpcomingInterviews({ interviews }: { interviews: OwnInterview[] 
     <Card data-testid="prep-upcoming">
       <CardHeader title="Your coming interviews" />
       {interviews.map((interview) => (
-        <section key={interview.id} className={styles.section}>
-          <div className={styles.between}>
-            <div>
-              <p className={styles.title}>
-                {interview.roleTitle} <span className={styles.small}>{interview.companyName}</span>
-              </p>
-              <p className={styles.small}>
-                {interview.startsAt
-                  ? `${writeMoment(interview.startsAt)}, India time`
-                  : 'Time not fixed yet'}
-              </p>
-            </div>
-            <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm" variant="outline">
-              Prepare<span className="visually-hidden"> for {interview.companyName}</span>
-            </ButtonLink>
+        <section key={interview.id} className={styles.row}>
+          <CompanyMark name={interview.companyName} />
+          <div className={styles.rowWords}>
+            <h3>{interview.roleTitle}</h3>
+            <p>{interview.companyName}</p>
+            <p className={panel.small}>
+              {interview.startsAt
+                ? `${writeMoment(interview.startsAt)}, India time`
+                : 'Time not fixed yet'}
+            </p>
           </div>
+          <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm">
+            Prepare<span className="visually-hidden"> for {interview.companyName}</span>
+          </ButtonLink>
         </section>
       ))}
+    </Card>
+  );
+}
+
+const GET: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'briefcase', title: 'The company', text: 'Researched now, with a source for each fact.' },
+  {
+    icon: 'chat',
+    title: 'Questions to expect',
+    text: 'From your CV and this job, with a plan for each answer.',
+  },
+  {
+    icon: 'eye',
+    title: 'Questions to ask',
+    text: 'And what a good or a worrying answer sounds like.',
+  },
+  { icon: 'idea', title: 'Estimates and cases', text: 'To work through on paper before the day.' },
+];
+
+/** Beside the list and the form: what a preparation holds. */
+export function WhatYouGet() {
+  return (
+    <Card>
+      <CardHeader title="What you get" />
+      <ul className={styles.get}>
+        {GET.map((item) => (
+          <li key={item.title}>
+            <Icon name={item.icon} />
+            <span>
+              <strong>{item.title}</strong>
+              {item.text}
+            </span>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

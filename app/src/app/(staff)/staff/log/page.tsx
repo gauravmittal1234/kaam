@@ -1,4 +1,4 @@
-import { ButtonLink, Card, CardBody, CardHeader } from '@/components/ui';
+import { ButtonLink, Card, CardBody, PageHeader } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { listStaffActions } from '@/modules/staff';
 import { ActionLog } from '../../ActionLog';
@@ -13,20 +13,21 @@ export default async function StaffLogPage({ searchParams }: PageProps<'/staff/l
   const rows = await listStaffActions({ limit: PAGE, beforeId: before ?? undefined });
   const oldest = rows.at(-1);
   return (
-    <Card>
-      <CardHeader
-        level={1}
+    <>
+      <PageHeader
         title="Log"
         subtitle="Everything staff did here, newest first. It cannot be changed from the desk."
       />
-      {rows.length > 0 ? <ActionLog rows={rows} /> : <CardBody>Nothing more.</CardBody>}
-      {oldest && rows.length === PAGE ? (
-        <div className={styles.pager}>
-          <ButtonLink href={`/staff/log?before=${oldest.id}`} size="sm" prefetch={false}>
-            Older
-          </ButtonLink>
-        </div>
-      ) : null}
-    </Card>
+      <Card>
+        {rows.length > 0 ? <ActionLog rows={rows} /> : <CardBody>Nothing more.</CardBody>}
+        {oldest && rows.length === PAGE ? (
+          <div className={styles.pager}>
+            <ButtonLink href={`/staff/log?before=${oldest.id}`} size="sm" prefetch={false}>
+              Older
+            </ButtonLink>
+          </div>
+        ) : null}
+      </Card>
+    </>
   );
 }

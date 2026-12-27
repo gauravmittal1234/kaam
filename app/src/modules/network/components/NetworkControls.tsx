@@ -30,15 +30,20 @@ export function DeleteAllConnections({ total }: { total: number }) {
             Delete all {total.toLocaleString('en-IN')} connections from Rolish for good? This cannot
             be undone.
           </span>
-          <Button size="sm" className={styles.danger} busy={pending} onClick={remove}>
+          <Button size="sm" variant="danger" busy={pending} onClick={remove}>
             Yes, delete all
           </Button>
-          <Button size="sm" variant="quiet" onClick={() => setAsking(false)}>
+          <Button size="sm" onClick={() => setAsking(false)}>
             Keep them
           </Button>
         </>
       ) : (
-        <Button size="sm" variant="ghost" className={styles.danger} onClick={() => setAsking(true)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={`${styles.danger} ${styles.flush}`}
+          onClick={() => setAsking(true)}
+        >
           Delete all connections
         </Button>
       )}
@@ -73,7 +78,7 @@ export function AiSortButton() {
     });
   return (
     <div className={styles.row}>
-      <Button size="sm" variant="quiet" busy={pending} onClick={sort} data-testid="ai-sort">
+      <Button size="sm" busy={pending} onClick={sort} data-testid="ai-sort">
         Sort the rest with AI
       </Button>
       <p role="alert" className={styles.formError} hidden={!error}>

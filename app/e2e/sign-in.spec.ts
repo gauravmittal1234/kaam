@@ -20,8 +20,8 @@ test('a candidate signs in with an emailed code, lands on home and signs out', a
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Your profile isn't set up yet" })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Rolish' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add your resume' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
   const cookies = await page.context().cookies();
@@ -32,6 +32,7 @@ test('a candidate signs in with an emailed code, lands on home and signs out', a
   await page.goto('/hiring');
   await expect(page).toHaveURL(/\/home$/);
 
+  await page.getByRole('button', { name: 'Your menu' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto('/home');
