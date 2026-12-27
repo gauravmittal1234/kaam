@@ -13,7 +13,7 @@ mkdir -p "$stage/app" "$stage/site"
 # Named one by one, so nothing else (.env files, uploads) can slip in.
 (cd "$root/app" && tar -cf - --exclude='*.test.ts' --exclude='*.test.tsx' \
   --exclude='.next/cache' --exclude='.next/dev' --exclude='.next/types' \
-  .next src scripts drizzle public package.json package-lock.json next.config.ts tsconfig.json) |
+  .next src scripts drizzle package.json package-lock.json next.config.ts tsconfig.json) |
   tar -xf - -C "$stage/app"
 (cd "$root/site" && tar -cf - build.py site.css site.js img) | tar -xf - -C "$stage/site"
 (cd "$stage/app" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)

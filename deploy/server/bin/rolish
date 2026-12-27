@@ -148,7 +148,7 @@ case "$command" in
     [ -e /srv/rolish/previous ] || fail 'There is no version before this one.'
     runuser -u deploy -- /usr/local/lib/rolish/activate --back "$(readlink -f /srv/rolish/previous)"
     ;;
-  backup) systemctl start rolish-backup.service && journalctl -u rolish-backup -n 1 -o cat ;;
+  backup) systemctl start rolish-backup.service && journalctl -u rolish-backup -n 20 -o cat | grep 'Backed up' | tail -n 1 ;;
   staff) app "$SETTINGS" scripts/staff.ts "$@" ;;
   logs) journalctl -u "rolish-${1:-web}" -n 200 --no-pager -o cat ;;
   status)
@@ -158,7 +158,7 @@ case "$command" in
     done
     curl -fsS -m 5 -o /dev/null http://127.0.0.1:3100/api/health 2>/dev/null &&
       echo 'App and database: well' || echo 'App and database: NOT ANSWERING'
-    echo "Newest backup: $(ls -1 /var/lib/rolish-backups | grep 'dump$' | sort | tail -n 1 || true)"
+    echo "Newest backup: $(find /var/lib/rolish-backups -name '*.dump' -printf '%f\n' | sort | tail -n 1)"
     df -h --output=pcent,avail / | tail -n 1 | sed 's/^ */Disk used, free: /'
     free -m | awk '/^Mem/ {print "Memory available: " $7 " MB of " $2 " MB"}'
     ;;

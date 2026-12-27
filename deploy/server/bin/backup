@@ -7,6 +7,8 @@ machine. To put a copy back, see docs/SERVER.md.
 import os, subprocess, sys, time
 from urllib.parse import parse_qs, unquote, urlsplit
 
+# Named, so that another version on the machine is never picked up instead.
+TOOLS = '/usr/lib/postgresql/17/bin/'
 FOLDER, KEEP_DAYS = '/var/lib/rolish-backups', 7
 os.umask(0o077)
 url = urlsplit(os.environ['DATABASE_URL'])
@@ -25,10 +27,10 @@ if 'sslrootcert' in query:
 name = os.path.join(FOLDER, time.strftime('rolish-%Y%m%d-%H%M%S.dump', time.gmtime()))
 part = name + '.part'
 try:
-    subprocess.run(['pg_dump', '--format=custom', '--schema=public', '--no-owner',
+    subprocess.run([TOOLS + 'pg_dump', '--format=custom', '--schema=public', '--no-owner',
                     '--no-privileges', '--file', part], env=env, check=True)
     # Readable from end to end, and with our tables in it.
-    listing = subprocess.run(['pg_restore', '--list', part], env=env, check=True,
+    listing = subprocess.run([TOOLS + 'pg_restore', '--list', part], env=env, check=True,
                              capture_output=True, text=True).stdout
     if 'TABLE DATA public schema_migrations' not in listing:
         sys.exit('The copy has no Rolish tables in it.')

@@ -59,7 +59,7 @@ Into a new, empty database, never over the one in use:
 
 ```sh
 psql "$NEW_DATABASE_URL" -c 'DROP SCHEMA public CASCADE'
-pg_restore --exit-on-error --no-owner --dbname "$NEW_DATABASE_URL" rolish-….dump
+/usr/lib/postgresql/17/bin/pg_restore --exit-on-error --no-owner --dbname "$NEW_DATABASE_URL" rolish-….dump
 ```
 
 On Supabase, then take the API roles' rights away again, as was done on 27 December 2026. Point `DATABASE_URL` at the new one with `sudo rolish set DATABASE_URL`. If the whole machine is lost, start a new one from the newest snapshot and move the static address to it.

@@ -2,15 +2,28 @@
 # Sets up a whole Rolish server on this machine and tries to break it. For a throwaway Ubuntu
 # 24.04 machine only (GitHub's): it changes the firewall, SSH and the web server.
 #   DATABASE_URL=postgres://…@localhost/… deploy/test/server.sh release.tar.gz
+# The redirects below are meant to run as the ordinary user.
+# shellcheck disable=SC2024,SC2015
 set -euo pipefail
 [ "${CI:-}" = true ] || { echo 'Only for a throwaway machine.' >&2; exit 1; }
 release=$(readlink -f "$1")
 root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 step() { printf '\n=== %s\n' "$*"; }
+# Reads to the end. `grep -q` leaves at the first match, and what feeds it then fails.
+has() { grep "$@" >/dev/null; }
 die() { echo "FAILED: $*" >&2; exit 1; }
 refused() { if "$@" >"$work/refused" 2>&1; then die "should have been refused: $*"; fi; }
-trap 'code=$?; [ $code = 0 ] || for unit in rolish-web rolish-worker rolish-prepare rolish-backup caddy; do echo "--- $unit"; sudo journalctl -u $unit -n 40 --no-pager -o cat || true; done; exit $code' EXIT
+explain() {
+  local code=$?
+  [ $code = 0 ] && return
+  for unit in rolish-web rolish-worker rolish-prepare rolish-backup caddy; do
+    echo "--- $unit"
+    sudo journalctl -u "$unit" -n 40 --no-pager -o cat || true
+  done
+  exit $code
+}
+trap explain EXIT
 
 APP=https://app.rolish.test
 SITE=https://rolish.test
@@ -57,11 +70,11 @@ step 'Over real HTTPS, through the web server'
 sudo cat /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt >"$work/ca.crt"
 get() { curl -sS --cacert "$work/ca.crt" -m 25 "$@"; }
 [ "$(get "$APP/api/health")" = '{"ok":true}' ] || die 'the app does not answer'
-get -o /dev/null -w '%{http_code} %{redirect_url}' "http://app.rolish.test/sign-in" | grep -q "^308 $APP/sign-in" || die 'plain http is not sent to https'
-get "$APP/sign-in" | grep -q noindex || die 'search engines are not asked to stay away'
-get "$SITE/" | grep -qi '<title>' || die 'the website does not answer'
-get -o /dev/null -w '%{redirect_url}' https://www.rolish.test/x | grep -q "^$SITE/x" || die 'www does not lead to the website'
-sudo ss -ltnH 'sport = :3100' | grep -q '127.0.0.1:3100' || die 'the app is not on this machine only'
+get -o /dev/null -w '%{http_code} %{redirect_url}' "http://app.rolish.test/sign-in" | has "^308 $APP/sign-in" || die 'plain http is not sent to https'
+get "$APP/sign-in" | has noindex || die 'search engines are not asked to stay away'
+get "$SITE/" | has -i '<title>' || die 'the website does not answer'
+get -o /dev/null -w '%{redirect_url}' https://www.rolish.test/x | has "^$SITE/x" || die 'www does not lead to the website'
+sudo ss -ltnH 'sport = :3100' | has '127.0.0.1:3100' || die 'the app is not on this machine only'
 [ "$(sudo ss -ltnH 'sport = :3100' | wc -l)" = 1 ] || die 'the app is reachable around the web server'
 (cd "$root/app" && SERVER_URL=$APP npx playwright test --config playwright.server.config.ts)
 
@@ -102,9 +115,9 @@ printf 'not-an-address' | refused sudo rolish set INVITED_EMAILS
 printf 'postgres://nobody:wrong@localhost:5432/none' | refused sudo rolish set DATABASE_URL
 [ "$(get "$APP/api/health")" = '{"ok":true}' ] || die 'the app did not survive'
 printf 'asha.invited@example.test,ravi.invited@example.test' | sudo rolish set INVITED_EMAILS
-sudo grep -c '^INVITED_EMAILS=' /etc/rolish/rolish.env | grep -qx 1 || die 'the setting is there twice'
+sudo grep -c '^INVITED_EMAILS=' /etc/rolish/rolish.env | has -x 1 || die 'the setting is there twice'
 sudo rolish staff add ravi.invited@example.test 'Ravi Sample'
-sudo rolish staff list | grep -q 'Staff: 1' || die 'the staff command does not work'
+sudo rolish staff list | has 'Staff: 1' || die 'the staff command does not work'
 
 step 'Back up, and put the copy back in an empty database'
 sudo rolish backup
@@ -114,7 +127,7 @@ sudo cat "$dump" >"$work/copy.dump"
 psql "$DATABASE_URL" -qc 'CREATE DATABASE restored'
 copy=${DATABASE_URL%/*}/restored
 psql "$copy" -qc 'DROP SCHEMA public CASCADE'
-pg_restore --exit-on-error --no-owner --dbname "$copy" "$work/copy.dump"
+/usr/lib/postgresql/17/bin/pg_restore --exit-on-error --no-owner --dbname "$copy" "$work/copy.dump"
 for table in users staff_members schema_migrations; do
   is=$(psql "$copy" -Atc "SELECT count(*) FROM $table")
   [ "$is" -gt 0 ] && [ "$is" = "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM $table")" ] || die "$table differs in the copy"
@@ -124,8 +137,8 @@ step 'How it stands'
 sudo rolish status | tee "$work/status"
 [ "$(grep -c ': active' "$work/status")" = 4 ] || die 'something is not running'
 for unit in rolish-web rolish-worker rolish-backup.timer caddy; do systemctl is-enabled "$unit" >/dev/null || die "$unit would not start after a restart"; done
-sudo ufw status | grep -q 'Status: active' || die 'the firewall is off'
-sudo sshd -T | grep -qx 'passwordauthentication no' || die 'SSH takes passwords'
+sudo ufw status | has 'Status: active' || die 'the firewall is off'
+sudo sshd -T | has -x 'passwordauthentication no' || die 'SSH takes passwords'
 for unit in rolish-web rolish-worker; do echo "$unit memory: $(($(systemctl show -p MemoryCurrent --value $unit) / 1048576)) MB"; done
 sudo journalctl -u rolish-web -u rolish-worker -o cat --no-pager | grep -E '"level":"error"' | head -n 5 || true
 echo 'The server works.'

@@ -19,6 +19,8 @@ ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0
 Restart=always
 RestartSec=3
 TimeoutStopSec=20
+# How Next.js ends when it is asked to stop.
+SuccessExitStatus=143
 ReadWritePaths=/var/lib/rolish
 NoNewPrivileges=yes
 ProtectSystem=strict

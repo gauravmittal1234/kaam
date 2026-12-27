@@ -5,6 +5,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 [ "$(id -u)" = 0 ] || { echo 'Run this with sudo.' >&2; exit 1; }
+# shellcheck source=/dev/null
 . /etc/os-release
 [ "$ID-$VERSION_ID" = ubuntu-24.04 ] || { echo 'This is for Ubuntu 24.04 only.' >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
@@ -98,4 +99,4 @@ if [ -z "$(swapon --show --noheadings)" ]; then
   swapon /swapfile
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
 fi
-echo "Ready: Node $(/usr/bin/node --version), $(caddy version | cut -d' ' -f1), $(pg_dump --version)"
+echo "Ready: Node $(/usr/bin/node --version), $(caddy version | cut -d' ' -f1), $(/usr/lib/postgresql/17/bin/pg_dump --version)"
