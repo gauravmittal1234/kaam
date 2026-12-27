@@ -1,5 +1,6 @@
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
 import { registerStaffQueue } from '@/modules/staff';
+import { HIRING_ALERTS_JOB, runHiringAlerts } from './alerts';
 import { HIRING_INTAKE_JOB, runIntakeSweep } from './intake';
 import { companiesQueue, heldCompaniesQueue } from './review';
 import { lapseWorkEmails } from './verify';
@@ -20,4 +21,10 @@ if (!registeredHandlers()[HIRING_INTAKE_JOB]) {
     },
     { timeoutMs: 60_000 },
   );
+}
+
+if (!registeredHandlers()[HIRING_ALERTS_JOB]) {
+  registerJobHandler(HIRING_ALERTS_JOB, async () => void (await runHiringAlerts()), {
+    timeoutMs: 120_000,
+  });
 }
