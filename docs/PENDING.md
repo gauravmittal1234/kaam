@@ -22,8 +22,10 @@ Everything else here can wait until after those.
 - [ ] Supabase runs PostgreSQL 17; the tests run on 16. Run them once on 17 before launch.
 - [ ] Before real people join: move Supabase to a paid plan, for automatic backups and so the project is not paused.
 
-- [x] The email-sending service is Resend (chosen 27 Dec 2026). The sender is built: `NOTIFY_ADAPTER=resend`. It has not sent a real email yet.
-- [ ] Resend: add the DNS records for `mail.rolish.in`, put `RESEND_API_KEY` (sending access only) in `.env`, then try one sign-in code to your own address.
+- [x] The email-sending service is Resend (chosen 27 Dec 2026). The sender is built: `NOTIFY_ADAPTER=resend`. On 27 Dec 2026 one test sign-in email was sent to the founder, and Resend reported it delivered.
+- [x] Resend: `mail.rolish.in` is verified, and `RESEND_API_KEY` is in `.env`. The sender is `NOTIFY_FROM=Rolish <no-reply@mail.rolish.in>`; nobody can reply to it.
+- [ ] Resend: the key was made with full access. Change it to sending access, for `mail.rolish.in` only.
+- [ ] On this computer codes still go to `/dev/mailbox`: the sample people have made-up addresses, and mail to those would bounce and harm the domain's name.
 - [ ] Resend's free plan stops at 100 emails a day and 3,000 a month (checked 27 Dec 2026). After that nobody can get a sign-in code. Move to a paid plan before launch.
 - [ ] Tell the production server its own address and its database: `APP_URL` (the `https` address people open, such as https://rolish.in) and `DATABASE_URL`. It will not start without both.
 - [ ] `AUTH_SECRET` for production: a random value of 32 or more characters, kept in the host's secret store. The app refuses to start in production without it.
