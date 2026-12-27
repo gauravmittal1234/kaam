@@ -15,25 +15,25 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="preload" href="img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav dark">
+<header class="nav on-light">
   <div class="nav-in">
     <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
     <nav class="links" id="links" aria-label="Main"><a href="index.html">For candidates</a><a href="hiring.html">For hiring teams</a><a href="insiders.html">Insiders</a><a href="trust.html">How we work</a><a href="pricing.html">Pricing</a></nav>
-    <span class="sp"></span>
-    <a class="btn m sm" href="start.html">Get early access</a>
-    <button class="menu" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="btn small" href="start.html">Get early access</a>
+    <button class="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="light start"><div class="wrap split" style="align-items:start">
+<section class="join"><div class="wrap">
   <div>
     <h1 id="joinH">Get early access.</h1>
-    <p class="lede" id="joinL" style="margin-top:20px">We are opening Rolish in small groups. Tell us who you are and we will write to you when your group opens.</p>
-    <form class="form" id="join" action="http://localhost:3100/api/waitlist" method="post" data-post style="margin-top:36px">
-      <div class="field"><label id="asL">I am</label><div class="pick" role="radiogroup" aria-labelledby="asL" style="grid-template-columns:repeat(3,1fr)">
+    <p class="lede" id="joinL">We are opening Rolish in small groups. Tell us who you are and we will write to you when your group opens.</p>
+    <form class="form" id="join" action="http://localhost:3100/api/waitlist" method="post" data-post>
+      <div class="field"><span class="lab" id="asL">I am</span><div class="pick" role="radiogroup" aria-labelledby="asL">
         <span><input type="radio" name="as" id="as-candidate" value="candidate" checked><label for="as-candidate">Job seeker</label></span>
         <span><input type="radio" name="as" id="as-hiring" value="hiring"><label for="as-hiring">Hiring</label></span>
         <span><input type="radio" name="as" id="as-insider" value="insider"><label for="as-insider">Insider</label></span></div></div>
@@ -45,28 +45,24 @@
       <section class="notice" aria-labelledby="noticeH"><h2 id="noticeH">What we do with your details</h2><dl><dt>Who we are</dt><dd>[company’s legal name: not set], which runs Rolish.</dd><dt>What we collect</dt><dd>Your name, your email, whether you are looking for a job, hiring or an insider, and the role or company you type, if you type one.</dd><dt>Why</dt><dd>To keep your place on the early-access list and to email you about that place. Nothing else. We do not sell your details or give them to anyone for their own use.</dd><dt>How long</dt><dd>If you do not confirm your email within 2 days, we delete what you sent. After that we delete it when you leave the list, or one year after you joined, whichever is first. To stop misuse of this form we also keep scrambled codes made from your email and network address, for up to 3 days.</dd><dt>Your choices</dt><dd>You can leave the list at any time with the link in every email we send, or on the page “Leave the list”. That deletes your entry. To see or correct what we hold, or to complain, write to [contact address: not set]. If you are not satisfied with our answer, you can complain to the Data Protection Board of India.</dd></dl><p class="fine">Draft wording. A lawyer has not reviewed it yet.</p></section>
       <div class="field"><label class="tick"><input type="checkbox" name="agree" value="yes" required aria-describedby="agreeE"><span>I am 18 or older, and I agree to [company’s legal name: not set] using these details to manage my place on the list.</span></label><div class="err" id="agreeE">Tick the box to join.</div></div>
       <p class="problem" id="problem" role="alert" hidden></p>
-      <button class="btn m" type="submit" id="joinB"><span>Join early access</span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="btn ink" type="submit" id="joinB"><span>Join early access</span></button>
     </form>
-    <div class="done" id="sent" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1" style="font-size:36px;line-height:42px">Check your email.</h2><p class="lede">Look for our email to <b id="sentTo"></b>, open the link in it and press the button there. You are not on the list until you do, and we delete the request after 2 days.</p><p class="fine">Nothing after a few minutes? Look in spam, then ask for it again. One address gets at most three emails a day from this form.</p><p class="problem" id="againProblem" role="alert" hidden></p><div class="again"><button class="btn g" type="button" id="again">Send it again</button><button class="btn g" type="button" id="other">Use another address</button></div></div>
+    <div class="done" id="sent" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1">Check your email.</h2><p class="lede">Look for our email to <b id="sentTo"></b>, open the link in it and press the button there. You are not on the list until you do, and we delete the request after 2 days.</p><p class="fine">Nothing after a few minutes? Look in spam, then ask for it again. One address gets at most three emails a day from this form.</p><p class="problem" id="againProblem" role="alert" hidden></p><div class="again"><button class="btn line" type="button" id="again">Send it again</button><button class="btn line" type="button" id="other">Use another address</button></div></div>
   </div>
-  <div class="ui" id="steps"><div class="ui-h"><b style="flex:1">What happens once you are in</b></div>
-    <div class="urow"><span class="chip i step">1</span><span class="bd"><b>Upload your resume</b><span>Check what Rolish read from it</span></span></div>
-    <div class="urow"><span class="chip i step">2</span><span class="bd"><b>Say what you want</b><span>Role, place, company stage and minimum pay</span></span></div>
-    <div class="urow"><span class="chip i step">3</span><span class="bd"><b>Pick a role and read your first pitch</b><span>Edit it, skip it or send it</span></span></div></div>
+  <div class="steps" id="steps"><h2>Once you are in</h2><ol><li><b>Upload your resume</b><span>Check what Rolish read from it</span></li><li><b>Say what you want</b><span>Role, place, company stage and minimum pay</span></li><li><b>Pick a role and read your first pitch</b><span>Edit it, skip it or send it</span></li></ol></div>
 </div></section>
 
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-g">
-      <div><a class="brand" href="index.html"><i></i>Rolish</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
-      <div><h4>Candidates</h4><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
-      <div><h4>Hiring teams</h4><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
-      <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a></div>
+      <div class="foot-b"><a class="brand" href="index.html"><i></i>Rolish</a><p>Hiring that starts with an idea, not a form. Built in India.</p></div>
+      <div><h2>Candidates</h2><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
+      <div><h2>Hiring teams</h2><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
+      <div><h2>Rolish</h2><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a></div>
     </div>
-    <div class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are illustrative.</span></div>
+    <p class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are made up. The people in the pictures are not customers.</span></p>
   </div>
 </footer>
-<script src="site.js"></script>
 </body>
 </html>
