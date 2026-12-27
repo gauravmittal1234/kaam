@@ -35,13 +35,22 @@ Open **http://localhost:3100** (not `127.0.0.1`). Pages are slow the first time 
 
 **Look for:** anything read wrongly or left out.
 
-## 2. Jobs (5 minutes)
+## 2. Your resume (5 minutes)
+
+1. Open **Resume**. Try the four formats and the colours, hide a line, and add a phone number.
+2. Download the PDF and the Word file. Open both.
+3. Press **Set it up** under **Web resume**, choose what to show, and publish. Open the link in a private window. Then press **Take it down**: the link must stop working.
+4. If you have your LinkedIn data export, choose it on the resume upload screen instead of a PDF.
+
+**Look for:** would you send this resume as it is? On the live site a web resume is a real public page, so use a made-up person, or take it down after.
+
+## 3. Jobs (5 minutes)
 
 Open **Jobs**. These are real open jobs read from about 39 companies' job boards. Companies marked "(fictional)" are samples.
 
 **Look for:** are the first ten sensible for this person? Do the reasons make sense? Does **View original posting** open the real advert?
 
-## 3. A pitch (10 minutes)
+## 4. A pitch (10 minutes)
 
 1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. Drafting takes one to three minutes.
 2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
@@ -51,7 +60,7 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 
 **Look for:** would you send this email in your own name? This is the most important question in the whole test.
 
-## 4. A reply (5 minutes)
+## 5. A reply (5 minutes)
 
 1. At `/dev/mailbox`, find the sent pitch and press the button to simulate a reply. Write what a recruiter might write.
 2. Open **Messages**. The reply is there within a minute, sorted by AI.
@@ -65,7 +74,7 @@ Open **Jobs**. These are real open jobs read from about 39 companies' job boards
 3. Check three things in the result: a figure against its source, a question against your own CV, and one practice sum.
 4. Limits: 5 packs a person in 24 hours, 10 new companies for everybody, and a share of the daily AI limit.
 
-## 5. The hiring side (10 minutes)
+## 6. The hiring side (10 minutes)
 
 Do this in a private window, **before** sending the pitch in step 3 if you want that pitch to appear here.
 
@@ -77,7 +86,7 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 6. **Not moving forward** asks once more before it closes the application.
 7. A verified hiring user gets at most one email every three hours when new applications or replies wait. It holds counts and a link, no names. Here it goes to `/dev/mailbox`.
 
-## 6. Network, groups and insiders (5 minutes)
+## 7. Network, groups and insiders (5 minutes)
 
 - **Network:** upload a LinkedIn connections export if you have one. The page says how to ask LinkedIn for it; it can take up to two days.
 - **Side panel beside LinkedIn** (Chrome on a computer):
@@ -88,7 +97,7 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 - **Groups:** create one and post in it.
 - **Insiders:** open one and book a session. Payments are pretend here. On the live server payments are off, so nothing can be booked and the pages say so.
 
-## 7. The staff desk (3 minutes)
+## 8. The staff desk (3 minutes)
 
 1. Sign in as `desk@rolish.example` and open `/staff`: new companies, reports, the waitlist, and a log of everything staff do.
    On **Waitlist**, "Let people in" emails the next people in line that they can sign in, once each (to the pretend mailbox).
@@ -98,7 +107,7 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 
 Use an account you made for this, not Asha: it cannot be undone. Press the name at the top right, then **Send me a code**. The code is in `/dev/mailbox`. The page says what goes and what stays. Afterwards the same address can join again as someone new.
 
-## 8. The website (3 minutes)
+## 9. The website (3 minutes)
 
 In a third terminal:
 
