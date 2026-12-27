@@ -81,7 +81,9 @@ test('sign-in works under the production security policy', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Start with your resume' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Start with your resume' }),
+  ).toBeVisible();
   // The page is styled: the stylesheet was not blocked.
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
