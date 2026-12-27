@@ -9,7 +9,7 @@ export default function InsiderNotFound() {
       <NotOpenYet mode={paymentsMode()} />
       <StatusPage
         title="This is not here"
-        art="nothing"
+        art="lost"
         action={
           <ButtonLink href="/insiders" variant="primary">
             Go to insiders

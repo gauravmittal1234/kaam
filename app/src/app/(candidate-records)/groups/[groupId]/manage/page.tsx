@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink, Card, CardBody, CardHeader, EmptyState, Stack } from '@/components/ui';
+import {
+  BackLink,
+  Card,
+  CardBody,
+  CardHeader,
+  EmptyState,
+  Frame,
+  Icon,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { canModerate, getGroup, listGroupReports } from '@/modules/groups';
 import {
@@ -33,28 +42,36 @@ export default async function ManageGroupPage({
     <Stack>
       <BackLink href="/groups" label="Groups" />
       <GroupTop userId={user.id} group={group} current="manage" />
-      <div className={styles.manage}>
-        <Stack>
-          <Card>
+      <Frame
+        kind="rail"
+        right={
+          <div className={styles.aboutGroup}>
+            <h2>Reports</h2>
             {reports.length === 0 ? (
-              <EmptyState icon="check" title="No open reports">
-                What members report appears here. You are not shown who reported it.
-              </EmptyState>
-            ) : (
-              <>
-                <CardHeader title="Reports" subtitle="You are not shown who reported it." />
-                <ul className={styles.reports} aria-label="Open reports">
-                  {reports.map((report) => (
-                    <li key={report.reportId}>
-                      <ReportRow groupId={group.groupId} report={report} />
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+              <p className={styles.calm}>
+                <Icon name="check" size="sm" />
+                No open reports
+              </p>
+            ) : null}
+            <p className={styles.small}>
+              What members report appears on this page. You are not shown who reported it.
+            </p>
+            <GrievanceNote />
+          </div>
+        }
+      >
+        {reports.length > 0 ? (
+          <Card>
+            <CardHeader title="To look at" />
+            <ul className={styles.reports} aria-label="Open reports">
+              {reports.map((report) => (
+                <li key={report.reportId}>
+                  <ReportRow groupId={group.groupId} report={report} />
+                </li>
+              ))}
+            </ul>
           </Card>
-          <GrievanceNote />
-        </Stack>
+        ) : null}
         {group.role === 'owner' ? (
           <Card>
             <CardHeader title="Group details" />
@@ -70,8 +87,14 @@ export default async function ManageGroupPage({
               />
             </CardBody>
           </Card>
+        ) : reports.length === 0 ? (
+          <Card>
+            <EmptyState icon="check" title="Nothing needs you" tall>
+              Only the owner can change what the group is called and who can join.
+            </EmptyState>
+          </Card>
         ) : null}
-      </div>
+      </Frame>
     </Stack>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, PageHeader, Stack } from '@/components/ui';
+import { Badge, ButtonLink, Card, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listNotes } from '@/modules/notetaker';
 import {
@@ -24,14 +24,20 @@ export default async function NotetakerPage() {
     return (
       <Stack>
         <PageHeader title="Interview notes" actions={<HowItWorks />} />
-        <SampleNote />
-        <div className={styles.lead}>
-          <h2>No interviews recorded yet</h2>
-          <p>After a recorded call, your own note looks like this one.</p>
-          <ButtonLink href="/notetaker/connect" variant="primary">
-            Set it up
+        <section className={styles.first}>
+          <div>
+            <Badge tone="amber">Not open yet</Badge>
+            <h2>No interviews recorded yet</h2>
+            <p>
+              The recorder cannot be added today. When it opens, each call you record becomes a note
+              like the one below.
+            </p>
+          </div>
+          <ButtonLink href="/prep" variant="primary">
+            Prepare for an interview
           </ButtonLink>
-        </div>
+        </section>
+        <SampleNote />
       </Stack>
     );
   }
@@ -40,16 +46,18 @@ export default async function NotetakerPage() {
       <PageHeader
         title="Interview notes"
         subtitle="Only you can see them."
-        actions={
-          <>
-            <HowItWorks />
-            <ButtonLink href="/notetaker/connect">Recorder</ButtonLink>
-          </>
-        }
+        actions={<HowItWorks />}
       />
       <Card>
         <NotesList items={items} label="Your recordings" />
       </Card>
+      <section className={styles.first}>
+        <div>
+          <h2>Another round coming up?</h2>
+          <p>Go through the questions they are likely to ask, with your own answers.</p>
+        </div>
+        <ButtonLink href="/prep">Prepare for an interview</ButtonLink>
+      </section>
       {items.some(isWaiting) ? <AutoRefresh /> : null}
     </Stack>
   );

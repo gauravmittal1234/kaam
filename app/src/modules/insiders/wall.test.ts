@@ -41,6 +41,7 @@ const STAFF = [
   'getSessionForStaff',
   'liftSuspension',
   'listInsiderReports',
+  'listReportNames',
   'listWaitingSessions',
   'releaseHoldByStaff',
   'resolveInsiderReport',

@@ -1,16 +1,26 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Avatar, ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import {
+  ButtonLink,
+  Card,
+  EmptyState,
+  Icon,
+  PageHeader,
+  Stack,
+  type IconName,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { isBookingOn, listSessions, type SessionView } from '@/modules/insiders';
+import { isBookingOn, listSessions, paymentsMode, type SessionView } from '@/modules/insiders';
 import {
   DateStub,
   insiderStyles as styles,
   NetworkTabs,
+  OtherFace,
   startsIn,
   StatusBadge,
 } from '@/modules/insiders/components';
-import { formatPaise } from '@/modules/insiders/constants';
+import { formatPaise, testMark } from '@/modules/insiders/constants';
+import { FREE_CANCEL_HOURS } from '@/modules/insiders/policy';
 import { formatWhen } from '@/modules/insiders/schedule';
 
 export const metadata: Metadata = { title: 'My sessions', robots: { index: false, follow: false } };
@@ -29,7 +39,7 @@ function Next({ session, now }: { session: SessionView; now: Date }) {
       <DateStub startsAt={session.startsAt} countdown={startsIn(session.startsAt, now)} />
       <div className={styles.ticketIn}>
         <div className={styles.ticketWho}>
-          <Avatar name={session.otherName} size="lg" />
+          <OtherFace session={session} size="lg" />
           <div>
             <h3>{session.otherName}</h3>
             <p>{whoOf(session)}</p>
@@ -40,6 +50,7 @@ function Next({ session, now }: { session: SessionView; now: Date }) {
           <span className="visually-hidden">{formatWhen(session.startsAt)} IST. </span>
           {session.minutes} minutes, India time. {session.side === 'candidate' ? '' : 'You get '}
           {formatPaise(price)}
+          {testMark(paymentsMode())}
         </p>
         <div>
           <ButtonLink href={`/insiders/sessions/${session.sessionId}`} variant="primary">
@@ -54,7 +65,7 @@ function Next({ session, now }: { session: SessionView; now: Date }) {
 function Slim({ session }: { session: SessionView }) {
   return (
     <li className={styles.slim}>
-      <Avatar name={session.otherName} />
+      <OtherFace session={session} />
       <div>
         <Link href={`/insiders/sessions/${session.sessionId}`}>{session.otherName}</Link>
         <p className={styles.small}>
@@ -63,6 +74,36 @@ function Slim({ session }: { session: SessionView }) {
       </div>
       <StatusBadge session={session} />
     </li>
+  );
+}
+
+const AHEAD: Record<SessionView['side'], [IconName, string, string][]> = {
+  candidate: [
+    ['calendar', 'Before', `Cancel ${FREE_CANCEL_HOURS} hours or more ahead for a full refund.`],
+    ['external', 'An hour before', 'The meeting link appears on the session’s page.'],
+    ['chat', 'After', 'Say how it went. That closes the session.'],
+  ],
+  insider: [
+    ['external', 'Before', 'Add the meeting link on the session’s page.'],
+    ['calendar', 'If you cannot come', 'Ask to move it. They pick another time or cancel.'],
+    ['rupee', 'After', 'The payout is added to your balance once it is settled.'],
+  ],
+};
+
+/** What is left to do around the next session, in order. */
+function Ahead({ side }: { side: SessionView['side'] }) {
+  return (
+    <ol className={styles.ahead} aria-label="What happens next">
+      {AHEAD[side].map(([icon, when, what]) => (
+        <li key={when}>
+          <Icon name={icon} size="sm" />
+          <p>
+            <strong>{when}</strong>
+            {what}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -75,7 +116,7 @@ export default async function SessionsPage() {
   return (
     <Stack>
       <PageHeader title="My sessions" />
-      <NetworkTabs current="/insiders/sessions" isBookingOn={isOn} />
+      <NetworkTabs current="/insiders" isBookingOn={isOn} />
       {next ? (
         <section className={styles.people} aria-labelledby="coming">
           <h2 id="coming" className="visually-hidden">
@@ -107,16 +148,25 @@ export default async function SessionsPage() {
           </EmptyState>
         </Card>
       )}
-      {past.length > 0 ? (
+      {next ? <Ahead side={next.side} /> : null}
+      {next || past.length > 0 ? (
         <section className={styles.people} aria-labelledby="over">
           <h2 id="over" className={styles.partTitle}>
             Over
           </h2>
-          <ul className={styles.sessions} aria-label="Over">
-            {past.map((session) => (
-              <Slim key={session.sessionId} session={session} />
-            ))}
-          </ul>
+          {past.length === 0 ? (
+            <p className={styles.nothing}>
+              <Icon name="clock" size="sm" />
+              Nothing yet. A session moves here once it has taken place or was cancelled.
+            </p>
+          ) : null}
+          {past.length > 0 ? (
+            <ul className={styles.sessions} aria-label="Over">
+              {past.map((session) => (
+                <Slim key={session.sessionId} session={session} />
+              ))}
+            </ul>
+          ) : null}
         </section>
       ) : null}
     </Stack>

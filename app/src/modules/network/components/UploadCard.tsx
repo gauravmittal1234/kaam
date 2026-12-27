@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { Button, Icon } from '@/components/ui';
+import { Button, ButtonLink, Icon } from '@/components/ui';
 import { MAX_CONNECTIONS_FILE_BYTES, type ImportFormat } from '../constants';
 import styles from './network.module.css';
 
@@ -40,6 +40,31 @@ export function ExportGuide() {
         <p>The rest of the archive is private to you. Rolish does not need it.</p>
       </li>
     </ol>
+  );
+}
+
+/** LinkedIn's own page for asking for the file. It opens there: Rolish sees nothing of it. */
+const LINKEDIN_DATA = 'https://www.linkedin.com/mypreferences/d/download-my-data';
+
+/** The one thing to do first, on LinkedIn. What comes after is said in a line. */
+export function FirstStep() {
+  return (
+    <div className={styles.firstStep} data-testid="export-guide">
+      <p>
+        On a computer, choose <strong>Download larger data archive, including connections</strong>.
+        They email you a link in up to two days.
+      </p>
+      <ButtonLink
+        href={LINKEDIN_DATA}
+        variant="primary"
+        target="_blank"
+        rel="noopener noreferrer"
+        prefetch={false}
+      >
+        Ask LinkedIn for the file
+        <Icon name="external" size="sm" />
+      </ButtonLink>
+    </div>
   );
 }
 
@@ -185,7 +210,7 @@ export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
         </span>
       </div>
       <Button
-        variant={hasConnections && !chosen ? 'outline' : 'primary'}
+        variant={chosen ? 'primary' : 'outline'}
         onClick={upload}
         busy={busy}
         data-testid="upload-connections"

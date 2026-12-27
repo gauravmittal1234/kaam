@@ -15,6 +15,8 @@ import {
   JoinButton,
   TOPIC_ICON,
 } from '@/modules/groups/components';
+import { isBookingOn } from '@/modules/insiders';
+import { NetworkTabs } from '@/modules/insiders/components';
 
 /** With fewer groups than this, all of them can be seen at once: no topics to choose from. */
 const TOPICS_FROM = 10;
@@ -50,10 +52,10 @@ export default async function BrowseGroupsPage({
   return (
     <Stack>
       <PageHeader
-        back={{ href: '/groups', label: 'Groups' }}
         title={topic ? `${TOPIC_LABEL[topic]} groups` : 'Open groups'}
         subtitle="Any candidate can join these."
       />
+      <NetworkTabs current="/groups" isBookingOn={isBookingOn()} />
       {counts.total >= TOPICS_FROM || topic ? (
         <nav className={styles.topicTiles} aria-label="Topics">
           <Link href={href({ topic: null })} aria-current={topic ? undefined : 'page'}>

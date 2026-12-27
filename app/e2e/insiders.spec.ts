@@ -44,7 +44,7 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await page.goto('/insiders/offer');
   // The part of Network they are in is on screen, on a phone too.
   await expect(
-    page.getByRole('navigation', { name: 'Network' }).getByRole('link', { name: 'Be an insider' }),
+    page.getByRole('navigation', { name: 'Network' }).getByRole('link', { name: /^Insiders/ }),
   ).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   const next = page.getByRole('button', { name: 'Next', exact: true });
@@ -138,7 +138,7 @@ test.describe('Insider sessions', () => {
     await candidate.goto('/network');
     await candidate
       .getByRole('navigation', { name: 'Network' })
-      .getByRole('link', { name: 'Insiders', exact: true })
+      .getByRole('link', { name: /^Insiders/ })
       .click();
     await expect(candidate.getByRole('heading', { level: 1, name: 'Insiders' })).toBeVisible();
     await expect(candidate.getByText('Referrals are never sold')).toBeVisible();
@@ -180,6 +180,8 @@ test.describe('Insider sessions', () => {
     await candidate.getByLabel('I am buying a conversation').check();
     await pay.click();
     await expect(candidate.getByText('Booked', { exact: true })).toBeVisible();
+    // Said while there was something to pay, and not under a session that is booked.
+    await expect(candidate.getByTestId('payments-not-live')).toHaveCount(0);
     await expect(candidate.getByText('has not added a meeting link yet')).toBeVisible();
 
     // Moving it keeps the session and the payment.

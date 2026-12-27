@@ -5,7 +5,7 @@ export default function NotesNotFound() {
   return (
     <StatusPage
       title="These notes are not here"
-      art="nothing"
+      art="lost"
       action={
         <ButtonLink href="/notetaker" variant="primary">
           Go to interview notes

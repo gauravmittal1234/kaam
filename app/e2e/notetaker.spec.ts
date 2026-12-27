@@ -78,14 +78,17 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   test.setTimeout(300_000);
   const { pitchId, to } = await sendPitch(page, browser, baseURL as string);
 
-  // From the menu to interview notes, and to setting it up.
+  // From the menu to interview notes.
   await page.goto('/tracker');
   await page.getByRole('button', { name: /Your menu/ }).click();
   await page.getByRole('link', { name: 'Interview notes' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Interview notes' })).toBeVisible();
   await expect(page.getByText('No interviews recorded yet')).toBeVisible();
   await shot(page, 'empty');
-  await page.getByRole('link', { name: 'Set it up' }).click();
+  // Nobody can install the recorder yet: said here, and no button leads to it.
+  await expect(page.getByText('Not open yet', { exact: true })).toBeVisible();
+  await expect(page.locator('main a[href^="/notetaker/connect"]')).toHaveCount(0);
+  await page.goto('/notetaker/connect');
   await expect(page.getByText('It is not in the Chrome Web Store yet')).toBeVisible();
   const api = await connectBrowser(page, baseURL as string);
   await expect(page.getByText('That browser is connected.')).toBeVisible();
@@ -177,7 +180,8 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
   });
   await expect(page.getByTestId('notes-row')).toContainText('your microphone only');
   await shot(page, 'list');
-  await page.getByRole('link', { name: 'Not linked to a role' }).click();
+  await expect(page.getByTestId('notes-row')).toContainText('not linked to a role');
+  await page.getByTestId('notes-row').getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What they asked' })).toHaveCount(0);
   await expect(page.getByText('No. You said you were wearing headphones')).toBeVisible();

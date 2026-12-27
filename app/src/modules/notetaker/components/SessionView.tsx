@@ -43,7 +43,7 @@ export function SessionView({ notes }: { notes: NotesView }) {
         title={titleOf(notes)}
         subtitle={[
           formatDayTime(notes.startedAt),
-          PLATFORM[notes.platform],
+          notes.companyName ? PLATFORM[notes.platform] : 'not linked to a role',
           ...(minutes > 0 ? [`${minutes} min`] : []),
         ].join(' · ')}
         actions={

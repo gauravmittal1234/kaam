@@ -30,7 +30,11 @@ export const PLATFORM: Record<NotesSummary['platform'], string> = {
 };
 
 export const titleOf = (notes: NotesSummary) =>
-  notes.companyName ? `${notes.roleTitle}, ${notes.companyName}` : 'Not linked to a role';
+  notes.companyName
+    ? `${notes.roleTitle}, ${notes.companyName}`
+    : notes.platform === 'other'
+      ? 'A call in your browser'
+      : `${PLATFORM[notes.platform]} call`;
 
 export function StatusBadge({ notes }: { notes: NotesSummary }) {
   const [tone, words]: [BadgeTone, string] =
@@ -64,7 +68,8 @@ export function NotesList({ items, label }: { items: NotesSummary[]; label: stri
           <div className={styles.who}>
             <Link href={`/notetaker/${notes.id}`}>{titleOf(notes)}</Link>
             <p className={styles.small}>
-              {formatDayTime(notes.startedAt)} · {PLATFORM[notes.platform]}
+              {formatDayTime(notes.startedAt)}
+              {notes.companyName ? ` · ${PLATFORM[notes.platform]}` : ' · not linked to a role'}
               {notes.mode === 'mic_only' ? ' · your microphone only' : ''}
             </p>
           </div>

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Avatar, BackLink, CompanyMark, Icon, Popover, Stack } from '@/components/ui';
+import { BackLink, Badge, CompanyMark, Icon, Popover, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
   BookingForm,
+  InsiderFace,
   insiderStyles as styles,
   NotOpenYet,
   ReportForm,
@@ -23,6 +24,13 @@ import { idFrom } from '../ids';
 
 export const metadata: Metadata = { title: 'Insider', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
+
+/** From the statements every insider agrees to before they are shown. */
+const INSIDER_LIMITS = [
+  'Sell or promise a referral, an interview or a job.',
+  'Share confidential information or interview questions.',
+  'Record the call.',
+];
 
 export default async function InsiderPage({ params }: { params: Promise<{ insiderId: string }> }) {
   const user = await requirePageUser('candidate');
@@ -46,7 +54,7 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
           <div className={styles.cover} />
           <div className={styles.heroIn}>
             <div className={styles.heroFace}>
-              <Avatar name={insider.firstName} size="xl" />
+              <InsiderFace id={insider.insiderId} />
             </div>
             <h1>{insider.firstName}</h1>
             <p className={styles.heroRole}>{insider.roleTitle}</p>
@@ -79,7 +87,10 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
           </div>
         </article>
         <section className={styles.side} aria-labelledby="book">
-          <h2 id="book">{isOn ? 'Book a call' : `A call with ${insider.firstName}`}</h2>
+          <header>
+            <h2 id="book">{isOn ? 'Book a call' : `A call with ${insider.firstName}`}</h2>
+            {isOn ? null : <Badge>Not open yet</Badge>}
+          </header>
           {isOn ? (
             <BookingForm insiderId={insider.insiderId} slots={insider.slots} mode={mode} />
           ) : (
@@ -112,13 +123,14 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
               ) : null}
             </>
           )}
-          <NotOpenYet mode={mode} />
-          <p className={styles.small}>
-            You {isOn ? 'buy' : 'will buy'} a conversation from Rolish. It is not a referral, an
-            interview or a job. Insiders agree not to sell or promise one, not to share confidential
-            information or interview questions, and not to record.
+          <p className={styles.sideNote}>
+            A conversation, bought from Rolish. It is not a referral, an interview or a job.
           </p>
-          <Rules label="If plans change" lines={REFUND_POLICY} />
+          <div>
+            <Rules label="What insiders agree not to do" lines={INSIDER_LIMITS} />
+            <Rules label="If plans change" lines={REFUND_POLICY} />
+          </div>
+          {isOn ? <NotOpenYet mode={mode} /> : null}
         </section>
       </div>
     </Stack>

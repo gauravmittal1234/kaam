@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Avatar, BackLink, ButtonLink, Card, Icon, Stack } from '@/components/ui';
+import { BackLink, ButtonLink, Card, Icon, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   getSession,
@@ -21,6 +21,7 @@ import {
   LinkForm,
   MovePanel,
   NotOpenYet,
+  OtherFace,
   PayPanel,
   ReportForm,
   Rules,
@@ -188,7 +189,7 @@ export default async function SessionPage({
         />
         <div className={styles.ticketIn}>
           <div className={styles.ticketWho}>
-            <Avatar name={session.otherName} size="lg" />
+            <OtherFace session={session} size="lg" />
             <div>
               <h1>
                 <span className="visually-hidden">Session with </span>
@@ -392,7 +393,8 @@ export default async function SessionPage({
         />
         <ReportForm sessionId={id} />
       </div>
-      <NotOpenYet mode={mode} />
+      {/* Only while there is something to pay: a booked session is open. */}
+      {session.status === 'held' && isOn ? <NotOpenYet mode={mode} /> : null}
     </Stack>
   );
 }

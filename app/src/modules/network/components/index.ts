@@ -6,6 +6,7 @@ export { EmptySeats, PeopleWhereHiring, type Reachable } from './Reach';
 export {
   ExportGuide,
   FileNote,
+  FirstStep,
   Promises,
   UploadForm,
   UploadResultProvider,

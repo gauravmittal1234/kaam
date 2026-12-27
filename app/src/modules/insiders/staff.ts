@@ -12,6 +12,7 @@ import type { Settlement, SettlementCause } from './policy';
 import {
   expireSession,
   loadInsiders,
+  loadReportNames,
   loadReports,
   loadWaiting,
   lockReport,
@@ -19,6 +20,7 @@ import {
   resolveReportRow,
   setSuspension,
   type FoundInsider,
+  type ReportPerson,
   type ReportRow,
   type SessionRow,
   type WaitingRow,
@@ -49,6 +51,15 @@ export async function listInsiderReports(
 ): Promise<InsiderReport[]> {
   return loadReports(options.includeResolved ?? false, options.limit ?? 200);
 }
+
+/**
+ * Who reported whom, by the names they gave. Apart from the reports themselves, so that only a
+ * page whose opening is on the record asks for it.
+ */
+export async function listReportNames(reportIds: number[]) {
+  return reportIds.length > 0 ? loadReportNames(reportIds) : new Map<number, ReportNames>();
+}
+export type ReportNames = { by: ReportPerson; about: ReportPerson };
 
 export type WaitingSession = WaitingRow;
 

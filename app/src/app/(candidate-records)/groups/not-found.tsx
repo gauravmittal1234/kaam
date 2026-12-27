@@ -5,7 +5,7 @@ export default function GroupNotFound() {
   return (
     <StatusPage
       title="This was not found in your groups"
-      art="nothing"
+      art="lost"
       action={
         <ButtonLink href="/groups" variant="primary">
           Go to your groups

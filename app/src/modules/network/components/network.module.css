@@ -136,11 +136,29 @@
 }
 .guide {
   display: grid;
-  gap: 20px;
-  padding: 24px var(--pad);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 40px;
+  align-items: center;
+  padding: 24px 32px;
+}
+.guide > div {
+  min-width: 0;
 }
 .guide h2 {
+  margin-bottom: 4px;
   font: var(--t-section);
+}
+.guide p {
+  color: var(--ink2);
+}
+.firstStep {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.firstStep p {
+  max-width: 48ch;
+  color: var(--ink2);
 }
 .steps {
   list-style: none;
@@ -210,28 +228,6 @@
 .fileDrawer .promises {
   grid-template-columns: minmax(0, 1fr);
   padding: 0;
-}
-.panelLine {
-  display: flex;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line2);
-}
-.panelLine > span {
-  flex: none;
-  color: var(--mute);
-}
-.panelLine p {
-  flex: 1;
-  min-width: 0;
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.panelLine strong {
-  display: block;
-  font: var(--t-label);
-  color: var(--ink);
 }
 .summary {
   display: flex;
@@ -447,7 +443,7 @@
   box-shadow: 0 0 0 2px var(--tint);
 }
 .faces > * + * {
-  margin-left: -8px;
+  margin-left: 2px;
 }
 .faces > :first-child {
   position: relative;
@@ -648,46 +644,84 @@
 }
 
 /* ---- people ---- */
-.list {
+.list,
+.list ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+/* A company at the left, the people there beside it. */
 .list > li {
-  padding: 12px var(--pad);
-  transition: background-color var(--fast);
-  border-bottom: 1px solid var(--line);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-width: 0;
-}
-.list > li:hover {
-  background: var(--tint);
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 0 24px;
+  padding: 8px var(--pad);
+  border-bottom: 1px solid var(--line);
 }
 .list > li:last-child {
   border-bottom: 0;
+}
+.at {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: start;
+  min-height: 48px;
+  min-width: 0;
+}
+.at h3 {
+  min-width: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.list ul {
+  min-width: 0;
+}
+.list ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: var(--r-md);
+  transition: background-color var(--fast);
+}
+.list ul > li:hover {
+  background: var(--tint);
+}
+.rest {
+  display: grid;
+  justify-items: center;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
 }
 .person {
   display: flex;
   gap: 12px;
   align-items: center;
+  min-height: 40px;
   min-width: 0;
 }
 .work {
   font: var(--t-meta);
   color: var(--ink2);
 }
+/* The company stands beside them. It is still read out with the person. */
+.workAt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .facts {
-  flex: 0 1 34%;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  flex: none;
+  max-width: 34%;
   font: var(--t-meta);
   color: var(--mute);
 }
 .personMain {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
@@ -701,17 +735,33 @@
   font: var(--t-row);
   overflow-wrap: anywhere;
 }
-.personSide b {
-  font: inherit;
-}
-.personSide svg {
-  display: none;
-}
 .personSide {
   flex: none;
   display: flex;
   gap: 4px;
   align-items: center;
+}
+.personSide > button {
+  color: var(--ind);
+}
+/* A sign at rest. The words come with the pointer, so that no line repeats them. */
+.personSide b {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) and (min-width: 961px) {
+  .list li:hover > .person > .personSide b,
+  .personSide:focus-within b,
+  .personSide[data-open] b {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font: inherit;
+  }
 }
 /* On a role and a pitch, where the card may be narrow. */
 .known {
@@ -846,10 +896,8 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }
-  .facts {
-    flex-basis: 26%;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+  .list > li {
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
   }
   .pill,
   .clear {
@@ -885,20 +933,32 @@
   .picture {
     padding: 24px var(--pad) 0;
   }
-  .panelLine > span {
+  .list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .at {
+    min-height: 40px;
+  }
+  /* One person there: the company goes on their own line. */
+  .list > li[data-one] > .at {
     display: none;
+  }
+  .list > li[data-one] .workAt {
+    position: static;
+    clip-path: none;
   }
   .facts {
-    display: none;
-  }
-  /* Said by the candidate or by what they did: worth a line of its own. */
-  .facts[data-marked] {
     order: 3;
     flex: 1 0 100%;
-    padding-left: 52px;
-    display: block;
+    max-width: none;
+    padding-left: 44px;
   }
-  .facts span:first-child {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px var(--pad);
+  }
+  /* Two are enough to say it. */
+  .seats li:nth-child(n + 3) {
     display: none;
   }
   .person {
@@ -908,27 +968,23 @@
   .personMain {
     flex: 1 1 0;
   }
-  .person .personName,
-  .person .work {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .reach > ul {
+    gap: 12px;
+  }
+  .reach header a {
+    margin: -11px 0;
+    padding: 11px 0;
+    white-space: normal;
+  }
+  .reach > ul > li {
+    gap: 12px;
+    padding: 16px;
   }
   .personSide > button {
     width: 40px;
     padding: 0;
     border-color: transparent;
     color: var(--ind);
-  }
-  .personSide svg {
-    display: block;
-  }
-  .personSide b {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   .pills {
     flex-wrap: nowrap;

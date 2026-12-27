@@ -32,6 +32,8 @@ import {
   sizeOf,
   TOPIC_ICON,
 } from '@/modules/groups/components';
+import { isBookingOn } from '@/modules/insiders';
+import { NetworkTabs } from '@/modules/insiders/components';
 
 export const metadata: Metadata = { title: 'Groups', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -57,6 +59,7 @@ export default async function GroupsPage() {
   // Somebody in no group sees which ones they could join, without another page.
   const found = hasGroups ? [] : (await listOpenGroups(user.id, { topic: null, page: 1 })).items;
   const open = found.slice(0, found.length >= OPEN_SHOWN ? OPEN_SHOWN : ROW);
+  const tabs = <NetworkTabs current="/groups" isBookingOn={isBookingOn()} />;
   const appear = (
     <DrawerButton label="How you appear" title="How you appear">
       <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
@@ -67,6 +70,7 @@ export default async function GroupsPage() {
     return (
       <Stack>
         <PageHeader title="Groups" actions={appear} />
+        {tabs}
         <Card className={styles.welcome}>
           <div>
             <h2>You are not in any group yet</h2>
@@ -134,6 +138,7 @@ export default async function GroupsPage() {
           </>
         }
       />
+      {tabs}
       <div className={styles.home}>
         <aside className={styles.homeGroups}>
           <h2>Your groups</h2>

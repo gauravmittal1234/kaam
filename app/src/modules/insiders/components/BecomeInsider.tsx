@@ -11,6 +11,10 @@ import { useRun } from './use-run';
 
 const STEPS = ['Who you are', 'What you talk about', 'How long', 'What you agree to'] as const;
 const LAST = STEPS.length;
+/** The example: an evening of two long calls, every week. */
+const LONG = SESSION_KINDS[1];
+const A_WEEK = 2;
+const WEEKS = 4;
 
 /** What it pays, then four short steps. The card beside them is what candidates will see. */
 export function BecomeInsider() {
@@ -64,10 +68,14 @@ export function BecomeInsider() {
                 </div>
               ))}
             </dl>
-            <p>
-              Planned payouts for one call with a candidate, at times you choose. Set up now, before
-              booking opens.
+            <p className={styles.evening}>
+              <strong>{formatPaise(LONG.payoutPaise * A_WEEK * WEEKS)}</strong>
+              <span>
+                in {WEEKS} weeks, if two {LONG.minutes}-minute calls are booked on one evening a
+                week
+              </span>
             </p>
+            <p>Planned payouts, at times you choose. Set up now, before booking opens.</p>
             <Button variant="primary" onClick={() => goTo(1)}>
               Start
             </Button>

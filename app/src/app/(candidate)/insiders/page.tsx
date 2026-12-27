@@ -11,7 +11,7 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { isBookingOn, paymentsMode, listInsiders } from '@/modules/insiders';
+import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
 import {
   insiderStyles as styles,
   NetworkTabs,
@@ -38,6 +38,7 @@ export default async function InsidersPage({
 }) {
   const user = await requirePageUser('candidate');
   const { insiders, hasMore, filters, companies } = await listInsiders(user.id, await searchParams);
+  const own = await getOwnInsider(user.id);
   const isOn = isBookingOn();
   const isFiltered =
     filters.companyId || filters.topic || filters.language || filters.minutes || filters.mine;
@@ -63,6 +64,12 @@ export default async function InsidersPage({
       <PageHeader
         title="Insiders"
         subtitle="A call with someone who works there. Referrals are never sold."
+        actions={
+          <ButtonLink href="/insiders/sessions" variant="quiet">
+            <Icon name="calendar" size="sm" />
+            My sessions
+          </ButtonLink>
+        }
       />
       <NetworkTabs current="/insiders" isBookingOn={isOn} />
       {isSoon ? (
@@ -172,6 +179,7 @@ export default async function InsidersPage({
               <li key={insider.insiderId}>
                 <PersonCard
                   data-testid="insider-row"
+                  insiderId={insider.insiderId}
                   firstName={insider.firstName}
                   roleTitle={insider.roleTitle}
                   companyName={insider.companyName}
@@ -217,14 +225,16 @@ export default async function InsidersPage({
       ) : null}
       <section className={styles.invite}>
         <div>
-          <h2>Know a company from the inside?</h2>
+          <h2>{own ? 'You are an insider' : 'Know a company from the inside?'}</h2>
           <p>
             Planned payout: {formatPaise(SESSION_KINDS[0].payoutPaise)} for{' '}
             {SESSION_KINDS[0].minutes} minutes, {formatPaise(SESSION_KINDS[1].payoutPaise)} for{' '}
             {SESSION_KINDS[1].minutes}.
           </p>
         </div>
-        <ButtonLink href="/insiders/offer">Talk to candidates</ButtonLink>
+        <ButtonLink href="/insiders/offer">
+          {own ? 'Your insider page' : 'Be an insider'}
+        </ButtonLink>
       </section>
     </Stack>
   );

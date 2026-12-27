@@ -114,7 +114,7 @@ export default async function OfferPage() {
     return (
       <Stack>
         <PageHeader title="Be an insider" actions={privacy} />
-        <NetworkTabs current="/insiders/offer" isBookingOn={isOn} />
+        <NetworkTabs current="/insiders" isBookingOn={isOn} />
         <BecomeInsider />
         <NotOpenYet mode={paymentsMode()} />
         {balance.lines.length > 0 ? payouts : null}
@@ -161,7 +161,7 @@ export default async function OfferPage() {
   return (
     <Stack>
       <PageHeader title="Be an insider" subtitle={state[2]} actions={privacy} />
-      <NetworkTabs current="/insiders/offer" isBookingOn={isOn} />
+      <NetworkTabs current="/insiders" isBookingOn={isOn} />
       <div className={styles.own}>
         <Stack>
           {own.state === 'suspended'
@@ -188,6 +188,7 @@ export default async function OfferPage() {
             </div>
             <PersonCard
               level="h2"
+              insiderId={own.insiderId}
               firstName={own.firstName}
               roleTitle={own.roleTitle}
               companyName={own.companyName}

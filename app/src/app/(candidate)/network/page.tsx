@@ -1,13 +1,5 @@
 import type { Metadata } from 'next';
-import {
-  ButtonLink,
-  Card,
-  CardHeader,
-  DrawerButton,
-  Icon,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { Card, CardHeader, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { isBookingOn } from '@/modules/insiders';
@@ -26,6 +18,7 @@ import {
   EmptySeats,
   ExportGuide,
   FileNote,
+  FirstStep,
   networkStyles as styles,
   PeopleWhereHiring,
   Promises,
@@ -91,21 +84,6 @@ async function emptySeats(userId: number) {
   }));
 }
 
-const SidePanelLine = () => (
-  <div className={styles.panelLine}>
-    <span aria-hidden="true">
-      <Icon name="plug" />
-    </span>
-    <p>
-      <strong>Rolish beside LinkedIn</strong>
-      Add someone while you look at their profile.
-    </p>
-    <ButtonLink href="/network/side-panel" size="sm">
-      Set it up
-    </ButtonLink>
-  </div>
-);
-
 export default async function NetworkPage({
   searchParams,
 }: {
@@ -129,18 +107,34 @@ export default async function NetworkPage({
                   ? 'Do you know someone at one of these?'
                   : 'Who do you know there?'}
               </h2>
-              <p>Bring your LinkedIn connections, and each job shows the people you can ask.</p>
-              <UploadForm hasConnections={false} />
+              <p>
+                Bring your LinkedIn connections, and each job shows the people you can ask. LinkedIn
+                gives you the file.
+              </p>
+              <FirstStep />
             </div>
             {seats.length > 0 ? <EmptySeats companies={seats} /> : null}
           </Card>
           <Card className={styles.guide}>
-            <h2>Get the file from LinkedIn</h2>
-            <ExportGuide />
-            <FileNote />
+            <div>
+              <h2>Have the file already?</h2>
+              <p>
+                Bring only <span className={styles.file}>Connections.csv</span>. The rest of the
+                archive is private to you.
+              </p>
+              <details className={styles.how}>
+                <summary>
+                  What is in it now
+                  <Icon name="down" size="sm" />
+                </summary>
+                <div>
+                  <FileNote />
+                </div>
+              </details>
+            </div>
+            <UploadForm hasConnections={false} />
           </Card>
           <Promises />
-          <SidePanelLine />
         </Stack>
       </UploadResultProvider>
     );
@@ -241,7 +235,6 @@ export default async function NetworkPage({
             withoutCompany={overview.withoutCompany}
           />
         </Card>
-        <SidePanelLine />
       </Stack>
     </UploadResultProvider>
   );

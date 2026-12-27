@@ -5,11 +5,13 @@ export {
   DateStub,
   NetworkTabs,
   NotOpenYet,
+  OtherFace,
   PersonCard,
   Rules,
   startsIn,
   StatusBadge,
 } from './Parts';
+export { InsiderFace } from './Face';
 export { ReportForm } from './ReportForm';
 export {
   AbsentButton,

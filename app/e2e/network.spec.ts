@@ -57,6 +57,8 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(
       page.getByText('Rolish never signs in to LinkedIn, and never reads'),
     ).toBeVisible();
+    // Nobody can install the side panel yet, so nothing here leads to it.
+    await expect(page.locator('main a[href="/network/side-panel"]')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
 
     await upload(page, 'connections-old-format.csv');

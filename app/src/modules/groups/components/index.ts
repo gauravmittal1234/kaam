@@ -10,7 +10,7 @@ export {
   ProfileForm,
   ReportRow,
 } from './GroupControls';
-export { GroupCard, GroupCover, GroupHead, GroupMark, sizeOf, TOPIC_ICON } from './Look';
+export { GroupCard, GroupCover, GroupHead, GroupMark, MorePosts, sizeOf, TOPIC_ICON } from './Look';
 export { PostToGroup, ShareRole } from './ShareRole';
 export { CommentItem, PostCard } from './PostCard';
 export { PostText } from './PostText';

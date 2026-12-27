@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { JobCard } from '@/components/job-card';
 import { Icon, SelectField } from '@/components/ui';
 import type { GroupTopic } from '../constants';
@@ -21,7 +21,15 @@ export function ShareRole({
   role,
   groups,
 }: {
-  role: { roleId: number; title: string; companyName: string; logo?: string | null };
+  role: {
+    roleId: number;
+    title: string;
+    companyName: string;
+    logo?: string | null;
+    place: string | null;
+    /** What the posting itself says. */
+    pay: ComponentProps<typeof JobCard>['pay'];
+  };
   groups: GroupChoice[];
 }) {
   const router = useRouter();
@@ -55,6 +63,9 @@ export function ShareRole({
         company={role.companyName}
         logo={role.logo}
         title={role.title}
+        place={role.place}
+        pay={role.pay}
+        foot="In the group it shows the job, the company and a link to its posting."
       />
       <Composer
         target={{ kind: 'post', groupId, sharedRoleId: role.roleId }}

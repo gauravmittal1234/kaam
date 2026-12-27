@@ -874,6 +874,52 @@ export async function loadReports(includeResolved: boolean, limit: number): Prom
   return rows;
 }
 
+/** One side of a report. The name is the one they gave Rolish; null when they gave none. */
+export interface ReportPerson {
+  name: string | null;
+  /** Null: the candidate's side. */
+  insider: { roleTitle: string; companyName: string | null } | null;
+}
+
+export async function loadReportNames(
+  reportIds: number[],
+): Promise<Map<number, { by: ReportPerson; about: ReportPerson }>> {
+  const { rows } = await sqlPool().query<{
+    id: number;
+    isByInsider: boolean;
+    insiderName: string | null;
+    roleTitle: string | null;
+    companyName: string | null;
+    candidateName: string | null;
+  }>(
+    `SELECT r.id, x.insider_user_id = r.reporter_user_id AS "isByInsider",
+       p.first_name AS "insiderName", p.role_title AS "roleTitle", c.name AS "companyName",
+       u.display_name AS "candidateName"
+     FROM insider_reports r
+     LEFT JOIN insider_sessions s ON s.id = r.insider_session_id
+     CROSS JOIN LATERAL (SELECT coalesce(s.insider_user_id, r.about_user_id) AS insider_user_id) x
+     LEFT JOIN insider_profiles p ON p.user_id = x.insider_user_id
+     LEFT JOIN companies c ON c.id = p.company_id
+     LEFT JOIN users u ON u.id = CASE WHEN x.insider_user_id = r.reporter_user_id
+       THEN r.about_user_id ELSE r.reporter_user_id END
+     WHERE r.id = ANY($1::int[])`,
+    [reportIds],
+  );
+  return new Map(
+    rows.map((row) => {
+      const insider: ReportPerson = {
+        name: row.insiderName || null,
+        insider: { roleTitle: row.roleTitle ?? '', companyName: row.companyName },
+      };
+      const candidate: ReportPerson = { name: row.candidateName || null, insider: null };
+      return [
+        row.id,
+        row.isByInsider ? { by: insider, about: candidate } : { by: candidate, about: insider },
+      ];
+    }),
+  );
+}
+
 export async function lockReport(
   tx: Sql,
   id: number,

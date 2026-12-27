@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Avatar, Icon, type IconName } from '@/components/ui';
 import { TOPIC_LABEL, type GroupTopic, type JoinMode } from '../constants';
+import type { PostView } from '../posts';
 import styles from './groups.module.css';
 
 export const TOPIC_ICON: Record<GroupTopic, IconName> = {
@@ -167,5 +168,45 @@ export function GroupHead({
         </nav>
       ) : null}
     </header>
+  );
+}
+
+/** What else is being said in a group: the first words of each post, and where it goes on. */
+export function MorePosts({
+  group,
+  posts,
+}: {
+  group: { groupId: number; name: string };
+  posts: PostView[];
+}) {
+  return (
+    <section className={styles.also} aria-labelledby="more-posts">
+      <h2 id="more-posts">Also in {group.name}</h2>
+      {posts.length > 0 ? (
+        <ul>
+          {posts.map((post) => (
+            <li key={post.postId}>
+              <Avatar name={post.authorName} size="sm" />
+              <div>
+                <Link href={`/groups/${post.groupId}/posts/${post.postId}`}>
+                  {post.body || post.sharedRole?.title || 'A post'}
+                </Link>
+                <p>
+                  {post.isYours ? 'You' : post.authorName}
+                  {post.commentCount > 0
+                    ? ` · ${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`
+                    : ''}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nothing else yet.</p>
+      )}
+      <Link className={styles.link} href={`/groups/${group.groupId}`}>
+        All posts
+      </Link>
+    </section>
   );
 }

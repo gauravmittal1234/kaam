@@ -35,6 +35,7 @@ export function BookingForm({
   const [slot, setSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const { pending, error, run } = useRun();
+  const kind = kinds.find((one) => one.minutes === minutes);
   const freeUntil = slot
     ? new Date(new Date(slot).getTime() - FREE_CANCEL_HOURS * 60 * 60_000)
     : null;
@@ -92,22 +93,29 @@ export function BookingForm({
           {error}
         </p>
       ) : null}
+      <p className={styles.small}>
+        <span className={styles.refund}>
+          {freeUntil
+            ? `Cancel before ${formatWhen(freeUntil)} for a full refund.`
+            : `Cancel ${FREE_CANCEL_HOURS} hours or more before for a full refund.`}
+        </span>{' '}
+        {mode === 'live' ? 'You pay on the next screen.' : 'No money is taken.'} The time is kept
+        for {HOLD_MINUTES} minutes.
+      </p>
+      {/* What was picked and what it costs stay in sight, with their own place at the end. */}
       <div className={styles.bookFoot}>
         <p aria-live="polite">
           <strong>{slot ? `${formatWhen(new Date(slot))} IST` : 'Pick a time'}</strong>
-          <span>
-            {freeUntil
-              ? `Cancel before ${formatWhen(freeUntil)} for a full refund.`
-              : `Cancel ${FREE_CANCEL_HOURS} hours or more before for a full refund.`}
-          </span>
+          {kind ? (
+            <span>
+              {kind.minutes} minutes, {formatPaise(kind.pricePaise)}
+              {testMark(mode)}
+            </span>
+          ) : null}
         </p>
-        <Button type="submit" variant="primary" block busy={pending} disabled={!slot}>
-          Continue to payment{testMark(mode)}
+        <Button type="submit" variant="primary" busy={pending} disabled={!slot}>
+          Continue to payment
         </Button>
-        <p className={styles.small}>
-          {mode === 'live' ? 'You pay on the next screen.' : 'No money is taken.'} The time is kept
-          for {HOLD_MINUTES} minutes.
-        </p>
       </div>
     </form>
   );

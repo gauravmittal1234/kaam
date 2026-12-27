@@ -10,19 +10,16 @@ import {
 } from '../constants';
 import { formatDate, formatTime, indiaDateOf } from '../schedule';
 import type { SessionView } from '../sessions';
+import { InsiderFace } from './Face';
 import styles from './insiders.module.css';
 
 const TABS = [
   { href: '/network', label: 'Connections' },
+  { href: '/groups', label: 'Groups' },
   { href: '/insiders', label: 'Insiders' },
-  { href: '/insiders/sessions', label: 'My sessions' },
-  { href: '/insiders/offer', label: 'Be an insider' },
 ] as const;
 
-/**
- * The parts of Network: people you know, and people you could talk to. While nobody can book,
- * Connections offers only the way to Insiders, and says that it is not open.
- */
+/** The three parts of Network, the same three on every page of each. */
 export function NetworkTabs({
   current,
   isBookingOn,
@@ -30,19 +27,16 @@ export function NetworkTabs({
   current: (typeof TABS)[number]['href'];
   isBookingOn: boolean;
 }) {
-  const tabs = isBookingOn || current !== '/network' ? TABS : TABS.slice(0, 2);
   return (
     <TabRow label="Network" current={current} className={styles.tabs}>
-      {tabs.map((tab) => (
+      {TABS.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={tab.href === current ? 'page' : undefined}
         >
           {tab.label}
-          {tab.href === '/insiders' && current === '/network' && !isBookingOn ? (
-            <small>Not open yet</small>
-          ) : null}
+          {tab.href === '/insiders' && !isBookingOn ? <small>Not open yet</small> : null}
         </Link>
       ))}
     </TabRow>
@@ -74,6 +68,7 @@ export function NotOpenYet({ mode }: { mode: PaymentsMode }) {
 
 /** One person who can be talked to: the whole card opens them. Also what an insider previews. */
 export function PersonCard({
+  insiderId = 0,
   firstName,
   roleTitle,
   companyName,
@@ -86,6 +81,8 @@ export function PersonCard({
   foot,
   ...rest
 }: {
+  /** Picks the drawing. Left out before there is a profile. */
+  insiderId?: number;
   firstName: string;
   roleTitle: string;
   companyName: string | null;
@@ -101,7 +98,7 @@ export function PersonCard({
   return (
     <article className={styles.person} data-opens={href ? true : undefined} {...rest}>
       <div className={styles.personTop}>
-        <Avatar name={firstName} size="xl" />
+        <InsiderFace id={insiderId} />
         {companyName ? <CompanyMark name={companyName} logo={logo} /> : null}
       </div>
       <Title className={styles.personName}>
@@ -153,8 +150,11 @@ export function startsIn(startsAt: Date, now: Date): string | null {
   if (minutes < 60) return `In ${minutes} min`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `In ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-  const days = Math.round(hours / 24);
-  return `In ${days} ${days === 1 ? 'day' : 'days'}`;
+  // Counted in dates, as people do: tomorrow evening is tomorrow, not "in 2 days".
+  const days = Math.round(
+    (Date.parse(indiaDateOf(startsAt)) - Date.parse(indiaDateOf(now))) / (24 * 60 * 60_000),
+  );
+  return days <= 1 ? 'Tomorrow' : `In ${days} days`;
 }
 
 /** The date torn off the side of a ticket. */
@@ -184,4 +184,19 @@ const STATUS: Record<SessionStatus, [string, BadgeTone]> = {
 export function StatusBadge({ session }: { session: Pick<SessionView, 'status'> }) {
   const [label, tone] = STATUS[session.status];
   return <Badge tone={tone}>{label}</Badge>;
+}
+
+/** The other person in a session: an insider is drawn, a candidate has their letters. */
+export function OtherFace({
+  session,
+  size = 'md',
+}: {
+  session: Pick<SessionView, 'side' | 'insiderId' | 'otherName'>;
+  size?: 'md' | 'lg';
+}) {
+  return session.side === 'candidate' ? (
+    <InsiderFace id={session.insiderId} size={size} />
+  ) : (
+    <Avatar name={session.otherName} size={size} />
+  );
 }

@@ -88,8 +88,8 @@ test('someone on LinkedIn is added, matched to jobs and written to, without read
     timeout: 60_000,
   });
 
-  await app.goto('/network');
-  await app.getByRole('link', { name: 'Set it up' }).click();
+  // No page leads here until the extension can be installed from the store.
+  await app.goto('/network/side-panel');
   await app.getByRole('button', { name: 'Get a code' }).click();
   const code = (await app.getByTestId('pairing-code').innerText()).trim();
   await app.screenshot({ path: 'test-results/panel-connect-page.png', fullPage: true });

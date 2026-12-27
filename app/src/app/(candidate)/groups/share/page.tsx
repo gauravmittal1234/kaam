@@ -69,7 +69,14 @@ export default async function ShareRolePage({
           </EmptyState>
         ) : (
           <ShareRole
-            role={{ roleId: role.id, title: role.title, companyName: role.companyName, logo }}
+            role={{
+              roleId: role.id,
+              title: role.title,
+              companyName: role.companyName,
+              logo,
+              place: role.locations[0]?.indiaCity ?? role.locations[0]?.name ?? null,
+              pay: role.pay,
+            }}
             groups={groups.map(({ groupId, name, topics, memberCount }) => ({
               groupId,
               name,

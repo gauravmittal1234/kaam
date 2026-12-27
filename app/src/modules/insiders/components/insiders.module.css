@@ -254,6 +254,24 @@
   color: var(--ink2);
 }
 
+/* ---- the drawing for an insider ---- */
+.face {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+}
+.face[data-size='lg'] {
+  width: 56px;
+  height: 56px;
+}
+.face[data-size='xl'] {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--r-lg);
+}
+
 /* ---- a person, as a card ---- */
 .people {
   display: grid;
@@ -441,8 +459,12 @@
 .heroFace {
   margin-top: -56px;
   padding: 4px;
-  border-radius: var(--r-full);
+  border-radius: 16px;
   background: var(--surface);
+}
+.heroFace .face {
+  width: 104px;
+  height: 104px;
 }
 .hero h1 {
   margin-top: 12px;
@@ -505,8 +527,18 @@
   border-radius: var(--r-lg);
   background: var(--surface);
 }
-.side > h2 {
+.side > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.side > header h2 {
   font: var(--t-section);
+}
+.sideNote {
+  color: var(--ink2);
 }
 .prices {
   margin: 0;
@@ -663,22 +695,40 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.bookFoot {
-  display: grid;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+.refund {
+  color: var(--green);
+  font-weight: 500;
 }
-.bookFoot > p:first-child {
-  display: grid;
-  gap: 2px;
+/* What was picked stays in reach while the page scrolls. It has its own place at the end. */
+.bookFoot {
+  position: sticky;
+  bottom: var(--foot-h);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--pad)) -4px;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.bookFoot > p {
+  min-width: 0;
+}
+.bookFoot > button {
+  flex: none;
+}
+.bookFoot strong,
+.bookFoot span {
+  display: block;
 }
 .bookFoot strong {
-  font: var(--t-row);
+  font: var(--t-label);
 }
-.bookFoot > p:first-child span {
+.bookFoot p > span {
   font: var(--t-meta);
-  color: var(--green);
+  color: var(--ink2);
 }
 
 /* ---- a session, as a ticket ---- */
@@ -849,6 +899,43 @@
   font: var(--t-section);
 }
 
+.nothing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 1px dashed var(--control);
+  border-radius: var(--r-lg);
+  color: var(--ink2);
+}
+.nothing svg {
+  flex: none;
+  color: var(--mute);
+}
+.ahead {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+.ahead li {
+  display: flex;
+  gap: 12px;
+  color: var(--ink2);
+}
+.ahead svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ind);
+}
+.ahead strong {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+
 /* ---- becoming one ---- */
 .become {
   display: grid;
@@ -894,6 +981,22 @@
 .pitch p {
   max-width: 48ch;
   color: var(--ink2);
+}
+/* The one number that matters here. */
+.pitch .evening {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 520px;
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  color: var(--surface);
+}
+.evening strong {
+  font: 600 36px/44px var(--disp);
+  letter-spacing: -0.03em;
+  color: var(--mar);
 }
 .steps {
   display: grid;
@@ -1023,9 +1126,6 @@
     margin-bottom: 0;
     white-space: nowrap;
   }
-  .tabs small {
-    display: none;
-  }
   .hoursRow,
   .changeRow {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
@@ -1079,7 +1179,8 @@
     height: 56px;
     font: var(--t-page);
   }
-  .grid .personTop > :nth-child(2) {
+  .grid .personTop > :nth-child(2),
+  .grid .asks li:nth-child(n + 3) {
     display: none;
   }
   .grid .person > :nth-child(n + 5) {
@@ -1087,6 +1188,12 @@
   }
   .heroFoot > button {
     margin-left: -12px;
+  }
+  .ahead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bookFoot strong {
+    font-size: 13px;
   }
   .ticket {
     grid-template-columns: minmax(0, 1fr);
