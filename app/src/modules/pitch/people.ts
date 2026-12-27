@@ -1,33 +1,27 @@
 import { z } from 'zod';
-import { getConfig } from '@/lib/config';
-import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import type { CompanyRecord } from '@/modules/companies';
 import type { CompanyResearch } from '@/modules/research';
 import type { RoleDetail } from '@/modules/roles';
 import { getPorts } from '@/ports/registry';
-import { findDoNotContact, upsertDoNotContact, type NewRecipient } from './queries';
+import { domainSchema, emailSchema, personNameSchema } from './address';
+import {
+  findPeopleForRole,
+  isFinderOn,
+  storedPersonNamed,
+  type CompanyRef,
+} from './company-people';
+import type { CompanyPerson } from './company-people-queries';
+import { typesToFind, type Choice, type FoundType } from './finder-rules';
+import { findDoNotContact, type NewRecipient } from './queries';
 import { findCareersInbox, findContactsInPosting } from './recipients';
+import type { SizeTier } from './schema';
 
 /**
- * Finding the people a pitch could go to. A name comes only from the job post or from the
- * candidate; an address from the job post, the company's own pages, the candidate, or the
- * email finder (labelled as such). Nothing here ever makes up a name or an address.
+ * Finding the people a pitch could go to. A name comes only from the job post, the candidate
+ * or the email finder; an address from one of these or the company's own pages. Each is
+ * labelled with where it came from. Nothing here ever makes up a name or an address.
  */
-
-const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(255)
-  .regex(/^[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/);
-
-const domainSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(255)
-  .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/);
 
 /** Whether Rolish can write to this address at all: the one strict form every check agrees on. */
 export function isSendableAddress(email: string): boolean {
@@ -58,34 +52,50 @@ export async function isDoNotContact(email: string): Promise<boolean> {
   return (await findDoNotContact(address)) !== null;
 }
 
-/** Add an address or a whole domain to the do-not-contact list. Adding it twice is harmless. */
-export async function addDoNotContact(input: {
-  kind: 'address' | 'domain';
-  value: string;
-  reason: string;
-}): Promise<void> {
-  const value = (input.kind === 'address' ? emailSchema : domainSchema).safeParse(input.value);
-  const reason = z.string().trim().min(1).max(200).safeParse(input.reason);
-  if (!value.success || !reason.success) {
-    throw errors.validation('Give a valid address or domain, and a reason.');
-  }
-  await upsertDoNotContact(
-    { kind: input.kind, value: value.data, reason: reason.data },
-    new Date(),
-  );
-}
+type FoundAddress = Pick<
+  NewRecipient,
+  | 'email'
+  | 'emailSource'
+  | 'emailConfidence'
+  | 'isEmailVerified'
+  | 'emailProvenance'
+  | 'foundSourceUrl'
+>;
+
+const addressOf = (person: CompanyPerson): FoundAddress => ({
+  email: person.email,
+  emailSource: 'finder',
+  emailConfidence: person.confidence,
+  isEmailVerified: person.isVerified,
+  emailProvenance: person.provenance,
+  foundSourceUrl: person.sourceUrl,
+});
+
+/** A person the finder named, as a recipient of a pitch. */
+export const foundRecipient = (
+  type: FoundType,
+  { person, reason }: Choice<CompanyPerson>,
+): NewRecipient => ({
+  type,
+  fullName: person.fullName,
+  nameSource: 'finder',
+  foundReason: reason.slice(0, 300),
+  ...addressOf(person),
+});
 
 /** A work address for a named person from the email finder, or null. Never throws. */
 export async function findWorkEmail(
   fullName: string,
-  companyDomain: string | null,
-): Promise<Pick<
-  NewRecipient,
-  'email' | 'emailSource' | 'emailConfidence' | 'isEmailVerified'
-> | null> {
-  if (!companyDomain || getConfig().adapters.emailFinder === 'off') return null;
+  company: CompanyRef | null,
+): Promise<FoundAddress | null> {
+  if (!company?.websiteDomain || !isFinderOn()) return null;
   try {
-    const found = await getPorts().emailFinder.findWorkEmail({ fullName, companyDomain });
+    const known = await storedPersonNamed(company, fullName);
+    if (known) return addressOf(known);
+    const found = await getPorts().emailFinder.findWorkEmail({
+      fullName,
+      companyDomain: company.websiteDomain,
+    });
     const email = emailSchema.safeParse(found?.email);
     if (!found || !email.success) return null;
     return {
@@ -93,6 +103,8 @@ export async function findWorkEmail(
       emailSource: 'finder',
       emailConfidence: found.confidence,
       isEmailVerified: found.isVerified === true,
+      emailProvenance: found.provenance ?? null,
+      foundSourceUrl: found.sourceUrl ?? null,
     };
   } catch (error) {
     getLogger().warn('pitch.email_finder_failed', { err: error });
@@ -101,14 +113,48 @@ export async function findWorkEmail(
 }
 
 /**
- * The recipients the sources themselves give: people the job post labels, and a careers
- * inbox printed in the post or on the company's own pages. Addresses on the do-not-contact
- * list are left out.
+ * The people the finder names for the places the sources leave open. Never throws: without
+ * them a pitch is what it was before there was a finder.
+ */
+async function findOpenPlaces(
+  role: RoleDetail,
+  company: CompanyRecord | null,
+  tier: SizeTier | null,
+  given: NewRecipient[],
+  signal: AbortSignal | undefined,
+): Promise<NewRecipient[]> {
+  if (!company || !isFinderOn()) return [];
+  const types = typesToFind(tier).filter((type) => !given.some((item) => item.type === type));
+  try {
+    const { choices } = await findPeopleForRole({
+      role,
+      company,
+      tier,
+      types,
+      taken: given.flatMap((item) => item.email ?? []),
+      signal,
+    });
+    return types.flatMap((type) => {
+      const best = choices[type]?.[0];
+      return best ? [foundRecipient(type, best)] : [];
+    });
+  } catch (error) {
+    getLogger().warn('pitch.people_finder_failed', { err: error });
+    return [];
+  }
+}
+
+/**
+ * Who a pitch could go to. First what the sources themselves give: people the job post
+ * labels, and a careers inbox printed in the post or on the company's own pages. The email
+ * finder is asked only for the places they leave open. Addresses on the do-not-contact list
+ * are left out.
  */
 export async function discoverRecipients(
   role: RoleDetail,
   company: CompanyRecord | null,
   research: CompanyResearch | null,
+  options: { tier?: SizeTier | null; signal?: AbortSignal | undefined } = {},
 ): Promise<NewRecipient[]> {
   const domain = company?.websiteDomain ?? null;
   const found: NewRecipient[] = [];
@@ -125,7 +171,7 @@ export async function discoverRecipients(
     }
     const looked =
       contact.email === null && contact.fullName
-        ? await findWorkEmail(contact.fullName, domain)
+        ? await findWorkEmail(contact.fullName, company)
         : null;
     found.push({
       type: contact.type,
@@ -135,6 +181,8 @@ export async function discoverRecipients(
       emailSource: contact.email ? 'job_post' : (looked?.emailSource ?? null),
       emailConfidence: looked?.emailConfidence ?? null,
       isEmailVerified: looked?.isEmailVerified ?? false,
+      emailProvenance: looked?.emailProvenance ?? null,
+      foundSourceUrl: looked?.foundSourceUrl ?? null,
     });
   }
   if (!found.some((recipient) => recipient.type === 'careers_inbox')) {
@@ -160,23 +208,27 @@ export async function discoverRecipients(
     if (recipient.email && (await findDoNotContact(recipient.email))) {
       // A person stays, without the address; an inbox is nothing without it.
       if (recipient.fullName) {
-        allowed.push({ ...recipient, email: null, emailSource: null, emailConfidence: null });
+        allowed.push({
+          type: recipient.type,
+          fullName: recipient.fullName,
+          nameSource: recipient.nameSource,
+          email: null,
+          emailSource: null,
+        });
       }
       continue;
     }
     allowed.push(recipient);
   }
-  return allowed;
+  return [
+    ...allowed,
+    ...(await findOpenPlaces(role, company, options.tier ?? null, allowed, options.signal)),
+  ];
 }
 
 export const recipientInputSchema = z.object({
   type: z.enum(['hiring_manager', 'recruiter', 'founder']),
-  fullName: z
-    .string()
-    .trim()
-    .min(2, 'Enter the person’s name.')
-    .max(120, 'That name is too long.')
-    .regex(/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u, 'Enter a name using letters only.'),
+  fullName: personNameSchema,
   email: z
     .union([z.literal(''), emailSchema])
     .nullish()

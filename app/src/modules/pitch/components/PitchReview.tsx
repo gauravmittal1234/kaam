@@ -9,7 +9,7 @@ import {
   FOLLOW_UP_NOTE,
   formatDay,
   formatDayTime,
-  NAME_SOURCE_LABEL,
+  nameSourceText,
   planSteps,
   recipientName,
   STATUS_LABEL,
@@ -586,7 +586,7 @@ function RecipientsCard({ pitch, now }: { pitch: PitchView; now: Date }) {
                   ) : null}
                 </span>
                 <span className={styles.sources} data-testid="recipient-sources">
-                  {recipient.nameSource ? `Name: ${NAME_SOURCE_LABEL[recipient.nameSource]}. ` : ''}
+                  {nameSourceText(recipient) ? `Name: ${nameSourceText(recipient)}. ` : ''}
                   Address: {addressSourceText(recipient)}.
                   {confidenceText(recipient) ? ` ${confidenceText(recipient)}.` : ''}
                 </span>

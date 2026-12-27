@@ -113,13 +113,15 @@ const LABEL =
 /** Two or three capitalised words, read case-sensitively, right after the label. */
 const NAME = /^([A-Z][a-z'’-]+(?:\s[A-Z][a-z'’-]+){1,2})(?![A-Za-z])/;
 
-function onDomain(email: string, domain: string | null): boolean {
+/** On this domain or a part of it. */
+export function onDomain(email: string, domain: string | null): boolean {
   if (!domain) return false;
   const host = email.slice(email.lastIndexOf('@') + 1).toLowerCase();
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-const isCareersAddress = (email: string) =>
+/** Whether an address is an inbox for applications, not a person. */
+export const isCareersAddress = (email: string) =>
   CAREERS_LOCAL.test(email.slice(0, email.lastIndexOf('@')).toLowerCase());
 
 export interface PostingContact {

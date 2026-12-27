@@ -1,0 +1,22 @@
+import type { DbOrTx } from '@/lib/db';
+import { greetingLine, withGreeting } from './context';
+import { currentVersions, loadRecipients, loadVersions, updateVersionBody } from './queries';
+import { planRecipients } from './recipients';
+import type { SizeTier } from './schema';
+
+/**
+ * Keep the program's greeting in step with who the first email goes to. Called wherever
+ * that can change, which also voids the approval. An opening the candidate wrote stays.
+ */
+export async function regreet(
+  tx: DbOrTx,
+  pitchId: number,
+  tier: SizeTier | null,
+  now: Date,
+): Promise<void> {
+  const email = currentVersions(await loadVersions(pitchId, tx)).email;
+  if (!email) return;
+  const to = tier ? planRecipients(tier, await loadRecipients(pitchId, tx)).to : null;
+  const body = withGreeting(email.body, greetingLine(to?.fullName));
+  if (body !== null && body !== email.body) await updateVersionBody(tx, email.id, body, now);
+}

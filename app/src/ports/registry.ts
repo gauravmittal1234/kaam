@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { HunterEmailFinder } from '@/adapters/email-finder/hunter';
 import { FakeEmailFinder } from '@/adapters/fakes/fake-email-finder';
 import { FakeJobFeed } from '@/adapters/fakes/fake-job-feed';
 import { FakeLlm } from '@/adapters/fakes/fake-llm';
@@ -25,6 +26,7 @@ import { ClaudeWebSearch } from '@/adapters/web-search/claude';
 import { getConfig, type Config } from '@/lib/config';
 import { getLogger } from '@/lib/logger';
 import { DailyBudget } from '@/modules/ai-spend';
+import { MonthlyCredits } from '@/modules/finder-credits';
 import { accessTokenFor, markRefused } from '@/modules/mailbox';
 import type { Ports } from './index';
 
@@ -185,6 +187,13 @@ export function buildPorts(config: Config): Ports {
       switch (name) {
         case 'fake':
           return new FakeEmailFinder();
+        case 'hunter':
+          return new HunterEmailFinder({
+            // loadConfig refuses this adapter without the key.
+            apiKey: config.hunterApiKey ?? '',
+            credits: new MonthlyCredits(config.emailFinderCreditsPerMonth),
+            logger: getLogger().child({ adapter: 'hunter' }),
+          });
         case 'off':
           return offPort<Ports['emailFinder']>('email finder');
         default:

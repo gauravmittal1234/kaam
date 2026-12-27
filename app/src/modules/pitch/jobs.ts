@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
-import { PITCH_GENERATE_JOB, PITCH_RECHECK_JOB } from './index';
+import { runCompanyPeopleUpkeep } from './company-people';
+import { PEOPLE_UPKEEP_JOB, PITCH_GENERATE_JOB, PITCH_RECHECK_JOB } from './index';
 import { runPitchGeneration, runPitchRecheck } from './pipeline';
 
 /** Background work for pitches. Imported once by the worker. */
@@ -34,4 +35,10 @@ if (!registeredHandlers()[PITCH_RECHECK_JOB]) {
     },
     { timeoutMs: RECHECK_TIMEOUT_MS },
   );
+}
+
+if (!registeredHandlers()[PEOPLE_UPKEEP_JOB]) {
+  registerJobHandler(PEOPLE_UPKEEP_JOB, async () => void (await runCompanyPeopleUpkeep()), {
+    timeoutMs: 60_000,
+  });
 }

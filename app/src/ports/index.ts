@@ -10,6 +10,7 @@ import type { WebResearchPort } from './web-research';
 import type { WebSearchPort } from './web-search';
 
 export type * from './email-finder';
+export { EmailFinderError } from './email-finder';
 export type * from './job-feed';
 export { JobFeedError } from './job-feed';
 export type * from './llm';

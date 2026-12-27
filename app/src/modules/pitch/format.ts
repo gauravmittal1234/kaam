@@ -1,6 +1,6 @@
 import { FOLLOW_UP_GAP_DAYS, RECIPIENT_LABELS } from './recipients';
 import type { PitchStage, PitchStatus } from './schema';
-import type { ClaimView, PlanView, RecipientView } from './types';
+import type { ClaimView, ContactHelp, ContactOption, PlanView, RecipientView } from './types';
 
 /** Words for the pitch screens. Dates are shown in India time, whatever the server's zone. */
 
@@ -47,6 +47,37 @@ export const DRAFTING_STEPS: { stage: PitchStage; label: string }[] = [
 export const NAME_SOURCE_LABEL = {
   job_post: 'named in the job post',
   candidate: 'named by you',
+  finder: 'found by an email finder',
+} as const;
+
+/** Where a name came from; for a person the finder named, also why they were chosen. */
+export function nameSourceText(recipient: RecipientView): string | null {
+  if (!recipient.nameSource) return null;
+  const label = NAME_SOURCE_LABEL[recipient.nameSource];
+  return recipient.foundReason ? `${label}. ${recipient.foundReason}` : label;
+}
+
+const CONTACT_HELP_TEXT: Record<ContactHelp['reason'], string> = {
+  nobody_found:
+    'We found nobody at this company to send this to. Here is what you can do yourself.',
+  limit_reached:
+    'Rolish has used up its searches for people this month. Here is what you can do yourself.',
+  finder_off:
+    'There is no person with an address to send this to yet. Here is what you can do yourself.',
+};
+export const contactHelpText = (help: ContactHelp) => CONTACT_HELP_TEXT[help.reason];
+
+const CONTACT_OPTION_LABEL: Record<ContactOption['kind'], string> = {
+  careers_inbox: 'Write to the inbox the company gives for applications',
+  apply_link: 'Apply on the company’s own page',
+  type_address: 'Add somebody whose address you know',
+  copy_text: 'Copy the email and send it yourself, for example on LinkedIn',
+};
+export const contactOptionLabel = (option: ContactOption) => CONTACT_OPTION_LABEL[option.kind];
+
+const PROVENANCE_TEXT = {
+  web: '; it was seen on a public web page',
+  worked_out: '; it was worked out from how the company writes its addresses',
 } as const;
 
 export function addressSourceText(recipient: RecipientView): string {
@@ -58,9 +89,11 @@ export function addressSourceText(recipient: RecipientView): string {
     case 'candidate':
       return 'given by you';
     case 'finder':
-      return recipient.isEmailVerified
-        ? 'found by an email finder, which confirmed the mailbox exists'
-        : 'found by an email finder, not verified';
+      return `${
+        recipient.isEmailVerified
+          ? 'found by an email finder, which confirmed the mailbox exists'
+          : 'found by an email finder, not verified'
+      }${recipient.emailProvenance ? PROVENANCE_TEXT[recipient.emailProvenance] : ''}`;
     default:
       return 'none yet';
   }

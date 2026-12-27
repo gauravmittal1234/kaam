@@ -442,6 +442,21 @@ describe('loadConfig: production', () => {
     expect(messageOf({ OUTREACH_TICK_SECONDS: '0' })).toMatch(/OUTREACH_TICK_SECONDS/);
   });
 
+  it('takes Hunter as the email finder only with its key, and keeps the month’s credits', () => {
+    const hunter = { EMAIL_FINDER_ADAPTER: 'hunter', HUNTER_API_KEY: 'k-123456789' };
+    const config = production(hunter);
+    expect(config.adapters.emailFinder).toBe('hunter');
+    expect(config.hunterApiKey).toBe('k-123456789');
+    expect(config.emailFinderCreditsPerMonth).toBe(50);
+    expect(
+      production({ ...hunter, EMAIL_FINDER_CREDITS_PER_MONTH: '2000' }).emailFinderCreditsPerMonth,
+    ).toBe(2000);
+    expect(messageOf({ EMAIL_FINDER_ADAPTER: 'hunter' })).toMatch(/HUNTER_API_KEY is required/);
+    expect(messageOf({ ...hunter, EMAIL_FINDER_CREDITS_PER_MONTH: '-1' })).toMatch(
+      /EMAIL_FINDER_CREDITS_PER_MONTH/,
+    );
+  });
+
   it('accepts the real job boards', () => {
     expect(production({ JOB_FEED_ADAPTER: 'live' }).adapters.jobFeed).toBe('live');
   });
