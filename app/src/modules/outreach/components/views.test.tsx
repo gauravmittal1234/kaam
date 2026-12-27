@@ -65,6 +65,7 @@ describe('follow-ups on the tracker', () => {
   const view = (areRepliesUnseen: boolean): TrackerPitch => ({
     pitchId: 12,
     roleTitle: 'Engineer',
+    companyId: 1,
     companyName: 'Tidewater',
     stage: 'sent',
     sentAt: at,

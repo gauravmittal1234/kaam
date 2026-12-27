@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { engagementText } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
+import { loadCompanyStandings } from '@/modules/companies';
 import { listSessions, type SessionView } from '@/modules/insiders';
 import {
   getMatchReadiness,
@@ -214,6 +215,28 @@ const NOTHING_SENT =
 
 const isWaiting = (message: MessageView) => PENDING_STATUSES.includes(message.status);
 
+interface NamedCompany {
+  companyId: number;
+  companyName: string;
+}
+
+/**
+ * How a company is named in every answer: with the domain Rolish checked, and said to be not
+ * reviewed when it is not, or while it is on hold. Its name may be only a claim until then.
+ */
+async function nameCompanies(items: NamedCompany[]) {
+  const standings = await loadCompanyStandings(items.map((item) => item.companyId));
+  return ({ companyId, companyName }: NamedCompany) => {
+    const standing = standings.get(companyId);
+    return {
+      company: line(companyName, 120),
+      company_domain: line(standing?.domain ?? null, 255),
+      company_review: standing?.isReviewed ? null : 'not reviewed by Rolish',
+    };
+  };
+}
+const nameCompany = async (item: NamedCompany) => (await nameCompanies([item]))(item);
+
 const PITCH_NOT_FOUND = 'That pitch was not found.';
 const CONVERSATION_NOT_FOUND = 'That conversation was not found. It starts once a pitch is sent.';
 
@@ -308,10 +331,11 @@ export const TOOLS: Tool[] = [
         },
         { now },
       );
+      const named = await nameCompanies(list.items);
       const matches = list.items.map((item) => ({
         role_id: item.roleId,
         title: line(item.title),
-        company: line(item.companyName, 120),
+        ...named(item),
         where: whereText(item.cities, item.remote),
         kind_of_work: item.engagement && engagementText(item.engagement, item.contractMonths),
         posted_at: time(item.postedAt),
@@ -354,7 +378,7 @@ export const TOOLS: Tool[] = [
           about_outside_text: OUTSIDE_NOTICE,
           role_id: role.id,
           title: line(role.title),
-          company: line(role.companyName, 120),
+          ...(await nameCompany(role)),
           department: line(role.department),
           locations: role.locations.slice(0, 20).map((place) => line(place.name)),
           is_open: role.isOpen,
@@ -393,13 +417,14 @@ export const TOOLS: Tool[] = [
         { q: input.search, page: input.page },
         { now },
       );
+      const named = await nameCompanies(list.items);
       const roles = await Promise.all(
         list.items.map(async (item) => {
           const role = await getRole(item.roleId);
           return {
             role_id: item.roleId,
             title: line(item.title),
-            company: line(item.companyName, 120),
+            ...named(item),
             posted_pay: role?.pay ? formatPay(role.pay) : null,
           };
         }),
@@ -429,6 +454,7 @@ export const TOOLS: Tool[] = [
     annotations: READ,
     run: async (input, { userId }) => {
       const { items, paging } = pageOf(await listPitches(userId), input.page);
+      const named = await nameCompanies(items);
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
@@ -436,7 +462,7 @@ export const TOOLS: Tool[] = [
             pitch_id: pitch.id,
             role_id: pitch.roleId,
             role: line(pitch.roleTitle),
-            company: line(pitch.companyName, 120),
+            ...named(pitch),
             status: pitch.sentAt ? 'sent' : pitch.status,
             updated_at: time(pitch.updatedAt),
             sent_at: time(pitch.sentAt),
@@ -480,7 +506,10 @@ export const TOOLS: Tool[] = [
           pitch_id: pitch.id,
           role_id: pitch.role.id,
           role: line(pitch.role.title),
-          company: line(pitch.company.name, 120),
+          ...(await nameCompany({
+            companyId: pitch.company.id,
+            companyName: pitch.company.name,
+          })),
           status: pitch.sentAt ? 'sent' : pitch.status,
           next_step: next,
           still_needed: pitch.sentAt ? [] : pitch.approval.blockers.map((text) => line(text, 300)),
@@ -515,6 +544,7 @@ export const TOOLS: Tool[] = [
     run: async (input, { userId }) => {
       const tracker = await listTracker(userId, { stage: input.stage ?? null });
       const { items, paging } = pageOf(tracker.items, input.page);
+      const named = await nameCompanies(items);
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
@@ -522,7 +552,7 @@ export const TOOLS: Tool[] = [
           pitches: items.map((item) => ({
             pitch_id: item.pitchId,
             role: line(item.roleTitle),
-            company: line(item.companyName, 120),
+            ...named(item),
             stage: item.stage,
             last_activity_at: time(item.lastAt),
             sent_at: time(item.sentAt),
@@ -554,6 +584,7 @@ export const TOOLS: Tool[] = [
       const open = (await listTracker(userId)).items.filter((item) => item.openFollowUps > 0);
       // Pages count pitches; each has at most a few follow-ups.
       const { items, paging } = pageOf(open, input.page, 5);
+      const named = await nameCompanies(items);
       const followUps = [];
       for (const item of items) {
         const view = await getTrackerPitch(userId, item.pitchId);
@@ -564,7 +595,7 @@ export const TOOLS: Tool[] = [
             follow_up_id: message.id,
             pitch_id: item.pitchId,
             role: line(item.roleTitle),
-            company: line(item.companyName, 120),
+            ...named(item),
             to: line(message.toName, 120) ?? 'Careers inbox',
             status: message.status,
             due_at: time(message.dueAt),
@@ -599,13 +630,14 @@ export const TOOLS: Tool[] = [
         await listConversations(userId, { clean: (text) => withoutContacts(clean(text)) }),
         input.page,
       );
+      const named = await nameCompanies(items);
       return {
         data: {
           about_outside_text: OUTSIDE_NOTICE,
           conversations: items.map((item) => ({
             pitch_id: item.pitchId,
             role: line(item.roleTitle),
-            company: line(item.companyName, 120),
+            ...named(item),
             stage: item.stage,
             last_activity_at: time(item.lastAt),
             replies: item.replyCount,
@@ -650,7 +682,7 @@ export const TOOLS: Tool[] = [
           about_outside_text: OUTSIDE_NOTICE,
           pitch_id: conversation.pitchId,
           role: line(conversation.roleTitle),
-          company: line(conversation.companyName, 120),
+          ...(await nameCompany(conversation)),
           stage: conversation.stage,
           messages: items.toReversed().map((entry) =>
             entry.type === 'sent'
@@ -699,6 +731,7 @@ export const TOOLS: Tool[] = [
     annotations: READ,
     run: async (_input, { userId, now }) => {
       const { upcoming, past } = await listSessions(userId, { now });
+      const named = await nameCompanies([...upcoming, ...past]);
       const booked = (sessions: SessionView[]) =>
         sessions
           .filter((session) => session.side === 'candidate')
@@ -707,7 +740,7 @@ export const TOOLS: Tool[] = [
             session_id: session.sessionId,
             with: line(session.otherName, 60),
             their_role: line(session.roleTitle, 120),
-            company: line(session.companyName, 120),
+            ...named(session),
             starts_at: time(session.startsAt),
             minutes: session.minutes,
             status: session.status,

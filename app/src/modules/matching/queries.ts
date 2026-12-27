@@ -243,6 +243,7 @@ export async function loadMatchList(
   const result = await db.execute<{
     role_id: number;
     title: string;
+    company_id: number;
     company_name: string;
     is_company_reviewed: boolean;
     company_domain: string | null;
@@ -259,7 +260,7 @@ export async function loadMatchList(
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
   }>(sql`
-    SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.name AS company_name,
+    SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.id AS company_id, c.name AS company_name,
            ${sql.raw(companyIsReviewedSql('c'))} AS is_company_reviewed,
            coalesce(c.email_domain, c.website_domain) AS company_domain, c.funding_stage, c.industry,
            r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
@@ -275,6 +276,7 @@ export async function loadMatchList(
   const items: MatchListItem[] = result.rows.map((row) => ({
     roleId: row.role_id,
     title: row.title,
+    companyId: row.company_id,
     companyName: row.company_name,
     isCompanyReviewed: row.is_company_reviewed,
     unreviewedDomain: row.is_company_reviewed ? null : row.company_domain,

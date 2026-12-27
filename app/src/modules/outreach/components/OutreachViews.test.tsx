@@ -35,6 +35,7 @@ const draft: MessageView = {
 const conversation: Conversation = {
   pitchId: 1,
   roleTitle: 'Senior Product Manager',
+  companyId: 1,
   companyName: 'Tidewater Pay (fictional)',
   stage: 'replied',
   entries: [],

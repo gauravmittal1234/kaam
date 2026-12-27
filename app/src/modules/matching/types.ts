@@ -82,6 +82,7 @@ export const DEFAULT_FILTERS: MatchFilters = {
 export interface MatchListItem {
   roleId: number;
   title: string;
+  companyId: number;
   companyName: string;
   /** False while Rolish has not reviewed the company, or has it on hold. */
   isCompanyReviewed: boolean;
