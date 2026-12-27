@@ -95,15 +95,19 @@ picture:not(.photo){display:contents}
 }
 .hero h1{font-size:clamp(52px,7.55vw,128px)}
 .who{font-size:clamp(18px,1.6vw,24px);line-height:1.3;font-weight:600;letter-spacing:-.02em;margin-bottom:clamp(14px,1.4vw,22px)}
-.cap{position:absolute;right:23.5%;bottom:62%;width:9.2em;font-size:clamp(13px,1.05vw,16px);line-height:1.3;font-weight:500;color:#fff;text-align:left}
-.cap::after{content:"";position:absolute;left:1.6em;top:calc(100% + 7px);width:1.5px;height:2.2vw;background:currentColor}
+/* the caption hangs over the page on a line that ends at its edge: both are measured from the picture's own width */
+.hero .photo{container-type:inline-size}
+.opening .paper{transform-origin:0 0;outline:1px solid transparent}
+.cap{position:absolute;left:71.4%;bottom:39.8cqw;font-size:clamp(13px,1.12cqw,18px);line-height:1.3;font-weight:500;color:#fff;white-space:nowrap}
+.cap::after{content:"";position:absolute;left:.4em;top:calc(100% + 6px);width:1.5px;height:calc(12.5cqw - 6px);background:currentColor}
+.hold{position:absolute;pointer-events:none;max-width:none;z-index:3}.hero .hold{z-index:0}
 .hero .lede{max-width:25em;margin-top:26px;width:41vw}
 .opens{margin-top:22px;font-size:15px;line-height:22px;color:#E4E5FA}
 
 /* the page itself: the one he is reading, laid on the same floor, its top edge already in the first screen */
 .sheet{background:var(--floor);color:#fff;display:flow-root;padding:0 0 clamp(56px,6vw,96px)}
 .paper{background:var(--mar);color:var(--ink);padding:clamp(24px,2.5vw,40px) clamp(20px,4.4vw,72px) clamp(28px,4.4vw,72px);border-radius:3px;box-shadow:0 1px 0 #FFD27A inset,0 3px 6px rgba(12,14,60,.25),0 60px 90px -40px rgba(8,10,50,.75);position:relative;z-index:2}
-.sheet-h{font-size:clamp(26px,2.3vw,38px);position:relative;z-index:2;margin:-22px 0 20px}
+.sheet-h{font-size:clamp(26px,2.3vw,38px);position:relative;z-index:1;margin:12px 0 20px}
 .paper header{display:flex;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;font-size:16px;line-height:23px}
 .paper header>span:first-child{display:flex;gap:14px;align-items:center}
 .paper header b{display:block;font-weight:600}
@@ -155,15 +159,15 @@ button.ubtn:hover{background:var(--ind-press)}
 /* send */
 .send,.never,.moves,.type-hero{background:var(--ink);color:#fff}
 .send .lede,.moves .lede,.type-hero .lede{color:var(--on-ink-2)}
-.stage{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(130px,.46fr) minmax(0,.82fr);margin-top:clamp(36px,4vw,64px);align-items:center;position:relative}
-.compose dl{display:grid;grid-template-columns:60px 1fr;font-size:16px;line-height:23px;padding:12px 36px 0}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,.34fr) minmax(0,1.02fr);margin-top:clamp(36px,4vw,64px);align-items:center;position:relative}
+.compose dl{display:grid;grid-template-columns:clamp(56px,5.2vw,84px) 1fr;font-size:clamp(16px,1.25vw,20px);line-height:1.45;padding:12px clamp(24px,3vw,52px) 0}
 .compose dt,.compose dd{padding:13px 0;border-bottom:1px solid var(--line)}
 .compose dt{color:var(--mute)}.compose dd{color:var(--ink2)}.compose dd b{color:var(--ink);font-weight:600}
-.mail{padding:30px 36px 32px}
-.mail h3{font-size:30px;line-height:36px;letter-spacing:-.025em;margin-bottom:14px}
-.mail p{font-size:18px;line-height:28px;margin-top:13px}
+.mail{padding:clamp(24px,2.5vw,42px) clamp(24px,3vw,52px)}
+.mail h3{font-size:clamp(26px,2.6vw,42px);line-height:1.15;letter-spacing:-.025em;margin-bottom:14px}
+.mail p{font-size:clamp(17px,1.48vw,24px);line-height:1.5;margin-top:13px}
 .mail sup{color:var(--ind)}
-.ui-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 36px;border-top:1px solid var(--line)}
+.ui-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px clamp(24px,3vw,52px);border-top:1px solid var(--line)}
 /* the page folds, flies along one line and opens at the other end: site.js draws all of it from one clock */
 .flight{display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;fill:none}
 .js .flight{display:block}
@@ -453,12 +457,19 @@ footer .brand{display:flex;color:#fff;margin-bottom:14px;font-size:26px}
 .skip:focus{top:12px}
 
 @media (prefers-reduced-motion:no-preference){
-  .hero .photo img{animation:settle 1.8s var(--ease) both;transform-origin:80% 80%}
+  .hero picture img{animation:settle 1.8s var(--ease) both;transform-origin:80% 80%}
   @keyframes settle{from{transform:scale(1.05)}}
   .hero h1{animation:come 1s var(--ease) both}
   @keyframes come{from{transform:translateY(22px)}}
 }
 
+/* With motion and scripts the picture fills the first screen, and the page flies out of his hands as you scroll (site.js) */
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled) and (min-width:1001px){
+  .hero{height:100svh}
+}
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled) and (min-aspect-ratio:166/100) and (min-width:1001px){
+  .hero .photo{width:min(100%,max(1154px,calc(100svh*1.79)))}
+}
 @media (max-width:1240px){.links{gap:22px}.nav-in{gap:28px}}
 @media (max-width:1000px){
   :root{--nav:68px}
@@ -487,7 +498,7 @@ footer .brand{display:flex;color:#fff;margin-bottom:14px;font-size:26px}
 @media (min-width:761px) and (max-width:920px){
   .hero{height:auto;max-height:none;min-height:0;flex-direction:column-reverse}
   .hero .wrap{padding-top:calc(var(--nav) + 40px)}
-  .hero h1{font-size:12vw}.cap{font-size:14px;bottom:60%}.hero .lede{width:auto}
+  .hero h1{font-size:12vw}.hero .lede{width:auto}
   .hero .photo{position:relative;inset:auto;display:block;width:100%;margin-top:-13vw;aspect-ratio:1920/1072;-webkit-mask-image:linear-gradient(transparent,#000 30%);mask-image:linear-gradient(transparent,#000 30%)}
 }
 @media (max-width:760px){
@@ -497,13 +508,13 @@ footer .brand{display:flex;color:#fff;margin-bottom:14px;font-size:26px}
   .hero .wrap{padding-top:calc(var(--nav) + 28px)}
   .hero .lede{width:auto;margin-top:20px}
   .hero h1{font-size:14.3vw}.who{margin-bottom:12px}
-  .cap{right:auto;left:45%;bottom:65%;width:11em;font-size:14px}.cap::after{height:16px;left:1em}
-  .hero .photo{margin-top:-15vw;aspect-ratio:800/900;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)}
+  .cap{left:52.6%;bottom:73.5cqw;font-size:14px}.cap::after{height:calc(21.8cqw - 4px)}
+  .hero .photo{width:100%;margin-top:-15vw;aspect-ratio:800/900;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)}
   :root{--air:54px}
   .big{font-size:11.6vw}.end{padding:64px 0}
   .hero .cta{margin-top:26px}.opens{margin-top:16px;text-wrap:balance}
   .cta .btn{flex:1 1 auto;padding:8px 18px}
-  .sheet-h{margin:-6px 0 16px}
+  .sheet-h{margin:16px 0}
   .paper{margin-left:-8px;margin-right:-8px}
   .paper .by{text-align:left}
   .cols{display:block}.cols>div{display:block;margin-bottom:26px}.cols>div:last-child{margin-bottom:0}.cols h4+p{margin-bottom:14px;font-size:18px;line-height:27px}
@@ -551,6 +562,46 @@ footer .brand{display:flex;color:#fff;margin-bottom:14px;font-size:26px}
 }
 @media (max-width:400px){.nav .btn{padding:4px 14px;font-size:14px}.brand{font-size:21px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation-duration:.01ms!important;animation-delay:0s!important}}
-/* the caption in the first picture stands between the tower and the face, where there is room */
-@media (min-width:761px) and (max-width:1200px){.cap{right:auto;left:67.4%;width:8.2em}}
-@media (min-width:761px) and (max-width:1000px){.cap{display:none}}
+/* the send scene fills its room on a wide screen: steps at heading size, the reply in reading size */
+@media (min-width:1001px){
+  .stage .ubtn{min-height:56px;padding:0 28px;font-size:18px}.ui-f small{font-size:16px}
+  .after li{padding-left:52px}
+  .after li>b{font-size:clamp(24px,2.35vw,38px);line-height:1.1;letter-spacing:-.035em}
+  .after li>span:not(.ui){font-size:clamp(16px,1.2vw,19px);line-height:1.45;margin-top:6px}
+  .after .reply .ui{font-size:clamp(20px,1.85vw,30px);line-height:1.35;letter-spacing:-.02em;padding:clamp(20px,1.9vw,32px);margin-top:16px}
+}
+/* find the few: pressing a card shows the idea it could lead to */
+.jc:has(button){position:relative;transition:box-shadow .25s}
+.jc h3 button{font:inherit;letter-spacing:inherit;text-align:left;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.jc h3 button::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.jc h3 button:focus-visible{outline:0}.jc:has(button:focus-visible){outline:3px solid var(--ind);outline-offset:3px}
+.jobs .jc:has(button):hover{box-shadow:0 0 0 2px var(--line2),0 24px 40px -34px rgba(18,20,43,.55)}
+.jobs .jc:has([aria-pressed=true]),.jobs .jc:has([aria-pressed=true]):hover{box-shadow:0 0 0 3px var(--mar),0 24px 40px -30px rgba(107,68,0,.7)}
+.match .wrap{grid-template-rows:auto 1fr}.deck{grid-column:2;grid-row:1/3}
+.ideas{display:grid;grid-column:1;align-self:start}
+.idea{grid-area:1/1;background:var(--mar);border-radius:3px;padding:clamp(20px,2vw,32px);box-shadow:0 34px 50px -34px rgba(107,68,0,.8);visibility:hidden;opacity:0;transform:translateY(14px) rotate(-1.2deg);transition:opacity .3s,transform .5s var(--ease),visibility 0s .3s}
+.idea.on{visibility:visible;opacity:1;transform:none;transition:opacity .3s,transform .5s var(--ease)}
+.idea h3{font-size:clamp(25px,2.4vw,40px);line-height:1.04;letter-spacing:-.04em;margin:12px 0 16px;text-wrap:balance}
+.idea p{font-size:16px;line-height:23px}.idea p:first-child{font-weight:600}.idea a{font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+html:not(.js) .ideas{display:none}
+@media (max-width:1000px){.match .wrap{grid-template-rows:none}.deck,.ideas{grid-column:auto;grid-row:auto}.jobs .ideas,.aside .ideas{margin:4px 0 8px}}
+.draft-line{font-size:clamp(20px,1.95vw,31px)!important;line-height:1.35!important;letter-spacing:-.02em}
+@media (min-width:761px) and (max-width:1100px){.receipts li h3,.receipts li mark,.receipts li .claim{font-size:28px}}
+/* how we work: a sign for each group */
+.sign{display:block;width:clamp(56px,11vw,170px);fill:none;stroke:currentColor;stroke-width:12;margin-bottom:clamp(20px,2.6vw,44px)}
+.lines.ink .sign{color:var(--mar)}
+/* legal pages on a phone: the contents are a list that opens */
+@media (max-width:1000px){
+  .toc details{border-top:2px solid var(--ink);border-bottom:1px solid var(--line2)}.toc ol{border:0;margin:0 0 8px}
+  .toc summary{display:flex;justify-content:space-between;align-items:center;min-height:56px;font-size:18px}
+  .toc summary::after{content:"+";font-size:30px;font-weight:400;line-height:1}.toc details[open] summary::after{content:"\2212"}
+}
+/* interview: on a wide screen the card stands on the wall beside the heading, so all five chairs are seen */
+@media (min-width:1001px){
+  .ready{min-height:62vw}
+  .ready .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(46%,640px));column-gap:48px;align-items:start}
+  .ready-h{grid-template-columns:minmax(0,1fr);gap:22px}.ready-h .lede{max-width:20em}
+  .prep{width:100%;margin:0}
+  .pane{padding:22px 28px 24px}.pane h3{font-size:clamp(19px,1.6vw,26px)}.pane dl{margin-top:14px}.pane dt,.pane dd{padding-top:10px}
+}
+@media (min-width:1001px) and (max-width:1240px){.ready{min-height:75vw}}
