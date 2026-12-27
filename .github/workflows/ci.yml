@@ -108,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !success() }}
         with:
-          name: playwright-${{ matrix.project }}
+          name: playwright-${{ matrix.project }}-${{ matrix.half }}
           path: |
             app/playwright-report
             app/test-results
