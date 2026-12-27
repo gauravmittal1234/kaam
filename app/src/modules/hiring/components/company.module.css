@@ -401,47 +401,6 @@
   font-weight: 400;
 }
 
-/* ---- one role or all of them, beside the list ---- */
-.facets {
-  display: grid;
-  padding: 0 0 12px;
-}
-.facets a {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px var(--pad);
-  color: var(--ink2);
-}
-.facets a:hover {
-  background: var(--tint);
-  text-decoration: none;
-}
-.facets a:focus-visible {
-  outline-offset: -2px;
-}
-.facets a[aria-current] {
-  background: var(--ind-soft);
-  box-shadow: inset 3px 0 0 var(--ind);
-  color: var(--ink);
-  font-weight: 600;
-}
-.facets span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.facets small {
-  display: block;
-  font: var(--t-meta);
-  color: var(--mute);
-}
-.facets b {
-  font-weight: 600;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---- people who applied ---- */
 .roleFilter {
   width: 280px;
@@ -1035,7 +994,4 @@ ol + .reply {
   }
 }
 @media (min-width: 961px) {
-  .narrowOnly {
-    display: none;
-  }
 }

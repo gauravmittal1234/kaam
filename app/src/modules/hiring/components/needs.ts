@@ -17,7 +17,7 @@ export const NEED: Record<
 > = {
   times_asked: {
     title: 'Asked for other interview times',
-    short: 'Wants other times',
+    short: 'New times',
     action: 'Offer times',
     icon: 'calendar',
     href: (id) => `/hiring/applications/${id}#interviews`,
