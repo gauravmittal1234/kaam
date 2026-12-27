@@ -6,6 +6,7 @@ import {
   CardHeader,
   CompanyMark,
   Icon,
+  Popover,
   type BadgeTone,
 } from '@/components/ui';
 import {
@@ -140,58 +141,110 @@ export function Transcript({ entries }: { entries: TranscriptEntry[] }) {
   );
 }
 
-/** The time a point comes from, linked to that place in the transcript. */
-function Source({
-  atMs,
-  quote,
-  transcript,
-}: {
-  atMs: number;
-  quote: string;
-  transcript: TranscriptEntry[];
-}) {
+/** The place in the transcript a time leads to. */
+const placeOf = (atMs: number, transcript: TranscriptEntry[]) => {
   const turn = transcript.findLast(
     (entry) => entry.type === 'turn' && entry.mark === null && entry.atMs <= atMs,
   );
+  return turn ? `#t${turn.atMs}` : '#transcript';
+};
+
+/** The time something was said, linked to that place in the transcript. */
+function Moment({ atMs, transcript }: { atMs: number; transcript: TranscriptEntry[] }) {
   return (
-    <p className={styles.source}>
-      <a href={turn ? `#t${turn.atMs}` : '#transcript'}>
-        <span className="visually-hidden">Said at </span>
-        {formatClock(atMs)}
-      </a>
-      <q>{quote}</q>
-    </p>
+    <a className={styles.moment} href={placeOf(atMs, transcript)}>
+      <span className="visually-hidden">Said at </span>
+      {formatClock(atMs)}
+    </a>
   );
 }
 
 const SECTIONS: { kind: PointKind; title: string }[] = [
   { kind: 'question', title: 'What they asked' },
   { kind: 'answer', title: 'What you said' },
-  { kind: 'role', title: 'About the role' },
-  { kind: 'team', title: 'About the team' },
   { kind: 'next_step', title: 'Next steps' },
   { kind: 'follow_up', title: 'To follow up' },
+  { kind: 'role', title: 'About the role' },
+  { kind: 'team', title: 'About the team' },
 ];
 
-function Points({ points, transcript }: { points: PointInput[]; transcript: TranscriptEntry[] }) {
+/** The call as one line, with a mark where each point was said. */
+export function TimeLine({
+  points,
+  transcript,
+  lengthMs,
+}: {
+  points: PointInput[];
+  transcript: TranscriptEntry[];
+  lengthMs: number;
+}) {
+  const said = points.filter((point) => point.kind !== 'practice');
+  if (said.length === 0) return null;
+  const end = Math.max(lengthMs, ...said.map((point) => point.quoteAtMs), 1);
+  const kinds = SECTIONS.filter(({ kind }) => said.some((point) => point.kind === kind));
+  // The ends keep a whole mark inside the line.
+  const at = (ms: number) => `${(1.5 + (ms / end) * 97).toFixed(2)}%`;
+  return (
+    <div className={styles.timeLine}>
+      <svg width="100%" height="44" aria-hidden="true" focusable="false">
+        <rect y="20" width="100%" height="4" rx="2" />
+        {said.map((point, index) => (
+          <a
+            key={index}
+            href={placeOf(point.quoteAtMs, transcript)}
+            tabIndex={-1}
+            data-kind={point.kind}
+          >
+            <title>{`${formatClock(point.quoteAtMs)} ${point.text}`}</title>
+            <circle cx={at(point.quoteAtMs)} cy="22" r="20" className={styles.reach} />
+            <circle cx={at(point.quoteAtMs)} cy="22" r="7" className={styles.dot} />
+          </a>
+        ))}
+      </svg>
+      <div className={styles.ends}>
+        <span>0:00</span>
+        <ul>
+          {kinds.map(({ kind, title }) => (
+            <li key={kind} data-kind={kind}>
+              {title}
+            </li>
+          ))}
+        </ul>
+        <span>{formatClock(end)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** What was said and when. The words it rests on stand under it, quietly. */
+export function Points({
+  points,
+  transcript,
+}: {
+  points: PointInput[];
+  transcript: TranscriptEntry[];
+}) {
   return (
     <ul className={styles.points}>
       {points.map((point, index) => (
         <li key={index} data-testid="point" data-kind={point.kind}>
-          <p>{point.text}</p>
-          <Source atMs={point.quoteAtMs} quote={point.quote} transcript={transcript} />
+          <Moment atMs={point.quoteAtMs} transcript={transcript} />
+          <div>
+            <p className={styles.said}>{point.text}</p>
+            <q>{point.quote}</q>
+          </div>
           {point.kind === 'question' ? (
             point.answer ? (
-              <div className={styles.answer}>
-                <p>{point.answer.text}</p>
-                <Source
-                  atMs={point.answer.atMs}
-                  quote={point.answer.quote}
-                  transcript={transcript}
-                />
-              </div>
+              <>
+                <Moment atMs={point.answer.atMs} transcript={transcript} />
+                <div className={styles.answer}>
+                  <p className={styles.speaker}>You answered</p>
+                  <p>{point.answer.text}</p>
+                  <q>{point.answer.quote}</q>
+                </div>
+              </>
             ) : (
-              <p className={styles.small}>No answer was found in the transcript.</p>
+              <p className={styles.unanswered}>No answer was found in the transcript.</p>
             )
           ) : null}
         </li>
@@ -210,25 +263,22 @@ export function Summary({ notes }: { notes: NotesView }) {
     <>
       {sections.length === 0 ? (
         <div className={styles.section}>
-          <p>Nothing here could be tied to words in the transcript. Read the transcript below.</p>
+          <p>Nothing here could be tied to words in the transcript. Read the transcript itself.</p>
         </div>
       ) : null}
       {sections.map((section) => (
-        <section key={section.kind} className={styles.section}>
+        <section key={section.kind} className={styles.section} data-kind={section.kind}>
           <h3>{section.title}</h3>
           <Points points={section.points} transcript={notes.transcript} />
         </section>
       ))}
       {practice.length > 0 ? (
-        <section className={styles.section} data-testid="practice">
+        <section className={styles.section} data-testid="practice" data-kind="practice">
           <div className={styles.row}>
             <h3>Practice for next time</h3>
             <Badge tone="indigo">AI suggestions</Badge>
           </div>
-          <p className={styles.small}>
-            Ideas from an AI that read the transcript, not a judgement of your interview. Leave out
-            what does not fit.
-          </p>
+          <p className={styles.small}>Ideas, not a judgement. Leave out what does not fit.</p>
           <Points points={practice} transcript={notes.transcript} />
         </section>
       ) : null}
@@ -322,35 +372,23 @@ export function ConsentRecord({ notes }: { notes: NotesView }) {
   );
 }
 
-/** What the extension does with a call. Every promise about the audio is here. */
+/** What the extension does with a call, behind a link. Every promise about the audio is here. */
 export function HowItWorks() {
   return (
-    <Card>
-      <CardHeader title="What it does" />
-      <ul className={styles.promises}>
-        <li>
-          <Icon name="mic" />
-          <span>
-            It records only after you press Start, and only once you have told the others. If you
-            wear headphones you can choose “My voice only” instead.
-          </span>
-        </li>
-        <li>
-          <Icon name="shield" />
-          <span>
-            The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted from
-            Rolish as soon as its words are saved, and never kept past 72 hours. The notes are made
-            from those words by Claude, Anthropic’s AI.
-          </span>
-        </li>
-        <li>
-          <Icon name="info" />
-          <span>
-            It hears calls in a browser tab. It cannot hear the Zoom or Teams desktop apps, or a
-            phone.
-          </span>
-        </li>
-      </ul>
-    </Card>
+    <Popover label="What it records, and who sees it" icon="shield" title="Your recordings">
+      <p>
+        It records only after you press Start, and only once you have told the others. If you wear
+        headphones you can choose “My voice only” instead.
+      </p>
+      <p>
+        The audio is sent to Rolish and written up by Google’s AI. Each piece is deleted from Rolish
+        as soon as its words are saved, and never kept past 72 hours. The notes are made from those
+        words by Claude, Anthropic’s AI.
+      </p>
+      <p>Only you can see the notes. Companies on Rolish cannot see that they exist.</p>
+      <p>
+        It hears calls in a browser tab. It cannot hear the Zoom or Teams desktop apps, or a phone.
+      </p>
+    </Popover>
   );
 }

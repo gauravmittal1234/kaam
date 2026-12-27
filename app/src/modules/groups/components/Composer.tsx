@@ -22,7 +22,7 @@ function listOf(kinds: SensitiveKind[]): string {
 }
 
 const PLACEHOLDER = {
-  post: 'Share a role, an interview note or a question',
+  post: 'Share a role or a question',
   comment: 'Add a comment',
   edit: '',
 };
@@ -110,15 +110,19 @@ export function Composer({
   const submit = target.kind === 'post' ? 'Post' : isComment ? 'Comment' : 'Save';
 
   return (
-    <div className={styles.composer} data-testid={`composer-${target.kind}`}>
-      {name ? <Avatar name={name} size={isComment ? 'sm' : 'md'} /> : null}
+    <div
+      className={styles.composer}
+      data-testid={`composer-${target.kind}`}
+      data-slim={(target.kind !== 'edit' && !canBeEmpty && text === '') || undefined}
+    >
+      {name ? <Avatar name={name} /> : null}
       <div className={styles.composerMain}>
         <TextAreaField
           name={`${target.kind}-text`}
           label={label}
           hideLabel={!canBeEmpty}
           placeholder={PLACEHOLDER[target.kind]}
-          rows={isComment ? 1 : 2}
+          rows={1}
           maxLength={max}
           value={text}
           onChange={(event) => {

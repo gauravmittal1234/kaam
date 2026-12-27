@@ -1,25 +1,24 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import {
-  Avatar,
-  Badge,
-  Card,
-  CardBody,
-  CardHeader,
-  Frame,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { Avatar, BackLink, CompanyMark, Icon, Popover, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getCompanyLogos } from '@/modules/companies';
 import { getInsider, isBookingOn, paymentsMode } from '@/modules/insiders';
 import {
   BookingForm,
   insiderStyles as styles,
   NotOpenYet,
   ReportForm,
+  Rules,
 } from '@/modules/insiders/components';
-import { LANGUAGE_LABEL, TOPIC_LABEL } from '@/modules/insiders/constants';
+import {
+  formatPaise,
+  LANGUAGE_LABEL,
+  SESSION_KINDS,
+  TOPIC_LABEL,
+} from '@/modules/insiders/constants';
 import { REFUND_POLICY } from '@/modules/insiders/policy';
+import { indiaDateOf, WEEKDAY_NAMES, weekdayOf } from '@/modules/insiders/schedule';
 import { idFrom } from '../ids';
 
 export const metadata: Metadata = { title: 'Insider', robots: { index: false, follow: false } };
@@ -31,70 +30,97 @@ export default async function InsiderPage({ params }: { params: Promise<{ inside
   const insider = insiderId ? await getInsider(user.id, insiderId) : null;
   if (!insider) notFound();
   const isOn = isBookingOn();
+  const mode = paymentsMode();
+  const logo = (await getCompanyLogos([insider.companyId])).get(insider.companyId) ?? null;
+  const kinds = SESSION_KINDS.filter((kind) => insider.sessionMinutes.includes(kind.minutes));
+  const freeDays = new Set(
+    Object.values(insider.slots)
+      .flatMap((slots) => slots ?? [])
+      .map((slot) => weekdayOf(indiaDateOf(new Date(slot)))),
+  );
   return (
     <Stack>
-      <PageHeader
-        back={{ href: '/insiders', label: 'Insiders' }}
-        title={insider.firstName}
-        subtitle={`${insider.roleTitle}, ${insider.companyName}`}
-      />
-      <NotOpenYet mode={paymentsMode()} />
-      <Frame
-        kind="rail"
-        right={
-          <>
-            <Card>
-              <CardBody className={styles.cardStack}>
-                <Avatar name={insider.firstName} size="xl" />
-                {insider.about ? <p className={styles.text}>{insider.about}</p> : null}
-                <div className={styles.badges}>
-                  {insider.topics.map((topic) => (
-                    <Badge key={topic}>{TOPIC_LABEL[topic]}</Badge>
-                  ))}
-                </div>
+      <BackLink href="/insiders" label="Insiders" />
+      <div className={styles.meet}>
+        <article className={styles.hero}>
+          <div className={styles.cover} />
+          <div className={styles.heroIn}>
+            <div className={styles.heroFace}>
+              <Avatar name={insider.firstName} size="xl" />
+            </div>
+            <h1>{insider.firstName}</h1>
+            <p className={styles.heroRole}>{insider.roleTitle}</p>
+            <div className={styles.heroWork}>
+              <CompanyMark name={insider.companyName} logo={logo} size="sm" />
+              {insider.companyName}
+              <Popover label="What Rolish checked" icon="shield" isIconOnly>
                 <p>
-                  Speaks {insider.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}.
-                </p>
-                <p className={styles.small}>
                   Rolish checked, within the last 90 days, that this person can read mail at{' '}
                   {insider.companyName}. We have not checked their role or anything else.
                 </p>
-              </CardBody>
-              <div className={styles.section}>
-                <ReportForm insiderId={insider.insiderId} />
-              </div>
-            </Card>
-          </>
-        }
-      >
-        <Card>
-          <CardHeader title={isOn ? 'Try booking a conversation' : 'What a conversation will be'} />
-          <CardBody className={styles.cardStack}>
-            <p>
-              You {isOn ? 'are buying' : 'will buy'} a conversation from Rolish. It is not a
-              referral, an interview or a job. Insiders agree not to sell or promise one, not to
-              share confidential information or interview questions, and not to record.
-            </p>
-            {isOn ? (
-              <BookingForm
-                insiderId={insider.insiderId}
-                slots={insider.slots}
-                mode={paymentsMode()}
-              />
-            ) : null}
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="If plans change" />
-          <CardBody>
-            <ul className={styles.policy}>
-              {REFUND_POLICY.map((line) => (
-                <li key={line}>{line}</li>
+              </Popover>
+            </div>
+            {insider.about ? <p className={styles.quote}>{insider.about}</p> : null}
+            <h2>Ask {insider.firstName} about</h2>
+            <ul className={styles.topics}>
+              {insider.topics.map((topic) => (
+                <li key={topic}>
+                  <Icon name="chat" size="sm" />
+                  {TOPIC_LABEL[topic]}
+                </li>
               ))}
             </ul>
-          </CardBody>
-        </Card>
-      </Frame>
+          </div>
+          <div className={styles.heroFoot}>
+            <span>
+              Speaks {insider.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}
+            </span>
+            <ReportForm insiderId={insider.insiderId} />
+          </div>
+        </article>
+        <section className={styles.side} aria-labelledby="book">
+          <h2 id="book">{isOn ? 'Book a call' : `A call with ${insider.firstName}`}</h2>
+          {isOn ? (
+            <BookingForm insiderId={insider.insiderId} slots={insider.slots} mode={mode} />
+          ) : (
+            <>
+              <dl className={styles.prices}>
+                {kinds.map((kind) => (
+                  <div key={kind.minutes}>
+                    <dt>{kind.minutes} minutes, planned</dt>
+                    <dd>{formatPaise(kind.pricePaise)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {freeDays.size > 0 ? (
+                <div className={styles.usual}>
+                  <p>Days with free time, next four weeks</p>
+                  <ul>
+                    {WEEKDAY_NAMES.map((day, index) =>
+                      freeDays.has(index + 1) ? (
+                        <li key={day} data-free>
+                          {day.slice(0, 3)}
+                        </li>
+                      ) : (
+                        <li key={day} aria-hidden="true">
+                          {day.slice(0, 3)}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+              ) : null}
+            </>
+          )}
+          <NotOpenYet mode={mode} />
+          <p className={styles.small}>
+            You {isOn ? 'buy' : 'will buy'} a conversation from Rolish. It is not a referral, an
+            interview or a job. Insiders agree not to sell or promise one, not to share confidential
+            information or interview questions, and not to record.
+          </p>
+          <Rules label="If plans change" lines={REFUND_POLICY} />
+        </section>
+      </div>
     </Stack>
   );
 }

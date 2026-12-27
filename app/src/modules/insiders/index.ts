@@ -48,6 +48,7 @@ export {
 // For staff tools only. They check no user: see `staff.ts`.
 export {
   adjustSession,
+  findInsiders,
   getSessionForStaff,
   insiderReportsQueue,
   liftSuspension,

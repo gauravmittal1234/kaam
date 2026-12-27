@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Badge, ButtonLink, Icon, PageHeader, Popover, Stack } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
-import { summariseSpend } from '@/modules/ai-spend';
-import { listDailySpend, listStaffActions } from '@/modules/staff';
+import { listDailySpend, summariseSpend } from '@/modules/ai-spend';
+import { listStaffActions } from '@/modules/staff';
 import { getConfig } from '@/lib/config';
 import { ActionLog } from '../ActionLog';
 import { DayBars } from '../DayBars';

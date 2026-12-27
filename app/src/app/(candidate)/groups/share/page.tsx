@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, CardBody, EmptyState, Frame, PageHeader } from '@/components/ui';
+import { BackLink, ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { listMyGroups } from '@/modules/groups';
-import { ShareRole } from '@/modules/groups/components';
+import { groupStyles as styles, ShareRole } from '@/modules/groups/components';
 import { getMatchForRole } from '@/modules/matching';
 import { getRole } from '@/modules/roles';
 
@@ -31,17 +31,16 @@ export default async function ShareRolePage({
   const logo = role ? (await getCompanyLogos([role.companyId])).get(role.companyId) : null;
   const groups = role ? await listMyGroups(user.id) : [];
   return (
-    <Frame kind="single">
-      <PageHeader
-        back={
-          role
-            ? { href: `/matches/${role.id}`, label: 'Back to the job' }
-            : { href: '/matches', label: 'Jobs' }
-        }
-        title="Share a role in a group"
-        subtitle="Members get a link to the role. Nothing about you or your match is shared with it."
+    <Stack className={styles.narrow}>
+      <BackLink
+        href={role ? `/matches/${role.id}` : '/matches'}
+        label={role ? 'Back to the job' : 'Jobs'}
       />
-      <Card>
+      <Card className={styles.shareSheet}>
+        <header>
+          <h1>Share this job</h1>
+          <p>Members get a link to it. Nothing about you or your match is shared with it.</p>
+        </header>
         {!role ? (
           <EmptyState
             icon="briefcase"
@@ -69,14 +68,17 @@ export default async function ShareRolePage({
             You are not in any group yet.
           </EmptyState>
         ) : (
-          <CardBody>
-            <ShareRole
-              role={{ roleId: role.id, title: role.title, companyName: role.companyName, logo }}
-              groups={groups.map((group) => ({ groupId: group.groupId, name: group.name }))}
-            />
-          </CardBody>
+          <ShareRole
+            role={{ roleId: role.id, title: role.title, companyName: role.companyName, logo }}
+            groups={groups.map(({ groupId, name, topics, memberCount }) => ({
+              groupId,
+              name,
+              topics,
+              memberCount,
+            }))}
+          />
         )}
       </Card>
-    </Frame>
+    </Stack>
   );
 }

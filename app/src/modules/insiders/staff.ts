@@ -11,12 +11,14 @@ import { correct, settle, settledTotals } from './money';
 import type { Settlement, SettlementCause } from './policy';
 import {
   expireSession,
+  loadInsiders,
   loadReports,
   loadWaiting,
   lockReport,
   lockSession,
   resolveReportRow,
   setSuspension,
+  type FoundInsider,
   type ReportRow,
   type SessionRow,
   type WaitingRow,
@@ -237,4 +239,13 @@ export async function liftSuspension(insiderId: number, { by }: By): Promise<voi
     throw errors.notFound('That insider was not found.');
   }
   await audit('insider.suspension_lifted', 'insider_profile', insiderId, { by: label });
+}
+
+/**
+ * Insiders by a part of their company's name: a person's name has no place in an address.
+ * Without one: those who are suspended now.
+ */
+export async function findInsiders(company = ''): Promise<FoundInsider[]> {
+  const wanted = company.trim().slice(0, 120);
+  return loadInsiders(wanted ? `%${wanted.replace(/[\\%_]/g, '\\$&')}%` : null);
 }

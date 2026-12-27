@@ -4,9 +4,9 @@ import {
   Card,
   CardBody,
   CardHeader,
-  Frame,
   Icon,
   PageHeader,
+  Popover,
   Stack,
 } from '@/components/ui';
 import type { NotesView } from '@/modules/notetaker';
@@ -19,97 +19,121 @@ import {
   StateNotice,
   StatusBadge,
   Summary,
+  TimeLine,
   titleOf,
   Transcript,
 } from './NotetakerViews';
 import styles from './notetaker.module.css';
 
-/** One recording: what it came to, then every word. How it was recorded stands beside it. */
+/** One recording: the call as a line, what it came to, and every word beside it. */
 export function SessionView({ notes }: { notes: NotesView }) {
   const why = whyNoNotes(notes);
   const isReady = notes.summaryStatus === 'ready';
+  const hasWords = notes.transcript.length > 0;
+  const last = notes.transcript.at(-1);
+  const lengthMs = Math.max(
+    notes.endedAt ? notes.endedAt.getTime() - notes.startedAt.getTime() : 0,
+    last ? (last.type === 'gap' ? last.endMs : last.atMs) : 0,
+  );
+  const minutes = Math.round(lengthMs / 60_000);
   return (
     <Stack>
       <PageHeader
         back={{ href: '/notetaker', label: 'Interview notes' }}
         title={titleOf(notes)}
-        subtitle={`${formatDayTime(notes.startedAt)} · ${PLATFORM[notes.platform]}`}
-        actions={<StatusBadge notes={notes} />}
-      />
-      <Frame
-        kind="rail"
-        right={
-          <Card>
-            <CardHeader title="About this recording" />
-            <CardBody className={styles.about}>
-              <ConsentRecord notes={notes} />
-              {notes.pitchId ? (
-                <div>
-                  <ButtonLink href={`/tracker/${notes.pitchId}`} size="sm">
-                    Open the application
-                  </ButtonLink>
-                </div>
-              ) : null}
-              <DeleteNotesButton sessionId={notes.id} />
-            </CardBody>
-          </Card>
+        subtitle={[
+          formatDayTime(notes.startedAt),
+          PLATFORM[notes.platform],
+          ...(minutes > 0 ? [`${minutes} min`] : []),
+        ].join(' · ')}
+        actions={
+          <>
+            {notes.status === 'ready' && notes.summaryStatus !== 'pending' ? null : (
+              <StatusBadge notes={notes} />
+            )}
+            {notes.pitchId ? (
+              <ButtonLink href={`/tracker/${notes.pitchId}`}>Open the application</ButtonLink>
+            ) : null}
+          </>
         }
-      >
-        <StateNotice notes={notes} />
-        {isReady || why ? (
-          <Card>
-            <CardHeader
-              title="Notes"
-              subtitle={
-                isReady
-                  ? 'Written by an AI from the transcript. Each point shows the words it rests on and when they were said. Check those before you rely on it.'
-                  : undefined
-              }
-              actions={
-                isReady && notes.transcript.length > 0 ? (
-                  <ButtonLink href="#transcript" size="sm">
-                    Go to the transcript
-                  </ButtonLink>
-                ) : undefined
-              }
-            />
-            {isReady ? <Summary notes={notes} /> : <div className={styles.section}>{why}</div>}
-          </Card>
-        ) : null}
-
-        {notes.thankYouText ? (
-          <Card data-testid="thank-you">
-            <CardHeader
-              title="A thank-you note to start from"
-              subtitle="A draft. Rolish does not send it."
-            />
-            <CardBody className={styles.about}>
-              <ThankYou
-                sessionId={notes.id}
-                text={notes.thankYouText}
-                canDraftReply={notes.canDraftReply}
+      />
+      <StateNotice notes={notes} />
+      <div className={styles.note} data-has-words={hasWords || undefined}>
+        <div className={styles.noteMain}>
+          {isReady || why ? (
+            <Card>
+              <CardHeader
+                title="Notes"
+                actions={
+                  isReady ? (
+                    <Popover label="Written by an AI">
+                      <p>
+                        An AI wrote these from the transcript. Each point shows the words it rests
+                        on and when they were said. Check those before you rely on it.
+                      </p>
+                    </Popover>
+                  ) : undefined
+                }
               />
-              <p className={styles.small}>
-                {notes.canDraftReply
-                  ? 'As a reply draft it opens in Messages, where you read it once more and approve it before anything is sent.'
-                  : 'Copy it into your own email. It can become a reply draft here once someone has written back about this role and you have no other reply open.'}
-              </p>
-            </CardBody>
-          </Card>
-        ) : null}
+              {isReady ? (
+                <>
+                  <TimeLine
+                    points={notes.points}
+                    transcript={notes.transcript}
+                    lengthMs={lengthMs}
+                  />
+                  <Summary notes={notes} />
+                </>
+              ) : (
+                <div className={styles.section}>{why}</div>
+              )}
+            </Card>
+          ) : null}
 
-        {notes.transcript.length > 0 ? (
-          <Card id="transcript" className={styles.anchor}>
-            <CardHeader
-              title="Transcript"
-              subtitle="Written by a machine. Names and numbers can be wrong, and it can contain words nobody said, most often where it was quiet. “Others” is everyone but you."
-            />
-            <div className={styles.section}>
+          {notes.thankYouText ? (
+            <Card data-testid="thank-you">
+              <CardHeader title="Say thank you" subtitle="A draft. Rolish does not send it." />
+              <CardBody className={styles.about}>
+                <ThankYou
+                  sessionId={notes.id}
+                  text={notes.thankYouText}
+                  canDraftReply={notes.canDraftReply}
+                />
+                <p className={styles.small}>
+                  {notes.canDraftReply
+                    ? 'It opens in Messages, where you read it once more and approve it before anything is sent.'
+                    : 'Copy it into your own email. It can become a reply draft here once someone has written back about this role and you have no other reply open.'}
+                </p>
+              </CardBody>
+            </Card>
+          ) : null}
+        </div>
+
+        {hasWords ? (
+          <section id="transcript" className={styles.words} aria-labelledby="transcript-title">
+            <header>
+              <h2 id="transcript-title">Transcript</h2>
+              <Popover label="Can be wrong">
+                <p>
+                  Written by a machine. Names and numbers can be wrong, and it can contain words
+                  nobody said, most often where it was quiet. “Others” is everyone but you.
+                </p>
+              </Popover>
+            </header>
+            <div className={styles.wordsIn} tabIndex={0} role="region" aria-label="Every word">
               <Transcript entries={notes.transcript} />
             </div>
-          </Card>
+          </section>
         ) : null}
-      </Frame>
+
+        <Card className={styles.noteFoot}>
+          <CardHeader title="How this was recorded" />
+          <CardBody className={styles.about}>
+            <ConsentRecord notes={notes} />
+            <DeleteNotesButton sessionId={notes.id} />
+          </CardBody>
+        </Card>
+      </div>
     </Stack>
   );
 }
@@ -129,11 +153,11 @@ function whyNoNotes(notes: NotesView): ReactNode {
       <p>
         These notes were not written. Rolish writes notes up to {SUMMARIES_PER_DAY} times in 24
         hours, and you have used them. You can ask for these after{' '}
-        {formatDayTime(notes.summaryLimitUntil)}. The transcript is below.
+        {formatDayTime(notes.summaryLimitUntil)}. The transcript is still here.
       </p>
     ) : (
       <>
-        <p>The notes could not be written. The transcript is below.</p>
+        <p>The notes could not be written. The transcript is still here.</p>
         <RetryNotesButton sessionId={notes.id} />
       </>
     );
@@ -142,7 +166,7 @@ function whyNoNotes(notes: NotesView): ReactNode {
     return (
       <p>
         {notes.transcript.some((entry) => entry.type === 'turn')
-          ? 'No words here could be tied to clear speech, so there are no notes. What the machine wrote down is below, marked as not certain.'
+          ? 'No words here could be tied to clear speech, so there are no notes. The transcript keeps what the machine wrote down, marked as not certain.'
           : 'No speech was heard in this recording, so there are no notes.'}
       </p>
     );

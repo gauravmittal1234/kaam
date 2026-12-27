@@ -1,18 +1,20 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { createGroupAction, updateGroupAction } from '@/app/actions/groups';
-import { Button, Field, TextAreaField } from '@/components/ui';
+import { Avatar, Button, Field, Icon, ProgressStrip, TextAreaField } from '@/components/ui';
 import {
   GROUP_DESCRIPTION_MAX,
   GROUP_NAME_MAX,
+  GROUP_NAME_MIN,
   GROUP_TOPICS,
   GROUP_TOPICS_MAX,
   TOPIC_LABEL,
   type GroupTopic,
   type JoinMode,
 } from '../constants';
+import { GroupCover, TOPIC_ICON } from './Look';
 import styles from './groups.module.css';
 
 interface Values {
@@ -21,60 +23,19 @@ interface Values {
   topics: GroupTopic[];
   joinMode: JoinMode;
 }
+interface PartProps {
+  values: Values;
+  set: (patch: Partial<Values>) => void;
+}
 
-/** Create a group, or (for its owner) change one. */
-export function GroupForm({ groupId, initial }: { groupId?: number; initial?: Values }) {
-  const router = useRouter();
-  const [values, setValues] = useState<Values>(
-    initial ?? { name: '', description: '', topics: [], joinMode: 'invite' },
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const set = (patch: Partial<Values>) => {
-    setValues((now) => ({ ...now, ...patch }));
-    setSaved(false);
-  };
-  const toggle = (topic: GroupTopic) =>
-    set({
-      topics: values.topics.includes(topic)
-        ? values.topics.filter((value) => value !== topic)
-        : [...values.topics, topic],
-    });
-
-  const save = () =>
-    startTransition(async () => {
-      setError(null);
-      if (groupId === undefined) {
-        const result = await createGroupAction(values);
-        if (!result.ok) {
-          setError(result.error);
-          return;
-        }
-        router.push(`/groups/${result.groupId}`);
-        return;
-      }
-      const result = await updateGroupAction(groupId, values);
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setSaved(true);
-      router.refresh();
-    });
-
+function NamePart({ values, set }: PartProps) {
   return (
-    <form
-      className={styles.form}
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
+    <>
       <Field
         name="name"
         label="Group name"
         maxLength={GROUP_NAME_MAX}
+        minLength={GROUP_NAME_MIN}
         value={values.name}
         onChange={(event) => set({ name: event.target.value })}
         autoComplete="off"
@@ -88,60 +49,106 @@ export function GroupForm({ groupId, initial }: { groupId?: number; initial?: Va
         value={values.description}
         onChange={(event) => set({ description: event.target.value })}
       />
-      <fieldset className={styles.choices}>
-        <legend>Topics (up to {GROUP_TOPICS_MAX})</legend>
-        <div className={styles.topics}>
-          {GROUP_TOPICS.map((topic) => (
-            <label key={topic} className={styles.chip}>
-              <input
-                type="checkbox"
-                checked={values.topics.includes(topic)}
-                disabled={
-                  !values.topics.includes(topic) && values.topics.length >= GROUP_TOPICS_MAX
-                }
-                onChange={() => toggle(topic)}
-              />
-              <span>{TOPIC_LABEL[topic]}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className={styles.choices}>
-        <legend>Who can join</legend>
-        <label className={styles.option}>
-          <input
-            type="radio"
-            name="joinMode"
-            checked={values.joinMode === 'invite'}
-            onChange={() => set({ joinMode: 'invite' })}
-          />
-          <span>
-            <b>Invite only.</b> People join with a link you send them.
-          </span>
-        </label>
-        <label className={styles.option}>
-          <input
-            type="radio"
-            name="joinMode"
-            checked={values.joinMode === 'open'}
-            onChange={() => set({ joinMode: 'open' })}
-          />
-          <span>
-            <b>Open.</b> Any candidate on Rolish can find it and join.
-          </span>
-        </label>
-      </fieldset>
+    </>
+  );
+}
+
+function TopicPart({ values, set }: PartProps) {
+  const isFull = values.topics.length >= GROUP_TOPICS_MAX;
+  return (
+    <fieldset className={styles.choices}>
+      <legend>Topics (up to {GROUP_TOPICS_MAX})</legend>
+      <div className={styles.topics}>
+        {GROUP_TOPICS.map((topic) => (
+          <label key={topic} className={styles.chip}>
+            <input
+              type="checkbox"
+              checked={values.topics.includes(topic)}
+              disabled={isFull && !values.topics.includes(topic)}
+              onChange={() =>
+                set({
+                  topics: values.topics.includes(topic)
+                    ? values.topics.filter((value) => value !== topic)
+                    : [...values.topics, topic],
+                })
+              }
+            />
+            <span>
+              <Icon name={TOPIC_ICON[topic]} size="sm" />
+              {TOPIC_LABEL[topic]}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function JoinPart({ values, set }: PartProps) {
+  return (
+    <fieldset className={styles.choices}>
+      <legend>Who can join</legend>
+      <label className={styles.option}>
+        <input
+          type="radio"
+          name="joinMode"
+          checked={values.joinMode === 'invite'}
+          onChange={() => set({ joinMode: 'invite' })}
+        />
+        <span>
+          <b>Invite only.</b> People join with a link you send them.
+        </span>
+      </label>
+      <label className={styles.option}>
+        <input
+          type="radio"
+          name="joinMode"
+          checked={values.joinMode === 'open'}
+          onChange={() => set({ joinMode: 'open' })}
+        />
+        <span>
+          <b>Open.</b> Any candidate on Rolish can find it and join.
+        </span>
+      </label>
       <p className={styles.small}>
         Only candidates can be in groups. Hiring teams cannot see groups, posts or members.
       </p>
+    </fieldset>
+  );
+}
+
+/** What the owner of a group can change about it. */
+export function GroupForm({ groupId, initial }: { groupId: number; initial: Values }) {
+  const router = useRouter();
+  const [values, setValues] = useState<Values>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const set = (patch: Partial<Values>) => {
+    setValues((now) => ({ ...now, ...patch }));
+    setSaved(false);
+  };
+  const save = () =>
+    startTransition(async () => {
+      const result = await updateGroupAction(groupId, values);
+      setError(result.ok ? null : result.error);
+      setSaved(result.ok);
+      if (result.ok) router.refresh();
+    });
+  return (
+    <form
+      className={styles.form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <NamePart values={values} set={set} />
+      <TopicPart values={values} set={set} />
+      <JoinPart values={values} set={set} />
       <div className={styles.row}>
-        <Button
-          type="submit"
-          variant={groupId ? 'outline' : 'primary'}
-          busy={pending}
-          disabled={!values.name.trim()}
-        >
-          {groupId === undefined ? 'Create group' : 'Save changes'}
+        <Button type="submit" variant="primary" busy={pending} disabled={!values.name.trim()}>
+          Save changes
         </Button>
         <span role="status" className={styles.small}>
           {saved ? 'Saved.' : ''}
@@ -151,5 +158,99 @@ export function GroupForm({ groupId, initial }: { groupId?: number; initial?: Va
         {error}
       </p>
     </form>
+  );
+}
+
+const STEPS = ['What is it called?', 'What do you talk about?', 'Who can join?'] as const;
+const LAST = STEPS.length;
+
+/** Three short steps, with the group taking shape beside them. */
+export function StartGroup({ you, topic }: { you: string; topic: GroupTopic | null }) {
+  const router = useRouter();
+  const [step, setStep] = useState(1);
+  const [values, setValues] = useState<Values>({
+    name: '',
+    description: '',
+    topics: topic ? [topic] : [],
+    joinMode: 'invite',
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const title = useRef<HTMLHeadingElement>(null);
+  const set = (patch: Partial<Values>) => setValues((now) => ({ ...now, ...patch }));
+  const goTo = (next: number) => {
+    setError(null);
+    setStep(next);
+    requestAnimationFrame(() => title.current?.focus());
+  };
+  const create = () =>
+    startTransition(async () => {
+      const result = await createGroupAction(values);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      router.push(`/groups/${result.groupId}`);
+    });
+  return (
+    <div className={styles.start}>
+      <form
+        className={styles.startMain}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (step < LAST) goTo(step + 1);
+          else create();
+        }}
+      >
+        <ProgressStrip label={`Step ${step} of ${LAST}`} value={step} of={LAST} isLabelShown />
+        <h2 ref={title} tabIndex={-1}>
+          {STEPS[step - 1]}
+        </h2>
+        <div className={styles.form}>
+          {step === 1 ? <NamePart values={values} set={set} /> : null}
+          {step === 2 ? <TopicPart values={values} set={set} /> : null}
+          {step === 3 ? <JoinPart values={values} set={set} /> : null}
+        </div>
+        <p role="alert" className={styles.formError} hidden={!error}>
+          {error}
+        </p>
+        <div className={styles.startFoot}>
+          {step > 1 ? (
+            <Button variant="ghost" disabled={pending} onClick={() => goTo(step - 1)}>
+              Back
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            busy={pending}
+            disabled={values.name.trim().length < GROUP_NAME_MIN}
+          >
+            {step === LAST ? 'Create group' : 'Next'}
+          </Button>
+        </div>
+      </form>
+      <div className={styles.startSide} aria-hidden="true">
+        <div className={styles.sketch}>
+          <GroupCover name={values.name || 'New'} topics={values.topics} />
+          <div>
+            <strong>{values.name.trim() || 'Your group'}</strong>
+            <span>
+              {values.joinMode === 'open' ? 'Open group' : 'Invite only'}
+              {values.topics.length > 0
+                ? ` · ${values.topics.map((value) => TOPIC_LABEL[value]).join(', ')}`
+                : ''}
+            </span>
+            {values.description.trim() ? <p>{values.description.trim()}</p> : null}
+          </div>
+          <footer>
+            <Avatar name={you} size="sm" />
+            <span>Your first post goes here</span>
+          </footer>
+        </div>
+      </div>
+    </div>
   );
 }

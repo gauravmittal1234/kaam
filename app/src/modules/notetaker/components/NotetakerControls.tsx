@@ -78,7 +78,7 @@ export function PairingCode({
       setShown({ code, until: new Date(expiresAt), newest: newestBrowserId }),
     );
   return (
-    <div className={styles.codeBox} aria-live="polite">
+    <div className={styles.codeBox} aria-live="polite" data-shown={(shown && !isUsed) || undefined}>
       {shown && !isUsed ? (
         <>
           <p className={styles.code} data-testid="pairing-code">
@@ -91,11 +91,11 @@ export function PairingCode({
         </>
       ) : null}
       {isUsed ? (
-        <p className={styles.done}>That browser is connected. It is listed below.</p>
+        <p className={styles.done}>That browser is connected. It is listed above.</p>
       ) : null}
       <Problem error={error} />
       <div>
-        <Button variant={shown && !isUsed ? 'quiet' : 'primary'} busy={pending} onClick={ask}>
+        <Button busy={pending} onClick={ask}>
           {shown ? 'Get a new code' : 'Get a code'}
         </Button>
       </div>

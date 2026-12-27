@@ -1,28 +1,27 @@
 import type { Metadata } from 'next';
-import { Card, CardBody, Frame, PageHeader } from '@/components/ui';
+import { PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { GROUP_MAX_MEMBERS } from '@/modules/groups';
-import { GroupForm } from '@/modules/groups/components';
+import { getGroupProfile, GROUP_TOPICS, type GroupTopic } from '@/modules/groups';
+import { StartGroup } from '@/modules/groups/components';
 
 export const metadata: Metadata = {
   title: 'Create a group',
   robots: { index: false, follow: false },
 };
 
-export default async function NewGroupPage() {
-  await requirePageUser('candidate');
+export default async function NewGroupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string | string[] }>;
+}) {
+  const user = await requirePageUser('candidate');
+  const raw = (await searchParams).topic;
+  const topic = GROUP_TOPICS.find((value): value is GroupTopic => value === raw) ?? null;
+  const { displayName } = await getGroupProfile(user.id);
   return (
-    <Frame kind="single">
-      <PageHeader
-        back={{ href: '/groups', label: 'Groups' }}
-        title="Create a group"
-        subtitle={`You will be its owner. Up to ${GROUP_MAX_MEMBERS} members, text and links only.`}
-      />
-      <Card>
-        <CardBody>
-          <GroupForm />
-        </CardBody>
-      </Card>
-    </Frame>
+    <Stack>
+      <PageHeader back={{ href: '/groups', label: 'Groups' }} title="Create a group" />
+      <StartGroup you={displayName} topic={topic} />
+    </Stack>
   );
 }

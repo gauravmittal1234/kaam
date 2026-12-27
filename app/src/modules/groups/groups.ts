@@ -221,6 +221,21 @@ export async function listOpenGroups(
   };
 }
 
+/** Open groups in all, and on each topic that has any, the most first. */
+export async function countOpenGroups(
+  userId: number,
+): Promise<{ total: number; topics: { topic: GroupTopic; count: number }[] }> {
+  await assertCandidate(userId);
+  const rows = await q.countOpenGroups();
+  return {
+    total: rows.find((row) => row.topic === null)?.count ?? 0,
+    topics: GROUP_TOPICS.flatMap((topic) => {
+      const count = rows.find((row) => row.topic === topic)?.count ?? 0;
+      return count > 0 ? [{ topic, count }] : [];
+    }).toSorted((a, b) => b.count - a.count),
+  };
+}
+
 // --- joining and leaving -------------------------------------------------------
 
 /** Add the caller to a live group. Someone who was removed cannot come back. */

@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { Avatar, Badge, ButtonLink, Card, Field, PageHeader, Stack, Tabs } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
 import {
+  findInsiders,
   listInsiderReports,
   listWaitingSessions,
   paymentsMode,
   type WaitingSession,
 } from '@/modules/insiders';
 import { formatPaise, PAYMENTS_NOTE, REPORT_CATEGORY_LABEL } from '@/modules/insiders/constants';
-import { findInsiders, recordOpened } from '@/modules/staff';
+import { recordOpened } from '@/modules/staff';
 import {
   closeInsiderReportAction,
   liftSuspensionAction,

@@ -101,54 +101,6 @@ export async function loadActors(): Promise<{ id: number; name: string }[]> {
   return rows;
 }
 
-// --- what the desk shows beside its queues ---------------------------------------
-
-/** What paid AI cost on each of the days up to `day` ("2026-12-27"), in dollars, oldest first. */
-export async function loadDailySpend(
-  day: string,
-  days: number,
-): Promise<{ day: string; dollars: number }[]> {
-  const { rows } = await sqlPool().query<{ day: string; dollars: number }>(
-    `SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
-       coalesce(sum(s.cost_micros), 0)::float8 / 1000000 AS dollars
-     FROM generate_series($1::date - ($2::int - 1), $1::date, interval '1 day') AS d (day)
-     LEFT JOIN ai_spend s ON s.day = d.day::date
-     GROUP BY d.day ORDER BY d.day`,
-    [day, days],
-  );
-  return rows;
-}
-
-export interface FoundInsider {
-  insiderId: number;
-  firstName: string;
-  roleTitle: string;
-  companyName: string | null;
-  isSuspended: boolean;
-  /** The newest session, to open it. */
-  lastSessionId: number | null;
-  sessions: number;
-}
-
-/** Insiders by a part of their company's name, or, with none, the ones suspended now. */
-export async function loadInsiders(pattern: string | null): Promise<FoundInsider[]> {
-  const { rows } = await sqlPool().query<FoundInsider>(
-    `SELECT p.id AS "insiderId", p.first_name AS "firstName", p.role_title AS "roleTitle",
-       c.name AS "companyName", p.suspended_at IS NOT NULL AS "isSuspended",
-       (SELECT max(s.id) FROM insider_sessions s WHERE s.insider_profile_id = p.id)
-         AS "lastSessionId",
-       (SELECT count(*)::int FROM insider_sessions s WHERE s.insider_profile_id = p.id)
-         AS sessions
-     FROM insider_profiles p LEFT JOIN companies c ON c.id = p.company_id
-     WHERE p.deleted_at IS NULL
-       AND CASE WHEN $1::varchar IS NULL THEN p.suspended_at IS NOT NULL
-           ELSE c.name ILIKE $1 END
-     ORDER BY c.name, p.first_name, p.id LIMIT 50`,
-    [pattern],
-  );
-  return rows;
-}
-
 // --- alerts ----------------------------------------------------------------------
 
 export async function loadLastAlertAt(tx: Sql): Promise<Date | null> {

@@ -11,7 +11,7 @@ import {
   removePostAction,
 } from '@/app/actions/groups';
 import { JobCard } from '@/components/job-card';
-import { Avatar, Badge, Button, Icon } from '@/components/ui';
+import { Avatar, Badge, Button, Dialog, Icon } from '@/components/ui';
 import { formatDayTime } from '../format';
 import type { CommentView, PostView } from '../posts';
 import { Composer } from './Composer';
@@ -55,17 +55,26 @@ function Confirm({
   onNo: () => void;
 }) {
   return (
-    <div className={styles.panel}>
-      <span className={styles.small}>{question}</span>
-      <div className={styles.row}>
-        <Button size="sm" variant="danger" busy={pending} onClick={onYes}>
-          {yes}
-        </Button>
-        <Button size="sm" onClick={onNo}>
-          Keep it
-        </Button>
-      </div>
-    </div>
+    <Dialog
+      isOpen
+      isAlert
+      size="small"
+      onClose={onNo}
+      isLocked={pending}
+      title={question}
+      actions={
+        <>
+          <Button variant="danger" busy={pending} onClick={onYes}>
+            {yes}
+          </Button>
+          <Button variant="quiet" onClick={onNo}>
+            Keep it
+          </Button>
+        </>
+      }
+    >
+      {null}
+    </Dialog>
   );
 }
 

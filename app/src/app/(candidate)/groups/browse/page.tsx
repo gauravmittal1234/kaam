@@ -1,17 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  Badge,
-  ButtonLink,
-  Card,
-  CompanyMark,
-  EmptyState,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { GROUP_TOPICS, listOpenGroups, TOPIC_LABEL, type GroupTopic } from '@/modules/groups';
-import { groupStyles as styles, JoinButton } from '@/modules/groups/components';
+import {
+  countOpenGroups,
+  GROUP_TOPICS,
+  listOpenGroups,
+  TOPIC_LABEL,
+  type GroupTopic,
+} from '@/modules/groups';
+import {
+  GroupCard,
+  groupStyles as styles,
+  JoinButton,
+  TOPIC_ICON,
+} from '@/modules/groups/components';
+
+/** With fewer groups than this, all of them can be seen at once: no topics to choose from. */
+const TOPICS_FROM = 10;
 
 export const metadata: Metadata = { title: 'Open groups', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -29,7 +35,10 @@ export default async function BrowseGroupsPage({
     ? (one(params.topic) as GroupTopic)
     : null;
   const page = /^[1-9]\d{0,2}$/.test(one(params.page)) ? Number(one(params.page)) : 1;
-  const list = await listOpenGroups(user.id, { topic, page });
+  const [list, counts] = await Promise.all([
+    listOpenGroups(user.id, { topic, page }),
+    countOpenGroups(user.id),
+  ]);
   const href = (next: { topic?: GroupTopic | null; page?: number }) => {
     const query = new URLSearchParams();
     const nextTopic = next.topic === undefined ? topic : next.topic;
@@ -42,24 +51,29 @@ export default async function BrowseGroupsPage({
     <Stack>
       <PageHeader
         back={{ href: '/groups', label: 'Groups' }}
-        title="Open groups"
-        subtitle="Any candidate can join these. Invite-only groups are not listed: a member sends you a link."
-        actions={<ButtonLink href="/groups/new">Create a group</ButtonLink>}
+        title={topic ? `${TOPIC_LABEL[topic]} groups` : 'Open groups'}
+        subtitle="Any candidate can join these."
       />
-      <nav className={styles.pills} aria-label="Topics">
-        <Link href={href({ topic: null })} aria-current={topic ? undefined : 'page'}>
-          All topics
-        </Link>
-        {GROUP_TOPICS.map((value) => (
-          <Link
-            key={value}
-            href={href({ topic: value })}
-            aria-current={topic === value ? 'page' : undefined}
-          >
-            {TOPIC_LABEL[value]}
+      {counts.total >= TOPICS_FROM || topic ? (
+        <nav className={styles.topicTiles} aria-label="Topics">
+          <Link href={href({ topic: null })} aria-current={topic ? undefined : 'page'}>
+            <Icon name="people" />
+            <span>All topics</span>
+            <b>{counts.total}</b>
           </Link>
-        ))}
-      </nav>
+          {counts.topics.map(({ topic: value, count }) => (
+            <Link
+              key={value}
+              href={href({ topic: value })}
+              aria-current={topic === value ? 'page' : undefined}
+            >
+              <Icon name={TOPIC_ICON[value]} />
+              <span>{TOPIC_LABEL[value]}</span>
+              <b>{count}</b>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       {list.items.length === 0 ? (
         <Card>
           <EmptyState
@@ -68,40 +82,39 @@ export default async function BrowseGroupsPage({
             title={topic ? 'No open groups on this topic yet' : 'No open groups yet'}
             tall
             action={
-              topic ? <ButtonLink href="/groups/browse">See all topics</ButtonLink> : undefined
+              <ButtonLink
+                href={topic ? `/groups/new?topic=${topic}` : '/groups/new'}
+                variant="primary"
+              >
+                Start one
+              </ButtonLink>
             }
           >
-            You could create the first one.
+            It takes a minute, and you decide who can join.
           </EmptyState>
         </Card>
       ) : (
         <ul className={styles.groups} aria-label="Open groups">
           {list.items.map((group) => (
-            <li key={group.groupId} className={styles.group} data-testid="open-group">
-              <div className={styles.groupHead}>
-                <CompanyMark name={group.name} size="lg" />
-                <div>
-                  <h2>
-                    <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
-                  </h2>
-                  <p className={styles.small}>
-                    {group.topics.map((value) => TOPIC_LABEL[value] ?? value).join(', ')}
-                  </p>
-                </div>
-              </div>
-              <p className={styles.groupAbout}>{group.description}</p>
-              <div className={styles.groupFoot}>
-                <span className={styles.small}>
-                  {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
-                </span>
-                {group.isMember ? (
+            <GroupCard
+              key={group.groupId}
+              group={group}
+              action={
+                group.isMember ? (
                   <Badge tone="green">You are a member</Badge>
                 ) : (
                   <JoinButton groupId={group.groupId} name={group.name} inList />
-                )}
-              </div>
-            </li>
+                )
+              }
+            />
           ))}
+          <li className={styles.startCard}>
+            <Icon name="plus" />
+            <Link href={topic ? `/groups/new?topic=${topic}` : '/groups/new'}>
+              Start your own group
+            </Link>
+            <p>Open to all, or only for people you invite.</p>
+          </li>
         </ul>
       )}
       {page > 1 || list.hasMore ? (

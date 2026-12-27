@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ButtonLink, Card, CardSection, Frame, PageHeader } from '@/components/ui';
+import { BackLink, ButtonLink, Card, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isAppError } from '@/lib/errors';
 import {
@@ -49,43 +49,49 @@ export default async function PostPage({
   const moderates = canModerate(detail.group.role);
   const href = `/groups/${detail.group.groupId}/posts/${detail.post.postId}`;
   const { displayName } = await getGroupProfile(user.id);
+  const count = detail.post.commentCount;
   return (
-    <Frame kind="single">
-      <PageHeader
-        back={{ href: `/groups/${detail.group.groupId}`, label: detail.group.name }}
-        title={detail.post.isYours ? 'Your post' : `${detail.post.authorName}’s post`}
-      />
-      <Card>
+    <Stack className={styles.narrow}>
+      <BackLink href={`/groups/${detail.group.groupId}`} label={detail.group.name} />
+      <Card className={styles.thread}>
+        <h1 className="visually-hidden">
+          {detail.post.isYours ? 'Your post' : `${detail.post.authorName}’s post`}
+        </h1>
         <div className={styles.postAlone}>
           <PostCard post={detail.post} canModerate={moderates} linkToPost={false} />
         </div>
-        {detail.earlierBeforeId || beforeCommentId ? (
-          <CardSection className={styles.row}>
-            {detail.earlierBeforeId ? (
-              <ButtonLink href={`${href}?before=${detail.earlierBeforeId}`} size="sm">
-                Show earlier comments
-              </ButtonLink>
-            ) : null}
-            {beforeCommentId ? (
-              <ButtonLink href={href} size="sm">
-                Show the newest
-              </ButtonLink>
-            ) : null}
-          </CardSection>
-        ) : null}
-        {detail.comments.length > 0 ? (
-          <ul className={styles.comments} aria-label="Comments, oldest first">
-            {detail.comments.map((comment) => (
-              <li key={comment.commentId}>
-                <CommentItem comment={comment} canModerate={moderates} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <CardSection>
+        <section className={styles.replies}>
+          <h2>
+            {count === 0 ? 'No comments yet' : `${count} ${count === 1 ? 'comment' : 'comments'}`}
+          </h2>
+          {detail.earlierBeforeId || beforeCommentId ? (
+            <div className={styles.row}>
+              {detail.earlierBeforeId ? (
+                <ButtonLink href={`${href}?before=${detail.earlierBeforeId}`} size="sm">
+                  Show earlier comments
+                </ButtonLink>
+              ) : null}
+              {beforeCommentId ? (
+                <ButtonLink href={href} size="sm">
+                  Show the newest
+                </ButtonLink>
+              ) : null}
+            </div>
+          ) : null}
+          {detail.comments.length > 0 ? (
+            <ul className={styles.comments} aria-label="Comments, oldest first">
+              {detail.comments.map((comment) => (
+                <li key={comment.commentId}>
+                  <CommentItem comment={comment} canModerate={moderates} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+        <div className={styles.pinned}>
           <Composer target={{ kind: 'comment', postId: detail.post.postId }} name={displayName} />
-        </CardSection>
+        </div>
       </Card>
-    </Frame>
+    </Stack>
   );
 }

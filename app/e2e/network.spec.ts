@@ -167,6 +167,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(page.getByTestId('company-missing')).toHaveCount(0);
 
     // Deleting everything is real.
+    await page.getByRole('button', { name: 'Your file and privacy' }).click();
     await page.getByRole('button', { name: 'Delete all connections' }).click();
     await page.getByRole('button', { name: 'Yes, delete all' }).click();
     await expect(page.getByTestId('export-guide')).toBeVisible();

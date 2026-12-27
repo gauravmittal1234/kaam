@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, CompanyMark, EmptyState, Frame } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { previewInvite, TOPIC_LABEL } from '@/modules/groups';
-import { groupStyles as styles, JoinButton } from '@/modules/groups/components';
+import { GroupCover, groupStyles as styles, JoinButton, sizeOf } from '@/modules/groups/components';
 
 export const metadata: Metadata = {
   title: 'Join a group',
@@ -40,34 +40,34 @@ export default async function JoinGroupPage({ params }: { params: Promise<{ toke
     );
   }
   return (
-    <Frame kind="single">
+    <Stack className={styles.narrow}>
       <Card className={styles.invited}>
-        <CompanyMark name={preview.name} size="xl" />
-        <div className={styles.stackSmall}>
-          <p className={styles.small}>You have been invited to join</p>
-          <h1 className={styles.inviteTitle}>{preview.name}</h1>
+        <GroupCover name={preview.name} topics={preview.topics} />
+        <div className={styles.invitedIn}>
+          <p>You have been invited to join</p>
+          <h1>{preview.name}</h1>
           <p className={styles.small}>
             {[
               'Invite only',
-              `${preview.memberCount} ${preview.memberCount === 1 ? 'member' : 'members'}`,
+              sizeOf(preview.memberCount),
               ...preview.topics.map((topic) => TOPIC_LABEL[topic] ?? topic),
             ].join(' · ')}
           </p>
           {preview.description ? <p className={styles.about}>{preview.description}</p> : null}
+          {preview.isMember ? (
+            <ButtonLink href={`/groups/${preview.groupId}`} variant="primary">
+              Open the group
+            </ButtonLink>
+          ) : (
+            <JoinButton groupId={preview.groupId} token={token} />
+          )}
+          <p className={styles.seen}>
+            Members will see your display name and the date you joined. Your employer, pay and email
+            are never shown. Only members can read what is posted here; hiring teams cannot. You can
+            change your display name on the Groups page.
+          </p>
         </div>
-        {preview.isMember ? (
-          <ButtonLink href={`/groups/${preview.groupId}`} variant="primary">
-            Open the group
-          </ButtonLink>
-        ) : (
-          <JoinButton groupId={preview.groupId} token={token} />
-        )}
-        <p className={styles.small}>
-          Only members can read what is posted here; hiring teams cannot. Members will see your
-          display name and the date you joined. Your employer, pay and email are never shown. You
-          can change your display name on the Groups page.
-        </p>
       </Card>
-    </Frame>
+    </Stack>
   );
 }

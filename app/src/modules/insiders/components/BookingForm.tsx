@@ -12,6 +12,8 @@ import {
   SESSION_KINDS,
   testMark,
 } from '../constants';
+import { FREE_CANCEL_HOURS } from '../policy';
+import { formatWhen } from '../schedule';
 import styles from './insiders.module.css';
 import { SlotPicker } from './SlotPicker';
 import { useRun } from './use-run';
@@ -33,9 +35,12 @@ export function BookingForm({
   const [slot, setSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const { pending, error, run } = useRun();
+  const freeUntil = slot
+    ? new Date(new Date(slot).getTime() - FREE_CANCEL_HOURS * 60 * 60_000)
+    : null;
   return (
     <form
-      className={styles.form}
+      className={styles.booking}
       onSubmit={(event) => {
         event.preventDefault();
         run(
@@ -45,8 +50,8 @@ export function BookingForm({
       }}
     >
       <fieldset className={styles.group}>
-        <legend>Length</legend>
-        <div className={styles.chips}>
+        <legend className="visually-hidden">Length</legend>
+        <div className={styles.lengths}>
           {kinds.map((kind) => (
             <label key={kind.minutes} className={styles.chip}>
               <input
@@ -71,28 +76,38 @@ export function BookingForm({
         </div>
       </fieldset>
       <SlotPicker slots={slots[minutes] ?? []} value={slot} onChange={setSlot} />
-      <TextAreaField
-        label="What do you want to talk about?"
-        name="note"
-        rows={3}
-        maxLength={NOTE_MAX}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        hint="Optional. The insider reads this before the session."
-      />
+      {slot ? (
+        <TextAreaField
+          label="What do you want to talk about?"
+          name="note"
+          rows={2}
+          maxLength={NOTE_MAX}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          hint="Optional. The insider reads this before the session."
+        />
+      ) : null}
       {error ? (
         <p className={styles.error} role="alert">
           {error}
         </p>
       ) : null}
-      <div className={styles.row}>
-        <Button type="submit" variant="primary" busy={pending} disabled={!slot}>
+      <div className={styles.bookFoot}>
+        <p aria-live="polite">
+          <strong>{slot ? `${formatWhen(new Date(slot))} IST` : 'Pick a time'}</strong>
+          <span>
+            {freeUntil
+              ? `Cancel before ${formatWhen(freeUntil)} for a full refund.`
+              : `Cancel ${FREE_CANCEL_HOURS} hours or more before for a full refund.`}
+          </span>
+        </p>
+        <Button type="submit" variant="primary" block busy={pending} disabled={!slot}>
           Continue to payment{testMark(mode)}
         </Button>
-        <span className={styles.small}>
+        <p className={styles.small}>
           {mode === 'live' ? 'You pay on the next screen.' : 'No money is taken.'} The time is kept
           for {HOLD_MINUTES} minutes.
-        </span>
+        </p>
       </div>
     </form>
   );

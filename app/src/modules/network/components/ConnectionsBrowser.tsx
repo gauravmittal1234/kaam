@@ -310,31 +310,42 @@ export function ConnectionsBrowser({
                         onChange={() => toggle(item.id)}
                       />
                     ) : null}
-                    <Avatar name={item.name} size="lg" />
+                    <Avatar name={item.name} />
                     <div className={styles.personMain}>
                       {/* Text from the uploaded file: shown as text only. */}
                       <h3 className={styles.personName}>{item.name}</h3>
-                      <p>
+                      <p className={styles.work}>
                         {[item.position, item.companyName].filter(Boolean).join(' at ') ||
                           'Company and job title not known'}
                       </p>
-                      <p className={styles.small}>
-                        {[
-                          item.roleGroup === 'other'
-                            ? null
-                            : ROLE_GROUP_LABEL[item.roleGroup] +
-                              (item.roleGroupSource === 'ai' ? ' (sorted by AI)' : ''),
-                          connected ? `Connected ${connected}` : 'Connection date not known',
-                          item.companySource === 'candidate' ? 'Company set by you' : null,
-                          item.isInLatestExport ? null : 'No longer in your export',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                      {opened ? (
-                        <p className={styles.small}>You opened LinkedIn on {opened}</p>
-                      ) : null}
                     </div>
+                    <p
+                      className={styles.facts}
+                      data-marked={
+                        opened ||
+                        !item.isInLatestExport ||
+                        item.companySource === 'candidate' ||
+                        undefined
+                      }
+                    >
+                      <span>
+                        {item.roleGroup === 'other'
+                          ? null
+                          : ROLE_GROUP_LABEL[item.roleGroup] +
+                            (item.roleGroupSource === 'ai' ? ' (sorted by AI)' : '')}
+                      </span>
+                      <span>
+                        {opened
+                          ? `You opened LinkedIn on ${opened}`
+                          : !item.isInLatestExport
+                            ? 'No longer in your export'
+                            : item.companySource === 'candidate'
+                              ? 'Company set by you'
+                              : connected
+                                ? `Connected ${connected}`
+                                : 'Connection date not known'}
+                      </span>
+                    </p>
                     <div className={styles.personSide}>
                       <Button
                         size="sm"
@@ -343,7 +354,8 @@ export function ConnectionsBrowser({
                           setOpen(panel === 'note' ? null : { id: item.id, panel: 'note' })
                         }
                       >
-                        Write a note
+                        <Icon name="chat" size="sm" />
+                        <b>Write a note</b>
                         <span className="visually-hidden"> to {item.name}</span>
                       </Button>
                       <Button
@@ -356,7 +368,8 @@ export function ConnectionsBrowser({
                           setOpen(panel === 'edit' ? null : { id: item.id, panel: 'edit' });
                         }}
                       >
-                        Edit
+                        <Icon name="edit" size="sm" />
+                        <b>Edit</b>
                         <span className="visually-hidden"> {item.name}</span>
                       </Button>
                     </div>

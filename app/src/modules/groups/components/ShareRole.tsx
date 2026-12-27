@@ -3,22 +3,50 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { JobCard } from '@/components/job-card';
-import { SelectField } from '@/components/ui';
+import { Icon, SelectField } from '@/components/ui';
+import type { GroupTopic } from '../constants';
 import { Composer } from './Composer';
+import { GroupMark, sizeOf } from './Look';
 import styles from './groups.module.css';
 
-/** Pick one of your groups and post a link to the role, with a few words if you like. */
+interface GroupChoice {
+  groupId: number;
+  name: string;
+  topics: GroupTopic[];
+  memberCount: number;
+}
+
+/** The job, the group it goes to, a few words if you like, and send. */
 export function ShareRole({
   role,
   groups,
 }: {
   role: { roleId: number; title: string; companyName: string; logo?: string | null };
-  groups: { groupId: number; name: string }[];
+  groups: GroupChoice[];
 }) {
   const router = useRouter();
   const [groupId, setGroupId] = useState(groups[0]?.groupId ?? 0);
   return (
-    <div className={styles.form}>
+    <div className={styles.shareBody}>
+      <fieldset className={styles.pickGroup}>
+        <legend>Which group?</legend>
+        {groups.map((group) => (
+          <label key={group.groupId}>
+            <input
+              type="radio"
+              name="share-group"
+              checked={group.groupId === groupId}
+              onChange={() => setGroupId(group.groupId)}
+            />
+            <GroupMark name={group.name} topics={group.topics} />
+            <span>
+              <strong>{group.name}</strong>
+              {sizeOf(group.memberCount)}
+            </span>
+            <Icon name="check" size="sm" />
+          </label>
+        ))}
+      </fieldset>
       <JobCard
         as="div"
         look="inset"
@@ -28,20 +56,7 @@ export function ShareRole({
         logo={role.logo}
         title={role.title}
       />
-      <SelectField
-        name="share-group"
-        label="Group"
-        value={groupId}
-        onChange={(event) => setGroupId(Number(event.target.value))}
-      >
-        {groups.map((group) => (
-          <option key={group.groupId} value={group.groupId}>
-            {group.name}
-          </option>
-        ))}
-      </SelectField>
       <Composer
-        key={groupId}
         target={{ kind: 'post', groupId, sharedRoleId: role.roleId }}
         onDone={() => router.push(`/groups/${groupId}`)}
       />
@@ -59,22 +74,26 @@ export function PostToGroup({
 }) {
   const [groupId, setGroupId] = useState(groups[0]?.groupId ?? 0);
   return (
-    <div className={styles.stackSmall}>
-      <SelectField
-        name="post-group"
-        label="Post in"
-        className={styles.postIn}
-        value={groupId}
-        onChange={(event) => setGroupId(Number(event.target.value))}
-      >
-        {groups.map((group) => (
-          <option key={group.groupId} value={group.groupId}>
-            {group.name}
-          </option>
-        ))}
-      </SelectField>
+    <div className={styles.postTo}>
       {/* The words typed stay when another group is picked. */}
       <Composer target={{ kind: 'post', groupId }} name={name} />
+      {groups.length > 1 ? (
+        <SelectField
+          name="post-group"
+          label="Post in"
+          className={styles.postIn}
+          value={groupId}
+          onChange={(event) => setGroupId(Number(event.target.value))}
+        >
+          {groups.map((group) => (
+            <option key={group.groupId} value={group.groupId}>
+              {group.name}
+            </option>
+          ))}
+        </SelectField>
+      ) : (
+        <p className={styles.small}>Goes to {groups[0]?.name}</p>
+      )}
     </div>
   );
 }

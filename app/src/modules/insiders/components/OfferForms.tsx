@@ -9,7 +9,7 @@ import {
   setPausedAction,
   stopBeingInsiderAction,
 } from '@/app/actions/insiders';
-import { Button, Field, SelectField, TextAreaField } from '@/components/ui';
+import { Button, Dialog, Field, Icon, SelectField, TextAreaField } from '@/components/ui';
 import {
   ABOUT_MAX,
   formatPaise,
@@ -24,6 +24,7 @@ import {
 } from '../constants';
 import type { OwnInsider } from '../profile';
 import {
+  formatDate,
   formatMinute,
   WEEKDAY_NAMES,
   type AvailabilityChange,
@@ -47,45 +48,34 @@ function Outcome({ error, done }: { error: string | null; done: string | null })
   ) : null;
 }
 
-export function ProfileForm({
-  own,
-}: {
-  own: Pick<
-    OwnInsider,
-    | 'firstName'
-    | 'roleTitle'
-    | 'about'
-    | 'topics'
-    | 'languages'
-    | 'sessionMinutes'
-    | 'hasCurrentTerms'
-  > | null;
-}) {
-  const [done, setDone] = useState<string | null>(null);
-  const { pending, error, run } = useRun();
-  const terms = Object.entries(INSIDER_TERMS) as [InsiderTerm, string][];
+type Details = Pick<
+  OwnInsider,
+  | 'firstName'
+  | 'roleTitle'
+  | 'about'
+  | 'topics'
+  | 'languages'
+  | 'sessionMinutes'
+  | 'hasCurrentTerms'
+>;
+const TERMS = Object.entries(INSIDER_TERMS) as [InsiderTerm, string][];
+
+/** What the form holds, as the server action takes it. */
+export function readDetails(form: FormData) {
+  return {
+    firstName: form.get('firstName'),
+    roleTitle: form.get('roleTitle'),
+    about: form.get('about'),
+    topics: form.getAll('topics'),
+    languages: form.getAll('languages'),
+    sessionMinutes: form.getAll('minutes').map(Number),
+    terms: Object.fromEntries(TERMS.map(([term]) => [term, form.has(`term-${term}`)])),
+  };
+}
+
+export function WhoFields({ own }: { own: Details | null }) {
   return (
-    <form
-      className={styles.form}
-      onChange={() => setDone(null)}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        const input = {
-          firstName: form.get('firstName'),
-          roleTitle: form.get('roleTitle'),
-          about: form.get('about'),
-          topics: form.getAll('topics'),
-          languages: form.getAll('languages'),
-          sessionMinutes: form.getAll('minutes').map(Number),
-          terms: Object.fromEntries(terms.map(([term]) => [term, form.has(`term-${term}`)])),
-        };
-        run(
-          () => saveInsiderProfileAction(input),
-          () => setDone('Saved'),
-        );
-      }}
-    >
+    <>
       <Field
         label="First name"
         name="firstName"
@@ -111,6 +101,13 @@ export function ProfileForm({
         defaultValue={own?.about}
         hint="Optional. No links, email addresses or phone numbers."
       />
+    </>
+  );
+}
+
+export function TalkFields({ own }: { own: Details | null }) {
+  return (
+    <>
       <fieldset className={styles.group}>
         <legend>Topics</legend>
         <div className={styles.chips}>
@@ -143,10 +140,17 @@ export function ProfileForm({
           ))}
         </div>
       </fieldset>
-      <fieldset className={styles.group}>
-        <legend>Session lengths</legend>
+    </>
+  );
+}
+
+export function LengthFields({ own }: { own: Details | null }) {
+  return (
+    <fieldset className={styles.group}>
+      <legend>Session lengths</legend>
+      <div className={styles.lengths}>
         {SESSION_KINDS.map((kind) => (
-          <label key={kind.minutes} className={styles.check}>
+          <label key={kind.minutes} className={styles.chip}>
             <input
               type="checkbox"
               name="minutes"
@@ -154,15 +158,26 @@ export function ProfileForm({
               defaultChecked={own ? own.sessionMinutes.includes(kind.minutes) : true}
             />
             <span>
-              {kind.minutes} minutes. Planned: the candidate pays {formatPaise(kind.pricePaise)},
-              your payout is {formatPaise(kind.payoutPaise)}
+              {kind.minutes} minutes
+              <small>
+                You get {formatPaise(kind.payoutPaise)} of the {formatPaise(kind.pricePaise)} paid
+              </small>
             </span>
           </label>
         ))}
-      </fieldset>
-      <fieldset className={styles.group}>
-        <legend>Please confirm each of these</legend>
-        {terms.map(([term, statement]) => (
+      </div>
+      <p className={styles.small}>Planned amounts, for when booking opens.</p>
+    </fieldset>
+  );
+}
+
+/** One tick each: every statement is read and agreed to on its own. */
+export function TermFields({ own }: { own: Details | null }) {
+  return (
+    <fieldset className={styles.group}>
+      <legend>Please confirm each of these</legend>
+      <div className={styles.terms}>
+        {TERMS.map(([term, statement]) => (
           <label key={term} className={styles.check}>
             <input
               type="checkbox"
@@ -173,10 +188,35 @@ export function ProfileForm({
             <span>{statement}</span>
           </label>
         ))}
-      </fieldset>
+      </div>
+    </fieldset>
+  );
+}
+
+/** Change what is already there: everything on one form. */
+export function ProfileForm({ own }: { own: Details }) {
+  const [done, setDone] = useState<string | null>(null);
+  const { pending, error, run } = useRun();
+  return (
+    <form
+      className={styles.form}
+      onChange={() => setDone(null)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const input = readDetails(new FormData(event.currentTarget));
+        run(
+          () => saveInsiderProfileAction(input),
+          () => setDone('Saved'),
+        );
+      }}
+    >
+      <WhoFields own={own} />
+      <TalkFields own={own} />
+      <LengthFields own={own} />
+      <TermFields own={own} />
       <div className={styles.row}>
-        <Button type="submit" variant={own ? 'outline' : 'primary'} busy={pending}>
-          {own ? 'Save details' : 'Save and continue'}
+        <Button type="submit" busy={pending}>
+          Save details
         </Button>
         <Outcome error={error} done={done} />
       </div>
@@ -312,6 +352,41 @@ const replaced = <T,>(list: T[], index: number, row: T) =>
   list.map((old, at) => (at === index ? row : old));
 const without = <T,>(list: T[], index: number) => list.filter((_, at) => at !== index);
 
+const hoursOf = (row: Range) =>
+  row.startMinute === 0 && row.endMinute === 1440
+    ? 'all day'
+    : `${formatMinute(row.startMinute)} to ${row.endMinute === 1440 ? 'midnight' : formatMinute(row.endMinute)}`;
+
+const DAY_LETTERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** The week as seven columns, midnight to midnight, with the free hours filled in. */
+export function WeekStrip({ weekly }: { weekly: WeeklyHours[] }) {
+  return (
+    <div className={styles.week} aria-hidden="true">
+      {DAY_LETTERS.map((letter, day) => (
+        <div key={letter}>
+          <svg width="100%" height="72">
+            <rect width="100%" height="100%" rx="6" />
+            {weekly
+              .filter((row) => row.weekday === day + 1 && row.endMinute > row.startMinute)
+              .map((row, index) => (
+                <rect
+                  key={index}
+                  y={`${((row.startMinute / 1440) * 100).toFixed(2)}%`}
+                  width="100%"
+                  height={`${(((row.endMinute - row.startMinute) / 1440) * 100).toFixed(2)}%`}
+                  rx="4"
+                  className={styles.free}
+                />
+              ))}
+          </svg>
+          <span>{letter}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function HoursForm({
   weekly: savedWeekly,
   changes: savedChanges,
@@ -326,6 +401,9 @@ export function HoursForm({
   const [changes, setChanges] = useState(savedChanges);
   const [done, setDone] = useState<string | null>(null);
   const { pending, error, run } = useRun();
+  const hasHours = savedWeekly.length > 0 || savedChanges.length > 0;
+  // Once there are hours, the week says them. The rows come when they are to be changed.
+  const [isOpen, setOpen] = useState(!hasHours);
   const edit =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
@@ -334,6 +412,31 @@ export function HoursForm({
     };
   const editWeekly = edit(setWeekly);
   const editChanges = edit(setChanges);
+  if (!isOpen) {
+    return (
+      <div className={styles.hours}>
+        <WeekStrip weekly={weekly} />
+        <ul className={styles.said}>
+          {weekly.map((row, index) => (
+            <li key={index}>
+              {WEEKDAY_NAMES[row.weekday - 1]} <span>{hoursOf(row)}</span>
+            </li>
+          ))}
+          {changes.map((row, index) => (
+            <li key={`c${index}`}>
+              {formatDate(row.onDate)}{' '}
+              <span>
+                {row.isAvailable ? 'Also free' : 'Not free'} {hoursOf(row)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <Button onClick={() => setOpen(true)}>Change hours</Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <form
       className={styles.hours}
@@ -345,10 +448,8 @@ export function HoursForm({
         );
       }}
     >
+      <WeekStrip weekly={weekly} />
       <h3>Every week</h3>
-      {weekly.length === 0 ? (
-        <p className={styles.small}>No weekly hours yet. Add when you are usually free.</p>
-      ) : null}
       {weekly.map((row, index) => (
         <div className={styles.hoursRow} key={index} role="group" aria-label={`Hours ${index + 1}`}>
           <SelectField
@@ -369,8 +470,13 @@ export function HoursForm({
             row={row}
             onChange={(range) => editWeekly(replaced(weekly, index, { ...row, ...range }))}
           />
-          <Button variant="ghost" onClick={() => editWeekly(without(weekly, index))}>
-            Remove
+          <Button
+            variant="ghost"
+            iconOnly
+            aria-label={`Remove hours ${index + 1}`}
+            onClick={() => editWeekly(without(weekly, index))}
+          >
+            <Icon name="x" size="sm" />
           </Button>
         </div>
       ))}
@@ -384,8 +490,9 @@ export function HoursForm({
           Add weekly hours
         </Button>
       </div>
-      <h3>One day only</h3>
-      <p className={styles.small}>For a day off, or for extra time on one date.</p>
+      <h3>
+        One day only <small>A day off, or extra time on one date</small>
+      </h3>
       {changes.map((row, index) => (
         <div
           className={styles.changeRow}
@@ -421,8 +528,13 @@ export function HoursForm({
             row={row}
             onChange={(range) => editChanges(replaced(changes, index, { ...row, ...range }))}
           />
-          <Button variant="ghost" onClick={() => editChanges(without(changes, index))}>
-            Remove
+          <Button
+            variant="ghost"
+            iconOnly
+            aria-label={`Remove change ${index + 1}`}
+            onClick={() => editChanges(without(changes, index))}
+          >
+            <Icon name="x" size="sm" />
           </Button>
         </div>
       ))}
@@ -440,14 +552,12 @@ export function HoursForm({
         </Button>
       </div>
       <div className={styles.row}>
-        <Button type="submit" busy={pending}>
+        <Button type="submit" variant={hasHours ? 'outline' : 'primary'} busy={pending}>
           Save hours
         </Button>
         <Outcome error={error} done={done} />
       </div>
-      <p className={styles.small}>
-        All times are in India (IST). Sessions that are already booked stay as they are.
-      </p>
+      <p className={styles.small}>All times are in India (IST). What is already booked stays.</p>
     </form>
   );
 }
@@ -456,24 +566,23 @@ export function PauseAndStop({ isPaused }: { isPaused: boolean }) {
   const [isAsking, setAsking] = useState(false);
   const { pending, error, run } = useRun();
   return (
-    <div className={styles.hours}>
-      <div className={styles.row}>
-        <Button busy={pending} onClick={() => run(() => setPausedAction(!isPaused))}>
-          {isPaused ? 'Show me to candidates again' : 'Pause: hide me for now'}
-        </Button>
-        {isAsking ? null : (
-          <Button variant="ghost" onClick={() => setAsking(true)}>
-            Stop being an insider
-          </Button>
-        )}
-      </div>
-      {isAsking ? (
-        <div className={styles.panel}>
-          <p>
-            Stop being an insider? You are hidden at once, and every session that is still to come
-            is cancelled with a full refund to the candidate.
-          </p>
-          <div className={styles.row}>
+    <div className={styles.row}>
+      <Button busy={pending} onClick={() => run(() => setPausedAction(!isPaused))}>
+        {isPaused ? 'Show me to candidates again' : 'Pause: hide me for now'}
+      </Button>
+      <Button variant="ghost" aria-haspopup="dialog" onClick={() => setAsking(true)}>
+        Stop being an insider
+      </Button>
+      <Outcome error={error} done={null} />
+      <Dialog
+        isAlert
+        size="small"
+        isOpen={isAsking}
+        onClose={() => setAsking(false)}
+        isLocked={pending}
+        title="Stop being an insider?"
+        actions={
+          <>
             <Button
               variant="danger"
               busy={pending}
@@ -484,10 +593,12 @@ export function PauseAndStop({ isPaused }: { isPaused: boolean }) {
             <Button variant="ghost" onClick={() => setAsking(false)}>
               No, go back
             </Button>
-          </div>
-        </div>
-      ) : null}
-      <Outcome error={error} done={null} />
+          </>
+        }
+      >
+        You are hidden at once, and every session that is still to come is cancelled with a full
+        refund to the candidate.
+      </Dialog>
     </div>
   );
 }

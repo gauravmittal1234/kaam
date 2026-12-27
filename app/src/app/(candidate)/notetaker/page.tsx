@@ -1,16 +1,15 @@
 import type { Metadata } from 'next';
-import {
-  ButtonLink,
-  Card,
-  CardHeader,
-  EmptyState,
-  Frame,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { ButtonLink, Card, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listNotes } from '@/modules/notetaker';
-import { AutoRefresh, HowItWorks, isWaiting, NotesList } from '@/modules/notetaker/components';
+import {
+  AutoRefresh,
+  HowItWorks,
+  isWaiting,
+  NotesList,
+  notetakerStyles as styles,
+  SampleNote,
+} from '@/modules/notetaker/components';
 
 export const metadata: Metadata = {
   title: 'Interview notes',
@@ -21,41 +20,36 @@ export const dynamic = 'force-dynamic';
 export default async function NotetakerPage() {
   const user = await requirePageUser('candidate');
   const items = await listNotes(user.id);
+  if (items.length === 0) {
+    return (
+      <Stack>
+        <PageHeader title="Interview notes" actions={<HowItWorks />} />
+        <SampleNote />
+        <div className={styles.lead}>
+          <h2>No interviews recorded yet</h2>
+          <p>After a recorded call, your own note looks like this one.</p>
+          <ButtonLink href="/notetaker/connect" variant="primary">
+            Set it up
+          </ButtonLink>
+        </div>
+      </Stack>
+    );
+  }
   return (
     <Stack>
       <PageHeader
         title="Interview notes"
-        subtitle="Transcripts and notes from interviews you recorded. Only you can see them."
+        subtitle="Only you can see them."
         actions={
-          items.length > 0 ? (
-            <ButtonLink href="/notetaker/connect">Connected browsers</ButtonLink>
-          ) : undefined
+          <>
+            <HowItWorks />
+            <ButtonLink href="/notetaker/connect">Recorder</ButtonLink>
+          </>
         }
       />
-      <Frame kind="rail" right={<HowItWorks />}>
-        <Card>
-          {items.length === 0 ? (
-            <EmptyState
-              title="No interviews recorded yet"
-              icon="mic"
-              tall
-              action={
-                <ButtonLink href="/notetaker/connect" variant="primary">
-                  Set it up
-                </ButtonLink>
-              }
-            >
-              A small extension in Chrome or Edge records a call in your browser, after you have
-              told the others.
-            </EmptyState>
-          ) : (
-            <>
-              <CardHeader title="Your recordings" />
-              <NotesList items={items} label="Your recordings" />
-            </>
-          )}
-        </Card>
-      </Frame>
+      <Card>
+        <NotesList items={items} label="Your recordings" />
+      </Card>
       {items.some(isWaiting) ? <AutoRefresh /> : null}
     </Stack>
   );

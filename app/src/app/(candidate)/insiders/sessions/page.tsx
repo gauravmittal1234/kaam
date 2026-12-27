@@ -1,51 +1,68 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  Avatar,
-  ButtonLink,
-  Card,
-  CardHeader,
-  EmptyState,
-  PageHeader,
-  Stack,
-} from '@/components/ui';
+import { Avatar, ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { isBookingOn, paymentsMode, listSessions, type SessionView } from '@/modules/insiders';
+import { isBookingOn, listSessions, type SessionView } from '@/modules/insiders';
 import {
+  DateStub,
   insiderStyles as styles,
   NetworkTabs,
-  NotOpenYet,
+  startsIn,
   StatusBadge,
 } from '@/modules/insiders/components';
+import { formatPaise } from '@/modules/insiders/constants';
 import { formatWhen } from '@/modules/insiders/schedule';
 
 export const metadata: Metadata = { title: 'My sessions', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-function Sessions({ label, sessions }: { label: string; sessions: SessionView[] }) {
+const whoOf = (session: SessionView) =>
+  session.side === 'candidate'
+    ? `${session.roleTitle}, ${session.companyName}`
+    : 'Booked with you as the insider';
+
+/** The next one, as a ticket. */
+function Next({ session, now }: { session: SessionView; now: Date }) {
+  const price = session.pricePaise ?? session.payoutPaise ?? 0;
   return (
-    <ul className={styles.list} aria-label={label}>
-      {sessions.map((session) => (
-        <li key={session.sessionId}>
-          <Avatar name={session.otherName} />
-          <div className={styles.who}>
-            <h3>
-              <Link href={`/insiders/sessions/${session.sessionId}`}>
-                {formatWhen(session.startsAt)} IST
-              </Link>
-            </h3>
-            <span>
-              {session.minutes} minutes with {session.otherName}
-              {session.side === 'candidate' ? `, ${session.roleTitle}, ${session.companyName}` : ''}
-            </span>
-            <span className={styles.small}>
-              {session.side === 'candidate' ? 'You booked this' : 'Booked with you as the insider'}
-            </span>
+    <li className={styles.ticket}>
+      <DateStub startsAt={session.startsAt} countdown={startsIn(session.startsAt, now)} />
+      <div className={styles.ticketIn}>
+        <div className={styles.ticketWho}>
+          <Avatar name={session.otherName} size="lg" />
+          <div>
+            <h3>{session.otherName}</h3>
+            <p>{whoOf(session)}</p>
           </div>
           <StatusBadge session={session} />
-        </li>
-      ))}
-    </ul>
+        </div>
+        <p className={styles.ticketLine}>
+          <span className="visually-hidden">{formatWhen(session.startsAt)} IST. </span>
+          {session.minutes} minutes, India time. {session.side === 'candidate' ? '' : 'You get '}
+          {formatPaise(price)}
+        </p>
+        <div>
+          <ButtonLink href={`/insiders/sessions/${session.sessionId}`} variant="primary">
+            {session.status === 'held' ? 'Pay and book' : 'Open this session'}
+          </ButtonLink>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Slim({ session }: { session: SessionView }) {
+  return (
+    <li className={styles.slim}>
+      <Avatar name={session.otherName} />
+      <div>
+        <Link href={`/insiders/sessions/${session.sessionId}`}>{session.otherName}</Link>
+        <p className={styles.small}>
+          {formatWhen(session.startsAt)}, {session.minutes} minutes. {whoOf(session)}
+        </p>
+      </div>
+      <StatusBadge session={session} />
+    </li>
   );
 }
 
@@ -53,38 +70,54 @@ export default async function SessionsPage() {
   const user = await requirePageUser('candidate');
   const { upcoming, past } = await listSessions(user.id);
   const isOn = isBookingOn();
+  const now = new Date();
+  const [next, ...later] = upcoming;
   return (
     <Stack>
-      <PageHeader
-        title="My sessions"
-        subtitle="Conversations you booked, and ones booked with you."
-      />
+      <PageHeader title="My sessions" />
       <NetworkTabs current="/insiders/sessions" isBookingOn={isOn} />
-      <NotOpenYet mode={paymentsMode()} />
-      <Card>
-        {upcoming.length === 0 ? (
+      {next ? (
+        <section className={styles.people} aria-labelledby="coming">
+          <h2 id="coming" className="visually-hidden">
+            Coming up
+          </h2>
+          <ul className={styles.sessions} aria-label="Coming up">
+            <Next session={next} now={now} />
+            {later.map((session) => (
+              <Slim key={session.sessionId} session={session} />
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <Card>
           <EmptyState
             art="interview"
             title="Nothing coming up"
             icon="calendar"
-            action={<ButtonLink href="/insiders">See insiders</ButtonLink>}
+            tall={past.length === 0}
+            action={
+              <ButtonLink href="/insiders" variant="primary">
+                See insiders
+              </ButtonLink>
+            }
           >
             {isOn
               ? 'A session appears here as soon as it is booked.'
               : 'Sessions will appear here once booking opens.'}
           </EmptyState>
-        ) : (
-          <>
-            <CardHeader title="Coming up" />
-            <Sessions label="Coming up" sessions={upcoming} />
-          </>
-        )}
-      </Card>
-      {past.length > 0 ? (
-        <Card>
-          <CardHeader title="Over" />
-          <Sessions label="Over" sessions={past} />
         </Card>
+      )}
+      {past.length > 0 ? (
+        <section className={styles.people} aria-labelledby="over">
+          <h2 id="over" className={styles.partTitle}>
+            Over
+          </h2>
+          <ul className={styles.sessions} aria-label="Over">
+            {past.map((session) => (
+              <Slim key={session.sessionId} session={session} />
+            ))}
+          </ul>
+        </section>
       ) : null}
     </Stack>
   );

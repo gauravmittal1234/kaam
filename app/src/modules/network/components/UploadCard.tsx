@@ -17,41 +17,27 @@ interface Summary {
 
 const people = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'person' : 'people'}`;
 
-/**
- * How to get the file from LinkedIn, in LinkedIn's own settings. Rolish takes no part in it.
- * `children` is the last step: the place to put the file.
- */
-export function ExportGuide({ children }: { children?: ReactNode }) {
+/** How to get the file from LinkedIn, in LinkedIn's own settings. Rolish takes no part in it. */
+export function ExportGuide() {
   return (
     <ol className={styles.steps} data-testid="export-guide">
       <li>
-        <div>
-          <h3>Ask LinkedIn for your data</h3>
-          <p>
-            On a computer, open <strong>Settings &amp; Privacy</strong>,{' '}
-            <strong>Data privacy</strong>, then <strong>Download my data</strong>. Choose the first
-            option, <strong>Download larger data archive, including connections</strong>, and press{' '}
-            <strong>Request archive</strong>.
-          </p>
-        </div>
+        <h3>Ask LinkedIn for your data</h3>
+        <p>
+          On a computer: <strong>Settings &amp; Privacy</strong>, <strong>Data privacy</strong>,{' '}
+          <strong>Download my data</strong>. Choose{' '}
+          <strong>Download larger data archive, including connections</strong>.
+        </p>
       </li>
       <li>
-        <div>
-          <h3>Wait for LinkedIn’s email</h3>
-          <p>
-            It can take up to two days, and its link works for 72 hours. Download the zip file and
-            open it.
-          </p>
-        </div>
+        <h3>Wait for their email</h3>
+        <p>Up to two days. The link in it works for 72 hours: download the zip and open it.</p>
       </li>
       <li>
-        <div>
-          <h3>
-            Bring only the file called <span className={styles.file}>Connections.csv</span> here
-          </h3>
-          <p>The rest of the archive is private to you. Rolish does not need it.</p>
-          {children}
-        </div>
+        <h3>
+          Bring only <span className={styles.file}>Connections.csv</span>
+        </h3>
+        <p>The rest of the archive is private to you. Rolish does not need it.</p>
       </li>
     </ol>
   );
@@ -62,8 +48,8 @@ export function FileNote() {
   return (
     <p className={styles.small}>
       Since 20 December 2026 LinkedIn’s file has only names, profile addresses and the dates you
-      connected. You add companies here, for one person or many at once. If you kept a file from
-      before that date, upload it: it still says where people worked.
+      connected. You add companies here, for one person or many at once. A file you kept from before
+      that date still says where people worked: upload that one if you have it.
     </p>
   );
 }
@@ -73,18 +59,18 @@ export function Promises() {
   return (
     <ul className={styles.promises}>
       <li>
-        <Icon name="check" size="sm" />
+        <Icon name="lock" size="sm" />
+        <span>Only you can see your connections. Hiring teams and other candidates cannot.</span>
+      </li>
+      <li>
+        <Icon name="shield" size="sm" />
         <span>Rolish never signs in to LinkedIn, and never reads or messages anyone there.</span>
       </li>
       <li>
-        <Icon name="check" size="sm" />
+        <Icon name="trash" size="sm" />
         <span>
           The file is read once and not kept. Email addresses in it are dropped, not stored.
         </span>
-      </li>
-      <li>
-        <Icon name="check" size="sm" />
-        <span>Only you can see your connections. Hiring teams and other candidates cannot.</span>
       </li>
     </ul>
   );
@@ -102,6 +88,31 @@ const UploadResult = createContext<{
 export function UploadResultProvider({ children }: { children: ReactNode }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   return <UploadResult value={{ summary, setSummary }}>{children}</UploadResult>;
+}
+
+const words = (summary: Summary) =>
+  [
+    `Read ${people(summary.total)}: ${summary.added.toLocaleString('en-IN')} new, ${summary.updated.toLocaleString('en-IN')} already here.`,
+    summary.missing > 0
+      ? `${people(summary.missing)} here ${summary.missing === 1 ? 'is' : 'are'} not in this file.`
+      : '',
+    summary.skipped > 0
+      ? `${summary.skipped.toLocaleString('en-IN')} rows had no name or were repeats and were left out.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/** What the last upload did, on the page it changed. */
+export function UploadSummary() {
+  const summary = useContext(UploadResult)?.summary;
+  if (!summary) return null;
+  return (
+    <p role="status" className={styles.summary} data-testid="upload-summary">
+      <Icon name="check" size="sm" />
+      {words(summary)}
+    </p>
+  );
 }
 
 /** Choose the Connections file and send it. The answer is counts only. */
@@ -184,17 +195,11 @@ export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
       <p role="alert" className={styles.formError} hidden={!error}>
         {error}
       </p>
-      <p role="status" className={styles.small} hidden={!summary} data-testid="upload-summary">
-        {summary
-          ? `Read ${people(summary.total)}: ${summary.added.toLocaleString('en-IN')} new, ${summary.updated.toLocaleString('en-IN')} already here.` +
-            (summary.missing > 0
-              ? ` ${people(summary.missing)} here ${summary.missing === 1 ? 'is' : 'are'} not in this file.`
-              : '') +
-            (summary.skipped > 0
-              ? ` ${summary.skipped.toLocaleString('en-IN')} rows had no name or were repeats and were left out.`
-              : '')
-          : ''}
-      </p>
+      {summary ? (
+        <p role="status" className={styles.small}>
+          {words(summary)}
+        </p>
+      ) : null}
       {hasConnections ? (
         <p className={styles.small}>
           Upload the whole file. People already here are updated, not added twice. People who are

@@ -2,17 +2,12 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { addStaff, type StaffMember } from '@/lib/auth/staff';
 import { closeDb, getPool } from '@/lib/db';
 import { errors } from '@/lib/errors';
+import { listDailySpend } from '@/modules/ai-spend';
+import { findInsiders } from '@/modules/insiders';
 import { addInsider } from '@/modules/insiders/testing';
 import { resetDatabase } from '@/test/db';
 import { captureNotices } from '@/test/hiring';
-import {
-  findInsiders,
-  listDailySpend,
-  listStaffActions,
-  listStaffActors,
-  recordOpened,
-  runStaffAction,
-} from './index';
+import { listStaffActions, listStaffActors, recordOpened, runStaffAction } from './index';
 
 let desk: StaffMember;
 beforeEach(async () => {

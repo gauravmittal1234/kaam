@@ -46,10 +46,16 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await expect(
     page.getByRole('navigation', { name: 'Network' }).getByRole('link', { name: 'Be an insider' }),
   ).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
   await page.getByLabel('First name').fill(name);
   await page.getByLabel('Your role').fill('Engineering Manager');
+  await next.click();
   await page.getByLabel('The team and how it works').check();
   await page.getByLabel('English').check();
+  await next.click();
+  await expect(page.getByRole('group', { name: 'Session lengths' })).toBeVisible();
+  await next.click();
   for (const statement of [
     'My employer’s rules allow',
     'I do not work for a government',
@@ -88,12 +94,17 @@ async function becomeInsider(page: Page, browser: Browser, baseURL: string, name
   await expect(page.getByText('Shown to candidates', { exact: true })).toBeVisible();
 }
 
+/** The third free day on the calendar. */
+async function pickDay(page: Page): Promise<void> {
+  await page.getByRole('group', { name: 'Day', exact: true }).getByRole('radio').nth(2).check();
+}
+
 /** A paid session with the sample insider Leela, on the session page. Gives back its id. */
 async function bookLeela(page: Page): Promise<string> {
   await page.goto('/insiders');
   await page.getByRole('link', { name: /See times for Leela/ }).click();
   await page.getByRole('radio', { name: /^45 minutes/ }).check();
-  await page.getByLabel('Day').selectOption({ index: 2 });
+  await pickDay(page);
   await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
   await page.getByRole('button', { name: 'Continue to payment' }).click();
   await page.getByLabel('I am buying a conversation').check();
@@ -134,19 +145,25 @@ test.describe('Insider sessions', () => {
     await expect(candidate.getByTestId('payments-not-live')).toContainText(
       'Booking is not open yet',
     );
-    await candidate.getByLabel('Company').selectOption({ label: 'Tidewater Pay (fictional)' });
+    await candidate.locator('summary').filter({ hasText: 'Filter' }).click();
+    await candidate
+      .getByLabel('Company', { exact: true })
+      .selectOption({ label: 'Tidewater Pay (fictional)' });
     await candidate.getByLabel('Only companies I have a match or pitch with').check();
     await candidate.getByRole('button', { name: 'Show', exact: true }).click();
     await expect(candidate).toHaveURL(/mine=1/);
-    const row = candidate.getByTestId('insider-row').filter({ hasText: name });
-    await expect(row).toContainText('You have a match or pitch here');
+    const row = candidate
+      .getByRole('region', { name: 'Where you have a match or pitch' })
+      .getByTestId('insider-row')
+      .filter({ hasText: name });
+    await expect(row).toHaveCount(1);
     await expectNoSidewaysScroll(candidate);
 
     await row.getByRole('link', { name: `See times for ${name}` }).click();
     await expect(candidate.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(candidate.getByText('It is not a referral, an interview or a job.')).toBeVisible();
     await expect(candidate.getByText('full refund').first()).toBeVisible();
-    await candidate.getByLabel('Day').selectOption({ index: 2 });
+    await pickDay(candidate);
     await candidate.getByRole('radio', { name: '11:00 am', exact: true }).check();
     await candidate
       .getByLabel('What do you want to talk about?')
@@ -169,7 +186,7 @@ test.describe('Insider sessions', () => {
     const before = await candidate.getByTestId('session-when').innerText();
     await candidate.getByRole('button', { name: 'Move to another time' }).click();
     // Not the first day: after 4 pm, tomorrow's 4 pm is less than a day away and is not offered.
-    await candidate.getByLabel('Day').selectOption({ index: 2 });
+    await pickDay(candidate);
     await candidate.getByRole('radio', { name: '4:00 pm', exact: true }).check();
     await candidate.getByRole('button', { name: 'Move the session' }).click();
     await expect(candidate.getByTestId('session-when')).not.toHaveText(before);
@@ -241,7 +258,7 @@ test.describe('Insider sessions', () => {
     await page.goto('/insiders');
     await page.getByRole('link', { name: /See times for Leela/ }).click();
     await page.getByRole('radio', { name: /^45 minutes/ }).check();
-    await page.getByLabel('Day').selectOption({ index: 2 });
+    await pickDay(page);
     await page.getByRole('group', { name: /^Time/ }).getByRole('radio').first().check();
     await page.getByRole('button', { name: 'Continue to payment' }).click();
     await page.getByLabel('I am buying a conversation').check();
@@ -298,7 +315,7 @@ test.describe('Insider sessions', () => {
     script('scripts/e2e-insiders.ts', 'start', id, '600');
     await page.getByRole('button', { name: 'Yes, cancel it' }).click();
     await expect(page.getByText('Nothing was cancelled.')).toContainText('₹750 of ₹1,500');
-    await expect(page.getByText('Cancel this session? You get ₹750 of ₹1,500 back.')).toBeVisible();
+    await expect(page.getByText('You get ₹750 of ₹1,500 back.', { exact: true })).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.getByRole('button', { name: 'Yes, cancel it' }).click();
     await expect(page.getByTestId('session-outcome')).toHaveText(

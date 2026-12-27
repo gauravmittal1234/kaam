@@ -937,3 +937,33 @@ export async function isStillOwed(userId: number): Promise<boolean> {
   );
   return rows[0]?.isOwed === true;
 }
+
+export interface FoundInsider {
+  insiderId: number;
+  firstName: string;
+  roleTitle: string;
+  companyName: string | null;
+  isSuspended: boolean;
+  /** The newest session, to open it. */
+  lastSessionId: number | null;
+  sessions: number;
+}
+
+/** Insiders by a part of their company's name, or, with none, the ones suspended now. */
+export async function loadInsiders(pattern: string | null): Promise<FoundInsider[]> {
+  const { rows } = await sqlPool().query<FoundInsider>(
+    `SELECT p.id AS "insiderId", p.first_name AS "firstName", p.role_title AS "roleTitle",
+       c.name AS "companyName", p.suspended_at IS NOT NULL AS "isSuspended",
+       (SELECT max(s.id) FROM insider_sessions s WHERE s.insider_profile_id = p.id)
+         AS "lastSessionId",
+       (SELECT count(*)::int FROM insider_sessions s WHERE s.insider_profile_id = p.id)
+         AS sessions
+     FROM insider_profiles p LEFT JOIN companies c ON c.id = p.company_id
+     WHERE p.deleted_at IS NULL
+       AND CASE WHEN $1::varchar IS NULL THEN p.suspended_at IS NOT NULL
+           ELSE c.name ILIKE $1 END
+     ORDER BY c.name, p.first_name, p.id LIMIT 50`,
+    [pattern],
+  );
+  return rows;
+}

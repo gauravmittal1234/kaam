@@ -12,7 +12,7 @@ import {
   sayAbsentAction,
   setMeetingLinkAction,
 } from '@/app/actions/insiders';
-import { Button, Field, TextAreaField } from '@/components/ui';
+import { Button, Dialog, Field, TextAreaField } from '@/components/ui';
 import type { Checkout } from '@/ports/payments';
 import {
   CANDIDATE_TERMS,
@@ -109,37 +109,49 @@ export function PayPanel({
 /** A button that asks once more, saying what will happen. */
 function Confirmed({
   label,
+  title,
   question,
   confirm,
   action,
 }: {
   label: string;
+  title: string;
   question: string;
   confirm: string;
   action: () => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const [isOpen, setOpen] = useState(false);
   const { pending, error, run } = useRun();
-  if (!isOpen) {
-    return (
-      <div>
-        <Button onClick={() => setOpen(true)}>{label}</Button>
-      </div>
-    );
-  }
   return (
-    <div className={styles.panel}>
-      <p>{question}</p>
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button busy={pending} onClick={() => run(action, () => setOpen(false))}>
-          {confirm}
-        </Button>
-        <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
-          Keep it as it is
-        </Button>
-      </div>
-    </div>
+    <>
+      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      <Dialog
+        isOpen={isOpen}
+        onClose={() => setOpen(false)}
+        isLocked={pending}
+        title={title}
+        size="small"
+        actions={
+          <>
+            <Button
+              variant="primary"
+              busy={pending}
+              onClick={() => run(action, () => setOpen(false))}
+            >
+              {confirm}
+            </Button>
+            <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
+              Keep it as it is
+            </Button>
+          </>
+        }
+      >
+        <p>{question}</p>
+        <Problem error={error} />
+      </Dialog>
+    </>
   );
 }
 
@@ -156,7 +168,8 @@ export function CancelButton({
   return (
     <Confirmed
       label="Cancel session"
-      question={`Cancel this session? ${outcome}`}
+      title="Cancel this session?"
+      question={outcome}
       confirm="Yes, cancel it"
       action={() => cancelSessionAction(sessionId, shownRefundPaise)}
     />
@@ -167,7 +180,8 @@ export function AskToMoveButton({ sessionId }: { sessionId: number }) {
   return (
     <Confirmed
       label="Ask to move it"
-      question="Ask the candidate to pick another of your free times? They can also cancel for a full refund, and then you get no payout. Update your hours first if they changed."
+      title="Ask for another time?"
+      question="The candidate picks another of your free times. They can also cancel for a full refund, and then you get no payout. Update your hours first if they changed."
       confirm="Yes, ask"
       action={() => askToMoveAction(sessionId)}
     />
@@ -178,7 +192,8 @@ export function AbsentButton({ sessionId, other }: { sessionId: number; other: s
   return (
     <Confirmed
       label={`${other} did not come`}
-      question={`Tell Rolish that ${other} did not come? They get 24 hours to say otherwise. If you disagree, a person at Rolish decides.`}
+      title={`${other} did not come?`}
+      question={`They get 24 hours to say otherwise. If you disagree, a person at Rolish decides.`}
       confirm="Yes, they did not come"
       action={() => sayAbsentAction(sessionId)}
     />
@@ -189,7 +204,8 @@ export function DisputeButton({ sessionId }: { sessionId: number }) {
   return (
     <Confirmed
       label="That is not right, I was there"
-      question="Tell Rolish that you came? A person will look at it, and nothing is settled until then."
+      title="Tell Rolish that you came?"
+      question="A person will look at it, and nothing is settled until then."
       confirm="Yes, I was there"
       action={() => objectToAbsenceAction(sessionId)}
     />
@@ -207,43 +223,48 @@ export function MovePanel({
   movesLeft: number;
   isAsked: boolean;
 }) {
-  const [isOpen, setOpen] = useState(isAsked);
+  const [isOpen, setOpen] = useState(false);
   const [slot, setSlot] = useState<string | null>(null);
   const { pending, error, run } = useRun();
-  if (!isOpen) {
-    return (
-      <div>
-        <Button onClick={() => setOpen(true)}>Move to another time</Button>
-      </div>
-    );
-  }
   return (
-    <div className={styles.panel}>
-      <SlotPicker slots={slots} value={slot} onChange={setSlot} />
-      {isAsked ? null : (
-        <p className={styles.small}>
-          You can move this session {movesLeft === 1 ? 'once more' : `${movesLeft} more times`}.
-        </p>
-      )}
-      <Problem error={error} />
-      <div className={styles.row}>
-        <Button
-          busy={pending}
-          disabled={!slot}
-          onClick={() =>
-            run(
-              () => moveSessionAction(sessionId, slot),
-              () => setOpen(false),
-            )
-          }
-        >
-          Move the session
-        </Button>
-        <Button variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
-          Close
-        </Button>
-      </div>
-    </div>
+    <>
+      <Button
+        variant={isAsked ? 'primary' : 'outline'}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        Move to another time
+      </Button>
+      <Dialog
+        isOpen={isOpen}
+        onClose={() => setOpen(false)}
+        isLocked={pending}
+        title="Pick another time"
+        actions={
+          <Button
+            variant="primary"
+            busy={pending}
+            disabled={!slot}
+            onClick={() =>
+              run(
+                () => moveSessionAction(sessionId, slot),
+                () => setOpen(false),
+              )
+            }
+          >
+            Move the session
+          </Button>
+        }
+      >
+        <SlotPicker slots={slots} value={slot} onChange={setSlot} />
+        {isAsked ? null : (
+          <p className={styles.small}>
+            You can move this session {movesLeft === 1 ? 'once more' : `${movesLeft} more times`}.
+          </p>
+        )}
+        <Problem error={error} />
+      </Dialog>
+    </>
   );
 }
 
@@ -344,7 +365,7 @@ export function FeedbackForm({ sessionId }: { sessionId: number }) {
       />
       <Problem error={error} />
       <div>
-        <Button type="submit" busy={pending}>
+        <Button type="submit" variant="primary" busy={pending}>
           Send feedback
         </Button>
       </div>

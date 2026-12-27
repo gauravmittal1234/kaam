@@ -37,6 +37,7 @@ const text = (file: string) => readFileSync(file, 'utf8');
 /** Staff functions take no user. Only the staff desk may call them (checked below). */
 const STAFF = [
   'adjustSession',
+  'findInsiders',
   'getSessionForStaff',
   'liftSuspension',
   'listInsiderReports',
