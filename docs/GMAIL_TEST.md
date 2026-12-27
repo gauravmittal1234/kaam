@@ -18,11 +18,11 @@ Add these lines to `app/.env.local` (create the file if it is not there):
 
 ```
 MAIL_ADAPTER=gmail
-LLM_ADAPTER=gemini
-WEB_RESEARCH_ADAPTER=live
+LLM_ADAPTER=claude
+WEB_RESEARCH_ADAPTER=off
 ```
 
-The first turns Gmail on. The other two let Rolish draft a pitch; leave them out if you already set them. Leave `APP_URL` unset. No encryption key is needed on this computer: one is made from the development secret.
+The first turns Gmail on. The second lets Rolish draft a pitch. The third keeps it from reading company websites, which this test does not need. Leave `APP_URL` unset. No encryption key is needed on this computer: one is made from the development secret.
 
 ## 3. Start
 
