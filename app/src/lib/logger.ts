@@ -21,6 +21,28 @@ const GOOGLE_TOKEN = /ya29\.[\w.-]+|1\/\/[\w-]{8,}|4\/0[\w-]{8,}/g;
 const CALLBACK_VALUE = /([?&](?:code|state)=)[^&\s"']+/g;
 const MAX_DEPTH = 6;
 
+/**
+ * The database layer puts every value of a failed query into the error's message, after
+ * "params:". Those values can be anything a person typed, so only the statement is kept.
+ */
+function withoutQueryValues(text: string): string {
+  const query = text.indexOf('Failed query:');
+  const cut = query === -1 ? -1 : text.indexOf('\nparams:', query);
+  return cut === -1 ? text : `${text.slice(0, cut)} [values left out]`;
+}
+
+/** Text without query values, known secrets, sign-in values or full email addresses. */
+function cleanText(value: string, secrets: string[]): string {
+  let out = withoutQueryValues(value);
+  for (const secret of secrets) out = out.split(secret).join(REDACTED);
+  return out
+    .replace(CALLBACK_VALUE, `$1${REDACTED}`)
+    .replace(GOOGLE_TOKEN, REDACTED)
+    .replace(EMAIL, '$1***@$2');
+}
+
+const usableSecrets = (values: string[] = []) => values.filter((value) => value.length >= 6);
+
 export type LogFields = Record<string, unknown>;
 
 export interface Logger {
@@ -41,17 +63,10 @@ export interface LoggerOptions {
 
 export function createLogger(options: LoggerOptions): Logger {
   const write = options.write ?? ((line: string) => process.stdout.write(`${line}\n`));
-  const secrets = (options.secretValues ?? []).filter((value) => value.length >= 6);
+  const secrets = usableSecrets(options.secretValues);
   const bound = options.bound ?? {};
 
-  const scrubString = (value: string): string => {
-    let out = value;
-    for (const secret of secrets) out = out.split(secret).join(REDACTED);
-    return out
-      .replace(CALLBACK_VALUE, `$1${REDACTED}`)
-      .replace(GOOGLE_TOKEN, REDACTED)
-      .replace(EMAIL, '$1***@$2');
-  };
+  const scrubString = (value: string): string => cleanText(value, secrets);
 
   const scrub = (value: unknown, depth: number): unknown => {
     if (typeof value === 'string') return scrubString(value);
@@ -60,14 +75,9 @@ export function createLogger(options: LoggerOptions): Logger {
     }
     if (depth >= MAX_DEPTH) return '[truncated]';
     if (value instanceof Error) {
-      // The database layer puts every value of a failed query into the message. Those
-      // values can be anything a person typed, so only the statement is kept.
-      const cut = value.message.startsWith('Failed query:')
-        ? value.message.indexOf('\nparams:')
-        : -1;
-      const message =
-        cut === -1 ? value.message : `${value.message.slice(0, cut)} [values left out]`;
-      const stack = value.stack?.replace(value.message, message);
+      const message = withoutQueryValues(value.message);
+      // Cut in the message first, so that the stack keeps its lines.
+      const stack = value.stack?.replace(value.message, () => message);
       return {
         name: value.name,
         message: scrubString(message),
@@ -104,20 +114,30 @@ export function createLogger(options: LoggerOptions): Logger {
   };
 }
 
+/** The configured values that must never be written anywhere. */
+function configuredSecrets(): string[] {
+  const config = getConfig();
+  return [
+    config.authSecret,
+    config.geminiApiKey,
+    config.notifyWebhook?.secret,
+    config.google?.clientSecret,
+    ...config.tokenKeys,
+  ].filter((value): value is string => typeof value === 'string');
+}
+
+/** What may be kept of an error outside the log, such as with a failed job. */
+export function safeErrorText(error: unknown): string {
+  return cleanText(
+    error instanceof Error ? error.message : String(error),
+    usableSecrets(configuredSecrets()),
+  );
+}
+
 let shared: Logger | undefined;
 
 /** The process-wide logger, configured from the app configuration. */
 export function getLogger(): Logger {
-  if (!shared) {
-    const config = getConfig();
-    const secretValues = [
-      config.authSecret,
-      config.geminiApiKey,
-      config.notifyWebhook?.secret,
-      config.google?.clientSecret,
-      ...config.tokenKeys,
-    ].filter((value): value is string => typeof value === 'string');
-    shared = createLogger({ level: config.logLevel, secretValues });
-  }
+  shared ??= createLogger({ level: getConfig().logLevel, secretValues: configuredSecrets() });
   return shared;
 }

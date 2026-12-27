@@ -109,6 +109,17 @@ describe('logger', () => {
     expect(lines.join('')).not.toContain('Associate Recruiter');
   });
 
+  it('leaves those values out of a wrapped error, its cause and plain text too', () => {
+    const { logger, lines } = capture();
+    const text = 'Failed query: select $1\nparams: Private words from a resume';
+    logger.error('one', { err: new Error('Could not save.', { cause: new Error(text) }) });
+    logger.error('two', { err: new Error(`Could not save. ${text}`) });
+    logger.error('three', { reason: text });
+    expect(lines).toHaveLength(3);
+    expect(lines.join('')).not.toContain('Private words');
+    for (const line of lines) expect(line).toContain('Failed query: select $1 [values left out]');
+  });
+
   it('adds bound fields from child loggers', () => {
     const { logger, last } = capture();
     logger.child({ worker: 'w1' }).info('tick');
