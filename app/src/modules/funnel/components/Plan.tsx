@@ -157,6 +157,7 @@ export function Plan(props: PlanProps) {
           target={target}
           ahead={ahead}
           actions={actions}
+          outside={unlinked}
           step={step}
           onStep={setStep}
           handles={{

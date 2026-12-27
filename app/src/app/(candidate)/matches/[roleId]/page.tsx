@@ -4,7 +4,7 @@ import { requirePageUser } from '@/lib/auth';
 import { MatchActionsProvider } from '@/modules/matching/components';
 import { RoleDetail } from '../RoleDetail';
 
-export const metadata: Metadata = { title: 'Role' };
+export const metadata: Metadata = { title: 'Job' };
 export const dynamic = 'force-dynamic';
 
 export default async function RolePage({ params }: { params: Promise<{ roleId: string }> }) {

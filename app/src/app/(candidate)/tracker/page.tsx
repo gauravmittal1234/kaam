@@ -68,14 +68,14 @@ export default async function ApplicationsPage({
       : null;
   const companyId = rawCompany && /^[1-9]\d{0,9}$/.test(rawCompany) ? Number(rawCompany) : null;
   const [tracker, steps, pitches] = await Promise.all([
-    listTracker(user.id, { stage, companyId }),
+    listTracker(user.id, { companyId }),
     listNextSteps(user.id),
     listPitches(user.id),
   ]);
   const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
-  const entries = tracker.items
+  const all = tracker.items
     .map((item) => {
       const at = steps.findIndex((step) => step.pitchId === item.pitchId);
       const step = steps[at] ?? null;
@@ -89,14 +89,15 @@ export default async function ApplicationsPage({
     })
     .sort((a, b) => a.order - b.order)
     .map(({ entry }) => entry);
+  // Counted and filtered by the stage each row shows, so a number is what it opens.
+  const countAt = (at: TrackerStage) => all.filter((entry) => entry.stage === at).length;
+  const entries = stage ? all.filter((entry) => entry.stage === stage) : all;
   // What waits but belongs to no pitch: an interview or an offer they added themselves.
-  const loose =
-    stage || companyId || isBoard
-      ? []
-      : steps.filter((step) => step.section === 'applications' && step.pitchId === null);
+  const added = steps.filter((step) => step.section === 'applications' && step.pitchId === null);
+  const loose = stage || companyId || isBoard ? [] : added;
   const company = tracker.companies.find((item) => item.id === companyId);
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
-    (item) => tracker.funnel[item] > 0 || item === stage,
+    (item) => countAt(item) > 0 || item === stage,
   );
   const groups = [
     { title: 'Needs you', isYours: true, loose, entries: entries.filter((each) => each.step) },
@@ -151,7 +152,7 @@ export default async function ApplicationsPage({
             {isBoard ? null : (
               <nav className={styles.stages} aria-label="Stage" data-testid="funnel">
                 <Link href="/tracker" aria-current={stage === null ? 'page' : undefined}>
-                  All <b>{tracker.total.toLocaleString('en-IN')}</b>
+                  All <b>{(all.length + (companyId ? 0 : added.length)).toLocaleString('en-IN')}</b>
                 </Link>
                 {shownStages.map((item) => (
                   <Link
@@ -160,7 +161,7 @@ export default async function ApplicationsPage({
                     aria-current={stage === item ? 'page' : undefined}
                     data-testid={`funnel-${item}`}
                   >
-                    {STAGE_LABEL[item]} <b>{tracker.funnel[item].toLocaleString('en-IN')}</b>
+                    {STAGE_LABEL[item]} <b>{countAt(item).toLocaleString('en-IN')}</b>
                   </Link>
                 ))}
               </nav>

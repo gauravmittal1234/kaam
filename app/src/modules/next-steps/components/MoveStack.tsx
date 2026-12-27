@@ -89,7 +89,7 @@ export function MoveStack({ moves }: { moves: Move[] }) {
     <section className={styles.moves} data-testid="next-steps" aria-labelledby="next-title">
       <header>
         <h2 id="next-title">{WORD[shown.length]} for today</h2>
-        {moves.length > SHOWN ? <Link href="/tracker">{moves.length - SHOWN} more</Link> : null}
+        {moves.length > SHOWN ? <Link href="/tracker">See all</Link> : null}
       </header>
       <ol ref={list}>
         {shown.map((move, index) =>

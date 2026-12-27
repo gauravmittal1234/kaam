@@ -33,6 +33,8 @@ export interface FunnelProps {
   actions: Record<Step, StepAction> | null;
   /** What the pace brings at each step, on its handle. Dragging one up or down moves the pace. */
   handles?: { labels: Omit<Record<Step, string>, 'replied'>; onDrag: (by: number) => void };
+  /** Interviews and offers they added themselves: said in words, not counted. */
+  outside?: { interviews: number; offers: number };
   step?: Step;
   onStep?: (step: Step) => void;
 }
@@ -41,7 +43,16 @@ export interface FunnelProps {
  * Four steps in one tapering shape: the filled part is theirs, the outline is what one
  * offer usually takes. Each step is a button, and choosing one changes the words below.
  */
-export function Funnel({ counts, target, ahead, actions, handles, step, onStep }: FunnelProps) {
+export function Funnel({
+  counts,
+  target,
+  ahead,
+  actions,
+  handles,
+  outside,
+  step,
+  onStep,
+}: FunnelProps) {
   const [own, setOwn] = useState<Step>(() => currentStep(counts));
   const chosen = step ?? own;
   const at = STEPS.indexOf(chosen);
@@ -110,7 +121,7 @@ export function Funnel({ counts, target, ahead, actions, handles, step, onStep }
     interview: about(target.interview),
     offer: 'of 1',
   };
-  const words = describeStep(chosen, counts, target);
+  const words = describeStep(chosen, counts, target, outside);
   const action = actions?.[chosen];
 
   return (

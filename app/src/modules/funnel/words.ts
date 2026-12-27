@@ -11,7 +11,13 @@ export interface StepWords {
 const count = (value: number, one: string, many = `${one}s`) =>
   `${value.toLocaleString('en-IN')} ${value === 1 ? one : many}`;
 
-export function describeStep(step: Step, counts: Counts, target: Target): StepWords {
+export function describeStep(
+  step: Step,
+  counts: Counts,
+  target: Target,
+  /** Interviews and offers they added themselves: real, but no application here led to them. */
+  outside: { interviews: number; offers: number } = { interviews: 0, offers: 0 },
+): StepWords {
   const value = counts[step];
   const applications = `about ${target.applied.toLocaleString('en-IN')} applications`;
   switch (step) {
@@ -31,6 +37,12 @@ export function describeStep(step: Step, counts: Counts, target: Target): StepWo
             : 'No published figure says how many to expect, so there is no target here.',
       };
     case 'interview':
+      if (value === 0 && outside.interviews > 0) {
+        return {
+          title: 'None from these applications',
+          about: `${count(outside.interviews, 'interview')} you added yourself: not counted here.`,
+        };
+      }
       return {
         title:
           value === 0 ? 'No interview yet' : `${count(value, 'application')} reached an interview`,
@@ -40,6 +52,12 @@ export function describeStep(step: Step, counts: Counts, target: Target): StepWo
             : `About ${target.interview} usually lead to one offer. Not going further is normal.`,
       };
     case 'offer':
+      if (value === 0 && outside.offers > 0) {
+        return {
+          title: 'None from these applications',
+          about: `${count(outside.offers, 'offer')} you added yourself: not counted here.`,
+        };
+      }
       return {
         title: value === 0 ? 'No offer yet' : `${count(value, 'offer')} reached`,
         about:

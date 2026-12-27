@@ -329,11 +329,13 @@ function OpenRoles({ roles }: { roles: CompanyRoleSummary[] }) {
   return (
     <Card>
       <div className={styles.rolesHead}>
-        <h2>
-          Open roles <span>{open.length}</span>
-        </h2>
+        <h2>Open roles{open.length > ROLES_SHOWN ? null : <span> {open.length}</span>}</h2>
         <ButtonLink href={open.length > 0 ? '/hiring/roles' : '/hiring/roles/new'} size="sm">
-          {open.length > 0 ? 'All roles' : 'Post a role'}
+          {open.length > ROLES_SHOWN
+            ? `See all ${open.length}`
+            : open.length > 0
+              ? 'All roles'
+              : 'Post a role'}
         </ButtonLink>
       </div>
       {open.length > 0 ? (

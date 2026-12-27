@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { isUnreached, reach } from './reach';
 import styles from './forms.module.css';
 
@@ -32,9 +32,14 @@ export function useRun() {
   return { pending, error, run, setError };
 }
 
+/** Comes into view when it appears, clear of the bars at the bottom of a phone. */
 export function Problem({ error }: { error: string | null }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
   return (
-    <p role="alert" className={styles.problem} hidden={!error}>
+    <p ref={line} role="alert" className={styles.problem} hidden={!error}>
       {error}
     </p>
   );

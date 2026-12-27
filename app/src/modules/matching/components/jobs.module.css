@@ -185,6 +185,16 @@
     background: var(--surface);
     scrollbar-width: thin;
   }
+  /* The text fades out at the bottom edge, so it never ends in the middle of a line. */
+  .pane::after {
+    content: '';
+    position: sticky;
+    bottom: 0;
+    display: block;
+    height: 40px;
+    background: linear-gradient(to top, var(--surface), transparent);
+    pointer-events: none;
+  }
 }
 .paneLoading {
   padding: var(--pad);
@@ -470,7 +480,8 @@
   .sides > ul {
     grid-area: 1 / 1 / -1 / 2;
     grid-template-rows: subgrid;
-    grid-auto-columns: 50cqw;
+    /* The third one shows its edge: there is more to the side. */
+    grid-auto-columns: 44cqw;
   }
   .names {
     grid-area: 4 / 1 / 10 / 2;

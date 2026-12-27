@@ -349,8 +349,10 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
      ), role AS (
        SELECT id, company_id FROM roles WHERE company_id = $3 AND apply_url LIKE '%' || $4
      ), pitch AS (
-       INSERT INTO pitches (user_id, role_id, company_id, status)
-       SELECT person.id, role.id, role.company_id, 'needs_review' FROM person, role
+       INSERT INTO pitches (user_id, role_id, company_id, status, approved_at, approved_hash, sent_at)
+       SELECT person.id, role.id, role.company_id, 'approved', $12, $11,
+         CASE WHEN $5 = 'pitch_email' THEN $12::timestamptz END
+       FROM person, role
        RETURNING id, user_id, role_id, company_id
      ), application AS (
        INSERT INTO applications (role_id, company_id, candidate_user_id, pitch_id, source,
@@ -358,6 +360,14 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
          resume_body, content_hash, stage_changed_at, created_at)
        SELECT role_id, company_id, user_id, id, $5, $2, $6, $7, $8, $9, $10, $11, $12, $12
        FROM pitch RETURNING id, candidate_user_id
+     ), outreach AS (
+       INSERT INTO pitch_outreach (pitch_id, user_id, page_token, is_page_enabled,
+         page_candidate_name, page_role_title, page_company_name, page_case_study_body)
+       SELECT pitch.id, pitch.user_id, md5($11 || 'a') || md5($11 || 'b'), false, $2, roles.title,
+         companies.name, $9
+       FROM pitch JOIN roles ON roles.id = pitch.role_id
+         JOIN companies ON companies.id = pitch.company_id
+       WHERE $5 = 'pitch_email'
      ), event AS (
        INSERT INTO application_events (application_id, kind, occurred_at)
        SELECT id, 'received', $12 FROM application
