@@ -38,6 +38,7 @@ import {
   VoiceIntroToggle,
   type VersionLine,
 } from './PitchControls';
+import { PitchDownloads } from './PitchDownloads';
 import styles from './pitch.module.css';
 
 /**
@@ -250,6 +251,7 @@ function Review({
                 </p>
               ))}
             </div>
+            <PitchDownloads pitchId={pitch.id} files={['case-study.pdf']} />
           </DocumentCard>
         </div>
 
@@ -264,6 +266,7 @@ function Review({
             canEdit={canEdit}
           >
             <ResumeBody resume={resume} />
+            <PitchDownloads pitchId={pitch.id} files={['resume.pdf', 'resume.docx']} />
           </DocumentCard>
         </div>
       </div>
