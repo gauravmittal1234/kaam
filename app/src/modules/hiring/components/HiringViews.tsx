@@ -184,9 +184,9 @@ function RoleRows({ roles, testId }: { roles: CompanyRoleSummary[]; testId?: str
   );
 }
 
-/** How a company's review works, wherever it matters. No time is promised: none is set. */
+/** How a company's review works, wherever it matters. No time is promised: none is agreed. */
 const WHILE_WAITING =
-  'Someone at Rolish looks at every company added here. Until they have, candidates see your roles marked “Not reviewed by Rolish”, nobody can apply through Rolish and no pitches arrive.';
+  'Someone at Rolish looks at every company added here. Until they have, candidates see your roles marked “Not reviewed by Rolish”, nobody can apply through Rolish and no pitches arrive. We email you when it is decided, at the address you sign in with.';
 
 // --- hiring home -----------------------------------------------------------------
 
@@ -407,7 +407,7 @@ function NextForYou({
 
 const HELD_TEXT = {
   waiting: (name: string, domain: string) =>
-    `Your address at ${domain} is confirmed. A company called ${name} is already on Rolish, so a person at Rolish has to look at whether yours is the same one. Until then you cannot act for it. Come back to this page to see the result.`,
+    `Your address at ${domain} is confirmed. A company called ${name} is already on Rolish, so a person at Rolish has to look at whether yours is the same one. Until then you cannot act for it. We email you when it is decided, at the address you sign in with.`,
   attached: (name: string, domain: string) =>
     `Rolish has confirmed that ${domain} belongs to ${name}. Check your work email there once more to start.`,
   created: (name: string, domain: string) =>

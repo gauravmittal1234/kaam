@@ -70,6 +70,7 @@ export const APPLICATION_TABLES = [
   'posted_role_skills',
   'removed_company_people',
   'posted_roles',
+  'hiring_decision_notices',
   'held_companies',
   'work_email_codes',
   'hiring_alerts',

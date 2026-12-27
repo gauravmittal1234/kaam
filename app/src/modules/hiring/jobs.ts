@@ -1,6 +1,13 @@
+import { z } from 'zod';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
 import { registerStaffQueue } from '@/modules/staff';
+import { COMPANY_HELD_HIRING_JOB } from '@/modules/companies';
 import { HIRING_ALERTS_JOB, runHiringAlerts } from './alerts';
+import {
+  HIRING_DECISION_JOB,
+  sendDecisionNotice,
+  tellHoldOfWaitingCompany,
+} from './decision-notices';
 import { HIRING_INTAKE_JOB, runIntakeSweep } from './intake';
 import { companiesQueue, heldCompaniesQueue } from './review';
 import { lapseWorkEmails } from './verify';
@@ -27,4 +34,19 @@ if (!registeredHandlers()[HIRING_ALERTS_JOB]) {
   registerJobHandler(HIRING_ALERTS_JOB, async () => void (await runHiringAlerts()), {
     timeoutMs: 120_000,
   });
+}
+
+if (!registeredHandlers()[HIRING_DECISION_JOB]) {
+  registerJobHandler(HIRING_DECISION_JOB, sendDecisionNotice, { timeoutMs: 60_000 });
+}
+
+if (!registeredHandlers()[COMPANY_HELD_HIRING_JOB]) {
+  registerJobHandler(
+    COMPANY_HELD_HIRING_JOB,
+    async (payload) => {
+      const { companyId } = z.object({ companyId: z.number().int().positive() }).parse(payload);
+      await tellHoldOfWaitingCompany(companyId);
+    },
+    { timeoutMs: 60_000 },
+  );
 }
