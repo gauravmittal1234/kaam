@@ -114,5 +114,7 @@ export async function closePostedRoles(): Promise<void> {
 export async function startPitchFromJobs(page: Page, title: string): Promise<void> {
   await page.goto('/matches');
   await page.getByRole('link', { name: title, exact: true }).first().click();
+  // The list has a button of the same name on a wide screen: wait for the role's own page.
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
   await page.getByRole('button', { name: `Start pitch for ${title}` }).click();
 }

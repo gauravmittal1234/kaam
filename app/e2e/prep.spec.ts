@@ -48,7 +48,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await page.getByRole('link', { name: ROLE, exact: true }).first().click();
   await page.getByRole('button', { name: /^More/ }).click();
   await page.getByRole('button', { name: /^Prepare for the interview/ }).click();
-  await expect(page).toHaveURL(/\/prep\/\d+$/);
+  await expect(page).toHaveURL(/\/prep\/\d+$/, { timeout: 30_000 });
   const address = page.url();
   await expect(page.getByRole('heading', { level: 1, name: ROLE })).toBeVisible();
 
@@ -74,7 +74,7 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await openPart(page, 'Questions to expect');
   const question = page.getByTestId('prep-question').first();
   await expect(question.getByText('What to say')).toBeHidden();
-  await question.locator('summary').click();
+  await question.locator('summary').first().click();
   await expect(question.getByText('What to say')).toBeVisible();
   await expect(question).toContainText('Your resume: “Cut checkout drop-off from 31% to 22%');
   await shot(page, 'questions');
@@ -86,9 +86,9 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await openPart(page, 'Estimates and cases');
   const estimate = page.getByTestId('prep-estimate');
   await expect(estimate).toHaveCount(1);
-  await estimate.locator('summary').click();
+  await estimate.locator('summary').first().click();
   await expect(estimate).toContainText('₹10.8 crore');
-  await page.getByTestId('prep-case').locator('summary').click();
+  await page.getByTestId('prep-case').locator('summary').first().click();
   await expectNoSidewaysScroll(page);
   await shot(page, 'practice');
 

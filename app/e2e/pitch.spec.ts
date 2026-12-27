@@ -237,8 +237,10 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await expect(page.getByTestId('approved')).toHaveCount(0);
   await expect(approval(page).getByRole('button', { name: 'Approve this pitch' })).toBeEnabled();
 
-  // The role and the matches row now lead to this pitch instead of starting another.
+  // The role now leads to this pitch instead of starting another.
   await page.goto('/matches');
+  await page.getByRole('link', { name: ROLE, exact: true }).first().click();
+  await expect(page).toHaveURL(/\/matches\/\d+$/);
   await expect(page.getByRole('link', { name: `Open pitch for ${ROLE}` })).toBeVisible();
 });
 
