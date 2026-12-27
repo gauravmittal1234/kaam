@@ -317,7 +317,7 @@ label.pill:focus-within {
   color: var(--mute);
 }
 .keyFacts dd {
-  font: 600 15px/20px var(--body);
+  font: 600 14px/20px var(--body);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
