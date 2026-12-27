@@ -102,6 +102,9 @@
   flex: 1;
   min-width: 0;
 }
+.steps li > .stepAction {
+  flex: none;
+}
 .stepIcon {
   flex: none;
   width: 40px;
@@ -237,8 +240,9 @@
   .steps li {
     flex-wrap: wrap;
   }
-  .steps li > a,
-  .steps li > button {
-    margin-left: 56px;
+  /* The button goes under the words, in line with them. */
+  .steps li > .stepAction {
+    flex: 1 0 100%;
+    padding-left: 56px;
   }
 }

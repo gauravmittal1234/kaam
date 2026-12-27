@@ -200,15 +200,15 @@
   padding: 0;
   width: 100%;
   max-width: 420px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: 4px;
 }
+/* Each step is as wide as its words need, so the named one never runs into the next. */
 .track li {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   gap: 2px;
-  min-width: 0;
   padding-top: 6px;
   border-top: 4px solid var(--line);
   font: var(--t-small);

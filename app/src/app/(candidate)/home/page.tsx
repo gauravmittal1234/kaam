@@ -378,7 +378,7 @@ function Line({
         <p className={styles.stepAbout}>{about}</p>
         {when ? <p className={styles.stepWhen}>{when}</p> : null}
       </div>
-      {action}
+      <div className={styles.stepAction}>{action}</div>
     </li>
   );
 }

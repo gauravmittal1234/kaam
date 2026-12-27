@@ -418,9 +418,11 @@ function PeopleCard({ view, first }: { view: TrackerPitch; first: MessageView })
 /** What was sent, and the page behind the link in the email. */
 function DocumentsCard({ view }: { view: TrackerPitch }) {
   const { page } = view;
+  // What of it they sent another way is theirs to know.
+  const isKnown = view.sentAt !== null || view.appliedAt !== null;
   return (
     <Card data-testid="pitch-page-card">
-      <CardHeader title="What you sent" />
+      <CardHeader title={isKnown ? 'What you sent' : 'Your pitch'} />
       <ul className={own.links}>
         <li>
           <ButtonLink href={`/pitches/${view.pitchId}`} variant="ghost">

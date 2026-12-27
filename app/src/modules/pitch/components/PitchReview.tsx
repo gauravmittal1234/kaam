@@ -289,24 +289,29 @@ function Documents({
           <EmailSheet
             subject={titleUnit(email)}
             blocks={email.blocks}
-            lines={[
-              {
-                label: 'From',
-                value: fromEmail ?? (
-                  <span className={styles.mute}>The Gmail you connect before sending</span>
-                ),
-              },
-              {
-                label: 'To',
-                testId: 'mail-to',
-                value: plan?.to ? (
-                  <Person recipient={plan.to} />
-                ) : (
-                  <a href="#recipients">Choose who gets it</a>
-                ),
-              },
-              ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
-            ]}
+            // From and to whom is only known for mail that goes out by Rolish.
+            lines={
+              pitch.selfSent
+                ? []
+                : [
+                    {
+                      label: 'From',
+                      value: fromEmail ?? (
+                        <span className={styles.mute}>The Gmail you connect before sending</span>
+                      ),
+                    },
+                    {
+                      label: 'To',
+                      testId: 'mail-to',
+                      value: plan?.to ? (
+                        <Person recipient={plan.to} />
+                      ) : (
+                        <a href="#recipients">Choose who gets it</a>
+                      ),
+                    },
+                    ...(plan?.cc ? [{ label: 'CC', value: <Person recipient={plan.cc} /> }] : []),
+                  ]
+            }
           >
             <div className={styles.attachments} role="group" aria-label="Attached to this email">
               <OpenDocument kind="case_study">

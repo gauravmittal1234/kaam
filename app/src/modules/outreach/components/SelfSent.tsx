@@ -57,6 +57,10 @@ function SelfSentForm({ pitchId, today }: { pitchId: number; today: string }) {
         required
         onChange={(event) => setOn(event.target.value)}
       />
+      <p className={styles.small}>
+        Rolish sends nothing, plans no follow-ups and cannot see replies to it. The pitch is then
+        kept as it is now.
+      </p>
       <Problem error={error} />
       <div className={styles.row}>
         <Button type="submit" size="sm" busy={pending}>
@@ -102,10 +106,6 @@ export function OwnWayCard({
                 </p>
               ) : null}
               <SelfSentForm pitchId={pitchId} today={today} />
-              <p className={styles.small}>
-                Rolish sends nothing, plans no follow-ups and cannot see replies to it. The pitch is
-                then kept as it is now.
-              </p>
             </details>
           </div>
         </>
