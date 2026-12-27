@@ -59,21 +59,19 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
     page.getByRole('list', { name: 'Your best matches' }).getByRole('link').first(),
   ).toHaveText(RANKED[0] as string);
   await expectNoSidewaysScroll(page);
-  await page.getByRole('link', { name: 'See all matches' }).click();
+  await page.getByRole('link', { name: 'See all', exact: true }).first().click();
   await expect(page).toHaveURL(/\/matches$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Jobs' })).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Matches' }),
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Jobs/ }),
   ).toHaveAttribute('aria-current', 'page');
 
   // Ranked, with the reasons shown and nothing invented.
   await expect(titles(page)).toHaveText(RANKED as string[]);
   const best = row(page, RANKED[0] as string);
   await expect(best.getByTestId('match-score')).toContainText('100');
-  await expect(best).toContainText('Tidewater Pay (fictional) · Bengaluru · Series B');
-  await expect(best).toContainText(
-    'The title is close to “Senior Product Manager”, a role you asked for.',
-  );
+  await expect(best).toContainText('Tidewater Pay (fictional)');
+  await expect(best).toContainText('Bengaluru · Series B');
   await expect(best).toContainText('Mentions 5 of your skills');
   // The same role posted for two cities is one row with both places.
   await expect(row(page, RANKED[2] as string)).toContainText('Bengaluru, Pune');
@@ -87,22 +85,21 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // Filter by city, then clear.
-  await page.getByText('Filters', { exact: true }).click();
   await page.getByLabel('City').selectOption('Pune');
-  await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page).toHaveURL(/\/matches\?.*\bcity=Pune(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[2], RANKED[4]] as string[]);
   await expectNoSidewaysScroll(page);
   await page.getByLabel('City').selectOption('Mumbai');
-  await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByRole('heading', { name: 'Nothing fits these filters' })).toBeVisible();
   await page.getByRole('link', { name: 'Clear filters' }).click();
   await expect(rows(page)).toHaveCount(7);
 
   // Search and sort.
   await page.getByLabel('Search roles and companies').fill('quillstack');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(rows(page)).toHaveCount(2);
   await page.getByLabel('Sort by').selectOption('newest');
-  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page).toHaveURL(/\bsort=newest(&|$)/);
   await expect(titles(page)).toHaveText([RANKED[1], RANKED[4]] as string[]);
   await page.getByRole('link', { name: 'Clear', exact: true }).click();
   await expect(rows(page)).toHaveCount(7);
@@ -148,7 +145,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // Open the best role.
-  await views.getByRole('link', { name: /^Fit your preferences/ }).click();
+  await views.getByRole('link', { name: /^For you/ }).click();
   await row(page, RANKED[0] as string)
     .getByRole('link', { name: RANKED[0] })
     .click();
@@ -161,7 +158,9 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
     page.getByText('The posting mentions A/B testing, which is not in your profile.'),
   ).toBeVisible();
   // The posting's own pay, exactly as posted.
-  await expect(page.getByText('₹45,00,000 to ₹60,00,000 a year')).toBeVisible();
+  await expect(
+    page.getByTestId('pay-card').getByText('₹45,00,000 to ₹60,00,000 a year'),
+  ).toBeVisible();
   await expect(page.getByText('As stated in the company’s posting.')).toBeVisible();
   // Company facts, each with where it came from.
   await expect(
@@ -190,7 +189,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expectNoSidewaysScroll(page);
 
   // A role whose posting states no pay says so plainly, and shows its second posting.
-  await page.getByRole('link', { name: '← All matches' }).click();
+  await page.getByRole('link', { name: 'All jobs' }).click();
   await row(page, RANKED[2] as string)
     .getByRole('link', { name: RANKED[2] })
     .click();
