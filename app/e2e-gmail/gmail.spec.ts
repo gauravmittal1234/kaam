@@ -72,7 +72,6 @@ async function approvedPitch(page: Page, browser: Browser, baseURL: string, labe
   const id = unique();
   const to = `priya.${id}@tidewater.example`;
   const recipients = page.getByTestId('recipients');
-  await recipients.getByLabel('About 50 to 500 people').check();
   // All three, so that the shared careers inbox is not used: it may have one pitch a week.
   await recipients.getByRole('button', { name: 'Add someone' }).click();
   for (const [type, name, address] of [
@@ -86,6 +85,7 @@ async function approvedPitch(page: Page, browser: Browser, baseURL: string, labe
     await recipients.getByRole('button', { name: 'Add this person' }).click();
     await expect(recipients.getByTestId('recipient').filter({ hasText: address })).toBeVisible();
   }
+  await recipients.getByLabel('About 50 to 500 people').check();
   await page.getByRole('button', { name: 'Approve this pitch' }).click();
   await expect(page.getByTestId('approved')).toContainText('Nothing has been sent');
   return { email, pitchId, to };
