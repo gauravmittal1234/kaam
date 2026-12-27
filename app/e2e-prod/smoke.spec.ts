@@ -81,7 +81,7 @@ test('sign-in works under the production security policy', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Rolish' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Start with your resume' })).toBeVisible();
   // The page is styled: the stylesheet was not blocked.
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
@@ -143,7 +143,7 @@ test('no insider session can be booked in production, and the screens say so', a
   await expect(page.getByTestId('booking-off')).toContainText('nobody can book a session');
   await page.getByRole('link', { name: /See the profile of Leela/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Leela' })).toBeVisible();
-  await expect(page.getByTestId('booking-off')).toBeVisible();
+  await expect(page.getByText('Not open yet', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toHaveCount(0);
   await page.goto('/insiders/offer');
   await expect(page.getByTestId('booking-off')).toBeVisible();
