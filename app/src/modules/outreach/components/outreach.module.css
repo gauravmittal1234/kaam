@@ -340,3 +340,10 @@
     align-items: stretch;
   }
 }
+
+/* Jobs is in the bar at the bottom of a phone, so its button gives way there. */
+@media (max-width: 640px) {
+  a.wideOnly {
+    display: none;
+  }
+}

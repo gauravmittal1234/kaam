@@ -16,11 +16,13 @@ import {
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaClock, writeMoment } from '@/lib/india-time';
+import { getFunnelView } from '@/modules/funnel';
+import { FunnelCard } from '@/modules/funnel/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { getMatchReadiness, listMatches, type MatchList } from '@/modules/matching';
 import { MatchRow, matchStyles } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
-import { FUNNEL_LINE, listTracker, STAGE_LABEL, type TrackerItem } from '@/modules/outreach';
+import { listTracker, type TrackerItem } from '@/modules/outreach';
 import { getPitchIdsForRoles, isPitchDraftingOn, listPitches } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
@@ -58,49 +60,23 @@ export default async function CandidateHomePage() {
 
   const now = new Date();
   const readiness = await getMatchReadiness(user.id);
-  const [matches, steps, tracker, interviews] = await Promise.all([
+  const [matches, steps, tracker, interviews, funnel] = await Promise.all([
     readiness.status === 'ready' ? freshMatches(user.id, now) : null,
     listNextSteps(user.id, { now }),
     listTracker(user.id),
     listOwnInterviews(user.id, { now }),
+    getFunnelView(user.id, { now }),
   ]);
-  const { funnel, total } = tracker;
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const upcoming = interviews
     .filter((item) => item.status === 'booked' && item.startsAt && item.startsAt > now)
     .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime())
     .slice(0, 3);
-  const stages = FUNNEL_LINE.filter((stage) => funnel[stage] > 0);
   const firstName = profile.fullName.split(' ')[0];
 
   return (
     <Frame
-      kind="three"
-      left={
-        <Card className={styles.me}>
-          <Avatar name={profile.fullName} size="xl" />
-          <p className={styles.name}>{profile.fullName}</p>
-          {profile.headline ? <p className={styles.headline}>{profile.headline}</p> : null}
-          <ul>
-            <li>
-              <Link href="/profile">
-                <Icon name="user" size="sm" /> Your profile
-              </Link>
-            </li>
-            <li>
-              <Link href="/preferences">
-                <Icon name="sliders" size="sm" /> What you want
-              </Link>
-            </li>
-            <li>
-              <Link href="/matches?view=saved">
-                <Icon name="bookmark" size="sm" /> Saved jobs
-                {matches?.counts.saved ? <span>{matches.counts.saved}</span> : null}
-              </Link>
-            </li>
-          </ul>
-        </Card>
-      }
+      kind="rail"
       right={
         <>
           {upcoming.length > 0 ? (
@@ -119,27 +95,29 @@ export default async function CandidateHomePage() {
                 </ul>
               </CardBody>
             </Card>
-          ) : null}
-          <Card data-testid="home-funnel">
-            <CardHeader title="Your applications" />
-            <CardBody>
-              {total === 0 ? (
-                <p className={styles.quiet}>
-                  Once you start a pitch for a job, you follow it here from draft to offer.
-                </p>
-              ) : (
-                <ul className={styles.counts}>
-                  {stages.map((stage) => (
-                    <li key={stage}>
-                      <Link href={`/tracker?stage=${stage}`}>
-                        {STAGE_LABEL[stage]}
-                        <b className="num">{funnel[stage]}</b>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardBody>
+          ) : null}{' '}
+          <Card className={styles.me}>
+            <Avatar name={profile.fullName} size="xl" />
+            <p className={styles.name}>{profile.fullName}</p>
+            {profile.headline ? <p className={styles.headline}>{profile.headline}</p> : null}
+            <ul>
+              <li>
+                <Link href="/profile">
+                  <Icon name="user" size="sm" /> Your profile
+                </Link>
+              </li>
+              <li>
+                <Link href="/preferences">
+                  <Icon name="sliders" size="sm" /> What you want
+                </Link>
+              </li>
+              <li>
+                <Link href="/matches?view=saved">
+                  <Icon name="bookmark" size="sm" /> Saved jobs
+                  {matches?.counts.saved ? <span>{matches.counts.saved}</span> : null}
+                </Link>
+              </li>
+            </ul>
           </Card>
         </>
       }
@@ -156,6 +134,7 @@ export default async function CandidateHomePage() {
         }
         foot={isPrepOn() ? <PrepareLine pitchId={prepare} interviews={interviews} /> : null}
       />
+      <FunnelCard view={funnel} waiting={steps} canPrepare={isPrepOn()} />
       <Card>
         <CardHeader
           title="Jobs for you"

@@ -1,0 +1,490 @@
+/* ---- the shape ---- */
+.stage {
+  position: relative;
+  --shape: 160px;
+}
+.funnel[data-large] .stage {
+  --shape: 220px;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* The whole column is the button, drawing included. */
+.steps button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px calc(var(--shape) + 28px) 16px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  transition: background-color var(--menu) var(--ease);
+}
+.steps button[aria-pressed='true'] {
+  background: var(--ground);
+}
+.steps button:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.label {
+  font: 500 14px/20px var(--body);
+  color: var(--ink2);
+}
+.steps button[aria-pressed='true'] .label {
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.count {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.funnel[data-large] .count {
+  font-size: 32px;
+  line-height: 40px;
+}
+.usual {
+  font: 400 12px/16px var(--body);
+  color: var(--mute);
+}
+.short {
+  display: none;
+}
+.shape {
+  position: absolute;
+  inset: auto 0 16px;
+  height: var(--shape);
+  pointer-events: none;
+}
+.shape svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.window {
+  transition: x var(--menu) var(--ease);
+}
+.outline {
+  fill: var(--ind-soft);
+}
+.outlineOn {
+  fill: var(--ind-band);
+  fill-opacity: 0.7;
+}
+.edge {
+  fill: none;
+  stroke: var(--ind-band);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.ahead {
+  fill: var(--ind);
+  fill-opacity: 0.2;
+}
+.fill {
+  fill: var(--ind);
+  fill-opacity: 0.55;
+}
+.fillOn {
+  fill: var(--ind);
+}
+/* Theirs runs in from the left, the way an application does. */
+.mine {
+  animation: pour 400ms var(--ease);
+}
+.stage[data-phase='wait'] .mine {
+  animation: none;
+  clip-path: inset(-10% 100% -10% 0);
+}
+@keyframes pour {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+
+/* ---- what the chosen step says: one surface with its column ---- */
+.detail {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 92px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--ground);
+}
+.detail[data-at='applied'] {
+  border-top-left-radius: 0;
+}
+.detail[data-at='offer'] {
+  border-top-right-radius: 0;
+}
+.detail > div {
+  flex: 1;
+  min-width: 0;
+}
+.detail > a {
+  flex: none;
+}
+.detailTitle {
+  font: var(--t-label);
+}
+.detailAbout {
+  margin-top: 4px;
+  color: var(--ink2);
+}
+
+/* ---- around it ---- */
+.body {
+  padding: 0 var(--pad) 16px;
+}
+.headline {
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+.first {
+  margin-top: 16px;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.key span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--ind);
+}
+.key [data-mark='ahead']::before {
+  background: var(--ind-band);
+}
+.key [data-mark='usual']::before {
+  background: var(--ind-soft);
+  border: 1px solid var(--ind-band);
+}
+.key a {
+  margin-left: auto;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.key a:hover {
+  color: var(--ind);
+}
+.week {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+}
+.weekTitle {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.week svg {
+  flex: 1;
+  min-width: 40px;
+  height: 6px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+}
+.track {
+  fill: var(--sunken);
+}
+.bar {
+  fill: var(--ind);
+}
+
+/* ---- the plan ---- */
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px 24px;
+  align-items: start;
+}
+.main,
+.aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.planBody {
+  padding: 24px var(--pad) 16px;
+}
+.quiet {
+  color: var(--mute);
+}
+.quiet a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.paceHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.paceHead output {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.slider {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ind);
+  cursor: pointer;
+}
+.slider:focus {
+  box-shadow: none;
+}
+.slider:focus-visible {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+  border-radius: var(--r-md);
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font: var(--t-small);
+  color: var(--mute);
+}
+.pace {
+  margin: 16px 0 4px;
+  font: var(--t-row);
+  text-wrap: balance;
+  min-height: 48px;
+}
+.role {
+  margin-top: 20px;
+}
+.saved {
+  min-height: 18px;
+  margin: 8px 0 -8px;
+  font: var(--t-meta);
+  color: var(--green);
+}
+.saved[data-error] {
+  color: var(--red);
+}
+.weeks {
+  margin: 0;
+}
+.weeks svg {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+.weeks text {
+  font: 500 12px/16px var(--body);
+  fill: var(--mute);
+  /* Clear of the goal line where they meet. */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 6px;
+}
+.weeks [data-now] text {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.weekBar {
+  fill: var(--ind);
+  fill-opacity: 0.45;
+}
+.weeks [data-now] .weekBar {
+  fill-opacity: 1;
+}
+.base {
+  stroke: var(--line);
+  fill: none;
+}
+.goal {
+  stroke: var(--ink2);
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+.weeks figcaption {
+  margin-top: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.weeks figcaption span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  margin-right: 8px;
+  border-top: 1px dashed var(--ink2);
+  vertical-align: middle;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.list li > div {
+  flex: 1;
+  min-width: 0;
+}
+.list a {
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.list a:hover {
+  color: var(--ind);
+}
+.list div p,
+.reached span,
+.listFoot {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.reached {
+  flex: none;
+  text-align: right;
+  font: 500 14px/20px var(--body);
+}
+.reached span {
+  display: block;
+}
+.listFoot {
+  padding: 12px var(--pad) 16px;
+  border-top: 1px solid var(--line);
+}
+.source {
+  padding: 24px var(--pad);
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.source h2 {
+  font: var(--t-section);
+}
+.source p {
+  margin-top: 12px;
+  max-width: 72ch;
+  color: var(--ink2);
+}
+.source a {
+  color: var(--ind);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  /* The pace sits right under the drawing it moves. */
+  .plan {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main,
+  .aside {
+    display: contents;
+  }
+  .planPace {
+    order: 1;
+  }
+  .planList {
+    order: 2;
+  }
+  .planWeeks {
+    order: 3;
+  }
+  .planOutside {
+    order: 4;
+  }
+  .planSource {
+    order: 5;
+  }
+  .key a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .stage,
+  .funnel[data-large] .stage {
+    --shape: 136px;
+  }
+  .steps button {
+    padding: 12px 0 calc(var(--shape) + 24px) 8px;
+  }
+  .label {
+    font-size: 13px;
+  }
+  .funnel[data-large] .count {
+    font-size: 28px;
+    line-height: 36px;
+  }
+  .detail {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 100px;
+  }
+  .detail[data-action] {
+    min-height: 168px;
+  }
+  /* "of ~380" fits a phone's column; a screen reader still hears "about". */
+  .short {
+    display: inline;
+  }
+  .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .detail > div {
+    flex: none;
+  }
+  .key a {
+    margin-left: 0;
+  }
+  .week {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .week svg {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .weekTitle {
+    margin-right: auto;
+  }
+}

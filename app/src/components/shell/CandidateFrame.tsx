@@ -21,7 +21,7 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
             href: '/tracker',
             label: 'Applications',
             icon: 'send',
-            also: ['/pitches', '/offers', '/notetaker', '/prep'],
+            also: ['/progress', '/pitches', '/offers', '/notetaker', '/prep'],
             badge: waiting.applications,
             badgeLabel: 'waiting for you',
           },
