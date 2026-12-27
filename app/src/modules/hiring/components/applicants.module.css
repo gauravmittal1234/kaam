@@ -48,7 +48,7 @@
 }
 .read h3 {
   margin-top: 8px;
-  font: 600 26px/34px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -95,7 +95,7 @@
   overflow-wrap: anywhere;
 }
 .proof li p:first-child {
-  font: 500 15px/23px var(--body);
+  font: 500 16px/24px var(--body);
 }
 .proof li p + p {
   font: var(--t-body);
@@ -141,7 +141,7 @@
     padding: 20px 16px 32px;
   }
   .read h3 {
-    font-size: 22px;
+    font-size: 20px;
     line-height: 29px;
   }
 }

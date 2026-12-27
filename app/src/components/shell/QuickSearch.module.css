@@ -84,7 +84,7 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: var(--r-md);
-  font: 500 15px/22px var(--body);
+  font: 500 16px/24px var(--body);
   color: var(--ink2);
   cursor: pointer;
 }
