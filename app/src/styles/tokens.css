@@ -46,9 +46,9 @@
 
   /* type: the font variables are set by next/font in the root layout */
   --body: var(--font-inter), 'Inter', system-ui, sans-serif;
-  --disp:
-    var(--font-bricolage), 'Bricolage Grotesque', var(--font-inter), 'Inter', system-ui, sans-serif;
-  --t-page: 700 24px/32px var(--disp);
+  /** Titles and large figures. The same family: size alone gives it the display cut. */
+  --disp: var(--body);
+  --t-page: 600 24px/32px var(--disp);
   --t-section: 600 18px/24px var(--body);
   --t-row: 600 16px/24px var(--body);
   --t-body: 400 14px/20px var(--body);
@@ -98,7 +98,7 @@
 }
 @media (max-width: 640px) {
   :root {
-    --t-page: 700 22px/28px var(--disp);
+    --t-page: 600 22px/28px var(--disp);
     --pad: 16px;
   }
 }
