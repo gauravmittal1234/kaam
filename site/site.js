@@ -28,6 +28,72 @@ if (!still && 'IntersectionObserver' in window) {
 /* a small number on the page lights up its source, in place */
 $$('.ref').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $$('.source').forEach(s => s.classList.toggle('lit', '#' + s.id === a.getAttribute('href') && !s.classList.contains('lit'))); }));
 
+/* The first picture and the page are one movement. As you scroll, the marigold page leaves the hiring
+   manager's hands, turns flat and grows into the big sheet; scrolling back returns it. Nothing in the
+   layout moves: the sheet always has its place, and only its transform follows the scroll position,
+   on the browser's own scroll timeline where there is one. With reduced motion none of this runs. */
+const sheet = $('.opening .paper');
+if (sheet && matchMedia('(prefers-reduced-motion: no-preference) and (scripting: enabled)').matches) {
+  const opening = $('.opening'), box = $('.hero .photo'), narrow = matchMedia('(max-width: 760px)');
+  /* in shares of each photograph: the page's four corners, and the part with his hands */
+  const SHOT = {
+    wide: { size: [2752, 1536], page: [[.7046, .5209], [.7364, .5052], [.7893, .617], [.7624, .6158]], hands: [.68532, .47656, .125, .17188] },
+    tall: { size: [1792, 2400], page: [[.5081, .6197], [.5646, .6076], [.6607, .6921], [.6142, .691]], hands: [.49107, .59375, .18973, .11458] },
+  };
+  const layer = (name, where) => { const i = new Image(); i.alt = ''; i.className = 'hold'; i.dataset.name = name; i.style.opacity = 0; where.append(i); return i; };
+  /* his hands once the page is gone, laid over the photograph; and the fingers that are in front of the page */
+  const empty = layer('empty', box), fingers = layer('hold', opening);
+  let running = [], range = [0, 1];
+  const timed = 'ScrollTimeline' in window && 'rangeStart' in Animation.prototype;
+  /* the matrix that puts a w by h sheet onto four corners */
+  const onto = (w, h, [a, b, c, d]) => {
+    const dx1 = b[0] - c[0], dx2 = d[0] - c[0], dx3 = a[0] - b[0] + c[0] - d[0], dy1 = b[1] - c[1], dy2 = d[1] - c[1], dy3 = a[1] - b[1] + c[1] - d[1], n = dx1 * dy2 - dx2 * dy1;
+    const g = (dx3 * dy2 - dx2 * dy3) / n, k = (dx1 * dy3 - dx3 * dy1) / n;
+    return `matrix3d(${[(b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w, (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h, 0, 0, 1, 0, a[0], a[1], 0, 1].map(v => +v.toFixed(9)).join()})`;
+  };
+  const ease = t => t * t * (3 - 2 * t);
+  const follow = () => { if (!timed) running.forEach(a => { a.currentTime = Math.min(1, Math.max(0, (scrollY - range[0]) / (range[1] - range[0]))) * 1000; }); };
+  const build = () => {
+    running.forEach(a => a.cancel()); running = [];
+    const kind = narrow.matches ? 'tall' : 'wide', shot = SHOT[kind], o = opening.getBoundingClientRect(), p = box.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+    const k = Math.max(p.width / shot.size[0], p.height / shot.size[1]), W = shot.size[0] * k, H = shot.size[1] * k;
+    /* the photograph is cropped from its bottom right corner */
+    const x0 = p.right - W, y0 = p.bottom - H, [l, t, w, h] = shot.hands;
+    [[empty, p], [fingers, o]].forEach(([i, from]) => { const src = `img/${i.dataset.name}-${kind}.webp`; if (i.getAttribute('src') !== src) i.src = src; Object.assign(i.style, { left: x0 + l * W - from.left + 'px', top: y0 + t * H - from.top + 'px', width: w * W + 'px', height: h * H + 'px' }); });
+    const held = shot.page.map(([x, y]) => [x0 + x * W - s.left, y0 + y * H - s.top]), flat = [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]];
+    const top = s.top + scrollY, hand = y0 + shot.page[0][1] * H + scrollY;
+    /* from the moment the hands are well in view, until the sheet stands under the menu */
+    const end = top - nav.offsetHeight - 82, start = Math.max(4, Math.min(hand - innerHeight * .62, end - innerHeight * .45));
+    range = [start, end];
+    /* a frame for every pixel scrolled, each held until the next: between two perspectives a browser takes a crooked path */
+    const frames = [], N = Math.max(1, Math.round(end - start));
+    for (let n = 0; n <= N; n++) {
+      const t = n / N, far = ease(Math.min(1, Math.max(0, (t - .03) / .97))), lift = Math.sin(Math.PI * Math.min(1, Math.max(0, t - .03) * 1.15)) * innerHeight * .1;
+      /* the far edge of the page leads and the near edge follows: that is what turns it flat */
+      const at = held.map((c, i) => { const e = i < 2 ? far ** 1.12 : far ** .94; return [c[0] + (flat[i][0] - c[0]) * e, c[1] + (flat[i][1] - c[1]) * e - lift]; });
+      frames.push({ transform: n === N ? 'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)' : onto(s.width, s.height, at), offset: t, easing: 'steps(1, end)' });
+    }
+    const run = (el, keys) => { const a = el.animate(keys, timed ? { fill: 'both', timeline: new ScrollTimeline({ source: document.documentElement }), rangeStart: `${start}px`, rangeEnd: `${end}px` } : { fill: 'both', duration: 1000 }); if (!timed) a.pause(); running.push(a); };
+    const show = (el, from, to) => run(el, [{ opacity: 0 }, { opacity: 0, offset: from }, { opacity: 1, offset: to }, { opacity: 1 }]);
+    run(sheet, frames); run(sheet, [{ opacity: 0 }, { opacity: 1, offset: .018 }, { opacity: 1 }]);
+    run(empty, [{ opacity: 0 }, { opacity: 0, offset: .015 }, { opacity: 1, offset: .028 }, { opacity: 1 }]);
+    run(fingers, [{ opacity: 0 }, { opacity: 1, offset: .015 }, { opacity: 1, offset: .055 }, { opacity: 0, offset: .1 }, { opacity: 0 }]);
+    run($('.cap'), [{ opacity: 1 }, { opacity: 0, offset: .1 }, { opacity: 0 }]);
+    show($('.sheet-h'), .84, .97);
+    /* the words are printed on it from the top down as it opens */
+    [[$('header', sheet), .5, .72], [$('.paper-h', sheet), .42, .68], [$('.cols', sheet), .62, .88]].forEach(a => show(...a));
+    follow();
+  };
+  /* measured again when a width changes, not when a phone's address bar comes and goes */
+  let wide = 0; const again = () => { if (innerWidth === wide && !timed) return; wide = innerWidth; build(); };
+  build(); wide = innerWidth;
+  document.fonts?.ready.then(build);
+  addEventListener('resize', () => { if (innerWidth !== wide) again(); });
+  /* on paper there is no scrolling: the page is simply there */
+  addEventListener('beforeprint', () => { running.forEach(a => a.cancel()); }); addEventListener('afterprint', build);
+  if (!timed) { let due = false; addEventListener('scroll', () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; follow(); }); }, { passive: true }); }
+}
+
 /* send the sample pitch: the page folds, flies along one line and is opened. One clock draws the
    page, the line behind it and the steps, so they cannot fall out of step. Without this script
    the email is shown as already sent */
@@ -41,8 +107,8 @@ if (stage) {
   const route = () => {
     const box = stage.getBoundingClientRect(), at = el => { const r = el.getBoundingClientRect(); return { l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top, y: (r.top + r.bottom) / 2 - box.top }; };
     const b = at(go), card = at($('.compose', stage)); let d;
-    if (phone.matches) { const w = box.width, y = card.b; d = `M${w - 70} ${y + 1}C${w - 20} ${y + 120} ${w * .5} ${y + 190} ${w * .3} ${y + 118}S${w * .32} ${y + 18} ${w * .5} ${y + 62}S${w * .68} ${y + 92} ${w * .8} ${y + 88}`; }
-    else { const s = at(steps[1]), x = at($('.after', stage)).l - Math.min(86, box.width * .06), y = s.t + 14, g = x - card.r; d = `M${b.r + 1} ${b.y}C${card.r + g * .5} ${b.y + 40} ${card.r + g * 1.05} ${b.y - 30} ${card.r + g * .62} ${(b.y + y) / 2 + 10}S${card.r + g * .1} ${y - 90} ${x} ${y}`; }
+    if (phone.matches) { const w = box.width, y = card.b; d = `M${w - 62} ${y + 62}C${w - 40} ${y + 150} ${w * .5} ${y + 190} ${w * .3} ${y + 118}S${w * .32} ${y + 18} ${w * .5} ${y + 62}S${w * .68} ${y + 92} ${w * .8} ${y + 88}`; }
+    else { const s = at(steps[1]), x = at($('.after', stage)).l - Math.min(86, box.width * .06), y = s.t + 14, g = x - card.r; d = `M${card.r + 48} ${b.y}C${card.r + g * .7} ${b.y + 40} ${card.r + g * 1.05} ${b.y - 30} ${card.r + g * .62} ${(b.y + y) / 2 + 10}S${card.r + g * .3} ${y - 90} ${x} ${y}`; }
     ghost.setAttribute('d', d); trail.setAttribute('d', d); length = trail.getTotalLength(); trail.style.strokeDasharray = `${length} ${length}`;
   };
   const FLAT = [[[0, -60], [-46, -60], [-46, 60], [0, 60]], [[0, -60], [46, -60], [46, 60], [0, 60]]], DART = [[[0, -50], [-9, -14], [-38, 42], [0, 26]], [[0, -50], [9, -14], [38, 42], [0, 26]]];
@@ -72,7 +138,7 @@ if (stage) {
     const tick = now => {
       const t = (now - began) / 1000;
       draw(part(t, .55, 2.35), part(t, .3, .8) * (1 - part(t, 2.2, 2.7)), part(t, 0, .4));
-      if (t > .6) { on(0); go.textContent = 'Sent'; }
+      if (t > .95) { on(0); go.textContent = 'Sent'; }
       if (t > 2.45) on(1);
       if (t < 3.6) requestAnimationFrame(tick); else land();
     };
@@ -84,16 +150,24 @@ if (stage) {
 const floor = $('#floor');
 if (floor) {
   const keep = $('#jobs'), aside = $('#aside'), cards = $$('.jc', floor.closest('.match'));
+  /* the section keeps the height of its tallest state, so nothing below it moves with the slider */
+  const deck = keep.parentNode, box = $('#outBox'), ideas = $('#ideas'), narrow = matchMedia('(max-width: 1000px)');
+  /* on a narrow screen the idea opens right under the card that was pressed; on a wide one it has its own place */
+  const seat = () => { if (narrow.matches) $('.jc:has([aria-pressed=true])', deck)?.after(ideas); else if (ideas.parentNode !== deck.parentNode) deck.after(ideas); };
+  const sort = v => { const out = cards.filter(c => +c.dataset.hi < v).length; cards.forEach(c => (+c.dataset.hi < v ? aside : keep).append(c)); $('#outN').textContent = out; box.hidden = !out; seat(); };
+  const measure = () => { deck.style.minHeight = ''; const tall = [28, 42, 50, 54].map(v => { sort(v); return deck.offsetHeight; }); sort(+floor.value); deck.style.minHeight = Math.max(...tall) + 'px'; };
+  /* pressing a card shows the idea its page could start with */
+  const pick = b => { cards.forEach(c => { const o = $('button', c); o.setAttribute('aria-pressed', o === b); }); $$('.idea').forEach(i => i.classList.toggle('on', i.dataset.for === b.dataset.idea)); seat(); };
+  cards.forEach(c => $('button', c).addEventListener('click', e => pick(e.currentTarget))); pick($('button', cards[0]));
   const paint = () => {
     const v = +floor.value; fill(floor); $('#floorV').textContent = lakh(v);
     const moving = cards.filter(c => (+c.dataset.hi < v) !== (c.parentNode === aside));
     if (!moving.length) return;
     const from = new Map(cards.map(c => [c, c.getBoundingClientRect()]));
-    cards.forEach(c => (+c.dataset.hi < v ? aside : keep).append(c));
-    $('#outN').textContent = aside.children.length;
+    sort(v);
     if (!still) cards.forEach(c => { const a = from.get(c), b = c.getBoundingClientRect(), y = a.top - b.top; if (y) c.animate([{ transform: `translateY(${y}px)`, zIndex: 1 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' }); });
   };
-  floor.addEventListener('input', paint); paint();
+  floor.addEventListener('input', paint); paint(); measure(); document.fonts?.ready.then(measure); let was = innerWidth; addEventListener('resize', () => { if (innerWidth === was) return; was = innerWidth; measure(); });
 }
 
 /* interview preparation: three parts in tabs */
