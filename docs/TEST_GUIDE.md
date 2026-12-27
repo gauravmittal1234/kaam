@@ -103,6 +103,7 @@ Do this in a private window, **before** sending the pitch in step 4 if you want 
 1. Sign in as `desk@rolish.example` and open `/staff`: new companies, reports, the waitlist, and a log of everything staff do.
    On **Waitlist**, "Let people in" emails the next people in line that they can sign in, once each (to the pretend mailbox).
 2. Under **Companies**, press **Take back…** and put a sample company on hold. Its hiring team then sees no applicants at all, and the candidate sees "On hold". Lift the hold, and it all comes back.
+3. On a company that waits for review, press **Decline**. Its team is told by email that it was not accepted, without your reason, and its roles close.
 
 ## Leaving
 
