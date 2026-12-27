@@ -99,9 +99,7 @@ export async function runSummary(sessionId: number, options: { now?: Date } = {}
     }
   }
   const { points, mentions } = kept;
-  const names = session.pitchId
-    ? (await interviewNames(session.userId)).get(session.pitchId)
-    : null;
+  const names = (await interviewNames(session.userId))(session);
   const thankYou = thankYouBody(names?.roleTitle ?? null, mentions).slice(0, 2000);
   await inSqlTransaction(async (tx) => {
     if (await waiting(tx)) await saveNotes(tx, sessionId, points, thankYou);

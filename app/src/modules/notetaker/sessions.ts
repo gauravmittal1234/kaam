@@ -106,6 +106,7 @@ export async function createRecording(
     const created = await insertSession(tx, {
       userId,
       pitchId: interview?.pitchId ?? null,
+      bookedInterviewId: interview?.bookedInterviewId ?? null,
       request,
       employerPolicy: policy,
       now,
