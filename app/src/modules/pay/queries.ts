@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import type { Engagement } from '@/lib/engagement';
+import { companyIsReviewedSql } from '@/modules/companies';
 import type { PayInterval } from '@/ports/job-feed';
 import { candidatePayNotes } from './schema';
 import type { PayNote, PayPeriod } from './types';
@@ -71,7 +72,7 @@ export async function loadPaidPostings(input: {
              WHERE l.role_id = r.id AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities
       FROM roles r
       JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
-       AND (c.created_by_user_id IS NULL OR c.reviewed_at IS NOT NULL)
+       AND ${sql.raw(companyIsReviewedSql('c'))}
      WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL AND r.provider <> 'manual'
        AND r.pay_currency = 'INR' AND (r.pay_min IS NOT NULL OR r.pay_max IS NOT NULL)
        AND r.id NOT IN (SELECT ${input.exceptRoleId}::int UNION

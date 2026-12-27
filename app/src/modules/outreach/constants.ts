@@ -30,7 +30,7 @@ export const MESSAGE_STATUSES = [
 ] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 
-export type CancelReason = 'reply' | 'candidate' | 'stage';
+export type CancelReason = 'reply' | 'candidate' | 'stage' | 'hold';
 
 export const REPLY_CATEGORIES = [
   'interested',

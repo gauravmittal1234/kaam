@@ -10,7 +10,7 @@ import { getTrackerPitch, mailState } from '@/modules/outreach';
 import { SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitch } from '@/modules/pitch';
+import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
 import { PitchReview } from '@/modules/pitch/components';
 
 export const metadata: Metadata = { title: 'Pitch' };
@@ -55,6 +55,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
                 sentAt={pitch.sentAt}
                 hasVoiceIntro={pitch.voice.isIncluded}
                 rolishNoticeShown={alsoOnRolish}
+                holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
               />
             </>
           ) : null

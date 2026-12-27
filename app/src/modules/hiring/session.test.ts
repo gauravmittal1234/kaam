@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSession } from '@/lib/auth/sessions';
 import { closeDb, getPool } from '@/lib/db';
+import { holdCompany } from '@/modules/companies';
 import { resetDatabase } from '@/test/db';
 import { createTestUser } from '@/test/users';
 import { getHiringPageActor, requireVerifiedHiring, requireVerifiedHiringPage } from './session';
@@ -81,6 +82,14 @@ describe('the hiring guards, from a real session', () => {
       expect((await getHiringPageActor()).actor).toBeNull();
       expect(await outcome(requireVerifiedHiring())).toBe('forbidden');
     }
+  });
+
+  it('say so when Rolish has the company on hold', async () => {
+    await signIn('hiring', { isVerified: true });
+    expect((await requireVerifiedHiringPage()).isOnHold).toBe(false);
+    await holdCompany(companyId, { reason: 'other', by: 'staff:100' });
+    expect((await requireVerifiedHiringPage()).isOnHold).toBe(true);
+    expect((await getHiringPageActor()).isOnHold).toBe(true);
   });
 
   it('stop someone whose session was ended', async () => {

@@ -61,10 +61,32 @@ describe('a send in doubt on the pitch page', () => {
   });
 });
 
+describe('the send card for a company on hold', () => {
+  const card = (sentAt: Date | null) =>
+    renderToStaticMarkup(
+      <SendCard
+        pitchId={12}
+        mail={READY}
+        isDevMailbox={false}
+        first={null}
+        sentAt={sentAt}
+        hasVoiceIntro={false}
+        holdText="Pitches to this company are on hold."
+      />,
+    );
+
+  it('says so in place of the Send button, and leaves a sent pitch as it was', () => {
+    expect(card(null)).toContain('data-testid="pitch-on-hold"');
+    expect(card(null)).not.toContain('data-testid="send-pitch"');
+    expect(card(at)).not.toContain('data-testid="pitch-on-hold"');
+  });
+});
+
 describe('follow-ups on the tracker', () => {
   const view = (areRepliesUnseen: boolean): TrackerPitch => ({
     pitchId: 12,
     roleTitle: 'Engineer',
+    companyId: 1,
     companyName: 'Tidewater',
     stage: 'sent',
     sentAt: at,

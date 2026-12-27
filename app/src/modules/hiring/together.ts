@@ -3,10 +3,12 @@ import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { companies, roles, users } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
-import { VERIFY_FIRST, type HiringActor } from './access';
+import { COMPANY_IS_REVIEWED, lockCompanyStanding } from '@/modules/companies';
+import type { HiringActor } from './access';
 import { insertStageEvent, updateStage } from './application-queries';
-import { COMPANY_IS_REVIEWED, inTransaction, lockUser } from './queries';
+import { inTransaction } from './queries';
 import { applications, type ApplicationStage } from './schema';
+import { assertMayHandleApplicants, lockActorCompany } from './standing';
 
 /**
  * For the modules that arrange something between a hiring team and a candidate about one
@@ -22,7 +24,7 @@ export interface SharedApplication {
   roleTitle: string;
   candidateUserId: number;
   pitchId: number;
-  /** False while Rolish has not reviewed the company, or has taken its review back. */
+  /** False while Rolish has not reviewed the company, or has it on hold. */
   isCompanyReviewed: boolean;
 }
 
@@ -45,7 +47,6 @@ async function lockApplication(
       roleTitle: roles.title,
       candidateUserId: applications.candidateUserId,
       pitchId: applications.pitchId,
-      isCompanyReviewed: COMPANY_MAY_ACT,
     })
     .from(applications)
     .innerJoin(companies, eq(companies.id, applications.companyId))
@@ -61,7 +62,8 @@ async function lockApplication(
     .limit(1)
     .for('update', { of: applications });
   if (!row) throw errors.notFound(NOT_FOUND);
-  return row;
+  const standing = await lockCompanyStanding(tx, row.companyId);
+  return { ...row, isCompanyReviewed: standing?.isReviewed ?? false };
 }
 
 /**
@@ -74,22 +76,7 @@ export function withCompanyApplication<T>(
   work: (tx: DbOrTx, application: SharedApplication) => Promise<T>,
 ): Promise<T> {
   return inTransaction(async (tx) => {
-    const user = await lockUser(tx, actor.userId);
-    if (
-      user?.kind !== 'hiring' ||
-      !user.isWorkEmailVerified ||
-      user.companyId !== actor.companyId
-    ) {
-      throw errors.forbidden(VERIFY_FIRST);
-    }
-    const [company] = await tx
-      .select({ isReviewed: COMPANY_IS_REVIEWED })
-      .from(companies)
-      .where(and(eq(companies.id, actor.companyId), isNull(companies.deletedAt)))
-      .limit(1);
-    if (!company?.isReviewed) {
-      throw errors.forbidden('Rolish has to review your company before you can do this.');
-    }
+    assertMayHandleApplicants(await lockActorCompany(tx, actor));
     return work(tx, await lockApplication(tx, applicationId, { companyId: actor.companyId }));
   });
 }

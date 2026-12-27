@@ -182,10 +182,12 @@ export async function loadForApplication(
   const rows = await getDb()
     .select({ offer: offers, madeBy: users.displayName })
     .from(offers)
+    .innerJoin(companies, eq(companies.id, offers.companyId))
     .leftJoin(users, eq(users.id, offers.madeByUserId))
     .where(
       and(
         eq(offers.companyId, companyId),
+        COMPANY_MAY_ACT,
         eq(offers.applicationId, applicationId),
         eq(offers.source, 'rolish'),
       ),

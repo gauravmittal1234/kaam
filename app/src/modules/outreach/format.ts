@@ -88,6 +88,7 @@ export const CANCEL_REASON_TEXT: Record<CancelReason, string> = {
   reply: 'Cancelled because a reply arrived.',
   candidate: 'Cancelled by you.',
   stage: 'Cancelled because the stage changed.',
+  hold: 'Cancelled because the company is on hold while Rolish checks its details.',
 };
 
 export const CATEGORY_SOURCE_TEXT: Record<CategorySource, string> = {

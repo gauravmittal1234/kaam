@@ -216,6 +216,7 @@ export interface TrackerPitch {
   areRepliesUnseen: boolean;
   pitchId: number;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   stage: TrackerStage;
   sentAt: Date | null;
@@ -231,6 +232,7 @@ export interface TrackerPitch {
 export interface ConversationSummary {
   pitchId: number;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   stage: TrackerStage;
   lastAt: Date;
@@ -246,6 +248,7 @@ export type ConversationEntry =
 export interface Conversation {
   pitchId: number;
   roleTitle: string;
+  companyId: number;
   companyName: string;
   stage: TrackerStage;
   entries: ConversationEntry[];

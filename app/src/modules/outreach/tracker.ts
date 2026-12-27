@@ -199,6 +199,7 @@ export async function getTrackerPitch(
   return {
     pitchId,
     roleTitle: pitch.roleTitle,
+    companyId: pitch.companyId,
     companyName: pitch.companyName,
     stage: stageOf(pitch, outreach),
     sentAt: pitch.sentAt,
@@ -246,6 +247,7 @@ export async function listConversations(
     list.push({
       pitchId: pitch.id,
       roleTitle: pitch.roleTitle,
+      companyId: pitch.companyId,
       companyName: pitch.companyName,
       stage: outreach.stage,
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
@@ -290,6 +292,7 @@ export async function getConversation(
   return {
     pitchId,
     roleTitle: pitch.roleTitle,
+    companyId: pitch.companyId,
     companyName: pitch.companyName,
     stage: outreach.stage,
     entries,

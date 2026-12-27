@@ -22,8 +22,11 @@ export {
   getHiringAccount,
   lapseWorkEmails,
   leaveCompany,
+  letPersonBack,
+  listCompanyPeople,
   listTeam,
   markCompanyReviewed,
+  removeCompanyPerson,
   requestWorkEmailCode,
   saveHiringProfile,
   type HiringAccount,
@@ -108,4 +111,5 @@ export {
   withOwnApplication,
   type SharedApplication,
 } from './together';
+export { COMPANY_ON_HOLD } from './standing';
 export * from './types';

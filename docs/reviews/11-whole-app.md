@@ -25,6 +25,7 @@ Status: findings 5, 6, 8, 9 and 10 FIXED on `lane/fix11b` (27 Dec 2026). Finding
    - **Confirmed by test:** after withdrawal, the hiring user read the name, resume and email text. They sent a message with an outside meeting link and moved the application to "offer" and then "hired". The candidate got three notices. `proposeInterview` was refused, as intended. The voice route uses the same unguarded lookup, but that part is read only because the test application had no recording.
    - **Overlap with PENDING line 126:** that line asks whether messages should stop during a hold and mentions only the candidate writing. It does not cover reading applications, stage moves or the hiring side writing.
    - **Fix:** check the review in the shared company lookup and lock. While on hold, show the team a neutral "on hold" screen with no applicant data. Refuse messages, stage moves and notes, except closing an application. Add a test that runs every hiring function against a company on hold.
+   - **Fixed.** A hold is stored on the company, and one shared rule filters every lookup. The team sees a neutral screen with no applicant data. Messages, stage moves, notes and voice are refused; closing works. `src/modules/hiring/held.test.ts` runs every hiring, interview and offer function that takes a hiring user against a held company, and fails when a new one is not in its list (360, 362 to 364).
 
 ## Medium
 
@@ -33,18 +34,21 @@ Status: findings 5, 6, 8, 9 and 10 FIXED on `lane/fix11b` (27 Dec 2026). Finding
    - **Scenario:** someone gets a mailbox at a listed company's domain, passes the work-email check and starts misusing applications. "Take back" answers that the company still counts as reviewed. The audit log nevertheless records `company.review_removed`. I found no other staff control that stops that team.
    - **Confirmed by test:** after `markCompanyReviewed(id, false)` on such a company, it was still reviewed and its team could still propose an interview.
    - **Fix:** store an explicit hold (`held_at`, reason, who) that overrides every other rule, and use it in the one "reviewed" expression. Let staff also remove one person's verified link to a company. Do not write the audit line when nothing changed.
+   - **Fixed.** "Take back" puts any company on hold, with a reason and who did it, and staff can lift it. Staff can remove one person from a company. No audit line when nothing changed (361, 371, 372).
 
 3. **Pitches still go by email to a company that is not reviewed or is on hold.** `src/modules/pitch/index.ts:143,399`, `src/modules/outreach/send.ts:266,415`
    - **Cause:** decision 162 says such a company takes "no pitches". Only the Rolish application path enforces that. Starting, approving, sending and follow-ups never check.
    - **Scenario:** a candidate has an approved pitch when staff withdraw the review. The first email still goes, with the tailored resume attached. Approved follow-ups go later too. The pitch page shows no warning (`src/app/(candidate-records)/pitches/[pitchId]/page.tsx`).
    - **Confirmed by test:** with the company unreviewed, approve and send went through, the mail left and two follow-ups were planned. That a follow-up would also be sent is read only.
    - **Fix:** check the review in `startPitch`, `approvePitch` and `requestSend`, and again in `commitToSend`, which covers follow-ups. Cancel waiting follow-ups when a hold starts, and tell the candidate in the neutral words used for interviews.
+   - **Fixed.** Checked at start, retry, approval, Send and again under a lock at the moment of sending, which covers follow-ups and replies. A hold cancels waiting follow-ups and tells the candidate once. Pitches to feed companies nobody has joined work as before (365 to 367).
 
 4. **A connected assistant is never told that a company is not reviewed.** `src/modules/assistant/tools.ts:277-367,728`
    - **Cause:** the website shows "Not reviewed by Rolish" and the checked domain. `list_matches`, `get_role` and `start_pitch` drop both. By reading, `compare_posted_pay` and `get_pitch` do too.
    - **Scenario:** an impostor posts a role under a well-known name. The assistant recommends it as a strong match and starts a pitch. The one warning meant to protect the candidate never appears in that conversation.
    - **Confirmed by test:** the answers of the first three tools for an unreviewed company hold no sign of it.
    - **Fix:** add `company_review: "not reviewed by Rolish"` and the checked domain to every tool that names a company. Refuse `start_pitch` there, together with finding 3.
+   - **Fixed.** Every tool that names a company gives `company_domain` and `company_review`, and `start_pitch` is refused. A test calls every reading tool and checks each company it names (368).
 
 5. **Saving the profile or preferences starts up to 10 AI calls each time, with no limit.** `src/app/actions/profile.ts:49,65`, `src/modules/matching/recompute.ts` (`aiKey`), `src/modules/matching/explain.ts`
    - **Cause:** every save queues a recompute. Changing the headline, a skill, or a preference that alters a reason clears every AI note, so the top 10 are written again. The queue only merges saves that are still waiting. Other AI features have daily limits. PENDING 44 covers only the scoring cost.
@@ -67,6 +71,7 @@ Status: findings 5, 6, 8, 9 and 10 FIXED on `lane/fix11b` (27 Dec 2026). Finding
    - **Scenario:** a fraudulent company is withdrawn. Its "insider" stays listed under that name, and candidates can pay them.
    - **Confirmed by test:** the insider was listed and a test payment confirmed a booking. This is low only because payments are off in production. Fix it before they are turned on.
    - **Fix:** add the shared "reviewed" rule to `LISTED` and `lockActiveProfile`. Decide what happens to sessions already booked.
+   - **Fixed.** Not listed, not bookable, and a payment that arrives later goes back. Booked sessions that have not begun are cancelled with a full refund (369, 370).
 
 8. **Interview proposals have no daily email limit.** `src/modules/interviews/index.ts:156,201,281`, `src/modules/interviews/types.ts:28-29`
    - **Scenario:** a hiring user proposes and cancels over and over. Stage changes and detail changes stop emailing after three a day, but these do not.

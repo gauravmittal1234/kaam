@@ -6,6 +6,7 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { getMailbox, holdConnected } from '@/modules/mailbox';
 import type { SentMail, ThreadReply } from '@/ports/mail';
+import { mayPitchTo } from '@/modules/pitch';
 import { getPorts } from '@/ports/registry';
 import {
   MANUAL_STAGES,
@@ -141,7 +142,8 @@ async function applyReplyState(tx: DbOrTx, pitchId: number, userId: number, now:
   if (outreach.stage === 'replied') {
     await updateOutreach(tx, pitchId, { stage: 'sent', stageChangedAt: now });
   }
-  if (outreach.stage === 'replied' || outreach.stage === 'sent') {
+  const mayWrite = await mayPitchTo(tx, pitchId);
+  if (mayWrite && (outreach.stage === 'replied' || outreach.stage === 'sent')) {
     const restored = await restoreReplyCancelled(tx, pitchId, now);
     if (restored > 0) {
       await insertEvent(tx, {

@@ -6,7 +6,7 @@ import { getLogger } from '@/lib/logger';
 import { getApplication, getOwnThread, moveStage } from '@/modules/hiring';
 import { getTrackerPitch } from '@/modules/outreach';
 import { resetPorts } from '@/ports/registry';
-import { setUpApplicationWorld, withdrawReview, type ApplicationWorld } from '@/test/applications';
+import { setUpApplicationWorld, putOnHold, type ApplicationWorld } from '@/test/applications';
 import { expectNoCandidatePay } from '@/test/hiring';
 import { addCandidate } from '@/test/pitch';
 import {
@@ -222,7 +222,7 @@ describe('while the company is not reviewed', () => {
   it('an offer cannot be accepted, says so, and can be declined', async () => {
     const id = await make();
     expect((await getOwnOffer(world.asha, id, now))?.isOnHold).toBe(false);
-    await withdrawReview(world.priya);
+    await putOnHold(world.priya);
     expect((await getOwnOffer(world.asha, id, now))?.isOnHold).toBe(true);
     await expect(answerOffer(world.asha, id, 'accepted', now)).rejects.toMatchObject({
       code: 'conflict',

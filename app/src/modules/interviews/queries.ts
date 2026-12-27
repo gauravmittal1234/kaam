@@ -282,7 +282,12 @@ const companyMayAct = () =>
     WHERE ${companies.id} = ${interviews.companyId} AND ${COMPANY_MAY_ACT}))`;
 
 export const loadForApplication = (companyId: number, applicationId: number, now: Date) =>
-  loadTeam(companyId, now, eq(interviews.applicationId, applicationId), ORDER);
+  loadTeam(
+    companyId,
+    now,
+    and(eq(interviews.applicationId, applicationId), companyMayAct()),
+    ORDER,
+  );
 
 export const loadUpcomingForCompany = (companyId: number, now: Date) =>
   loadTeam(

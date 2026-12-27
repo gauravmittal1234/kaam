@@ -12,6 +12,22 @@ import {
 } from './types';
 
 export { COMPANY_SEED_LIST } from './seed-list';
+export { HOLD_REASONS, type HoldReason } from '@/lib/db/schema';
+export {
+  COMPANY_HELD_INSIDERS_JOB,
+  COMPANY_HELD_OUTREACH_JOB,
+  holdCompany,
+  liftCompanyHold,
+  listCompaniesOnHold,
+} from './holds';
+export {
+  COMPANY_IS_REVIEWED,
+  companyIsReviewedSql,
+  loadCompanyStanding,
+  loadCompanyStandings,
+  lockCompanyStanding,
+  type CompanyStanding,
+} from './standing';
 export { FACT_FIELDS, type FactField } from './schema';
 export {
   BOARD_PROVIDERS,

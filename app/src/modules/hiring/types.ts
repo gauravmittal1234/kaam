@@ -80,3 +80,7 @@ export const MAX_SKILLS = 20;
 export const WORK_EMAIL_RECHECK_DAYS = 90;
 /** How long before that the hiring screens start asking. */
 export const WORK_EMAIL_RECHECK_NOTICE_DAYS = 14;
+
+/** For the candidate: the same words as for an interview or offer of a company on hold. */
+export const THREAD_ON_HOLD =
+  'This conversation is on hold while Rolish checks the company’s details. You can still read it.';

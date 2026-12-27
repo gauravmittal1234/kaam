@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetConfig } from '@/lib/config';
 import { closeDb, getPool } from '@/lib/db';
+import { holdCompany } from '@/modules/companies';
 import { insertBookedSession } from '@/modules/insiders/testing';
 import { recomputeMatchesForUser, setMatchState } from '@/modules/matching';
 import {
@@ -231,7 +232,8 @@ describe('reading', () => {
     const secret = new URL(view!.page!.url).pathname.split('/').pop() as string;
     const everything = JSON.stringify([tracker, conversations, conversation]);
     expect(everything).not.toContain(secret);
-    expect(everything).not.toContain('tidewater.example');
+    // The company's own domain is said; nobody's address at it is.
+    expect(everything).not.toContain('@tidewater.example');
     // Reading through an assistant does not mark a reply as read.
     expect((await ok('list_conversations')).conversations[0].unread).toBe(1);
   });
@@ -251,7 +253,7 @@ describe('reading', () => {
   it('leaves email addresses and phone numbers out of everything outside people wrote', async () => {
     const secrets = [
       'priya.private@',
-      'tidewater.example',
+      '@tidewater.example',
       '98765',
       '43210',
       'o’brien',
@@ -368,6 +370,77 @@ describe('reading', () => {
     expect(upcoming.map((one: Json) => one.session_id)).toEqual([booked]);
     expect(upcoming.map((one: Json) => one.session_id)).not.toContain(given);
     expect(JSON.stringify(upcoming)).not.toMatch(/meet\.example|@/);
+  });
+});
+
+describe('a company that is not reviewed or is on hold', () => {
+  /** Every company named in an answer, with what is said about it. */
+  function named(value: Json, path = '$'): { path: string; domain: Json; review: Json }[] {
+    if (Array.isArray(value)) return value.flatMap((one, i) => named(one, `${path}[${i}]`));
+    if (value === null || typeof value !== 'object') return [];
+    const own =
+      'company' in value && !path.includes('.experience')
+        ? [{ path, domain: value.company_domain, review: value.company_review }]
+        : [];
+    return [...own, ...Object.entries(value).flatMap(([k, one]) => named(one, `${path}.${k}`))];
+  }
+
+  async function everyCompany() {
+    const pitch = { pitch_id: world.pitchId };
+    const calls: [string, object?][] = [
+      ['get_my_profile'],
+      ['list_matches'],
+      ['get_role', { role_id: world.roleId }],
+      ['compare_posted_pay'],
+      ['list_pitches'],
+      ['get_pitch', pitch],
+      ['get_tracker'],
+      ['list_follow_ups'],
+      ['list_conversations'],
+      ['get_conversation', pitch],
+      ['list_insider_sessions'],
+    ];
+    expect(calls.map(([name]) => name).sort()).toEqual(
+      TOOLS.filter((one) => one.level === 'read')
+        .map((one) => one.name)
+        .sort(),
+    );
+    const found = [];
+    for (const [name, args] of calls) {
+      const answer = named(await ok(name, args, asha, NOW));
+      if (name !== 'get_my_profile') expect(answer.length, name).toBeGreaterThan(0);
+      found.push(...answer.map((one) => ({ ...one, name })));
+    }
+    return found;
+  }
+
+  it('is marked with its checked domain wherever it is named', async () => {
+    await sentWithReply();
+    // The reply cancelled the follow-ups; this puts one back so that the list names a company.
+    await getPool().query(
+      `UPDATE outreach_messages SET status = 'planned', cancel_reason = NULL
+       WHERE kind = 'follow_up'`,
+    );
+    await insertBookedSession({ candidateId: world.asha, companyId: world.companyId });
+    for (const one of await everyCompany()) {
+      expect(one).toMatchObject({ domain: 'tidewater.example', review: null });
+    }
+    await holdCompany(world.companyId, { reason: 'identity', by: 'staff:100' });
+    for (const one of await everyCompany()) {
+      expect(one).toMatchObject({
+        domain: 'tidewater.example',
+        review: 'not reviewed by Rolish',
+      });
+    }
+  });
+
+  it('gets no pitch', async () => {
+    await getPool().query('UPDATE pitches SET deleted_at = now()');
+    await holdCompany(world.companyId, { reason: 'identity', by: 'staff:100' });
+    const result = await call('start_pitch', { role_id: world.roleId });
+    expect(result).toMatchObject({ isError: true });
+    expect(result.text).toMatch(/on hold while Rolish checks/);
+    expect(result.text).not.toMatch(/identity/);
   });
 });
 

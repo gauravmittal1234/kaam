@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, readSignInCode, signInAsNew } from './helpers';
+import { companyIdOf, expectNoSidewaysScroll, readSignInCode, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const SAMPLE_ROLE = 'Senior Product Manager, Checkout';
@@ -402,6 +402,33 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await outsider.page.goto('/hiring/verify');
   await expect(outsider.page.getByTestId('verified-summary')).toContainText('Not reviewed');
   await outsider.close();
+
+  // Staff put the company on hold: its team sees one neutral screen and nothing of anyone.
+  const heldId = await companyIdOf(COMPANY);
+  expect(reviewCompanies('hold', heldId, 'reports')).toContain('is on hold');
+  try {
+    for (const path of ['/hiring', '/hiring/roles', `/hiring/applications/${applicationId}`]) {
+      await hiring.page.goto(path);
+      const held = hiring.page.getByTestId('company-on-hold');
+      await expect(held, path).toContainText('Your company is on hold');
+      await expect(held, path).not.toContainText(/report/i);
+      expect(await hiring.page.content(), path).not.toMatch(/Asha Sample|Lantern Labs|Tuesday/);
+      await expectNoSidewaysScroll(hiring.page);
+    }
+    // The candidate sees why nothing moves, in neutral words, and cannot write.
+    await page.goto(`/tracker/${pitchId}`);
+    await expect(page.getByTestId('hiring-on-hold')).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await page.goto(`/messages/hiring/${applicationId}`);
+    await expect(page.getByTestId('thread-on-hold')).toBeVisible();
+    await expect(page.getByTestId('candidate-message-form')).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+  } finally {
+    // Leaves the sample company as the other tests expect it.
+    expect(reviewCompanies('lift', heldId)).toContain('is lifted');
+  }
+  await hiring.page.goto(`/hiring/applications/${applicationId}`);
+  await expect(hiring.page.getByTestId('candidate-name')).toHaveText('Asha Sample');
   await hiring.close();
 });
 

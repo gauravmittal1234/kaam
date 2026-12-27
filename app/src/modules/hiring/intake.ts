@@ -2,6 +2,7 @@ import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import type { DbOrTx } from '@/lib/db';
+import { lockCompanyStanding } from '@/modules/companies';
 import { getPitchDocuments, type PitchDocuments } from '@/modules/pitch';
 import { lockCompanyRoles } from '@/modules/roles';
 import { insertApplication, loadOwnApplications, loadPitchesToTakeIn } from './application-queries';
@@ -58,11 +59,17 @@ export async function createApplicationForSentPitch(
 ): Promise<number | null> {
   const docs = await getPitchDocuments(userId, pitchId);
   if (!docs?.sentAt || !docs.isRolishCopyAgreed) return null;
-  if (!(await loadCompanyIdentity(docs.companyId))?.isReviewed) return null;
   if (!(await hadVerifiedUserAt(docs.companyId, docs.sentAt))) return null;
-  const { id, created } = await inTransaction((tx) =>
-    insertApplication(tx, valuesFrom(docs, userId, 'pitch_email'), options.now ?? new Date()),
-  );
+  const made = await inTransaction(async (tx) => {
+    if (!(await lockCompanyStanding(tx, docs.companyId))?.isReviewed) return null;
+    return insertApplication(
+      tx,
+      valuesFrom(docs, userId, 'pitch_email'),
+      options.now ?? new Date(),
+    );
+  });
+  if (!made) return null;
+  const { id, created } = made;
   if (created) {
     await recordAudit({
       actorUserId: userId,
@@ -126,6 +133,8 @@ const NOT_HERE = 'This role does not take applications through Rolish.';
 const CLOSED = 'This role is closed.';
 const NOT_REVIEWED =
   'Rolish has not reviewed this company yet, so it cannot take applications through Rolish.';
+const ON_HOLD =
+  'Applications to this company are on hold while Rolish checks the company’s details.';
 const NOBODY = 'Nobody at this company can receive applications on Rolish right now.';
 
 async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPreview | null> {
@@ -141,7 +150,7 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
     blockers.unshift(NOT_HERE);
   } else {
     if (!docs.isRoleOpen) blockers.unshift(CLOSED);
-    if (!company?.isReviewed) blockers.unshift(NOT_REVIEWED);
+    if (!company?.isReviewed) blockers.unshift(company?.isOnHold ? ON_HOLD : NOT_REVIEWED);
     else if ((await countVerifiedUsers(docs.companyId)) === 0) blockers.unshift(NOBODY);
   }
   return {
@@ -177,9 +186,8 @@ export async function getApplyPreview(
 async function assertStillTaking(tx: DbOrTx, docs: PitchDocuments): Promise<void> {
   await lockCompanyRoles(tx, docs.companyId);
   if (!(await isPostedRoleOpen(tx, docs.companyId, docs.roleId))) throw errors.conflict(CLOSED);
-  if (!(await loadCompanyIdentity(docs.companyId, tx))?.isReviewed) {
-    throw errors.conflict(NOT_REVIEWED);
-  }
+  const standing = await lockCompanyStanding(tx, docs.companyId);
+  if (!standing?.isReviewed) throw errors.conflict(standing?.isOnHold ? ON_HOLD : NOT_REVIEWED);
   if ((await countVerifiedUsers(docs.companyId, tx)) === 0) throw errors.conflict(NOBODY);
 }
 

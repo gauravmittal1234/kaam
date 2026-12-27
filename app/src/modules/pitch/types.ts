@@ -166,6 +166,10 @@ export interface PitchSummary {
   sentAt: Date | null;
 }
 
+/** For a company that is not reviewed or is on hold. The candidate is not told which, or why. */
+export const PITCH_ON_HOLD =
+  'Pitches to this company are on hold while Rolish checks the company’s details. You can’t send anything to it for now.';
+
 export interface PitchView {
   id: number;
   status: PitchStatus;
@@ -176,7 +180,14 @@ export interface PitchView {
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   role: { id: number; title: string; isOpen: boolean };
-  company: { id: number; name: string; sizeBand: string | null; websiteDomain: string | null };
+  company: {
+    id: number;
+    name: string;
+    sizeBand: string | null;
+    websiteDomain: string | null;
+    /** Rolish has not reviewed the company, or has it on hold: nothing can be sent to it. */
+    isOnHold: boolean;
+  };
   sizeTier: SizeTier | null;
   sizeTierSource: 'company' | 'candidate' | null;
   documents: { email: DocumentView; caseStudy: DocumentView; resume: DocumentView } | null;

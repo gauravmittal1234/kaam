@@ -59,7 +59,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
   // A role posted on Rolish that takes applications here has no outside posting to open.
   const posted = role.provider === 'kaam' ? await getPostedRoleInfo(role.id) : null;
   // Whose name this really is: the domain that was checked, and whether Rolish has looked.
-  const standing = role.provider === 'kaam' ? await getCompanyStanding(role.companyId) : null;
+  const standing = await getCompanyStanding(role.companyId);
   const appliesHere = posted?.applyMethod === 'kaam';
   const preview = appliesHere && pitchId !== null ? await getApplyPreview(user.id, pitchId) : null;
   // The caller's own connections whose company is this one. Nobody else's are ever read.
@@ -107,10 +107,17 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   <p className={styles.notice} data-testid="not-reviewed">
                     <Icon name="alert" size="sm" />
                     <span>
-                      Not reviewed by Rolish. A hiring user added this company and chose its name.
-                      We only checked that they have an email address at{' '}
-                      <strong>{standing.domain ?? 'their domain'}</strong>. Make sure that is the
-                      company you think it is before you share anything.
+                      {standing.isOnHold ? (
+                        'This company is on hold while Rolish checks its details. You can’t pitch or apply to it for now.'
+                      ) : (
+                        <>
+                          Not reviewed by Rolish. A hiring user added this company and chose its
+                          name. We only checked that they have an email address at{' '}
+                          <strong>{standing.domain ?? 'their domain'}</strong>. Make sure that is
+                          the company you think it is before you share anything. Until Rolish has
+                          reviewed it, you can’t pitch or apply to it.
+                        </>
+                      )}
                     </span>
                   </p>
                 ) : null}
@@ -125,7 +132,8 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                   </p>
                 ) : null}
                 <div className={styles.roleActions}>
-                  {pitchId !== null || (role.isOpen && isPitchDraftingOn()) ? (
+                  {pitchId !== null ||
+                  (role.isOpen && standing?.isReviewed && isPitchDraftingOn()) ? (
                     <StartPitchButton
                       roleId={role.id}
                       roleTitle={role.title}
@@ -184,6 +192,7 @@ export default async function RolePage({ params }: { params: Promise<{ roleId: s
                 applied={(preview?.applicationId ?? null) !== null}
                 canPitch={isPitchDraftingOn()}
                 isCompanyReviewed={standing?.isReviewed ?? false}
+                isCompanyOnHold={standing?.isOnHold ?? false}
               />
             ) : null}
 

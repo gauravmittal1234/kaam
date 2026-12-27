@@ -25,6 +25,7 @@ import {
 import { notifyCandidateOfApplication } from './notify';
 import { inTransaction, lockKey } from './queries';
 import { listCompanyRoles, type CompanyRoleSummary } from './roles';
+import { assertNotOnHold, lockActorCompany, mayReadApplicants } from './standing';
 import {
   APPLICATION_STAGES,
   type ApplicationSource,
@@ -45,6 +46,8 @@ import {
  * Applications as a verified hiring user sees and handles them. Every function takes the
  * `HiringActor` the guard made and touches only that company's records: another company's
  * application is "not found" here, exactly like one that does not exist.
+ *
+ * While the company is on hold every function here refuses, but for closing an application.
  *
  * A hiring user sees what the candidate sent and nothing else. There is no way to list,
  * search, sort or filter candidates other than by the role they applied to.
@@ -148,7 +151,9 @@ export async function listRoleApplications(
   actor: HiringActor,
   roleId: number,
 ): Promise<ApplicationSummary[] | null> {
+  const mayRead = await mayReadApplicants(actor);
   if (!(await companyOwnsRole(actor.companyId, roleId))) return null;
+  if (!mayRead) return [];
   return loadRoleApplications(actor.companyId, roleId);
 }
 
@@ -157,6 +162,7 @@ export async function getApplication(
   actor: HiringActor,
   applicationId: number,
 ): Promise<ApplicationDetail | null> {
+  if (!(await mayReadApplicants(actor))) return null;
   const row = await loadCompanyApplication(actor.companyId, applicationId);
   if (!row) return null;
   const [notes, messages] = await Promise.all([
@@ -176,7 +182,16 @@ export async function getApplication(
   };
 }
 
-async function locked(tx: DbOrTx, actor: HiringActor, applicationId: number) {
+async function locked(
+  tx: DbOrTx,
+  actor: HiringActor,
+  applicationId: number,
+  options: { isClosing?: boolean } = {},
+) {
+  const standing = await lockActorCompany(tx, actor);
+  if (!options.isClosing) assertNotOnHold(standing);
+  // A company nobody has reviewed has no applications.
+  if (!standing.isReviewed && !standing.isOnHold) throw errors.notFound(NOT_FOUND);
   const row = await lockCompanyApplication(tx, actor.companyId, applicationId);
   if (!row) throw errors.notFound(NOT_FOUND);
   return row;
@@ -187,7 +202,8 @@ async function locked(tx: DbOrTx, actor: HiringActor, applicationId: number) {
  * about, it goes on their tracker and they get a notice, both in our words.
  *
  * Closing the application ends its interviews with it, so nobody prepares for a call that
- * will not happen. Opening it again does not bring them back.
+ * will not happen. Opening it again does not bring them back. A company on hold can still
+ * tell a candidate that it is not moving forward, so nobody is left waiting.
  */
 export async function moveStage(
   actor: HiringActor,
@@ -200,7 +216,9 @@ export async function moveStage(
   if (!parsed.success) throw errors.validation('Choose one of the stages.');
   const to = parsed.data;
   const tell = await inTransaction(async (tx) => {
-    const row = await locked(tx, actor, applicationId);
+    const row = await locked(tx, actor, applicationId, {
+      isClosing: to === 'not_moving_forward',
+    });
     if (row.stage === to) return null;
     await updateStage(tx, applicationId, to, now);
     const visible = CANDIDATE_VISIBLE_STAGES.includes(to);
@@ -372,6 +390,7 @@ export async function readApplicationVoice(
   actor: HiringActor,
   applicationId: number,
 ): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  if (!(await mayReadApplicants(actor))) return null;
   const row = await inTransaction((tx) =>
     lockCompanyApplication(tx, actor.companyId, applicationId),
   );

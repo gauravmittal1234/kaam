@@ -1,3 +1,4 @@
+import { loadCompanyStanding } from '@/modules/companies';
 import { getVoiceIntro } from '@/modules/profile';
 import { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 import type { PitchContext } from './context';
@@ -14,14 +15,15 @@ import { planRecipients, RECIPIENT_LABELS, type RecipientPlan } from './recipien
 import { guardResumeText, resumeCheckLines } from './resume';
 import { DOC_KINDS, type DocKind } from './schema';
 import { paragraphsOf, resumeLines, sentencesOf } from './text';
-import type {
-  ClaimView,
-  DocumentView,
-  PitchView,
-  PlanView,
-  RecipientView,
-  UnitState,
-  UnitView,
+import {
+  PITCH_ON_HOLD,
+  type ClaimView,
+  type DocumentView,
+  type PitchView,
+  type PlanView,
+  type RecipientView,
+  type UnitState,
+  type UnitView,
 } from './types';
 
 /** Turning stored rows into what the review screen shows and what an approval covers. */
@@ -247,6 +249,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
 
   const voiceIntro = await getVoiceIntro(pitch.userId);
   const state = await approvalState(loaded, context);
+  const isOnHold = !(await loadCompanyStanding(pitch.companyId))?.isReviewed;
   return {
     id: pitch.id,
     status: pitch.status,
@@ -261,6 +264,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
       name: context.role.companyName,
       sizeBand: context.company?.facts.sizeBand.value ?? null,
       websiteDomain: context.company?.websiteDomain ?? null,
+      isOnHold,
     },
     sizeTier: pitch.sizeTier,
     sizeTierSource: pitch.sizeTierSource,
@@ -290,7 +294,8 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     approval: {
       approvedAt: pitch.approvedAt,
       voidedAt: pitch.approvalVoidedAt,
-      blockers: state.blockers,
+      // Not part of `approvalState`: a hold must not cancel an approval the candidate gave.
+      blockers: isOnHold ? [PITCH_ON_HOLD, ...state.blockers] : state.blockers,
     },
   };
 }

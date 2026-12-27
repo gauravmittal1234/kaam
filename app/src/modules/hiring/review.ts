@@ -1,12 +1,12 @@
 import { recordAudit } from '@/lib/audit';
 import { errors } from '@/lib/errors';
+import { loadCompanyStanding, type CompanyStanding } from '@/modules/companies';
 import type { StaffQueue } from '@/modules/staff';
 import { isPersonalOrDisposable, registrableDomain } from './domains';
 import {
   findCompanyByDomains,
   insertCompany,
   inTransaction,
-  loadCompanyIdentity,
   loadHeldCompanies,
   loadStoredDomains,
   loadUnreviewedCompanies,
@@ -123,9 +123,6 @@ export async function listDoubtfulDomains(): Promise<DoubtfulDomain[]> {
 }
 
 /** What a candidate is told about the company behind a role. */
-export async function getCompanyStanding(
-  companyId: number,
-): Promise<{ domain: string | null; isReviewed: boolean } | null> {
-  const company = await loadCompanyIdentity(companyId);
-  return company && { domain: company.domain, isReviewed: company.isReviewed };
+export async function getCompanyStanding(companyId: number): Promise<CompanyStanding | null> {
+  return loadCompanyStanding(companyId);
 }

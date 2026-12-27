@@ -3,6 +3,7 @@ export {
   ApplicationView,
   ApplyPreviewView,
   ApplyThroughRolishCard,
+  CompanyOnHold,
   HiringHomeView,
   OwnApplicationCard,
   OwnThreadsCard,

@@ -1,6 +1,7 @@
 import type { Engagement } from '@/lib/engagement';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
+import { companyIsReviewedSql } from '@/modules/companies';
 import { candidateMatchSummaries, roleMatches } from './schema';
 import {
   MATCH_NOTES_PER_DAY,
@@ -243,8 +244,10 @@ export async function loadMatchList(
   const result = await db.execute<{
     role_id: number;
     title: string;
+    company_id: number;
     company_name: string;
-    unreviewed_domain: string | null;
+    is_company_reviewed: boolean;
+    company_domain: string | null;
     engagement: Engagement | null;
     contract_months: number | null;
     funding_stage: string | null;
@@ -258,9 +261,9 @@ export async function loadMatchList(
     is_remote_india: boolean | null;
     is_remote_unclear: boolean | null;
   }>(sql`
-    SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.name AS company_name,
-           CASE WHEN c.created_by_user_id IS NOT NULL AND c.reviewed_at IS NULL
-             THEN c.email_domain END AS unreviewed_domain, c.funding_stage, c.industry,
+    SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.id AS company_id, c.name AS company_name,
+           ${sql.raw(companyIsReviewedSql('c'))} AS is_company_reviewed,
+           coalesce(c.email_domain, c.website_domain) AS company_domain, c.funding_stage, c.industry,
            r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
            (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
@@ -274,8 +277,10 @@ export async function loadMatchList(
   const items: MatchListItem[] = result.rows.map((row) => ({
     roleId: row.role_id,
     title: row.title,
+    companyId: row.company_id,
     companyName: row.company_name,
-    unreviewedDomain: row.unreviewed_domain,
+    isCompanyReviewed: row.is_company_reviewed,
+    unreviewedDomain: row.is_company_reviewed ? null : row.company_domain,
     cities: row.cities ?? [],
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
     engagement: row.engagement,

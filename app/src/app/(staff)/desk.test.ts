@@ -7,7 +7,8 @@ import { addStaff, createStaffSession, removeStaff, type StaffMember } from '@/l
 import { closeDb, getPool } from '@/lib/db';
 import { createPost, listReportQueue, reportContent } from '@/modules/groups';
 import { hoursAfter, makeWorld, memberIdOf, type World } from '@/modules/groups/testing';
-import { getCompanyStanding, listCompaniesToReview } from '@/modules/hiring';
+import { holdCompany, listCompaniesOnHold } from '@/modules/companies';
+import { getCompanyStanding, listCompaniesToReview, listCompanyPeople } from '@/modules/hiring';
 import { getSessionForStaff, listInsiderReports, reportProblem } from '@/modules/insiders';
 import { addInsider, book, NOW } from '@/modules/insiders/testing';
 import { listStaffActions } from '@/modules/staff';
@@ -87,6 +88,7 @@ describe('everyone else', () => {
     const fields = form({
       ...YES,
       companyId: 100,
+      userId: world.hira,
       heldId: 100,
       decision: 'attached',
       reportId,
@@ -155,16 +157,68 @@ describe('companies', () => {
       subjectId: companyId,
       outcome: 'done',
     });
-    expect((await act(actions.unapproveCompanyAction, { companyId })).ok).toBeTruthy();
-    expect((await listCompaniesToReview()).companies).toHaveLength(1);
+    // Pressed twice: nothing changes, and staff are told so.
+    expect((await act(actions.approveCompanyAction, { companyId })).ok).toMatch(
+      /already counts as reviewed/,
+    );
   });
 
-  it('a company Rolish added itself cannot be un-approved, and staff are told so', async () => {
+  it('any company is taken back by a hold, also one Rolish added itself, and lifted again', async () => {
     const { rows } = await getPool().query(
       `INSERT INTO companies (name) VALUES ('Curated (fictional)') RETURNING id`,
     );
-    const result = await act(actions.unapproveCompanyAction, { companyId: rows[0].id });
-    expect(result.ok).toMatch(/still counts as reviewed/);
+    for (const companyId of [rows[0].id as number, await added()]) {
+      const before = await getCompanyStanding(companyId);
+      const hold = { companyId, reason: 'identity' };
+      expect((await act(actions.holdCompanyAction, hold)).error).toMatch(/confirm/i);
+      expect((await act(actions.holdCompanyAction, { ...hold, ...YES })).ok).toMatch(/on hold/);
+      expect(await lastAction()).toMatchObject({
+        action: 'company.hold',
+        subjectId: companyId,
+        detail: { reason: 'identity' },
+        outcome: 'done',
+      });
+      expect(await getCompanyStanding(companyId)).toMatchObject({
+        isReviewed: false,
+        isOnHold: true,
+      });
+      expect(await listCompaniesOnHold()).toMatchObject([
+        { id: companyId, by: `staff:${staff.id}`, reason: 'identity' },
+      ]);
+      // Approving does not get round a hold, and a second hold changes nothing.
+      expect((await act(actions.approveCompanyAction, { companyId })).error).toMatch(/on hold/);
+      expect((await act(actions.holdCompanyAction, { ...hold, ...YES })).error).toMatch(/already/);
+      expect((await act(actions.liftHoldAction, { companyId })).ok).toBeTruthy();
+      expect(await getCompanyStanding(companyId)).toEqual(before);
+      expect((await act(actions.liftHoldAction, { companyId })).error).toBeTruthy();
+    }
+  });
+
+  it('a hold needs one of the reasons', async () => {
+    const companyId = await added();
+    const fields = { companyId, reason: 'because', ...YES };
+    expect((await act(actions.holdCompanyAction, fields)).error).toBeTruthy();
+    expect(await listCompaniesOnHold()).toEqual([]);
+  });
+
+  it('one person is removed from a company and let back, and the others stay', async () => {
+    const { user, companyId } = await addVerifiedHiringUser('zed', 'zed@harbourline.example', {
+      companyName: 'Harbourline (fictional)',
+    });
+    await addVerifiedHiringUser('yan', 'yan@harbourline.example');
+    const who = { companyId, userId: user.id };
+    expect((await act(actions.removePersonAction, who)).error).toMatch(/confirm/i);
+    expect((await act(actions.removePersonAction, { ...who, ...YES })).ok).toBeTruthy();
+    expect(await lastAction()).toMatchObject({
+      action: 'company.remove_person',
+      subjectId: companyId,
+      detail: { userId: user.id },
+    });
+    const people = await listCompanyPeople(companyId);
+    expect(people.verified).toHaveLength(1);
+    expect(people.removed).toMatchObject([{ userId: user.id, by: `staff:${staff.id}` }]);
+    expect((await act(actions.letPersonBackAction, who)).ok).toBeTruthy();
+    expect((await act(actions.letPersonBackAction, who)).error).toBeTruthy();
   });
 
   it('a held name needs a confirmation, then is settled', async () => {
@@ -323,6 +377,22 @@ describe('a page that shows personal details', () => {
     const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
     shown(await Page(props));
     expect(await opened('insider.open_reports')).toHaveLength(1);
+  });
+
+  it('of a company’s people is on the record', async () => {
+    const { companyId } = await addVerifiedHiringUser('zed', 'zed@harbourline.example', {
+      companyName: 'Harbourline (fictional)',
+    });
+    await holdCompany(companyId, { reason: 'reports', by: `staff:${staff.id}` });
+    const { default: Page } = await import('./staff/companies/[companyId]/page');
+    const props = {
+      params: Promise.resolve({ companyId: String(companyId) }),
+      searchParams: Promise.resolve({}),
+    };
+    const html = shown(await Page(props));
+    expect(html).toContain('zed@harbourline.example');
+    expect(html).toContain('On hold');
+    expect(await opened('company.open_people')).toMatchObject([{ subjectId: companyId }]);
   });
 
   it('is on nobody’s record when it was refused', async () => {

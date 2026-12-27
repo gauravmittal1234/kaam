@@ -7,6 +7,11 @@ import styles from './staff.module.css';
 const LABEL: Record<string, string> = {
   'company.approve': 'Approved a company',
   'company.unapprove': 'Took back an approval',
+  'company.hold': 'Put a company on hold',
+  'company.lift_hold': 'Lifted a hold on a company',
+  'company.open_people': 'Opened the people of a company',
+  'company.remove_person': 'Removed a person from a company',
+  'company.let_person_back': 'Let a removed person back',
   'held_company.attached': 'Attached a held name to its company',
   'held_company.created': 'Added a held name as a new company',
   'held_company.refused': 'Refused a held name',

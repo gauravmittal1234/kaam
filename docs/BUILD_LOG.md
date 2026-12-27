@@ -960,3 +960,28 @@ What was done is under each finding in `docs/reviews/11-whole-app.md`; the reaso
 Verified: lint and typecheck clean; 2,607 unit and database tests passed, 14 skipped; 107 development and 10 production browser tests passed, 1 skipped; a `next build` with no settings works. Everything ran against stand-ins. The Gmail and extension browser tests were not run.
 
 Not done: stage changes and messages keep their own email limits, apart from the new one. When the day's AI notes are used up, the missing ones come only with a later recompute.
+
+## Companies on hold: fixes for review 11, findings 1, 2, 3, 4 and 7 (27 Dec 2026, `lane/fix11a`)
+
+Decisions 360 to 373.
+
+### Built
+
+- A hold on the company, and one shared "reviewed" rule in `@/modules/companies`. Migrations `20261227_1100` to `_1130`.
+- The hiring team sees a neutral screen and no applicant data. Writing is refused, closing works.
+- No pitch, follow-up or reply goes to a company that is not reviewed or is on hold. Waiting follow-ups are cancelled and the candidate is told once.
+- Assistant tools say `company_domain` and `company_review`.
+- Insiders there are hidden. Booked sessions are cancelled with a full refund.
+- Staff desk: "Take back" with a reason, a list of companies on hold, and a page per company to remove one person or let them back. `npm run review:companies` has `hold` and `lift` in place of `unapprove`.
+
+### Verified, and how
+
+- 2,642 unit and database tests passed, 14 skipped. Lint and typecheck clean.
+- Browser tests for hiring, staff and pitches: 16 passed, at 1440 and 375. They cover the hold screen and holding a company from the desk. The other browser tests were not run.
+- When several suites ran on this computer at once, emptying the test database sometimes took over 10 seconds and a few tests timed out in their setup. Nothing was waiting on a lock, and the whole suite passed when run alone.
+- Nobody has looked at the new screens by eye.
+
+### For later phases
+
+- `loadCompanyStanding(s)`, `lockCompanyStanding(tx, id)` and `companyIsReviewedSql(alias)`: use these, never the columns.
+- `held.test.ts` in the hiring module fails when a new function that takes a hiring user is not in its list.

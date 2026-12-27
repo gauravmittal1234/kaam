@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { roleLocations, roles } from '@/lib/db/schema';
+import { companies, roleLocations, roles } from '@/lib/db/schema';
+import { COMPANY_IS_REVIEWED } from '@/modules/companies';
 import {
   applications,
   postedRoleSkills,
@@ -192,7 +193,7 @@ export async function loadRolePlaces(roleIds: number[]): Promise<Map<number, str
   return places;
 }
 
-/** Applications of one company, counted by role and stage. Real counts only. */
+/** Applications of one company, counted by role and stage. Real counts only, and none while it is on hold. */
 export async function countApplicationsByStage(
   companyId: number,
 ): Promise<Map<number, Partial<Record<ApplicationStage, number>>>> {
@@ -203,7 +204,8 @@ export async function countApplicationsByStage(
       n: sql<number>`count(*)::int`,
     })
     .from(applications)
-    .where(eq(applications.companyId, companyId))
+    .innerJoin(companies, eq(companies.id, applications.companyId))
+    .where(and(eq(applications.companyId, companyId), COMPANY_IS_REVIEWED))
     .groupBy(applications.roleId, applications.stage);
   const byRole = new Map<number, Partial<Record<ApplicationStage, number>>>();
   for (const row of rows) {

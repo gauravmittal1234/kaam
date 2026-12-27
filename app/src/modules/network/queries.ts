@@ -1,4 +1,5 @@
 import { first, sqlPool, type Sql } from '@/lib/db/tx';
+import { companyIsReviewedSql } from '@/modules/companies';
 import { CONNECTIONS_PAGE_SIZE, type ImportFormat, type RoleGroup } from './constants';
 import type { ParsedConnection } from './parse';
 
@@ -372,14 +373,14 @@ export async function loadConnectionsByKey(
 }
 
 /**
- * Every company on Rolish, by name. Company names are public facts, not personal data. One a
- * hiring user added counts only once Rolish has reviewed it: until then its name is only a
+ * Every company on Rolish, by name. Company names are public facts, not personal data. A
+ * company counts only once Rolish has reviewed it, and not while it is on hold: until then its name is only a
  * claim, and could hide the real company or stand in for it.
  */
 export async function loadCompanyNames(): Promise<{ id: number; name: string }[]> {
   const { rows } = await sqlPool().query<{ id: number; name: string }>(
     `SELECT id, name FROM companies
-     WHERE deleted_at IS NULL AND (created_by_user_id IS NULL OR reviewed_at IS NOT NULL)
+     WHERE deleted_at IS NULL AND ${companyIsReviewedSql('companies')}
      ORDER BY id LIMIT 20000`,
   );
   return rows;

@@ -28,6 +28,10 @@ export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 export const JOB_STATUSES = ['queued', 'running', 'done', 'dead'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+export const HOLD_REASONS = ['identity', 'misuse', 'reports', 'other'] as const;
+/** `review_withdrawn`: set once, for reviews taken back before there were holds. */
+export type HoldReason = (typeof HOLD_REASONS)[number] | 'review_withdrawn';
+
 export const companies = pgTable('companies', {
   id: id(),
   name: varchar('name', { length: 200 }).notNull(),
@@ -46,6 +50,10 @@ export const companies = pgTable('companies', {
   // Set by an admin. NULL: not reviewed, so never shown to candidates as verified.
   reviewedAt: ts('reviewed_at'),
   createdByUserId: integer('created_by_user_id'),
+  // A hold overrides everything above it. All three are set, or none is. See `@/modules/companies`.
+  heldAt: ts('held_at'),
+  holdReason: varchar('hold_reason', { length: 20 }).$type<HoldReason>(),
+  heldBy: varchar('held_by', { length: 60 }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   deletedAt: ts('deleted_at'),

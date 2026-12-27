@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCompanyRole, listRoleApplications, requireVerifiedHiringPage } from '@/modules/hiring';
-import { RoleDetailView } from '@/modules/hiring/components';
+import { CompanyOnHold, RoleDetailView } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Role' };
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,8 @@ const idOf = (raw: string): number | null => {
 };
 
 export default async function HiringRolePage({ params }: { params: Promise<{ id: string }> }) {
-  const { actor } = await requireVerifiedHiringPage();
+  const { actor, isOnHold } = await requireVerifiedHiringPage();
+  if (isOnHold) return <CompanyOnHold title="Role" />;
   const roleId = idOf((await params).id);
   // Only the caller's own company's role is ever loaded. Another company's is the same as none.
   const role = roleId ? await getCompanyRole(actor, roleId) : null;

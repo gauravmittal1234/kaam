@@ -11,10 +11,11 @@ import {
   lockOwnApplication,
   markSeen,
 } from './application-queries';
+import { lockCompanyStanding } from '@/modules/companies';
 import { assertUnderMessageLimit, parseText, threadFor, type ThreadMessage } from './applications';
 import { inTransaction } from './queries';
 import type { ApplicationSource, ApplicationStage } from './schema';
-import { MESSAGE_LIMIT, STAGE_NOTICE } from './types';
+import { MESSAGE_LIMIT, STAGE_NOTICE, THREAD_ON_HOLD } from './types';
 
 /**
  * What a candidate sees of their own applications: where each stands, in our words, and
@@ -47,6 +48,8 @@ export interface OwnApplication {
   lastMessageAt: Date | null;
   /** The hiring team has written, or has proposed an interview or made an offer. */
   canReply: boolean;
+  /** Rolish has the company on hold: neither side can write. */
+  isOnHold: boolean;
 }
 
 const RECEIVED: Record<ApplicationSource, string> = {
@@ -112,6 +115,8 @@ export interface OwnThread {
   messages: ThreadMessage[];
   /** A candidate can write once the hiring team has written, proposed an interview or made an offer. */
   canReply: boolean;
+  /** Rolish has the company on hold: neither side can write. */
+  isOnHold: boolean;
 }
 
 /** The message thread of one of the caller's own applications. Null for anyone else's. */
@@ -130,7 +135,9 @@ export async function getOwnThread(
     messages,
     // Asked of the whole thread, not only the part that is shown.
     canReply:
-      row.repliesOpenedAt !== null || (await hasMessageFrom(getDb(), applicationId, 'hiring')),
+      !row.isOnHold &&
+      (row.repliesOpenedAt !== null || (await hasMessageFrom(getDb(), applicationId, 'hiring'))),
+    isOnHold: row.isOnHold,
   };
 }
 
@@ -151,6 +158,9 @@ export async function sendCandidateMessage(
     await assertUnderMessageLimit(tx, userId, now);
     const application = await lockOwnApplication(tx, userId, applicationId);
     if (!application) throw errors.notFound(NOT_FOUND);
+    if ((await lockCompanyStanding(tx, application.companyId))?.isOnHold) {
+      throw errors.conflict(THREAD_ON_HOLD);
+    }
     await options.check?.(tx);
     if (!application.repliesOpenedAt && !(await hasMessageFrom(tx, applicationId, 'hiring'))) {
       throw errors.conflict('You can reply here once the hiring team has written to you.');

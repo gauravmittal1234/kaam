@@ -18,6 +18,7 @@ import {
   NOTES_SHOWN,
   ROLE_APPLICATIONS_SHOWN,
   STAGE_LABEL,
+  THREAD_ON_HOLD,
   WORK_MODE_LABEL,
 } from '../types';
 import type { HiringAccount, TeamMember } from '../verify';
@@ -54,6 +55,24 @@ export function VerifyFirst({ title }: { title: string }) {
       >
         To post roles or see applications for a company, show that you work there: we email a
         one-time code to your address at the company’s own domain.
+      </EmptyState>
+    </Card>
+  );
+}
+
+/** Shown on every hiring screen with company data while Rolish has the company on hold. */
+export function CompanyOnHold({ title }: { title: string }) {
+  return (
+    <Card data-testid="company-on-hold">
+      <CardHeader level={1} title={title} />
+      <EmptyState
+        title="Your company is on hold"
+        tall
+        icon={<Icon name="shield" />}
+        action={<ButtonLink href="/hiring/team">Open the Team page</ButtonLink>}
+      >
+        Rolish is checking your company’s details. For now you cannot see applications, write to
+        candidates or post roles. Nothing has been deleted.
       </EmptyState>
     </Card>
   );
@@ -318,9 +337,11 @@ export function VerifyView({ account }: { account: HiringAccount }) {
               </dd>
               <dt>Company status</dt>
               <dd>
-                {company.isReviewed
-                  ? 'Reviewed by Rolish'
-                  : 'Not reviewed yet. Rolish looks at every company added here. Until then candidates see “Not reviewed by Rolish” on your roles, and cannot apply through Rolish.'}
+                {company.isOnHold
+                  ? 'On hold while Rolish checks your company’s details.'
+                  : company.isReviewed
+                    ? 'Reviewed by Rolish'
+                    : 'Not reviewed yet. Rolish looks at every company added here. Until then candidates see “Not reviewed by Rolish” on your roles, and cannot apply through Rolish.'}
               </dd>
               {recheck ? (
                 <>
@@ -898,15 +919,24 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
           </li>
         ))}
       </ol>
+      {application.isOnHold ? (
+        <div className={styles.section}>
+          <p className={styles.small} data-testid="hiring-on-hold">
+            {THREAD_ON_HOLD}
+          </p>
+        </div>
+      ) : null}
       {application.canReply ? (
         <div className={styles.section}>
           <div className={styles.row}>
             <ButtonLink href={`/messages/hiring/${application.applicationId}`} size="sm">
-              {application.unreadMessages > 0
-                ? `Read ${plural(application.unreadMessages, 'new message')}`
-                : application.messageCount > 0
-                  ? 'Open messages with the hiring team'
-                  : 'Write to the hiring team'}
+              {application.isOnHold
+                ? 'Open messages with the hiring team'
+                : application.unreadMessages > 0
+                  ? `Read ${plural(application.unreadMessages, 'new message')}`
+                  : application.messageCount > 0
+                    ? 'Open messages with the hiring team'
+                    : 'Write to the hiring team'}
             </ButtonLink>
           </div>
         </div>
@@ -985,6 +1015,13 @@ export function OwnThreadView({ thread }: { thread: OwnThread }) {
           <div className={styles.section}>
             <CandidateMessageForm applicationId={thread.applicationId} />
           </div>
+        ) : thread.isOnHold ? (
+          <div className={styles.section}>
+            <p className={`${styles.notice} ${styles.warn}`} data-testid="thread-on-hold">
+              <Icon name="alert" size="sm" />
+              <span>{THREAD_ON_HOLD}</span>
+            </p>
+          </div>
         ) : null}
       </Card>
     </div>
@@ -998,6 +1035,7 @@ export function ApplyThroughRolishCard({
   applied,
   canPitch,
   isCompanyReviewed,
+  isCompanyOnHold = false,
 }: {
   pitchId: number | null;
   /** The pitch has its email, case study and resume. */
@@ -1006,6 +1044,7 @@ export function ApplyThroughRolishCard({
   canPitch: boolean;
   /** Until Rolish has reviewed the company, nothing can be applied for here. */
   isCompanyReviewed: boolean;
+  isCompanyOnHold?: boolean;
 }) {
   return (
     <Card data-testid="apply-rolish-card">
@@ -1027,7 +1066,9 @@ export function ApplyThroughRolishCard({
           </div>
         ) : !isCompanyReviewed ? (
           <p className={styles.small}>
-            Not open yet: Rolish has not reviewed this company. When it has, you can apply here.
+            {isCompanyOnHold
+              ? 'Not open for now: this company is on hold while Rolish checks its details.'
+              : 'Not open yet: Rolish has not reviewed this company. When it has, you can apply here.'}
           </p>
         ) : pitchId && isDrafted ? (
           <div className={styles.row}>

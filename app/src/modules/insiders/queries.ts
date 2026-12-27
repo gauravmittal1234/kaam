@@ -1,4 +1,5 @@
 import { first, sqlPool, type Sql } from '@/lib/db/tx';
+import { companyIsReviewedSql } from '@/modules/companies';
 import type {
   Language,
   ReferralAnswer,
@@ -56,6 +57,8 @@ export interface ProfileRow {
   userId: number;
   companyId: number | null;
   companyName: string | null;
+  /** False while Rolish has the company on hold. */
+  isCompanyReviewed: boolean;
   firstName: string;
   roleTitle: string;
   about: string;
@@ -70,7 +73,7 @@ export interface ProfileRow {
 }
 
 const PROFILE_COLUMNS = `p.id, p.user_id AS "userId", p.company_id AS "companyId",
-  c.name AS "companyName", p.first_name AS "firstName", p.role_title AS "roleTitle", p.about,
+  c.name AS "companyName", ${companyIsReviewedSql('c')} AS "isCompanyReviewed", p.first_name AS "firstName", p.role_title AS "roleTitle", p.about,
   p.topics, p.languages, p.session_minutes AS "sessionMinutes",
   p.work_email_checked_at AS "workEmailCheckedAt", p.terms_version AS "termsVersion",
   p.is_paused AS "isPaused", p.suspended_at AS "suspendedAt", p.deleted_at AS "deletedAt"`;
@@ -94,8 +97,11 @@ export async function loadProfile(id: number, tx: Sql = sqlPool()): Promise<Prof
   );
 }
 
-/** Open to bookings: checked since `checkedSince`, not paused, suspended or stopped. */
-const LISTED = `p.deleted_at IS NULL AND p.suspended_at IS NULL AND NOT p.is_paused
+/**
+ * Open to bookings: checked since `checkedSince`, not paused, suspended or stopped, and at a
+ * company (`c`) that is reviewed and not on hold.
+ */
+const LISTED = `${companyIsReviewedSql('c')} AND p.deleted_at IS NULL AND p.suspended_at IS NULL AND NOT p.is_paused
   AND p.work_email_checked_at > $1
   AND EXISTS (SELECT 1 FROM users u
               WHERE u.id = p.user_id AND u.kind = 'candidate' AND u.deleted_at IS NULL)`;
@@ -115,7 +121,8 @@ export async function loadListedProfile(
 /**
  * Is this insider still one? The row stays as it is until the transaction ends, so someone
  * who stops or is suspended meanwhile waits, and then finds the booking made here to cancel.
- * With `checkedSince`, they must also be open to new bookings.
+ * The same goes for a hold on their company. With `checkedSince`, they must also be open to
+ * new bookings.
  */
 export async function lockActiveProfile(
   tx: Sql,
@@ -123,8 +130,9 @@ export async function lockActiveProfile(
   checkedSince: Date | null = null,
 ): Promise<boolean> {
   const { rows } = await tx.query(
-    `SELECT 1 FROM insider_profiles p
+    `SELECT 1 FROM insider_profiles p JOIN companies c ON c.id = p.company_id
      WHERE p.id = $1 AND p.deleted_at IS NULL AND p.suspended_at IS NULL
+       AND ${companyIsReviewedSql('c')}
        AND ($2::timestamptz IS NULL OR (NOT p.is_paused AND p.work_email_checked_at > $2))
      FOR SHARE`,
     [id, checkedSince],
@@ -618,6 +626,27 @@ export async function loadUpcomingIds(profileId: number, now: Date): Promise<num
     `SELECT id FROM insider_sessions
      WHERE insider_profile_id = $1 AND status = 'confirmed' AND starts_at > $2 ORDER BY id`,
     [profileId, now],
+  );
+  return ids(rows);
+}
+
+/** Sessions sold as one company's, and those of whoever is checked at it now. */
+const AT_COMPANY = `(s.company_id = $1 OR EXISTS (
+  SELECT 1 FROM insider_profiles p WHERE p.id = s.insider_profile_id AND p.company_id = $1))`;
+
+export async function expireHoldsAtCompany(tx: Sql, companyId: number): Promise<void> {
+  await tx.query(
+    `UPDATE insider_sessions s SET status = 'expired', updated_at = now()
+     WHERE ${AT_COMPANY} AND s.status = 'held'`,
+    [companyId],
+  );
+}
+
+export async function loadUpcomingIdsAtCompany(companyId: number, now: Date): Promise<number[]> {
+  const { rows } = await sqlPool().query<{ id: number }>(
+    `SELECT s.id FROM insider_sessions s
+     WHERE ${AT_COMPANY} AND s.status = 'confirmed' AND s.starts_at > $2 ORDER BY s.id`,
+    [companyId, now],
   );
   return ids(rows);
 }

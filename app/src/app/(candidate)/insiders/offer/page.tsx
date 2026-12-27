@@ -29,6 +29,11 @@ const STATE: Record<OwnInsider['state'], [string, BadgeTone, string]> = {
     'amber',
     'Confirm your work email below. It has to be confirmed again every 90 days.',
   ],
+  company_on_hold: [
+    'Hidden: company on hold',
+    'amber',
+    'Your company is on hold while Rolish checks its details. Candidates cannot see or book you until that is done.',
+  ],
   needs_hours: ['Hidden: no hours', 'amber', 'Add when you are free below.'],
   paused: ['Paused', 'neutral', 'You are hidden. Sessions that are booked stay.'],
   suspended: [

@@ -293,7 +293,7 @@ export interface OwnInsider {
   /** When the check of the work email runs out. Null when there is none that counts. */
   checkEndsAt: Date | null;
   /** The first thing that stops them being shown, or "listed". */
-  state: 'suspended' | 'needs_check' | 'paused' | 'needs_hours' | 'listed';
+  state: 'suspended' | 'company_on_hold' | 'needs_check' | 'paused' | 'needs_hours' | 'listed';
   /** A code was sent and can still be typed in. */
   isCodePending: boolean;
   weekly: WeeklyHours[];
@@ -318,11 +318,13 @@ export async function getOwnInsider(
     ? 'suspended'
     : !isChecked
       ? 'needs_check'
-      : own.isPaused
-        ? 'paused'
-        : weekly.length === 0 && !changes.some((change) => change.isAvailable)
-          ? 'needs_hours'
-          : 'listed';
+      : !own.isCompanyReviewed
+        ? 'company_on_hold'
+        : own.isPaused
+          ? 'paused'
+          : weekly.length === 0 && !changes.some((change) => change.isAvailable)
+            ? 'needs_hours'
+            : 'listed';
   return {
     insiderId: own.id,
     firstName: own.firstName,
