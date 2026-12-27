@@ -69,6 +69,7 @@ export function Plan(props: PlanProps) {
   );
   const pace = paceOf(weekly, counts, target);
   const isEmpty = counts.applied === 0;
+  const part = (weekly - WEEKLY_GOAL.min) / (WEEKLY_GOAL.max - WEEKLY_GOAL.min);
 
   const save = async (goals: { roleType?: RoleType; weeklyGoal?: number }) => {
     try {
@@ -175,16 +176,21 @@ export function Plan(props: PlanProps) {
               <label htmlFor="weekly-goal">Applications a week</label>
               <output htmlFor="weekly-goal">{weekly}</output>
             </div>
-            <input
-              id="weekly-goal"
-              className={styles.slider}
-              type="range"
-              min={WEEKLY_GOAL.min}
-              max={WEEKLY_GOAL.max}
-              value={weekly}
-              aria-valuetext={`${weekly} a week. ${pace.interviews}, and ${pace.offer}.`}
-              onChange={(event) => changeWeekly(Number(event.target.value))}
-            />
+            <div className={styles.slider}>
+              <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+                <rect className={styles.track} width="100" height="6" />
+                <rect className={styles.bar} width={part * 100} height="6" />
+              </svg>
+              <input
+                id="weekly-goal"
+                type="range"
+                min={WEEKLY_GOAL.min}
+                max={WEEKLY_GOAL.max}
+                value={weekly}
+                aria-valuetext={`${weekly} a week. ${pace.interviews}, and ${pace.offer}.`}
+                onChange={(event) => changeWeekly(Number(event.target.value))}
+              />
+            </div>
             <div className={styles.ends} aria-hidden="true">
               <span>{WEEKLY_GOAL.min}</span>
               <span>{WEEKLY_GOAL.max}</span>
