@@ -234,7 +234,8 @@
 
 @media (max-width: 640px) {
   .top {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 0 12px;
+    align-items: start;
   }
   .steps {
     padding: 16px 4px;
