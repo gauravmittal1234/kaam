@@ -1,0 +1,181 @@
+import { Badge, Icon } from '@/components/ui';
+import {
+  CANCEL_REASON_TEXT,
+  formatDay,
+  formatDayTime,
+  MESSAGE_STATUS_LABEL,
+  MESSAGE_STATUS_TONE,
+  plural,
+} from '../format';
+import type { MailStatus, MessageView } from '../types';
+import { ActionButton, AutoRefresh, DraftEditor } from './OutreachControls';
+import { AssistantNote, Letter, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT, who } from './parts';
+import styles from './outreach.module.css';
+
+/** One follow-up, wherever it stands: planned, drafted, approved, sent or cancelled. */
+export function FollowUp({
+  message,
+  mail,
+  assistant,
+  areRepliesUnseen,
+}: {
+  message: MessageView;
+  mail: MailStatus;
+  assistant?: string;
+  areRepliesUnseen: boolean;
+}) {
+  const { status } = message;
+  const hasText = message.subject !== null && message.body !== null;
+  return (
+    <li className={styles.followUp} data-testid="follow-up" data-status={status}>
+      <div className={styles.followUpHead}>
+        <h3>
+          Follow-up {message.step} · {message.toName ?? message.toEmail}
+          {message.recipientType ? ` · ${RECIPIENT_LABEL[message.recipientType]}` : ''}
+        </h3>
+        <Badge tone={MESSAGE_STATUS_TONE[status]}>{MESSAGE_STATUS_LABEL[status]}</Badge>
+      </div>
+
+      {status === 'planned' ? (
+        <>
+          <p className={styles.small}>
+            To {who(message)}. {message.dueAt ? `Due ${formatDay(message.dueAt)}. ` : ''}
+            {areRepliesUnseen
+              ? 'It waits until Rolish can see replies to this pitch.'
+              : 'A draft is written for you when it is due. It is never sent without your approval.'}
+          </p>
+          {message.draftFailure ? (
+            <p className={styles.notice} data-testid="draft-failure">
+              <Icon name="alert" size="sm" />
+              <span>{message.draftFailure}</span>
+            </p>
+          ) : null}
+          <div className={styles.row}>
+            <ActionButton action="requestDraft" id={message.id}>
+              Draft it now
+            </ActionButton>
+            <ActionButton action="discardDraft" id={message.id} variant="ghost">
+              Skip this follow-up
+            </ActionButton>
+          </div>
+          <DraftEditor messageId={message.id} subject="" body="" label="Write it yourself" />
+        </>
+      ) : null}
+
+      {status === 'drafting' ? (
+        <p className={`${styles.notice} ${styles.info}`} role="status">
+          <Icon name="info" size="sm" />
+          <span>Being drafted and checked against your profile. This can take a minute.</span>
+          <AutoRefresh seconds={3} />
+        </p>
+      ) : null}
+
+      {(status === 'needs_approval' || status === 'approved' || status === 'failed') && hasText ? (
+        <>
+          <Letter message={message} testId="follow-up-body" />
+          {assistant ? (
+            <AssistantNote appName={assistant} />
+          ) : message.isEdited ? (
+            <p className={styles.small} data-testid="edited-note">
+              You changed this text. Your changes were not checked against your profile.
+            </p>
+          ) : null}
+          {message.evidence.length > 0 ? (
+            <details className={styles.editor}>
+              <summary>
+                {plural(message.evidence.length, 'checked claim')} and the words that back{' '}
+                {message.evidence.length === 1 ? 'it' : 'them'}
+              </summary>
+              <ul className={`${styles.evidence} ${styles.editorBody}`}>
+                {message.evidence.map((item, index) => (
+                  <li key={index}>
+                    <span>{item.claim}</span>
+                    <span className={styles.quote}>
+                      “{item.quote}” ({item.sourceLabel})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {status === 'failed' && message.failure ? (
+            <p className={`${styles.notice} ${styles.bad}`} role="alert">
+              <Icon name="alert" size="sm" />
+              <span>{message.failure}</span>
+            </p>
+          ) : null}
+          {status === 'approved' && message.approvedAt ? (
+            <p className={`${styles.notice} ${styles.good}`} role="status">
+              <Icon name="check" size="sm" />
+              <span>
+                Approved on {formatDayTime(message.approvedAt)}. Not sent yet
+                {areRepliesUnseen
+                  ? ': it waits until Rolish can see replies to this pitch.'
+                  : ': press Send when you are ready.'}
+              </span>
+            </p>
+          ) : null}
+          <div className={styles.row}>
+            {status === 'needs_approval' ? (
+              <ActionButton
+                action="approveDraft"
+                id={message.id}
+                seen={message.fingerprint}
+                variant="primary"
+                testId="approve-follow-up"
+              >
+                Approve this exact text
+              </ActionButton>
+            ) : mail.state === 'ready' && !areRepliesUnseen ? (
+              <ActionButton
+                key="send"
+                action="sendDraft"
+                id={message.id}
+                variant="primary"
+                testId="send-follow-up"
+              >
+                {status === 'failed' ? 'Send again' : 'Send now'}
+              </ActionButton>
+            ) : null}
+            <ActionButton action="discardDraft" id={message.id} variant="ghost">
+              Skip this follow-up
+            </ActionButton>
+          </div>
+          <DraftEditor
+            messageId={message.id}
+            subject={message.subject ?? ''}
+            body={message.body ?? ''}
+            label="Edit the text"
+          />
+        </>
+      ) : null}
+
+      {message.isInDoubt ? <SettleCard message={message} /> : null}
+      {status === 'queued' && !message.isInDoubt ? (
+        <p className={`${styles.notice} ${styles.info}`} role="status">
+          <Icon name="info" size="sm" />
+          <span>{message.failure ?? 'Sending.'}</span>
+          <AutoRefresh />
+        </p>
+      ) : null}
+
+      {status === 'sent' && hasText ? (
+        <>
+          <p className={styles.small}>
+            Sent {message.sentAt ? formatDayTime(message.sentAt) : ''}
+            {message.hasBounced ? '. It came back undelivered: the address did not work.' : '.'}
+          </p>
+          {message.isSettled ? <p className={styles.small}>{SETTLED_TEXT}</p> : null}
+          <Letter message={message} />
+        </>
+      ) : null}
+
+      {status === 'skipped' ? <p className={styles.small}>You skipped this one.</p> : null}
+      {status === 'cancelled' ? (
+        <p className={styles.small}>
+          {message.cancelReason ? CANCEL_REASON_TEXT[message.cancelReason] : 'Cancelled.'}
+        </p>
+      ) : null}
+    </li>
+  );
+}

@@ -75,6 +75,10 @@ $site_host {
 		-Server
 	}
 	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
 }
 www.$site_host {
 	$tls
@@ -109,7 +113,8 @@ store() {
   install -o root -g root -m 0600 "$new" "$SETTINGS"
   install -o root -g root -m 0644 "$web" /etc/caddy/Caddyfile
   rm -f "$web"
-  systemctl reload-or-restart caddy.service
+  # A reload can fail to take over a port it is only just opening; a fresh start does not.
+  systemctl reload-or-restart caddy.service || systemctl restart caddy.service
   if [ -e "$CURRENT" ]; then
     systemctl restart rolish-web.service rolish-worker.service
     wait_until_well || fail 'The settings were saved, but the app does not answer. See: sudo rolish logs'

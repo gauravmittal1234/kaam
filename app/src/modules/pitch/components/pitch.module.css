@@ -1,77 +1,87 @@
-/* Pitch review and the pitches list. Built from the demo's pitch screen (.mail-h, .mail-b,
-   .claim, .src, .att) and its tokens. */
+/* The pitch workspace: the documents, who they go to, the evidence, and approval. */
 
-.stack {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-.back {
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.twoCol {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 16px;
-  align-items: start;
-}
 .small {
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--t-meta);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.mute {
   color: var(--mute);
 }
+.small a,
+.headIn p a,
+.headNote a,
+.mailHead a,
+.nobody a,
+.where a {
+  color: var(--ind);
+  font-weight: 500;
+}
+.small a:hover,
+.headIn p a:hover,
+.headNote a:hover,
+.mailHead a:hover,
+.nobody a:hover,
+.where a:hover {
+  text-decoration: underline;
+}
 .pad {
-  padding: 16px var(--pad);
+  padding: 0 var(--pad) var(--pad);
   display: grid;
-  gap: 12px;
+  gap: var(--sp-4);
   min-width: 0;
 }
 .section {
-  padding: 16px var(--pad);
+  padding: var(--sp-4) var(--pad);
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.section h3,
-.groupHead {
-  font: 600 13px/18px var(--body);
-  color: var(--mute);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
 }
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: center;
 }
-.spread {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-  justify-content: space-between;
+.anchor {
+  scroll-margin-top: var(--sp-2);
 }
 
 /* ---- head ---- */
 .head {
-  padding: var(--pad);
   display: grid;
-  gap: 10px;
+  gap: var(--sp-2);
+  min-width: 0;
 }
-.head h1 {
-  font: 700 26px/32px var(--disp);
-  letter-spacing: -0.015em;
+.headIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+.headText {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.headText h1 {
+  font: var(--t-page);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.headMeta {
+.headText p {
   color: var(--ink2);
-  font-size: 15px;
-  line-height: 22px;
   overflow-wrap: anywhere;
+}
+.headState {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.headNote {
+  color: var(--ink2);
+  max-width: 72ch;
 }
 
 /* ---- notices ---- */
@@ -79,21 +89,18 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: var(--sp-3) 14px;
   border-radius: var(--r-md);
   background: var(--mar-soft);
   color: var(--mar-text);
-  font-size: 14px;
-  line-height: 20px;
   overflow-wrap: anywhere;
+}
+.notice span {
+  min-width: 0;
 }
 .notice svg {
   flex: none;
   margin-top: 2px;
-}
-.notice.good {
-  background: var(--green-soft);
-  color: var(--green);
 }
 .notice.bad {
   background: var(--red-soft);
@@ -105,25 +112,21 @@
 }
 .formError {
   color: var(--red);
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--t-meta);
   overflow-wrap: anywhere;
 }
 
 /* ---- progress ---- */
 .steps {
   list-style: none;
-  margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 .steps li {
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 15px;
-  line-height: 22px;
   color: var(--mute);
 }
 .steps li[data-state='done'] {
@@ -165,99 +168,227 @@
   }
 }
 
-/* ---- the email as it will read ---- */
-.mailHead {
-  padding: 16px var(--pad);
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: 6px 8px;
-  border-top: 1px solid var(--line);
+/* ---- the three documents ---- */
+.tabs {
+  display: flex;
+  gap: var(--sp-6);
+  padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  line-height: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs button {
+  flex: none;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 -6px;
+  padding: 0 6px;
+  font: 500 14px/20px var(--body);
+  color: var(--mute);
+  border-bottom: 2px solid transparent;
+  transition: color var(--fast);
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.tabs button[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+.tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.tabCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+  font: var(--t-small);
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.docBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--pad);
+}
+
+/* the email, as a mail program shows it */
+.mail {
+  padding: var(--sp-2) var(--pad) var(--sp-5);
+}
+.subject {
+  font: 600 20px/28px var(--body);
+  overflow-wrap: anywhere;
+}
+.mailHead {
+  margin: var(--sp-4) 0 var(--sp-6);
+  border-top: 1px solid var(--line);
+}
+.mailHead > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 .mailHead dt {
   color: var(--mute);
 }
 .mailHead dd {
+  margin: 0;
   overflow-wrap: anywhere;
-  min-width: 0;
 }
-.mailHead dd b {
+.mailHead b {
   font-weight: 600;
+}
+.prose {
+  font: var(--t-read);
+  display: grid;
+  grid-template-columns: minmax(0, 68ch);
+  gap: var(--sp-4);
+  overflow-wrap: anywhere;
+}
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-6);
+}
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--ctl);
+  padding: 0 14px 0 var(--sp-3);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--tint);
+  font: var(--t-label);
+  color: var(--ink2);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast);
+}
+.file:hover {
+  border-color: var(--ink2);
+  background: var(--sunken);
+}
+.voice {
+  padding: var(--sp-3) var(--pad);
+  border-top: 1px solid var(--line);
+}
+
+/* the case study and the resume, as pages */
+.desk {
+  padding: var(--sp-6);
+  background: var(--sunken);
+  border-top: 1px solid var(--line);
+}
+.paper {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 52px 56px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(18, 20, 43, 0.08);
 }
 .docTitle {
-  font: 700 20px/26px var(--disp);
+  font: 700 26px/32px var(--disp);
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.docBody {
-  padding: var(--pad);
-  font-size: 15px;
-  line-height: 24px;
-  max-width: 74ch;
-  display: grid;
-  gap: 12px;
-  overflow-wrap: anywhere;
-}
-.docBody .heading {
-  font-weight: 600;
-  margin-top: 4px;
+.prose h4 {
+  font: var(--t-section);
+  margin-top: var(--sp-3);
 }
 .resume {
-  gap: 2px;
-}
-.resume .gap {
-  height: 10px;
+  font: 400 14px/22px var(--body);
+  overflow-wrap: anywhere;
 }
 .resume .name {
-  font: 700 18px/24px var(--disp);
+  font: 700 26px/32px var(--disp);
+  letter-spacing: -0.01em;
+  margin-bottom: var(--sp-1);
 }
-.resume .heading {
-  margin-top: 10px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
+.resume h4 {
+  margin: var(--sp-6) 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line2);
+  font: 600 14px/20px var(--body);
 }
 .resume .job {
   font-weight: 600;
-  margin-top: 6px;
+}
+.resume p + .job {
+  margin-top: var(--sp-4);
+}
+.resume .job span {
+  font-weight: 400;
+  color: var(--mute);
+}
+.resume .bullet {
+  margin-top: 2px;
+  padding-left: 14px;
+  text-indent: -11px;
 }
 
-/* A sentence with a backed claim: the demo's marigold underline and its number. */
+/* A backed claim carries a small number and nothing else until it is pointed at. */
 .claim {
-  background: linear-gradient(transparent 62%, var(--mar-soft) 62%);
   border-radius: 2px;
+  transition: background-color var(--fast);
+}
+.claim:hover,
+.claim:has(a:focus-visible),
+.claim:has(a:target) {
+  background: var(--ind-soft);
 }
 .flagged {
-  background: linear-gradient(transparent 62%, var(--red-soft) 62%);
-  border-radius: 2px;
+  text-decoration: underline dashed 1px var(--red);
+  text-underline-offset: 4px;
 }
 .notChecked {
-  border-bottom: 2px dashed var(--mar);
+  text-decoration: underline dashed 1px var(--mar-text);
+  text-underline-offset: 4px;
 }
-.num {
+.marks {
+  display: inline-block;
   line-height: 0;
-  font-size: 10px;
-  font-weight: 600;
+  text-indent: 0;
+  text-decoration: none;
   margin-left: 1px;
+  font-size: 11px;
+  font-weight: 500;
 }
-.num a {
-  color: var(--mar-text);
-  padding: 0 1px;
+.marks a {
+  color: var(--mute);
+  padding: 6px 1px;
+  scroll-margin-top: 30vh;
 }
-.flagged .num a {
+.marks a:hover {
+  color: var(--ind);
+  text-decoration: underline;
+}
+.flagged .marks a {
   color: var(--red);
 }
 .tag {
   display: inline-block;
-  margin-left: 4px;
+  margin-left: 6px;
   padding: 0 6px;
   border-radius: var(--r-sm);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  vertical-align: 2px;
+  font: 600 11px/18px var(--body);
+  text-indent: 0;
+  vertical-align: 1px;
   white-space: nowrap;
   background: var(--mar-soft);
   color: var(--mar-text);
@@ -266,133 +397,123 @@
   background: var(--red-soft);
   color: var(--red);
 }
-.attachments {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 0 var(--pad) 20px;
-}
-.file {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-}
-.file:hover {
-  border-color: var(--ind);
-  background: var(--ind-soft);
-  text-decoration: none;
-}
-.file span {
-  color: var(--mute);
-  font-weight: 400;
-}
 
-/* ---- editing ---- */
+/* ---- editing and versions ---- */
 .editor {
-  padding: 16px 20px 20px;
+  padding: 0 var(--pad) var(--pad);
   display: grid;
-  gap: 12px;
-  border-top: 1px solid var(--line);
+  gap: var(--sp-4);
 }
 .editor textarea {
-  min-height: 280px;
-  font-size: 15px;
-  line-height: 24px;
-  resize: vertical;
+  min-height: 320px;
+  padding: var(--sp-4);
+  font: var(--t-read);
 }
 .editor .mono textarea {
-  min-height: 420px;
-  font-size: 14px;
-  line-height: 22px;
+  min-height: 480px;
+  font: 400 14px/22px var(--body);
 }
 .docFoot {
-  padding: 12px var(--pad);
+  padding: var(--sp-2) var(--pad);
   border-top: 1px solid var(--line);
-  display: grid;
-  gap: 10px;
 }
-.history summary {
+.history summary,
+.how summary {
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink2);
-  min-height: 32px;
-  display: inline-flex;
+  min-height: var(--ctl);
+  display: flex;
   align-items: center;
-  border-radius: var(--r-sm);
+  gap: var(--sp-2);
+  font: var(--t-meta);
+  font-weight: 500;
+  color: var(--ink2);
+  list-style: none;
+}
+.history summary::-webkit-details-marker,
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.history summary::before,
+.how summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--fast);
+}
+.history[open] summary::before,
+.how[open] summary::before {
+  transform: rotate(45deg);
+}
+.history summary:hover,
+.how summary:hover {
+  color: var(--ink);
 }
 .history ol {
   list-style: none;
-  margin: 8px 0 0;
   padding: 0;
-  display: grid;
-  gap: 2px;
 }
 .history li {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--sp-2) var(--sp-3);
   align-items: center;
   justify-content: space-between;
-  min-height: 40px;
-  font-size: 13px;
-  line-height: 18px;
+  min-height: 44px;
+  font: var(--t-meta);
   border-top: 1px solid var(--line);
-  padding: 4px 0;
 }
 .history li span span {
   color: var(--mute);
 }
 
-/* ---- claims and their evidence ---- */
+/* ---- evidence ---- */
 .counts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 12px 20px 14px;
+  gap: var(--sp-2);
+  padding: 0 var(--pad) var(--sp-4);
 }
 .groupHead {
-  padding: 10px var(--pad);
-  background: var(--tint);
+  padding: var(--sp-4) var(--pad) var(--sp-1);
   border-top: 1px solid var(--line);
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ink2);
 }
 .claims {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  padding: 0 0 var(--sp-2);
 }
 .claims li {
-  display: flex;
-  gap: 10px;
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-  scroll-margin-top: calc(var(--nav-h) + 12px);
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--pad);
+  /* Lands in the middle of the window, so the text beside it stays in view. */
+  scroll-margin-top: 30vh;
+  transition: background-color var(--menu);
 }
 .claims li:target {
-  background: var(--mar-soft);
+  background: var(--ind-soft);
 }
 .claimNo {
-  flex: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 11px;
-  font-weight: 600;
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-small);
   display: grid;
   place-items: center;
   font-variant-numeric: tabular-nums;
+}
+.claimNo:hover {
+  background: var(--ind-soft);
+  color: var(--ind-press);
 }
 .claims li[data-status='flagged'] .claimNo {
   background: var(--red-soft);
@@ -401,70 +522,68 @@
 .claimBody {
   min-width: 0;
   display: grid;
-  gap: 4px;
-  font-size: 13px;
-  line-height: 18px;
+  gap: var(--sp-1);
+  position: relative;
   overflow-wrap: anywhere;
-}
-.claimBody b {
-  font-weight: 600;
-  font-size: 14px;
-  line-height: 20px;
 }
 .quote {
   margin: 0;
-  padding-left: 10px;
-  border-left: 2px solid var(--line2);
-  color: var(--ink2);
+  padding-top: 2px;
+  color: var(--ink);
 }
-.claimBody .where {
+.where {
+  font: var(--t-small);
+  font-weight: 400;
   color: var(--mute);
-  font-size: 12px;
-  line-height: 16px;
 }
 .verdict {
-  font-size: 12px;
-  line-height: 16px;
+  font: var(--t-meta);
   font-weight: 600;
-  color: var(--green);
-}
-.claims li[data-status='flagged'] .verdict {
   color: var(--red);
+}
+.how {
+  padding: var(--sp-1) var(--pad) var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.how p {
+  padding-bottom: var(--sp-3);
+  font: var(--t-meta);
+  color: var(--mute);
 }
 
 /* ---- recipients ---- */
 .sizes {
   border: 0;
   padding: 0;
-  margin: 0;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
   min-width: 0;
 }
 .sizes legend {
-  font: 600 14px/20px var(--body);
+  font: var(--t-label);
   padding: 0;
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-2);
 }
 .sizeChoice {
   display: flex;
   gap: 10px;
   align-items: center;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--line2);
+  min-height: var(--ctl);
+  margin: 0 -8px;
+  padding: 0 8px;
   border-radius: var(--r-md);
-  font-size: 14px;
-  line-height: 20px;
   cursor: pointer;
 }
+.sizeChoice:hover {
+  background: var(--tint);
+}
 .sizeChoice:has(input:checked) {
-  border-color: var(--ind);
   background: var(--ind-soft);
+  font-weight: 600;
 }
 .sizeChoice:has(input:focus-visible) {
   outline: 2px solid var(--ind);
-  outline-offset: 2px;
 }
 .sizeChoice input {
   flex: none;
@@ -472,198 +591,208 @@
   height: 18px;
   accent-color: var(--ind);
 }
+.sizeLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+.sizeLine button {
+  margin-right: calc(-1 * var(--sp-3));
+}
 .people {
   list-style: none;
-  margin: 0;
   padding: 0;
+  border-top: 1px solid var(--line);
 }
 .people li {
-  padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
   display: grid;
-  gap: 4px;
-  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: start;
+  padding: var(--sp-3) var(--pad);
+  overflow-wrap: anywhere;
+}
+.people li + li {
+  border-top: 1px solid var(--line);
 }
 .slot {
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 600;
+  font: var(--t-small);
   color: var(--mute);
-  text-transform: none;
 }
 .person {
-  font-size: 15px;
-  line-height: 22px;
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 .person span {
   font-weight: 400;
   color: var(--ink2);
 }
 .address {
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
+  color: var(--ink2);
 }
 .sources {
-  font-size: 12px;
-  line-height: 17px;
+  margin-top: 2px;
+  font: var(--t-small);
+  font-weight: 400;
   color: var(--mute);
-  overflow-wrap: anywhere;
+}
+.nobody {
+  display: grid;
+  gap: var(--sp-2);
+}
+.nobody h3 {
+  font: var(--t-label);
+}
+.nobody ul {
+  padding-left: 18px;
+  display: grid;
+  gap: var(--sp-3);
+}
+.nobody li > div {
+  margin-top: var(--sp-2);
+}
+.people li button {
+  margin: -4px -8px 0 0;
+  color: var(--mute);
+}
+.people li .elseButton {
+  margin: 0 0 0 calc(-1 * var(--sp-3));
+  color: var(--ind);
+}
+.people .others {
+  list-style: none;
+  margin-top: var(--sp-2);
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.people .others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+}
+.people .others li button {
+  margin: 0;
+  color: inherit;
 }
 .addForm {
   display: grid;
-  gap: 12px;
+  gap: var(--sp-4);
 }
-.plan {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
+/* A field that takes focus stays clear of the bar along the bottom. */
+.addForm input,
+.addForm select,
+.addForm button,
+.editor button {
+  scroll-margin-bottom: 240px;
 }
-.plan li {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 8px;
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-.plan li > span:first-child {
-  color: var(--mute);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- approve ---- */
 .check {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 14px;
-  line-height: 20px;
-  min-height: 44px;
-  padding: 6px 0;
+  min-height: var(--ctl);
+  padding: var(--sp-1) 0;
   cursor: pointer;
 }
 .check input {
-  flex: none;
-  width: 18px;
-  height: 18px;
   margin-top: 1px;
-  accent-color: var(--ind);
 }
-.blockers {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-  line-height: 20px;
+.check .small {
+  display: block;
 }
-.covers {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 2px;
-  font-size: 13px;
-  line-height: 18px;
+
+/* ---- approving and sending ---- */
+.bar {
+  position: sticky;
+  bottom: var(--sp-4);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-6);
+  padding: var(--sp-4) var(--pad);
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+}
+.barAtRest {
+  position: static;
+  box-shadow: none;
+}
+.barText {
+  flex: 1;
+  min-width: 0;
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-
-/* ---- the list of pitches ---- */
-.listGroup h2 {
-  padding: 10px var(--pad);
-  background: var(--tint);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  font: 600 13px/18px var(--body);
-  color: var(--mute);
-  display: flex;
-  justify-content: space-between;
+.barText h2 {
+  font: var(--t-label);
+  color: var(--ink);
 }
-.list {
-  list-style: none;
-  margin: 0;
+.barText ul {
+  padding-left: 18px;
+}
+.barWarning {
+  color: var(--mar-text);
+  font-weight: 600;
+}
+.approve {
+  flex: none;
+  display: grid;
+  gap: var(--sp-1);
+  max-width: 260px;
+}
+.phoneOnly,
+.toRecipients {
+  display: none;
+}
+.send {
+  padding: 0 var(--pad) var(--pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+/* The notice about Rolish comes as a card of its own; here it is already in one. */
+.send > [data-testid='also-on-rolish'],
+.send > [data-testid='also-on-rolish'] > div {
+  border: 0;
   padding: 0;
 }
-.list li {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px var(--pad);
-  border-top: 1px solid var(--line);
-}
-.list li:first-child {
-  border-top: 0;
-}
-.listMain {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.listMain a {
-  font: 600 16px/22px var(--body);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.listMain p {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
-  overflow-wrap: anywhere;
-}
-.listSide {
-  flex: none;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
 
-@media (max-width: 1000px) {
-  .twoCol {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 960px) {
+  .phoneOnly {
+    display: flex;
+  }
+  .bar {
+    /* Above the section tabs along the bottom of a phone. */
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .toRecipients {
+    display: inline-block;
+    padding: var(--sp-1) 0;
+    color: var(--ind);
+    font-weight: 600;
   }
 }
-@media (max-width: 960px) {
-  .pad,
-  .section,
-  .mailHead,
-  .editor,
-  .docFoot,
-  .groupHead,
-  .claims li,
-  .people li,
-  .list li,
-  .listGroup h2 {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .head,
-  .docBody {
-    padding: 16px;
-  }
-  .head h1 {
-    font-size: 22px;
-    line-height: 28px;
-  }
-  .counts,
-  .attachments {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .mailHead {
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-  .list li {
+@media (max-width: 640px) {
+  .bar:not(.phoneOnly) {
     flex-direction: column;
     align-items: stretch;
+    gap: var(--sp-2);
+    font: var(--t-meta);
   }
-  .listSide {
-    justify-content: space-between;
+  .approve {
+    max-width: none;
+  }
+  .desk {
+    padding: 0;
+  }
+  .paper {
+    padding: var(--sp-6) var(--pad) var(--sp-8);
+    border: 0;
+    box-shadow: none;
   }
 }

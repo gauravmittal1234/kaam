@@ -10,6 +10,7 @@ export {
   ProfileForm,
   ReportRow,
 } from './GroupControls';
+export { PostToGroup, ShareRole } from './ShareRole';
 export { CommentItem, PostCard } from './PostCard';
 export { PostText } from './PostText';
 export { default as groupStyles } from './groups.module.css';

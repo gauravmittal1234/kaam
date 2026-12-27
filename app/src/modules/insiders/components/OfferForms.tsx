@@ -113,9 +113,9 @@ export function ProfileForm({
       />
       <fieldset className={styles.group}>
         <legend>Topics</legend>
-        <div className={styles.columns}>
+        <div className={styles.chips}>
           {TOPICS.map((topic) => (
-            <label key={topic} className={styles.check}>
+            <label key={topic} className={styles.chip}>
               <input
                 type="checkbox"
                 name="topics"
@@ -129,9 +129,9 @@ export function ProfileForm({
       </fieldset>
       <fieldset className={styles.group}>
         <legend>Languages</legend>
-        <div className={styles.columns}>
+        <div className={styles.chips}>
           {LANGUAGES.map((language) => (
-            <label key={language} className={styles.check}>
+            <label key={language} className={styles.chip}>
               <input
                 type="checkbox"
                 name="languages"
@@ -154,8 +154,8 @@ export function ProfileForm({
               defaultChecked={own ? own.sessionMinutes.includes(kind.minutes) : true}
             />
             <span>
-              {kind.minutes} minutes: the candidate pays {formatPaise(kind.pricePaise)}, your payout
-              is {formatPaise(kind.payoutPaise)}
+              {kind.minutes} minutes. Planned: the candidate pays {formatPaise(kind.pricePaise)},
+              your payout is {formatPaise(kind.payoutPaise)}
             </span>
           </label>
         ))}
@@ -199,9 +199,7 @@ export function WorkEmailForm({
   if (!isOpen) {
     return (
       <div>
-        <Button variant="quiet" onClick={() => setOpen(true)}>
-          Check again
-        </Button>
+        <Button onClick={() => setOpen(true)}>Check again</Button>
       </div>
     );
   }
@@ -378,7 +376,6 @@ export function HoursForm({
       ))}
       <div>
         <Button
-          variant="quiet"
           size="sm"
           onClick={() =>
             editWeekly([...weekly, { weekday: 6, startMinute: 11 * 60, endMinute: 13 * 60 }])
@@ -431,7 +428,6 @@ export function HoursForm({
       ))}
       <div>
         <Button
-          variant="quiet"
           size="sm"
           onClick={() =>
             editChanges([
@@ -462,11 +458,7 @@ export function PauseAndStop({ isPaused }: { isPaused: boolean }) {
   return (
     <div className={styles.hours}>
       <div className={styles.row}>
-        <Button
-          variant="quiet"
-          busy={pending}
-          onClick={() => run(() => setPausedAction(!isPaused))}
-        >
+        <Button busy={pending} onClick={() => run(() => setPausedAction(!isPaused))}>
           {isPaused ? 'Show me to candidates again' : 'Pause: hide me for now'}
         </Button>
         {isAsking ? null : (
@@ -483,6 +475,7 @@ export function PauseAndStop({ isPaused }: { isPaused: boolean }) {
           </p>
           <div className={styles.row}>
             <Button
+              variant="danger"
               busy={pending}
               onClick={() => run(stopBeingInsiderAction, () => setAsking(false))}
             >

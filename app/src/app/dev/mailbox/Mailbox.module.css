@@ -1,23 +1,12 @@
-.banner {
-  padding: 10px var(--pad);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 13px;
-  font-weight: 500;
-  border-bottom: 1px solid var(--line);
-}
 .list {
   list-style: none;
   padding: 0;
 }
 .item {
   padding: 14px var(--pad);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   display: grid;
   gap: 4px;
-}
-.item:last-child {
-  border-bottom: 0;
 }
 .head {
   display: flex;
@@ -30,8 +19,7 @@
   overflow-wrap: anywhere;
 }
 .subject {
-  font-weight: 600;
-  font-size: 15px;
+  font: var(--t-row);
 }
 .body {
   color: var(--ink2);
@@ -52,7 +40,6 @@
   max-width: 520px;
 }
 @media (max-width: 960px) {
-  .banner,
   .item {
     padding-left: 16px;
     padding-right: 16px;

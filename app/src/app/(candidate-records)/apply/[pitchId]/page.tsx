@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
 import { getApplyPreview } from '@/modules/hiring';
-import { ApplyPreviewView } from '@/modules/hiring/components';
+import { ApplyReview } from './ApplyReview';
 
 export const metadata: Metadata = { title: 'Apply through Rolish' };
 export const dynamic = 'force-dynamic';
@@ -18,5 +18,5 @@ export default async function ApplyPage({ params }: { params: Promise<{ pitchId:
   // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
   const preview = pitchId ? await getApplyPreview(user.id, pitchId) : null;
   if (!preview) notFound();
-  return <ApplyPreviewView preview={preview} />;
+  return <ApplyReview preview={preview} />;
 }

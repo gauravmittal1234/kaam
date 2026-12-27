@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, CardHeader } from '@/components/ui';
+import { Card, CardBody, Frame, PageHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { GROUP_MAX_MEMBERS } from '@/modules/groups';
-import { GroupForm, groupStyles as styles } from '@/modules/groups/components';
+import { GroupForm } from '@/modules/groups/components';
 
 export const metadata: Metadata = {
   title: 'Create a group',
@@ -12,22 +12,17 @@ export const metadata: Metadata = {
 export default async function NewGroupPage() {
   await requirePageUser('candidate');
   return (
-    <div className={styles.stack}>
+    <Frame kind="single">
+      <PageHeader
+        back={{ href: '/groups', label: 'Groups' }}
+        title="Create a group"
+        subtitle={`You will be its owner. Up to ${GROUP_MAX_MEMBERS} members, text and links only.`}
+      />
       <Card>
-        <CardHeader
-          level={1}
-          title="Create a group"
-          subtitle={`You will be its owner. A group can have up to ${GROUP_MAX_MEMBERS} members and is for text and links only.`}
-          actions={
-            <ButtonLink href="/groups" variant="quiet" size="sm">
-              Back to groups
-            </ButtonLink>
-          }
-        />
-        <div className={styles.section}>
+        <CardBody>
           <GroupForm />
-        </div>
+        </CardBody>
       </Card>
-    </div>
+    </Frame>
   );
 }

@@ -74,8 +74,9 @@ test('an interview is recorded, written up, read, and its thank-you note waits f
   test.setTimeout(300_000);
   const { pitchId, to } = await sendPitch(page, browser, baseURL as string);
 
-  // From the tracker to interview notes, and to setting it up.
+  // From the menu to interview notes, and to setting it up.
   await page.goto('/tracker');
+  await page.getByRole('button', { name: /Your menu/ }).click();
   await page.getByRole('link', { name: 'Interview notes' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Interview notes' })).toBeVisible();
   await expect(page.getByText('No interviews recorded yet')).toBeVisible();

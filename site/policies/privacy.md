@@ -12,6 +12,7 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **Your LinkedIn connections, if you upload them.** Names, profile addresses, companies, job titles and dates from the file LinkedIn gives you. Email addresses in the file are dropped. We never sign in to LinkedIn.
 - **People you add from the side panel, if you install it.** When you click its icon on a LinkedIn profile, it sends us the address of that profile, and the name, company and job title you type. It does not read the page. Any other address stays in your browser.
 - **Interviews, offers and messages** that you or a hiring team put on Rolish.
+- **Interview preparation, if you ask for it.** The company, the role, the job description, and anything you type about the interview, with the preparation written for you. See "Preparing for an interview" below.
 - **Interview notes, if you record a call.** The sound while it is being written down, the words, and the notes made from them. See "Recording a call" below.
 - **Groups.** What you post, the name you choose there, and reports.
 - **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date.
@@ -33,7 +34,7 @@ Disconnecting in Preferences ends our access and deletes the text of the replies
 ## Who else receives your data
 
 - **A company you apply to.** When you send a pitch or apply on Rolish, your name, pitch email, case study, tailored resume and voice intro are copied to that company. Everyone there whose work email is checked can read them. You are told before you send.
-- **Anthropic (Claude).** Its AI reads your resume, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not. [Lawyer: confirm against Anthropic's commercial terms, and name them.]
+- **Anthropic (Claude).** Its AI reads your resume, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), researches companies and writes your interview preparation (see below), sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not. [Lawyer: confirm against Anthropic's commercial terms, and name them.]
 - **Google (Gemini).** Its AI writes down recorded calls. We ask Google not to store these requests. [Lawyer: confirm against the terms of the paid Gemini API that they are not used to train models, and name the terms.]
 - **An AI assistant you connect.** If you connect your own assistant, such as Claude or ChatGPT, it can read the parts of your Rolish account shown on the connect screen. What it reads goes to the company that runs it, under its terms. It cannot send anything for you.
 - **Resend.** It sends our sign-in codes and notices, so it holds your email address and the text of those emails. It stores them in the United States.
@@ -42,6 +43,17 @@ Disconnecting in Preferences ends our access and deletes the text of the replies
 - **Authorities**, when the law requires it.
 
 We do not sell your data.
+
+## Preparing for an interview
+
+When you ask Rolish to prepare you for an interview, two separate things are sent to Anthropic.
+
+- **To research the company:** its name and its website address. Anthropic's AI searches the web with them, so they may also reach the search service it uses. Nothing about you or the role goes with them. [Lawyer: confirm which search provider Anthropic uses and its terms.]
+- **To write your preparation:** your confirmed profile, which comes from your resume, without your name; the job description; the company, the role and what you typed about the interview; and the company research. Your resume file and your pay details are not sent.
+
+The company research is kept and shared: another candidate who prepares for the same company within 14 days gets the same research. It says nothing about you or that you asked. It can name the company's founders and leaders and what they have said or done in public, each with its source. [Lawyer: confirm the basis for holding these public, professional details, and decide how long old research is kept. There is no end date today.]
+
+The preparation itself is seen only by you. When you delete it, its content, the job description and what you typed are erased at once. The company research stays, because it holds nothing about you.
 
 ## Recording a call
 

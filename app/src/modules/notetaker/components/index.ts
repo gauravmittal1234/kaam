@@ -1,21 +1,4 @@
-export {
-  AutoRefresh,
-  DeleteNotesButton,
-  PairingCode,
-  RemoveBrowserButton,
-  RetryNotesButton,
-  ThankYou,
-} from './NotetakerControls';
-export {
-  ConsentRecord,
-  isWaiting,
-  NotesList,
-  PLATFORM,
-  StateNotice,
-  StatusBadge,
-  Summary,
-  titleOf,
-  TrackerNotesCard,
-  Transcript,
-} from './NotetakerViews';
+export { AutoRefresh, PairingCode, RemoveBrowserButton } from './NotetakerControls';
+export { HowItWorks, isWaiting, NotesList, TrackerNotesCard } from './NotetakerViews';
+export { SessionView } from './SessionView';
 export { default as notetakerStyles } from './notetaker.module.css';

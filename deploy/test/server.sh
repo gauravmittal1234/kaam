@@ -73,6 +73,8 @@ get() { curl -sS --cacert "$work/ca.crt" -m 25 "$@"; }
 get -o /dev/null -w '%{http_code} %{redirect_url}' "http://app.rolish.test/sign-in" | has "^308 $APP/sign-in" || die 'plain http is not sent to https'
 get "$APP/sign-in" | has noindex || die 'search engines are not asked to stay away'
 get "$SITE/" | has -i '<title>' || die 'the website does not answer'
+get -o "$work/missing" -w '%{http_code}' "$SITE/no-such-page" | has '^404' || die 'a missing page is not a 404'
+has -i '<title>' <"$work/missing" || die 'a missing page has no page of its own'
 get -o /dev/null -w '%{redirect_url}' https://www.rolish.test/x | has "^$SITE/x" || die 'www does not lead to the website'
 sudo ss -ltnH 'sport = :3100' | has '127.0.0.1:3100' || die 'the app is not on this machine only'
 [ "$(sudo ss -ltnH 'sport = :3100' | wc -l)" = 1 ] || die 'the app is reachable around the web server'

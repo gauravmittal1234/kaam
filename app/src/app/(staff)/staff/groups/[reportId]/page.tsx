@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 import {
   Badge,
-  ButtonLink,
   Card,
   CardBody,
   CardHeader,
-  CardSection,
   Field,
+  Frame,
+  PageHeader,
   SelectField,
 } from '@/components/ui';
 import { requireStaff } from '@/lib/auth/staff-request';
@@ -28,7 +28,7 @@ import {
 } from '../../../actions';
 import { DecisionForm } from '../../../DecisionForm';
 import { formatWhen, parsePageId } from '../../../format';
-import { Clock, Facts, Quote } from '../../../parts';
+import { Clock, FactList, Quote } from '../../../parts';
 import styles from '../../../staff.module.css';
 
 const REASON_LABEL: Record<TakedownReason, string> = {
@@ -87,120 +87,130 @@ export default async function StaffGroupReportPage({
   await recordOpened(staff, { action: 'group_report.open', type: 'group_report', id });
   const about = `report ${id}`;
   const isMember = report.targetKind === 'member';
+  const category = REPORT_CATEGORY[report.category as ReportCategory]?.label;
   return (
-    <Card>
-      <CardHeader
-        level={1}
+    <>
+      <PageHeader
+        back={{ href: '/staff/groups', label: 'Group reports' }}
         title={`Report ${id}`}
-        subtitle={REPORT_CATEGORY[report.category as ReportCategory]?.label}
-        actions={
-          <ButtonLink href="/staff/groups" size="sm" variant="quiet" prefetch={false}>
-            All reports
-          </ButtonLink>
-        }
+        subtitle={category}
       />
-      <CardBody className={styles.page}>
-        <div className={styles.title}>
-          {report.needsDecision ? (
-            <Clock label="Decide" dueAt={report.dueAt} now={now} />
-          ) : (
-            <Badge tone="green">
-              {report.outcome ? OUTCOME[report.outcome] : 'Decided by the group'}
-            </Badge>
-          )}
-          {report.acknowledgedAt ? (
-            <Badge tone="green">Acknowledged {formatWhen(report.acknowledgedAt)}</Badge>
-          ) : (
-            <Clock label="Acknowledge" dueAt={report.ackDueAt} now={now} />
-          )}
-        </div>
-        <Facts>
-          <span>
-            About a {report.targetKind} {isMember ? 'called' : 'by'} {report.subjectName}
-          </span>
-          <span>In the group {report.groupName}</span>
-          <span>Made {formatWhen(report.createdAt)}</span>
-          <span>Other reports about this person: {report.otherReports}</span>
-          {report.isContentGone ? <span>Already gone from the group</span> : null}
-        </Facts>
-        {isMember ? null : (
-          <section aria-label="Reported words" data-testid="reported-words">
-            <p className="xs mute">The {report.targetKind}, as it was when it was reported</p>
-            <Quote>{report.reportedText ?? 'No longer kept.'}</Quote>
-          </section>
-        )}
-        {report.details ? (
-          <section aria-label="What the reporter wrote">
-            <p className="xs mute">What the person who reported wrote</p>
-            <Quote>{report.details}</Quote>
-          </section>
-        ) : null}
-      </CardBody>
-      <CardSection>
-        <div className={styles.actions}>
-          {report.acknowledgedAt ? null : (
-            <DecisionForm
-              action={acknowledgeReportAction}
-              values={{ reportId: id }}
-              submit="Acknowledge"
-              about={about}
-            />
-          )}
-          {report.needsDecision ? (
-            <>
-              {isMember ? (
+      <Frame
+        kind="work"
+        right={
+          <Card>
+            <CardHeader title="Decide" />
+            <CardBody className={styles.decide}>
+              <div className={styles.badges}>
+                {report.needsDecision ? (
+                  <Clock label="Decide" dueAt={report.dueAt} now={now} />
+                ) : (
+                  <Badge tone="green">
+                    {report.outcome ? OUTCOME[report.outcome] : 'Decided by the group'}
+                  </Badge>
+                )}
+                {report.acknowledgedAt ? (
+                  <Badge tone="green">Acknowledged {formatWhen(report.acknowledgedAt)}</Badge>
+                ) : (
+                  <Clock label="Acknowledge" dueAt={report.ackDueAt} now={now} />
+                )}
+              </div>
+              {report.acknowledgedAt ? null : (
                 <DecisionForm
-                  action={removeMemberAction}
+                  action={acknowledgeReportAction}
                   values={{ reportId: id }}
-                  submit="Yes, remove them"
-                  confirm={{
-                    open: 'Remove the member…',
-                    text: `${report.subjectName} leaves the group at once and cannot come back.`,
-                  }}
+                  submit="Acknowledge"
                   about={about}
-                >
-                  <ReasonFields />
-                </DecisionForm>
-              ) : (
-                <DecisionForm
-                  action={takeDownAction}
-                  values={{ reportId: id, what: 'content' }}
-                  submit="Yes, take it down"
-                  confirm={{
-                    open: `Take down the ${report.targetKind}…`,
-                    text: 'It leaves the group at once and cannot be put back. The text is kept out of sight for 180 days.',
-                  }}
-                  about={about}
-                >
-                  <ReasonFields />
-                </DecisionForm>
+                />
               )}
-              <DecisionForm
-                action={takeDownAction}
-                values={{ reportId: id, what: 'group' }}
-                submit="Yes, close the whole group"
-                confirm={{
-                  open: 'Close the whole group…',
-                  text: `Every post in ${report.groupName} goes, for every member, and the group cannot be opened again.`,
-                }}
-                about={about}
-              >
-                <ReasonFields />
-              </DecisionForm>
-              <DecisionForm
-                action={dismissReportAction}
-                values={{ reportId: id }}
-                submit="Yes, dismiss it"
-                confirm={{
-                  open: 'Dismiss…',
-                  text: 'Nothing is removed and the report is closed for Rolish.',
-                }}
-                about={about}
-              />
-            </>
-          ) : null}
-        </div>
-      </CardSection>
-    </Card>
+              {report.needsDecision ? (
+                <>
+                  {isMember ? (
+                    <DecisionForm
+                      action={removeMemberAction}
+                      values={{ reportId: id }}
+                      submit="Yes, remove them"
+                      confirm={{
+                        open: 'Remove the member…',
+                        text: `${report.subjectName} leaves the group at once and cannot come back.`,
+                      }}
+                      about={about}
+                    >
+                      <ReasonFields />
+                    </DecisionForm>
+                  ) : (
+                    <DecisionForm
+                      action={takeDownAction}
+                      values={{ reportId: id, what: 'content' }}
+                      submit="Yes, take it down"
+                      confirm={{
+                        open: `Take down the ${report.targetKind}…`,
+                        text: 'It leaves the group at once and cannot be put back. The text is kept out of sight for 180 days.',
+                      }}
+                      about={about}
+                    >
+                      <ReasonFields />
+                    </DecisionForm>
+                  )}
+                  <DecisionForm
+                    action={takeDownAction}
+                    values={{ reportId: id, what: 'group' }}
+                    submit="Yes, close the whole group"
+                    confirm={{
+                      open: 'Close the whole group…',
+                      text: `Every post in ${report.groupName} goes, for every member, and the group cannot be opened again.`,
+                    }}
+                    about={about}
+                  >
+                    <ReasonFields />
+                  </DecisionForm>
+                  <DecisionForm
+                    action={dismissReportAction}
+                    values={{ reportId: id }}
+                    submit="Yes, dismiss it"
+                    confirm={{
+                      open: 'Dismiss…',
+                      text: 'Nothing is removed and the report is closed for Rolish.',
+                    }}
+                    about={about}
+                  />
+                </>
+              ) : null}
+            </CardBody>
+          </Card>
+        }
+      >
+        <Card>
+          <CardBody className={styles.page}>
+            {isMember ? null : (
+              <section className={styles.quoted} data-testid="reported-words">
+                <h2>The {report.targetKind}, as it was when it was reported</h2>
+                <Quote>{report.reportedText ?? 'No longer kept.'}</Quote>
+              </section>
+            )}
+            {report.details ? (
+              <section className={styles.quoted}>
+                <h2>What the person who reported wrote</h2>
+                <Quote>{report.details}</Quote>
+              </section>
+            ) : null}
+            <FactList
+              items={[
+                [
+                  isMember ? 'About a member called' : `About a ${report.targetKind} by`,
+                  report.subjectName,
+                ],
+                ['In the group', report.groupName],
+                ['Made', formatWhen(report.createdAt)],
+                ['Other reports about this person', report.otherReports],
+                ...(report.isContentGone
+                  ? ([['Now', 'Already gone from the group']] as [string, string][])
+                  : []),
+              ]}
+            />
+          </CardBody>
+        </Card>
+      </Frame>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { Button, Icon } from '@/components/ui';
-import type { ImportFormat } from '../constants';
+import { MAX_CONNECTIONS_FILE_BYTES, type ImportFormat } from '../constants';
 import styles from './network.module.css';
 
 interface Summary {
@@ -17,52 +17,76 @@ interface Summary {
 
 const people = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'person' : 'people'}`;
 
-/** How to get the file from LinkedIn, in LinkedIn's own settings. Rolish takes no part in it. */
-export function ExportGuide() {
+/**
+ * How to get the file from LinkedIn, in LinkedIn's own settings. Rolish takes no part in it.
+ * `children` is the last step: the place to put the file.
+ */
+export function ExportGuide({ children }: { children?: ReactNode }) {
   return (
-    <>
-      <ol className={styles.steps} data-testid="export-guide">
-        <li>
-          On a computer, open LinkedIn’s <strong>Settings &amp; Privacy</strong>, then{' '}
-          <strong>Data privacy</strong>, then <strong>Download my data</strong>.
-        </li>
-        <li>
-          Choose the first option,{' '}
-          <strong>Download larger data archive, including connections</strong>, and press{' '}
-          <strong>Request archive</strong>. Connections are not in the list under “Want something in
-          particular?”.
-        </li>
-        <li>
-          LinkedIn emails you a link. It can take up to two days, and the link works for 72 hours.
-          Download the zip file and open it.
-        </li>
-        <li>
-          Upload only the file called <strong>Connections.csv</strong> here. The rest of the archive
-          is private to you; Rolish does not need it.
-        </li>
-      </ol>
-      <p className={styles.small}>
-        Since 20 December 2026 LinkedIn’s file has only names, profile addresses and the dates you
-        connected. You add companies here, for one person or many at once. If you kept a file from
-        before that date, upload it: it still says where people worked.
-      </p>
-      <ul className={styles.promises}>
-        <li>
-          <Icon name="check" size="sm" />
-          <span>Rolish never signs in to LinkedIn, and never reads or messages anyone there.</span>
-        </li>
-        <li>
-          <Icon name="check" size="sm" />
-          <span>
-            The file is read once and not kept. Email addresses in it are dropped, not stored.
-          </span>
-        </li>
-        <li>
-          <Icon name="check" size="sm" />
-          <span>Only you can see your connections. Hiring teams and other candidates cannot.</span>
-        </li>
-      </ul>
-    </>
+    <ol className={styles.steps} data-testid="export-guide">
+      <li>
+        <div>
+          <h3>Ask LinkedIn for your data</h3>
+          <p>
+            On a computer, open <strong>Settings &amp; Privacy</strong>,{' '}
+            <strong>Data privacy</strong>, then <strong>Download my data</strong>. Choose the first
+            option, <strong>Download larger data archive, including connections</strong>, and press{' '}
+            <strong>Request archive</strong>.
+          </p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Wait for LinkedIn’s email</h3>
+          <p>
+            It can take up to two days, and its link works for 72 hours. Download the zip file and
+            open it.
+          </p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>
+            Bring only the file called <span className={styles.file}>Connections.csv</span> here
+          </h3>
+          <p>The rest of the archive is private to you. Rolish does not need it.</p>
+          {children}
+        </div>
+      </li>
+    </ol>
+  );
+}
+
+/** What is not in LinkedIn's file any more, said before someone waits two days for it. */
+export function FileNote() {
+  return (
+    <p className={styles.small}>
+      Since 20 December 2026 LinkedIn’s file has only names, profile addresses and the dates you
+      connected. You add companies here, for one person or many at once. If you kept a file from
+      before that date, upload it: it still says where people worked.
+    </p>
+  );
+}
+
+/** What Rolish does and does not do with other people's details. */
+export function Promises() {
+  return (
+    <ul className={styles.promises}>
+      <li>
+        <Icon name="check" size="sm" />
+        <span>Rolish never signs in to LinkedIn, and never reads or messages anyone there.</span>
+      </li>
+      <li>
+        <Icon name="check" size="sm" />
+        <span>
+          The file is read once and not kept. Email addresses in it are dropped, not stored.
+        </span>
+      </li>
+      <li>
+        <Icon name="check" size="sm" />
+        <span>Only you can see your connections. Hiring teams and other candidates cannot.</span>
+      </li>
+    </ul>
   );
 }
 
@@ -84,6 +108,7 @@ export function UploadResultProvider({ children }: { children: ReactNode }) {
 export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const result = useContext(UploadResult);
@@ -112,6 +137,7 @@ export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
       }
       setSummary(answer.summary);
       if (input.current) input.current.value = '';
+      setChosen(null);
       router.refresh();
     } catch {
       setError('The upload did not work. Check your connection and try again.');
@@ -121,27 +147,40 @@ export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
   };
 
   return (
-    <div className={styles.drop}>
-      <label htmlFor="connections-file" className={styles.small}>
-        Your Connections.csv file (up to 5 MB)
-      </label>
-      <input
-        ref={input}
-        id="connections-file"
-        type="file"
-        accept=".csv,text/csv"
-        data-testid="connections-file"
-      />
-      <Button variant="primary" onClick={upload} busy={busy} data-testid="upload-connections">
-        <Icon name="upload" size="sm" />
+    <div className={styles.upload}>
+      {/* The file control covers the whole box, so a file can be dropped anywhere on it. */}
+      <div className={styles.drop} data-chosen={chosen ? '' : undefined}>
+        <input
+          ref={input}
+          id="connections-file"
+          type="file"
+          accept=".csv,text/csv"
+          data-testid="connections-file"
+          onChange={(event) => {
+            setChosen(event.target.files?.[0]?.name ?? null);
+            setError(null);
+          }}
+        />
+        <span className={styles.dropIcon}>
+          <Icon name={chosen ? 'file' : 'upload'} />
+        </span>
+        <label htmlFor="connections-file">
+          {chosen ?? 'Drop Connections.csv here, or choose it'}
+        </label>
+        <span className={styles.small}>
+          {chosen
+            ? 'Choose again to change it'
+            : `Up to ${MAX_CONNECTIONS_FILE_BYTES / 1024 / 1024} MB`}
+        </span>
+      </div>
+      <Button
+        variant={hasConnections && !chosen ? 'outline' : 'primary'}
+        onClick={upload}
+        busy={busy}
+        data-testid="upload-connections"
+      >
         {hasConnections ? 'Upload a newer file' : 'Upload connections'}
       </Button>
-      {hasConnections ? (
-        <p className={styles.small}>
-          Upload the whole file. People already here are updated, not added twice. People who are
-          not in the new file are marked “no longer in your export”, not removed.
-        </p>
-      ) : null}
       <p role="alert" className={styles.formError} hidden={!error}>
         {error}
       </p>
@@ -156,6 +195,12 @@ export function UploadForm({ hasConnections }: { hasConnections: boolean }) {
               : '')
           : ''}
       </p>
+      {hasConnections ? (
+        <p className={styles.small}>
+          Upload the whole file. People already here are updated, not added twice. People who are
+          not in the new file are marked, not removed.
+        </p>
+      ) : null}
     </div>
   );
 }

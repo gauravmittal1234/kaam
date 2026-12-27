@@ -1,0 +1,30 @@
+.said {
+  padding-top: var(--pad);
+  display: flex;
+  gap: 16px;
+}
+.icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.icon[data-tone='good'] {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  display: grid;
+  gap: 16px;
+  color: var(--ink2);
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}

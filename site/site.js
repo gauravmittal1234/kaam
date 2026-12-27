@@ -13,11 +13,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.clas
 const send = $('#send');
 if (send) {
   const foot = $('#sendfoot'), meter = $$('#track .meter i'), label = $('#tracklabel'), idle = foot.innerHTML;
-  const STEPS = ['Sent', 'Opened', 'Replied'];
-  const setMeter = n => { meter.forEach((m, i) => m.className = i < n ? 'on' : i === n ? 'now' : ''); label.textContent = n < 0 ? 'Press send to follow it' : `Step ${n + 1} of 5 · ${STEPS[n]}`; };
+  const STEPS = ['Sent', 'Sent · page viewed once', 'Replied'], AT = [0, 0, 1];
+  const setMeter = n => { const at = n < 0 ? -1 : AT[n]; meter.forEach((m, i) => m.className = i < at ? 'on' : i === at ? 'now' : ''); label.textContent = n < 0 ? 'Press send to follow it' : STEPS[n]; };
   let run = 0;
   const play = () => {
-    const id = ++run, ch = ['Email sent', 'LinkedIn note ready, you send', 'WhatsApp link added']; let i = 0;
+    const id = ++run, ch = ['Email sent', 'Case study page live', 'LinkedIn message ready']; let i = 0;
     const paint = () => foot.innerHTML = `<div class="sendp" role="status">${ch.map((c, k) => `<span class="${k < i ? 'ok' : k === i ? 'go' : ''}"><i></i>${c}</span>`).join('')}</div>`;
     const tick = () => { if (id !== run) return; paint(); if (i++ < ch.length) return setTimeout(tick, 520);
       setMeter(0); setTimeout(() => id === run && setMeter(1), 900); setTimeout(() => { if (id !== run) return; setMeter(2); $('#reply').hidden = false;
@@ -31,8 +31,20 @@ if (send) {
 /* matches: the pay floor filters the list as you drag */
 const floor = $('#floor');
 if (floor) {
-  const paint = () => { const v = +floor.value; let n = 0; $$('#matches .urow').forEach(r => { const on = +r.dataset.hi >= v; r.classList.toggle('out', !on); n += on; }); $('#floorV').textContent = L(v); $('#matchN').textContent = n + (n === 1 ? ' match' : ' matches'); $('#nomatch').hidden = n > 0; };
+  const paint = () => { const v = +floor.value; let n = 0; $$('#matches .urow').forEach(r => { const on = +r.dataset.hi >= v; r.classList.toggle('out', !on); n += on; }); $('#floorV').textContent = L(v); $('#matchN').textContent = n + ' for you'; const out = $$('#matches .out').length; $('#outN').textContent = out ? `${out} outside your preferences. Set aside, not hidden.` : 'Only you ever see your minimum.'; };
   floor.addEventListener('input', paint); paint();
+}
+
+/* interview preparation: three parts in tabs */
+const prep = $('#prep');
+if (prep) {
+  const tabs = $$('[role=tab]', prep);
+  const open = tab => tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).classList.toggle('on', on); });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => open(t));
+    t.addEventListener('keydown', e => { const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const next = tabs[(to + tabs.length) % tabs.length]; open(next); next.focus(); });
+  });
+  prep.classList.add('on'); open(tabs[0]);
 }
 
 /* offer: drag the ask, see first-year cash */
@@ -54,9 +66,9 @@ const form = $('#join');
 if (form) {
   const as = new URLSearchParams(location.search).get('as');
   if (['hiring', 'insider'].includes(as)) { const r = $(`#as-${as}`); if (r) r.checked = true; }
-  const T_ALL = { candidate: ['Get early access.', 'We are opening Rolish in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.', [['Upload your resume', 'Rolish reads it and shows you what it understood'], ['Say what you want', 'Role, company stage, city and minimum pay'], ['Read your first three pitches', 'Edit, skip or send. Nothing goes out on its own']]],
-      hiring: ['Post your first role.', 'Tell us where you work and we will write to you when hiring teams are let in. Posting is free during early access.', [['Write the role as one sentence', 'Who you need, where, and what you can pay'], ['Name the problem', 'Candidates answer with a two-page idea for it'], ['Reply to every pitch', 'Set up a call, ask a question or pass, in one click']]],
-      insider: ['Become an insider.', 'Tell us where you work and we will write to you when insider sessions open.', [['Verify your work email', 'Once, so candidates know you work there'], ['Set your hours', 'You choose when you are free'], ['Take sessions on video', 'You are paid for each one, and never for a referral']]] };
+  const T_ALL = { candidate: ['Get early access.', 'We are opening Rolish in small groups. Tell us who you are and we will write to you when your group opens.', [['Upload your resume', 'Check what Rolish read from it'], ['Say what you want', 'Role, place, company stage and minimum pay'], ['Pick a role and read your first pitch', 'Edit it, skip it or send it']]],
+      hiring: ['Post your first role.', 'Tell us where you work and we will write to you when hiring teams are let in. Posting is free during early access.', [['Check your work email', 'So candidates know you work there'], ['Post the role', 'Who you need, where, the work and the pay'], ['Read ideas and answer', 'Offer times, write back or move people on']]],
+      insider: ['Become an insider.', 'Tell us where you work and we will write to you when insider sessions open.', [['Check your work email', 'So candidates know you work there'], ['Set your hours', 'You choose when you are free'], ['Talk to candidates', 'Once sessions open. Paid for your time, never for a referral']]] };
   const swap = () => { const v = form.as.value, T = T_ALL[v]; $('#roleL').textContent = v === 'hiring' ? 'Company' : v === 'insider' ? 'Where you work' : 'Role you want next'; $('#role').placeholder = v === 'candidate' ? 'Product Manager' : 'Lumen Pay';
     $('#joinH').textContent = T[0]; $('#joinL').textContent = T[1]; document.title = T[0].replace('.', '') + ' · Rolish'; $('#joinB span').textContent = { candidate: 'Join early access', hiring: 'Request hiring access', insider: 'Apply as an insider' }[v];
     $$('#steps .urow').forEach((r, i) => { $('b', r).textContent = T[2][i][0]; $('.bd span', r).textContent = T[2][i][1]; }); };

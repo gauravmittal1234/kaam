@@ -172,7 +172,7 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
   }
 
   const problem = error ? (
-    <p className={styles.formError} role="alert">
+    <p className={styles.error} role="alert">
       {error}
     </p>
   ) : null;
@@ -192,12 +192,12 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
             {clock(phase.seconds)}
           </span>
         </div>
-        <p className={styles.small} aria-live="polite">
+        <p className={styles.quiet} aria-live="polite">
           {enough
             ? `Recording. Stops by itself at ${LIMITS.voiceMaxSeconds} seconds.`
             : `Recording. Keep going for at least ${LIMITS.voiceMinSeconds} seconds.`}
         </p>
-        <div className={styles.actionsRow}>
+        <div className={styles.row}>
           <Button variant="primary" onClick={stop}>
             Stop
           </Button>
@@ -210,16 +210,16 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
     return (
       <div className={styles.voice}>
         <audio controls src={phase.url} aria-label="Your new recording" />
-        <p className={styles.small}>
+        <p className={styles.quiet}>
           {Math.round(phase.seconds)} seconds. Listen, then save it or record again.
           {saved ? ' Saving replaces your current intro.' : ''}
         </p>
         {problem}
-        <div className={styles.actionsRow}>
+        <div className={styles.row}>
           <Button variant="primary" busy={saving} onClick={() => save(phase.blob, phase.seconds)}>
             {saving ? 'Saving' : 'Save intro'}
           </Button>
-          <Button variant="quiet" onClick={start} disabled={saving}>
+          <Button onClick={start} disabled={saving}>
             Record again
           </Button>
           <Button
@@ -239,12 +239,12 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
 
   const recordButton =
     format === '' ? (
-      <p className={styles.small}>
+      <p className={styles.quiet}>
         This browser cannot record audio here. Open Rolish in a current version of Chrome, Safari,
         Firefox or Edge to record.
       </p>
     ) : (
-      <Button variant={saved ? 'quiet' : 'primary'} onClick={start} disabled={format === null}>
+      <Button onClick={start} disabled={format === null}>
         <Icon name="mic" size="sm" />
         {saved ? 'Record again' : 'Record intro'}
       </Button>
@@ -259,14 +259,14 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
           src={`/api/profile/voice-intro/${saved.id}`}
           aria-label="Your voice intro"
         />
-        <p className={styles.small}>
+        <p className={styles.quiet}>
           {Math.round(saved.durationSeconds)} seconds. Only you can hear this.
         </p>
         {problem}
         {phase.name === 'confirmDelete' ? (
-          <div className={styles.actionsRow} role="group" aria-label="Delete this recording?">
-            <span className={styles.small}>Delete this recording? This cannot be undone.</span>
-            <Button variant="primary" size="sm" busy={deleting} onClick={remove}>
+          <div className={styles.row} role="group" aria-label="Delete this recording?">
+            <span className={styles.quiet}>Delete this recording? This cannot be undone.</span>
+            <Button variant="danger" size="sm" busy={deleting} onClick={remove}>
               Yes, delete
             </Button>
             <Button
@@ -279,7 +279,7 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
             </Button>
           </div>
         ) : (
-          <div className={styles.actionsRow}>
+          <div className={styles.row}>
             {recordButton}
             <Button variant="ghost" onClick={() => setPhase({ name: 'confirmDelete' })}>
               <Icon name="trash" size="sm" />
@@ -293,12 +293,12 @@ export function VoiceIntro({ saved }: VoiceIntroProps) {
 
   return (
     <div className={styles.voice}>
-      <p className={styles.lede}>
+      <p className={styles.voiceText}>
         Say who you are and what you want next, in your own voice. {LIMITS.voiceMinSeconds} to{' '}
         {LIMITS.voiceMaxSeconds} seconds. Only you can hear it for now.
       </p>
       {problem}
-      <div className={styles.actionsRow}>{recordButton}</div>
+      <div className={styles.row}>{recordButton}</div>
     </div>
   );
 }

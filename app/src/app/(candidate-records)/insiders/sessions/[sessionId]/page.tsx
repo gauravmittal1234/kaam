@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ButtonLink, Card, CardHeader, Icon } from '@/components/ui';
+import {
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  Frame,
+  Icon,
+  PageHeader,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getSession, isBookingOn, type SessionDetail } from '@/modules/insiders';
 import {
@@ -12,10 +21,10 @@ import {
   insiderStyles as styles,
   LinkForm,
   MovePanel,
+  NotOpenYet,
   PayPanel,
   ReportForm,
   StatusBadge,
-  TestMoney,
 } from '@/modules/insiders/components';
 import { BOOKING_OFF, formatPaise } from '@/modules/insiders/constants';
 import { PAYOUT_POLICY, REFUND_POLICY } from '@/modules/insiders/policy';
@@ -101,207 +110,223 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const isOpen = session.status === 'confirmed';
   const ended = outcome(session);
   const waiting = waitingFor(session);
+  const isOn = isBookingOn();
+  const hasNews = session.note || ended || session.isUnderReview || waiting;
   return (
-    <div className={styles.stack}>
-      <Card>
-        <CardHeader
-          level={1}
-          title={`Session with ${session.otherName}`}
-          subtitle={`${session.roleTitle}, ${session.companyName}`}
-          actions={<StatusBadge session={session} />}
-        />
-        <div className={styles.section}>
-          <dl className={styles.facts}>
-            <dt>When</dt>
-            <dd data-testid="session-when">{formatWhen(session.startsAt)} IST</dd>
-            <dt>Length</dt>
-            <dd>{session.minutes} minutes</dd>
-            <dt>{isCandidate ? 'Price' : 'Your payout'}</dt>
-            <dd>{formatPaise(session.pricePaise ?? session.payoutPaise ?? 0)}</dd>
-          </dl>
-          {session.note ? (
-            <div>
-              <p className={styles.small}>
-                {isCandidate
-                  ? 'You want to talk about'
-                  : `${session.otherName} wants to talk about`}
-              </p>
-              <p className={styles.text}>{session.note}</p>
-            </div>
-          ) : null}
-          {ended ? <p data-testid="session-outcome">{ended}</p> : null}
-          {session.isUnderReview ? (
-            <p className={styles.notice}>
-              <Icon name="info" size="sm" />
-              <span>
-                A person at Rolish is looking at this session. Nothing is settled until they are
-                done.
-              </span>
-            </p>
-          ) : null}
-          {waiting && !session.isUnderReview ? (
-            <p className={styles.notice} data-testid="session-waiting">
-              <Icon name="info" size="sm" />
-              <span>{waiting}</span>
-            </p>
-          ) : null}
-          <TestMoney />
-        </div>
-
-        {session.status === 'held' ? (
-          <div className={styles.section}>
-            <h3>Pay to book this time</h3>
-            {session.isPaymentChecking ? (
-              <p>
-                {session.isPaymentCheckPaused
-                  ? 'We did not hear back about your payment, and checking payments is paused for now. A person at Rolish has been given this. If the payment went through, you get this session or all of the money back.'
-                  : 'We are checking your payment. Your time is kept until we know.'}
-              </p>
-            ) : (
+    <Stack>
+      <PageHeader
+        back={{ href: '/insiders/sessions', label: 'My sessions' }}
+        title={`Session with ${session.otherName}`}
+        subtitle={`${session.roleTitle}, ${session.companyName}`}
+        actions={<StatusBadge session={session} />}
+      />
+      <NotOpenYet isBookingOn={isOn} />
+      <Frame
+        kind="rail"
+        right={
+          <>
+            <Card>
+              <CardHeader title={isCandidate ? 'Refunds' : 'Payouts'} />
+              <CardBody>
+                <ul className={styles.policy}>
+                  {(isCandidate ? REFUND_POLICY : PAYOUT_POLICY).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+            <ReportForm sessionId={id} />
+          </>
+        }
+      >
+        <Card>
+          <CardBody className={styles.cardStack}>
+            <dl className={styles.facts}>
+              <div>
+                <dt>When</dt>
+                <dd data-testid="session-when">{formatWhen(session.startsAt)} IST</dd>
+              </div>
+              <div>
+                <dt>Length</dt>
+                <dd>{session.minutes} minutes</dd>
+              </div>
+              <div>
+                <dt>{isCandidate ? 'Price (test)' : 'Your payout (test)'}</dt>
+                <dd>{formatPaise(session.pricePaise ?? session.payoutPaise ?? 0)}</dd>
+              </div>
+            </dl>
+            {hasNews ? (
               <>
-                <p>
-                  Kept for you until{' '}
-                  {session.holdExpiresAt ? formatTime(session.holdExpiresAt) : 'soon'} IST.
-                </p>
-                {isBookingOn() ? (
-                  <PayPanel sessionId={id} pricePaise={session.pricePaise ?? 0} />
-                ) : (
-                  <p>{BOOKING_OFF}</p>
-                )}
-              </>
-            )}
-          </div>
-        ) : null}
-
-        {session.canSetLink ? (
-          <div className={styles.section}>
-            <h3>Where you will meet</h3>
-            <LinkForm sessionId={id} link={session.meetingLink} />
-            <p className={styles.small}>
-              {session.otherName} sees the link from an hour before the start until half an hour
-              after the end.
-            </p>
-          </div>
-        ) : null}
-        {isOpen && isCandidate && session.linkState !== 'closed' ? (
-          <div className={styles.section}>
-            <h3>Joining</h3>
-            {session.meetingLink ? (
-              <>
-                <div>
-                  <ButtonLink
-                    href={session.meetingLink}
-                    variant="primary"
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    prefetch={false}
-                  >
-                    Join the meeting
-                  </ButtonLink>
-                </div>
-                <p className={styles.small}>
-                  Opens {session.linkHost}, a site outside Rolish. {session.otherName} added this
-                  link. Do not record the conversation.
-                </p>
-              </>
-            ) : (
-              <p>{joining(session)}</p>
-            )}
-          </div>
-        ) : null}
-
-        {session.canGiveFeedback ? (
-          <div className={styles.section}>
-            <h3>How did it go?</h3>
-            <FeedbackForm sessionId={id} />
-          </div>
-        ) : null}
-        {session.hasFeedback ? (
-          <div className={styles.section}>
-            <p className={styles.done}>Thank you. Your feedback was sent to Rolish.</p>
-          </div>
-        ) : null}
-
-        {session.canSayAbsent || session.otherSaidAbsent || session.youSaidAbsent ? (
-          <div className={styles.section}>
-            {session.otherSaidAbsent && isOpen ? (
-              <>
-                <p>{session.otherName} says you did not come.</p>
-                {session.canObject ? <DisputeButton sessionId={id} /> : null}
-                {session.youObjected ? (
-                  <p>You said that you were there. A person at Rolish decides.</p>
+                {session.note ? (
+                  <div>
+                    <p className={styles.small}>
+                      {isCandidate
+                        ? 'You want to talk about'
+                        : `${session.otherName} wants to talk about`}
+                    </p>
+                    <p className={styles.text}>{session.note}</p>
+                  </div>
+                ) : null}
+                {ended ? <p data-testid="session-outcome">{ended}</p> : null}
+                {session.isUnderReview ? (
+                  <p className={styles.notice}>
+                    <Icon name="info" size="sm" />
+                    <span>
+                      A person at Rolish is looking at this session. Nothing is settled until they
+                      are done.
+                    </span>
+                  </p>
+                ) : null}
+                {waiting && !session.isUnderReview ? (
+                  <p className={styles.notice} data-testid="session-waiting">
+                    <Icon name="info" size="sm" />
+                    <span>{waiting}</span>
+                  </p>
                 ) : null}
               </>
             ) : null}
-            {session.youSaidAbsent && isOpen ? (
-              <p>
-                You said that {session.otherName} did not come.{' '}
-                {session.otherObjected
-                  ? 'They say they were there. A person at Rolish decides.'
-                  : session.isUnderReview || waiting
-                    ? 'A person at Rolish looks at it before anything is settled.'
-                    : 'If they do not object, this is settled 24 hours after you said it.'}
-              </p>
-            ) : null}
-            {session.canSayAbsent ? (
-              <AbsentButton sessionId={id} other={session.otherName} />
-            ) : null}
-          </div>
-        ) : null}
+          </CardBody>
 
-        {session.canCancel || session.canMove ? (
-          <div className={styles.section}>
-            <h3>Change or cancel</h3>
-            {session.isMoveRequested && !waiting ? (
-              <p className={styles.notice}>
-                <Icon name="info" size="sm" />
-                <span>
-                  {isCandidate
-                    ? `${session.otherName} cannot make this time. ${session.canMove ? 'Pick another one, or cancel' : 'You can still cancel'} for a full refund.`
-                    : `You asked ${session.otherName} to pick another time. Until they do, the session stays as it is.`}
-                </span>
-              </p>
-            ) : null}
-            {session.canMove ? (
-              <MovePanel
-                sessionId={id}
-                slots={session.moveSlots}
-                movesLeft={session.movesLeft}
-                isAsked={session.isMoveRequested}
-              />
-            ) : null}
-            {session.canAskToMove ? <AskToMoveButton sessionId={id} /> : null}
-            {session.canCancel ? (
-              <CancelButton
-                sessionId={id}
-                shownRefundPaise={session.refundIfCancelledPaise}
-                outcome={
-                  isCandidate
-                    ? `You get ${formatPaise(session.refundIfCancelledPaise ?? 0)} of ${formatPaise(session.pricePaise ?? 0)} back.`
-                    : 'The candidate gets a full refund, and you get no payout.'
-                }
-              />
-            ) : null}
-          </div>
-        ) : null}
+          {session.status === 'held' ? (
+            <div className={styles.section}>
+              <h2>Book this time (test)</h2>
+              {session.isPaymentChecking ? (
+                <p>
+                  {session.isPaymentCheckPaused
+                    ? 'We did not hear back about your payment, and checking payments is paused for now. A person at Rolish has been given this. If the payment went through, you get this session or all of the money back.'
+                    : 'We are checking your payment. Your time is kept until we know.'}
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Kept for you until{' '}
+                    {session.holdExpiresAt ? formatTime(session.holdExpiresAt) : 'soon'} IST.
+                  </p>
+                  {isOn ? (
+                    <PayPanel sessionId={id} pricePaise={session.pricePaise ?? 0} />
+                  ) : (
+                    <p>{BOOKING_OFF}</p>
+                  )}
+                </>
+              )}
+            </div>
+          ) : null}
 
-        <div className={styles.section}>
-          <h3>{isCandidate ? 'Refunds' : 'Payouts'}</h3>
-          <ul className={styles.policy}>
-            {(isCandidate ? REFUND_POLICY : PAYOUT_POLICY).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </div>
-        <div className={styles.section}>
-          <ReportForm sessionId={id} />
-        </div>
-      </Card>
-      <div>
-        <ButtonLink href="/insiders/sessions" variant="quiet" size="sm">
-          My sessions
-        </ButtonLink>
-      </div>
-    </div>
+          {session.canSetLink ? (
+            <div className={styles.section}>
+              <h2>Where you will meet</h2>
+              <LinkForm sessionId={id} link={session.meetingLink} />
+              <p className={styles.small}>
+                {session.otherName} sees the link from an hour before the start until half an hour
+                after the end.
+              </p>
+            </div>
+          ) : null}
+          {isOpen && isCandidate && session.linkState !== 'closed' ? (
+            <div className={styles.section}>
+              <h2>Joining</h2>
+              {session.meetingLink ? (
+                <>
+                  <div>
+                    <ButtonLink
+                      href={session.meetingLink}
+                      variant="primary"
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      prefetch={false}
+                    >
+                      Join the meeting
+                    </ButtonLink>
+                  </div>
+                  <p className={styles.small}>
+                    Opens {session.linkHost}, a site outside Rolish. {session.otherName} added this
+                    link. Do not record the conversation.
+                  </p>
+                </>
+              ) : (
+                <p>{joining(session)}</p>
+              )}
+            </div>
+          ) : null}
+
+          {session.canGiveFeedback ? (
+            <div className={styles.section}>
+              <h2>How did it go?</h2>
+              <FeedbackForm sessionId={id} />
+            </div>
+          ) : null}
+          {session.hasFeedback ? (
+            <div className={styles.section}>
+              <p className={styles.done}>Thank you. Your feedback was sent to Rolish.</p>
+            </div>
+          ) : null}
+
+          {session.canSayAbsent || session.otherSaidAbsent || session.youSaidAbsent ? (
+            <div className={styles.section}>
+              {session.otherSaidAbsent && isOpen ? (
+                <>
+                  <p>{session.otherName} says you did not come.</p>
+                  {session.canObject ? <DisputeButton sessionId={id} /> : null}
+                  {session.youObjected ? (
+                    <p>You said that you were there. A person at Rolish decides.</p>
+                  ) : null}
+                </>
+              ) : null}
+              {session.youSaidAbsent && isOpen ? (
+                <p>
+                  You said that {session.otherName} did not come.{' '}
+                  {session.otherObjected
+                    ? 'They say they were there. A person at Rolish decides.'
+                    : session.isUnderReview || waiting
+                      ? 'A person at Rolish looks at it before anything is settled.'
+                      : 'If they do not object, this is settled 24 hours after you said it.'}
+                </p>
+              ) : null}
+              {session.canSayAbsent ? (
+                <AbsentButton sessionId={id} other={session.otherName} />
+              ) : null}
+            </div>
+          ) : null}
+
+          {session.canCancel || session.canMove ? (
+            <div className={styles.section}>
+              <h2>Change or cancel</h2>
+              {session.isMoveRequested && !waiting ? (
+                <p className={styles.notice}>
+                  <Icon name="info" size="sm" />
+                  <span>
+                    {isCandidate
+                      ? `${session.otherName} cannot make this time. ${session.canMove ? 'Pick another one, or cancel' : 'You can still cancel'} for a full refund.`
+                      : `You asked ${session.otherName} to pick another time. Until they do, the session stays as it is.`}
+                  </span>
+                </p>
+              ) : null}
+              <div className={styles.choices}>
+                {session.canMove ? (
+                  <MovePanel
+                    sessionId={id}
+                    slots={session.moveSlots}
+                    movesLeft={session.movesLeft}
+                    isAsked={session.isMoveRequested}
+                  />
+                ) : null}
+                {session.canAskToMove ? <AskToMoveButton sessionId={id} /> : null}
+                {session.canCancel ? (
+                  <CancelButton
+                    sessionId={id}
+                    shownRefundPaise={session.refundIfCancelledPaise}
+                    outcome={
+                      isCandidate
+                        ? `You get ${formatPaise(session.refundIfCancelledPaise ?? 0)} of ${formatPaise(session.pricePaise ?? 0)} back.`
+                        : 'The candidate gets a full refund, and you get no payout.'
+                    }
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </Card>
+      </Frame>
+    </Stack>
   );
 }

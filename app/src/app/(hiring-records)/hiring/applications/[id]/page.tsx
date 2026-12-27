@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getApplication, getCompanyRole, requireVerifiedHiringPage } from '@/modules/hiring';
-import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
-import { listForApplication } from '@/modules/interviews';
+import { ApplicationView, CompanyOnHold, type Progress } from '@/modules/hiring/components';
+import { listForApplication, type TeamInterview } from '@/modules/interviews';
 import { TeamInterviewsCard } from '@/modules/interviews/components';
-import { listOffersForApplication } from '@/modules/offers';
+import { listOffersForApplication, type TeamOffer } from '@/modules/offers';
 import { TeamOffersCard } from '@/modules/offers/components';
 
 export const metadata: Metadata = { title: 'Application' };
@@ -41,19 +41,45 @@ export default async function ApplicationPage({
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   return (
-    <ApplicationView application={application}>
-      <TeamInterviewsCard
-        applicationId={application.applicationId}
-        interviews={interviews}
-        isClosed={isClosed}
-        now={now}
-      />
-      <TeamOffersCard
-        applicationId={application.applicationId}
-        offers={offers}
-        startWith={role?.engagement ?? undefined}
-        isClosed={isClosed}
-      />
-    </ApplicationView>
+    <ApplicationView
+      application={application}
+      progress={{ interview: interviewState(interviews), offer: offerState(offers) }}
+      interviews={
+        <TeamInterviewsCard
+          applicationId={application.applicationId}
+          interviews={interviews}
+          isClosed={isClosed}
+          now={now}
+        />
+      }
+      offers={
+        <TeamOffersCard
+          applicationId={application.applicationId}
+          offers={offers}
+          startWith={role?.engagement ?? undefined}
+          isClosed={isClosed}
+        />
+      }
+    />
   );
+}
+
+/** Of several interviews, the one that asks for something decides. */
+function interviewState(interviews: TeamInterview[]): Progress['interview'] {
+  if (interviews.some((item) => item.status === 'change_asked')) return 'times_asked';
+  if (interviews.some((item) => item.status === 'proposed')) return 'offered';
+  const booked = interviews.filter((item) => item.status === 'booked');
+  if (booked.some((item) => !item.hasStarted)) return 'booked';
+  return booked.length > 0 ? 'past' : 'none';
+}
+
+/** One that stands comes first; else the newest, if the candidate said no to it. */
+function offerState(offers: TeamOffer[]): Progress['offer'] {
+  const live = offers.find((offer) => offer.status === 'open' || offer.status === 'accepted');
+  if (live) return live.status === 'accepted' ? 'accepted' : 'open';
+  const newest = offers.reduce<TeamOffer | null>(
+    (best, offer) => (best === null || offer.id > best.id ? offer : best),
+    null,
+  );
+  return newest?.status === 'declined' ? 'declined' : 'none';
 }

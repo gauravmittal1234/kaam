@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Button, Field, Icon } from '@/components/ui';
-import styles from './profile.module.css';
+import { Button, Icon } from '@/components/ui';
+import styles from './form.module.css';
 
 export interface TagInputProps {
   label: string;
@@ -12,12 +12,13 @@ export interface TagInputProps {
   onChange: (values: string[]) => void;
   max: number;
   placeholder?: string;
+  /** Common answers, offered as chips until they are chosen. */
   suggestions?: readonly string[];
   hint?: string;
   error?: string | null;
 }
 
-/** A short list of free-text values: type one, press Enter or Add; remove with its ×. */
+/** A short list of free-text values in one box: type one, press Enter or Add; remove with its ×. */
 export function TagInput({
   label,
   noun,
@@ -25,71 +26,93 @@ export function TagInput({
   onChange,
   max,
   placeholder,
-  suggestions,
+  suggestions = [],
   hint,
   error,
 }: TagInputProps) {
-  const listId = useId();
+  const id = useId();
   const [draft, setDraft] = useState('');
+  const has = (value: string) =>
+    values.some((existing) => existing.toLowerCase() === value.toLowerCase());
 
-  function add() {
-    const value = draft.replace(/,+$/, '').trim().slice(0, 120);
-    if (!value) return;
-    if (!values.some((existing) => existing.toLowerCase() === value.toLowerCase())) {
-      onChange([...values, value]);
-    }
+  function add(typed: string) {
+    const value = typed.replace(/,+$/, '').trim().slice(0, 120);
+    if (value && !has(value)) onChange([...values, value]);
+  }
+  function addDraft() {
+    add(draft);
     setDraft('');
   }
 
-  const full = values.length >= max;
+  const isFull = values.length >= max;
+  const offered = isFull ? [] : suggestions.filter((suggestion) => !has(suggestion));
   return (
-    <div className={styles.stack}>
-      {values.length > 0 ? (
-        <ul className={styles.chips} role="list" aria-label={`Added ${noun}s`}>
-          {values.map((value) => (
-            <li key={value} className={styles.tag}>
-              <span>{value}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${noun} ${value}`}
-                onClick={() => onChange(values.filter((existing) => existing !== value))}
-              >
-                <Icon name="x" size="sm" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <div className={styles.tags}>
+      <label htmlFor={id}>{label}</label>
       <div className={styles.addRow}>
-        <Field
-          label={label}
-          name={`add-${noun}`}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ',') {
-              event.preventDefault();
-              add();
-            }
-          }}
-          placeholder={full ? `Up to ${max}` : placeholder}
-          disabled={full}
-          maxLength={120}
-          autoComplete="off"
-          list={suggestions ? listId : undefined}
-          hint={hint}
-          error={error}
-        />
-        <Button variant="quiet" onClick={add} disabled={full} aria-label={`Add ${noun}`}>
+        <div className={styles.tagBox} data-invalid={error ? '' : undefined}>
+          {values.length > 0 ? (
+            <ul className={styles.chips} role="list" aria-label={`Added ${noun}s`}>
+              {values.map((value) => (
+                <li key={value} className={styles.tag}>
+                  <span>{value}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${noun} ${value}`}
+                    onClick={() => onChange(values.filter((existing) => existing !== value))}
+                  >
+                    <Icon name="x" size="sm" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <input
+            id={id}
+            name={`add-${noun}`}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ',') {
+                event.preventDefault();
+                addDraft();
+              }
+            }}
+            placeholder={isFull ? `Up to ${max}` : values.length > 0 ? 'Add another' : placeholder}
+            disabled={isFull}
+            maxLength={120}
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          />
+        </div>
+        <Button onClick={addDraft} disabled={isFull} aria-label={`Add ${noun}`}>
           Add
         </Button>
       </div>
-      {suggestions ? (
-        <datalist id={listId}>
-          {suggestions.map((suggestion) => (
-            <option key={suggestion} value={suggestion} />
+      {error ? (
+        <p id={`${id}-error`} role="alert" className={styles.error}>
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className={styles.hint}>
+          {hint}
+        </p>
+      ) : null}
+      {offered.length > 0 ? (
+        <div className={styles.offered}>
+          {offered.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              aria-label={`Add ${suggestion}`}
+              onClick={() => add(suggestion)}
+            >
+              <Icon name="plus" size="sm" />
+              {suggestion}
+            </button>
           ))}
-        </datalist>
+        </div>
       ) : null}
     </div>
   );

@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, type ReactNode } from 'react';
-import { Button, Card, CardBody, CardHeader } from '@/components/ui';
+import { MessagePage } from '@/components/forms/MessagePage';
+import { Button, Card, CardBody, Frame, PageHeader } from '@/components/ui';
 import type { LinkState } from './actions';
 import styles from './waitlist.module.css';
 
@@ -33,25 +34,36 @@ export function LinkCard({
   dead: Said;
 }) {
   const [state, send, isBusy] = useActionState<LinkState, FormData>(action, {});
-  const isOver = isDead || state.result !== undefined;
-  const shown = state.result === 'done' ? done : isOver ? dead : ask;
+  if (isDead || state.result !== undefined) {
+    const isDone = state.result === 'done';
+    const said = isDone ? done : dead;
+    return (
+      <div role={state.result ? 'status' : undefined}>
+        <MessagePage
+          title={said.title}
+          icon={isDone ? 'check' : 'link'}
+          tone={isDone ? 'good' : 'plain'}
+        >
+          {said.body}
+        </MessagePage>
+      </div>
+    );
+  }
   return (
-    <Card>
-      <CardHeader level={1} title={shown.title} />
-      <CardBody>
-        <div className={styles.stack} role={state.result ? 'status' : undefined}>
-          <p>{shown.body}</p>
-          {isOver ? null : details}
-          {isOver ? null : (
-            <form action={send}>
-              <input type="hidden" name="token" value={token} />
-              <Button type="submit" variant="primary" busy={isBusy}>
-                {button}
-              </Button>
-            </form>
-          )}
-        </div>
-      </CardBody>
-    </Card>
+    <Frame kind="single">
+      <PageHeader title={ask.title} />
+      <Card>
+        <CardBody className={styles.ask}>
+          <p>{ask.body}</p>
+          {details}
+          <form action={send}>
+            <input type="hidden" name="token" value={token} />
+            <Button type="submit" variant="primary" busy={isBusy}>
+              {button}
+            </Button>
+          </form>
+        </CardBody>
+      </Card>
+    </Frame>
   );
 }

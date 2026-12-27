@@ -1,0 +1,287 @@
+/* One application: the steps across the top, what happens next, and the rail. */
+
+.headRow {
+  display: grid;
+  gap: 8px;
+}
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: center;
+}
+
+/* ---- the stage, as steps ---- */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 24px var(--pad) 20px;
+  display: flex;
+}
+.steps li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  text-align: center;
+  color: var(--mute);
+}
+.steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  right: calc(50% + 16px);
+  left: calc(-50% + 16px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.steps li[data-state='done'] + li::before {
+  background: var(--ink);
+}
+.dot {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  border: 2px solid var(--line2);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+}
+.steps li[data-state='done'] .dot {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.dot svg {
+  width: 14px;
+  height: 14px;
+}
+.steps li[data-state='now'] .dot {
+  border: 7px solid var(--ink);
+}
+.stepName {
+  font: 500 14px/20px var(--body);
+}
+.steps li[data-state='done'] .stepName {
+  color: var(--ink2);
+}
+.steps li[data-state='now'] .stepName {
+  color: var(--ink);
+  font-weight: 600;
+}
+.stepDate {
+  font: 400 12px/16px var(--body);
+}
+.setStage {
+  border-top: 1px solid var(--line);
+  padding: 4px var(--pad);
+}
+.setStage summary,
+.about summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  width: fit-content;
+  cursor: pointer;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ind);
+}
+.setStage[open] {
+  padding-bottom: 20px;
+}
+.setStage form {
+  max-width: 420px;
+}
+
+/* ---- what happens next ---- */
+.next {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 20px var(--pad);
+}
+.nextMark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  display: grid;
+  place-items: center;
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.next[data-needs-you] .nextMark {
+  background: var(--mar);
+  color: var(--ink);
+}
+.nextWords h2 {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+.nextWords p {
+  margin-top: 4px;
+  color: var(--ink2);
+  max-width: 60ch;
+}
+.nextNote {
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+  color: var(--ink2);
+}
+
+/* ---- the timeline ---- */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) 20px;
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding-bottom: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+.timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 15.5px;
+  top: 36px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--line2);
+}
+.eventMark {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.timeline li[data-turning] .eventMark {
+  background: var(--ink);
+  color: var(--surface);
+}
+.timeline strong {
+  display: block;
+  padding-top: 6px;
+  font: 500 14px/20px var(--body);
+}
+.timeline li[data-turning] strong {
+  font-weight: 600;
+}
+.timeline time {
+  padding-top: 7px;
+}
+
+/* ---- the rail ---- */
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) 20px;
+  display: grid;
+  gap: 16px;
+}
+.people li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.people strong {
+  font: var(--t-label);
+}
+.railNote {
+  padding: 12px var(--pad) 16px;
+  border-top: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0 calc(var(--pad) - 12px) 8px;
+}
+.page {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px var(--pad) 20px;
+  border-top: 1px solid var(--line);
+}
+.about p {
+  font: var(--t-meta);
+  color: var(--mute);
+  padding-bottom: 8px;
+}
+.channels {
+  padding: 0 var(--pad) var(--pad);
+}
+
+@media (max-width: 640px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top > :first-child {
+    display: none;
+  }
+  .steps {
+    padding: 16px 4px;
+  }
+  .stepName {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .stepDate {
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .next {
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+    padding: 16px;
+  }
+  .next > a {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+  .timeline li {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .timeline time {
+    grid-column: 2;
+    padding-top: 0;
+  }
+}
+
+/* A line with its button; the form it opens takes the whole width. */
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+}
+.add > p {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.add > form {
+  flex: 1 1 100%;
+}

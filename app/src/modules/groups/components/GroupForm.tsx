@@ -92,7 +92,7 @@ export function GroupForm({ groupId, initial }: { groupId?: number; initial?: Va
         <legend>Topics (up to {GROUP_TOPICS_MAX})</legend>
         <div className={styles.topics}>
           {GROUP_TOPICS.map((topic) => (
-            <label key={topic}>
+            <label key={topic} className={styles.chip}>
               <input
                 type="checkbox"
                 checked={values.topics.includes(topic)}
@@ -108,30 +108,39 @@ export function GroupForm({ groupId, initial }: { groupId?: number; initial?: Va
       </fieldset>
       <fieldset className={styles.choices}>
         <legend>Who can join</legend>
-        <label>
+        <label className={styles.option}>
           <input
             type="radio"
             name="joinMode"
             checked={values.joinMode === 'invite'}
             onChange={() => set({ joinMode: 'invite' })}
           />
-          <span>Invite only. People join with a link you send them.</span>
+          <span>
+            <b>Invite only.</b> People join with a link you send them.
+          </span>
         </label>
-        <label>
+        <label className={styles.option}>
           <input
             type="radio"
             name="joinMode"
             checked={values.joinMode === 'open'}
             onChange={() => set({ joinMode: 'open' })}
           />
-          <span>Open. Any candidate on Rolish can find it and join.</span>
+          <span>
+            <b>Open.</b> Any candidate on Rolish can find it and join.
+          </span>
         </label>
       </fieldset>
       <p className={styles.small}>
         Only candidates can be in groups. Hiring teams cannot see groups, posts or members.
       </p>
       <div className={styles.row}>
-        <Button type="submit" variant="primary" busy={pending} disabled={!values.name.trim()}>
+        <Button
+          type="submit"
+          variant={groupId ? 'outline' : 'primary'}
+          busy={pending}
+          disabled={!values.name.trim()}
+        >
           {groupId === undefined ? 'Create group' : 'Save changes'}
         </Button>
         <span role="status" className={styles.small}>

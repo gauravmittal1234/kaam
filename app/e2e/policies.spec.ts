@@ -2,11 +2,6 @@ import { expect, test } from '@playwright/test';
 import { SITE_URL } from '../playwright.config';
 import { expectNoSidewaysScroll } from './helpers';
 
-/** The website asks Google for its fonts. The tests contact nobody. */
-test.beforeEach(async ({ context }) => {
-  await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort());
-});
-
 test('the policy pages say that they are drafts, and no page of the website links to them', async ({
   page,
 }) => {
@@ -24,4 +19,16 @@ test('the policy pages say that they are drafts, and no page of the website link
       ),
     ).toHaveCount(0);
   }
+});
+
+test('no page of the website asks anyone else for anything', async ({ page }) => {
+  const elsewhere: string[] = [];
+  page.on('request', (request) => {
+    const { origin, protocol } = new URL(request.url());
+    if (protocol !== 'data:' && origin !== SITE_URL) elsewhere.push(request.url());
+  });
+  for (const name of ['index', 'hiring', 'insiders', 'pricing', 'start', 'trust', 'leave', '404']) {
+    await page.goto(`${SITE_URL}/${name}.html`, { waitUntil: 'networkidle' });
+  }
+  expect(elsewhere).toEqual([]);
 });

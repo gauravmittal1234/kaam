@@ -13,7 +13,6 @@ import {
   insertMessage,
   insertNote,
   insertStageEvent,
-  loadAttention,
   loadCompanyApplication,
   loadMessages,
   loadNotes,
@@ -24,7 +23,6 @@ import {
 } from './application-queries';
 import { notifyCandidateOfApplication } from './notify';
 import { inTransaction, lockKey } from './queries';
-import { listCompanyRoles, type CompanyRoleSummary } from './roles';
 import { assertNotOnHold, lockActorCompany, mayReadApplicants } from './standing';
 import {
   APPLICATION_STAGES,
@@ -49,8 +47,8 @@ import {
  *
  * While the company is on hold every function here refuses, but for closing an application.
  *
- * A hiring user sees what the candidate sent and nothing else. There is no way to list,
- * search, sort or filter candidates other than by the role they applied to.
+ * A hiring user sees what the candidate sent and nothing else. Lists across roles are in
+ * `inbox.ts`: people who applied to this company, by role and stage, and nobody else.
  */
 
 const NOT_FOUND = 'That application was not found.';
@@ -410,34 +408,4 @@ export async function readApplicationVoice(
   );
   if (!row || row.voiceIntroId === null) return null;
   return readVoiceIntro(row.candidateUserId, row.voiceIntroId);
-}
-
-export interface AttentionItem {
-  kind: 'new_application' | 'unanswered_message';
-  applicationId: number;
-  candidateName: string;
-  roleId: number;
-  roleTitle: string;
-  at: Date;
-}
-
-export interface HiringHome {
-  /** The company's roles, open first, each with real counts by stage. */
-  roles: CompanyRoleSummary[];
-  /** Threads where the candidate wrote last, then applications nobody has moved yet. */
-  attention: AttentionItem[];
-}
-
-export async function getHiringHome(actor: HiringActor): Promise<HiringHome> {
-  const [roles, { fresh, unanswered }] = await Promise.all([
-    listCompanyRoles(actor),
-    loadAttention(actor.companyId),
-  ]);
-  return {
-    roles,
-    attention: [
-      ...unanswered.map((item) => ({ kind: 'unanswered_message' as const, ...item })),
-      ...fresh.map((item) => ({ kind: 'new_application' as const, ...item })),
-    ],
-  };
 }

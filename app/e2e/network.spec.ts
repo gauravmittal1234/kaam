@@ -87,6 +87,11 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(page.getByTestId('connection-row')).toHaveCount(1);
     expect(page.url()).not.toContain('Farah');
 
+    // First on the screen: people at companies with a job that fits.
+    const hiring = page.getByTestId('known-hiring');
+    await expect(hiring).toContainText('Tidewater Pay (fictional)');
+    await expect(hiring).toContainText('Farah Qureshi');
+
     // On a role at that company: "You know 2 people at this company".
     await page.goto('/matches');
     await page.getByRole('link', { name: SAMPLE_ROLE }).first().click();
@@ -150,6 +155,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await expect(tara).toContainText('Company set by you');
 
     // Several at once.
+    await page.getByRole('button', { name: 'Select several' }).click();
     await page.getByLabel('Select Farah Qureshi').check();
     await page.getByLabel('Select Dev Malhotra').check();
     const bulk = page.getByTestId('bulk-company');

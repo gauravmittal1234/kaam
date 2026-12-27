@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { addCommentAction, createPostAction, editPostAction } from '@/app/actions/groups';
-import { Button, Icon, TextAreaField } from '@/components/ui';
+import { Avatar, Button, Icon, TextAreaField } from '@/components/ui';
 import { COMMENT_MAX_CHARS, POST_MAX_CHARS, type SensitiveKind } from '../constants';
 import styles from './groups.module.css';
 
@@ -20,6 +20,12 @@ function listOf(kinds: SensitiveKind[]): string {
     ? (words[0] ?? '')
     : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 }
+
+const PLACEHOLDER = {
+  post: 'Share a role, an interview note or a question',
+  comment: 'Add a comment',
+  edit: '',
+};
 
 type Target =
   | { kind: 'post'; groupId: number; sharedRoleId?: number }
@@ -43,10 +49,13 @@ export function PostingReminder() {
  */
 export function Composer({
   target,
+  name,
   onDone,
   onCancel,
 }: {
   target: Target;
+  /** The writer's name in groups, for the picture beside the box. */
+  name?: string;
   onDone?: (postId: number | null) => void;
   onCancel?: () => void;
 }) {
@@ -101,58 +110,65 @@ export function Composer({
   const submit = target.kind === 'post' ? 'Post' : isComment ? 'Comment' : 'Save';
 
   return (
-    <div className={styles.post} data-testid={`composer-${target.kind}`}>
-      <TextAreaField
-        name={`${target.kind}-text`}
-        label={label}
-        rows={isComment ? 2 : 4}
-        maxLength={max}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          setWarnings([]);
-        }}
-      />
-      <PostingReminder />
-      {warnings.length > 0 ? (
-        <div className={styles.notice} role="alert" data-testid="sensitive-warning">
-          <Icon name="info" size="sm" />
-          <div>
-            <span>
-              This looks like it has {listOf(warnings)} in it. If it belongs to someone else, take
-              it out. Nothing has been posted yet.
-            </span>
-            <div className={styles.row}>
-              <Button size="sm" busy={pending} onClick={() => send(true)}>
-                Post anyway
-              </Button>
-              <Button size="sm" variant="quiet" onClick={() => setWarnings([])}>
-                Let me change it
-              </Button>
+    <div className={styles.composer} data-testid={`composer-${target.kind}`}>
+      {name ? <Avatar name={name} size={isComment ? 'sm' : 'md'} /> : null}
+      <div className={styles.composerMain}>
+        <TextAreaField
+          name={`${target.kind}-text`}
+          label={label}
+          hideLabel={!canBeEmpty}
+          placeholder={PLACEHOLDER[target.kind]}
+          rows={isComment ? 1 : 2}
+          maxLength={max}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setWarnings([]);
+          }}
+        />
+        {warnings.length > 0 ? (
+          <div className={styles.notice} role="alert" data-testid="sensitive-warning">
+            <Icon name="info" size="sm" />
+            <div>
+              <span>
+                This looks like it has {listOf(warnings)} in it. If it belongs to someone else, take
+                it out. Nothing has been posted yet.
+              </span>
+              <div className={styles.row}>
+                <Button size="sm" busy={pending} onClick={() => send(true)}>
+                  Post anyway
+                </Button>
+                <Button size="sm" variant="quiet" onClick={() => setWarnings([])}>
+                  Let me change it
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      ) : (
-        <div className={styles.row}>
-          <Button
-            variant="primary"
-            size={isComment ? 'sm' : 'md'}
-            busy={pending}
-            disabled={!canBeEmpty && !text.trim()}
-            onClick={() => send(false)}
-          >
-            {submit}
-          </Button>
-          {onCancel ? (
-            <Button variant="quiet" size={isComment ? 'sm' : 'md'} onClick={onCancel}>
-              Cancel
-            </Button>
-          ) : null}
-        </div>
-      )}
-      <p role="alert" className={styles.formError} hidden={!error}>
-        {error}
-      </p>
+        ) : (
+          <div className={styles.composerFoot}>
+            <PostingReminder />
+            <div className={styles.row}>
+              <Button
+                variant="primary"
+                size="sm"
+                busy={pending}
+                disabled={!canBeEmpty && !text.trim()}
+                onClick={() => send(false)}
+              >
+                {submit}
+              </Button>
+              {onCancel ? (
+                <Button size="sm" onClick={onCancel}>
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        )}
+        <p role="alert" className={styles.formError} hidden={!error}>
+          {error}
+        </p>
+      </div>
     </div>
   );
 }

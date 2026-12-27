@@ -1,7 +1,7 @@
+import { MessagePage } from '@/components/forms/MessagePage';
 import { KIND_LABEL, readConfirmLink } from '@/modules/waitlist';
 import { confirmPlaceAction } from '../../actions';
 import { LinkCard } from '../../LinkCard';
-import { Message } from '../../Message';
 import styles from '../../waitlist.module.css';
 
 const DONE = {
@@ -17,7 +17,13 @@ const DEAD = {
 export default async function ConfirmPage({ params }: PageProps<'/waitlist/confirm/[token]'>) {
   const { token } = await params;
   const link = await readConfirmLink(token);
-  if (link.state === 'confirmed') return <Message title={DONE.title}>{DONE.body}</Message>;
+  if (link.state === 'confirmed') {
+    return (
+      <MessagePage title={DONE.title} icon="check" tone="good">
+        {DONE.body}
+      </MessagePage>
+    );
+  }
   return (
     <LinkCard
       action={confirmPlaceAction}
@@ -32,18 +38,22 @@ export default async function ConfirmPage({ params }: PageProps<'/waitlist/confi
           <>
             {/* Someone else may have typed these words: they are plain text, never a link. */}
             <dl className={styles.details}>
-              <dt>Name</dt>
-              <dd>{link.name}</dd>
-              <dt>Joining as</dt>
-              <dd>{KIND_LABEL[link.kind]}</dd>
+              <div>
+                <dt>Name</dt>
+                <dd>{link.name}</dd>
+              </div>
+              <div>
+                <dt>Joining as</dt>
+                <dd>{KIND_LABEL[link.kind]}</dd>
+              </div>
               {link.wanted ? (
-                <>
+                <div>
                   <dt>Role or company</dt>
                   <dd>{link.wanted}</dd>
-                </>
+                </div>
               ) : null}
             </dl>
-            <p className="sm mute">
+            <p className={styles.not}>
               Not what you typed? Then someone else used your address. Do not confirm: fill in the
               form on our website again and use the link in the new email.
             </p>

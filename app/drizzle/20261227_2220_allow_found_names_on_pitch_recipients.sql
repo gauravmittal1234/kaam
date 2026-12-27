@@ -22,4 +22,4 @@ ALTER TABLE pitch_recipients
       OR (email_source IS NOT DISTINCT FROM 'finder' AND found_reason IS NOT NULL));
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261227_1920_allow_found_names_on_pitch_recipients.sql', now(), 'kaam-build@localhost');
+VALUES ('20261227_2220_allow_found_names_on_pitch_recipients.sql', now(), 'kaam-build@localhost');

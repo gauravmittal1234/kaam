@@ -20,4 +20,4 @@ CREATE TABLE finder_credits (
 );
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261227_1900_create_finder_credits.sql', now(), 'kaam-build@localhost');
+VALUES ('20261227_2200_create_finder_credits.sql', now(), 'kaam-build@localhost');

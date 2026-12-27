@@ -1,0 +1,242 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeDb, getPool } from '@/lib/db';
+import {
+  acceptSlot,
+  askForOtherTimes,
+  listOwnInterviews,
+  proposeInterview,
+  proposeNewTimes,
+} from '@/modules/interviews';
+import { answerOffer, makeOffer } from '@/modules/offers';
+import { resetPorts } from '@/ports/registry';
+import { setUpApplicationWorld, type ApplicationWorld } from '@/test/applications';
+import { expectNoCandidatePay } from '@/test/hiring';
+import { markHiringThreadSeen, moveStage, sendHiringMessage } from './applications';
+import { sendCandidateMessage } from './candidate';
+import { countHiringWaiting, getHiringHome, listApplicants, listConversations } from './inbox';
+
+/** What waits for a company, across its roles, and that no other company is told any of it. */
+
+const at = (time: string) => ({ now: new Date(`2026-12-26T${time}:00Z`) });
+const PROPOSAL = {
+  slots: ['2026-12-28T10:30', '2026-12-29T15:00'],
+  durationMinutes: 45,
+  format: 'video',
+  place: 'https://meet.example.test/abc',
+  attendees: 'Priya Example',
+  note: '',
+};
+const OFFER = {
+  engagement: 'full_time',
+  fixedYearly: 4_000_000,
+  variableYearly: null,
+  joiningBonus: null,
+  esopText: '',
+  rate: null,
+  ratePeriod: null,
+  lengthMonths: null,
+  startDate: null,
+  answerBy: null,
+  note: '',
+};
+
+let world: ApplicationWorld;
+beforeEach(async () => {
+  world = await setUpApplicationWorld();
+});
+afterEach(() => resetPorts());
+afterAll(() => closeDb());
+
+const kinds = async (hiring = world.priya) =>
+  (await getHiringHome(hiring.actor)).attention.map((item) => item.kind);
+const badges = (hiring = world.priya) => countHiringWaiting(hiring.actor);
+
+async function askedForOtherTimes(): Promise<number> {
+  const { interviewId } = await proposeInterview(
+    world.priya.actor,
+    world.applicationId,
+    PROPOSAL,
+    at('07:00'),
+  );
+  const [slot] = (await listOwnInterviews(world.asha, at('07:05')))[0]!.slots;
+  await acceptSlot(world.asha, interviewId, slot!.id, at('07:10'));
+  await askForOtherTimes(world.asha, interviewId, 'After 5 pm, please', at('07:20'));
+  return interviewId;
+}
+
+async function answered(answer: 'accepted' | 'declined'): Promise<void> {
+  const { offerId } = await makeOffer(world.priya.actor, world.applicationId, OFFER, at('08:00'));
+  await answerOffer(world.asha, offerId, answer, at('08:10'));
+}
+
+describe('what waits for a company', () => {
+  it('lists a new application, and counts it', async () => {
+    expect(await kinds()).toEqual(['new_application']);
+    expect(await badges()).toEqual({ applicants: 1, messages: 0 });
+    await moveStage(world.priya.actor, world.applicationId, 'shortlisted', at('07:00'));
+    expect(await kinds()).toEqual([]);
+    expect(await badges()).toEqual({ applicants: 0, messages: 0 });
+  });
+
+  it('says when the candidate asked for other interview times, until new ones are offered', async () => {
+    const interviewId = await askedForOtherTimes();
+    const { attention } = await getHiringHome(world.priya.actor);
+    expect(attention).toEqual([
+      expect.objectContaining({
+        kind: 'times_asked',
+        note: 'After 5 pm, please',
+        candidateName: 'Asha Sample',
+        applicationId: world.applicationId,
+        at: at('07:20').now,
+      }),
+    ]);
+    expect(await badges()).toMatchObject({ applicants: 1 });
+    await proposeNewTimes(world.priya.actor, interviewId, PROPOSAL, at('07:30'));
+    expect(await kinds()).toEqual([]);
+  });
+
+  it('says when an offer was accepted, until the application is closed', async () => {
+    await answered('accepted');
+    expect(await kinds()).toEqual(['offer_accepted']);
+    expect(await badges()).toMatchObject({ applicants: 1 });
+    await sendHiringMessage(world.priya.actor, world.applicationId, 'Wonderful!', at('08:20'));
+    expect(await kinds()).toEqual(['offer_accepted']);
+    await moveStage(world.priya.actor, world.applicationId, 'hired', at('08:30'));
+    expect(await kinds()).toEqual([]);
+  });
+
+  it('says when an offer was declined, until the team writes back or offers again', async () => {
+    await answered('declined');
+    expect(await kinds()).toEqual(['offer_declined']);
+    await makeOffer(world.priya.actor, world.applicationId, OFFER, at('08:20'));
+    expect(await kinds()).toEqual([]);
+    const { rows } = await getPool().query<{ id: number }>('SELECT max(id) AS id FROM offers');
+    await answerOffer(world.asha, rows[0]!.id, 'declined', at('08:30'));
+    expect(await kinds()).toEqual(['offer_declined']);
+    await sendHiringMessage(world.priya.actor, world.applicationId, 'Thank you.', at('08:40'));
+    expect(await kinds()).toEqual([]);
+  });
+
+  it('puts the most pressing first and never gives a figure away', async () => {
+    await askedForOtherTimes();
+    await sendHiringMessage(world.priya.actor, world.applicationId, 'Hello', at('07:30'));
+    await sendCandidateMessage(world.asha, world.applicationId, 'Hello back', at('07:40'));
+    await answered('declined');
+    const home = await getHiringHome(world.priya.actor);
+    expect(home.attention.map((item) => item.kind)).toEqual([
+      'times_asked',
+      'offer_declined',
+      'unanswered_message',
+    ]);
+    expectNoCandidatePay(home);
+    expect(JSON.stringify(home)).not.toContain('4000000');
+  });
+});
+
+describe('applicants across roles', () => {
+  it('gives what the row shows and nothing more about the person', async () => {
+    const list = await listApplicants(world.priya.actor);
+    expect(list).toMatchObject({ total: 1, counts: { new: 1 } });
+    expect(list.roles).toEqual([
+      expect.objectContaining({ roleId: world.roleId, total: 1, isOpen: true }),
+    ]);
+    expect(Object.keys(list.items[0]!).sort()).toEqual([
+      'applicationId',
+      'candidateName',
+      'headline',
+      'needs',
+      'receivedAt',
+      'roleId',
+      'roleTitle',
+      'source',
+      'stage',
+    ]);
+    expectNoCandidatePay(list);
+    expect(JSON.stringify(list)).not.toMatch(/@|candidateUserId|pitchId/);
+  });
+
+  it('filters by role and stage, and keeps the counts of the other stages', async () => {
+    const { actor } = world.priya;
+    expect((await listApplicants(actor, { stage: 'offer' })).items).toEqual([]);
+    expect((await listApplicants(actor, { stage: 'offer' })).counts.new).toBe(1);
+    expect(
+      (await listApplicants(actor, { stage: 'new', roleId: world.roleId })).items,
+    ).toHaveLength(1);
+    expect(await listApplicants(actor, { roleId: 2_000_000_000 })).toMatchObject({
+      items: [],
+      total: 0,
+    });
+  });
+
+  it('puts whoever needs something before whoever came later', async () => {
+    // A second, later application that waits for nothing, made from the first one's row.
+    await getPool().query(`WITH person AS (
+        INSERT INTO users (email, kind) VALUES ('later@example.test', 'candidate') RETURNING id
+      ), pitch AS (
+        INSERT INTO pitches (user_id, company_id, role_id, status)
+        SELECT person.id, p.company_id, p.role_id, 'needs_review' FROM person, pitches p LIMIT 1
+        RETURNING id, user_id
+      )
+      INSERT INTO applications (role_id, company_id, candidate_user_id, pitch_id, source,
+        candidate_name, email_subject, email_body, case_study_body, resume_body, content_hash,
+        stage, created_at)
+      SELECT a.role_id, a.company_id, pitch.user_id, pitch.id, a.source, 'Later Example',
+        a.email_subject, a.email_body, a.case_study_body, a.resume_body, a.content_hash,
+        'shortlisted', a.created_at + interval '1 hour' FROM applications a, pitch`);
+    const { items } = await listApplicants(world.priya.actor);
+    expect(items.map((item) => item.candidateName)).toEqual(['Asha Sample', 'Later Example']);
+  });
+});
+
+describe('conversations', () => {
+  it('lists threads with the last words, unread until someone opens them', async () => {
+    const { actor } = world.priya;
+    expect(await listConversations(actor)).toEqual([]);
+    await sendHiringMessage(actor, world.applicationId, 'Could we talk?', at('07:00'));
+    expect(await listConversations(actor)).toEqual([
+      expect.objectContaining({ lastSide: 'hiring', lastBody: 'Could we talk?', unread: 0 }),
+    ]);
+    await sendCandidateMessage(world.asha, world.applicationId, 'Tuesday works.', at('07:10'));
+    expect(await listConversations(actor)).toEqual([
+      expect.objectContaining({ lastSide: 'candidate', lastBody: 'Tuesday works.', unread: 1 }),
+    ]);
+    expect(await badges()).toMatchObject({ messages: 1 });
+    await markHiringThreadSeen(actor, world.applicationId, at('07:20'));
+    expect(await badges()).toMatchObject({ messages: 0 });
+    // Read is not answered: the home still asks for a reply.
+    expect(await kinds()).toContain('unanswered_message');
+  });
+});
+
+describe('another company', () => {
+  it('sees nothing of any of it, even with the ids', async () => {
+    await askedForOtherTimes();
+    await sendHiringMessage(world.priya.actor, world.applicationId, 'Hello', at('07:30'));
+    await sendCandidateMessage(world.asha, world.applicationId, 'Hello back', at('07:40'));
+    await answered('accepted');
+    const { zed } = world;
+    expect((await getHiringHome(zed.actor)).attention).toEqual([]);
+    expect(await listConversations(zed.actor)).toEqual([]);
+    expect(await badges(zed)).toEqual({ applicants: 0, messages: 0 });
+    for (const filter of [{}, { roleId: world.roleId }, { stage: 'offer' as const }]) {
+      const list = await listApplicants(zed.actor, filter);
+      expect(list).toMatchObject({ items: [], total: 0, roles: [] });
+      expect(JSON.stringify(list)).not.toContain('Asha');
+    }
+    // The people it is for do see it.
+    expect(await badges(world.ravi)).toEqual({ applicants: 1, messages: 1 });
+    expect((await listApplicants(world.ravi.actor)).items).toHaveLength(1);
+  });
+
+  it('nor does a company Rolish has not reviewed', async () => {
+    // Tidewater is a listed company, which counts as reviewed. Make it one its team added.
+    await getPool().query(
+      'UPDATE companies SET created_by_user_id = $1, reviewed_at = NULL WHERE id = $2',
+      [world.priya.actor.userId, world.companyId],
+    );
+    expect((await listApplicants(world.priya.actor)).items).toEqual([]);
+    expect(await listConversations(world.priya.actor)).toEqual([]);
+    expect(await badges()).toEqual({ applicants: 0, messages: 0 });
+    expect(await kinds()).toEqual([]);
+  });
+});

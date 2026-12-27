@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { Frame } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getMailbox, MAILBOX_NOTES, safeReturnPath } from '@/modules/mailbox';
-import { MailboxCard, mailboxStyles } from '@/modules/mailbox/components';
+import { MailboxCard } from '@/modules/mailbox/components';
 import { mailState } from '@/modules/outreach';
 import { formatDay } from '@/modules/outreach/format';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
@@ -30,19 +31,27 @@ export default async function PreferencesPage({
   ]);
   const firstRun = !preferences.isSaved && profile !== null;
   const note = MAILBOX_NOTES.find((item) => item === gmail) ?? null;
+  const mailboxCard = (
+    <MailboxCard
+      state={mail.state}
+      address={mail.address}
+      connectedOn={mailbox ? formatDay(mailbox.connectedAt) : null}
+      note={note}
+      back={safeReturnPath(back)}
+    />
+  );
   return (
-    <div className={mailboxStyles.stack}>
+    <Frame kind="single">
+      {/* Someone who has just been to Google reads how that went first. */}
+      {note ? mailboxCard : null}
+      <PreferencesForm
+        initial={preferences}
+        pay={pay}
+        firstRun={firstRun}
+        hasProfile={profile !== null}
+      />
       {/* Not a step of the first run: connecting is asked for when there is a pitch to send. */}
-      {firstRun && !note ? null : (
-        <MailboxCard
-          state={mail.state}
-          address={mail.address}
-          connectedOn={mailbox ? formatDay(mailbox.connectedAt) : null}
-          note={note}
-          back={safeReturnPath(back)}
-        />
-      )}
-      <PreferencesForm initial={preferences} pay={pay} firstRun={firstRun} />
-    </div>
+      {firstRun || note ? null : mailboxCard}
+    </Frame>
   );
 }

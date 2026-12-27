@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { requirePageUser } from '@/lib/auth';
-import { getConfirmedProfile } from '@/modules/profile';
+import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { ProfileForm } from '@/modules/profile/components';
 
 export const metadata: Metadata = { title: 'Fill in your profile' };
@@ -17,6 +17,7 @@ export default async function ManualProfilePage() {
       initial={{ fullName: user.displayName ?? '', experience: [], education: [], skills: [] }}
       sources={{}}
       resumeFileId={null}
+      isSetup={!(await getPreferences(user.id)).isSaved}
     />
   );
 }

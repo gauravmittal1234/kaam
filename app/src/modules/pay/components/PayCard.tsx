@@ -2,8 +2,14 @@ import { Card, CardHeader } from '@/components/ui';
 import { shortRupees } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { formatDay, formatPay } from '@/modules/matching/format';
-import { MIN_COMPANIES, MIN_POSTINGS, PAY_PERIOD_LABEL, type PayView } from '../types';
-import { AddPayNote, RemovePayNote } from './PayNoteControls';
+import {
+  MIN_COMPANIES,
+  MIN_POSTINGS,
+  PAY_PERIOD_LABEL,
+  type PayRange,
+  type PayView,
+} from '../types';
+import { PayNotes } from './PayNoteControls';
 import styles from './pay.module.css';
 
 const plural = (count: number, one: string, many = `${one}s`) =>
@@ -11,51 +17,38 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 
 /** What is known about pay for one role, and where each part comes from. Never an estimate. */
 export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string }) {
-  const { posted, range, noRange, licensed, notes } = view;
-  const dates =
-    range && formatDay(range.oldest) === formatDay(range.newest)
-      ? `dated ${formatDay(range.newest)}`
-      : range
-        ? `dated ${formatDay(range.oldest)} to ${formatDay(range.newest)}`
-        : '';
+  const { posted, range, licensed, notes } = view;
   return (
     <Card data-testid="pay-card">
       <CardHeader title={title} />
-      <section className={styles.section}>
-        <h3>This posting</h3>
-        {posted ? (
-          <>
-            <p className={styles.figure}>{formatPay(posted)}</p>
-            <p className={styles.small}>
-              As stated in the company’s posting. We have not checked or adjusted it.
-            </p>
-          </>
-        ) : (
-          <>
-            <p>The posting gives no pay range.</p>
-            <p className={styles.small}>
-              We do not estimate pay. Ask the company for the range before you invest time.
-            </p>
-          </>
-        )}
-      </section>
+      <div className={styles.posted}>
+        <p className={posted ? styles.figure : styles.none}>
+          {posted ? formatPay(posted) : 'Not stated'}
+        </p>
+        <p className={styles.small}>
+          {posted
+            ? 'Posted by the company. We have not checked it.'
+            : 'We never estimate pay. Ask the company for the range early.'}
+        </p>
+      </div>
 
-      <section className={styles.section} data-testid="similar-pay">
-        <h3>Similar open roles</h3>
+      <section className={styles.section} data-testid="similar-pay" aria-label="Similar open roles">
         {range ? (
           <>
-            <p className={styles.figure}>
+            <h3>Similar open roles</h3>
+            <p className={styles.range}>
               {shortRupees(range.lowInr)} to {shortRupees(range.highInr)}{' '}
               {PAY_PERIOD_LABEL[range.period]}
             </p>
-            <p className={styles.small}>
-              The lowest and highest pay stated in {plural(range.postingCount, 'open posting')} at{' '}
-              {plural(range.companyCount, 'company', 'companies')}, {dates}. {view.basis}. It is not
-              an average, and it is not what this company has said it pays.
-              {range.hasMonthly ? ' Monthly pay is counted as twelve months.' : ''}
-            </p>
             <details className={styles.more}>
-              <summary>See the postings</summary>
+              <summary>
+                Lowest and highest in {plural(range.postingCount, 'posting')} at{' '}
+                {plural(range.companyCount, 'company', 'companies')}
+              </summary>
+              <p className={styles.small}>
+                {view.basis}, {datesOf(range)}. Not an average, and not what this company has said
+                it pays.{range.hasMonthly ? ' Monthly pay is counted as twelve months.' : ''}
+              </p>
               <ul className={styles.postings}>
                 {range.postings.map((posting) => (
                   <li key={posting.roleId}>
@@ -77,31 +70,8 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
               ) : null}
             </details>
           </>
-        ) : noRange?.reason === 'too_few' ? (
-          <>
-            <p>Not enough posted pay to compare.</p>
-            <p className={styles.small}>
-              {view.basis}: {plural(noRange.found, 'open posting')} on Rolish{' '}
-              {noRange.found === 1 ? 'states' : 'state'} pay
-              {noRange.found > 0 ? `, at ${plural(noRange.companies, 'company', 'companies')}` : ''}
-              . We show a range from {MIN_POSTINGS} postings of the last 12 months, at{' '}
-              {MIN_COMPANIES} or more companies.
-            </p>
-          </>
-        ) : noRange?.reason === 'project' ? (
-          <p className={styles.small}>
-            A fee for one project depends on the work, so it is not compared with other roles.
-          </p>
-        ) : noRange?.reason === 'other_work' ? (
-          <p className={styles.small}>
-            This posting and your offer are not for the same kind of work, so similar postings would
-            not be a fair comparison.
-          </p>
         ) : (
-          <p className={styles.small}>
-            The posting does not say enough about the kind of work, level or place to compare it
-            fairly.
-          </p>
+          <p className={styles.small}>{noRangeText(view)}</p>
         )}
         {licensed ? (
           <p className={styles.small}>
@@ -112,33 +82,44 @@ export function PayCard({ view, title = 'Pay' }: { view: PayView; title?: string
         ) : null}
       </section>
 
-      <section className={styles.section} data-testid="pay-notes">
-        <h3>Figures you found</h3>
-        {notes.length > 0 ? (
-          <ul className={styles.postings}>
-            {notes.map((note) => (
-              <li key={note.id}>
-                <strong>
-                  {note.lowInr === note.highInr
-                    ? shortRupees(note.lowInr)
-                    : `${shortRupees(note.lowInr)} to ${shortRupees(note.highInr)}`}{' '}
-                  {PAY_PERIOD_LABEL[note.period]}
-                </strong>
-                <span>
-                  {note.source} · added {formatDay(note.addedAt)}
-                </span>
-                <RemovePayNote noteId={note.id} source={note.source} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className={styles.small}>
-          Only you see these. They are not mixed into the range above or shown to any company.
-        </p>
-        <AddPayNote roleId={view.roleId} />
+      <section className={styles.notes} data-testid="pay-notes" aria-label="Figures you found">
+        <PayNotes
+          roleId={view.roleId}
+          notes={notes.map((note) => ({
+            id: note.id,
+            figure: `${
+              note.lowInr === note.highInr
+                ? shortRupees(note.lowInr)
+                : `${shortRupees(note.lowInr)} to ${shortRupees(note.highInr)}`
+            } ${PAY_PERIOD_LABEL[note.period]}`,
+            source: note.source,
+            addedOn: formatDay(note.addedAt),
+          }))}
+        />
       </section>
     </Card>
   );
+}
+
+function datesOf(range: PayRange): string {
+  const [from, to] = [formatDay(range.oldest), formatDay(range.newest)];
+  return from === to ? `dated ${to}` : `dated ${from} to ${to}`;
+}
+
+/** Why there is nothing to compare with, in one line. */
+function noRangeText({ noRange, basis }: PayView): string {
+  switch (noRange?.reason) {
+    case 'too_few':
+      return `Not enough posted pay to compare. ${basis}: ${noRange.found} open ${
+        noRange.found === 1 ? 'posting states' : 'postings state'
+      } pay. We compare from ${MIN_POSTINGS}, at ${MIN_COMPANIES} companies.`;
+    case 'project':
+      return 'A fee for one project depends on the work, so it is not compared with other roles.';
+    case 'other_work':
+      return 'This posting and your offer are for different kinds of work, so we do not compare them with similar postings.';
+    default:
+      return 'The posting says too little about the work, level or place to compare it fairly.';
+  }
 }
 
 function PostingLink({ url, title }: { url: string; title: string }) {

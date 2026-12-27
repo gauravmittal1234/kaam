@@ -124,7 +124,8 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
 
     await ben.page.goto(postPath);
     const bad = ben.page.getByTestId('group-comment').filter({ hasText: 'Buy followers' });
-    await bad.getByRole('button', { name: /Report/ }).click();
+    await bad.getByRole('button', { name: /^More about/ }).click();
+    await bad.getByRole('button', { name: 'Report', exact: true }).click();
     await bad.getByLabel('What is wrong?').selectOption({ label: 'Spam or selling' });
     await bad.getByRole('button', { name: 'Send report' }).click();
     await expect(bad.getByTestId('report-sent')).toBeVisible();
@@ -244,6 +245,7 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     // What someone who has left wrote can still be hidden, and shown again.
     await page.goto(groupPath);
     const written = page.getByTestId('group-post');
+    await written.getByRole('button', { name: /^More about/ }).click();
     await written.getByRole('button', { name: /^Block/ }).click();
     await expect(written).toContainText('You blocked this member');
     await expect(written).not.toContainText('Written by Ben');

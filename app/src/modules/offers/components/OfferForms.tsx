@@ -262,6 +262,7 @@ export function AnswerOffer({
         />
       ) : null}
       <ConfirmButton
+        variant="ghost"
         label="Decline"
         question="Decline this offer? The hiring team is told. To change your mind later you would have to write to them."
         confirmLabel="Yes, decline"
@@ -351,6 +352,7 @@ export function AddOutsideOffer({
 export function RemoveOutsideOffer({ offerId }: { offerId: number }) {
   return (
     <ConfirmButton
+      variant="ghost"
       label="Remove"
       question="Remove this offer from your list?"
       confirmLabel="Yes, remove it"

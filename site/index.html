@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rolish · Stop applying. Start pitching.</title>
-<meta name="description" content="Rolish finds roles that fit you, writes a short idea for each company's real problem, and sends it to the person who is hiring, from your own email. You approve every one.">
+<meta name="description" content="Rolish finds roles that fit you and writes a one-page idea for each team, with every claim traced to your profile. You read it, choose who gets it, and send it from your own Gmail.">
 <meta property="og:title" content="Rolish · Stop applying. Start pitching.">
-<meta property="og:description" content="Rolish finds roles that fit you, writes a short idea for each company's real problem, and sends it to the person who is hiring, from your own email. You approve every one.">
+<meta property="og:description" content="Rolish finds roles that fit you and writes a one-page idea for each team, with every claim traced to your profile. You read it, choose who gets it, and send it from your own Gmail.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#12142B">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta property="og:site_name" content="Rolish">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="img/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="nav dark">
   <div class="nav-in">
     <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
@@ -24,110 +28,136 @@
     <button class="menu" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
-<main>
+<main id="main" tabindex="-1">
 <section class="hero dark"><div class="wrap hero-g">
   <div>
     <h1>Stop applying.<br><em>Start pitching.</em></h1>
-    <p class="lede">Rolish finds roles that fit you, writes a two-page idea for each company’s real problem, and sends it to the person who is hiring. You read it first. You press send.</p>
+    <p class="lede">Rolish finds roles that fit you and writes a one-page idea for the work each team needs done. You read it, choose who gets it, and press send.</p>
     <div class="cta"><a class="btn m" href="start.html">Get early access<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn g" href="#how">See how it works</a></div>
-    <div class="facts"><span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>Sent from your own Gmail</span><span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>Every claim traced to your resume</span><span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free during early access</span></div>
+    <div class="facts"><span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>Sent from your own Gmail</span><span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>Claims traced to your profile</span><span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free during early access</span></div>
   </div>
   <div class="stack">
-<div class="ui" aria-label="A sample pitch">
+<div class="ui" role="group" aria-label="A sample pitch">
   <div class="ui-h"><img class="av " src="img/priya.jpg" alt="" width="96" height="96" loading="lazy"><div style="flex:1;min-width:0"><b>Priya Nair</b><small>Head of Product, Lumen Pay · hiring a Product Manager, Payments</small></div></div>
   <div class="ui-b mail">
     <p style="font-weight:600">An idea for your failed UPI mandates</p>
-    <p>Hi Priya, I <span class="claim" tabindex="0">run payments growth at Kite Lending<sup>1</sup><span class="src"><b>Resume · Current role</b>Product Manager, Payments Growth at Kite Lending</span></span>, where we <span class="claim" tabindex="0">cut failed mandates by a third<sup>2</sup><span class="src"><b>Resume · Best result</b>Cut failed UPI mandates from 18% to 12%</span></span>.</p>
-    <p>I looked at how Lumen Pay retries failed mandates for small merchants and wrote up one change, with a two-week test.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><span class="chip">Case study · 2 pages</span><span class="chip">Resume</span><span class="chip">Voice intro · 0:42</span><span class="chip g"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>Every claim sourced</span></div>
+    <p>Hi Priya, I <span class="claim" tabindex="0">run payments growth at Kite Lending<sup>1</sup><span class="src"><b>Your profile · Current job</b>Product Manager, Payments Growth at Kite Lending</span></span>, where we <span class="claim" tabindex="0">cut failed mandates by a third<sup>2</sup><span class="src"><b>Your profile · Kite Lending</b>Cut failed UPI mandates from 18% to 12%</span></span>.</p>
+    <p><span class="claim" tabindex="0">This role owns mandate retries for small merchants<sup>3</sup><span class="src"><b>Lumen Pay’s job post</b>You will own how we retry failed mandates for small merchants</span></span>. I would change one thing first, and test it for two weeks.</p>
+    <p>A one-page case study and my resume are attached. Could we talk for 20 minutes?</p>
+    <div class="chips"><span class="chip">Case study · 1 page</span><span class="chip">Resume for this role</span><span class="chip g"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>3 of 3 claims backed</span></div>
   </div>
   <div class="ui-f" id="sendfoot"><small>Nothing goes out until you press send.</small><span class="sp"></span><button class="ubtn p" id="send">Send email</button></div>
 </div>
 <div class="ui float" id="track">
   <div class="ui-b" style="display:grid;gap:10px">
-    <div style="display:flex;align-items:center;gap:10px"><span class="meter " aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><small id="tracklabel" style="font-weight:600;color:var(--ink)">Press send to follow it</small></div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="meter " aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><small id="tracklabel" style="font-weight:600;color:var(--ink)">Press send to follow it</small></div>
     <div id="reply" hidden style="display:flex;gap:10px;align-items:flex-start"><img class="av sm" src="img/priya.jpg" alt="" width="96" height="96" loading="lazy"><span style="font-size:13px;line-height:18px">“Thanks, Aarav. I read the case study. Can we talk Thursday at 3?”</span></div>
   </div>
 </div>
 </div>
 </div></section>
 
-<section class="dark" style="padding-top:24px"><div class="wrap">
+<section class="dark after-hero"><div class="wrap">
   <div class="head"><h2>An application goes into a portal. A pitch goes to a person.</h2></div>
   <div class="vs">
     <div><h3>Applying</h3><ol>
-      <li><time>Day 1</time><span>Fill the same form for the fortieth time.</span></li>
-      <li><time>Day 2</time><span>Your resume joins a few hundred others.</span></li>
-      <li><time>Day 30</time><span>No reply. You never learn who read it.</span></li></ol></div>
+      <li><b>First</b><span>Fill in the same form again.</span></li>
+      <li><b>Then</b><span>Your resume joins the pile.</span></li>
+      <li><b>After</b><span>Silence. You never learn who read it.</span></li></ol></div>
     <div><h3>Pitching with Rolish</h3><ol>
-      <li><time>Day 1</time><span><b>Sent</b> to the hiring manager, with your idea for their problem.</span><span class="meter " aria-hidden="true"><i class="on"></i><i class="now"></i><i class=""></i><i class=""></i><i class=""></i></span></li>
-      <li><time>Day 2</time><span><b>Opened.</b> You see it the moment they read it.</span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i><i class=""></i></span></li>
-      <li><time>Day 4</time><span><b>Replied.</b> A real conversation, in your inbox.</span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i></span></li></ol></div>
+      <li><b>First</b><span>Your idea for their work goes to the people you chose.</span></li>
+      <li><b>Then</b><span>You see when the page your pitch links to is viewed.</span></li>
+      <li><b>After</b><span>No answer? A note to the next person is drafted for you to approve. A reply stops the rest.</span></li></ol></div>
   </div>
 </div></section>
 
 <section id="how" class="light"><div class="wrap">
-  <div class="head"><h2>Five jobs you were doing by hand. Rolish does them, and shows its work.</h2><p class="lede">Try the examples below. Drag the sliders.</p></div>
-  <div class="split"><div><h3>It finds the roles worth your time</h3><p>Tell Rolish the role, the kind of company and the least you will accept. It reads openings across company career pages and keeps only the ones that fit, with the fixed pay shown up front.</p><ul class="ticks"><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pay range on every role</li><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Filtered by stage, city and remote</li></ul></div><div class="ui">
-  <div class="ui-h"><b id="matchN" style="flex:1">5 matches</b><small>Minimum fixed pay</small><b class="num" id="floorV" style="font-size:14px;min-width:44px;text-align:right">₹28 L</b></div>
+  <div class="head"><h2>Six jobs you were doing by hand. Rolish does them, and shows its work.</h2><p class="lede">Try the examples below. Drag the sliders, open the tabs.</p></div>
+  <div class="split"><div><h3>It finds the roles worth your time</h3><p>Tell Rolish the role, the place and the least you will accept. It reads companies’ public job boards and compares every open role with your profile. Each match comes with its reasons, and roles that miss something you asked for are set aside, never hidden.</p><ul class="ticks"><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Posted pay shown whenever the company states it</li><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Filter by city, remote, company stage and size</li></ul></div><div class="ui">
+  <div class="ui-h"><b id="matchN" style="flex:1" aria-live="polite">5 for you</b><small>Your minimum fixed pay</small><b class="num" id="floorV" style="font-size:14px;min-width:44px;text-align:right">₹28 L</b></div>
   <div class="ui-b" style="padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><input type="range" id="floor" min="20" max="56" step="1" value="28" aria-label="Minimum fixed pay in lakh"></div>
-  <div id="matches"><div class="urow" data-hi="46"><span class="logo" style="background:#3B3FD8" aria-hidden="true">L</span><span class="bd"><b>Product Manager, Payments</b><span>Lumen Pay · Bengaluru · Series B</span></span><span class="pay num">₹38–46 L</span></div><div class="urow" data-hi="52"><span class="logo" style="background:#2E7BE6" aria-hidden="true">O</span><span class="bd"><b>Product Manager, Growth</b><span>Opal Cloud · Bengaluru · Large company</span></span><span class="pay num">₹42–52 L</span></div><div class="urow" data-hi="48"><span class="logo" style="background:#0E3A5C" aria-hidden="true">H</span><span class="bd"><b>Product Manager, Claims</b><span>Harbor Insure · Remote · Large company</span></span><span class="pay num">₹40–48 L</span></div><div class="urow" data-hi="40"><span class="logo" style="background:#1F2937" aria-hidden="true">R</span><span class="bd"><b>Senior PM, Marketplace</b><span>Rivet Freight · Hyderabad · Series A</span></span><span class="pay num">₹32–40 L</span></div><div class="urow" data-hi="34"><span class="logo" style="background:#B7791F" aria-hidden="true">B</span><span class="bd"><b>Product Manager</b><span>Brightloop · Bengaluru · Series A</span></span><span class="pay num">₹28–34 L</span></div></div>
-  <div class="ui-b" id="nomatch" hidden style="color:var(--mute)">Nothing pays that much yet. Lower the floor to see roles.</div>
+  <div id="matches"><div class="urow" data-hi="46"><span class="logo" style="background:#3B3FD8" aria-hidden="true">L</span><span class="bd"><b>Product Manager, Payments</b><span>Lumen Pay · Bengaluru · Series B</span></span><span class="pay num">₹38–46 L</span></div><div class="urow" data-hi="52"><span class="logo" style="background:#2264C2" aria-hidden="true">O</span><span class="bd"><b>Product Manager, Growth</b><span>Opal Cloud · Bengaluru · Large company</span></span><span class="pay num">₹42–52 L</span></div><div class="urow" data-hi="48"><span class="logo" style="background:#0E3A5C" aria-hidden="true">H</span><span class="bd"><b>Product Manager, Claims</b><span>Harbor Insure · Remote · Large company</span></span><span class="pay num">₹40–48 L</span></div><div class="urow" data-hi="40"><span class="logo" style="background:#1F2937" aria-hidden="true">R</span><span class="bd"><b>Senior PM, Marketplace</b><span>Rivet Freight · Hyderabad · Series A</span></span><span class="pay num">₹32–40 L</span></div><div class="urow" data-hi="999"><span class="logo" style="background:#8F5E14" aria-hidden="true">B</span><span class="bd"><b>Product Manager</b><span>Brightloop · Bengaluru · Series A</span></span><span class="pay num none">Pay not stated</span></div></div>
+  <div class="ui-f"><small id="outN">Only you ever see your minimum.</small></div>
 </div></div>
-  <div class="split flip"><div><h3>It writes the pitch, and proves every line</h3><p>For each company Rolish drafts a short case study on a problem they actually have, and an email that introduces it. Each claim about you links back to a line in your resume. If you edit the text, Rolish tells you which lines it can no longer vouch for.</p><a class="tlink" href="trust.html">How sourcing works<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-    <div class="ui"><div class="ui-h"><b style="flex:1">Sources</b><span class="chip g"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>3 of 3 claims sourced</span></div>
-      <div class="urow"><span class="chip a" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Payments growth at Kite Lending</b><span>Resume · Current role</span></span></div>
-      <div class="urow"><span class="chip a" style="width:24px;padding:0;justify-content:center">2</span><span class="bd"><b>Failed mandates down by a third</b><span>Resume · Best result</span></span></div>
-      <div class="urow"><span class="chip a" style="width:24px;padding:0;justify-content:center">3</span><span class="bd"><b>Open role, posted 12 days ago</b><span>Lumen Pay careers page</span></span></div></div></div>
-  <div class="split"><div><h3>It reaches the person, the right way on each channel</h3><p>Rolish finds who is hiring for the role and sends your pitch from your own Gmail. On LinkedIn it writes the note and opens their profile, and you press send. WhatsApp is never used cold.</p></div><div class="ui"><div class="ui-h"><b style="flex:1">Pitch to Priya Nair</b><small>3 channels, 3 rules</small></div>
+  <div class="split flip"><div><h3>It writes the pitch, and backs every claim</h3><p>For each role you pick, Rolish drafts a short email, a one-page case study and a resume for that job. Each claim about you links to a line in your profile, and what cannot be backed is taken out. If you edit the text, the lines you changed are marked “not checked” until you ask for a new check.</p><a class="tlink" href="trust.html">How we work<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="ui"><div class="ui-h"><b style="flex:1">Where each claim comes from</b><span class="chip g"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>3 of 3</span></div>
+      <div class="urow"><span class="chip a step">1</span><span class="bd"><b>Payments growth at Kite Lending</b><span>Your profile · Current job</span></span></div>
+      <div class="urow"><span class="chip a step">2</span><span class="bd"><b>Failed mandates down by a third</b><span>Your profile · “from 18% to 12%”</span></span></div>
+      <div class="urow"><span class="chip a step">3</span><span class="bd"><b>The role owns mandate retries</b><span>Lumen Pay’s job post</span></span></div></div></div>
+  <div class="split"><div><h3>It goes to people, the right way on each channel</h3><p>If the job post names the hiring manager or a careers address, Rolish fills it in. If not, it tells you who to look for and you add them. The email goes from your own Gmail. For LinkedIn and WhatsApp, Rolish gets a message ready and you send it there yourself.</p></div><div class="ui"><div class="ui-h"><b style="flex:1">Your pitch to Lumen Pay</b><small>Three ways to reach them</small></div>
       <div class="urow"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span class="bd"><b>Email</b><span>From your Gmail, after you approve</span></span><span class="chip g">Rolish sends</span></div>
-      <div class="urow"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v6M8 7.5v.01M12 16v-3.5a2 2 0 014 0V16M12 10v6"/></svg><span class="bd"><b>LinkedIn</b><span>Note written, her profile opened</span></span><span class="chip i">You press send</span></div>
-      <div class="urow"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.4-4.2A8 8 0 1112 20a8 8 0 01-3.7-.9L4 20z"/></svg><span class="bd"><b>WhatsApp</b><span>A link in your email she can tap</span></span><span class="chip">Never sent cold</span></div></div></div>
-  <div class="split flip"><div><h3>It keeps every conversation moving</h3><p>Opens, replies and calls land in one list, each with its step: sent, opened, replied, call, offer. When someone offers times, you pick one and the call is booked.</p></div>
+      <div class="urow"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v6M8 7.5v.01M12 16v-3.5a2 2 0 014 0V16M12 10v6"/></svg><span class="bd"><b>LinkedIn</b><span>Message copied, LinkedIn opened</span></span><span class="chip i">You send</span></div>
+      <div class="urow"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.4-4.2A8 8 0 1112 20a8 8 0 01-3.7-.9L4 20z"/></svg><span class="bd"><b>WhatsApp</b><span>Message filled in, to a number you type</span></span><span class="chip i">You send</span></div></div></div>
+  <div class="split flip"><div><h3>It keeps every conversation moving</h3><p>Replies to your pitches and messages from hiring teams land in one place, sorted by what they need from you. Rolish drafts an answer when you want one, and you approve it. When a hiring team on Rolish offers times, you pick one and the interview is booked.</p></div>
     <div class="ui">
-  <div class="ui-h"><b style="flex:1">Messages</b><small>2 to reply</small></div>
+  <div class="ui-h"><b style="flex:1">Messages</b><small>2 to answer</small></div>
   <div class="urow"><img class="av " src="img/sneha.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Sneha Pillai · Harbor Insure</b><span>“I liked the case study. Can we talk for 20 minutes this week?”</span></span><span class="chip a hide-s">Wants a call</span></div>
-  <div class="urow"><img class="av " src="img/rohit.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Rohit Shah · Cinder Labs</b><span>“Thanks for reaching out. What is your notice period?”</span></span><span class="chip a hide-s">Asked a question</span></div>
-  <div class="urow"><img class="av " src="img/priya.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Priya Nair · Lumen Pay</b><span>Call booked · 18 Dec, 3:30 pm</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i></span></div>
-  <div class="urow"><img class="av " src="img/arjun.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Arjun Bhatt · Rivet Freight</b><span>Opened twice · follow-up goes out 19 Dec</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="now"></i><i class=""></i><i class=""></i><i class=""></i></span></div>
+  <div class="urow"><img class="av " src="img/rohit.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Rohit Shah · Cinder Labs</b><span>“Thanks for reaching out. What is your notice period?”</span></span><span class="chip a hide-s">Interested</span></div>
+  <div class="urow"><img class="av " src="img/priya.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Priya Nair · Lumen Pay</b><span>Interview booked · Thursday, 3:30 pm</span></span><span class="meter " aria-hidden="true"><i class="on"></i><i class="on"></i><i class="now"></i><i class=""></i></span></div>
+  <div class="urow"><img class="av " src="img/arjun.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Arjun Bhatt · Rivet Freight</b><span>2 page views · 1 follow-up planned</span></span><span class="meter " aria-hidden="true"><i class="now"></i><i class=""></i><i class=""></i><i class=""></i></span></div>
 </div></div>
-  <div class="split"><div><h3>It helps you ask for more, with numbers</h3><p>When an offer arrives, Rolish lays out fixed pay, variable, joining bonus and ESOP against what similar roles pay, and writes the counter as you move the slider.</p><ul class="ticks"><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>First-year cash, worked out for you</li><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>The ESOP questions people forget to ask</li></ul></div><div class="ui">
-  <div class="ui-h"><span class="logo" style="background:#B4233C" aria-hidden="true">T</span><div style="flex:1"><b>Tessel Health offer</b><small>Product Manager · reply by 19 Dec</small></div></div>
+  <div class="split" id="prepare"><div><h3>It gets you ready for the interview</h3><p>Rolish reads up on the company on the web and puts a source beside every fact. Then it writes the questions you are likely to get, from your own resume and the job, with how to answer them. And sharp ones to ask back.</p><ul class="ticks"><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>What is going on at the company, and where that was said</li><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Your gaps named plainly, with an honest way to handle each</li><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Estimates and cases for the role, worked through</li></ul></div><div class="ui prep" id="prep">
+  <div class="ui-h"><span class="logo" style="background:#3B3FD8" aria-hidden="true">L</span><div style="flex:1;min-width:0"><b>Product Manager, Payments</b><small>Lumen Pay · interview on Thursday, 3:30 pm</small></div></div>
+  <div class="tabs" role="tablist" aria-label="Parts of a sample preparation"><button role="tab" id="t-co" aria-controls="p-co">The company</button><button role="tab" id="t-q" aria-controls="p-q">Questions to expect</button><button role="tab" id="t-ask" aria-controls="p-ask">Questions to ask</button></div>
+  <div class="panes">
+    <div class="pane" role="tabpanel" id="p-co" aria-labelledby="t-co">
+      <div class="fact"><span class="chip g">Reported</span><p>Most of its revenue comes from settlement fees paid by small merchants.<sup>1</sup></p></div>
+      <div class="fact"><span class="chip i">Company says</span><p>UPI autopay for schools is the next launch, and it depends on fewer failed mandates.<sup>2</sup></p></div>
+      <div class="fact"><span class="chip">Press</span><p>A new head of risk joined from a large bank this year.<sup>3</sup></p></div>
+      <p class="srcs"><b>Sources</b> <span>1 Annual filing</span> <span>2 Company blog</span> <span>3 News report</span></p>
+    </div>
+    <div class="pane" role="tabpanel" id="p-q" aria-labelledby="t-q">
+      <p class="q">“You cut failed mandates from 18% to 12%. How much of that was your change, and how do you know?”</p>
+      <p class="basis">Your CV: “Cut failed UPI mandates from 18% to 12%”</p>
+      <div class="fact"><span class="chip a">How to answer</span><p>Say what you changed, what else moved in the same weeks, and how you told the two apart.</p></div>
+      <div class="fact"><span class="chip">The trap</span><p>Taking credit for the whole drop.</p></div>
+    </div>
+    <div class="pane" role="tabpanel" id="p-ask" aria-labelledby="t-ask">
+      <p class="q">“Autopay for schools depends on fewer failed mandates. Who owns that number today?”</p>
+      <p class="basis">For the hiring manager · from what the company says<sup>2</sup></p>
+      <div class="fact"><span class="chip g">Good sign</span><p>They name one person and the current figure.</p></div>
+      <div class="fact"><span class="chip a">Warning sign</span><p>Three teams, and nobody is sure.</p></div>
+    </div>
+  </div>
+</div></div>
+  <div class="split flip"><div><h3>It helps you answer an offer</h3><p>Rolish adds up the first year on paper and sets the fixed pay against what similar open roles state. If too few of them state pay, it says so. Tell it what you want and why, and it drafts the message. You send it.</p><ul class="ticks"><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>The ESOP questions people forget to ask</li><li><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Only figures you typed, or that a posting states</li></ul></div><div class="ui">
+  <div class="ui-h"><span class="logo" style="background:#B4233C" aria-hidden="true">T</span><div style="flex:1"><b>Tessel Health offer</b><small>Product Manager · answer by Friday</small></div></div>
   <div class="ui-b" style="display:grid;gap:14px">
-    <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap"><div><small>First-year cash, offered</small><div class="num" style="font:700 28px/34px var(--disp)">₹39.6 L</div></div><div><small>With your ask</small><div class="num" id="cash" style="font:700 28px/34px var(--disp);color:var(--ind)">₹47.1 L</div></div><span class="chip g num" id="delta" style="margin-bottom:5px">+₹7.5 L</span></div>
-    <div><div style="display:flex;justify-content:space-between"><small>Your ask for fixed pay</small><b class="num" id="askV" style="color:var(--ind)">₹41 L</b></div><input type="range" id="ask" min="36.5" max="50" step="0.5" value="41" aria-label="Your ask for fixed pay in lakh"><div style="display:flex;justify-content:space-between"><small>₹36 L offered</small><small>similar roles ₹37–44 L</small><small>₹50 L</small></div></div>
+    <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap"><div><small>First year on paper, offered</small><div class="num" style="font:700 28px/34px var(--disp)">₹39.6 L</div></div><div><small>With your ask</small><div class="num" id="cash" style="font:700 28px/34px var(--disp);color:var(--ind)">₹47.1 L</div></div><span class="chip g num" id="delta" style="margin-bottom:5px">+₹7.5 L</span></div>
+    <div><div style="display:flex;justify-content:space-between"><small>Your ask for fixed pay</small><b class="num" id="askV" style="color:var(--ind)">₹41 L</b></div><input type="range" id="ask" min="36.5" max="50" step="0.5" value="41" aria-label="Your ask for fixed pay in lakh"><div style="display:flex;justify-content:space-between;gap:8px"><small>₹36 L offered</small><small>similar postings ₹37–44 L</small><small>₹50 L</small></div></div>
     <p id="counter" style="font-size:14px;line-height:22px;color:var(--ink2);padding-top:12px;border-top:1px solid var(--line)"></p>
-    <p id="askNote" hidden style="font-size:13px;line-height:18px;color:#8A5A00">Above what similar roles pay. Lead with your best result when you send this.</p>
+    <p id="askNote" hidden style="font-size:13px;line-height:18px;color:var(--mar-text)">Above what similar open roles state.</p>
   </div>
 </div></div>
 </div></section>
 
-<section class="tinted"><div class="wrap split">
-  <div><h2>Talk to someone who already works there.</h2><p class="lede" style="margin-top:20px">Book 20 minutes with a verified employee before your call. You pay after the session. Referrals are never for sale.</p><a class="tlink" href="insiders.html" style="margin-top:24px">Meet the insiders<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-  <div class="ui"><div class="urow"><img class="av lg" src="img/karthik.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Karthik Reddy</b><span>Engineering Manager, Lumen Pay · 4 yrs</span></span><span class="pay num hide-s" style="font-weight:500">20 Dec</span><a class="ubtn" href="insiders.html">Join to book</a></div>
-    <div class="urow"><img class="av lg" src="img/ananya.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Ananya Sen</b><span>Senior PM, Opal Cloud · 2 yrs</span></span><span class="pay num hide-s" style="font-weight:500">18 Dec</span><a class="ubtn" href="insiders.html">Join to book</a></div>
-    <div class="urow"><img class="av lg" src="img/vikram.jpg" alt="" width="96" height="96" loading="lazy"><span class="bd"><b>Vikram Sethi</b><span>Product Lead, Rivet Freight · 3 yrs</span></span><span class="pay num hide-s" style="font-weight:500">21 Dec</span><a class="ubtn" href="insiders.html">Join to book</a></div></div>
-</div></section>
-<section class="light" id="more"><div class="wrap">
-  <h2 style="max-width:18ch">The people you know, and the tools you already use.</h2>
-  <div class="tri">
-    <div class="tri-c"><div class="ui flat"><div class="urow"><span class="ini" style="background:#E7E9FB;color:#2A2EA8">KM</span><span class="bd"><b>Karan Malhotra</b><span>Eng Manager, Lumen Pay</span></span><span class="chip i">Works there</span></div><div class="urow"><span class="ini" style="background:#DDF1E6;color:#0B5E3A">RT</span><span class="bd"><b>Ritu Talwar</b><span>Head of Talent, Opal Cloud</span></span><span class="chip">Can refer</span></div></div>
-      <h3>Find who you already know</h3><p>Upload your LinkedIn connections file. Rolish shows who works at the companies you are pitching and who can refer you, and drafts a note for each. You send it.</p></div>
-    <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><small>PMs between jobs · Bengaluru · 14 members</small><p class="msg"><b>Neha</b> Offer check: ₹36 L fixed, 10% variable, Series B. Fair?</p><p class="msg"><b>Arjun</b> Low for Series B. I would ask for 40.</p></div></div>
-      <h3>Hunt with a group</h3><p>Start a group with friends or batchmates. Share a role, ask for feedback on a pitch, or check an offer with the company name hidden. Hiring teams cannot see groups.</p></div>
-    <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><small>In your own AI assistant</small><p class="msg you">Which of my matches pay above ₹35 L and have someone I know?</p><p class="msg">Three do. Lumen Pay is the strongest: you know Karan there. Want a draft?</p></div></div>
-      <h3>Use it from your own AI</h3><p>Connect Rolish to Claude, ChatGPT or any assistant that supports MCP. It can read your matches and prepare drafts. Sending still needs your approval in Rolish.</p></div>
+<section class="tinted" id="more"><div class="wrap">
+  <div class="head"><h2>The people you know, and the tools you already use.</h2></div>
+  <div class="quad">
+    <div class="tri-c"><div class="ui flat"><div class="urow"><span class="ini " style="background:#E7E9FB;color:#2A2EA8" aria-hidden="true">KM</span><span class="bd"><b>Karan Malhotra</b><span>Engineering Manager</span></span><span class="chip i">At Lumen Pay</span></div><div class="urow"><span class="ini " style="background:#DDF1E6;color:#0B5E3A" aria-hidden="true">RT</span><span class="bd"><b>Ritu Talwar</b><span>Head of Talent</span></span><span class="chip i">At Opal Cloud</span></div></div>
+      <h3>Find who you already know</h3><p>Upload your LinkedIn connections file. Rolish shows who works at the companies you are looking at, and writes a short note asking for advice or a referral. You send it.</p></div>
+    <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><div class="note"><time>12:40</time><span><b>They asked</b> how you would test a change on small merchants first.</span></div><div class="note"><time>31:05</time><span><b>Next step</b> A case round with the design lead next week.</span></div></div></div>
+      <h3>Coming: notes from the call</h3><p>Our browser extension is not out yet. With it you tell the others, record the call, and get what was asked, what you said and what happens next, each with its moment in the transcript. The sound is deleted once it is written up.</p></div>
+    <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><small>PMs between jobs · Bengaluru</small><p class="msg"><b>Neha K.</b> ₹36 L fixed, 10% variable, Series B. Fair?</p><p class="msg"><b>Arjun B.</b> I would ask for 40, and about the ESOP.</p></div></div>
+      <h3>Hunt with a group</h3><p>Start a group with friends or batchmates. Share a role, ask for feedback on a pitch or talk an offer through. Hiring accounts cannot join or see groups.</p></div>
+    <div class="tri-c"><div class="ui flat"><div class="ui-b" style="display:grid;gap:10px"><small>In your own AI assistant</small><p class="msg you">Which of my matches say what they pay?</p><p class="msg">Three do. Lumen Pay states ₹38–46 L. Shall I start a pitch for it?</p></div></div>
+      <h3>Use it from your own AI</h3><p>Connect Rolish to Claude, or another assistant that supports MCP. It can read your matches and prepare drafts. It cannot send: that stays with you, in Rolish.</p></div>
   </div>
 </div></section>
-<section class="light" id="faq"><div class="wrap faq-g"><h2>Questions people ask first.</h2><div class="faq"><details><summary>What access to my Gmail does Rolish need?</summary><p>Permission to send the pitches you approve and to see replies to them. You grant it through Google’s own sign-in screen and can remove it at any time from your Google account.</p></details><details><summary>Will my current employer find out?</summary><p>Rolish sends only to the people you approve, one pitch at a time. It never posts anything publicly and never contacts a company you have not chosen.</p></details><details><summary>Is this AI spam?</summary><p>No. Each pitch is written for one company’s problem, uses only facts from your resume, and waits for you to read and send it. Rolish is built for a few careful pitches a week, not hundreds.</p></details><details><summary>How does Rolish find the right person?</summary><p>From public sources such as the company’s careers page and team pages. If it cannot find a work address it is confident in, it tells you and does not guess.</p></details><details><summary>How many pitches will I send a week?</summary><p>A handful. Rolish drafts a few at a time so you can read each one properly, and you decide which go out.</p></details><details><summary>What does it cost?</summary><p>Rolish is free for candidates and hiring teams during early access. Insider sessions are paid per session, after the session.</p></details></div></div></section>
-<section class="close"><div class="wrap"><div class="row"><div><h2>Your next role starts with one good email.</h2><p class="lede" style="color:var(--ink);margin-top:16px">Early access opens in groups, starting with product, design and engineering roles in India.</p></div><a class="btn" href="start.html">Get early access<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div></section>
+
+<section class="light"><div class="wrap split">
+  <div><h2>Coming: talk to someone who works there.</h2><p class="lede" style="margin-top:20px">Insider sessions are not open yet. When they are, you will be able to book time with someone whose work email we have checked. Referrals are never for sale.</p><a class="tlink" href="insiders.html" style="margin-top:24px">How insiders will work<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <div class="ui"><div class="ui-h"><b style="flex:1">Insiders</b><span class="chip a"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Not open yet</span></div><div class="urow"><span class="ini " style="background:#E7E9FB;color:#2A2EA8" aria-hidden="true">K</span><span class="bd"><b>Karthik</b><span>Engineering Manager, Lumen Pay</span></span><span class="chip hide-s">The team</span></div><div class="urow"><span class="ini " style="background:#DDF1E6;color:#0B5E3A" aria-hidden="true">A</span><span class="bd"><b>Ananya</b><span>Senior PM, Opal Cloud</span></span><span class="chip hide-s">Interview process</span></div><div class="urow"><span class="ini " style="background:#FFF1D6;color:#6B4400" aria-hidden="true">V</span><span class="bd"><b>Vikram</b><span>Product Lead, Rivet Freight</span></span><span class="chip hide-s">What the role is like</span></div></div>
+</div></section>
+<section class="light faq-s" id="faq"><div class="wrap faq-g"><h2>Questions people ask first.</h2><div class="faq"><details><summary>What access to my Gmail does Rolish need?</summary><p>Two permissions: to send, and to read. Google offers nothing narrower for reading replies, so its screen will say that Rolish can read all your email. Rolish opens only the conversations it started for you. You can disconnect at any time, and that deletes the replies we read.</p></details><details><summary>Will my current employer find out?</summary><p>Rolish writes only to the people you approve, about jobs you chose. It never posts anything publicly, and hiring teams cannot search for candidates. They see you only when you send them a pitch or apply.</p></details><details><summary>Is this AI spam?</summary><p>No. AI writes the draft from your profile, the job post and what the company says about itself, and a second check removes claims about you that your profile does not back. You read it and send it. Through Rolish, one address gets at most one new pitch a week, whoever is sending.</p></details><details><summary>How does Rolish know who to write to?</summary><p>If the job post names the hiring manager or gives a careers address, Rolish picks it up. If not, it tells you who to look for at a company of that size, and you add the person and their address. It does not look up or guess email addresses.</p></details><details><summary>Who sees what I earn?</summary><p>Only you. What you earn now and the least you would accept are never shown to a hiring team and never given to an AI model.</p></details><details><summary>What does it cost?</summary><p>Nothing during early access, for candidates and for hiring teams.</p></details></div></div></section>
+<section class="close"><div class="wrap"><div class="row"><div><h2>Your next role starts with one good email.</h2><p class="lede">Early access opens in small groups, for people looking for work in India.</p></div><a class="btn " href="start.html">Get early access<svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div></section>
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-g">
       <div><a class="brand" href="index.html"><i></i>Rolish</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
       <div><h4>Candidates</h4><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
-      <div><h4>Hiring teams</h4><a href="hiring.html">Post a role</a><a href="pricing.html">Pricing</a><a href="start.html?as=hiring">Talk to us</a></div>
+      <div><h4>Hiring teams</h4><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
       <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a></div>
     </div>
     <div class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are illustrative.</span></div>

@@ -16,8 +16,8 @@ export function DeleteAccountForm({ email }: { email: string }) {
       <form action={action} className={styles.form}>
         <input type="hidden" name="intent" value="request" />
         <p className={styles.text}>
-          To make sure it is you, we send a code to <b>{email}</b>. Nothing is deleted until you
-          type it.
+          <b>This cannot be undone.</b> To make sure it is you, we send a code to <b>{email}</b>.
+          Nothing is deleted until you type it.
         </p>
         {state.error ? (
           <p role="alert" className={styles.error}>
@@ -56,7 +56,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
           </p>
         ) : null}
         <div className={styles.row}>
-          <Button type="submit" className={styles.danger} busy={pending}>
+          <Button type="submit" variant="danger" busy={pending}>
             Delete my account for good
           </Button>
         </div>

@@ -8,7 +8,7 @@ import { getConfig } from '@/lib/config';
 import { enqueueUnique } from '@/lib/jobs/queue';
 import { ACCOUNT_UPKEEP_JOB } from '@/modules/account-deletion';
 import { GROUPS_DIGEST_JOB, GROUPS_UPKEEP_JOB } from '@/modules/groups';
-import { HIRING_INTAKE_JOB } from '@/modules/hiring';
+import { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB, HIRING_INTAKE_JOB } from '@/modules/hiring';
 import { INSIDER_UPKEEP_JOB } from '@/modules/insiders';
 import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
@@ -63,6 +63,14 @@ async function main(): Promise<void> {
   };
   const intakeTimer = setInterval(intake, getConfig().outreachTickSeconds * 1000);
   intake();
+  // Hiring teams: say by email that applicants or messages are waiting.
+  const hiringAlerts = () => {
+    enqueueUnique(HIRING_ALERTS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('hiring.alerts_not_queued', { err: error }),
+    );
+  };
+  const hiringAlertsTimer = setInterval(hiringAlerts, HIRING_ALERTS_EVERY_MS);
+  hiringAlerts();
   // Groups: the "new activity" email (hourly look; one a day per person at most), and the
   // upkeep run that blanks removed text after 180 days and repairs ownerless groups.
   const groups = (kind: string) => () => {
@@ -176,6 +184,7 @@ async function main(): Promise<void> {
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);
     clearInterval(alertsTimer);
+    clearInterval(hiringAlertsTimer);
     clearInterval(waitlistTimer);
     clearInterval(notetakerTimer);
     clearInterval(panelTimer);

@@ -64,21 +64,20 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   const email = await signInAsNew(page, browser, origin, 'assistant');
   runScript('e2e-seed-matches', email);
 
-  // The screen: found from the top bar, with the address to copy and each assistant's steps.
+  // The screen: found from the "Me" menu, with the address to copy and each assistant's steps.
+  await page.getByRole('button', { name: /Your menu/ }).click();
   await page.getByRole('link', { name: 'Connect your AI' }).first().click();
   await expect(page).toHaveURL(/\/connect-ai$/);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Use Rolish from your own AI assistant' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Connect your AI' })).toBeVisible();
   await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
   await expect(page.getByTestId('copy-command')).toHaveText(
     `claude mcp add --transport http rolish ${origin}/mcp`,
   );
-  await page.getByRole('button', { name: 'Codex', exact: true }).click();
+  await page.getByRole('tab', { name: 'Codex', exact: true }).click();
   await expect(page.getByTestId('copy-command')).toHaveText(
     `codex mcp add rolish --url ${origin}/mcp`,
   );
-  await page.getByRole('button', { name: 'ChatGPT', exact: true }).click();
+  await page.getByRole('tab', { name: 'ChatGPT', exact: true }).click();
   await expect(page.getByText('it cannot reach the address above')).toBeVisible();
   await expect(page.getByTestId('connected-apps')).toContainText('No app is connected');
   await expectNoSidewaysScroll(page);
@@ -281,9 +280,9 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     await expect(activity).not.toContainText('Any day works');
     await expectNoSidewaysScroll(page);
 
-    // Remove one: it stops at once, the other carries on.
-    await apps.getByRole('button', { name: 'Remove Test Assistant' }).click();
-    await apps.getByRole('button', { name: 'Remove now' }).click();
+    // Disconnect one: it stops at once, the other carries on.
+    await apps.getByRole('button', { name: 'Disconnect Test Assistant' }).click();
+    await apps.getByRole('button', { name: 'Disconnect now' }).click();
     await expect(apps).not.toContainText('Test Assistant');
     await expect(assistant.use('get_my_profile')).rejects.toThrow();
     expect((await older.use('get_my_profile')).isError).toBe(false);
@@ -396,8 +395,14 @@ test('the sections and Sign out stay on the screen between phone and desktop wid
   await page.goto('/connect-ai');
   for (const width of [830, 1000, 1100, 1240]) {
     await page.setViewportSize({ width, height: 900 });
+    // Sign out is in the "Me" menu, which has to open inside the screen at every width.
+    const menu = page.getByRole('button', { name: /Your menu/ });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await menu.click();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
     await expectNoSidewaysScroll(page);
+    await menu.click();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
   }
 });
 

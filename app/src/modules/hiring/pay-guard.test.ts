@@ -9,11 +9,11 @@ import { sendPitch, setUpOutreachWorld, type OutreachWorld } from '@/test/outrea
 import {
   addNote,
   getApplication,
-  getHiringHome,
   listRoleApplications,
   moveStage,
   sendHiringMessage,
 } from './applications';
+import { getHiringHome, listApplicants, listConversations } from './inbox';
 import { createApplicationForSentPitch } from './intake';
 import { getCompanyRole, listCompanyRoles } from './roles';
 import { getHiringAccount, listTeam } from './verify';
@@ -144,6 +144,8 @@ describe('nothing a hiring user is given contains a candidate’s pay', () => {
       await listRoleApplications(priya.actor, world.roleId),
       await getApplication(priya.actor, id),
       await getHiringHome(priya.actor),
+      await listApplicants(priya.actor),
+      await listConversations(priya.actor),
     ];
     expectNoCandidatePay(given);
 

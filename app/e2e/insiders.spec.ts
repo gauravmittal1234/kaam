@@ -131,7 +131,9 @@ test.describe('Insider sessions', () => {
       .click();
     await expect(candidate.getByRole('heading', { level: 1, name: 'Insiders' })).toBeVisible();
     await expect(candidate.getByText('Referrals are never sold')).toBeVisible();
-    await expect(candidate.getByTestId('payments-not-live')).toBeVisible();
+    await expect(candidate.getByTestId('payments-not-live')).toContainText(
+      'Booking is not open yet',
+    );
     await candidate.getByLabel('Company').selectOption({ label: 'Tidewater Pay (fictional)' });
     await candidate.getByLabel('Only companies I have a match or pitch with').check();
     await candidate.getByRole('button', { name: 'Show', exact: true }).click();

@@ -1,6 +1,6 @@
 export { BookingForm } from './BookingForm';
 export { HoursForm, PauseAndStop, ProfileForm, WorkEmailForm } from './OfferForms';
-export { NetworkTabs, StatusBadge, TestMoney } from './Parts';
+export { NetworkTabs, NotOpenYet, StatusBadge } from './Parts';
 export { ReportForm } from './ReportForm';
 export {
   AbsentButton,

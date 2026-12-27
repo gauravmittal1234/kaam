@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companies, interviews, pitches, roles, users } from '@/lib/db/schema';
+import { companies, interviews, offers, pitches, roles, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
 import {
   applicationEvents,
@@ -395,18 +395,80 @@ export async function markSeen(
     );
 }
 
+// --- hiring side: across every role ------------------------------------------
+
+/** When the candidate wrote last and nobody at the company has answered. Else null. */
+const UNANSWERED_AT = sql<Date | null>`(SELECT CASE WHEN m.sender_side = 'candidate'
+    THEN m.created_at END FROM application_messages m
+  WHERE m.application_id = "applications"."id" ORDER BY m.id DESC LIMIT 1)`.mapWith(
+  applicationMessages.createdAt,
+);
+
+/** The interview the candidate asked to have at another time, while the application is open. */
+const askedForTimes = (column: 'updated_at' | 'change_note') =>
+  sql`(SELECT i.${sql.raw(column)} FROM interviews i
+    WHERE i.application_id = "applications"."id" AND i.company_id = "applications"."company_id"
+      AND i.status = 'change_asked' AND i.deleted_at IS NULL
+      AND "applications"."stage" NOT IN ('hired', 'not_moving_forward')
+    ORDER BY i.id DESC LIMIT 1)`;
+const TIMES_ASKED_AT = sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(
+  interviews.updatedAt,
+);
+
 /**
- * What a company should look at: new applications, and threads where the candidate wrote last.
- * Nothing while the company is on hold.
+ * The newest offer, once the candidate has answered it. An accepted one waits until the
+ * application is closed. A declined one waits until then, or until the team writes back.
  */
-export async function loadAttention(companyId: number) {
-  const fresh = await getDb()
+const answeredOffer = (column: 'status' | 'answered_at') =>
+  sql`(SELECT o.${sql.raw(column)} FROM offers o
+    WHERE o.application_id = "applications"."id" AND o.company_id = "applications"."company_id"
+      AND o.status IN ('accepted', 'declined') AND o.deleted_at IS NULL
+      AND "applications"."stage" NOT IN ('hired', 'not_moving_forward')
+      AND NOT EXISTS (SELECT 1 FROM offers later
+        WHERE later.application_id = o.application_id AND later.id > o.id
+          AND later.deleted_at IS NULL)
+      AND (o.status = 'accepted' OR NOT EXISTS (SELECT 1 FROM application_messages m
+        WHERE m.application_id = o.application_id AND m.sender_side = 'hiring'
+          AND m.created_at > o.answered_at))
+    ORDER BY o.id DESC LIMIT 1)`;
+const OFFER_ANSWER = sql<'accepted' | 'declined' | null>`${answeredOffer('status')}`;
+const OFFER_ANSWERED_AT = sql<Date | null>`${answeredOffer('answered_at')}`.mapWith(
+  offers.answeredAt,
+);
+
+/** Waiting on the company for something other than a reply to a message. */
+const NEEDS_DECISION = sql<boolean>`("applications"."stage" = 'new'
+  OR ${askedForTimes('updated_at')} IS NOT NULL OR ${answeredOffer('status')} IS NOT NULL)`;
+const NEEDS_ANYTHING = sql<boolean>`(${NEEDS_DECISION} OR ${UNANSWERED_AT} IS NOT NULL)`;
+
+const UNREAD_FROM_CANDIDATE = sql<number>`(SELECT count(*)::int FROM application_messages m
+  WHERE m.application_id = "applications"."id" AND m.sender_side = 'candidate'
+    AND m.seen_at IS NULL)`;
+
+/**
+ * Everyone who applied to a company, whoever needs something from it first. Nobody while the
+ * company is on hold or not reviewed yet. Of the resume only its first lines are read, which
+ * is where the candidate says what they do.
+ */
+export async function loadApplicants(
+  companyId: number,
+  filter: { roleId?: number; stage?: ApplicationStage; isWaiting?: boolean; limit: number },
+) {
+  return getDb()
     .select({
       applicationId: applications.id,
       candidateName: applications.candidateName,
       roleId: applications.roleId,
       roleTitle: roles.title,
-      at: applications.createdAt,
+      stage: applications.stage,
+      source: applications.source,
+      receivedAt: applications.createdAt,
+      resumeTop: sql<string>`left(${applications.resumeBody}, 600)`,
+      unansweredAt: UNANSWERED_AT,
+      timesAskedAt: TIMES_ASKED_AT,
+      timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
+      offerAnswer: OFFER_ANSWER,
+      offerAnsweredAt: OFFER_ANSWERED_AT,
     })
     .from(applications)
     .innerJoin(roles, eq(roles.id, applications.roleId))
@@ -414,19 +476,28 @@ export async function loadAttention(companyId: number) {
     .where(
       and(
         eq(applications.companyId, companyId),
-        eq(applications.stage, 'new'),
         COMPANY_IS_REVIEWED,
+        filter.roleId ? eq(applications.roleId, filter.roleId) : undefined,
+        filter.stage ? eq(applications.stage, filter.stage) : undefined,
+        filter.isWaiting ? NEEDS_ANYTHING : undefined,
       ),
     )
-    .orderBy(desc(applications.createdAt), desc(applications.id))
-    .limit(50);
-  const unanswered = await getDb()
+    .orderBy(desc(NEEDS_ANYTHING), desc(applications.createdAt), desc(applications.id))
+    .limit(filter.limit);
+}
+
+/** Every thread of a company with at least one message, the ones with something unread first. */
+export async function loadCompanyThreads(companyId: number, limit: number) {
+  return getDb()
     .select({
       applicationId: applications.id,
       candidateName: applications.candidateName,
-      roleId: applications.roleId,
       roleTitle: roles.title,
-      at: applicationMessages.createdAt,
+      stage: applications.stage,
+      lastSide: applicationMessages.senderSide,
+      lastBody: sql<string>`left(${applicationMessages.body}, 200)`,
+      lastAt: applicationMessages.createdAt,
+      unread: UNREAD_FROM_CANDIDATE,
     })
     .from(applicationMessages)
     .innerJoin(applications, eq(applications.id, applicationMessages.applicationId))
@@ -436,15 +507,32 @@ export async function loadAttention(companyId: number) {
       and(
         eq(applications.companyId, companyId),
         COMPANY_IS_REVIEWED,
-        eq(applicationMessages.senderSide, 'candidate'),
         // The newest message of its thread.
         sql`${applicationMessages.id} = (SELECT max(m.id) FROM application_messages m
           WHERE m.application_id = "applications"."id")`,
       ),
     )
-    .orderBy(desc(applicationMessages.createdAt), desc(applicationMessages.id))
-    .limit(50);
-  return { fresh, unanswered };
+    .orderBy(
+      desc(sql`${UNREAD_FROM_CANDIDATE} > 0`),
+      desc(applicationMessages.createdAt),
+      desc(applicationMessages.id),
+    )
+    .limit(limit);
+}
+
+/** For the badges: applicants waiting for a decision, and threads with something unread. */
+export async function countWaiting(
+  companyId: number,
+): Promise<{ applicants: number; messages: number }> {
+  const [row] = await getDb()
+    .select({
+      applicants: sql<number>`(count(*) FILTER (WHERE ${NEEDS_DECISION}))::int`,
+      messages: sql<number>`(count(*) FILTER (WHERE ${UNREAD_FROM_CANDIDATE} > 0))::int`,
+    })
+    .from(applications)
+    .innerJoin(companies, eq(companies.id, applications.companyId))
+    .where(and(eq(applications.companyId, companyId), COMPANY_IS_REVIEWED));
+  return row ?? { applicants: 0, messages: 0 };
 }
 
 // --- candidate side: their own applications, never notes ----------------------

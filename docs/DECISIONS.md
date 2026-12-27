@@ -417,3 +417,8 @@
 | 430 | At most 5 packs a person and 10 newly researched companies in 24 hours | Bounds the cost while the service is invited-only | Yes |
 | 431 | Preparation runs in three lanes of its own in the worker, which has five minutes to finish at a restart | It takes minutes: email must not wait for it, and an update must not throw away paid work | Yes |
 | 432 | A deleted pack is emptied at once, with the job text and what was typed about the interview | The screen says it is gone for good | No |
+| 433 | A verified hiring user gets one email at most every three hours when applications or messages wait: counts and a link, never a name or a word of the content. None for a company that is on hold or not reviewed. Replaces the last part of 95. | Candidates wait on teams that would otherwise have to open Rolish to know | Yes |
+| 434 | A pitch cannot be edited, re-approved or re-addressed once it is sent, and it is locked while it is sending | What the candidate sees must be what the company got | No |
+| 435 | Closing an application needs a second press | It tells the candidate and cancels interviews, and it cannot be taken back quietly | Yes |
+| 436 | While payments are off, the insider pages show no booking form, and prices are marked as planned | No page may offer what the server refuses | Yes |
+| 437 | The website has a private-testing mode: with no legal name and contact set, it has no form and no leave page, and it collects nothing | It can be public before there is a named operator | Yes: COMPANY_LEGAL_NAME and PRIVACY_CONTACT_EMAIL |

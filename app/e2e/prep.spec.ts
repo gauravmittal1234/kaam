@@ -52,7 +52,9 @@ test('a candidate prepares for an interview from a role, reads every part, and n
   await expect(page.getByRole('heading', { level: 1, name: ROLE })).toBeVisible();
 
   // It arrives by itself: no reload.
-  await expect(page.getByText('Know these before you walk in')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('heading', { name: 'Know these before you walk in' })).toBeVisible({
+    timeout: 90_000,
+  });
   await expect(page.getByTestId('prep-progress')).toHaveCount(0);
   await expectNoSidewaysScroll(page);
   await expect(page.getByText('12,000 small merchants').first()).toBeVisible();
@@ -143,5 +145,7 @@ test('a candidate prepares for a company typed in by hand', async ({ page, brows
     );
   await form.getByRole('button', { name: 'Prepare me' }).click();
   await expect(page).toHaveURL(/\/prep\/\d+$/);
-  await expect(page.getByText('Know these before you walk in')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('heading', { name: 'Know these before you walk in' })).toBeVisible({
+    timeout: 90_000,
+  });
 });

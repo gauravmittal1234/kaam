@@ -48,4 +48,4 @@ CREATE UNIQUE INDEX company_people_email_unique
   WHERE deleted_at IS NULL;
 
 INSERT INTO schema_migrations (version, applied_at, applied_by)
-VALUES ('20261227_1910_create_company_people.sql', now(), 'kaam-build@localhost');
+VALUES ('20261227_2210_create_company_people.sql', now(), 'kaam-build@localhost');

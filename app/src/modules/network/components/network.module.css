@@ -1,5 +1,4 @@
-/* Network: the candidate's own connections. Built from the demo's list (.who), filter
-   row and note composer patterns, with the app's tokens. */
+/* Network: the candidate's own connections. Laid out like the Jobs list. */
 
 .stack {
   display: grid;
@@ -7,21 +6,9 @@
   min-width: 0;
 }
 .small {
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--t-meta);
   color: var(--mute);
   overflow-wrap: anywhere;
-}
-.section {
-  padding: 16px var(--pad);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.section h3 {
-  font: 600 13px/18px var(--body);
-  color: var(--mute);
 }
 .row {
   display: flex;
@@ -29,53 +16,122 @@
   gap: 8px;
   align-items: center;
 }
+.formError {
+  color: var(--red);
+  font: var(--t-meta);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.done {
+  color: var(--green);
+  font-weight: 500;
+}
+.line {
+  padding: 12px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.danger {
+  color: var(--red);
+}
+.danger:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+/* A button with no edge lines up with the text above it. */
+.flush {
+  margin-left: -12px;
+}
 .notice {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--mar-soft);
-  color: var(--mar-text);
-  font-size: 14px;
-  line-height: 20px;
+  padding: 16px var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
+  color: var(--ink2);
   overflow-wrap: anywhere;
 }
 .notice svg {
   flex: none;
   margin-top: 2px;
 }
-.info {
-  background: var(--ind-soft);
-  color: var(--ind-press);
+.cardStack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
-.formError {
-  color: var(--red);
-  font-size: 13px;
-  line-height: 18px;
+
+/* ---- the steps: number, what to do ---- */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+  counter-reset: step;
+}
+.steps > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 16px;
+}
+.steps > li::before {
+  content: counter(step);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.steps > li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+.steps h2,
+.steps h3 {
+  font: var(--t-row);
+  padding-top: 2px;
   overflow-wrap: anywhere;
 }
-.steps {
-  margin: 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 20px;
+.steps > li > div > p {
   color: var(--ink2);
+  max-width: 64ch;
 }
 .steps strong {
   color: var(--ink);
   font-weight: 600;
+}
+.steps ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  color: var(--ink2);
+}
+.steps code,
+.file {
+  font:
+    13px/20px ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  overflow-wrap: anywhere;
 }
 .promises {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
-  font-size: 13px;
-  line-height: 18px;
+  gap: 12px;
   color: var(--ink2);
 }
 .promises li {
@@ -86,59 +142,226 @@
 .promises svg {
   flex: none;
   color: var(--green);
-  margin-top: 1px;
+  margin-top: 2px;
 }
-.drop {
+.how summary {
+  cursor: pointer;
+  min-height: var(--ctl-sm);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ind);
+  list-style: none;
+}
+.how summary::-webkit-details-marker {
+  display: none;
+}
+.how summary svg {
+  transition: transform var(--fast);
+}
+.how[open] summary svg {
+  transform: rotate(180deg);
+}
+.how > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding-top: 12px;
+}
+.how .steps h3 {
+  font: var(--t-label);
+}
+
+/* ---- the file ---- */
+.upload {
   display: grid;
   /* A file control does not shrink by itself. Without this the column takes the control's
      width, the page becomes wider than a phone, and taps land beside what they aim at. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   justify-items: start;
-  padding: 16px;
-  border: 1px dashed var(--line2);
-  border-radius: var(--r-md);
-  background: var(--tint);
   min-width: 0;
 }
-.drop input[type='file'] {
-  max-width: 100%;
-  font: inherit;
-  font-size: 14px;
+.steps .upload {
+  margin-top: 12px;
 }
-.counts {
+.drop {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  border: 1px dashed var(--control);
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  text-align: center;
+  min-width: 0;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast);
+}
+.drop:hover,
+.drop:focus-within {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.drop[data-chosen] {
+  border-style: solid;
+  border-color: var(--ind);
+}
+.drop:has(input:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.drop label {
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.dropIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ind);
+}
+
+/* ---- people you know at companies that are hiring ---- */
+.hiring {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 8px;
+}
+.hiring li {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ink2);
-}
-.counts strong {
-  font: 700 18px/22px var(--disp);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  margin-right: 4px;
-}
-.filters {
+  gap: 8px 16px;
+  align-items: center;
   padding: 12px var(--pad);
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-}
-.filters > div {
-  flex: 1 1 160px;
-  max-width: 260px;
   min-width: 0;
 }
-.bulk {
-  padding: 12px var(--pad);
+.hiring li + li {
   border-top: 1px solid var(--line);
+}
+.hiring li > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+/* On a phone the button goes under the words, not under the company's mark. */
+.hiring h3 {
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+
+/* ---- search and filters ---- */
+.filters {
+  padding: 0 var(--pad) 16px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.notice + .filters {
+  padding-top: 16px;
+}
+.filters[aria-busy='true'] {
+  opacity: 0.7;
+}
+.filterTop {
+  display: flex;
+  gap: 8px;
+}
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.search > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mute);
+  pointer-events: none;
+}
+.search input {
+  padding-left: 36px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  width: auto;
+  flex: none;
+  max-width: 220px;
+  min-height: 32px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  font: 500 13px/20px var(--body);
+  color: var(--ink2);
+}
+.pill:hover {
+  border-color: var(--ink2);
+  background-color: var(--tint);
+}
+.pill[data-on] {
+  background-color: var(--ind-soft);
+  border-color: var(--ind);
+  color: var(--ind-press);
+}
+.clear {
+  font: var(--t-label);
+  font-size: 13px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-md);
+  color: var(--ind);
+}
+.clear:hover {
+  background: var(--ind-soft);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px calc(var(--pad) - 12px) 4px var(--pad);
+  border-bottom: 1px solid var(--line);
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.checkAll {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  color: var(--ink2);
+}
+.bulk {
+  /* Stays in view while people further down are ticked. */
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 5;
+  padding: 16px var(--pad);
+  border-bottom: 1px solid var(--line);
   background: var(--tint);
   display: flex;
   flex-wrap: wrap;
@@ -147,76 +370,82 @@
 }
 .bulk > div {
   flex: 1 1 200px;
-  max-width: 320px;
+  max-width: 360px;
   min-width: 0;
 }
+
+/* ---- people ---- */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .list > li {
-  padding: 14px var(--pad);
-  border-top: 1px solid var(--line);
+  padding: 16px var(--pad);
+  border-bottom: 1px solid var(--line);
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   min-width: 0;
+}
+.list > li:last-child {
+  border-bottom: 0;
 }
 .person {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   align-items: flex-start;
   min-width: 0;
 }
-.person input[type='checkbox'] {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 3px;
-  accent-color: var(--ind);
+.person > input {
+  margin-top: 15px;
 }
 .personMain {
-  flex: 1 1 auto;
+  flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.personName {
-  font: 600 16px/22px var(--body);
-  color: var(--ink);
-  overflow-wrap: anywhere;
 }
 .personMain p {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.personMain .small {
+  margin-top: 2px;
+}
+.personName {
+  font: var(--t-row);
   overflow-wrap: anywhere;
 }
 .personSide {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
-  max-width: 50%;
+  gap: 4px;
+  align-items: center;
 }
-.badges {
+/* On a role and a pitch, where the card may be narrow. */
+.known {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
+  gap: 8px 12px;
+  align-items: center;
+  min-width: 0;
+}
+.known .personMain {
+  flex: 1 1 120px;
+}
+.known .personName {
+  font: var(--t-label);
 }
 .composer {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--tint);
   min-width: 0;
 }
 .pager {
-  padding: 12px var(--pad);
+  padding: 16px var(--pad);
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
@@ -224,21 +453,60 @@
   align-items: center;
   justify-content: space-between;
 }
-.danger {
-  color: var(--red);
+
+/* ---- the side panel's browsers ---- */
+.browsers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.browsers li {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+.browsers strong {
+  font: var(--t-label);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 960px) {
+  .pill,
+  .clear {
+    min-height: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .hiring li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+  }
+  .hiring li > a {
+    grid-column: 2;
+    justify-self: start;
+  }
   .person {
     flex-wrap: wrap;
+    gap: 12px;
   }
   .personMain {
     flex: 1 1 0;
   }
   .personSide {
-    max-width: none;
-    justify-content: flex-start;
     width: 100%;
-    padding-left: 30px;
+    padding-left: 60px;
+  }
+  .pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 2px var(--pad);
+    scrollbar-width: none;
+  }
+  .pills::-webkit-scrollbar {
+    display: none;
   }
 }

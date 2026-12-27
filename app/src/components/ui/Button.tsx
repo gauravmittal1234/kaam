@@ -56,6 +56,7 @@ export function Button({
     <button
       {...rest}
       type={type}
+      data-variant={variant}
       className={classes({ variant, size, block, iconOnly }, className)}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
@@ -76,5 +77,11 @@ export function ButtonLink({
   className,
   ...rest
 }: ButtonLinkProps) {
-  return <Link {...rest} className={classes({ variant, size, block, iconOnly }, className)} />;
+  return (
+    <Link
+      {...rest}
+      data-variant={variant}
+      className={classes({ variant, size, block, iconOnly }, className)}
+    />
+  );
 }

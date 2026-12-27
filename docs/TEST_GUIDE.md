@@ -1,6 +1,6 @@
 # Test Rolish end to end
 
-For the founder. About 45 minutes for steps 1 to 8. Nothing here sends a real email, costs a customer anything, or leaves this computer, except what the AI reads: that goes to Google.
+For the founder. About 45 minutes for steps 1 to 8. Nothing here sends a real email, costs a customer anything, or leaves this computer, except what the AI reads: that goes to Anthropic's Claude. Recorded calls go to Google.
 
 Use made-up people where you can. If you upload your own resume, its text goes to Anthropic's Claude.
 
@@ -35,9 +35,9 @@ Open **http://localhost:3100** (not `127.0.0.1`). Pages are slow the first time 
 
 **Look for:** anything read wrongly or left out.
 
-## 2. Matches (5 minutes)
+## 2. Jobs (5 minutes)
 
-Open **Matches**. These are real open jobs read from about 39 companies' job boards. Companies marked "(fictional)" are samples.
+Open **Jobs**. These are real open jobs read from about 39 companies' job boards. Companies marked "(fictional)" are samples.
 
 **Look for:** are the first ten sensible for this person? Do the reasons make sense? Does **View original posting** open the real advert?
 
@@ -46,8 +46,8 @@ Open **Matches**. These are real open jobs read from about 39 companies' job boa
 1. On **Senior Product Manager, Checkout** at Tidewater Pay (fictional), as Asha, press **Start pitch**. Drafting takes one to three minutes.
 2. Read the email, the case study and the resume. Press the small numbers to see the evidence behind a claim.
 3. Edit a sentence and add something untrue. It is marked "not checked", and a re-check says it is not backed. Put it back.
-4. Under **Who it goes to**, choose the company size and add a made-up person at `tidewater.example`.
-5. Approve, then **Send**. It goes to the pretend mailbox, never to a person.
+4. Under **Recipients**, choose the company size and add a made-up person at `tidewater.example`.
+5. Press **Approve this pitch**, then send. It goes to the pretend mailbox, never to a person. After that the pitch is locked exactly as it went out.
 
 **Look for:** would you send this email in your own name? This is the most important question in the whole test.
 
@@ -56,7 +56,7 @@ Open **Matches**. These are real open jobs read from about 39 companies' job boa
 1. At `/dev/mailbox`, find the sent pitch and press the button to simulate a reply. Write what a recruiter might write.
 2. Open **Messages**. The reply is there within a minute, sorted by AI.
 3. Press **Draft with AI**, then approve and send.
-4. Open **Tracker**: the stage moved and the follow-ups were cancelled.
+4. Open **Applications**: the stage moved and the follow-ups were cancelled.
 
 ## 4b. Prepare for an interview (5 minutes)
 
@@ -71,9 +71,11 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 
 1. Sign in with a new address and choose **Hiring**.
 2. Press **Check my work email** and use a made-up address at `tidewater.example`. The code is in `/dev/mailbox`.
-3. Post a role. Then open the application a candidate sent. An emailed pitch appears here within about two minutes.
+3. You land on **Post a role**. Post one. Then open **Applicants** and the application a candidate sent. An emailed pitch appears here within about two minutes.
 4. Propose interview times. As the candidate, accept one.
 5. Make an offer. As the candidate, open it and use **Ask for more** to draft a counter.
+6. **Not moving forward** asks once more before it closes the application.
+7. A verified hiring user gets at most one email every three hours when new applications or replies wait. It holds counts and a link, no names. Here it goes to `/dev/mailbox`.
 
 ## 6. Network, groups and insiders (5 minutes)
 
@@ -84,7 +86,7 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
   3. Open somebody's LinkedIn profile and click the icon again. Type where they work, and press **Save**. Pick a company from your matches to see jobs.
   4. Press **Copy the message** and paste it anywhere. Go to another profile: the panel must stay on the first person until you click the icon.
 - **Groups:** create one and post in it.
-- **Insiders:** open one and book a session. Payments are pretend.
+- **Insiders:** open one and book a session. Payments are pretend here. On the live server payments are off, so nothing can be booked and the pages say so.
 
 ## 7. The staff desk (3 minutes)
 

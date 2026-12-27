@@ -69,6 +69,7 @@ export const APPLICATION_TABLES = [
   'posted_roles',
   'held_companies',
   'work_email_codes',
+  'hiring_alerts',
   'hiring_profiles',
   'mail_send_attempts',
   'dev_mailbox_messages',

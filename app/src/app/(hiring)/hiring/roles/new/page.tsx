@@ -1,13 +1,19 @@
 import type { Metadata } from 'next';
-import { getHiringPageActor } from '@/modules/hiring';
+import { getHiringAccount, getHiringPageActor, listCompanyRoles } from '@/modules/hiring';
 import { CompanyOnHold, RoleFormView, VerifyFirst } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Post a role' };
 export const dynamic = 'force-dynamic';
 
 export default async function NewRolePage() {
-  const { actor, isOnHold } = await getHiringPageActor();
+  const { user, actor, isOnHold } = await getHiringPageActor();
   if (!actor) return <VerifyFirst title="Post a role" />;
   if (isOnHold) return <CompanyOnHold title="Post a role" />;
-  return <RoleFormView />;
+  const [account, roles] = await Promise.all([getHiringAccount(user), listCompanyRoles(actor)]);
+  return (
+    <RoleFormView
+      company={account.company}
+      isFirst={!roles.some((role) => role.source === 'kaam')}
+    />
+  );
 }

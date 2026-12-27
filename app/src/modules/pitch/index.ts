@@ -375,7 +375,7 @@ export async function addRecipient(
   return { hasEmail: Boolean(found?.email) };
 }
 
-const FOUND_TYPES = ['hiring_manager', 'recruiter', 'founder'] as const;
+export const FOUND_TYPES = ['hiring_manager', 'recruiter', 'founder'] as const;
 
 async function otherChoices(pitch: PitchRow, type: FoundType) {
   const context = await loadContext(pitch);

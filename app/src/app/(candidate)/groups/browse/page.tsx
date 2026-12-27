@@ -1,6 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Badge, ButtonLink, Card, CardHeader, EmptyState } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CompanyMark,
+  EmptyState,
+  PageHeader,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { GROUP_TOPICS, listOpenGroups, TOPIC_LABEL, type GroupTopic } from '@/modules/groups';
 import { groupStyles as styles, JoinButton } from '@/modules/groups/components';
@@ -31,100 +39,85 @@ export default async function BrowseGroupsPage({
     return text ? `/groups/browse?${text}` : '/groups/browse';
   };
   return (
-    <div className={styles.stack}>
-      <Card>
-        <CardHeader
-          level={1}
-          title="Open groups"
-          subtitle="Any candidate can join these. Invite-only groups are not listed: you join those with a link from a member."
-          actions={
-            <ButtonLink href="/groups" variant="quiet" size="sm">
-              Your groups
-            </ButtonLink>
-          }
-        />
-        <nav className={styles.section} aria-label="Topics">
-          <div className={styles.row}>
-            <ButtonLink
-              href={href({ topic: null })}
-              size="sm"
-              variant={topic ? 'quiet' : 'primary'}
-            >
-              All topics
-            </ButtonLink>
-            {GROUP_TOPICS.map((value) => (
-              <ButtonLink
-                key={value}
-                href={href({ topic: value })}
-                size="sm"
-                variant={topic === value ? 'primary' : 'quiet'}
-              >
-                {TOPIC_LABEL[value]}
-              </ButtonLink>
-            ))}
-          </div>
-        </nav>
-        {list.items.length === 0 ? (
+    <Stack>
+      <PageHeader
+        back={{ href: '/groups', label: 'Groups' }}
+        title="Open groups"
+        subtitle="Any candidate can join these. Invite-only groups are not listed: a member sends you a link."
+        actions={<ButtonLink href="/groups/new">Create a group</ButtonLink>}
+      />
+      <nav className={styles.pills} aria-label="Topics">
+        <Link href={href({ topic: null })} aria-current={topic ? undefined : 'page'}>
+          All topics
+        </Link>
+        {GROUP_TOPICS.map((value) => (
+          <Link
+            key={value}
+            href={href({ topic: value })}
+            aria-current={topic === value ? 'page' : undefined}
+          >
+            {TOPIC_LABEL[value]}
+          </Link>
+        ))}
+      </nav>
+      {list.items.length === 0 ? (
+        <Card>
           <EmptyState
+            icon="people"
             title={topic ? 'No open groups on this topic yet' : 'No open groups yet'}
-            headingLevel={2}
+            tall
             action={
-              <ButtonLink href="/groups/new" variant="outline">
-                Create a group
-              </ButtonLink>
+              topic ? <ButtonLink href="/groups/browse">See all topics</ButtonLink> : undefined
             }
           >
-            You could start the first one.
+            You could create the first one.
           </EmptyState>
-        ) : (
-          <ul className={styles.list} aria-label="Open groups">
-            {list.items.map((group) => (
-              <li key={group.groupId} data-testid="open-group">
-                <div className={styles.spread}>
-                  <Link className={styles.groupName} href={`/groups/${group.groupId}`}>
-                    {group.name}
-                  </Link>
-                  {group.isMember ? (
-                    <Badge tone="green">You are a member</Badge>
-                  ) : (
-                    <JoinButton groupId={group.groupId} />
-                  )}
+        </Card>
+      ) : (
+        <ul className={styles.groups} aria-label="Open groups">
+          {list.items.map((group) => (
+            <li key={group.groupId} className={styles.group} data-testid="open-group">
+              <div className={styles.groupHead}>
+                <CompanyMark name={group.name} size="lg" />
+                <div>
+                  <h2>
+                    <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
+                  </h2>
+                  <p className={styles.small}>
+                    {group.topics.map((value) => TOPIC_LABEL[value] ?? value).join(', ')}
+                  </p>
                 </div>
-                {group.description ? <p className={styles.small}>{group.description}</p> : null}
-                <div className={styles.badges}>
-                  <Badge>
-                    {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
-                  </Badge>
-                  {group.topics.map((value) => (
-                    <Badge key={value}>{TOPIC_LABEL[value] ?? value}</Badge>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {page > 1 || list.hasMore ? (
-          <div className={styles.section}>
-            <div className={styles.spread}>
-              {page > 1 ? (
-                <ButtonLink href={href({ page: page - 1 })} size="sm" variant="quiet">
-                  Previous
-                </ButtonLink>
-              ) : (
-                <span />
-              )}
-              <span className={styles.small}>Page {page}</span>
-              {list.hasMore ? (
-                <ButtonLink href={href({ page: page + 1 })} size="sm" variant="quiet">
-                  Next
-                </ButtonLink>
-              ) : (
-                <span />
-              )}
-            </div>
-          </div>
-        ) : null}
-      </Card>
-    </div>
+              </div>
+              <p className={styles.groupAbout}>{group.description}</p>
+              <div className={styles.groupFoot}>
+                <span className={styles.small}>
+                  {group.memberCount} {group.memberCount === 1 ? 'member' : 'members'}
+                </span>
+                {group.isMember ? (
+                  <Badge tone="green">You are a member</Badge>
+                ) : (
+                  <JoinButton groupId={group.groupId} name={group.name} inList />
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {page > 1 || list.hasMore ? (
+        <nav className={styles.pager} aria-label="Pages">
+          {page > 1 ? (
+            <ButtonLink href={href({ page: page - 1 })} size="sm">
+              Previous
+            </ButtonLink>
+          ) : null}
+          <span className={styles.small}>Page {page}</span>
+          {list.hasMore ? (
+            <ButtonLink href={href({ page: page + 1 })} size="sm">
+              Next
+            </ButtonLink>
+          ) : null}
+        </nav>
+      ) : null}
+    </Stack>
   );
 }

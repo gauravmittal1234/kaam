@@ -1,9 +1,19 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
-import { Button, Card, CardHeader, Field, Icon, SelectField, useToast } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardHeader,
+  Field,
+  Icon,
+  PageHeader,
+  SelectField,
+  Stack,
+  useToast,
+} from '@/components/ui';
 import { ENGAGEMENT_LABEL, ENGAGEMENTS, type Engagement } from '@/lib/engagement';
 import {
   COMPANY_SIZE_BANDS,
@@ -15,8 +25,9 @@ import {
   type Preferences,
   type PreferencesInput,
 } from '../types';
+import { SetupStep } from './SetupStep';
 import { TagInput } from './TagInput';
-import styles from './profile.module.css';
+import styles from './form.module.css';
 
 const CITY_SUGGESTIONS = [
   'Bengaluru',
@@ -40,6 +51,14 @@ function toRupees(lakhs: string): number | null | 'bad' {
   return Math.round(Number(trimmed) * RUPEES_PER_LAKH);
 }
 
+/** What was typed, read back in full, so that a wrong figure shows. */
+function readBack(lakhs: string): string {
+  const rupees = toRupees(lakhs);
+  return typeof rupees === 'number'
+    ? `₹${rupees.toLocaleString('en-IN')} a year`
+    : 'In ₹ lakh a year, for example 32';
+}
+
 function Toggles<T extends string>({
   label,
   options,
@@ -59,7 +78,7 @@ function Toggles<T extends string>({
   return (
     <div role="group" aria-label={label}>
       <span className={styles.groupLabel}>{label}</span>
-      <div className={styles.seg}>
+      <div className={styles.toggles}>
         {options.map((option) => {
           const on = chosen.includes(option);
           return (
@@ -81,18 +100,27 @@ function Toggles<T extends string>({
   );
 }
 
+/** What stopped a save, at the group or field it is about, in the order of the page. */
+type Place = 'roles' | 'places' | 'minimum' | 'current';
+type Wrong = Partial<Record<Place, string>>;
+const NOT_A_NUMBER = 'Enter pay in lakhs a year as a number, like 32 or 32.5.';
+
 export interface PreferencesFormProps {
   initial: Preferences;
   /** The candidate's own figures. Sent only to the candidate's own screen. */
   pay: OwnPay;
-  /** Where to go after the first save (the first-run flow continues to the profile). */
+  /** The last step of setting up. */
   firstRun: boolean;
+  /** There is a profile to match with, so saving leads to the jobs it finds. */
+  hasProfile: boolean;
 }
 
-export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps) {
+export function PreferencesForm({ initial, pay, firstRun, hasProfile }: PreferencesFormProps) {
   const router = useRouter();
   const toast = useToast();
+  const id = useId();
   const [pending, start] = useTransition();
+  const [wrong, setWrong] = useState<Wrong>({});
   const [error, setError] = useState<string | null>(null);
 
   const [roleTitles, setRoleTitles] = useState(initial.roleTitles);
@@ -117,15 +145,20 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
   function submit() {
     const minimum = toRupees(minimumPay);
     const current = toRupees(currentPay);
-    if (minimum === null) {
-      setError('Enter the least fixed pay you would accept. Hiring teams never see it.');
-      return;
-    }
-    if (minimum === 'bad' || current === 'bad') {
-      setError('Enter pay in lakhs a year as a number, like 32 or 32.5.');
-      return;
-    }
+    const found: Wrong = {};
+    if (roleTitles.length === 0) found.roles = 'Add at least one role you want.';
+    if (locations.length === 0 && !isOpenToRemote) found.places = 'Add a city, or choose remote.';
+    if (minimum === null) found.minimum = 'Enter the least fixed pay you would accept.';
+    if (minimum === 'bad') found.minimum = NOT_A_NUMBER;
+    if (current === 'bad') found.current = NOT_A_NUMBER;
     setError(null);
+    setWrong(found);
+    if (minimum === null || minimum === 'bad' || current === 'bad' || Object.keys(found).length) {
+      // The first message may be far from the button that was pressed.
+      const [first] = Object.keys(found);
+      document.getElementById(`${id}-${first}`)?.scrollIntoView({ block: 'center' });
+      return;
+    }
     const input: PreferencesInput = {
       roleTitles,
       locations,
@@ -145,89 +178,51 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
         return;
       }
       toast('Preferences saved.');
-      if (firstRun) router.push('/profile');
+      if (hasProfile) router.push('/matches');
       router.refresh();
     });
   }
 
+  const toFix = Object.keys(wrong).length;
   return (
     <form
-      className={styles.narrowCol}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <Card>
-        <CardHeader
-          level={1}
-          title="What you want"
-          subtitle="Used to decide which roles to show you. Leave a group empty if you have no preference."
-        />
-        <div className={styles.section}>
-          <TagInput
-            label="Roles you want"
-            noun="role"
-            values={roleTitles}
-            onChange={setRoleTitles}
-            max={LIMITS.preferenceValues}
-            placeholder="For example, Product Manager"
-            hint="Add up to 10 job titles. Press Enter after each."
+      <Stack>
+        <div className={styles.top}>
+          {firstRun ? <SetupStep step={2} /> : null}
+          <PageHeader
+            title="What you want"
+            subtitle="This decides which jobs you are shown. Only a role, a place and your minimum pay are needed."
           />
         </div>
-        <div className={styles.section}>
-          <TagInput
-            label="Where"
-            noun="location"
-            values={locations}
-            onChange={setLocations}
-            max={LIMITS.preferenceValues}
-            placeholder="City"
-            suggestions={CITY_SUGGESTIONS}
-          />
-          <label className={styles.check}>
-            <input
-              type="checkbox"
-              checked={isOpenToRemote}
-              onChange={(event) => setRemote(event.target.checked)}
+
+        <Card id={`${id}-roles`}>
+          <CardHeader title="Roles" />
+          <div className={styles.group}>
+            <TagInput
+              label="Roles you want"
+              noun="role"
+              values={roleTitles}
+              onChange={setRoleTitles}
+              max={LIMITS.preferenceValues}
+              placeholder="For example, Product Manager"
+              hint={`Up to ${LIMITS.preferenceValues} job titles. Press Enter after each.`}
+              error={wrong.roles}
             />
-            Open to remote roles
-          </label>
-        </div>
-        <div className={styles.section}>
-          <Toggles
-            label="Kind of work"
-            options={ENGAGEMENTS}
-            names={ENGAGEMENT_LABEL}
-            chosen={engagements}
-            onChange={setEngagements}
-          />
-        </div>
-        <div className={styles.section}>
-          <Toggles
-            label="Industries"
-            options={INDUSTRIES}
-            chosen={industries}
-            onChange={setIndustries}
-          />
-          <Toggles
-            label="Company stage"
-            options={FUNDING_STAGES}
-            chosen={fundingStages}
-            onChange={setStages}
-          />
-          <Toggles
-            label="Company size"
-            options={COMPANY_SIZE_BANDS}
-            chosen={companySizes}
-            onChange={setSizes}
-            suffix="people"
-          />
-        </div>
-        <div className={styles.section}>
-          <div className={styles.grid2}>
+            <Toggles
+              label="Kind of work"
+              options={ENGAGEMENTS}
+              names={ENGAGEMENT_LABEL}
+              chosen={engagements}
+              onChange={setEngagements}
+            />
             <SelectField
+              className={styles.half}
               label="Notice period"
               name="noticePeriodDays"
               value={notice}
@@ -241,49 +236,114 @@ export function PreferencesForm({ initial, pay, firstRun }: PreferencesFormProps
               ))}
             </SelectField>
           </div>
-        </div>
-        <div className={styles.section}>
-          <div className={styles.sectionHead}>
-            <h2>Pay</h2>
-          </div>
-          <div className={styles.grid2}>
-            <Field
-              label="Minimum fixed pay you would accept (₹ lakh a year)"
-              name="minimumPayLakhs"
-              value={minimumPay}
-              onChange={(event) => setMinimumPay(event.target.value)}
-              inputMode="decimal"
-              placeholder="For example, 32"
-              autoComplete="off"
-              required
+        </Card>
+
+        <Card id={`${id}-places`}>
+          <CardHeader title="Places" />
+          <div className={styles.group}>
+            <TagInput
+              label="Where"
+              noun="location"
+              values={locations}
+              onChange={setLocations}
+              max={LIMITS.preferenceValues}
+              placeholder="Type a city"
+              suggestions={CITY_SUGGESTIONS}
+              error={wrong.places}
             />
-            <Field
-              label="Current fixed pay (₹ lakh a year, optional)"
-              name="currentPayLakhs"
-              value={currentPay}
-              onChange={(event) => setCurrentPay(event.target.value)}
-              inputMode="decimal"
-              autoComplete="off"
-            />
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={isOpenToRemote}
+                onChange={(event) => setRemote(event.target.checked)}
+              />
+              Open to remote roles
+            </label>
           </div>
-          <p className={styles.private}>
-            <Icon name="lock" size="sm" />
-            Hiring teams never see these numbers. They only filter what you are shown. A contract or
-            project rate is never compared with them.
-          </p>
-        </div>
-        <div className={styles.foot}>
-          {error ? (
-            <p className={styles.formError} role="alert">
-              {error}
+        </Card>
+
+        <Card>
+          <CardHeader title="Pay" />
+          <div className={styles.group}>
+            <p className={styles.private}>
+              <Icon name="lock" size="sm" />
+              <span>
+                <b>Hiring teams never see these numbers.</b> They only filter what you are shown. A
+                contract or project rate is never compared with them.
+              </span>
             </p>
-          ) : null}
-          <span className={styles.footNote} />
+            <div className={styles.grid2}>
+              <Field
+                id={`${id}-minimum`}
+                label="Minimum fixed pay you would accept"
+                name="minimumPayLakhs"
+                value={minimumPay}
+                onChange={(event) => setMinimumPay(event.target.value)}
+                inputMode="decimal"
+                autoComplete="off"
+                hint={readBack(minimumPay)}
+                error={wrong.minimum}
+                required
+              />
+              <Field
+                id={`${id}-current`}
+                label="Current fixed pay (optional)"
+                name="currentPayLakhs"
+                value={currentPay}
+                onChange={(event) => setCurrentPay(event.target.value)}
+                inputMode="decimal"
+                autoComplete="off"
+                hint={readBack(currentPay)}
+                error={wrong.current}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Company" />
+          <div className={styles.group}>
+            <Toggles
+              label="Industries"
+              options={INDUSTRIES}
+              chosen={industries}
+              onChange={setIndustries}
+            />
+            <Toggles
+              label="Company stage"
+              options={FUNDING_STAGES}
+              chosen={fundingStages}
+              onChange={setStages}
+            />
+            <Toggles
+              label="Company size"
+              options={COMPANY_SIZE_BANDS}
+              chosen={companySizes}
+              onChange={setSizes}
+              suffix="people"
+            />
+          </div>
+        </Card>
+
+        <div className={styles.saveBar}>
+          <div className={styles.saveNote}>
+            {error ? (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            ) : toFix > 0 ? (
+              <p className={styles.error}>
+                {toFix === 1 ? 'One answer needs' : `${toFix} answers need`} a look
+              </p>
+            ) : hasProfile ? (
+              <p>Then we look for jobs that fit.</p>
+            ) : null}
+          </div>
           <Button type="submit" variant="primary" busy={pending}>
             {pending ? 'Saving' : 'Save preferences'}
           </Button>
         </div>
-      </Card>
+      </Stack>
     </form>
   );
 }

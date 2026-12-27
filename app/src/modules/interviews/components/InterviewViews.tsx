@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { panelStyles as styles } from '@/components/forms';
 import { Badge, ButtonLink, Card, CardHeader, Icon, type BadgeTone } from '@/components/ui';
-import { indiaClock, writeMoment, writeTime } from '@/lib/india-time';
+import { indiaClock, indiaDate, writeDay, writeMoment, writeTime } from '@/lib/india-time';
 import { hostOfLink } from '@/lib/web-link';
 import {
   durationText,
@@ -11,6 +11,7 @@ import {
   type OwnInterview,
   type TeamInterview,
 } from '../types';
+import own from './interviews.module.css';
 import { CancelInterview, RemoveOutsideInterview } from './InterviewActions';
 import {
   AddOutsideInterview,
@@ -86,10 +87,10 @@ function Details({ interview, noteLabel }: { interview: Interview; noteLabel: st
 function When({ interview, side }: { interview: Interview; side: Side }) {
   if (interview.startsAt && interview.endsAt) {
     return (
-      <p className={styles.when} data-testid="interview-when">
+      <span className={side === 'hiring' ? styles.when : undefined} data-testid="interview-when">
         {spanText(interview.startsAt, interview.endsAt)}{' '}
         <span className={styles.small}>India time</span>
-      </p>
+      </span>
     );
   }
   if (interview.status === 'proposed' && side === 'hiring') {
@@ -156,6 +157,18 @@ function GivenUpTime({ interview }: { interview: Interview }) {
 
 // --- the candidate -----------------------------------------------------------------
 
+/** The day as a leaf of a calendar. Decorative: the same day is written next to it. */
+function DateLeaf({ at, isOff }: { at: Date; isOff: boolean }) {
+  const [weekday, day, month] = writeDay(indiaDate(at)).split(' ');
+  return (
+    <div className={own.date} data-off={isOff ? '' : undefined} aria-hidden="true">
+      <span className={own.month}>{month}</span>
+      <strong>{day}</strong>
+      <span className={own.weekday}>{weekday}</span>
+    </div>
+  );
+}
+
 /** Interviews as the candidate sees them. `withTitle` names the role: off on that role's own page. */
 export function OwnInterviewList({
   interviews,
@@ -176,101 +189,130 @@ export function OwnInterviewList({
     return (
       <section
         key={interview.id}
-        className={styles.section}
+        className={own.item}
         data-testid="own-interview"
         data-status={interview.status}
       >
-        <div className={styles.between}>
-          <p className={styles.title}>
-            {withTitle ? (
-              <>
-                {interview.pitchId ? (
-                  <Link href={`/tracker/${interview.pitchId}`}>{interview.roleTitle}</Link>
-                ) : (
-                  interview.roleTitle
-                )}{' '}
-                <span className={styles.small}>{interview.companyName}</span>
-              </>
-            ) : (
-              'Interview'
-            )}
-          </p>
-          <div className={styles.row}>
-            {interview.source === 'outside' ? <Badge>Added by you</Badge> : null}
-            <Badge tone={badge.tone}>{badge.text}</Badge>
-          </div>
-        </div>
-        <When interview={interview} side="candidate" />
-        {isOnHold ? (
-          <p className={styles.notice} role="status" data-testid="interview-on-hold">
-            This interview is on hold while Rolish checks the company’s details. For now you can’t
-            accept a time or see how to join. You can still cancel.
-          </p>
-        ) : null}
-        {interview.status === 'proposed' && !isOnHold ? (
-          <>
-            <p className={styles.small}>Times are in India time.</p>
-            <ChooseSlot
-              interviewId={interview.id}
-              slots={interview.slots.map((slot) => ({
-                id: slot.id,
-                text: writeMoment(slot.startsAt),
-                isPast: slot.isPast,
-              }))}
-            />
-          </>
-        ) : null}
-        {interview.status === 'change_asked' ? (
-          <p className={styles.small}>
-            You asked for other times{interview.changeNote ? `: “${interview.changeNote}”` : '.'}
-          </p>
-        ) : null}
-        {interview.status === 'cancelled' ? (
-          <p className={styles.small}>
-            {interview.cancelledBy === 'hiring' ? 'The hiring team' : 'You'} cancelled this.
-          </p>
-        ) : isOnHold ? null : (
-          <Details
-            interview={interview}
-            noteLabel={interview.source === 'outside' ? 'Your notes' : 'Note'}
-          />
+        {interview.startsAt ? (
+          <DateLeaf at={interview.startsAt} isOff={!isOpen} />
+        ) : (
+          <span className={own.noDate} aria-hidden="true">
+            <Icon name="calendar" />
+          </span>
         )}
-        {canPrepare && isOpen && !isOnHold ? (
-          <div className={styles.row}>
-            <ButtonLink href={`/prep/new?interview=${interview.id}`} size="sm" variant="outline">
-              Prepare for this interview
-            </ButtonLink>
+        <div className={own.body}>
+          <div className={own.head}>
+            <div className={own.words}>
+              <h3>
+                {withTitle ? (
+                  interview.pitchId ? (
+                    <Link href={`/tracker/${interview.pitchId}`}>{interview.roleTitle}</Link>
+                  ) : (
+                    interview.roleTitle
+                  )
+                ) : interview.startsAt && interview.endsAt ? (
+                  <When interview={interview} side="candidate" />
+                ) : interview.status === 'proposed' ? (
+                  'The hiring team offered these times'
+                ) : (
+                  'Interview'
+                )}
+              </h3>
+              {withTitle ? <p>{interview.companyName}</p> : null}
+              {withTitle && interview.startsAt ? (
+                <p>
+                  <When interview={interview} side="candidate" />
+                </p>
+              ) : null}
+            </div>
+            <div className={own.badges}>
+              {interview.source === 'outside' ? <Badge>Added by you</Badge> : null}
+              <Badge tone={badge.tone}>{badge.text}</Badge>
+            </div>
           </div>
-        ) : null}
-        <GivenUpTime interview={interview} />
-        {interview.source === 'outside' ? (
-          <div className={styles.row}>
-            <CalendarLink interview={interview} />
-            <AddOutsideInterview
-              current={{
-                interviewId: interview.id,
-                pitchId: interview.pitchId,
-                companyName: interview.companyName,
-                roleTitle: interview.roleTitle,
-                startsAt: indiaClock(interview.startsAt as Date),
-                durationMinutes: interview.durationMinutes,
-                format: interview.format,
-                place: interview.place,
-                attendees: interview.attendees,
-                note: interview.note,
-              }}
+          {isOnHold ? (
+            <p className={styles.notice} role="status" data-testid="interview-on-hold">
+              This interview is on hold while Rolish checks the company’s details. For now you can’t
+              accept a time or see how to join. You can still cancel.
+            </p>
+          ) : null}
+          {interview.status === 'proposed' && !isOnHold ? (
+            <>
+              <ChooseSlot
+                interviewId={interview.id}
+                slots={interview.slots.map((slot) => ({
+                  id: slot.id,
+                  text: writeMoment(slot.startsAt),
+                  day: writeDay(indiaDate(slot.startsAt)),
+                  time: writeTime(slot.startsAt),
+                  isPast: slot.isPast,
+                }))}
+              />
+              <p className={styles.small}>
+                Times are in India time. You can still ask to move it after you accept.
+              </p>
+            </>
+          ) : null}
+          {interview.status === 'change_asked' ? (
+            <p className={styles.small}>
+              You asked for other times{interview.changeNote ? `: “${interview.changeNote}”` : '.'}
+            </p>
+          ) : null}
+          {interview.status === 'cancelled' ? (
+            <p className={styles.small}>
+              {interview.cancelledBy === 'hiring' ? 'The hiring team' : 'You'} cancelled this.
+            </p>
+          ) : isOnHold ? null : (
+            <Details
+              interview={interview}
+              noteLabel={interview.source === 'outside' ? 'Your notes' : 'Note'}
             />
-            <RemoveOutsideInterview interviewId={interview.id} />
-          </div>
-        ) : isOpen ? (
-          <div className={styles.row}>
-            {isOnHold ? null : <CalendarLink interview={interview} />}
-            {interview.status === 'change_asked' || isOnHold ? null : (
-              <AskForTimes interviewId={interview.id} isBooked={interview.status === 'booked'} />
-            )}
-            <CancelInterview interviewId={interview.id} side="candidate" />
-          </div>
-        ) : null}
+          )}
+          <GivenUpTime interview={interview} />
+          {interview.source === 'outside' || isOpen ? (
+            <div className={styles.row}>
+              {canPrepare && isOpen && !isOnHold ? (
+                <ButtonLink
+                  href={`/prep/new?interview=${interview.id}`}
+                  size="sm"
+                  variant="outline"
+                >
+                  Prepare for this interview
+                </ButtonLink>
+              ) : null}
+              {isOnHold ? null : <CalendarLink interview={interview} />}
+              {interview.source === 'outside' ? (
+                <>
+                  <AddOutsideInterview
+                    current={{
+                      interviewId: interview.id,
+                      pitchId: interview.pitchId,
+                      companyName: interview.companyName,
+                      roleTitle: interview.roleTitle,
+                      startsAt: indiaClock(interview.startsAt as Date),
+                      durationMinutes: interview.durationMinutes,
+                      format: interview.format,
+                      place: interview.place,
+                      attendees: interview.attendees,
+                      note: interview.note,
+                    }}
+                  />
+                  <RemoveOutsideInterview interviewId={interview.id} />
+                </>
+              ) : (
+                <>
+                  {interview.status === 'change_asked' || isOnHold ? null : (
+                    <AskForTimes
+                      interviewId={interview.id}
+                      isBooked={interview.status === 'booked'}
+                    />
+                  )}
+                  <CancelInterview interviewId={interview.id} side="candidate" />
+                </>
+              )}
+            </div>
+          ) : null}
+        </div>
       </section>
     );
   });
