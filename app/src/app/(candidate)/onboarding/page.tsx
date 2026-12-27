@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   draftSources,
@@ -7,6 +8,7 @@ import {
   isResumeReadingOn,
 } from '@/modules/profile';
 import {
+  LinkedInImport,
   ProfileForm,
   ReadingProgress,
   ResumeIntake,
@@ -23,10 +25,15 @@ export default async function OnboardingPage() {
   const state = await getOnboardingState(user.id);
   switch (state.stage) {
     case 'start':
-      return isResumeReadingOn() ? (
-        <ResumeIntake hasProfile={state.hasProfile} />
-      ) : (
-        <ResumeReadingOff hasProfile={state.hasProfile} />
+      return (
+        <Stack>
+          {isResumeReadingOn() ? (
+            <ResumeIntake hasProfile={state.hasProfile} />
+          ) : (
+            <ResumeReadingOff hasProfile={state.hasProfile} />
+          )}
+          <LinkedInImport />
+        </Stack>
       );
     case 'reading':
       return <ReadingProgress sinceMs={state.since.getTime()} />;
