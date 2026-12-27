@@ -39,18 +39,22 @@ export async function loadContext(
   };
 }
 
+/** Added by the program to every email the AI drafts: it is true of every pitch that is sent. */
+export const ATTACHMENT_LINE = 'A one-page case study and my resume are attached.';
+
 const fold = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 /** Exactly the greeting the program writes: "Hello," or "Hi" and one first name. */
 const GREETING = /^(Hello|Hi [^\s,.:;!?]{1,40}),$/;
 
 /**
- * Lines that hold no claim and are never sent to the AI: the greeting and the sign-off
- * with the candidate's name.
+ * Lines that are never sent to the AI: the greeting, the sign-off with the candidate's name
+ * and the line about the attachments, which the program itself writes.
  */
 export function isExemptUnit(text: string, profile: ConfirmedProfile): boolean {
   const folded = fold(text).replace(/[,.]$/, '');
   if (folded === fold(profile.fullName)) return true;
   if (folded === fold(profile.fullName.split(/\s+/)[0] ?? '')) return true;
+  if (text.trim() === ATTACHMENT_LINE) return true;
   return GREETING.test(text.trim());
 }
 

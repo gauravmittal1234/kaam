@@ -4,7 +4,13 @@ import { getLogger } from '@/lib/logger';
 import { getCompanyResearch, researchCompany, type CompanyResearch } from '@/modules/research';
 import { LlmError } from '@/ports/llm';
 import { checkUnits } from './claims';
-import { checkedUnits, loadContext, trackedUnits, type PitchContext } from './context';
+import {
+  ATTACHMENT_LINE,
+  checkedUnits,
+  loadContext,
+  trackedUnits,
+  type PitchContext,
+} from './context';
 import { writeDraft, type PitchDraft } from './generate';
 import { discoverRecipients } from './people';
 import {
@@ -26,7 +32,7 @@ import {
 import { planRecipients, tierForSizeBand } from './recipients';
 import { buildTailoredResume, guardResumeText } from './resume';
 import { DOC_KINDS, type DocKind, type PitchStage, type SizeTier } from './schema';
-import { joinParagraphs, removeSentences } from './text';
+import { joinParagraphs, paragraphsOf, removeSentences } from './text';
 import {
   MAX_FIX_ROUNDS,
   MIN_CASE_STUDY_SENTENCES,
@@ -162,6 +168,15 @@ export async function checkAndFix<T extends Partial<Docs>>(
   }
 }
 
+/** Say what is attached, before the closing ask, unless the email already does. */
+function withAttachmentLine(docs: Docs): Docs {
+  if (/\battached\b/i.test(docs.email.body)) return docs;
+  const paragraphs = paragraphsOf(docs.email.body);
+  // The last two are the ask and the name.
+  paragraphs.splice(Math.max(1, paragraphs.length - 2), 0, ATTACHMENT_LINE);
+  return { ...docs, email: { ...docs.email, body: joinParagraphs(paragraphs) } };
+}
+
 function assertWorthSending(docs: Docs, context: PitchContext): void {
   const count = (kind: DocKind) =>
     trackedUnits(kind, { title: null, body: docs[kind].body }, context.profile).length;
@@ -241,8 +256,9 @@ export async function runPitchGeneration(
     );
 
     await stage('checking');
-    const checked = await checkAndFix(docs, context);
-    assertWorthSending(checked.docs, context);
+    const result = await checkAndFix(docs, context);
+    assertWorthSending(result.docs, context);
+    const checked = { ...result, docs: withAttachmentLine(result.docs) };
 
     const now = options.now ?? new Date();
     await inTransaction(async (tx) => {

@@ -16,6 +16,7 @@ import {
   STATUS_TONE,
 } from '../format';
 import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
+import { isHeadingLine } from '../text';
 import type {
   ClaimView,
   DocumentView,
@@ -274,9 +275,7 @@ const titleUnit = (doc: DocumentView): UnitView => ({
   claimNumbers: doc.titleClaimNumbers,
 });
 
-/** A short line of the case study standing alone, with no full stop, reads as a heading. */
-const isHeading = (block: UnitView[]) =>
-  block.length === 1 && block[0]!.text.length <= 80 && !/[.!?:]$/.test(block[0]!.text);
+const isHeading = (block: UnitView[]) => block.length === 1 && isHeadingLine(block[0]!.text);
 
 function docSubtitle(doc: DocumentView): string {
   const who = doc.author === 'ai' ? 'Drafted by AI' : 'Edited by you';

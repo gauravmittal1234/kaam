@@ -6,6 +6,7 @@ import { useTestPorts } from '@/test/ports';
 import { screenFrom } from '@/adapters/fakes/pitch-responders';
 import { checkUnits } from './claims';
 import { isExemptUnit } from './context';
+import { statesFactByRule } from './screen';
 import type { ConfirmedProfile } from '@/modules/profile';
 import type { EvidenceSource, UnitRef } from './types';
 
@@ -314,6 +315,18 @@ describe('sentences the extraction reports as holding no claim', () => {
       { doc: 'email', text: 'Tuesday works for me. Would 4:30 pm on the 14th suit you?' },
     ];
     expect(await checkUnits(plain, SOURCES)).toEqual({ claims: [], uncovered: [] });
+  });
+});
+
+describe('a plan that names a stretch of days', () => {
+  it('is a plan, while the same stretch in a statement of record is not', () => {
+    expect(statesFactByRule('In days 30 to 60, I would find the steps where buyers leave.')).toBe(
+      false,
+    );
+    expect(statesFactByRule('In weeks 1-4 I would read the data in SQL.')).toBe(false);
+    expect(statesFactByRule('In days 30 to 60 sign-ups rose.')).toBe(true);
+    expect(statesFactByRule('In days 30 to 60, I would repeat the 40% rise.')).toBe(true);
+    expect(statesFactByRule('In days 30 to 60, I would do what I led at Lantern Labs.')).toBe(true);
   });
 });
 

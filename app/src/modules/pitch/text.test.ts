@@ -62,6 +62,19 @@ describe('removeSentences', () => {
     );
   });
 
+  it('drops a case study heading when everything under it went, and no other heading', () => {
+    const body = 'Noticed\n\nA fact.\n\nRisks\n\nA guess. Another.\n\nNext\n\nA plan.';
+    expect(removeSentences('case_study', body, ['A guess.', 'Another.'])).toBe(
+      'Noticed\n\nA fact.\n\nNext\n\nA plan.',
+    );
+    expect(removeSentences('case_study', body, ['A plan.'])).toBe(
+      'Noticed\n\nA fact.\n\nRisks\n\nA guess. Another.',
+    );
+    expect(removeSentences('case_study', body, ['Another.'])).toBe(
+      'Noticed\n\nA fact.\n\nRisks\n\nA guess.\n\nNext\n\nA plan.',
+    );
+  });
+
   it('removes whole lines from a resume', () => {
     expect(removeSentences('resume', 'A\n• one\n• two', ['• one'])).toBe('A\n• two');
   });

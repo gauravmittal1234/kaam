@@ -15,6 +15,9 @@
 const PLAN_UNIT =
   /^([-\s]?(minutes?|mins?|hours?|hrs?|days?|weeks?|am|pm|a\.m\.|p\.m\.)|st|nd|rd|th)(?![\w])/i;
 const NUMBER = /\d[\d.,:]*/g;
+/** "Days 30 to 60" and "weeks 1-4", which are only times when the sentence is a proposal. */
+const PLAN_SPAN = /\b(days?|weeks?|months?)\s+\d{1,3}\s*(to|and|-|\u2013)\s*\d{1,3}\b(?!\s*%)/gi;
+const PROPOSAL = /\bI(\s+would|\s+will|['\u2019]d|['\u2019]ll)\b/;
 
 const SPELLED =
   'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|several|dozens?|many';
@@ -50,9 +53,10 @@ const bareName = (name: string) => fold(name.replace(/\([^)]*\)/g, ' '));
  * candidate's record.
  */
 export function statesFactByRule(text: string, entities: string[] = []): boolean {
-  for (const match of text.matchAll(NUMBER)) {
+  const counted = PROPOSAL.test(text) ? text.replace(PLAN_SPAN, '$1') : text;
+  for (const match of counted.matchAll(NUMBER)) {
     const digits = match[0].replace(/[.,:]+$/, '');
-    const after = text.slice((match.index ?? 0) + digits.length);
+    const after = counted.slice((match.index ?? 0) + digits.length);
     if (!PLAN_UNIT.test(after)) return true;
   }
   if (PATTERNS.some((pattern) => pattern.test(text))) return true;

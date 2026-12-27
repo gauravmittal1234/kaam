@@ -342,3 +342,6 @@
 | 347 | Changed interview details are emailed about at most 3 times in 24 hours for one application. The tracker always shows them. | The same limit as for stage changes. | Yes |
 | 348 | When a notice of the candidate's answer reaches nobody at the company, the answer still counts and the offer page tells the candidate to write to the team as well. | Silence would leave both sides waiting. | Yes |
 | 349 | This adds columns: migrations `20261227_1000` (the time given up), `_1010` (when the team was told) and `_1020` (offers answered earlier are taken as told). | The approval is the same as in 319: the fixes need these to be stored. | Yes |
+| 350 | The match score shown is the one the list is sorted by, so it holds the AI note's nudge. The role page says by how much the note moved it. | A list "best fit first" showed 95 above 100. | Yes |
+| 351 | The program, not the AI, writes the line about attachments in a pitch email. A case study heading goes when everything under it was removed. | The AI's own line was read as an unproven claim and removed. | Yes |
+| 352 | A sentence that proposes ("I would…") may name a stretch of days or weeks and still count as a plan. Any other figure in it still needs evidence. | "In days 30 to 60, I would…" was removed, which left case studies with no plan. | Yes |

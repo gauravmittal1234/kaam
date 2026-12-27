@@ -45,6 +45,13 @@ export function documentUnits(
   return [...head, ...paragraphsOf(document.body).flatMap(sentencesOf)];
 }
 
+/** A short line of the case study standing alone, with no full stop, reads as a heading. */
+export function isHeadingLine(paragraph: string): boolean {
+  return (
+    paragraph.length <= 80 && !/[.!?:]$/.test(paragraph) && sentencesOf(paragraph).length === 1
+  );
+}
+
 /** The body without the given sentences (or resume lines). Paragraphs left empty go too. */
 export function removeSentences(kind: DocKind, body: string, remove: string[]): string {
   const gone = new Set(remove);
@@ -56,15 +63,23 @@ export function removeSentences(kind: DocKind, body: string, remove: string[]): 
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
-  return joinParagraphs(
-    paragraphsOf(body)
-      .map((paragraph) =>
-        sentencesOf(paragraph)
-          .filter((sentence) => !gone.has(sentence))
-          .join(' '),
-      )
-      .filter((paragraph) => paragraph !== ''),
+  const before = paragraphsOf(body);
+  const after = before.map((paragraph) =>
+    sentencesOf(paragraph)
+      .filter((sentence) => !gone.has(sentence))
+      .join(' '),
   );
+  if (kind === 'case_study') {
+    // A heading whose whole section went would stand over nothing.
+    before.forEach((paragraph, index) => {
+      if (!isHeadingLine(paragraph)) return;
+      const next = before.findIndex((other, at) => at > index && isHeadingLine(other));
+      const end = next === -1 ? before.length : next;
+      const hadText = end > index + 1;
+      if (hadText && after.slice(index + 1, end).every((text) => text === '')) after[index] = '';
+    });
+  }
+  return joinParagraphs(after.filter((paragraph) => paragraph !== ''));
 }
 
 /**

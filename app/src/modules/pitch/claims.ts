@@ -71,7 +71,9 @@ const SCREEN_PROMPT = [
   'The "sentences" section lists numbered sentences from a job application.',
   'For each one answer "hasClaim": true if it states anything about a person, a company or a role that could be',
   'true or false: an employer, a title, a date, a number, a result, a skill, an award, what a company does or said.',
-  'Answer false only for a greeting, a question, an opinion, a plan or a proposal that states no such fact.',
+  'Answer false only for a greeting, a heading, a question, an opinion, a plan or a proposal that states no such fact.',
+  'A plan says what the writer would do ("I would measure…", "In my first 30 days, I would use SQL to…"): the tools,',
+  'steps and times in it are part of the plan, not facts. Answer true if it also says something already happened or is so.',
   'If you are unsure, answer true. Return one verdict for every sentence number.',
 ].join(' ');
 
