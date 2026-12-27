@@ -154,7 +154,7 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
       <Card>
         <CardHeader
           title="Take back"
-          subtitle="Puts any company on hold, also one Rolish added itself."
+          subtitle="Puts any company on hold, also one Rolish added itself. Its number is in the log, beside the approval."
         />
         <CardBody>
           <HoldForm>
@@ -163,7 +163,6 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
               name="companyId"
               inputMode="numeric"
               autoComplete="off"
-              hint="It is in the log, beside the approval."
               required
             />
           </HoldForm>

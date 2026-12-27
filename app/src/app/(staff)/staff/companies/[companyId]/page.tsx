@@ -32,7 +32,7 @@ export default async function StaffCompanyPage({
           subtitle={`Company ${id}. Domain: ${company.domain ?? 'none'}`}
         />
         <CardBody>
-          <div className={styles.form}>
+          <div className={styles.standing}>
             {company.isOnHold ? (
               <Badge tone="red">On hold</Badge>
             ) : company.isReviewed ? (

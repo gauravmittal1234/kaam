@@ -60,6 +60,12 @@
   align-items: flex-start;
   gap: 8px;
 }
+.standing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
 .form {
   display: flex;
   flex-wrap: wrap;

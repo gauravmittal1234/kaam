@@ -76,7 +76,8 @@ Do this in a private window, **before** sending the pitch in step 3 if you want 
 
 ## 7. The staff desk (3 minutes)
 
-Sign in as `desk@rolish.example` and open `/staff`: new companies, reports, the waitlist, and a log of everything staff do.
+1. Sign in as `desk@rolish.example` and open `/staff`: new companies, reports, the waitlist, and a log of everything staff do.
+2. Under **Companies**, press **Take back…** and put a sample company on hold. Its hiring team then sees no applicants at all, and the candidate sees "On hold". Lift the hold, and it all comes back.
 
 ## 8. The website (3 minutes)
 
