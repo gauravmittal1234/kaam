@@ -46,8 +46,8 @@ export function ResumeProblem({
             busy={pending}
             onClick={() =>
               start(async () => {
-                const lost = await reach(discardResumeAction);
-                if (lost) toast(lost.error);
+                const result = await reach(discardResumeAction);
+                if (!result.ok) toast(result.error);
                 else router.refresh();
               })
             }
