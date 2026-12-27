@@ -9,12 +9,16 @@
 <meta property="og:description" content="Join Rolish early access as a candidate, a hiring team or an insider.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#12142B">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta property="og:site_name" content="Rolish">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="img/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="nav dark">
   <div class="nav-in">
     <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
@@ -24,11 +28,11 @@
     <button class="menu" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
-<main>
-<section class="light" style="padding:72px 0 112px"><div class="wrap split" style="align-items:start">
+<main id="main" tabindex="-1">
+<section class="light start"><div class="wrap split" style="align-items:start">
   <div>
-    <h1 id="joinH" style="font-size:clamp(40px,4.6vw,64px)">Get early access.</h1>
-    <p class="lede" id="joinL" style="margin-top:20px">We are opening Rolish in small groups so every pitch gets care. Tell us who you are and we will write to you when your group opens.</p>
+    <h1 id="joinH">Get early access.</h1>
+    <p class="lede" id="joinL" style="margin-top:20px">We are opening Rolish in small groups. Tell us who you are and we will write to you when your group opens.</p>
     <form class="form" id="join" action="http://localhost:3100/api/waitlist" method="post" data-post style="margin-top:36px">
       <div class="field"><label id="asL">I am</label><div class="pick" role="radiogroup" aria-labelledby="asL" style="grid-template-columns:repeat(3,1fr)">
         <span><input type="radio" name="as" id="as-candidate" value="candidate" checked><label for="as-candidate">Job seeker</label></span>
@@ -46,10 +50,10 @@
     </form>
     <div class="done" id="sent" hidden><span class="dot" aria-hidden="true"></span><h2 tabindex="-1" style="font-size:36px;line-height:42px">Check your email.</h2><p class="lede">Look for our email to <b id="sentTo"></b>, open the link in it and press the button there. You are not on the list until you do, and we delete the request after 2 days.</p><p class="fine">Nothing after a few minutes? Look in spam, then ask for it again. One address gets at most three emails a day from this form.</p><p class="problem" id="againProblem" role="alert" hidden></p><div class="again"><button class="btn g" type="button" id="again">Send it again</button><button class="btn g" type="button" id="other">Use another address</button></div></div>
   </div>
-  <div class="ui" id="steps"><div class="ui-h"><b style="flex:1">What happens next</b></div>
-    <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">1</span><span class="bd"><b>Upload your resume</b><span>Rolish reads it and shows you what it understood</span></span></div>
-    <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">2</span><span class="bd"><b>Say what you want</b><span>Role, company stage, city and minimum pay</span></span></div>
-    <div class="urow"><span class="chip i" style="width:24px;padding:0;justify-content:center">3</span><span class="bd"><b>Read your first three pitches</b><span>Edit, skip or send. Nothing goes out on its own</span></span></div></div>
+  <div class="ui" id="steps"><div class="ui-h"><b style="flex:1">What happens once you are in</b></div>
+    <div class="urow"><span class="chip i step">1</span><span class="bd"><b>Upload your resume</b><span>Check what Rolish read from it</span></span></div>
+    <div class="urow"><span class="chip i step">2</span><span class="bd"><b>Say what you want</b><span>Role, place, company stage and minimum pay</span></span></div>
+    <div class="urow"><span class="chip i step">3</span><span class="bd"><b>Pick a role and read your first pitch</b><span>Edit it, skip it or send it</span></span></div></div>
 </div></section>
 
 </main>
@@ -58,7 +62,7 @@
     <div class="foot-g">
       <div><a class="brand" href="index.html"><i></i>Rolish</a><p style="max-width:30ch">Hiring that starts with an idea, not a form. Built in India.</p></div>
       <div><h4>Candidates</h4><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Get early access</a></div>
-      <div><h4>Hiring teams</h4><a href="hiring.html">Post a role</a><a href="pricing.html">Pricing</a><a href="start.html?as=hiring">Talk to us</a></div>
+      <div><h4>Hiring teams</h4><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
       <div><h4>Rolish</h4><a href="trust.html">How we work</a><a href="insiders.html#become">Become an insider</a><a href="leave.html">Leave the list</a></div>
     </div>
     <div class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are illustrative.</span></div>
