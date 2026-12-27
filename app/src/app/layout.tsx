@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Bricolage_Grotesque, Inter } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '@/components/ui';
@@ -7,16 +7,11 @@ import { getConfig } from '@/lib/config';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 
+// One family. With its optical size axis, large text takes Inter's display cut by itself.
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  axes: ['opsz'],
   variable: '--font-inter',
-  display: 'swap',
-});
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-bricolage',
   display: 'swap',
 });
 
@@ -37,7 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Content-Security-Policy nonce (set in src/proxy.ts) depends on.
   await headers();
   return (
-    <html lang="en" className={`${inter.variable} ${bricolage.variable}`}>
+    <html lang="en" className={inter.variable}>
       <body>
         <a className="skip" href="#main">
           Skip to content

@@ -1,6 +1,4 @@
 /* Fonts are served from here, so no visitor is reported to anyone. Licence: img/fonts/LICENCE.txt */
-@font-face{font-family:"Bricolage Grotesque";font-weight:600 700;font-display:swap;src:url(img/fonts/bricolage.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Bricolage Grotesque";font-weight:600 700;font-display:swap;src:url(img/fonts/bricolage-rupee.woff2) format("woff2");unicode-range:U+20B9}
 @font-face{font-family:"Inter";font-weight:400 600;font-display:swap;src:url(img/fonts/inter.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Inter";font-weight:400 600;font-display:swap;src:url(img/fonts/inter-rupee.woff2) format("woff2");unicode-range:U+20B9}
 :root{
@@ -11,7 +9,7 @@
   --green:#0B5E3A;--green-soft:#E3F4EC;--red:#A3261B;
   --on-ink:#FFFFFF;--on-ink-2:#B9BCD6;--ink-line:#2C3058;
   --ease:cubic-bezier(.16,1,.3,1);
-  --disp:"Bricolage Grotesque","Inter",system-ui,sans-serif;
+  --disp:"Inter",system-ui,sans-serif;
   --w:1176px;
 }
 *{box-sizing:border-box;margin:0}
@@ -25,8 +23,8 @@ a{color:inherit;text-decoration:none}
 ::selection{background:var(--mar);color:var(--ink)}
 :focus-visible{outline:2px solid var(--ind);outline-offset:3px;border-radius:6px}
 .dark :focus-visible{outline-color:var(--mar)}
-h1,h2,h3{font-family:var(--disp);font-weight:700;letter-spacing:-.025em;text-wrap:balance}
-h1{font-size:clamp(44px,6.4vw,88px);line-height:1;letter-spacing:-.025em}
+h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(44px,6.4vw,88px);line-height:1.04;letter-spacing:-.035em}
 h2{font-size:clamp(32px,3.6vw,52px);line-height:1.06}
 h3{font-size:24px;line-height:30px;letter-spacing:-.015em}
 p{text-wrap:pretty}
@@ -40,7 +38,7 @@ p{text-wrap:pretty}
 /* nav */
 .nav{position:sticky;top:0;z-index:40;background:var(--ink);color:var(--on-ink);border-bottom:1px solid var(--ink-line)}
 .nav-in{max-width:var(--w);margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:32px}
-.brand{display:flex;align-items:center;gap:9px;font:700 22px/1 var(--disp);letter-spacing:-.02em}
+.brand{display:flex;align-items:center;gap:9px;font:600 22px/1 var(--disp);letter-spacing:-.02em}
 .brand i{width:30px;height:30px;border-radius:9px;background:var(--mar);display:grid;place-items:center}
 .brand i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink)}
 .links{display:flex;gap:28px;font-size:15px;font-weight:500;color:var(--on-ink-2)}
@@ -88,13 +86,13 @@ p{text-wrap:pretty}
 .ui{background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:0 1px 2px rgba(18,20,43,.06),0 24px 60px -20px rgba(8,9,24,.45);font-size:14px;line-height:20px;overflow:hidden}
 .light .ui,.tinted .ui{box-shadow:0 1px 2px rgba(18,20,43,.05),0 18px 40px -22px rgba(18,20,43,.28);border:1px solid var(--line)}
 .ui-h{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
-.ui-h b{font:700 17px/22px var(--disp);letter-spacing:-.01em;display:block}
+.ui-h b{font:600 17px/22px var(--disp);letter-spacing:-.01em;display:block}
 .ui-h small,.ui small{font-size:12px;line-height:16px;color:var(--mute)}
 .ui-b{padding:18px 20px}
 .ui-f{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface)}
 .av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--ground)}
 .av.lg{width:48px;height:48px}.av.sm{width:28px;height:28px}
-.logo{width:44px;height:44px;border-radius:11px;flex:none;display:grid;place-items:center;color:#fff;font:700 18px/1 var(--disp)}
+.logo{width:44px;height:44px;border-radius:11px;flex:none;display:grid;place-items:center;color:#fff;font:600 18px/1 var(--disp)}
 .mail p{font-size:15px;line-height:24px;margin-bottom:12px;color:var(--ink)}
 .mail p:last-child{margin-bottom:0}
 .claim{position:relative;background:linear-gradient(transparent 62%,var(--mar-soft) 0);border-bottom:1.5px solid var(--mar);cursor:help;border-radius:2px}
@@ -232,7 +230,7 @@ section{padding:88px 0}
 .tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:24px}
 .tbl th{text-align:left;font:600 13px/18px "Inter";color:var(--mute);padding:0 24px 12px 0;border-bottom:1px solid var(--ink);vertical-align:bottom}
 .tbl td{padding:22px 24px 22px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
-.tbl td:first-child{font:700 20px/26px var(--disp);color:var(--ink);letter-spacing:-.01em;width:22%}
+.tbl td:first-child{font:600 20px/26px var(--disp);color:var(--ink);letter-spacing:-.01em;width:22%}
 .tbl td b{color:var(--ink);font-weight:600}
 .tbl .never{color:var(--red);font-weight:600}
 

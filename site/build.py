@@ -116,7 +116,6 @@ def page(file, title, desc, body, cta='start.html', cta_label='Get early access'
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="img/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">{head}
 </head>
@@ -238,7 +237,7 @@ PREP = f'''<div class="ui prep" id="prep">
 OFFER = f'''<div class="ui">
   <div class="ui-h">{logo('T', '#B4233C')}<div style="flex:1"><b>Tessel Health offer</b><small>Product Manager · answer by Friday</small></div></div>
   <div class="ui-b" style="display:grid;gap:14px">
-    <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap"><div><small>First year on paper, offered</small><div class="num" style="font:700 28px/34px var(--disp)">₹39.6 L</div></div><div><small>With your ask</small><div class="num" id="cash" style="font:700 28px/34px var(--disp);color:var(--ind)">₹47.1 L</div></div><span class="chip g num" id="delta" style="margin-bottom:5px">+₹7.5 L</span></div>
+    <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap"><div><small>First year on paper, offered</small><div class="num" style="font:600 28px/34px var(--disp)">₹39.6 L</div></div><div><small>With your ask</small><div class="num" id="cash" style="font:600 28px/34px var(--disp);color:var(--ind)">₹47.1 L</div></div><span class="chip g num" id="delta" style="margin-bottom:5px">+₹7.5 L</span></div>
     <div><div style="display:flex;justify-content:space-between"><small>Your ask for fixed pay</small><b class="num" id="askV" style="color:var(--ind)">₹41 L</b></div><input type="range" id="ask" min="36.5" max="50" step="0.5" value="41" aria-label="Your ask for fixed pay in lakh"><div style="display:flex;justify-content:space-between;gap:8px"><small>₹36 L offered</small><small>similar postings ₹37–44 L</small><small>₹50 L</small></div></div>
     <p id="counter" style="font-size:14px;line-height:22px;color:var(--ink2);padding-top:12px;border-top:1px solid var(--line)"></p>
     <p id="askNote" hidden style="font-size:13px;line-height:18px;color:var(--mar-text)">Above what similar open roles state.</p>
@@ -336,7 +335,7 @@ f'''<section class="sub-hero dark"><div class="wrap hero-g">
   <div><h1>Read ideas,<br><em>not resumes.</em></h1><p class="lede">Post a role. Candidates answer with a short email and a one-page idea for the work you need done. You see how they think before you spend a minute on a call.</p>
     {hero_buttons('Post your first role', 'start.html?as=hiring', '#role', 'Try a sample role')}</div>
   <div class="ui"><div class="ui-h">{ini('Sana Iyer', *TONES[0], 'lg')}<div style="flex:1;min-width:0"><b>Sana Iyer</b><small>Product Manager, Payments · applied through Rolish</small></div><span class="chip a">New</span></div>
-    <div class="ui-b" style="display:grid;gap:12px"><div><small>Case study</small><p style="font:700 18px/24px var(--disp);letter-spacing:-.01em;margin-top:2px">A pricing change for settlement fees on small payments</p></div>
+    <div class="ui-b" style="display:grid;gap:12px"><div><small>Case study</small><p style="font:600 18px/24px var(--disp);letter-spacing:-.01em;margin-top:2px">A pricing change for settlement fees on small payments</p></div>
       <p style="font-size:14px;line-height:22px;color:var(--ink2)">I would try a flat fee on small payments in place of a percentage, for new sign-ups only, and watch the margin by merchant size for four weeks.</p>
       <div class="chips"><span class="chip">Email</span><span class="chip">Case study · 1 page</span><span class="chip">Resume for this role</span><span class="chip">Voice intro · 0:40</span></div></div>
     <div class="ui-f"><small>What Sana chose to send you</small><span class="sp"></span><span class="ubtn p">Offer times</span></div></div>
