@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { registerJobHandler, registeredHandlers } from '@/lib/jobs/worker';
+import { COMPANY_HELD_OUTREACH_JOB } from '@/modules/companies';
 import { DRAFT_ATTEMPTS, OUTREACH_DRAFT_JOB, runDraft } from './drafts';
+import { cancelFollowUpsOfHeldCompany } from './hold';
 import { checkReplies } from './replies';
 import { OUTREACH_SEND_JOB, runSend } from './send';
 import { OUTREACH_CHECK_JOB, OUTREACH_TICK_JOB, runTick } from './tick';
@@ -40,6 +42,17 @@ if (!registeredHandlers()[OUTREACH_CHECK_JOB]) {
       await checkReplies(pitchPayload.parse(payload).pitchId);
     },
     { timeoutMs: 2 * 60_000 },
+  );
+}
+
+if (!registeredHandlers()[COMPANY_HELD_OUTREACH_JOB]) {
+  registerJobHandler(
+    COMPANY_HELD_OUTREACH_JOB,
+    async (payload) => {
+      const { companyId } = z.object({ companyId: z.number().int().positive() }).parse(payload);
+      await cancelFollowUpsOfHeldCompany(companyId);
+    },
+    { timeoutMs: 4 * 60_000 },
   );
 }
 

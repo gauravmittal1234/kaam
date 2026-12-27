@@ -15,6 +15,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { mailboxOf } from '@/modules/pitch';
+import { pitches } from '@/modules/pitch/schema';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { auditLogs, users } from '@/lib/db/schema';
 import {
@@ -458,6 +459,24 @@ export async function listDueFollowUps(now: Date, limit: number): Promise<number
     .orderBy(asc(outreachMessages.dueAt))
     .limit(limit);
   return rows.map((row) => row.id);
+}
+
+/** The pitches to one company that still have a follow-up to go. */
+export async function listPitchesWithPendingFollowUps(
+  companyId: number,
+): Promise<{ pitchId: number; userId: number }[]> {
+  return getDb()
+    .selectDistinct({ pitchId: outreachMessages.pitchId, userId: outreachMessages.userId })
+    .from(outreachMessages)
+    .innerJoin(pitches, eq(pitches.id, outreachMessages.pitchId))
+    .where(
+      and(
+        eq(pitches.companyId, companyId),
+        eq(outreachMessages.kind, 'follow_up'),
+        inArray(outreachMessages.status, [...PENDING_STATUSES, 'queued']),
+      ),
+    )
+    .orderBy(asc(outreachMessages.pitchId));
 }
 
 /** Cancel every follow-up of a pitch that has not gone out. Returns how many. */

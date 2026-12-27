@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, roles } from '@/lib/db/schema';
+import { lockCompanyStanding } from '@/modules/companies';
 import {
   doNotContactEntries,
   pitchClaims,
@@ -58,6 +59,19 @@ export async function loadOwnPitch(
     .where(and(eq(pitches.id, pitchId), eq(pitches.userId, userId), isNull(pitches.deletedAt)))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * May anything be written to the company of this pitch? Not while Rolish has not reviewed it or
+ * has it on hold. A hold that starts now waits until the caller's transaction has ended.
+ */
+export async function mayPitchTo(tx: DbOrTx, pitchId: number): Promise<boolean> {
+  const [row] = await tx
+    .select({ companyId: pitches.companyId })
+    .from(pitches)
+    .where(eq(pitches.id, pitchId))
+    .limit(1);
+  return row ? ((await lockCompanyStanding(tx, row.companyId))?.isReviewed ?? false) : false;
 }
 
 /** Row lock for a change to one of the caller's own pitches. */

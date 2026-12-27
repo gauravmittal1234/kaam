@@ -15,6 +15,8 @@ import {
   lockPitchForSend,
   mailboxOf,
   markPitchSent,
+  mayPitchTo,
+  PITCH_ON_HOLD,
   RECIPIENT_WEEKLY_CAP_DAYS,
   recordRolishNotice,
   releasePitchSendLock,
@@ -284,6 +286,8 @@ export async function requestSend(
     // wait on each other. A send that has been committed to is never started over.
     const existing = await lockStepMessage(tx, pitchId, 0);
     if (existing?.status === 'sending') return { messageId: existing.id, queue: false };
+    // Before the approval is read: a company on hold is no reason to cancel it.
+    if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     // Read under the pitch's lock, which is held until this transaction ends.
     const approved = await getApprovedPitch(userId, pitchId, tx);
     if (!approved || !profile) return { messageId: 0, queue: false };
@@ -418,6 +422,8 @@ async function commitToSend(
   outreach: OutreachRow,
   now: Date,
 ): Promise<OutboundMail> {
+  // Every kind of message: a hold that starts now waits until this is decided.
+  if (!(await mayPitchTo(tx, message.pitchId))) throw new Refusal(PITCH_ON_HOLD);
   if ((await assertMailReady(message.userId)) !== message.mailboxId) {
     throw new Refusal(SEND_MESSAGES.otherMailbox);
   }
@@ -518,7 +524,10 @@ export async function recordSent(messageId: number): Promise<void> {
       return;
     }
     // Read while the pitch is still held: these are the recipients approved with this email.
-    const followUps = await getApprovedFollowUps(message.userId, message.pitchId, tx);
+    // None when the company was put on hold while the email was on its way.
+    const followUps = (await mayPitchTo(tx, message.pitchId))
+      ? await getApprovedFollowUps(message.userId, message.pitchId, tx)
+      : [];
     await markPitchSent(message.userId, message.pitchId, at, tx);
     await updateOutreach(tx, message.pitchId, {
       stage: 'sent',

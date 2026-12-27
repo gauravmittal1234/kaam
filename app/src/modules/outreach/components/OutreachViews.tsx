@@ -146,6 +146,8 @@ export interface SendCardProps {
   hasVoiceIntro: boolean;
   /** The screen says, above this card, that the pitch also goes to the hiring team on Rolish. */
   rolishNoticeShown?: boolean;
+  /** Why nothing can be sent to this company for now. The button is not shown. */
+  holdText?: string | null;
 }
 
 /** Shown under "Approved": what pressing Send does, and the button. */
@@ -157,6 +159,7 @@ export function SendCard({
   sentAt,
   hasVoiceIntro,
   rolishNoticeShown = false,
+  holdText = null,
 }: SendCardProps) {
   // The email can go between two reads of the same screen: the message then says "sent"
   // a moment before the pitch does. Believe the message, and read the screen again.
@@ -205,6 +208,14 @@ export function SendCard({
         <Icon name="info" size="sm" />
         <span>{first.failure ?? 'Sending. This usually takes a few seconds.'}</span>
         <AutoRefresh />
+      </p>
+    );
+  }
+  if (holdText) {
+    return (
+      <p className={styles.notice} data-testid="pitch-on-hold">
+        <Icon name="info" size="sm" />
+        <span>{holdText}</span>
       </p>
     );
   }

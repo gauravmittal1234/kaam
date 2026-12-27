@@ -163,7 +163,8 @@ export default async function MatchesPage({
                 item={item}
                 now={now}
                 action={
-                  pitchIds.has(item.roleId) || (canDraft && item.state !== 'dismissed') ? (
+                  pitchIds.has(item.roleId) ||
+                  (canDraft && item.isCompanyReviewed && item.state !== 'dismissed') ? (
                     <StartPitchButton
                       roleId={item.roleId}
                       roleTitle={item.title}

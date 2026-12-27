@@ -7,6 +7,8 @@ import { getLogger } from '@/lib/logger';
 import {
   draftFailureMessage,
   isDoNotContact,
+  mayPitchTo,
+  PITCH_ON_HOLD,
   isSendableAddress,
   PitchFailure,
   writeCheckedParagraphs,
@@ -535,6 +537,7 @@ export async function approveDraft(
     if (message.status !== 'needs_approval' || !message.subject || !message.body) {
       throw errors.conflict('There is nothing here waiting for approval.');
     }
+    if (!(await mayPitchTo(tx, message.pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     const hash = messageHash(message);
     if (options.seen !== hash) {
       throw errors.conflict(
@@ -586,6 +589,7 @@ export async function sendDraft(
       message.approvedHash !== null &&
       message.approvedHash === messageHash(message);
     if (!approved) throw errors.conflict(NEEDS_APPROVAL);
+    if (!(await mayPitchTo(tx, message.pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     const mailboxId = await assertMailReady(userId);
     await assertSameMailbox(tx, message, mailboxId);
     await assertMaySend(tx, message, now);

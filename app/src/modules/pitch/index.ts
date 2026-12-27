@@ -10,6 +10,7 @@ import { getConfig } from '@/lib/config';
 import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
+import { lockCompanyStanding } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
 import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
@@ -34,6 +35,7 @@ import {
   loadVersions,
   lockKey,
   lockOwnPitch,
+  mayPitchTo,
   replaceRecipient,
   retireRecipient,
   setApprovedSlots,
@@ -50,6 +52,7 @@ import {
 } from './schema';
 import {
   PITCH_GENERATIONS_PER_DAY,
+  PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
   type PitchSummary,
   type PitchView,
@@ -95,6 +98,7 @@ export {
   DOC_LABELS,
   DOC_LIMITS,
   PITCH_GENERATIONS_PER_DAY,
+  PITCH_ON_HOLD,
   PITCH_RECHECKS_PER_DAY,
   type ClaimView,
   type DocumentView,
@@ -104,6 +108,8 @@ export {
   type RecipientView,
   type UnitView,
 } from './types';
+
+export { mayPitchTo } from './queries';
 
 /** Job kinds. The handlers are registered in ./jobs.ts. */
 export const PITCH_GENERATE_JOB = 'pitch.generate';
@@ -162,6 +168,9 @@ export async function startPitch(
 
   const now = options.now ?? new Date();
   const started = await inTransaction(async (tx) => {
+    if (!(await lockCompanyStanding(tx, role.companyId))?.isReviewed) {
+      throw errors.conflict(PITCH_ON_HOLD);
+    }
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     const again = await findPitchForRole(userId, roleId, tx);
     if (again) return { pitchId: again.id, runId: null };
@@ -199,6 +208,7 @@ export async function retryPitch(
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
     if (pitch.status !== 'failed') throw errors.conflict('This pitch does not need another try.');
+    if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     await updatePitch(tx, pitchId, { status: 'drafting', stage: 'queued', failure: null });
     return insertRun(tx, { pitchId, userId, kind: 'generate', createdAt: now });
@@ -410,6 +420,7 @@ export async function approvePitch(
     }
     if (pitch.status !== 'needs_review')
       throw errors.conflict('This pitch is not ready to approve.');
+    if (!(await mayPitchTo(tx, pitchId))) throw errors.conflict(PITCH_ON_HOLD);
     const context = await loadContext(pitch);
     if (!context) throw errors.conflict('This role or your profile is no longer available.');
     const versions = await loadVersions(pitchId, tx);

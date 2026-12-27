@@ -83,7 +83,9 @@ export interface MatchListItem {
   roleId: number;
   title: string;
   companyName: string;
-  /** Set for a company a hiring user added that Rolish has not reviewed: its checked domain. */
+  /** False while Rolish has not reviewed the company, or has it on hold. */
+  isCompanyReviewed: boolean;
+  /** Its checked domain, when it has one and is not reviewed. */
   unreviewedDomain: string | null;
   /** Indian cities across the role's postings, in fixed spellings. */
   cities: string[];
