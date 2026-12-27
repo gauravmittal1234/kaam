@@ -175,17 +175,25 @@ export async function findLivePage(token: string): Promise<OutreachRow | null> {
  */
 export async function takePitchesToWatch(since: Date, limit: number, now: Date): Promise<number[]> {
   const stages: OutreachStage[] = ['sent', 'replied', 'interview', 'offer'];
+  // Chosen once, in a named query. As a subquery of the update, Postgres may run it again for
+  // each row, and rows it has locked are then skipped for others: the limit would not hold.
   const next = getDb()
-    .select({ id: pitchOutreach.id })
-    .from(pitchOutreach)
-    .where(and(gt(pitchOutreach.pagePublishedAt, since), inArray(pitchOutreach.stage, stages)))
-    .orderBy(sql`${pitchOutreach.lastCheckedAt} ASC NULLS FIRST`, asc(pitchOutreach.id))
-    .limit(limit)
-    .for('update', { skipLocked: true });
+    .$with('next')
+    .as(
+      getDb()
+        .select({ id: pitchOutreach.id })
+        .from(pitchOutreach)
+        .where(and(gt(pitchOutreach.pagePublishedAt, since), inArray(pitchOutreach.stage, stages)))
+        .orderBy(sql`${pitchOutreach.lastCheckedAt} ASC NULLS FIRST`, asc(pitchOutreach.id))
+        .limit(limit)
+        .for('update', { skipLocked: true }),
+    );
   const rows = await getDb()
+    .with(next)
     .update(pitchOutreach)
     .set({ lastCheckedAt: now })
-    .where(inArray(pitchOutreach.id, next))
+    .from(next)
+    .where(eq(pitchOutreach.id, next.id))
     .returning({ pitchId: pitchOutreach.pitchId });
   return rows.map((row) => row.pitchId);
 }

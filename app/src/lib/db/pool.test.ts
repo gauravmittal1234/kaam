@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { closeDb, getPool, LOCK_TIMEOUT_MS } from './index';
+import { closeDb, getDb, getPool, LOCK_TIMEOUT_MS, MAX_TRANSACTIONS } from './index';
 import { inSqlTransaction } from './tx';
 
 afterAll(closeDb);
@@ -36,5 +36,41 @@ describe('the database pool', () => {
     });
     await expect(work).rejects.toThrow();
     expect((await getPool().query('SELECT 1 AS one')).rows).toEqual([{ one: 1 }]);
+  });
+
+  it('lets many transactions read over a second connection at the same moment', async () => {
+    let open = 0;
+    let most = 0;
+    const work = async (read: () => Promise<unknown>) => {
+      open += 1;
+      most = Math.max(most, open);
+      // Long enough for every transaction that may start to have started.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await read();
+      // One transaction inside another takes no place, or six of these would stop for good.
+      await getDb().transaction((tx) => tx.execute('SELECT 1'));
+      open -= 1;
+      return 'done';
+    };
+    const all = await Promise.all(
+      Array.from({ length: 30 }, (_, i) =>
+        i % 2
+          ? inSqlTransaction(() => work(() => getPool().query('SELECT 1')))
+          : getDb().transaction(() => work(() => getDb().execute('SELECT 1'))),
+      ),
+    );
+    expect(all).toEqual(Array.from({ length: 30 }, () => 'done'));
+    expect(most).toBe(MAX_TRANSACTIONS);
+  });
+
+  it('gives the place back when a transaction fails', async () => {
+    const failing = Array.from({ length: 12 }, () =>
+      inSqlTransaction(async () => {
+        throw new Error('no');
+      }),
+    );
+    const results = await Promise.allSettled(failing);
+    expect(results.every((result) => result.status === 'rejected')).toBe(true);
+    expect(await inSqlTransaction(async () => 'ran')).toBe('ran');
   });
 });

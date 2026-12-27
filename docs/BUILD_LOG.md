@@ -948,6 +948,8 @@ Worked as built: a two-column PDF resume read correctly in 17 seconds and 342 re
 
 The Gmail browser tests then stood still for 20 minutes. The staff alerts job held a transaction open while it read over a second connection, and the tests' clean-up of the tables came in between, so each waited for the other. That job now reads first, no statement waits longer than 60 seconds for a lock, and a dropped database connection no longer ends the app or the worker (decisions 354 and 355).
 
+Looking for the same pattern elsewhere found two more faults that only show under load, both fixed. Ten approvals or sends at the same moment could have used up every database connection and stopped the app for good (decision 356). One background round could have looked for replies in every open pitch at once, past its limit of 200 (decision 357). The second came to light because the tests now empty only the tables that were used, which also makes the unit suite faster.
+
 ## Fixes for review 11, findings 5, 6, 8, 9 and 10 (27 Dec 2026, `lane/fix11b`)
 
 What was done is under each finding in `docs/reviews/11-whole-app.md`; the reasons are decisions 380 to 389. Findings 1, 2, 3, 4 and 7 are on another lane.

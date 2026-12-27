@@ -1,5 +1,5 @@
 import type { QueryResultRow } from 'pg';
-import { getPool } from './index';
+import { getPool, inTransactionPlace } from './index';
 
 /**
  * Plain parameterised SQL, for modules whose queries are easier to read as SQL than as
@@ -13,7 +13,11 @@ export interface Sql {
 }
 
 /** Run `work` in one transaction. Anything thrown rolls it back. */
-export async function inSqlTransaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
+export function inSqlTransaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
+  return inTransactionPlace(() => runSqlTransaction(work));
+}
+
+async function runSqlTransaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');

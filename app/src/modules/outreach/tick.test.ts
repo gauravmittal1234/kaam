@@ -59,6 +59,13 @@ describe('the recurring look for replies', () => {
     expect(pitches.every((pitchId) => seen.has(pitchId))).toBe(true);
   });
 
+  it('keeps to its limit whatever plan the database chooses', async () => {
+    // Counts taken while the table is empty lead Postgres to the plan that broke the limit.
+    await getPool().query('ANALYZE pitch_outreach');
+    await manyOpenPitches(450);
+    expect((await runTick({ now: NOW })).checks).toBe(200);
+  });
+
   it('comes back to the pitch checked longest ago once all have been checked', async () => {
     const pitches = await manyOpenPitches(250);
     await runTick({ now: NOW });
