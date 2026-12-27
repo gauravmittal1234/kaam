@@ -32,6 +32,8 @@ import styles from './form.module.css';
 /** Most people want their present kind of role, where they are. Offered, never filled in. */
 export interface FromProfile {
   roles: string[];
+  /** Whether the first of them is a job they held, and not only a headline. */
+  hasJob: boolean;
   city: string | null;
 }
 
@@ -127,7 +129,7 @@ export function PreferencesForm({
   pay,
   firstRun,
   hasProfile,
-  fromProfile = { roles: [], city: null },
+  fromProfile = { roles: [], hasJob: false, city: null },
 }: PreferencesFormProps) {
   const router = useRouter();
   const toast = useToast();
@@ -137,9 +139,9 @@ export function PreferencesForm({
   const [error, setError] = useState<string | null>(null);
 
   const [roleTitles, setRoleTitles] = useState(
-    // The first time, what the profile says now is a start they can take away.
+    // The first time, the title of their job now is a start they can take away.
     firstRun && initial.roleTitles.length === 0
-      ? fromProfile.roles.slice(0, 1)
+      ? fromProfile.roles.slice(0, fromProfile.hasJob ? 1 : 0)
       : initial.roleTitles,
   );
   const [locations, setLocations] = useState(

@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { Icon, type IconName } from '@/components/ui';
+import { useRef } from 'react';
+import { Icon, type IconName, useCurrentInView } from '@/components/ui';
 import styles from './Shell.module.css';
 
 export interface NavLink {
@@ -25,12 +25,7 @@ export function NavTabs({ links }: { links: NavLink[] }) {
   const pathname = usePathname();
   const nav = useRef<HTMLElement>(null);
   // On a phone the row scrolls sideways: keep the current section in view.
-  useEffect(() => {
-    const current = nav.current?.querySelector<HTMLElement>('[aria-current]');
-    const row = nav.current;
-    if (!current || !row || row.scrollWidth <= row.clientWidth) return;
-    row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
-  }, [pathname]);
+  useCurrentInView(nav, pathname);
   return (
     <nav className={styles.tabs} aria-label="Main" ref={nav}>
       {links.map((link) => {

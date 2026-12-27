@@ -29,3 +29,4 @@ export { Skeleton } from './Skeleton';
 export { FocusKeeper } from './FocusKeeper';
 export { TagInput, type TagInputProps } from './TagInput';
 export { OpenNewest } from './OpenNewest';
+export { TabRow, useCurrentInView } from './TabRow';

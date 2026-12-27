@@ -85,7 +85,10 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await expectNoSidewaysScroll(page);
 
   // What the profile says now is already there, and can be taken away.
-  await expect(page.getByRole('button', { name: /^Remove role / })).toHaveCount(1);
+  // The title of the job, not the headline, which nobody searches for.
+  await expect(page.getByRole('button', { name: /^Remove role / })).toHaveAccessibleName(
+    'Remove role Senior Product Manager',
+  );
   await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
   // The minimum pay is required, with a plain reason.
   await page.getByLabel('Roles you want').fill('Product Manager');
@@ -109,7 +112,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
-  await expect(page.getByText('Senior Product Manager, payments')).toBeVisible();
+  await expect(page.getByText('Senior Product Manager, payments', { exact: true })).toBeVisible();
   await expect(page.getByText('Roadmapping')).toBeVisible();
   await expect(page.getByText('Pricing', { exact: true })).toHaveCount(0);
   const confirmed = page

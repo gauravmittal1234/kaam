@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, Icon, type BadgeTone } from '@/components/ui';
+import { Badge, Icon, TabRow, type BadgeTone } from '@/components/ui';
 import { PAYMENTS_NOT_LIVE, type SessionStatus } from '../constants';
 import type { SessionView } from '../sessions';
 import styles from './insiders.module.css';
@@ -24,7 +24,7 @@ export function NetworkTabs({
 }) {
   const tabs = isBookingOn || current !== '/network' ? TABS : TABS.slice(0, 2);
   return (
-    <nav className={styles.tabs} aria-label="Network">
+    <TabRow label="Network" current={current} className={styles.tabs}>
       {tabs.map((tab) => (
         <Link
           key={tab.href}
@@ -35,7 +35,7 @@ export function NetworkTabs({
           {tab.href === '/insiders' && !isBookingOn ? <small>Not open yet</small> : null}
         </Link>
       ))}
-    </nav>
+    </TabRow>
   );
 }
 

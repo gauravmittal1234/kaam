@@ -16,9 +16,9 @@ import { PreferencesForm } from '@/modules/profile/components';
 export const metadata: Metadata = { title: 'Preferences' };
 export const dynamic = 'force-dynamic';
 
-/** The titles they have held, the newest first, each once. */
+/** The titles they have held, the newest first, each once. Then their headline. */
 function titlesOf(profile: ConfirmedProfile | null): string[] {
-  const titles = [profile?.headline, ...(profile?.experience.map((job) => job.title) ?? [])]
+  const titles = [...(profile?.experience.map((job) => job.title) ?? []), profile?.headline]
     // A headline can be a whole sentence; only a title is worth asking for.
     .map((title) => title?.trim() ?? '')
     .filter((title) => title.length > 0 && title.length <= 40);
@@ -66,6 +66,7 @@ export default async function PreferencesPage({
         hasProfile={profile !== null}
         fromProfile={{
           roles: titlesOf(profile),
+          hasJob: (profile?.experience.length ?? 0) > 0,
           city: profile?.location?.split(',')[0]?.trim() || null,
         }}
       />

@@ -355,9 +355,9 @@
   }
 }
 @media (max-width: 767px) {
-  /* All stay on the screen: a label that does not fit takes a second line. */
+  /* The row scrolls, with the current part in view. */
   .tabs {
-    gap: 20px;
+    gap: 16px;
     overflow-x: auto;
     scrollbar-width: none;
   }
