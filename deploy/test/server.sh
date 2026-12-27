@@ -152,8 +152,9 @@ class Sink(http.server.BaseHTTPRequestHandler):
 http.server.HTTPServer(('127.0.0.1', 3192), Sink).serve_forever()
 T
 sink=$!
+# The machine these tests borrow may have a nearly full disk of its own: that is not our finding.
 sudo mkdir -p /run/systemd/system/rolish-watch.service.d
-printf '[Service]\nEnvironment=ALERT_EMAILS=asha@example.test RESEND_API_KEY=not-a-real-one NOTIFY_FROM=rolish@example.test ALERT_ENDPOINT=http://127.0.0.1:3192/\n' |
+printf '[Service]\nEnvironment=ALERT_EMAILS=asha@example.test RESEND_API_KEY=not-a-real-one NOTIFY_FROM=rolish@example.test ALERT_ENDPOINT=http://127.0.0.1:3192/ ALERT_DISK_PERCENT=100\n' |
   sudo tee /run/systemd/system/rolish-watch.service.d/test.conf >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl stop rolish-watch.timer
