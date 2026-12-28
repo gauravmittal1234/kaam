@@ -130,7 +130,10 @@ export function CheckForm({ whatToDo, addStep }: { whatToDo: ReactNode; addStep:
         </section>
       ) : null}
       {whatToDo}
-      {result && result.value.tone !== 'stop' ? addStep : null}
+      {/* Nobody is asked to go for a job that has something wrong with it. */}
+      {result && (result.value.tone === 'found' || result.value.tone === 'unknown')
+        ? addStep
+        : null}
     </div>
   );
 }

@@ -544,3 +544,9 @@
 | 558 | One reminder for each application, at 9 am India time. The note is not in the email | An email can be seen by others | Yes |
 | 559 | Open jobs for people with no account (`/preview`) exist and are off. Four answers, kept nowhere; reviewed companies only; two jobs a company; a limit for each visitor | For the founder to switch on (`PREVIEW_ENABLED=1`) | Yes |
 | 560 | The resume review never offers "Led", "Managed", "Ran" or the like for something the person only "worked on" or "helped with", and leaves "Helped lead" as it is | It would be a bigger claim than theirs | Yes |
+| 561 | "Is this job real?" (`/check`) is for anyone, with no account and no AI. Off until switched on (`CHECK_ENABLED=1`) | It costs nothing per use, and a worried person should not have to join first | Yes |
+| 562 | Its answer says what to do and never that a job is real or fake. Finding nothing is blue, not green | We cannot prove either, and a green tick could cost somebody money | Yes |
+| 563 | Phone numbers and the names in email addresses are hidden in the browser before anything is sent. Nothing pasted is kept | People paste other people's details | Yes |
+| 564 | A company that is unreviewed, on hold or private to a candidate reads as unknown there | The page must not tell strangers what our records hold | Yes |
+| 565 | The step to add the job to Rolish shows only when nothing suspicious was found | Nobody should be invited to go for a job that has something wrong with it | Yes |
+| 566 | The development server does not print what is sent to an action | Pasted messages would have stood in the log | Yes |
