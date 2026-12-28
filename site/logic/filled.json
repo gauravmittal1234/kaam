@@ -96,43 +96,43 @@
  "notice": [
   [
    "15 days",
-   "Wed, 20 Jan 2027",
-   "Tue, 19 Jan 2027"
+   "Wed, 20 January",
+   "Tue, 19 January"
   ],
   [
    "30 days",
-   "Thu, 4 Feb 2027",
-   "Wed, 3 Feb 2027"
+   "Thu, 4 February",
+   "Wed, 3 February"
   ],
   [
    "45 days",
-   "Fri, 19 Feb 2027",
-   "Thu, 18 Feb 2027"
+   "Fri, 19 February",
+   "Thu, 18 February"
   ],
   [
    "60 days",
-   "Sat, 6 Mar 2027",
-   "Fri, 5 Mar 2027"
+   "Sat, 6 March",
+   "Fri, 5 March"
   ],
   [
    "90 days",
-   "Mon, 5 Apr 2027",
-   "Sun, 4 Apr 2027"
+   "Mon, 5 April",
+   "Sun, 4 April"
   ],
   [
    "1 month",
-   "Fri, 5 Feb 2027",
-   "Thu, 4 Feb 2027"
+   "Fri, 5 February",
+   "Thu, 4 February"
   ],
   [
    "2 months",
-   "Fri, 5 Mar 2027",
-   "Thu, 4 Mar 2027"
+   "Fri, 5 March",
+   "Thu, 4 March"
   ],
   [
    "3 months",
-   "Mon, 5 Apr 2027",
-   "Sun, 4 Apr 2027"
+   "Mon, 5 April",
+   "Sun, 4 April"
   ]
  ],
  "noticeMail": {
