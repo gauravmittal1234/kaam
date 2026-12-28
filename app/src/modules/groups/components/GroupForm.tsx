@@ -132,11 +132,14 @@ export function GroupForm({
   groupId,
   initial,
   memberCount,
+  isParty,
   you,
 }: {
   groupId: number;
   initial: Values;
   memberCount: number;
+  /** A search party has a name and what it is for. It is never open. */
+  isParty?: boolean;
   you: string;
 }) {
   const router = useRouter();
@@ -158,7 +161,7 @@ export function GroupForm({
   return (
     <div className={styles.manage}>
       <Card>
-        <CardHeader title="Group details" />
+        <CardHeader title={isParty ? 'Search party details' : 'Group details'} />
         <CardBody>
           <form
             className={styles.form}
@@ -168,8 +171,12 @@ export function GroupForm({
             }}
           >
             <NamePart values={values} set={set} />
-            <TopicPart values={values} set={set} />
-            <JoinPart values={values} set={set} />
+            {isParty ? null : (
+              <>
+                <TopicPart values={values} set={set} />
+                <JoinPart values={values} set={set} />
+              </>
+            )}
             <div className={styles.row}>
               <Button type="submit" variant="primary" busy={pending} disabled={!values.name.trim()}>
                 Save changes

@@ -93,6 +93,13 @@ describe('a hiring account is refused by every function, whatever it holds', () 
     const group = { name: 'Hiring managers', topics: [], joinMode: 'open' };
     const calls: Record<string, () => Promise<unknown>> = {
       createGroup: () => groups.createGroup(h, group),
+      createParty: () => groups.createParty(h, { name: 'Hiring party' }),
+      getParty: () => groups.getParty(h, g),
+      setCountShown: () => groups.setCountShown(h, g, true),
+      listPagesToShare: () => groups.listPagesToShare(h, g),
+      askToRead: () => groups.askToRead(h, g, 100),
+      stopReading: () => groups.stopReading(h, 100),
+      readPage: () => groups.readPage(h, g, 100),
       updateGroup: () => groups.updateGroup(h, g, group),
       getGroup: () => groups.getGroup(h, g),
       listMyGroups: () => groups.listMyGroups(h),
@@ -180,7 +187,7 @@ describe('who can reach the groups module', () => {
     const behind = outside.filter((file) => walls.some((wall) => relative(file).startsWith(wall)));
     expect(behind.length).toBeGreaterThan(100);
     const NAMES =
-      /modules\/groups|\b(group_members|group_posts|group_comments|group_invites|group_reports|group_profiles|group_takedowns|group_blocks)\b|\b(FROM|JOIN|INTO|UPDATE)\s+groups\b/;
+      /modules\/groups|\b(group_members|group_posts|group_comments|group_invites|group_reports|group_profiles|group_takedowns|group_blocks|group_page_reads)\b|\b(FROM|JOIN|INTO|UPDATE)\s+groups\b/;
     expect(behind.filter((file) => NAMES.test(text(file))).map(relative)).toEqual([]);
   });
 
@@ -204,7 +211,7 @@ describe('who can reach the groups module', () => {
   });
 
   it('every candidate-facing function starts by checking the account’s kind', () => {
-    for (const file of ['groups.ts', 'posts.ts', 'safety.ts']) {
+    for (const file of ['groups.ts', 'party.ts', 'posts.ts', 'safety.ts']) {
       const source = text(path.join(SRC, 'modules/groups', file));
       const functions = source.split(/\nexport async function /).slice(1);
       for (const body of functions) {

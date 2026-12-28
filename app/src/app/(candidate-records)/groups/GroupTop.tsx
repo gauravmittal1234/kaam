@@ -1,12 +1,13 @@
 import { getConfig } from '@/lib/config';
 import {
   canModerate,
+  PARTY_MAX_MEMBERS,
   listGroupReports,
   listInvites,
   listMembers,
   type GroupView,
 } from '@/modules/groups';
-import { GroupHead, InviteButton } from '@/modules/groups/components';
+import { GroupHead, InviteButton, PartyInvite } from '@/modules/groups/components';
 
 /** The top of a group for somebody in it: faces, tabs and, for whoever runs it, inviting. */
 export async function GroupTop({
@@ -32,7 +33,17 @@ export async function GroupTop({
       canManage={moderates}
       reports={reports.length}
       actions={
-        moderates ? (
+        group.isParty ? (
+          moderates && group.memberCount < PARTY_MAX_MEMBERS ? (
+            <PartyInvite
+              groupId={group.groupId}
+              name={group.name}
+              appUrl={getConfig().appUrl}
+              hasLink={invites.some((invite) => invite.isLive)}
+              isMain={group.memberCount === 1}
+            />
+          ) : undefined
+        ) : moderates ? (
           <InviteButton groupId={group.groupId} invites={invites} appUrl={getConfig().appUrl} />
         ) : undefined
       }

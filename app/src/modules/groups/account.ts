@@ -64,6 +64,7 @@ registerEraseStep('groups', async ({ userId, now }) => {
   await forgetReportWordsOfClosed();
   await runForPerson(userId, [
     'DELETE FROM group_blocks WHERE blocker_user_id = $1 OR blocked_user_id = $1',
+    'DELETE FROM group_page_reads WHERE owner_user_id = $1',
     'DELETE FROM group_profiles WHERE user_id = $1',
   ]);
 });

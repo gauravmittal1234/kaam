@@ -6,7 +6,9 @@ import {
   canModerate,
   getGroup,
   getGroupProfile,
+  getParty,
   listFeed,
+  listPagesToShare,
   markGroupRead,
   TOPIC_LABEL,
 } from '@/modules/groups';
@@ -17,6 +19,9 @@ import {
   GroupHead,
   groupStyles as styles,
   JoinButton,
+  PartyPages,
+  partyStyles,
+  PartyWeek,
   SharedJobs,
 } from '@/modules/groups/components';
 import { GroupTop } from '../GroupTop';
@@ -35,7 +40,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
 
   const about = (
     <Card className={styles.sideCard}>
-      <h2>About this group</h2>
+      <h2>{group.isParty ? 'About this search party' : 'About this group'}</h2>
       <ul className={styles.facts}>
         {group.topics.length > 0 ? (
           <li>
@@ -47,6 +52,12 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
           <Icon name="shield" size="sm" />
           Only members can read posts. Hiring teams cannot see groups.
         </li>
+        {group.isParty ? (
+          <li>
+            <Icon name="external" size="sm" />
+            Leave at any time, under Members. Your number and your pages go at once.
+          </li>
+        ) : null}
       </ul>
       <GrievanceNote />
     </Card>
@@ -70,9 +81,11 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     );
   }
 
-  const [feed, profile] = await Promise.all([
+  const [feed, profile, party, own] = await Promise.all([
     listFeed(user.id, group.groupId, {}),
     getGroupProfile(user.id),
+    group.isParty ? getParty(user.id, group.groupId) : null,
+    group.isParty ? listPagesToShare(user.id, group.groupId) : [],
   ]);
   await markGroupRead(user.id, group.groupId);
   const moderates = group.role !== null && canModerate(group.role);
@@ -80,6 +93,12 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     <Stack>
       <BackLink href="/groups" label="Groups" />
       <GroupTop userId={user.id} group={group} current="posts" />
+      {party ? (
+        <div className={partyStyles.top}>
+          <PartyWeek groupId={group.groupId} members={party.members} />
+          <PartyPages groupId={group.groupId} pages={party.pages} own={own} />
+        </div>
+      ) : null}
       <Frame
         kind="rail"
         right={

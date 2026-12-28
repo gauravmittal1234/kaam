@@ -94,6 +94,7 @@ describe('creating a group', () => {
     const group = await getGroup(asha, groupId);
     expect(group).toMatchObject({
       groupId,
+      isParty: false,
       name: INPUT.name,
       description: INPUT.description,
       topics: ['product', 'interview_prep'],
@@ -221,6 +222,7 @@ describe('invite links', () => {
       name: INPUT.name,
       description: INPUT.description,
       topics: INPUT.topics,
+      isParty: false,
       memberCount: 1,
       isMember: false,
     });
