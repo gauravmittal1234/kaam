@@ -3,74 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rolish for hiring teams · Read ideas, not resumes</title>
-<meta name="description" content="Post a role. Candidates answer with a short email and a one-page idea for the work. You see how they think before you spend a minute on a call.">
-<meta property="og:title" content="Rolish for hiring teams · Read ideas, not resumes">
-<meta property="og:description" content="Post a role. Candidates answer with a short email and a one-page idea for the work. You see how they think before you spend a minute on a call.">
+<title>Hire from ideas, not a pile of resumes | Rolish</title>
+<meta name="description" content="Post a role. Candidates reply with a short email and a one-page idea for the work, so you see how they think before the first call.">
+<meta property="og:title" content="Hire from ideas, not a pile of resumes | Rolish">
+<meta property="og:description" content="Post a role. Candidates reply with a short email and a one-page idea for the work, so you see how they think before the first call.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#12142B">
 <meta property="og:site_name" content="Rolish">
-<link rel="icon" href="img/icon.svg" type="image/svg+xml">
-<link rel="icon" href="img/icon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css">
-<script src="site.js" defer></script>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=7f617522">
+<script src="/site.js?v=8a7856e9" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav on-dark">
-  <div class="nav-in">
-    <a class="brand" href="index.html" aria-label="Rolish home"><i></i>Rolish</a>
-    <nav class="links" id="links" aria-label="Main"><a href="index.html">For candidates</a><a href="hiring.html" aria-current="page">For hiring teams</a><a href="insiders.html">Insiders</a><a href="trust.html">How we work</a><a href="pricing.html">Pricing</a><span class="menu-b"><b>The next page is yours.</b><a class="btn ink" href="http://localhost:3100/sign-in">Invited? Sign in</a></span></nav>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="Rolish home"><i></i>Rolish</a>
+    <nav class="links" id="links" aria-label="Main"><a href="/">Job seekers</a><a href="/hiring.html" aria-current="page">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a></nav>
     <a class="btn small" href="http://localhost:3100/sign-in">Invited? Sign in</a>
-    <button class="menu" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="grid-hero"><div class="wrap"><h1>Read ideas,<br>not resumes.</h1><div><p class="lede">Post a role. Each candidate answers with one page on how they would do the work. You see how they think before you spend a minute on a call.</p>
-  <div class="cta"><a class="btn mar" href="http://localhost:3100/sign-in">Invited? Sign in</a><a class="btn line" href="#role">Write a sample role</a></div></div></div><picture class="photo"><img src="img/one-1280.webp" srcset="img/one-1280.webp 1280w, img/one-1920.webp 1920w" sizes="100vw" width="1920" height="1072" alt="" fetchpriority="high"></picture></section>
-
-<section class="applicant"><div class="wrap">
-  <div class="two"><h2>The idea<br>comes first.</h2><p class="lede">This is how an applicant opens. Their idea for your work is on top, then what they have done. The resume waits its turn.</p></div>
-  <div class="ui app">
-    <div class="app-h"><span class="ini t3 xl" aria-hidden="true">SI</span><div><h3>Sana Iyer</h3><p>Product Manager, Payments · Bengaluru</p></div><span class="chip a">New</span></div>
-    <div class="app-g"><div>
-      <p class="q">A flat fee for small payments, so small shops stop paying the most.</p>
-      <h4>What I would do first</h4><p>Try a flat fee in place of a percentage, for new sign-ups only, and watch the margin by merchant size for four weeks.</p>
-      <h4>What I have done before</h4><p>Ran the pricing test that moved annual plans from 18% to 27% of new sign-ups.</p>
-      <p class="under-line">Everything Sana chose to share: case study, email, resume. Rolish shows you nothing else about them.</p></div>
-      <div class="acts" role="group" aria-label="What you can do next"><button type="button" class="ubtn o" data-say="Offer Sana up to five times. They pick one, and it is booked." aria-pressed="true">Plan interview</button><button type="button" class="ubtn o" data-say="Write to Sana in Rolish. Private notes stay with your team." aria-pressed="false">Reply</button><button type="button" class="ubtn o" data-say="Send the pay and the terms in figures. Sana can accept, ask or decline." aria-pressed="false">Make an offer</button><p id="actSay" role="status">Offer Sana up to five times. They pick one, and it is booked.</p></div></div>
+<section class="hero"><div class="wrap"><div><h1>See how someone thinks before you call them</h1><p class="lede">Post a role. Each candidate answers with one page on how they would do the work. You read the idea first and the resume second.</p><div class="cta"><a class="btn" href="http://localhost:3100/sign-in">Invited? Sign in</a><a class="btn line" href="#role">See how a role is posted</a></div><p class="fine">Free during private testing.</p></div><figure><picture><img src="/img/one-1240.webp" srcset="/img/one-760.webp 760w, /img/one-1240.webp 1240w" sizes="(max-width: 900px) 100vw, 580px" width="1240" height="1017" alt="A hiring manager reads one yellow page, with a stack of white resumes at the edge" fetchpriority="high"></picture></figure></div></section><section class="tint"><div class="wrap"><div class="head "><h2>The idea comes first</h2><p>This is how applicants open in Rolish. You see what each person chose to share: their page, their email and their resume.</p></div>
+ <figure class="shot full"><picture><source media="(max-width: 700px)" srcset="/img/s-applicant-m.webp" width="732" height="1160"><img src="/img/s-applicant.webp" width="2256" height="1360" alt="The applicants screen: a list of people on the left, and one person’s idea for the job on the right, with buttons to pass, message or shortlist" loading="lazy" decoding="async"></picture><figcaption>From the app. The people and companies are made up.</figcaption></figure></div></section>
+<section id="role"><div class="wrap split wide-r">
+  <div><div class="head "><h2>Post a role in a few lines</h2></div><p>Say who you need, the pay and the work itself. Try it: change the words and see what candidates will see.</p><p class="fine">A sample. The real form also asks for skills and a description.</p></div>
+  <div>
+    <p class="say-role" id="say">I need a <select data-d="who" aria-label="Role"><option>Product Designer</option><option>Product Manager</option><option>Backend Engineer</option><option>Content Writer</option></select> <select data-d="type" aria-label="Kind of work"><option>full time</option><option>on contract for 3 months</option><option>for a one-off project</option></select>, <select data-d="place" aria-label="Place"><option>remote in India</option><option>on site in Bengaluru</option><option>hybrid in Bengaluru</option></select>, with <select data-d="years" aria-label="Experience"><option>3 to 6 years</option><option>1 to 3 years</option><option>6 to 10 years</option></select> of experience, to <select data-d="problem" aria-label="The work"><option>make refunds simple</option><option>help small shops get paid on time</option><option>rebuild the sign-up</option></select>.</p>
+    <div class="card-job"><span class="mark" aria-hidden="true">L</span><div><h3 data-pv="who">Product Designer</h3><p>Lumen Pay · <span data-pv="place">Remote in India</span></p><p class="pay">₹18 to 22 lakh a year</p><p><span data-pv="problem">Make refunds simple</span>. <span data-pv="type">Full time</span>, <span data-pv="years">3 to 6 years</span>.</p></div></div>
   </div>
-  <p class="made-up">A sample. Sana is made up.</p>
 </div></section>
-
-<section class="write-role" id="role"><div class="wrap">
-  <h2>Say who you need.</h2>
-  <div id="say"><p class="say">I need a <select data-d="who" aria-label="Role"><option>Product Designer</option><option>Product Manager</option><option>Backend Engineer</option><option>Content Writer</option></select> <select data-d="type" aria-label="Kind of work"><option>full time</option><option>on contract for 3 months</option><option>for a one-off project</option></select>, <select data-d="place" aria-label="Place"><option>remote in India</option><option>on site in Bengaluru</option><option>hybrid in Bengaluru</option></select>, with <select data-d="years" aria-label="Experience"><option>3 to 6 years</option><option>1 to 3 years</option><option>6 to 10 years</option></select> behind them. We can pay <span class="blank" data-d="pay" data-max="40" role="textbox" aria-label="Pay for a year" contenteditable="true" spellcheck="false">₹18 to 22 lakh</span>. The work is to <span class="blank" data-d="problem" data-max="90" role="textbox" aria-label="The work, in a line" contenteditable="true" spellcheck="false">make refunds simple</span></p></div>
-  <div class="posted"><p class="posted-l">What candidates see</p>
-  <div class="jc big"><span class="mark m1" aria-hidden="true">L</span><div class="jc-t"><h3 data-pv="who">Product Designer</h3><p><b>Lumen Pay</b>&nbsp;· <span data-pv="place">Remote in India</span>&nbsp;· Today</p></div><p class="jc-pay"><b data-pv="pay">₹18 to 22 lakh</b> a year</p><span class="fit ok" data-pv="type">Full time</span><p class="jc-why"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span data-pv="problem">Make refunds simple</span>. <span data-pv="years">3 to 6 years</span> of experience.</span></p></div></div>
-  <p class="made-up">A sample. The real form asks for the same things, skills and a description.</p>
-</div></section>
-
-<section class="moves"><div class="wrap">
-  <div class="two"><h2>Decide once.<br>They hear at once.</h2><p class="lede">Nobody should have to guess. Move someone forward, or decide not to, and Rolish tells them in plain, neutral words.</p></div>
+<section class="tint"><div class="wrap split wide-r">
+  <div><div class="head "><h2>Candidates know where they stand</h2></div><p>Move someone forward, or decide not to, and Rolish tells them at once in plain words.</p></div>
   <div class="tell"><div class="stages" role="group" aria-label="Stage of a sample application"><button type="button" data-say="The hiring team shortlisted your application." aria-pressed="true">Shortlisted</button><button type="button" data-say="The hiring team would like to interview you. Pick a time that suits you." aria-pressed="false">Interview</button><button type="button" data-say="You have an offer. See the pay and the terms, then accept, ask or decline." aria-pressed="false">Offer</button><button type="button" data-say="The hiring team is not moving forward with your application." aria-pressed="false">Not moving forward</button></div>
-    <p class="hears"><small>What Dev reads</small><span id="hears" aria-live="polite">“The hiring team shortlisted your application.”</span></p></div>
+    <p class="hears"><small>What the candidate reads</small><span id="hears" aria-live="polite">The hiring team shortlisted your application.</span></p></div>
 </div></section>
-
-<section class="checks "><div class="wrap"><ul><li><h2>We check that you work there.</h2><p>With a code to your work email, for everyone who posts a role or reads an application. Again every 90 days.</p></li><li><h2>A person reviews your company.</h2><p>Before it can receive a single application.</p></li><li><h2>We do not vouch for candidates.</h2><p>We do not check identity or past employers. Do that yourself, as you would anywhere.</p></li></ul></div></section>
-<section class="end mar"><div class="wrap"><h2 class="big">Post the role.<br>Meet the ideas.</h2><p class="lede">Rolish is in private testing with a few invited people. It opens to everyone later.</p><div class="cta"><a class="btn ink" href="start.html">About private testing</a><a class="btn line" href="http://localhost:3100/sign-in">Invited? Sign in</a></div></div></section>
+<section id="checks"><div class="wrap"><div class="head "><h2>What Rolish checks, and what it does not</h2></div><ul class="facts three-f"><li><h3>Your work email</h3><p>A code goes to the work address of everyone who posts a role or reads an application, and again every 90 days.</p></li><li><h3>Your company</h3><p>A person at Rolish reviews it before it can receive a single application.</p></li><li><h3>Not the candidate</h3><p>Rolish does not check identity or past employers. Please do that yourself, as you would anywhere.</p></li></ul></div></section>
+<section class="end"><div class="wrap"><div><h2>Were you invited?</h2><p>Sign in with the email address you were invited at. There is no waiting list, and this website does not ask for your name or email.</p></div><div class="cta"><a class="btn" href="http://localhost:3100/sign-in">Sign in</a><a class="btn line" href="/start.html">About private testing</a></div></div></section>
 </main>
 <footer>
   <div class="wrap">
     <div class="foot-g">
-      <div class="foot-b"><a class="brand" href="index.html"><i></i>Rolish</a><p>Hiring that starts with an idea, not a form. Built in India.</p></div>
-      <div><h2>Candidates</h2><a href="index.html">How it works</a><a href="insiders.html">Insiders</a><a href="pricing.html">Pricing</a><a href="start.html">Private testing</a></div>
-      <div><h2>Hiring teams</h2><a href="hiring.html">How it works</a><a href="pricing.html">Pricing</a></div>
-      <div><h2>Rolish</h2><a href="trust.html">How we work</a></div>
+      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p>Helps people in India apply for jobs with an idea, not just a resume.</p></div>
+      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
+      <div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">Private testing</a></div>
     </div>
-    <p class="legal"><span>© 2026 Rolish</span><span>People and companies shown in product examples are made up. The people in the pictures are not customers.</span></p>
+    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up. The people in the pictures are not customers.</span></p>
   </div>
 </footer>
 </body>
