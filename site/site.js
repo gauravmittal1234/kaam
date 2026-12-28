@@ -29,22 +29,24 @@ $$('.ref').forEach(a => {
 const mailer = $('#mailer');
 if (mailer) {
   const go = $('#go'), said = $('#sent-said'), steps = $$('.after li', mailer); let timers = [];
-  const reset = () => { timers.forEach(clearTimeout); timers = []; steps.forEach(s => s.classList.remove('on')); go.textContent = 'Send'; said.textContent = ''; };
+  const reset = () => { timers.forEach(clearTimeout); timers = []; steps.forEach(s => s.classList.remove('on')); go.textContent = 'Send'; said.textContent = ''; mailer.classList.remove('sent'); };
   mailer.classList.add('armed');
   go.addEventListener('click', () => {
     if (go.textContent !== 'Send') return reset();
-    go.textContent = 'Start again';
+    go.textContent = 'Start again'; mailer.classList.add('sent');
     steps.forEach((s, i) => timers.push(setTimeout(() => s.classList.add('on'), still ? 0 : i * 700)));
     said.textContent = 'The sample email was sent, the page was opened, and Priya replied: Can we talk on Thursday at 3?';
-    if (innerWidth <= 1000) $('.after', mailer).scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
+    if (innerWidth <= 900) $('.after', mailer).scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
   });
 }
 
-/* hiring: the sentence writes the card a candidate sees */
+/* hiring: the sentence writes the card a candidate sees. What pay is counted by follows the kind of work */
 const say = $('#say');
 if (say) {
   const paint = () => $$('[data-d]', say).forEach(f => { $(`[data-pv="${f.dataset.d}"]`).textContent = f.value[0].toUpperCase() + f.value.slice(1); });
-  say.addEventListener('input', paint); paint();
+  const pay = $('#pay'), rates = $$('option', pay);
+  const follow = () => { const fit = rates.filter(o => o.dataset.for === $('[data-d=type]', say).value); if (!fit.includes(pay.selectedOptions[0])) { pay.replaceChildren(...fit); pay.selectedIndex = 0; } };
+  say.addEventListener('input', () => { follow(); paint(); }); pay.replaceChildren(...rates.filter(o => o.dataset.for === $('[data-d=type]', say).value)); pay.selectedIndex = 0; paint();
 }
 $$('.stages button').forEach((b, _, all) => b.addEventListener('click', () => { all.forEach(o => o.setAttribute('aria-pressed', o === b)); $('#hears').textContent = b.dataset.say; }));
 

@@ -300,7 +300,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
 <footer>
   <div class="wrap">
     <div class="foot-g">
-      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p>Helps people in India apply for jobs with an idea, not just a resume.</p></div>
+      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p class="wide">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
       <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
       {resources}<div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">{'Private testing' if IS_PRIVATE else 'Early access'}</a>{more}</div>
     </div>
@@ -389,75 +389,105 @@ def act(label='Get early access', to='/start.html', more='', more_label=''):
     second = f'<a class="btn line" href="{more}">{more_label}</a>' if more else ''
     return f'<div class="cta"><a class="btn" href="{to}">{label}</a>{second}</div>'
 STAGE = 'private testing' if IS_PRIVATE else 'early access'
-OPENS = 'In private testing, by invitation. Free, and no card is asked for.' if IS_PRIVATE else 'Opening in small groups. Free during early access, and no card is asked for.'
+OPENS = 'In private testing, by invitation. Free today.' if IS_PRIVATE else 'Opening in small groups. Free during early access, and no card is asked for.'
 
 def facts(items, c='', level=3):
     return f'<ul class="facts {c}">' + ''.join(f'<li><h{level}>{h}</h{level}><p>{p}</p></li>' for h, p in items) + '</ul>'
 def rows(items):
     return '<dl class="rows">' + ''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in items) + '</dl>'
 def questions(items):
-    return '<div class="faq">' + ''.join(f'<details{" open" if i == 0 else ""}><summary>{q}{ic("down")}</summary><p>{a}</p></details>' for i, (q, a) in enumerate(items)) + '</div>'
+    return '<div class="faq">' + ''.join(f'<details><summary>{q}{ic("down")}</summary><p>{a}</p></details>' for q, a in items) + '</div>'
 def head(h, p='', c=''): return f'<div class="head {c}"><h2>{h}</h2>{f"<p>{p}</p>" if p else ""}</div>'
 def hero(h, lede, below, photo, caption=''):
     return f'<section class="hero"><div class="wrap"><div><h1>{h}</h1><p class="lede">{lede}</p>{below}</div><figure>{photo}{f"<figcaption>{caption}</figcaption>" if caption else ""}</figure></div></section>'
 HERO_SIZES = '(max-width: 900px) 100vw, 580px'
 
+# The yellow page of the photograph, drawn small. It stands for the page a candidate sends, and for nothing else.
+LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="leaf-p" d="M0 0h40v50H0z"/><path d="M7 11h17M7 20h26M7 28h26M7 36h15"/></svg>'
+
 def ends(kind='seeker'):
-    """The end of a page: what to do next, said once."""
-    if IS_PRIVATE: h, p, b = 'Rolish is in private testing', 'If you were invited, sign in with that email address. If not, there is no list to join yet, and this website does not ask for your name or email.', f'<a class="btn" href="{SIGN_IN}">Sign in</a><a class="btn line" href="/start.html">About private testing</a>'
-    elif kind == 'hiring': h, p, b = 'Hire with Rolish', 'Tell us where you work. We write to you when hiring teams are let in.', '<a class="btn" href="/start.html?as=hiring">Ask for hiring access</a>'
-    else: h, p, b = 'Try Rolish', 'Join the list. We write to you when your group opens.', '<a class="btn" href="/start.html">Get early access</a>'
-    return f'<section class="end"><div class="wrap"><div><h2>{h}</h2><p>{p}</p></div><div class="cta">{b}</div></div></section>'
+    """The end of a page: the next step for the reader of that page, not the same words everywhere."""
+    see = '<a class="btn" href="/#sample">See a sample page</a>'
+    door = f'<a class="btn" href="{SIGN_IN}">Sign in</a>' if IS_PRIVATE else '<a class="btn" href="/start.html">Get early access</a>'
+    h, p, b = {
+      'seeker': ('Were you invited?', 'Sign in with that email address. There is no list to join yet.', door + '<a class="btn line" href="/start.html">How private testing works</a>') if IS_PRIVATE
+           else ('Try Rolish', 'Join the list. We write to you when your group opens.', door),
+      'hiring': ('Invited to hire with Rolish?', 'Sign in with your work email. Your company is reviewed before the first application can arrive.', door + '<a class="btn line" href="/trust.html#teams">How teams are checked</a>') if IS_PRIVATE
+           else ('Hire with Rolish', 'Tell us where you work. We write to you when hiring teams are let in.', '<a class="btn" href="/start.html?as=hiring">Ask for hiring access</a>'),
+      'trust': ('Now see what it writes', 'One page for one job, with the place each fact came from.', see),
+      'pricing': ('Know what you are getting', 'What Rolish does by itself, what waits for you, and what it never does.', '<a class="btn" href="/trust.html">See how it works</a>'),
+      'insiders': ('Know someone there? Bring an idea', 'A page about their team’s work gives your friend something worth passing on.', see),
+    }[kind]
+    return f'<section class="end"><div class="wrap"><div class="end-w">{LEAF}<div><h2>{h}</h2><p>{p}</p></div></div><div class="cta">{b}</div></div></section>'
 
 # Everything a product example shows must be something the app does today. See docs/DECISIONS.md.
 # ------------------------------------------------------------------ job seekers
-def ref(n): return f'<a class="ref" href="#src{n}" aria-label="Source {n}">{n}</a>'
+def ref(n, at='src'): return f'<a class="ref" href="#{at}{n}" aria-label="Source {n}">{n}</a>'
+def sheet(who, to, title, parts, c='', label='A sample page'):
+    """The yellow page itself, in words that can be read and selected."""
+    return f'<article class="paper {c}" aria-label="{label}"><header><b>{who}</b><span>{to}</span></header><h3>{title}</h3>' + ''.join(f'<h4>{h}</h4><p>{p}</p>' for h, p in parts) + '</article>'
 SOURCES = [
  (1, 'Their job post', '“You will own how we retry failed monthly payments for small merchants.”'),
  (2, 'Aarav’s profile', '“Cut failed monthly payments from 18% to 12%.”'),
 ]
+def row(name, c=''): return f'<li{f" class={c}" if c else ""}><i></i><span>{name}</span><em>Resume.pdf</em></li>'
+WAYS = f'''<section id="ways"><div class="wrap">
+  {head('Send something only you could have written', 'The same job, the same person, two ways to arrive.')}
+  <div class="ways">
+    <figure><div class="way" role="img" aria-label="A long list of applicants. Each one is a name and a resume, and one of them is Aarav Mehta."><p class="way-t">Applicants</p><ul class="pile">{row('') * 2}{row('Aarav Mehta', 'me')}{row('') * 4}</ul></div>
+      <figcaption><b>The usual way</b>Your resume joins a list of resumes.</figcaption></figure>
+    <figure><div class="way ours" role="img" aria-label="An email to Priya Nair, Head of Product, with one yellow page. Its title is: Retry a failed autopay on salary day."><p class="way-t">To Priya Nair<span>, Head of Product</span></p><div class="way-s"><b>Retry a failed autopay on salary day</b><svg viewBox="0 0 200 84" aria-hidden="true"><path d="M0 6h118M0 26h200M0 46h200M0 66h146"/></svg></div></div>
+      <figcaption><b>With Rolish</b>One page about their work.<span class="wide"> Your resume goes with it.</span></figcaption></figure>
+  </div>
+</div></section>'''
 SAMPLE = f'''<section class="sample-s" id="sample"><div class="wrap">
-  {head('What the hiring manager gets', 'One page about their work, written from your profile, the job post and the company’s own website. It goes with a short email and a resume for that role.')}
+  {head('The page they open', 'Drafted from your profile, the job post and the company’s website. You make it yours.')}
   <div class="desk">
-    <article class="paper" aria-label="A sample page">
-      <header><b>Aarav Mehta</b><span>For Priya Nair, Head of Product, Lumen Pay</span></header>
-      <h3>Retry a failed autopay on salary day, not the next morning</h3>
-      <h4>What I noticed</h4>
-      <p>This role owns how Lumen Pay retries failed autopay for small merchants.{ref(1)}</p>
-      <h4>What I would do first</h4>
-      <p>When the account was short, wait for the payer’s usual salary day. Test it on one group of merchants for two weeks.</p>
-      <h4>What I have done before</h4>
-      <p>At Kite Lending I cut failed monthly payments from 18% to 12%.{ref(2)}</p>
-    </article>
+    {sheet('Aarav Mehta', 'For Priya Nair<span class="wide-i">, Head of Product</span>, Lumen Pay', 'Retry a failed autopay on salary day, not the next morning', [
+      ('What I noticed', f'This role owns how Lumen Pay retries failed autopay for small merchants.{ref(1)}'),
+      ('What I would do first', 'When the account was short, wait for the payer’s usual salary day. Test it on one group of merchants for two weeks.'),
+      ('What I have done before', f'At Kite Lending I cut failed monthly payments from 18% to 12%.{ref(2)}')])}
     <div class="notes">
-      <h3>Where each fact came from</h3>
+      <h3>You see where each fact came from</h3>
       <ol>{''.join(f'<li id="src{n}" tabindex="-1"><b>{n}</b><div><strong>{where}</strong><p>{words}</p></div></li>' for n, where, words in SOURCES)}</ol>
-      <div class="cut"><s>Led a team of 40</s><p>Not in Aarav’s profile, so Rolish took it out of the draft.</p></div>
+      <div class="cut wide"><s>Led a team of 40</s><p>Not in Aarav’s profile, so Rolish took it out.</p></div>
       <p class="fine">Aarav, Priya and the companies are made up.</p>
     </div>
   </div>
 </div></section>'''
 
 JOBS = f'''<section><div class="wrap split">
-  <div>{head('See why a job fits before you spend an evening on it')}<p>Rolish reads companies’ public job boards. For each role it puts what they need beside what you have done, so you can judge for yourself.</p>
-  <p>Roles that pay less than your minimum are set aside. Only you see that number.</p></div>
+  <div>{head('See why a job fits before you spend an evening on it')}<p>Rolish reads public job boards and puts what each role needs beside what you have done.<span class="wide"> Roles that pay less than your minimum are set aside.</span></p></div>
   {shown(picture('s-why', 'A card called Why you. On the left, three things the job needs. On the right, the line in the profile that answers each one.', '', small='s-why-m'), 'From the app, with a made-up candidate.')}
 </div></section>'''
 
-SEND = f'''<section class="tint" id="send"><div class="wrap split wide-r">
-  <div>{head('Nothing is sent until you press Send')}<p>You choose who gets it and read the final words. It goes from your own Gmail, so replies come to you.</p><p>If nobody answers, Rolish drafts a follow-up. That waits for you too.</p></div>
+WHY = [
+ (1, 'It opens with proof', 'A result with numbers, taken from his profile.'),
+ (2, 'It is about their work', 'The problem comes from their own job post.'),
+ (3, 'It asks for one small thing', 'Twenty minutes. Easy to say yes to.'),
+]
+def said(n, words): return f'<mark class="said">{words}<sup>{n}</sup></mark>'
+SEND = f'''<section class="tint" id="send"><div class="wrap">
+  {head('The same person, two emails', 'Rolish drafts the second kind. Change any word, choose who gets it, and press Send.')}
   <div class="mailer" id="mailer">
-    <div class="mail" role="group" aria-label="A sample email">
-      <dl><dt>From</dt><dd>Aarav Mehta, his own Gmail</dd><dt>To</dt><dd>Priya Nair, Head of Product</dd><dt>Subject</dt><dd><b>An idea for your failed autopay</b></dd></dl>
-      <div class="mail-b"><p>Hi Priya,</p><p>At Kite Lending I cut failed monthly payments from 18% to 12%. Your post says this role owns the same problem for small merchants.</p><p>I would change one thing first: retry on salary day. The page is attached. Could we talk for 20 minutes?</p><p>Aarav</p></div>
-      <div class="mail-f"><span>A sample. No email is sent.</span><button class="btn js-only" type="button" id="go">Send</button></div>
+    <div class="weak">
+      <div class="mail" role="group" aria-label="A weak email"><p class="mail-t">Could go to any company</p>
+        <div class="mail-b"><p><b>Application for Product Manager</b></p><p>Dear Hiring Manager, I am writing to express my keen interest in the role at your esteemed company.<span class="wide-i"> I am a hard-working team player with a proven record.</span> Kindly find my resume attached.</p></div></div>
+      <ol class="why" aria-label="Why the other email is better">{''.join(f'<li><b>{n}</b><div><strong>{h}</strong><p>{p}</p></div></li>' for n, h, p in WHY)}</ol>
     </div>
-    <ol class="after" id="after">
-      <li><b>Sent</b><span>Monday, 9:10 am</span></li>
-      <li><b>Your page was opened</b><span>Monday, 4:32 pm. Rolish counts visits, not who made them.</span></li>
-      <li><b>Priya replied</b><span>“Thanks, Aarav. Can we talk on Thursday at 3?”</span></li>
-    </ol>
-    <p class="sr" role="status" id="sent-said"></p>
+    <div class="better">
+      <div class="mail" role="group" aria-label="A better email"><p class="mail-t">Could only go to Priya</p>
+        <div class="mail-b"><p><b>An idea for your failed autopay</b></p><p>Hi Priya,</p><p>{said(1, 'At Kite Lending I cut failed monthly payments from 18% to 12%.')} {said(2, 'Your post says this role owns the same problem')} for small merchants.</p><p>I would change one thing first: retry on salary day. I wrote one page on how. {said(3, 'Could we talk for 20 minutes?')}</p><p>Aarav</p>
+          <p class="mail-l">{LEAF}<span>The page: <u>app.rolish.in/p/…</u></span></p></div>
+        <div class="mail-f"><span>A sample. No email is sent.</span><button class="btn js-only" type="button" id="go">Send</button></div>
+      </div>
+      <ol class="after" id="after">
+        <li><b>Sent</b><span>Monday, 9:10 am</span></li>
+        <li><b>The page was opened</b><span>4:32 pm. Rolish counts visits, not who made them.</span></li>
+        <li><b>Priya replied</b><span>“Thanks, Aarav. Can we talk on Thursday at 3?”</span></li>
+      </ol>
+      <p class="sr" role="status" id="sent-said"></p>
+    </div>
   </div>
 </div></section>'''
 
@@ -468,39 +498,40 @@ TEMPLATES = [
  ('studio', 'Studio', 'Design', 'A full colour side with your name, contact and skills.'),
  ('consulting', 'Consulting', 'Business', 'Employer first, the shape consulting firms expect.'),
  ('leader', 'Leader', 'Leadership', 'A statement, then selected results, then the career.'),
- ('classic', 'Classic', 'Any online form', 'One column, plain headings. The safest for company websites.'),
+ ('classic', 'Classic', 'Online forms', 'One column, plain headings. The safest for company websites.'),
 ]
+WEBS = [('w-print', 'Block print', 'Tanvi, a designer'), ('w-tiles', 'Tiles', 'Asha, a product manager'), ('w-editor', 'Code editor', 'Rohit, an engineer')]
 RESUME = f'''<section id="resume"><div class="wrap">
-  {head('A resume that suits the job you want', 'Fourteen templates, made for different kinds of work. The words come from your profile, so changing the template takes one press. Download it as PDF or Word.')}
+  {head('A resume that suits the job you want', 'One press changes the template, not your words. Download it as PDF or Word.')}
   <div class="tpl">
-    <fieldset><legend class="sr">See a template</legend>{''.join(f'<label><input type="radio" name="tpl" value="{f}"{" checked" if i == 0 else ""}><span><b>{who}</b><small>{name}</small></span></label>' for i, (f, name, who, note) in enumerate(TEMPLATES))}</fieldset>
-    <div class="tpl-v">{''.join(f'<figure data-t="{f}">{picture("t-" + f, f"A resume in the {name} template", "")}<figcaption>{note}</figcaption></figure>' for f, name, who, note in TEMPLATES)}</div>
+    <fieldset><legend>Six of the fourteen templates</legend>{''.join(f'<label><input type="radio" name="tpl" value="{f}"{" checked" if i == 0 else ""}><span><b>{who}</b><small>{name}</small></span></label>' for i, (f, name, who, note) in enumerate(TEMPLATES))}</fieldset>
+    <div class="tpl-v">{''.join(f'<figure data-t="{f}">{picture("t-" + f, f"A resume in the {name} template", "", small=f"t-{f}-m")}<figcaption>{note}</figcaption></figure>' for f, name, who, note in TEMPLATES)}</div>
   </div>
-  <div class="pair-s">
-    <div class="tile"><h3>A review that points at the line</h3><p>It shows the exact line that is weak, says why, and asks for the number that is missing. It never invents one.</p>
-      <div class="line-r"><p><mark>Responsible for</mark> managing a team of engineers</p><ul><li>Starts with a weak phrase. Try: “Managed a team of engineers”.</li><li>How many people?</li></ul></div></div>
-    <div class="tile"><h3>A resume with its own link</h3><p>Choose a design, publish it, and send one address. Search engines cannot list it unless you allow it, and you can take it down.</p>
-      <div class="webs">{''.join(picture(f, a, '') for f, a in [('w-tiles', 'A web resume in the Tiles design'), ('w-metro', 'A web resume in the Metro line design'), ('w-letterhead', 'A web resume in the Letterhead design')])}</div></div>
-  </div>
-  <p class="fine">Asha Sample is made up.</p>
+  <div class="line-s wide"><div><h3>A review that points at the line</h3><p>It shows the exact words that are weak, and asks for the number that is missing. It never invents one.</p></div>
+    <div class="line-r"><p><mark>Responsible for</mark> managing a team of engineers</p><ul><li>Starts with a weak phrase. Try: “Managed a team of engineers”.</li><li>How many people?</li></ul></div></div>
+</div></section>
+<section id="web"><div class="wrap split web-s">
+  <div>{head('Or a resume with its own address')}<p>Eight designs, one link. Search engines cannot list it unless you allow it.<span class="wide"> You can take it down whenever you like.</span></p><p class="fine wide">Real designs, as they look on a phone. The people are made up.</p></div>
+  <div class="webs" tabindex="0" role="group" aria-label="Three web resumes">{''.join(f'<figure>{picture(f, f"A web resume in the {name} design: {who}", "", small=f + "-m")}</figure>' for f, name, who in WEBS)}</div>
 </div></section>'''
 
-LATER = f'''<section class="tint" id="prepare"><div class="wrap">
-  {head('Ready for the interview, and for the offer')}
-  <div class="three">
-    <div><h3>Practise their questions</h3><p>Questions drawn from your own resume and the company’s public pages, each fact with its source. Practise aloud, one at a time.</p>{picture('s-questions', 'Interview questions to practise, grouped by where they come from', '')}</div>
-    <div><h3>Know what to ask for</h3><p>Move the bar to the pay you want. Rolish writes the message, and you copy it or change it.</p>{picture('s-ask', 'A bar for the pay to ask for, with the message it writes', '')}</div>
-    <div><h3>Keep notes of the call</h3><p><b>Not open yet.</b> You will be able to record a call, with the other person told, and get what was asked and what comes next.</p>{picture('s-notes', 'A sample note of an interview, with what was asked and the next steps', '')}</div>
-  </div>
+LATER = f'''<section id="prepare"><div class="wrap split">
+  <div>{head('Ready for the interview, and for the offer')}
+  {rows([('Practise their questions', 'Drawn from your own resume and the company’s public pages.'), ('Know what to ask for', 'Move a bar to the pay you want, and Rolish writes the message.')])}</div>
+  {shown(picture('s-questions-m', 'Two questions to practise, drawn from a resume', '', small='s-questions-m2'), 'From the app, with a made-up candidate.', 'slim')}
 </div></section>'''
 
-DATA_SHORT = [
- ('Your Gmail', 'Google will say that Rolish can read all your email, because it offers nothing narrower for reading replies. Rolish opens only the conversations it started for you. Disconnect at any time, and the replies it read are deleted.'),
- ('What you earn', 'Kept apart from your profile. Never shown to a hiring team and never given to an AI model.'),
- ('Your resume', 'Read by Claude, an AI model made by Anthropic, to find roles and write drafts. Anthropic does not train its models on it.'),
- ('Your LinkedIn', 'Rolish never signs in to it. You can upload the connections file LinkedIn gives you, and email addresses in it are dropped.'),
- ('Leaving', 'Delete your account and your data is erased within about a day, and from backups within 15 days more. Emails you already sent stay where you sent them.'),
-]
+DATA = {
+ 'gmail': ('Your Gmail', 'Google will say that Rolish can read all your email, because it offers nothing narrower for reading replies. Rolish opens only the conversations it started for you. Disconnect at any time, and the replies it read are deleted.'),
+ 'pay': ('What you earn', 'Kept apart from your profile. Never shown to a hiring team and never given to an AI model. The same is true of the least you would accept.'),
+ 'resume': ('Your resume', 'Read by Claude, an AI model made by Anthropic, to find roles and write drafts. Anthropic does not train its models on it.'),
+ 'linkedin': ('Your LinkedIn', 'Rolish never signs in to it. It can write a message and open LinkedIn, and you send it. You can upload the connections file LinkedIn gives you, and email addresses in it are dropped.'),
+ 'leaving': ('Leaving', 'Delete your account and your data is erased within about a day, and from backups within 15 days more. Emails you already sent stay where you sent them.'),
+}
+def told(*names): return [DATA[n] for n in names]
+# Google's permission is wider than what Rolish does with it. The picture shows the difference.
+INBOX = '''<figure class="inbox"><div role="img" aria-label="An inbox of six emails. Google’s permission covers all six. Rolish opens one: the reply from Priya Nair to an idea it sent for you."><p>Your inbox</p><ul><li><i></i><i></i></li><li><i></i><i></i></li><li class="open"><b>Priya Nair</b><span>Re: An idea for your failed autopay</span></li><li><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
+  <figcaption><span class="k all">Google’s permission</span><span class="k one">Rolish opens</span></figcaption></figure>'''
 def who_part():
     return f'''<section id="who"><div class="wrap split">
   {head('Who is behind Rolish')}
@@ -509,12 +540,11 @@ def who_part():
 </div></section>'''
 
 FAQ = [
- ('Can I use it today?', 'Only if you were invited. Rolish is in private testing, and there is no waiting list to join. When sign-ups open, they open on this website.' if IS_PRIVATE else 'We let people in in small groups. Join the list and we write to you when your group opens.'),
  ('Is this mass emailing?', 'No. Each email is about one job and goes to people you chose, after you read it. Through Rolish, one address gets at most one new pitch a week, whoever is sending.'),
- ('How does Rolish know who to write to?', 'It starts with the name or address in the job post, or a careers address on the company’s own website. If those name nobody, it may ask Hunter, a service that finds work addresses. You see who it is, why, and where the address came from before anything goes. It never makes up a name.'),
+ ('How does it know who to write to?', 'It starts with the name or address in the job post, or a careers address on the company’s own website. If those name nobody, it may ask Hunter, a service that finds work addresses. You see who it is, why, and where the address came from before anything goes. It never makes up a name.'),
  ('Will my current employer find out?', 'Rolish writes only to the people you approve, about jobs you chose. It never posts about your search, and hiring teams cannot search for candidates.'),
- ('What if the AI writes something untrue about me?', 'A second check compares each claim about you with your profile and removes what it cannot back. It can still make mistakes, which is why you read every word before you send.'),
- ('What does it cost?', f'Nothing during {STAGE}. There are no paid plans and no card is asked for. <a href="/pricing.html">See pricing</a>'),
+ ('Who is behind Rolish?', f'It is independent and built in India, and it is in {STAGE}. There are no customer stories, ratings or user counts here, because there are none to show yet.'),
+ ('What if the AI gets me wrong?', 'A second check compares each claim about you with your profile and removes what it cannot back. It can still make mistakes, which is why you read every word before you send.'),
 ]
 ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'Rolish', 'url': SITE + '/', 'logo': SITE + '/img/icon-180.png', 'description': 'A job-hunting platform for people looking for work in India.'}
 WEB = {'@type': 'WebSite', '@id': SITE + '/#site', 'name': 'Rolish', 'url': SITE + '/', 'inLanguage': 'en-IN', 'publisher': {'@id': SITE + '/#org'}}
@@ -522,34 +552,39 @@ WEB = {'@type': 'WebSite', '@id': SITE + '/#site', 'name': 'Rolish', 'url': SITE
 page('/', 'Rolish: find jobs in India and pitch the hiring manager',
      'Rolish finds jobs that fit you, helps you write one page on how you would do the work, and sends it from your own Gmail after you approve it.',
  hero('Apply with an idea, not just a resume',
-   'Rolish finds jobs in India that fit you and helps you write one page on how you would do the work. You check every word, then send it to the hiring team from your own Gmail.',
-   f'<div class="cta"><a class="btn" href="#sample">See a sample page</a>' + (f'<a class="btn line" href="{SIGN_IN}">Invited? Sign in</a>' if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + f'</div><p class="fine">{OPENS}</p>',
+   'Rolish finds jobs in India that fit you and helps you write one page on how you would do the work. You check every word, then send it from your own Gmail.',
+   f'<div class="cta"><a class="btn" href="#sample">See a sample page</a>' + (f'<a class="btn line wide" href="{SIGN_IN}">Invited? Sign in</a>' if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + f'</div><p class="fine">{OPENS}</p>',
    picture('hero', 'A hiring manager smiles as he reads one yellow page, beside a tall stack of white resumes', HERO_SIZES, eager=True))
- + '<section class="strip"><div class="wrap">' + facts([
-   ('You approve every email', 'Nothing goes out until you have read it and pressed Send.'),
-   ('It goes from your Gmail', 'Rolish opens only the conversations it started for you.'),
-   ('Your pay stays private', 'What you earn is never shown to a hiring team.'),
-   ('It is free today', 'No paid plans and no card.')], level=2) + '<p class="more-l"><a href="/trust.html">What Rolish does, and what it never does</a></p></div></section>'
- + SAMPLE + JOBS + SEND + RESUME + LATER
- + f'<section id="data"><div class="wrap split">{head("What happens to your data", "Rolish does not sell it. <a href=/trust.html#data>All of it, in plain words</a>")}{rows(DATA_SHORT)}</div></section>'
- + who_part()
+ + WAYS + SAMPLE + SEND + JOBS + RESUME + LATER
+ + f'<section class="tint" id="data"><div class="wrap split"><div>{head("What Rolish can see, and what it opens")}{INBOX}</div><div>{rows([("Your Gmail", "Google’s permission covers all your email, because it offers nothing narrower for reading replies. Rolish opens only the conversations it started for you."), ("What you earn", "Never shown to a hiring team, and never given to an AI model.")])}<p class="more-l"><a href="/trust.html#data">Everything else about your data</a></p></div></div></section>'
  + f'<section id="faq"><div class="wrap split">{head("Questions people ask")}{questions(FAQ)}</div></section>'
  + ends(), changed=CHANGED['home'], schema=[ORG, WEB])
 
 # ------------------------------------------------------------------ hiring
+# What pay is counted by follows the kind of work, as in the app: posted-pay.ts and roles.ts.
+PAYS = {'full time': ['₹18 to 22 lakh a year', '₹26 to 32 lakh a year', '₹40 to 50 lakh a year'],
+        'on contract for 3 months': ['₹1,50,000 to 1,80,000 a month', '₹8,000 to 10,000 a day'],
+        'for a one-off project': ['₹2,50,000 to 3,00,000 for the project', '₹9,000 a day']}
 page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
      'Post a role. Candidates reply with a short email and a one-page idea for the work, so you see how they think before the first call.',
  hero('See how someone thinks before you call them',
    'Post a role. Each candidate answers with one page on how they would do the work. You read the idea first and the resume second.',
    act('Ask for hiring access', '/start.html?as=hiring', '#role', 'See how a role is posted') + f'<p class="fine">Free during {STAGE}.</p>',
    picture('one', 'A hiring manager reads one yellow page, with a stack of white resumes at the edge', HERO_SIZES, eager=True))
- + f'''<section class="tint"><div class="wrap">{head('The idea comes first', 'This is how applicants open in Rolish. You see what each person chose to share: their page, their email and their resume.')}
- {shown(picture('s-applicant', 'The applicants screen: a list of people on the left, and one person’s idea for the job on the right, with buttons to pass, message or shortlist', '', small='s-applicant-m', below=900), 'From the app. The people and companies are made up.', 'full')}</div></section>
+ + f'''<section class="tint" id="ideas"><div class="wrap">{head('Read the idea before the resume', 'Your list shows what each person would do, in their own words. Open one, and it is about your company.')}
+  <div class="desk hire">
+    <div class="shot-l">{picture('s-list', 'The list of applicants. Under each name is their idea for the job, and what is waiting for you', '')}<p class="fine">The list, from the app.</p></div>
+    <div>{sheet('Ishita Rao', 'For Senior Product Manager, Checkout, at Lumen Pay', 'Let a new shop take its first payment before it finishes the paperwork', [
+      ('What I noticed', f'Your help page says a new shop waits until four documents are approved before its first payment.{ref(1, "read")}'),
+      ('What I would do first', 'Let it take up to ₹10,000 while the documents are checked. I would agree that limit with your risk team before anything is built.'),
+      ('What I have done before', 'I moved a new merchant’s first sale from nine days after sign-up to three.')])}
+      <div class="notes under"><ol><li id="read1" tabindex="-1"><b>1</b><div><strong>Lumen Pay help page</strong><p>“You can accept payments once all four documents are approved.”</p></div></li></ol><p class="fine">The page at the link a candidate sends shows where facts about your company were read. Everyone here is made up.</p></div></div>
+  </div></div></section>
 <section id="role"><div class="wrap split wide-r">
-  <div>{head('Post a role in a few lines')}<p>Say who you need, the pay and the work itself. Try it: change the words and see what candidates will see.</p><p class="fine">A sample. The real form also asks for skills and a description.</p></div>
+  <div>{head('Post a role in a few lines')}<p>Say who you need, the pay and the work itself. Change the words, and see what candidates will see.</p><p class="fine">A sample. The real form also asks for skills and a description.</p></div>
   <div>
-    <p class="say-role" id="say">I need a <select data-d="who" aria-label="Role"><option>Product Designer</option><option>Product Manager</option><option>Backend Engineer</option><option>Content Writer</option></select> <select data-d="type" aria-label="Kind of work"><option>full time</option><option>on contract for 3 months</option><option>for a one-off project</option></select>, <select data-d="place" aria-label="Place"><option>remote in India</option><option>on site in Bengaluru</option><option>hybrid in Bengaluru</option></select>, with <select data-d="years" aria-label="Experience"><option>3 to 6 years</option><option>1 to 3 years</option><option>6 to 10 years</option></select> of experience, to <select data-d="problem" aria-label="The work"><option>make refunds simple</option><option>help small shops get paid on time</option><option>rebuild the sign-up</option></select>.</p>
-    <div class="card-job"><span class="mark" aria-hidden="true">L</span><div><h3 data-pv="who">Product Designer</h3><p>Lumen Pay · <span data-pv="place">Remote in India</span></p><p class="pay">₹18 to 22 lakh a year</p><p><span data-pv="problem">Make refunds simple</span>. <span data-pv="type">Full time</span>, <span data-pv="years">3 to 6 years</span>.</p></div></div>
+    <p class="say-role" id="say">I need a <select data-d="who" aria-label="Role"><option>Product Designer</option><option>Product Manager</option><option>Backend Engineer</option><option>Content Writer</option></select> <select data-d="type" aria-label="Kind of work"><option>full time</option><option>on contract for 3 months</option><option>for a one-off project</option></select>, <select data-d="place" aria-label="Place"><option>remote in India</option><option>on site in Bengaluru</option><option>hybrid in Bengaluru</option></select>, with <select data-d="years" aria-label="Experience"><option>3 to 6 years</option><option>1 to 3 years</option><option>6 to 10 years</option></select> of experience, for <select data-d="pay" id="pay" aria-label="Pay">{''.join(f'<option data-for="{t}">{p}</option>' for t, ps in PAYS.items() for p in ps)}</select>, to <select data-d="problem" aria-label="The work"><option>make refunds simple</option><option>help small shops get paid on time</option><option>rebuild the sign-up</option></select>.</p>
+    <div class="card-job"><span class="mark" aria-hidden="true">L</span><div><h3 data-pv="who">Product Designer</h3><p>Lumen Pay · <span data-pv="place">Remote in India</span></p><p class="pay" data-pv="pay">₹18 to 22 lakh a year</p><p><span data-pv="problem">Make refunds simple</span>. <span data-pv="type">Full time</span>, <span data-pv="years">3 to 6 years</span>.</p></div></div>
   </div>
 </div></section>
 <section class="tint"><div class="wrap split wide-r">
@@ -561,39 +596,35 @@ page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
 ''' + ends('hiring'), changed=CHANGED['hiring'], trail=[('/hiring.html', 'Hiring teams')])
 
 # ------------------------------------------------------------------ insiders. Not open, so search engines are not sent here.
-page('/insiders.html', 'Talk to someone who works there | Rolish',
-     'Insider sessions are not open yet. When they are, you will be able to book time with someone who works at the company, with their work email checked.',
- hero('Talk to someone who works there',
-   '<b>Insider sessions are not open yet.</b> When they are, you will be able to book 20 or 45 minutes with someone at the company and ask what the job is really like.',
-   '<div class="cta"><a class="btn" href="#today">See what is open today</a></div>' if IS_PRIVATE else act('Tell me when it opens', '/start.html', '/start.html?as=insider', 'Become an insider'),
+page('/insiders.html', 'People you know at companies that are hiring | Rolish',
+     'See which of your own connections work at a company with an open job, and talk to other candidates in small groups.',
+ hero('Someone you know may already work there',
+   'Rolish sets the people you know beside the jobs that are open. And in Groups, candidates share roles and answer each other.',
+   '<div class="cta"><a class="btn" href="#connections">See how it looks</a>' + (f'<a class="btn line" href="{SIGN_IN}">Invited? Sign in</a>' if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + '</div>',
    picture('talk', 'Two people talk across a small table over tea', HERO_SIZES, eager=True))
- + '<section class="strip"><div class="wrap">' + facts([
-   ('Their work email is checked', 'So you know they work where they say they do.'),
-   ('You pay for time', 'Never for a referral. Rolish does not sell referrals.'),
-   ('No date yet', 'This page will say so when sessions open.')], 'three-f', 2) + '</div></section>'
- + f'''<section id="today"><div class="wrap split">
-  <div>{head('What is open today')}
-  <h3>Groups</h3><p>Small groups where candidates share roles and answer each other. You choose the name you appear under, and hiring teams cannot see them.</p>
-  <h3>Your own connections</h3><p>Upload the connections file LinkedIn gives you, and Rolish shows who you know beside each open job. Only you see it. Rolish drafts a note, and you send it yourself.</p></div>
+ + f'''<section id="connections"><div class="wrap split">
+  <div>{head('Your own connections, beside the job')}<p>Upload the connections file LinkedIn gives you. Rolish never signs in to LinkedIn, and only you see the list.</p><p>It drafts a note to the person you pick. You send it yourself.</p></div>
+  {shown(picture('s-know', 'Two open jobs at one company, and under them the people you know there, each with a button to write a note', ''), 'From the app. The people and companies are made up.', 'slim')}
+</div></section>
+<section class="tint" id="groups"><div class="wrap split">
+  <div>{head('Groups for people who are also looking')}<p>Share a role that is not right for you. Ask how others explained a gap. You choose the name you appear under, and hiring teams cannot see the groups.</p></div>
   {shown(picture('s-group', 'Two posts in a group: one shares a job, one asks how to explain a six month gap', ''), 'From the app. The people and companies are made up.', 'slim')}
-</div></section>''' + ends(), trail=[('/insiders.html', 'Insiders')])
+</div></section>
+<section id="sessions"><div class="wrap"><div class="note later"><h2>Later: time with someone who works there</h2><p>Not open yet. You will be able to book 20 or 45 minutes with someone whose work email has been checked. You pay for their time, never for a referral.{'' if IS_PRIVATE else ' <a href="/start.html?as=insider">Become an insider</a>'}</p></div></div></section>''' + ends('insiders'), trail=[('/insiders.html', 'Insiders')])
 
 # ------------------------------------------------------------------ how it works, and what happens to data
 DOES = [
- ('Finds roles', 'It reads companies’ public job boards and sets each role against your profile. Roles below your minimum pay are set aside, where you can still see them.'),
+ ('Finds roles', 'It reads companies’ public job boards and sets each role against your profile. Roles that do not suit you are set aside, where you can still see them.'),
  ('Writes the first draft', 'Only from the profile you confirmed, the job post and public pages. Each fact shows its source, and a claim about you that it cannot back is removed.'),
  ('Prepares you for interviews', 'It reads up on the company, with a source beside each fact, and writes questions from your own resume.'),
  ('Watches for replies', 'A reply stops every follow-up. Rolish counts visits to your page, never who made them, and puts no tracking in the email.'),
 ]
 WAITS = [
- ('Every email', 'It goes from your own Gmail. You choose who gets it and approve the final words, follow-ups too.'),
- ('Every LinkedIn message', 'Rolish writes it and opens LinkedIn. You send it.'),
+ ('Every email', 'You choose who gets it and approve the final words, follow-ups and replies too.'),
  ('Every WhatsApp message', 'Rolish opens WhatsApp with the words filled in, to a number you type. The number stays in your browser.'),
  ('Every change', 'Lines you edit are marked “not checked” until you ask for a check. You can go back to an earlier version.'),
 ]
 NEVER = [
- ('Signs in as you', 'Not to LinkedIn and not to WhatsApp. That can get an account restricted.'),
- ('Shows what you earn', 'Not to hiring teams, and not to an AI model. The same is true of the least you would accept.'),
  ('Floods an inbox', 'Through Rolish, one address gets at most one new pitch a week, whoever is sending.'),
  ('Sells a referral', 'It shows who you already know at a company. That is all.'),
  ('Copies your voice', 'It can play an introduction you recorded. It never makes speech in your voice.'),
@@ -601,36 +632,34 @@ NEVER = [
 SHARED = [
  ('The company you apply to', 'Your name, email, page, resume and voice introduction, if you recorded one. You are told before you send. If they use Rolish, everyone there whose work email is checked can read it.'),
  ('Anthropic', 'Its AI, Claude, reads your resume and writes drafts. It keeps what it is sent for up to 30 days, longer if a safety check flags it, and does not train its models on it.'),
- ('Google', 'Gmail sends your emails if you connect it. When interview notes open, Google’s Gemini will write down recorded calls, and is asked not to store them.'),
+ ('Google', 'Sends your emails, if you connect it. When interview notes open, Google’s Gemini will write down recorded calls, and is asked not to store them.'),
  ('Hunter', 'May be asked for work addresses at a company. It gets the company and the department, and nothing about you.'),
  ('The services Rolish runs on', 'The app and its database are in Mumbai, with Amazon Web Services and Supabase. Resend, in the United States, sends the sign-in codes.'),
 ]
-PATH = [('Rolish', 'Finds a role that fits, and shows why'), ('You', 'Pick it, or skip it'), ('Rolish', 'Drafts the page, the email and the resume'), ('You', 'Read them, change them and choose who gets them'), ('You', 'Press Send, from your own Gmail'), ('Rolish', 'Shows you the reply, and drafts yours')]
+PATH = [('Rolish', 'Finds a role that fits, and shows why'), ('You', 'Pick it, or skip it'), ('Rolish', 'Drafts the page, the email and the resume'), ('You', 'Read them, change them and choose who gets them'), ('You', 'Press Send'), ('Rolish', 'Shows you the reply, and drafts yours')]
 WHO_DOES = '<section class="first lanes" aria-label="Who does what, from a role to a reply"><div class="wrap"><ol class="path">' + ''.join(f'<li{" class=mine" if who == "You" else ""}><b>{who}</b><span>{does}</span></li>' for who, does in PATH) + '</ol></div></section>'
-def group(id, h, p, items, c=''): return f'<section{f" class={c}" if c else ""} id="{id}"><div class="wrap split">{head(h, p)}{rows(items)}</div></section>'
 page('/trust.html', 'How Rolish works: what it does and what it never does',
      'Email goes out only after you approve it, from your own Gmail. Claims are traced to your profile. Your pay is never shown to a hiring team.',
  f'''<div class="wrap page-h">{crumbs([('/trust.html', 'How it works')])}<h1>How Rolish works, and where you decide</h1><p class="lede">Rolish does the reading and the first draft. Anything that reaches another person waits for you.</p>
  <nav class="jump" aria-label="On this page"><a href="#does">What it does</a><a href="#waits">What waits for you</a><a href="#never">What it never does</a><a href="#data">Your data</a><a href="#teams">Hiring teams</a></nav></div>''' + WHO_DOES
- + group('does', 'What it does for you', '', DOES)
- + group('waits', 'What waits for you', 'None of this happens until you press the button.', WAITS, 'tint')
- + group('never', 'What it never does', '', NEVER)
- + f'''<section class="tint" id="data"><div class="wrap split">{head('What happens to your data', 'Rolish does not sell it, or use it for advertising.')}<div>{rows(DATA_SHORT)}<h3 class="sub">Who else receives it</h3>{rows(SHARED)}</div></div></section>'''
- + group('teams', 'How hiring teams are checked', '', [('Work email', 'Everyone who posts a role or reads an application proves it with a code, and again every 90 days.'), ('Company', 'A person at Rolish reviews each company before it can receive applications.'), ('What is not checked', 'Rolish does not check a candidate’s identity or past employers. Hiring teams should do that themselves.')])
- + who_part().replace('<section id="who">', '<section class="tint" id="who">') + ends(), changed=CHANGED['trust'], trail=[('/trust.html', 'How it works')])
+ + f'''<section class="sides"><div class="wrap">{''.join(f'<div id="{i}"><h2>{h}</h2>{rows(items)}</div>' for i, h, items in [('does', 'What it does', DOES), ('waits', 'What waits for you', WAITS), ('never', 'What it never does', NEVER)])}</div></section>'''
+ + f'''<section class="tint" id="data"><div class="wrap split"><div>{head('What happens to your data', 'Rolish does not sell it, or use it for advertising.')}{INBOX}</div><div>{rows(told('gmail', 'pay', 'resume', 'linkedin', 'leaving'))}<div class="faq others"><details><summary>Who else receives it{ic("down")}</summary>{rows(SHARED)}</details></div></div></div></section>'''
+ + f'''<section id="teams"><div class="wrap">{head('How hiring teams are checked')}{facts([('Work email', 'Everyone who posts a role or reads an application proves it with a code, and again every 90 days.'), ('Company', 'A person at Rolish reviews each company before it can receive applications.'), ('What is not checked', 'Rolish does not check a candidate’s identity or past employers. Hiring teams should do that themselves.')], 'three-f')}</div></section>'''
+ + who_part().replace('<section id="who">', '<section class="tint" id="who">') + ends('trust'), changed=CHANGED['trust'], trail=[('/trust.html', 'How it works')])
 
 # ------------------------------------------------------------------ pricing
 page('/pricing.html', f'Rolish pricing: free during {STAGE}',
      f'Rolish is free for candidates and hiring teams during {STAGE}. There are no paid plans today.',
  f'''<div class="wrap page-h">{crumbs([('/pricing.html', 'Pricing')])}<h1>Free during {STAGE}</h1><p class="lede">For job seekers and for hiring teams. There are no paid plans, and no card is asked for.</p></div>
 <section class="first"><div class="wrap plans">
-  <div class="plan"><h2>Job seekers</h2><p class="price">₹0</p><ul>{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Jobs matched to your profile', 'A page, email and resume for each pitch', 'Fourteen resume templates, a review and a web resume', 'Sending from your own Gmail, and reply tracking', 'Interview preparation and help with an offer'])}</ul><p class="fine">Each day: up to 10 pitch drafts, 20 emails and 5 interview preparations.</p></div>
+  <div class="plan"><h2>Job seekers</h2><p class="price">₹0</p><ul>{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Jobs matched to your profile', 'A page, email and resume for each pitch', 'Fourteen resume templates, a review and a web resume', 'Sending from your own Gmail, and reply tracking', 'Interview preparation and help with an offer'])}</ul><p class="fine">Each day: up to 10 pitch drafts, 5 interview preparations and 20 emails. Follow-ups and replies count towards the 20.</p></div>
   <div class="plan"><h2>Hiring teams</h2><p class="price">₹0</p><ul>{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Post roles', 'Read each candidate’s idea, email and resume', 'Message candidates and book interviews', 'Send offers', 'Share the work with your team'])}</ul><p class="fine">Up to 20 new roles a day.</p></div>
 </div></section>
-<section><div class="wrap split">{head('What about later?')}{rows([
+<section><div class="wrap">{head('Limits, and later')}{facts([
+  ('One address, one new pitch a week', 'Whoever is sending, so nobody’s inbox is flooded through Rolish. Replies in a conversation are not held back by this.'),
   ('After testing', 'No price has been set. Rolish holds no card details from you, so nothing can be charged without asking you first.'),
-  ('Insider sessions', 'These will be paid for, one session at a time, when they open. They are not open yet.')])}</div></section>
-''' + ends(), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')])
+  ('Insider sessions', 'These will be paid for, one session at a time, when they open. They are not open yet.')], 'three-f')}</div></section>
+''' + ends('pricing'), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')])
 
 # ------------------------------------------------------------------ start. Its forms and ids are used by site.js and app/e2e/waitlist.spec.ts
 def notice_block():
@@ -648,11 +677,12 @@ if IS_PRIVATE:
        'A few invited people are using it before it opens to everyone. If you are one of them, sign in with the email address you were invited at. Rolish sends a code to it, and there is no password.',
        f'<div class="cta"><a class="btn" href="{SIGN_IN}">Sign in</a><a class="btn line" href="/#sample">See a sample page</a></div>',
        picture('door', 'A blue door stands open onto a warm yellow room', HERO_SIZES, eager=True))
-     + f'''<section class="tint"><div class="wrap split">{head('Your first visit')}{STEPS}</div></section>
-<section><div class="wrap split">{head('Good to know')}{rows([
+     + f'''<section class="tint"><div class="wrap split first-v"><div>{head('Your first visit')}{STEPS}</div>
+  {sheet('Before you press Send', 'Three things to ask yourself', 'Would I say this to them in person?', [('Is every fact about me true?', 'The AI can make mistakes. You are the one who knows.'), ('Is this the right person?', 'Rolish shows who they are, and where the address came from.'), ('Does it sound like me?', 'Change any word. It is your name at the end.')], label='Before you press Send')}</div></section>
+<section><div class="wrap">{head('Good to know')}{facts([
    ('What you send is real', 'An email goes from your own Gmail to a real person. Nothing goes until you have read it, approved it and pressed Send.'),
    ('It is free', 'For job seekers and for hiring teams. There are no paid plans.'),
-   ('If you were not invited', 'There is no list to join today, and this website does not ask for your name or email. When sign-ups open, they open on this page.')])}</div></section>''')
+   ('If you were not invited', 'There is no list to join today, and this website does not ask for your name or email. When sign-ups open, they open on this page.')], 'three-f')}</div></section>''')
 else:
     page('/start.html', 'Get early access to Rolish',
      'Join Rolish early access as a job seeker, a hiring team or an insider.',
