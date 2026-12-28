@@ -402,3 +402,44 @@ test('a follow-up comes due, is drafted for approval, and goes only after approv
   // The first email went once, and only once.
   await expect(sentMail(page, to.priya)).toHaveCount(1);
 });
+
+test('when the address does not work, the same email is made ready for the next person', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(300_000);
+  const { pitchId, to } = await sendAPitch(page, browser, baseURL as string, 'bounce');
+  await page.goto('/dev/mailbox');
+  const mail = sentMail(page, to.priya);
+  await mail.getByTestId('simulate-open').click();
+  await mail.getByLabel('Kind').selectOption('bounce');
+  await mail.getByLabel('Reply text').fill('Address not found.');
+  await mail.getByTestId('simulate-send').click();
+  await expect(mail.getByTestId('simulate-note')).toContainText('Reply added');
+
+  await page.goto(`/tracker/${pitchId}`);
+  const next = page.getByTestId('follow-up').first();
+  await eventually(page, async () => {
+    await expect(next).toHaveAttribute('data-status', 'needs_approval', { timeout: 1000 });
+  });
+  await expect(page.getByRole('heading', { name: /An address did not work/ })).toBeVisible();
+  await expect(next.getByTestId('next-person')).toContainText(
+    'The address for Priya Example did not work',
+  );
+  await expect(next.getByTestId('follow-up-body')).toContainText('Hi Farah,');
+  await expectNoSidewaysScroll(page);
+  // Nothing went by itself.
+  await page.goto('/dev/mailbox');
+  await expect(sentMail(page, to.farah)).toHaveCount(0);
+  await page.goto(`/tracker/${pitchId}`);
+  await next.getByTestId('approve-follow-up').click();
+  await next.getByTestId('send-follow-up').click();
+  await eventually(page, async () => {
+    await expect(next).toHaveAttribute('data-status', 'sent', { timeout: 1000 });
+  });
+  await page.goto('/dev/mailbox');
+  await expect(sentMail(page, to.farah).getByTestId('dev-sent-attachments')).toContainText(
+    ' - Resume.pdf',
+  );
+});

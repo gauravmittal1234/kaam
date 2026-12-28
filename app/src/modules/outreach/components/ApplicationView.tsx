@@ -127,6 +127,12 @@ function blind(view: TrackerPitch, mail: MailStatus): Pick<NextUp, 'text' | 'act
   return null;
 }
 
+/** Whether any later email of the pitch went out and did not come back, or is on its way. */
+const hasReached = (view: TrackerPitch) =>
+  view.followUps.some(
+    (item) => (item.status === 'sent' && !item.hasBounced) || item.status === 'queued',
+  );
+
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
 function standing(
   view: TrackerPitch,
@@ -228,6 +234,18 @@ function standing(
   }
   if (unseen) return { icon: 'alert', title: 'Waiting for a reply', ...unseen };
   const next = view.followUps.find((item) => item.status === 'planned');
+  if (!next && view.first?.hasBounced && !hasReached(view)) {
+    const { toName, toEmail, ccEmail } = view.first;
+    return {
+      icon: 'alert',
+      title: 'Your email came back',
+      text: `The address for ${toName ?? toEmail} did not work, and nobody else is known for this pitch.${
+        ccEmail ? ` The copy to ${ccEmail} may have arrived.` : ''
+      } ${view.channelText ? 'You can still write to them on LinkedIn.' : ''}`.trim(),
+      isWriting: Boolean(view.channelText),
+      testId: 'nobody-next',
+    };
+  }
   return {
     icon: 'clock',
     title: 'Waiting for a reply',
@@ -591,6 +609,7 @@ export function TrackerDetail({
   children,
   add,
   aside,
+  foot,
   logo,
 }: {
   view: TrackerPitch;
@@ -609,6 +628,8 @@ export function TrackerDetail({
   add?: ReactNode;
   /** More for the drawer, under the people and the files. */
   aside?: ReactNode;
+  /** The last line of the panel that says where it stands. */
+  foot?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -692,6 +713,7 @@ export function TrackerDetail({
       >
         <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
         <NextMove view={{ ...view, stage }} isYours={step !== null} next={next} />
+        {foot}
       </section>
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />

@@ -1,4 +1,5 @@
 import { errors } from '@/lib/errors';
+import { brokenRules, getEmailRules } from '@/modules/email-rules';
 import { mapAppliedPitches, type AppliedPitch } from '@/modules/hiring';
 import { listPitches, type PitchSummary } from '@/modules/pitch';
 import { channelMessage } from './page';
@@ -20,6 +21,7 @@ import {
   type OutreachRow,
   type ReplyRow,
 } from './queries';
+import { staleName } from './bounce';
 import { openReplyDraft } from './drafts';
 import { messageHash } from './hash';
 import { pageUrl } from './send';
@@ -68,7 +70,13 @@ function stageOf(
   return pitch.status === 'approved' ? 'approved' : 'drafted';
 }
 
-function messageView(row: MessageRow, now = new Date()): MessageView {
+function messageView(
+  row: MessageRow,
+  now = new Date(),
+  rules: string[] = [],
+  others: MessageRow[] = [],
+): MessageView {
+  const lost = others.find((other) => other.id === row.replacesMessageId);
   return {
     id: row.id,
     kind: row.kind,
@@ -84,7 +92,20 @@ function messageView(row: MessageRow, now = new Date()): MessageView {
     body: row.body,
     fingerprint: messageHash(row),
     evidence: evidenceSchema.parse(row.evidence),
+    brokenRules:
+      row.kind !== 'first' && PENDING_STATUSES.includes(row.status)
+        ? brokenRules(`${row.subject ?? ''}\n${row.body ?? ''}`, rules)
+        : [],
     isEdited: row.isEdited,
+    ...(lost
+      ? {
+          replaces: {
+            name: lost.toName ?? lost.toEmail,
+            staleName: staleName(row.body, lost.toName, row.toName),
+            carriesFiles: row.carriesFiles,
+          },
+        }
+      : {}),
     draftFailure: row.draftFailure,
     approvedAt: row.approvedAt,
     sentAt: row.sentAt,
@@ -93,7 +114,7 @@ function messageView(row: MessageRow, now = new Date()): MessageView {
     isInDoubt: isInDoubt(row, now),
     isSettled: row.settledAt !== null && row.providerThreadId === null,
     cancelReason: row.cancelReason,
-    attachments: row.kind === 'first' ? ['Case study', 'Resume'] : [],
+    attachments: row.kind === 'first' || row.carriesFiles ? ['Case study', 'Resume'] : [],
   };
 }
 
@@ -208,6 +229,9 @@ export async function listTracker(
       viewCount: events?.views ?? 0,
       openFollowUps: followUps.filter((row) => PENDING_STATUSES.includes(row.status)).length,
       draftsToApprove: followUps.filter((row) => row.status === 'needs_approval').length,
+      hasNextPerson: followUps.some(
+        (row) => row.status === 'needs_approval' && row.replacesMessageId !== null,
+      ),
       nextFollowUpAt:
         followUps
           .filter((row) => row.status === 'planned')
@@ -246,7 +270,7 @@ export async function getTrackerPitch(
   const sent = pitch.sentAt && outreach ? outreach : null;
   // The first email's own row is read even before it has gone, so the Send card can say
   // "sending" or why it failed. Everything else exists only once the pitch is sent.
-  const messages = await listMessages(pitchId);
+  const [messages, rules] = await Promise.all([listMessages(pitchId), getEmailRules(userId)]);
   const [replies, events, summaries] = sent
     ? await Promise.all([listReplies(pitchId), listEvents(pitchId), eventSummaries(userId)])
     : [[], pitch.selfSent ? await listEvents(pitchId) : [], null];
@@ -274,7 +298,7 @@ export async function getTrackerPitch(
     first: first ? messageView(first, options.now) : null,
     followUps: messages
       .filter((row) => row.kind === 'follow_up')
-      .map((row) => messageView(row, options.now)),
+      .map((row) => messageView(row, options.now, rules, messages)),
     areRepliesUnseen: messages.some(isUnseen),
     replyCount: replies.filter((row) => isRealReply(row.category)).length,
     ...turnOf(stage, messages, replies),
@@ -333,7 +357,11 @@ export async function getConversation(
   if (!outreach?.pagePublishedAt) return null;
   const pitch = (await listPitches(userId)).find((item) => item.id === pitchId);
   if (!pitch) return null;
-  const [messages, replies] = await Promise.all([listMessages(pitchId), listReplies(pitchId)]);
+  const [messages, replies, rules] = await Promise.all([
+    listMessages(pitchId),
+    listReplies(pitchId),
+    getEmailRules(userId),
+  ]);
   const entries: ConversationEntry[] = [
     ...messages
       .filter((row) => row.status === 'sent' && row.sentAt)
@@ -361,7 +389,7 @@ export async function getConversation(
     companyName: pitch.companyName,
     stage: outreach.stage,
     entries,
-    draft: draft ? messageView(draft) : null,
+    draft: draft ? messageView(draft, undefined, rules) : null,
     needsAnswer: turnOf(outreach.stage, messages, replies).needsAnswer,
     // The address of a deleted reply is gone too, so there is nobody to write to.
     replyTo:

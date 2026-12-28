@@ -2,7 +2,7 @@ import type { Engagement } from '@/lib/engagement';
 import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companyMayBeWrittenToSql } from '@/modules/companies';
+import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
 import { candidateMatchSummaries, roleMatches } from './schema';
 import {
   MATCH_NOTES_PER_DAY,
@@ -230,7 +230,7 @@ export async function loadMatchList(
 ): Promise<MatchList> {
   const db = getDb();
   const VIEW = viewsFor(reader);
-  const { score, rank, isOutside } = COLUMNS[reader];
+  const { rank } = COLUMNS[reader];
   const counted = await db.execute<Record<MatchView, number>>(sql`
     SELECT
       (count(*) FILTER (WHERE ${VIEW.fits}))::int AS fits,
@@ -277,7 +277,17 @@ export async function loadMatchList(
       ? sql`r.posted_at DESC NULLS LAST, ${rank} DESC, r.id`
       : // A posting that has been up for months is often filled: it comes after fresher ones.
         sql`${rank} - ${staleness(now)} DESC, r.posted_at DESC NULLS LAST, r.id`;
-  const result = await db.execute<{
+  const items = await loadItems(
+    reader,
+    sql`${filtered} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
+  );
+  return { items, total, page, pageCount, counts };
+}
+
+/** Roles as a list shows them. `rows` starts with LIVE and says which, in what order. */
+async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
+  const { score, isOutside } = COLUMNS[reader];
+  const result = await getDb().execute<{
     role_id: number;
     title: string;
     company_id: number;
@@ -316,11 +326,9 @@ export async function loadMatchList(
            (SELECT bool_or(g.india_fit = 'remote_india') FROM roles g WHERE ${GROUP}) AS is_remote_india,
            (SELECT bool_or(g.india_fit = 'remote_unclear' OR (g.owner_user_id IS NOT NULL AND g.is_remote))
               FROM roles g WHERE ${GROUP}) AS is_remote_unclear
-    ${filtered}
-    ORDER BY ${order}
-    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`);
+     ${rows}`);
 
-  const items: MatchListItem[] = result.rows.map((row) => ({
+  return result.rows.map((row) => ({
     roleId: row.role_id,
     title: row.title,
     companyId: row.company_id,
@@ -358,7 +366,35 @@ export async function loadMatchList(
         ]
       : [],
   }));
-  return { items, total, page, pageCount, counts };
+}
+
+/**
+ * Roles for the morning picks: new, a good fit, at a company Rolish has reviewed, and not yet
+ * saved or put aside. Best first.
+ */
+export async function loadNewFits(
+  userId: number,
+  options: { since: Date; minScore: number; limit: number },
+): Promise<MatchListItem[]> {
+  const { score, rank } = COLUMNS.own;
+  return loadItems(
+    'own',
+    sql`${LIVE(userId)} AND ${viewsFor('own').fits} AND m.state = 'new'
+      AND ${sql.raw(companyIsReviewedSql('c'))} AND r.owner_user_id IS NULL
+      AND ${score} >= ${options.minScore}
+      AND coalesce(r.posted_at, r.first_seen_at) >= ${options.since.toISOString()}::timestamptz
+      ORDER BY ${rank} DESC, r.posted_at DESC NULLS LAST, r.id
+      LIMIT ${options.limit}`,
+  );
+}
+
+/** These roles, while they are open and not put aside. In no particular order. */
+export async function loadItemsByRole(userId: number, roleIds: number[]): Promise<MatchListItem[]> {
+  if (roleIds.length === 0) return [];
+  return loadItems(
+    'own',
+    sql`${LIVE(userId)} AND m.state <> 'dismissed' AND r.id = ANY(${sql.param(roleIds)}::int[])`,
+  );
 }
 
 /** What the filters look at, for every role in one view that the search finds. */

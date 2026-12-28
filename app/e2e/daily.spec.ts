@@ -1,0 +1,166 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
+
+/** The small daily things: the morning email, rules for emails, and what stays to be done. */
+
+const APP_DIR = path.resolve(__dirname, '..');
+const ROLE = 'Senior Product Manager, Checkout';
+
+function seedMatchesFor(email: string): void {
+  execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
+    cwd: APP_DIR,
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? 'postgres://localhost/kaam_test',
+      LLM_ADAPTER: 'fake',
+      FAKE_LLM_FIXTURES: './e2e/fixtures/llm.json',
+      LOG_LEVEL: 'error',
+    },
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+}
+
+async function candidate(page: Page, browser: Parameters<typeof signInAsNew>[1], base: string) {
+  const email = await signInAsNew(page, browser, base, 'daily');
+  seedMatchesFor(email);
+}
+
+test('the morning email is asked about once, and is changed in Preferences', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await candidate(page, browser, baseURL as string);
+  await page.goto('/matches');
+  const ask = page.getByTestId('picks-ask');
+  await expect(ask).toContainText('New jobs in your inbox?');
+  await expectNoSidewaysScroll(page);
+  await ask.getByRole('button', { name: 'Email me' }).click();
+  await expect(ask).toBeHidden();
+  await page.goto('/preferences#emails');
+  const toggle = page.getByRole('switch', { name: 'Email me new jobs on weekday mornings' });
+  await expect(toggle).toBeChecked();
+  await expect(page.getByTestId('picks-card')).toContainText('The first can come on');
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByText('Morning email off.')).toBeVisible();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  // Asked once: it does not come back.
+  await page.goto('/matches');
+  await expect(page.getByRole('heading', { level: 1, name: 'Jobs' })).toBeVisible();
+  await expect(ask).toBeHidden();
+});
+
+test('a link to stop the morning email that is not a real one says so', async ({ page }) => {
+  await page.goto(`/stop-picks/${'x'.repeat(43)}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop these emails' })).toHaveCount(0);
+});
+
+test('rules for emails are kept, followed, and a broken one is shown on the draft', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await candidate(page, browser, baseURL as string);
+  await page.goto('/preferences#email-rules');
+  const card = page.getByTestId('email-rules');
+  const add = async (rule: string) => {
+    await card.getByLabel('Add a rule').fill(rule);
+    await card.getByRole('button', { name: 'Add', exact: true }).click();
+  };
+  await card.getByRole('button', { name: 'Never mention my notice period' }).click();
+  await expect(card.getByRole('listitem')).toHaveCount(1);
+  await add('Never mention checkout');
+  await expect(card).toContainText('Rolish looks for “checkout” in every draft');
+  await add('Sign off as the King');
+  await expect(card.getByRole('alert')).toContainText('Your emails end with your name');
+  await card.getByRole('button', { name: /^Sign off as / }).click();
+  await expect(card.getByRole('listitem')).toHaveCount(3);
+  await expectNoSidewaysScroll(page);
+
+  await startPitchFromJobs(page, ROLE);
+  const broken = page.getByTestId('broken-rules');
+  await expect(broken).toContainText('Never mention checkout', { timeout: 60_000 });
+  await expect(broken).not.toContainText('notice period');
+  await expectNoSidewaysScroll(page);
+  // The rule goes, and so does the note.
+  await broken.getByRole('link', { name: 'Change your rules' }).click();
+  await card.getByRole('button', { name: 'Remove rule: Never mention checkout' }).click();
+  await expect(card.getByRole('listitem')).toHaveCount(2);
+  await page.goBack();
+  await page.reload();
+  await expect(page.getByTestId('doc-email')).toBeVisible();
+  await expect(broken).toBeHidden();
+});
+
+test('a reminder on an application is set, changed and removed', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await candidate(page, browser, baseURL as string);
+  await startPitchFromJobs(page, ROLE);
+  await expect(page).toHaveURL(/\/pitches\/\d+$/);
+  await page.goto(`/tracker/${new URL(page.url()).pathname.split('/').pop()}`);
+  const line = page.getByTestId('reminder');
+  await line.getByRole('button', { name: 'Remind me' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Remind me' });
+  // Nothing about an interview while none is booked.
+  await expect(dialog.getByRole('radio')).toHaveCount(4);
+  await dialog.getByRole('radio', { name: /Tomorrow/ }).check();
+  await dialog.getByLabel('Note (optional)').fill('Ask about the team size');
+  await dialog.getByRole('button', { name: 'Set reminder' }).click();
+  await expect(line).toContainText('We remind you on');
+  await expect(line.getByTestId('reminder-note')).toHaveText('Ask about the team size');
+  await expectNoSidewaysScroll(page);
+  await line.getByRole('button', { name: 'Change' }).click();
+  await expect(dialog.getByLabel('Which day?')).not.toHaveValue('');
+  await dialog.getByRole('button', { name: 'Go back' }).click();
+  await line.getByRole('button', { name: 'Remove' }).click();
+  await expect(line).toContainText('Want to come back to this later?');
+});
+
+test('someone with no account sees open jobs that fit four answers', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  // Someone else's account brings the made-up jobs in; the page itself has none.
+  await candidate(page, browser, baseURL as string);
+  await page.context().clearCookies();
+  await page.goto('/preview');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('See open jobs that fit you');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  const form = page.getByTestId('preview-form');
+  await form.getByLabel('Kind of work').selectOption('product');
+  await form.getByLabel('Years of experience').fill('6');
+  await form.getByLabel('Where').selectOption('anywhere');
+  await form.getByLabel('Minimum pay').fill('a lot');
+  await form.getByRole('button', { name: 'Show jobs' }).click();
+  await expect(form.getByRole('alert')).toContainText('Enter the pay in lakh a year');
+  // What was typed stays, and none of it is in the address.
+  await expect(form.getByLabel('Kind of work')).toHaveValue('product');
+  await expect(form.getByLabel('Years of experience')).toHaveValue('6');
+  await form.getByLabel('Minimum pay').fill('');
+  await form.getByRole('button', { name: 'Show jobs' }).click();
+  const jobs = page.getByTestId('preview-job');
+  await expect(jobs.filter({ hasText: ROLE })).toBeVisible();
+  await expect(jobs.first().getByRole('list', { name: 'Why it fits' })).toContainText(
+    'A senior role',
+  );
+  await expect(page.getByTestId('preview-next')).toContainText('With an account');
+  await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+    'href',
+    '/sign-in',
+  );
+  expect(new URL(page.url()).search).toBe('');
+  await expectNoSidewaysScroll(page);
+});

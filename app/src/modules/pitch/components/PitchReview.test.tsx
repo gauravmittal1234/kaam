@@ -85,6 +85,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
     },
   ],
   counts: { supported: 1, flagged: 0, notChecked: 0 },
+  brokenRules: [],
   recipients: [priya],
   plan: { to: priya, cc: null, followUps: [], missing: [], needAddress: [], skipped: [] },
   contactHelp: null,

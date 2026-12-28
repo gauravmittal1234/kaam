@@ -533,6 +533,8 @@ export async function restoreReplyCancelled(
       evidence: [],
       isEdited: false,
       draftFailure: null,
+      replacesMessageId: null,
+      carriesFiles: false,
       dueAt: sql`GREATEST(${outreachMessages.dueAt}, ${now})`,
       updatedAt: new Date(),
     })

@@ -579,3 +579,24 @@ export function scoreRole(input: ScoreInput): ScoreResult {
     ...withoutPay,
   };
 }
+
+/** How a posting's stated pay compares with a figure, by the rules the matches use. */
+export function postedPayVerdict(role: ScoreInput['role'], lowestPayInr: number) {
+  return scoreRole({
+    profile: { skills: [] },
+    preferences: {
+      roleTitles: [],
+      locations: [],
+      isOpenToRemote: true,
+      industries: [],
+      fundingStages: [],
+      companySizes: [],
+      engagements: [],
+      noticePeriodDays: null,
+      isSaved: true,
+    },
+    minimumPayInr: lowestPayInr,
+    role,
+    company: { industry: null, fundingStage: null, sizeBand: null },
+  }).reasons.find((reason) => reason.dimension === 'pay')?.kind;
+}

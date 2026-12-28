@@ -6,6 +6,10 @@ import { MailboxCard } from '@/modules/mailbox/components';
 import { getMatchReadiness, listMatches } from '@/modules/matching';
 import { mailState } from '@/modules/outreach';
 import { formatDay } from '@/modules/outreach/format';
+import { getPicksChoice } from '@/modules/picks';
+import { MorningCard } from '@/modules/picks/components';
+import { listEmailRules } from '@/modules/email-rules';
+import { EmailRulesCard } from '@/modules/email-rules/components';
 import {
   getConfirmedProfile,
   getOwnPay,
@@ -38,12 +42,14 @@ export default async function PreferencesPage({
 }) {
   const user = await requirePageUser('candidate');
   const { gmail, back } = await searchParams;
-  const [preferences, pay, profile, mail, mailbox] = await Promise.all([
+  const [preferences, pay, profile, mail, mailbox, picks, rules] = await Promise.all([
     getPreferences(user.id),
     getOwnPay(user.id),
     getConfirmedProfile(user.id),
     mailState(user.id),
     getMailbox(user.id),
+    getPicksChoice(user.id),
+    listEmailRules(user.id),
   ]);
   const firstRun = !preferences.isSaved && profile !== null;
   const note = MAILBOX_NOTES.find((item) => item === gmail) ?? null;
@@ -72,6 +78,12 @@ export default async function PreferencesPage({
       mailbox={mailboxCard}
       // Someone who has just been to Google reads how that went first.
       isMailboxFirst={note !== null}
+      emails={
+        <>
+          <MorningCard isOn={picks.isOn} startsOn={picks.startsOn} />
+          <EmailRulesCard rules={rules} firstName={profile?.fullName.split(' ')[0] ?? null} />
+        </>
+      }
     />
   );
 }

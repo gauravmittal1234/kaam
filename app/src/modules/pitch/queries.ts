@@ -554,3 +554,14 @@ export async function upsertDoNotContact(
     .values({ ...entry, createdAt: now, updatedAt: now })
     .onConflictDoNothing();
 }
+
+/** Every job this person has begun a pitch for, also one they discarded. */
+export async function loadPitchedJobs(
+  userId: number,
+): Promise<{ roleId: number; companyId: number; title: string }[]> {
+  return getDb()
+    .select({ roleId: pitches.roleId, companyId: pitches.companyId, title: roles.title })
+    .from(pitches)
+    .innerJoin(roles, eq(roles.id, pitches.roleId))
+    .where(eq(pitches.userId, userId));
+}

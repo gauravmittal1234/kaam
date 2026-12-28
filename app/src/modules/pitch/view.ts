@@ -1,5 +1,6 @@
 import { getConfig } from '@/lib/config';
 import { loadCompanyStanding } from '@/modules/companies';
+import { brokenRules, getEmailRules } from '@/modules/email-rules';
 import { creditsLeft } from '@/modules/finder-credits';
 import { getVoiceIntro } from '@/modules/profile';
 import { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
@@ -355,6 +356,10 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
         ? email!.notCheckedCount + caseStudy!.notCheckedCount + resume!.notCheckedCount
         : 0,
     },
+    brokenRules:
+      email && !pitch.sentAt && !pitch.selfSentOn
+        ? brokenRules(`${email.title ?? ''}\n${email.body}`, await getEmailRules(pitch.userId))
+        : [],
     recipients: loaded.recipients.map(toRecipientView),
     plan: state.plan,
     contactHelp: await contactHelp(loaded, context),

@@ -35,6 +35,7 @@ import {
   loadClaims,
   loadOwnPitch,
   loadOwnPitchIdsByRole,
+  loadPitchedJobs,
   loadRecipients,
   loadVersions,
   lockKey,
@@ -69,6 +70,7 @@ import type { FoundType } from './finder-rules';
 import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
+export { greetingLine, withGreeting } from './context';
 export { getPitchDocuments, type PitchDocuments } from './application';
 export { restoreDocumentVersion, saveDocument, SELF_SENT_LOCKED } from './documents';
 export {
@@ -325,6 +327,13 @@ export async function getPitchIdsForRoles(
   roleIds: number[],
 ): Promise<Map<number, number>> {
   return loadOwnPitchIdsByRole(userId, roleIds);
+}
+
+/** Every job this person has begun a pitch for, also one they discarded. */
+export async function listPitchedJobs(
+  userId: number,
+): Promise<{ roleId: number; companyId: number; title: string }[]> {
+  return loadPitchedJobs(userId);
 }
 
 /** The candidate says how big the company is. Only asked when the stored fact does not settle it. */

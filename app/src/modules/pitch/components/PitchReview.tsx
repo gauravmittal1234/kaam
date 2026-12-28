@@ -31,6 +31,7 @@ import {
   STATUS_TONE,
   type PlanStep,
 } from '../format';
+import { BrokenRules } from '@/modules/email-rules/components';
 import { writeDay } from '@/lib/india-time';
 import { RECIPIENT_LABELS, SIZE_BLOCKER, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
@@ -452,6 +453,11 @@ function Documents({
           }}
         />
         <DocumentPanel {...common(email)}>
+          {isLocked || pitch.brokenRules.length === 0 ? null : (
+            <div className={styles.onSheet}>
+              <BrokenRules broken={pitch.brokenRules} />
+            </div>
+          )}
           <EmailSheet
             subject={titleUnit(email)}
             blocks={email.blocks}

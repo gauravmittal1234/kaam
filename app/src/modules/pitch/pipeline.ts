@@ -1,6 +1,7 @@
 import { getConfig } from '@/lib/config';
 import { getDb } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
+import { getEmailRules, signOffFor } from '@/modules/email-rules';
 import { getCompanyResearch, researchCompany, type CompanyResearch } from '@/modules/research';
 import { LlmError } from '@/ports/llm';
 import { checkUnits } from './claims';
@@ -91,12 +92,17 @@ type Docs = Record<DocKind, { title: string | null; body: string }>;
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-function composeDocs(draft: PitchDraft, context: PitchContext, greeting: string): Docs {
+function composeDocs(
+  draft: PitchDraft,
+  context: PitchContext,
+  greeting: string,
+  signOff: string,
+): Docs {
   const { profile } = context;
   return {
     email: {
       title: oneLine(draft.email.subject),
-      body: joinParagraphs([greeting, ...draft.email.paragraphs.map(oneLine), profile.fullName]),
+      body: joinParagraphs([greeting, ...draft.email.paragraphs.map(oneLine), signOff]),
     },
     case_study: {
       title: oneLine(draft.caseStudy.title),
@@ -293,16 +299,19 @@ export async function runPitchGeneration(
 
     await stage('writing');
     const now = options.now ?? new Date();
+    const rules = await getEmailRules(pitch.userId);
     const draft = await writeDraft(
       context.profile,
       context.sources,
       context.role.isDirect ? context.role.title : null,
+      rules,
     );
     const docs = composeDirect(
       composeDocs(
         draft,
         context,
         greetingFor(tier, existing.length > 0 ? existing : discovered, pitch.isDirect),
+        signOffFor(context.profile.fullName, rules),
       ),
       draft,
       context,

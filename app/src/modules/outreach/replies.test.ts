@@ -199,7 +199,8 @@ describe('replies', () => {
     });
     expect((await replies())[0]).toMatchObject({ category: 'bounce', categorySource: 'rule' });
     expect(await stage()).toBe('sent');
-    expect(await statuses()).toEqual(['sent', 'planned', 'planned']);
+    // The next person's email is made ready; nothing goes by itself. See bounce.test.ts.
+    expect(await statuses()).toEqual(['sent', 'needs_approval', 'planned']);
     const view = (await getTrackerPitch(world.asha, world.pitchId))!;
     expect(view.first!.hasBounced).toBe(true);
     expect(await eventKinds(world.pitchId)).toContain('bounced');

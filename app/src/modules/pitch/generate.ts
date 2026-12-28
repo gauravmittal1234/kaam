@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { rulesPrompt } from '@/modules/email-rules';
 import type { ConfirmedProfile } from '@/modules/profile';
 import { getPorts } from '@/ports/registry';
 import { whyNowSchema } from './direct';
@@ -129,13 +130,15 @@ export async function writeDraft(
   sources: EvidenceSource[],
   /** The work the candidate would do, when they write to a company with no posting. */
   directWork: string | null = null,
+  /** The candidate's own standing rules for their emails. */
+  rules: string[] = [],
 ): Promise<PitchDraft> {
   const profileSource = sources.find((source) => source.id === 'profile');
   return getPorts().llm.generateStructured({
     task: 'pitch.write',
     quality: 'quality',
     system: WRITING_RULES,
-    prompt: directWork === null ? PROMPT : DIRECT_PROMPT,
+    prompt: (directWork === null ? PROMPT : DIRECT_PROMPT) + rulesPrompt(rules),
     data: [
       { label: 'candidate_profile', text: profileSource?.text ?? '' },
       {

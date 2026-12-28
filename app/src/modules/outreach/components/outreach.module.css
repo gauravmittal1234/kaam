@@ -215,6 +215,17 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+/* A long state goes under the name on a phone, so the name keeps its line. */
+@media (max-width: 640px) {
+  .followUpHead {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .followUpHead > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
 /* What it says lines up under the name, beside the face it goes to. */
 @media (min-width: 641px) {
   .followUp > :not(.followUpHead) {

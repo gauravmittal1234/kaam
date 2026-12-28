@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Avatar, Badge, CompanyMark, Icon, InboxReply, InboxThread } from '@/components/ui';
+import { BrokenRules } from '@/modules/email-rules/components';
 import { CATEGORY_SOURCE_TEXT, formatDayTime, STAGE_TONE } from '../format';
 import {
   REPLY_CATEGORY_LABEL,
@@ -123,6 +124,7 @@ export function ConversationView({
                 </p>
               ) : (
                 <>
+                  <BrokenRules broken={draft.brokenRules} />
                   <Letter message={draft} testId="reply-draft-body" />
                   {assistantDrafts[draft.id] ? (
                     <AssistantNote appName={assistantDrafts[draft.id] as string} />

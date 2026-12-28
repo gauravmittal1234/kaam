@@ -34,6 +34,8 @@ export const SERVER_ENV = {
   // Made up. Without them the website is the private-testing one, which has no form.
   COMPANY_LEGAL_NAME: 'Example Labs (fictional)',
   PRIVACY_CONTACT_EMAIL: 'privacy@example.com',
+  // Off by default: see src/modules/preview/preview.test.ts for that.
+  PREVIEW_ENABLED: '1',
   NEXT_TELEMETRY_DISABLED: '1',
   // /dev/mailbox, where the tests read sign-in codes.
   DEV_TOOLS: '1',
