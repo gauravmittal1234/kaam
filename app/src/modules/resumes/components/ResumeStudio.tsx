@@ -17,7 +17,7 @@ import {
 } from '@/components/ui';
 import { buildResume } from '../build';
 import { estimatePages } from '../estimate';
-import { listImprovements } from '../improve';
+import { reviewResume } from '../review/engine';
 import {
   FORMAT_LABEL,
   FORMAT_NOTE,
@@ -31,6 +31,7 @@ import { ContactFields } from './ContactFields';
 import { EditInProfile, JobChoices, SkillChoices } from './ContentChoices';
 import { Accents } from './Accents';
 import { ResumeSheet } from './ResumeSheet';
+import { ReviewEntry } from './review/ReviewEntry';
 import styles from './resume.module.css';
 import { contactProblems, useResumeSettings } from './use-settings';
 
@@ -43,8 +44,6 @@ const PART_ICON: Record<Part, IconName> = {
   education: 'file',
   skills: 'check',
 };
-/** Where an improvement on this screen is made. */
-const PART_AT: Partial<Record<string, Part>> = { '#contact': 'contact', '#content': 'experience' };
 const labelOf = (part: Part) => (part === 'contact' ? 'Contact' : SECTION_LABEL[part]);
 
 export interface WebPageSummary {
@@ -90,8 +89,8 @@ export function ResumeStudio({
       ) as Record<ResumeSettings['format'], ReturnType<typeof buildResume>>,
     [source, settings],
   );
-  const improvements = useMemo(
-    () => listImprovements(source, settings, new Date(today)),
+  const toImprove = useMemo(
+    () => reviewResume({ source, settings, today: new Date(today) }).open,
     [source, settings, today],
   );
   const problems = contactProblems(settings);
@@ -163,8 +162,8 @@ export function ResumeStudio({
           </div>
         }
       />
-      <ResumeTabs current="design" toImprove={improvements.length} />
-      <Improve items={improvements} onPick={pick} />
+      <ResumeTabs current="design" toImprove={toImprove.length} />
+      <ReviewEntry open={toImprove} />
       <div className={styles.studio}>
         <div className={styles.strip}>
           <fieldset className={styles.formats}>
@@ -334,60 +333,5 @@ function WebCard({ web }: { web: WebPageSummary }) {
         </Link>
       </CardBody>
     </Card>
-  );
-}
-
-/** The first thing to improve, and the rest behind it. */
-function Improve({
-  items,
-  onPick,
-}: {
-  items: ReturnType<typeof listImprovements>;
-  onPick: (part: Part) => void;
-}) {
-  const [first, ...rest] = items;
-  if (!first) return null;
-  const one = (item: (typeof items)[number]) => (
-    <div className={styles.better}>
-      <div>
-        <b>{item.title}</b>
-        <p>{item.detail}</p>
-      </div>
-      <Link
-        href={item.href}
-        className={styles.go}
-        onClick={(event) => {
-          const part = PART_AT[item.href];
-          if (!part) return;
-          event.preventDefault();
-          onPick(part);
-        }}
-      >
-        {item.action}
-        <span className="visually-hidden">: {item.title}</span>
-        <Icon name="next" size="sm" />
-      </Link>
-    </div>
-  );
-  return (
-    <section
-      id="improve"
-      className={styles.improve}
-      aria-label="What to improve"
-      data-testid="resume-improve"
-    >
-      <Icon name="idea" />
-      <div>
-        {one(first)}
-        {rest.length > 0 ? (
-          <details>
-            <summary>{rest.length} more to improve</summary>
-            {rest.map((item) => (
-              <div key={item.id}>{one(item)}</div>
-            ))}
-          </details>
-        ) : null}
-      </div>
-    </section>
   );
 }

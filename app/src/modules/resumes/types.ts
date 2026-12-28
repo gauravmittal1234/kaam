@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ConfirmedProfile } from '@/modules/profile';
+import { DEFAULT_REVIEW, reviewSettingsSchema } from './review/types';
 
 // The Resume screens check contact lines in the browser with these schemas. Zod's faster
 // path writes code on the fly, which the security policy blocks and reports, so it is off there.
@@ -104,6 +105,8 @@ export const resumeSettingsSchema = z.object({
       )
       .max(MAX_LINKS),
   }),
+  /** What the review aims at, and what the person chose to leave as it is. */
+  review: reviewSettingsSchema.default(DEFAULT_REVIEW),
 });
 export type ResumeSettings = z.infer<typeof resumeSettingsSchema>;
 
@@ -115,6 +118,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   hiddenLines: [],
   skillOrder: [],
   contact: { email: '', phone: '', city: null, links: [] },
+  review: DEFAULT_REVIEW,
 };
 
 /** The only part of a profile a resume is made from. No pay, no preferences, no notice period. */

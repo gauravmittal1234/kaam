@@ -52,7 +52,7 @@ export function toResumeSource(profile: ConfirmedProfile): ResumeSource {
 }
 
 /** A short, steady number for a text (cyrb53). For telling one's own lines apart, not a secret. */
-function shortHash(text: string): string {
+export function shortHash(text: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
   for (let i = 0; i < text.length; i += 1) {
