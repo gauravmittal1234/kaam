@@ -1,3 +1,5 @@
+import { figureOf } from '@/modules/resumes/figures';
+
 /** The numbers in a person's own lines: what makes a profile believed. Nothing is worked out. */
 
 export interface Proof {
@@ -26,7 +28,8 @@ export function findProof(
 ): Proof[] {
   const all = jobs.flatMap((job) =>
     job.highlights.flatMap((line) => {
-      const figure = figureIn(line.text);
+      // Whole if it can be: "12 to 5 minutes", not a bare "12".
+      const figure = figureOf(line.text) ?? figureIn(line.text);
       return figure && figure.length <= 18
         ? [{ figure, line: line.text, company: job.company }]
         : [];

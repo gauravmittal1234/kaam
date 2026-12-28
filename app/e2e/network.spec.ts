@@ -107,7 +107,7 @@ test.describe('Network: connections from the candidate’s own LinkedIn export',
     await farah.getByRole('button', { name: /Write a note/ }).click();
     const note = farah.getByTestId('connection-note');
     await expect(note.getByRole('textbox')).toHaveValue(/Hi Farah/);
-    await note.getByRole('button', { name: 'Ask for a referral' }).click();
+    await note.getByRole('button', { name: 'Referral' }).click();
     await expect(note.getByRole('textbox')).toHaveValue(new RegExp(SAMPLE_ROLE));
     await note.getByTestId('copy-open-linkedin').click();
     await expect(note.getByRole('status')).toContainText('send it yourself');

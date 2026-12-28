@@ -210,6 +210,10 @@
   margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
+.discard {
+  /* Its words, not its padding, line up with the cards. */
+  margin-inline-start: calc(-1 * var(--space-3));
+}
 .error {
   font-weight: 500;
   color: var(--red);

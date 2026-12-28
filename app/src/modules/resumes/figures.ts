@@ -52,7 +52,8 @@ export function strongestLines(jobs: { points: string[] }[]): { job: number; poi
 }
 
 const AMOUNT = String.raw`(?:(?:₹|\$|€|£|\brs\.?|\binr)\s?)?\d+(?:[.,]\d+)*(?:\s?(?:%|\+|x\b|per ?cent\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b))?`;
-const FROM_TO = new RegExp(String.raw`\bfrom\s+(${AMOUNT})\s+to\s+(${AMOUNT})`, 'iu');
+const UNIT = String.raw`(?:\s(minutes?|mins?|hours?|days?|weeks?|months?|years?|people|stores?|cities)\b)?`;
+const FROM_TO = new RegExp(String.raw`\bfrom\s+(${AMOUNT})${UNIT}\s+to\s+(${AMOUNT})${UNIT}`, 'iu');
 const STRONG = new RegExp(
   String.raw`(?:₹|\$|€|£|\brs\.?|\binr)\s?\d+(?:[.,]\d+)*(?:\s?(?:lakhs?|crores?|cr|k|mn?|million|billion|bn)\b)?\+?|(?<![\p{L}\d.,-])\d+(?:[.,]\d+)*\s?(?:%|x\b|per ?cent\b|(?:lakhs?|crores?|cr|lpa|k|mn?|million|billion|bn)\b)\+?`,
   'iu',
@@ -67,7 +68,13 @@ const COUNTED =
  */
 export function figureOf(text: string): string | null {
   const move = FROM_TO.exec(text);
-  if (move) return `${move[1]} to ${move[2]}`.replace(/\s+/g, ' ');
+  if (move) {
+    const [, before, unitBefore, after, unitAfter] = move;
+    // "12 to 5 minutes": the unit once, unless the line changes it ("3 days to 4 hours").
+    const isSameUnit = !unitBefore || unitBefore.replace(/s$/, '') === unitAfter?.replace(/s$/, '');
+    const parts = [before, isSameUnit ? null : unitBefore, 'to', after, unitAfter];
+    return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ');
+  }
   const strong = STRONG.exec(text);
   if (strong) return strong[0].replace(/\s+/g, ' ').trim();
   const team = /\bteam of (\d+)\b/i.exec(text);

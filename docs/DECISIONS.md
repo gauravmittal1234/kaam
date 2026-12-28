@@ -550,3 +550,18 @@
 | 564 | A company that is unreviewed, on hold or private to a candidate reads as unknown there | The page must not tell strangers what our records hold | Yes |
 | 565 | The step to add the job to Rolish shows only when nothing suspicious was found | Nobody should be invited to go for a job that has something wrong with it | Yes |
 | 566 | The development server does not print what is sent to an action | Pasted messages would have stood in the log | Yes |
+| 567 | A visitor's resume on `/preview` goes to a route of its own, so a file that is too large is refused before it is read. It needs JavaScript; the job search above it does not | A server action reads the whole body first | Yes |
+| 568 | That resume is compared in memory by fixed rules, with no AI, and is never stored or logged. PDFs open in a separate thread: 10 seconds, 15 pages, 5 MB. Ten tries in ten minutes for one address, two files at a time | Anyone on the internet can send a file there | Yes |
+| 569 | Only lines that say what the person did count as a match, never a skills list, a summary or studies. If they did not pick a job, the first answer is about the one that fits best | A page idea needs something they did; the first answer should not be "nothing fits" when another job does | Yes |
+| 570 | The resume part of `/preview` has its own switch and stays off until the privacy page describes it (`PREVIEW_RESUME_ENABLED=1`) | For the founder to switch on | Yes |
+| 571 | How often a company answers is shown from 10 people up. Each person counts once, for cases 14 to 365 days old; an email and the application that came from it are one case | A rate from three people says nothing, and could point at one of them | Yes |
+| 572 | Automatic replies and bounces are not answers. Emails a person sent by themselves, mailboxes we cannot read, and cases closed unanswered within 14 days are left out | We count only what we can know | Yes |
+| 573 | "Usually within 4 days" is the upper median, rounded up | It must not promise more than most people saw | Yes |
+| 574 | A search party has 2 to 5 people. The weekly number is off until each turns it on; pages are shared one at a time, and leaving removes both. A new link cancels the old one | Looking for work is private, among friends too | Yes |
+| 575 | A person added by hand is matched to a later LinkedIn file only when the name is unique and the company does not conflict | Two people must not become one | Yes |
+| 576 | A shared page shows as unread in the party; no email is sent | Nothing leaves Rolish that nobody asked for | Yes |
+| 577 | Notes to people you know are templates filled from the posting and the profile, with no AI. The person sends them | No cost per use, and nothing invented | Yes |
+| 578 | Spoken answers are a second way to fill a profile, never the first one offered. All five recordings are written down in one call and the lines drafted in one more | About 4 rupees at the very most for five full answers, by our estimate | Yes |
+| 579 | The sound is deleted once written down, within an hour at most; the words once confirmed, within a day at most. Five sets a day for one person, inside the daily AI limit | A voice is personal, and AI costs money | Yes |
+| 580 | Each drafted line stands beside the words said, and nothing reaches the profile until it is kept. A number that was not said is dropped and the person's own words are shown instead | A profile line must be true | Yes |
+| 581 | "From 12 minutes to 5 minutes" is shown large as "12 to 5 minutes", never as a bare "12" | A number without its unit means nothing | Yes |

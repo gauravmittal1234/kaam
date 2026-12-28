@@ -94,9 +94,9 @@ export function ConnectionNote({
       <Segmented
         label="What the note asks for"
         options={[
-          ...(role?.forward ? [{ value: 'forward' as const, label: 'A note to pass on' }] : []),
-          { value: 'advice', label: 'Ask for advice' },
-          { value: 'referral', label: 'Ask for a referral' },
+          ...(role?.forward ? [{ value: 'forward' as const, label: 'Pass it on' }] : []),
+          { value: 'advice', label: 'Advice' },
+          { value: 'referral', label: 'Referral' },
         ]}
         current={kind}
         onChange={choose}

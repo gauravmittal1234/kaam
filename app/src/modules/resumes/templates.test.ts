@@ -13,6 +13,8 @@ const titles = (document: ReturnType<typeof buildResume>) =>
 describe('the figure of a line', () => {
   it.each([
     ['Cut checkout drop-off from 31% to 22% in two quarters', '31% to 22%'],
+    ['Cut billing time from 12 minutes to 5 minutes', '12 to 5 minutes'],
+    ['Cut the wait from 3 days to 4 hours', '3 days to 4 hours'],
     ['Grew repeat orders to ₹4.2 crore a month', '₹4.2 crore'],
     ['Raised sign-ups by 40% in a year', '40%'],
     ['Moved 14,000 merchants to a new report', '14,000 merchants'],

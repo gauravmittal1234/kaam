@@ -25,7 +25,7 @@ describe('findProof', () => {
       job('A', 'Led a team of 6.', 'Cut cost by 9%.'),
       job('B', 'Saved ₹40 lakh.', 'Shipped 14 releases.', 'Opened 3 offices.'),
     ]);
-    expect(proof.map((it) => it.figure)).toEqual(['9%', '₹40 lakh', '6']);
+    expect(proof.map((it) => it.figure)).toEqual(['9%', '₹40 lakh', 'Team of 6']);
     expect(proof[0]).toMatchObject({ line: 'Cut cost by 9%.', company: 'A' });
   });
   it('makes nothing up', () => {
