@@ -36,6 +36,7 @@ export const SERVER_ENV = {
   PRIVACY_CONTACT_EMAIL: 'privacy@example.com',
   // Off by default: see src/modules/preview/preview.test.ts for that.
   PREVIEW_ENABLED: '1',
+  CHECK_ENABLED: '1',
   NEXT_TELEMETRY_DISABLED: '1',
   // /dev/mailbox, where the tests read sign-in codes.
   DEV_TOOLS: '1',

@@ -12,8 +12,8 @@ const nextConfig: NextConfig = {
   // Node libraries; keep them out of the bundle.
   serverExternalPackages: ['pg', '@react-pdf/renderer'],
   // The development server prints every address it serves. Google's answer carries a code in
-  // the address, so that one line is left out.
-  logging: { incomingRequests: { ignore: [/^\/api\/gmail\/callback/] } },
+  // the address, so that one line is left out. What people type into an action is left out too.
+  logging: { incomingRequests: { ignore: [/^\/api\/gmail\/callback/] }, serverFunctions: false },
 };
 
 export default nextConfig;

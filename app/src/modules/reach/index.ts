@@ -13,6 +13,7 @@ export { readJob } from './read';
 export { addJob, removeJob } from './save';
 export { searchCompanies, writeToCompany } from './direct';
 export { CAUTION_TEXT, type Caution, type CautionKind } from './caution-text';
+export { isJobSite, onlyLinkIn, readLink, type JobLink } from './link';
 export type { CompanyChoice, JobDraft, JobRead } from './types';
 
 /** What to warn of on the page of a job the candidate added. */
