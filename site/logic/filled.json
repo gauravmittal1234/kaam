@@ -1,0 +1,169 @@
+{
+ "salary": [
+  [
+   "₹6 lakh",
+   "₹42,590",
+   "₹42,590",
+   "₹0"
+  ],
+  [
+   "₹8 lakh",
+   "₹58,856",
+   "₹56,856",
+   "₹0"
+  ],
+  [
+   "₹10 lakh",
+   "₹75,122",
+   "₹71,122",
+   "₹0"
+  ],
+  [
+   "₹12 lakh",
+   "₹91,388",
+   "₹85,388",
+   "₹0"
+  ],
+  [
+   "₹15 lakh",
+   "₹1,08,599",
+   "₹1,00,301",
+   "₹86,259"
+  ],
+  [
+   "₹20 lakh",
+   "₹1,41,876",
+   "₹1,29,332",
+   "₹1,74,912"
+  ],
+  [
+   "₹25 lakh",
+   "₹1,72,657",
+   "₹1,56,127",
+   "₹2,93,515"
+  ]
+ ],
+ "breakdown": [
+  [
+   "CTC",
+   "₹1,25,000",
+   "₹15,00,000"
+  ],
+  [
+   "Employer PF",
+   "-₹3,000",
+   "-₹36,000"
+  ],
+  [
+   "Gratuity",
+   "-₹3,005",
+   "-₹36,058"
+  ],
+  [
+   "Gross pay",
+   "₹1,18,995",
+   "₹14,27,942"
+  ],
+  [
+   "Your PF",
+   "-₹3,000",
+   "-₹36,000"
+  ],
+  [
+   "Professional tax",
+   "-₹208",
+   "-₹2,500"
+  ],
+  [
+   "Income tax",
+   "-₹7,188",
+   "-₹86,259"
+  ],
+  [
+   "In-hand",
+   "₹1,08,599",
+   "₹13,03,183"
+  ]
+ ],
+ "inHand": {
+  "6": "₹42,590",
+  "8": "₹58,856",
+  "10": "₹75,122",
+  "12": "₹91,388",
+  "15": "₹1,08,599",
+  "20": "₹1,41,876"
+ },
+ "notice": [
+  [
+   "15 days",
+   "Wed, 20 January 2027",
+   "Tue, 19 January 2027"
+  ],
+  [
+   "30 days",
+   "Thu, 4 February 2027",
+   "Wed, 3 February 2027"
+  ],
+  [
+   "45 days",
+   "Fri, 19 February 2027",
+   "Thu, 18 February 2027"
+  ],
+  [
+   "60 days",
+   "Sat, 6 March 2027",
+   "Fri, 5 March 2027"
+  ],
+  [
+   "90 days",
+   "Mon, 5 April 2027",
+   "Sun, 4 April 2027"
+  ],
+  [
+   "1 month",
+   "Fri, 5 February 2027",
+   "Thu, 4 February 2027"
+  ],
+  [
+   "2 months",
+   "Fri, 5 March 2027",
+   "Thu, 4 March 2027"
+  ],
+  [
+   "3 months",
+   "Mon, 5 April 2027",
+   "Sun, 4 April 2027"
+  ]
+ ],
+ "noticeMail": {
+  "subject": "Confirming my last working day: 6 March 2027",
+  "body": "Hi [HR name],\n\nI resigned on 5 January 2027. My notice period is 60 days, so by my count my last working day is Saturday, 6 March 2027.\n\nPlease confirm this date by reply. If your count is different, tell me the date you have and how it was worked out.\n\nPlease also tell me what I need to finish or return before then.\n\nThank you,\n[Your name]\n[Employee ID]"
+ },
+ "followUps": {
+  "interviewed": {
+   "label": "I had an interview and have heard nothing",
+   "subject": "Business Analyst interview, 5 January: any update?",
+   "body": "Hi Neha,\n\nThank you for the Business Analyst interview on Tuesday, 5 January. I enjoyed talking about the monthly stock report. I am still keen on the role.\n\nIs there any update, or a date by which I should expect one?\n\nThank you,\nRohit Verma"
+  },
+  "applied": {
+   "label": "I applied and have heard nothing",
+   "subject": "My application for Business Analyst",
+   "body": "Hi Neha,\n\nI applied for the Business Analyst role at Sample Retail on Tuesday, 5 January. I have worked on sales reports for store teams, which is close to this role. I am still interested.\n\nIs the role still open? I can send anything else you need.\n\nThank you,\nRohit Verma"
+  },
+  "promised": {
+   "label": "HR gave me a date and it has passed",
+   "subject": "Business Analyst: checking on the decision",
+   "body": "Hi Neha,\n\nYou had said I would hear about the Business Analyst role by Tuesday, 5 January, so I am checking in. I am still keen on it.\n\nIs there a new date I should keep in mind?\n\nThank you,\nRohit Verma"
+  },
+  "offer": {
+   "label": "They said an offer letter is coming",
+   "subject": "Business Analyst: checking on the offer letter",
+   "body": "Hi Neha,\n\nYou had said the offer letter for the Business Analyst role would come by Tuesday, 5 January. I have not received it yet.\n\nI also have another offer and must reply by Friday, 15 January. I would like to hear from you first.\n\nIs anything pending from my side, or is there a new date?\n\nThank you,\nRohit Verma"
+  },
+  "second": {
+   "label": "My first follow-up got no reply",
+   "subject": "Business Analyst: one last check",
+   "body": "Hi Neha,\n\nI wrote on Tuesday, 5 January about the Business Analyst role at Sample Retail. I am still interested, mainly for the work on store reports.\n\nIf the role is filled or on hold, a one-line reply is enough and I will close it at my end.\n\nThank you,\nRohit Verma"
+  }
+ }
+}

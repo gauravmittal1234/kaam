@@ -1,0 +1,61 @@
+{
+ "fresher-engineering": {"label": "engineering fresher", "name": "Ananya Deshpande", "contact": "Pune | 98XXX XXXXX | ananya.deshpande@example.com | github.com/example",
+  "sections": [
+   {"title": "Education", "items": [
+    {"what": "B.E. Computer Engineering", "when": "2023 to 2027", "where": "Sample College of Engineering, Pune. CGPA 8.14 / 10 up to semester 6"},
+    {"what": "Class 12, Maharashtra State Board", "when": "2023", "where": "81.33%"}]},
+   {"title": "Projects", "items": [
+    {"what": "Hostel complaint tracker (self project)", "when": "July to November 2025", "where": "Python, Django, PostgreSQL", "lines": ["Built a site where students report a problem and see its status. 140 students used it in one semester.", "Added a weekly list for the warden, sorted by days open. Average time to close fell from 9 days to 4."]},
+    {"what": "Bus delay prediction (course project, team of 4)", "when": "January to April 2026", "where": "Python, pandas, scikit-learn", "lines": ["Cleaned 8 months of trip data and wrote the model that predicts arrival time.", "Predictions were off by 6 minutes on average, against 11 for the printed timetable."]}]},
+   {"title": "Internship", "items": [
+    {"what": "Software Intern, Sample Softworks, Pune", "when": "May to July 2026", "lines": ["Wrote 32 automated tests for the billing module in Java.", "Fixed 11 bugs, two of them reported by customers."]}]},
+   {"title": "Skills", "items": ["Languages: Python, Java, SQL, JavaScript", "Tools: Git, Linux, Postman, Docker (basic)"]},
+   {"title": "Responsibilities", "items": [
+    {"what": "Coordinator, college coding club", "when": "2025 to 2026", "lines": ["Ran 6 practice contests with 50 to 70 students each."]}]}]},
+ "fresher-bcom": {"label": "B.Com fresher", "name": "Imran Qureshi", "contact": "Indore | 98XXX XXXXX | imran.qureshi@example.com",
+  "sections": [
+   {"title": "About", "items": ["B.Com graduate, 2026, with Tally and GST practice. Looking for a junior accounts or customer support role in Indore."]},
+   {"title": "Education", "items": [
+    {"what": "B.Com (Computer Applications)", "when": "2023 to 2026", "where": "Sample College of Commerce, Indore. 71.6%"},
+    {"what": "Class 12, Commerce, MP Board", "when": "2023", "where": "78.4%"}]},
+   {"title": "Internship", "items": [
+    {"what": "Accounts Trainee, Sample & Co. (tax practice), Indore", "when": "January to April 2026", "lines": ["Entered purchase and sales bills for 9 small shops in TallyPrime, about 60 bills a day.", "Matched bank statements with the books every week and listed the differences for my senior.", "Collected papers from clients by phone and kept a sheet of what was pending."]}]},
+   {"title": "Coursework and certificates", "items": ["TallyPrime with GST, Sample Institute, 3 months, 2025", "College project: compared cash flow of two listed FMCG companies over 3 years in Excel"]},
+   {"title": "Skills", "items": ["TallyPrime, Excel (pivot tables, XLOOKUP), Word, email", "Hindi and Urdu (fluent), English (good, spoken and written)", "Typing: 38 words a minute in English"]},
+   {"title": "Responsibilities", "items": [
+    {"what": "Treasurer, commerce department fest", "when": "February 2026", "lines": ["Handled a budget of ₹85,000 and gave the college a bill for every expense."]}]}]},
+ "fresher-no-experience": {"label": "fresher with no experience", "name": "Pooja Rawat", "contact": "Dehradun | 98XXX XXXXX | pooja.rawat@example.com",
+  "sections": [
+   {"title": "About", "items": ["B.A. graduate, 2026. Comfortable on the phone, on a computer and with customers. Looking for a front office or customer support job in Dehradun or Delhi NCR."]},
+   {"title": "Education", "items": [
+    {"what": "B.A. (English and Political Science)", "when": "2023 to 2026", "where": "Sample Degree College, Dehradun. 64.2%"},
+    {"what": "Class 12, Arts, Uttarakhand Board", "when": "2023", "where": "69%"}]},
+   {"title": "What I have done", "items": [
+    {"what": "Family medical store, evenings and Sundays", "when": "2022 to now", "lines": ["Serve 30 to 40 customers in an evening and make bills on the computer.", "Check stock every Sunday and call the supplier for what is running low."]},
+    {"what": "Home tuition, classes 5 to 7", "when": "2024 to now", "lines": ["Teach English and social science to 6 children. Four have stayed for two years."]},
+    {"what": "NSS volunteer", "when": "2023 to 2025", "lines": ["Registered donors at 3 blood donation camps, about 80 people each time."]}]},
+   {"title": "Skills", "items": ["Hindi and Garhwali (fluent), English (good, spoken and written)", "Word, Excel (basic sums and lists), Google Forms, email", "Typing: 35 words a minute in English, 28 in Hindi"]},
+   {"title": "Certificates", "items": ["Course on Computer Concepts (CCC), 2025"]}]},
+ "gap-returning": {"label": "returning after childcare", "name": "Kavitha Raman", "contact": "Coimbatore | 98XXX XXXXX | kavitha.raman@example.com",
+  "sections": [
+   {"title": "About", "items": ["Accountant with 6 years in manufacturing and retail. Returning to full-time work in 2026 after a career break."]},
+   {"title": "Experience", "items": [
+    {"what": "Freelance bookkeeper, part time", "when": "10 months (November 2025 to August 2026)", "where": "Coimbatore", "lines": ["Kept books and prepared GST data for two shops, about 150 bills a month.", "Moved one shop from paper registers to TallyPrime."]},
+    {"what": "Career break, full-time parent", "when": "June 2022 to October 2025"},
+    {"what": "Senior Accountant, Sample Pumps, Coimbatore", "when": "4 years (May 2018 to May 2022)", "lines": ["Closed monthly books by the 4th working day for a unit with 120 staff.", "Cut supplier payment delays from 18 days to 7 by fixing the approval sheet.", "Trained 2 junior accountants."]},
+    {"what": "Accounts Assistant, Sample Textiles, Tiruppur", "when": "2 years (April 2016 to April 2018)", "lines": ["Handled bank matching and petty cash for 3 stores."]}]},
+   {"title": "Recent learning", "items": ["GST return filing, online course, 40 hours, 2025", "TallyPrime refresher, 2025"]},
+   {"title": "Skills", "items": ["TallyPrime, Excel, GST returns, TDS, bank reconciliation", "Tamil (fluent), English (fluent), Hindi (basic)"]},
+   {"title": "Education", "items": [{"what": "B.Com", "when": "2016", "where": "Sample Arts and Science College, Coimbatore"}]}]},
+ "gap-exams": {"label": "after exam years", "name": "Vikas Kumar", "contact": "Patna | 98XXX XXXXX | vikas.kumar@example.com",
+  "sections": [
+   {"title": "About", "items": ["B.Sc. graduate with two years of teaching and good typing speed. Looking for an operations or back office role in Patna or Kolkata."]},
+   {"title": "Experience", "items": [
+    {"what": "Maths tutor, part time, Sample Coaching Centre, Patna", "when": "2 years (August 2024 to now)", "lines": ["Teach two batches of 25 students for classes 9 and 10.", "Keep attendance and test marks in Google Sheets and send them to parents each month."]},
+    {"what": "Prepared for bank and SSC exams, full time", "when": "July 2023 to June 2026", "lines": ["Cleared the first stage of IBPS Clerk in 2024."]}]},
+   {"title": "Skills", "items": ["Excel (formulas, pivot tables), Google Sheets, Word", "Typing: 42 words a minute in English, 35 in Hindi", "Hindi (fluent), English (good)"]},
+   {"title": "Certificates", "items": ["Excel for office work, online course, 30 hours, 2026", "Course on Computer Concepts (CCC), 2023"]},
+   {"title": "Education", "items": [
+    {"what": "B.Sc. Mathematics", "when": "2020 to 2023", "where": "Sample Science College, Patna. 68.5%"},
+    {"what": "Class 12, Science, Bihar Board", "when": "2020", "where": "74.2%"}]}]}
+}
