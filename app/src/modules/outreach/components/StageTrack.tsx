@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { setStageAction } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
-import { Button, Dialog, Icon } from '@/components/ui';
+import { Button, Dialog, Icon, TipSlot } from '@/components/ui';
 import { MANUAL_STAGES, OUTREACH_STAGES } from '../constants';
 import { STAGE_LABEL, type TrackerStage } from '../types';
 import own from './application.module.css';
@@ -105,6 +105,7 @@ export function StageSteps({
 
   return (
     <>
+      {settable.length > 0 ? <TipSlot id="application-stage" isInset /> : null}
       <ol className={own.steps} aria-label="Stage" data-busy={isPending || undefined}>
         {stages.map((stage, index) => {
           const isNow = index === at;

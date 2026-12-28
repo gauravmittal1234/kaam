@@ -3,6 +3,7 @@ import { ButtonLink, Card, EmptyState, Frame, PageHeader, Stack } from '@/compon
 import { requirePageUser } from '@/lib/auth';
 import { getMatchReadiness } from '@/modules/matching';
 import { AddJob, HowItGoes } from '@/modules/reach/components';
+import { SetUpLink } from '../../SetUpLink';
 
 export const metadata: Metadata = { title: 'Add a job' };
 export const dynamic = 'force-dynamic';
@@ -23,11 +24,7 @@ export default async function AddJobPage() {
             art="resume"
             title="Your profile isn't confirmed yet"
             tall
-            action={
-              <ButtonLink href="/onboarding" variant="primary">
-                Set up your profile
-              </ButtonLink>
-            }
+            action={<SetUpLink userId={user.id} />}
           >
             A job is held against a profile you have checked. Add your resume first.
           </EmptyState>

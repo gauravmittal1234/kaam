@@ -87,6 +87,39 @@ export interface Trouble {
   entry?: string;
 }
 
+/** The first thing that must be put right, or null. */
+export function troubleIn(about: About, jobs: Job[], schools: School[]): Trouble | null {
+  if (!about.fullName.trim()) return { text: 'Your name is needed.', target: FIELD.name };
+  for (const job of jobs) {
+    const badYear = !isYear(job.startYear) ? 'start' : !isYear(job.endYear) ? 'end' : null;
+    if (badYear) {
+      return {
+        text: 'Four digits, like 2021.',
+        target: FIELD.of(job.uid, badYear),
+        entry: job.uid,
+      };
+    }
+    if (!job.company.trim() || !job.title.trim()) {
+      return {
+        text: job.company.trim() ? 'Job title is needed.' : 'Company is needed.',
+        target: FIELD.of(job.uid, job.company.trim() ? 'title' : 'first'),
+        entry: job.uid,
+      };
+    }
+  }
+  for (const school of schools) {
+    const badYear = !isYear(school.startYear) ? 'start' : !isYear(school.endYear) ? 'end' : null;
+    if (badYear || !school.institution.trim()) {
+      return {
+        text: badYear ? 'Four digits, like 2021.' : 'School or college is needed.',
+        target: FIELD.of(school.uid, badYear ?? 'first'),
+        entry: school.uid,
+      };
+    }
+  }
+  return null;
+}
+
 export type ProfileDraft = ReturnType<typeof useProfileDraft>;
 
 export function useProfileDraft(initial: ProfileInput, sources: Sources) {
@@ -139,6 +172,8 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
   );
   /** Lines the person has said are right. Kept here only: it shortens the list to check. */
   const [agreed, setAgreed] = useState<ReadonlySet<string>>(new Set());
+  const [asked, setAsked] = useState<string | null>(null);
+  const trouble = troubleIn(about, jobs, schools);
 
   const editLines = (job: string, change: (lines: Line[]) => Line[]) =>
     setJobs((list) =>
@@ -197,40 +232,13 @@ export function useProfileDraft(initial: ProfileInput, sources: Sources) {
     },
     removeSkill: (target: string) => setSkills((list) => list.filter((it) => it.uid !== target)),
 
-    /** The first thing that must be put right, or null. */
+    /** The first thing that must be put right, or null. From then on its field says so. */
     findTrouble: (): Trouble | null => {
-      if (!about.fullName.trim()) return { text: 'Your name is needed.', target: FIELD.name };
-      for (const job of jobs) {
-        const badYear = !isYear(job.startYear) ? 'start' : !isYear(job.endYear) ? 'end' : null;
-        if (badYear) {
-          return {
-            text: 'Enter each year as four digits, like 2021.',
-            target: FIELD.of(job.uid, badYear),
-            entry: job.uid,
-          };
-        }
-        if (!job.company.trim() || !job.title.trim()) {
-          return {
-            text: job.company.trim() ? 'Job title is needed.' : 'Company is needed.',
-            target: FIELD.of(job.uid, job.company.trim() ? 'title' : 'first'),
-            entry: job.uid,
-          };
-        }
-      }
-      for (const school of schools) {
-        const isBadYear = !isYear(school.startYear) || !isYear(school.endYear);
-        if (isBadYear || !school.institution.trim()) {
-          return {
-            text: isBadYear
-              ? 'Enter each year as four digits, like 2021.'
-              : 'School or college is needed.',
-            target: FIELD.of(school.uid, isBadYear ? 'start' : 'first'),
-            entry: school.uid,
-          };
-        }
-      }
-      return null;
+      setAsked(trouble?.target ?? null);
+      return trouble;
     },
+    /** What to say beside a control: only once they asked to go on, and until it is right. */
+    errorAt: (id: string) => (asked === id && trouble?.target === id ? trouble.text : undefined),
     build: (): ProfileInput => ({
       ...about,
       experience: jobs.map((job) => ({

@@ -6,6 +6,7 @@ import { listOwnApplications } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
 import { getConfirmedProfile } from '@/modules/profile';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -40,9 +41,13 @@ export default async function MessagesPage() {
             icon="chat"
             tall
             action={
-              <ButtonLink href={hasProfile ? '/matches' : '/onboarding'} variant="primary">
-                {hasProfile ? 'Find a job to write to' : 'Add your resume first'}
-              </ButtonLink>
+              hasProfile ? (
+                <ButtonLink href="/matches" variant="primary">
+                  Find a job to write to
+                </ButtonLink>
+              ) : (
+                <SetUpLink userId={user.id} />
+              )
             }
           >
             When you send a pitch, the answer comes back here and you reply from here.

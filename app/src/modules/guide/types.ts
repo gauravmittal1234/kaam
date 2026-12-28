@@ -33,13 +33,26 @@ export interface HiringFacts {
   isVerified: boolean;
   /** Rolish has looked at the company: applications can arrive. */
   isReviewed: boolean;
+  /** Somebody of the team posted one here. */
   hasRole: boolean;
+  /** Open roles read from the company's own job board: listed, and posted by nobody here. */
+  foundRoles: number;
   applicants: number;
   /** Applicants moved to a stage, or a conversation begun. */
   answered: number;
   teammates: number;
 }
 export type Facts = CandidateFacts | HiringFacts;
+
+/**
+ * Setting up is the first two steps of the path on Home, and is counted as those, so that one
+ * number means one thing from the first screen on. guide-rules.test.ts holds it to the path.
+ */
+export const CANDIDATE_STEPS = 6;
+export const SET_UP_STEP = {
+  resume: { at: 1, name: 'Your resume' },
+  wants: { at: 2, name: 'What you want' },
+} as const;
 
 export type StepState =
   | 'done'

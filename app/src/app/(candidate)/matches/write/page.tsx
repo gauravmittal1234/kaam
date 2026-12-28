@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, EmptyState, Frame, PageHeader, Stack } from '@/components/ui';
+import { Card, EmptyState, Frame, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isPitchDraftingOn } from '@/modules/pitch';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { HowItGoes, WriteToCompany } from '@/modules/reach/components';
+import { SetUpLink } from '../../SetUpLink';
 
 export const metadata: Metadata = { title: 'Write to a company' };
 export const dynamic = 'force-dynamic';
@@ -27,11 +28,7 @@ export default async function WriteToCompanyPage() {
             art="resume"
             title="Your profile isn't confirmed yet"
             tall
-            action={
-              <ButtonLink href="/onboarding" variant="primary">
-                Set up your profile
-              </ButtonLink>
-            }
+            action={<SetUpLink userId={user.id} />}
           >
             A pitch is written only from what you confirmed. Add your resume first.
           </EmptyState>

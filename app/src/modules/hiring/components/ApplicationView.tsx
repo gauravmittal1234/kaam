@@ -9,6 +9,7 @@ import {
   DotLine,
   Icon,
   Stack,
+  TipSlot,
 } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
@@ -180,6 +181,7 @@ export function ApplicationView({
           </div>
           <div className={styles.decide}>{decide}</div>
         </div>
+        <TipSlot id="applicant-stage" isInset />
         <div className={styles.stage}>
           <StagePath stage={stage} />
           <Badge tone={STAGE_TONE[stage]}>

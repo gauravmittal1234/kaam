@@ -19,7 +19,7 @@ import {
 } from '@/modules/profile/components';
 import { getSpokenState, isSpokenOn } from '@/modules/spoken';
 
-export const metadata: Metadata = { title: 'Set up your profile' };
+export const metadata: Metadata = { title: 'Your resume' };
 export const dynamic = 'force-dynamic';
 
 /** Resume in, profile out: start, reading, check and confirm, or what went wrong. */

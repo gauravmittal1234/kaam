@@ -11,6 +11,7 @@ import {
   Money,
   Popover,
   RangeBar,
+  TipSlot,
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
 import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
@@ -372,6 +373,7 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
+      {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>
           <RangeBar

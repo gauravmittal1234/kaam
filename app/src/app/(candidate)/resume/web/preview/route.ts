@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const user = await requireRole('candidate');
     const source = await getResumeSource(user.id);
-    if (!source) throw errors.notFound('Set up your profile first.');
+    if (!source) throw errors.notFound('Add your resume first.');
     const settings = await getResumeSettings(user.id);
     const asked = new URL(request.url).searchParams;
     const shown = new Set((asked.get('show') ?? '').split('.'));

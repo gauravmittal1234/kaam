@@ -30,6 +30,7 @@ export function AboutFields({ draft, isShort }: { draft: ProfileDraft; isShort?:
       <div>
         <Field
           id={FIELD.name}
+          error={draft.errorAt(FIELD.name)}
           label="Full name"
           name="fullName"
           value={about.fullName}
@@ -90,6 +91,7 @@ export function JobFields({ draft, job, at }: { draft: ProfileDraft; job: Job; a
       <div className={styles.grid2}>
         <Field
           id={FIELD.of(job.uid, 'first')}
+          error={draft.errorAt(FIELD.of(job.uid, 'first'))}
           label="Company"
           name={`company-${job.uid}`}
           value={job.company}
@@ -99,6 +101,7 @@ export function JobFields({ draft, job, at }: { draft: ProfileDraft; job: Job; a
         />
         <Field
           id={FIELD.of(job.uid, 'title')}
+          error={draft.errorAt(FIELD.of(job.uid, 'title'))}
           label="Job title"
           name={`title-${job.uid}`}
           value={job.title}
@@ -117,6 +120,7 @@ export function JobFields({ draft, job, at }: { draft: ProfileDraft; job: Job; a
             />
             <YearField
               id={FIELD.of(job.uid, 'start')}
+              error={draft.errorAt(FIELD.of(job.uid, 'start'))}
               label={`Job ${at} start year`}
               name={`startYear-${job.uid}`}
               hideLabel
@@ -137,6 +141,7 @@ export function JobFields({ draft, job, at }: { draft: ProfileDraft; job: Job; a
             />
             <YearField
               id={FIELD.of(job.uid, 'end')}
+              error={draft.errorAt(FIELD.of(job.uid, 'end'))}
               label={`Job ${at} end year`}
               name={`endYear-${job.uid}`}
               hideLabel
@@ -212,6 +217,7 @@ export function SchoolFields({ draft, school }: { draft: ProfileDraft; school: S
         <div className={styles.wide}>
           <Field
             id={FIELD.of(school.uid, 'first')}
+            error={draft.errorAt(FIELD.of(school.uid, 'first'))}
             label="School or college"
             name={`institution-${school.uid}`}
             value={school.institution}
@@ -235,12 +241,15 @@ export function SchoolFields({ draft, school }: { draft: ProfileDraft; school: S
         />
         <YearField
           id={FIELD.of(school.uid, 'start')}
+          error={draft.errorAt(FIELD.of(school.uid, 'start'))}
           label="Start year"
           name={`eduStart-${school.uid}`}
           value={school.startYear}
           onChange={(value) => patch({ startYear: value })}
         />
         <YearField
+          id={FIELD.of(school.uid, 'end')}
+          error={draft.errorAt(FIELD.of(school.uid, 'end'))}
           label="End year"
           name={`eduEnd-${school.uid}`}
           value={school.endYear}

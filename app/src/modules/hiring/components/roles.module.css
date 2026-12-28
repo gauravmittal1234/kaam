@@ -10,6 +10,12 @@
 .phoneOnly {
   display: none;
 }
+/* The phone shows the place on a line of its own already. */
+.placeUnder {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .parts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -296,6 +302,9 @@
 @media (max-width: 640px) {
   .phoneOnly {
     display: inline;
+  }
+  .placeUnder {
+    display: none;
   }
   .new {
     height: 24px;

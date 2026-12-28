@@ -184,7 +184,9 @@ describe('publishing', () => {
   });
 
   it('needs a profile and something to show', async () => {
-    await expect(publishWebPage(await createTestUser('new'), form())).rejects.toThrow(/profile/);
+    await expect(publishWebPage(await createTestUser('new'), form())).rejects.toThrow(
+      /Add your resume first/,
+    );
     await saveResumeSettings(asha, {
       ...DEFAULT_SETTINGS,
       sections: { summary: false, experience: false, education: false, skills: false },

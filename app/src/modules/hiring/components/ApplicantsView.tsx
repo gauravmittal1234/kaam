@@ -13,12 +13,13 @@ import {
   RecordList,
   RecordRow,
   Segmented,
-  shortWhen,
   SplitList,
   SplitPane,
   SplitView,
   Stack,
   Tabs,
+  TipSlot,
+  shortWhen,
 } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
@@ -139,6 +140,7 @@ export function ApplicantsView({
     return (
       <div className={styles.boardPage}>
         {toolbar}
+        <TipSlot id="applicant-board" />
         <ApplicantsBoard list={list} />
         <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </div>
@@ -343,22 +345,25 @@ function ApplicantPane({
         </>
       }
       foot={
-        <div className={styles.foot}>
-          <p className={styles.next} data-yours={move.isYours || undefined}>
-            {move.text}
-          </p>
-          <div className={styles.actions} data-tip="applicant-answer">
-            {move.action ? (
-              <PaneAction applicationId={applicationId} action={move.action} full={full} />
-            ) : null}
-            {isReply ? null : (
-              <ButtonLink href={`/hiring/messages?application=${applicationId}`} variant="quiet">
-                Message
-              </ButtonLink>
-            )}
-            {isClosed ? null : (
-              <PassButton applicationId={applicationId} candidateName={candidateName} />
-            )}
+        <div className={styles.answer}>
+          <TipSlot id="applicant-answer" />
+          <div className={styles.foot}>
+            <p className={styles.next} data-yours={move.isYours || undefined}>
+              {move.text}
+            </p>
+            <div className={styles.actions} data-tip="applicant-answer">
+              {move.action ? (
+                <PaneAction applicationId={applicationId} action={move.action} full={full} />
+              ) : null}
+              {isReply ? null : (
+                <ButtonLink href={`/hiring/messages?application=${applicationId}`} variant="quiet">
+                  Message
+                </ButtonLink>
+              )}
+              {isClosed ? null : (
+                <PassButton applicationId={applicationId} candidateName={candidateName} />
+              )}
+            </div>
           </div>
         </div>
       }

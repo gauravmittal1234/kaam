@@ -1,11 +1,15 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isPathShown, isFinished, pathFor } from './steps';
 import { isTipOn, tipsFor, TIPS } from './tips';
 import {
+  CANDIDATE_STEPS,
   KNOWS_THE_WAY,
   NEW_FOR_DAYS,
   PATH_FINISHED,
   PATH_HIDDEN,
+  SET_UP_STEP,
   TEAM_SKIPPED,
   tipMark,
   TIPS_AGAIN,
@@ -28,6 +32,7 @@ const HIRING: HiringFacts = {
   isVerified: false,
   isReviewed: false,
   hasRole: false,
+  foundRoles: 0,
   applicants: 0,
   answered: 0,
   teammates: 0,
@@ -54,6 +59,20 @@ describe('the steps of a candidate', () => {
     expect(pathFor(facts)).toMatchObject({ openId: null, done: 6 });
     expect(isFinished(pathFor(facts))).toBe(true);
   });
+});
+
+it('setting up is counted in the steps of that same path', () => {
+  const { steps } = pathFor(NEWCOMER);
+  for (const { at, name } of Object.values(SET_UP_STEP)) {
+    expect(steps[at - 1]?.label).toBe(name);
+  }
+  expect(CANDIDATE_STEPS).toBe(steps.length);
+  // No screen of setting up keeps a count of its own.
+  const folder = path.resolve(process.cwd(), 'src/modules/profile/components');
+  const counting = readdirSync(folder).filter((file) =>
+    readFileSync(path.join(folder, file), 'utf8').includes('`Step ${'),
+  );
+  expect(counting).toEqual(['SetupStep.tsx']);
 });
 
 describe('the steps of a hiring team', () => {
@@ -107,6 +126,16 @@ describe('the tips', () => {
       expect(tip.text.split(' ').length, tip.id).toBeLessThanOrEqual(18);
       expect(tip.title + tip.text).not.toMatch(/[—–]|\bCV\b/);
     }
+  });
+
+  it('has one place in a page for each tip, so none lies over what it speaks about', () => {
+    const root = path.resolve(process.cwd(), 'src');
+    const pages = (readdirSync(root, { recursive: true }) as string[])
+      .filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
+      .map((file) => readFileSync(path.join(root, file), 'utf8'))
+      .join('');
+    const places = [...pages.matchAll(/<TipSlot id="([^"]+)"/g)].map(([, id]) => id).sort();
+    expect(places).toEqual(TIPS.map((tip) => tip.id).sort());
   });
 
   it('gives each side its own, and none that was closed', () => {

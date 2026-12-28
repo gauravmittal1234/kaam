@@ -247,6 +247,9 @@
   .roles :is(th, td):is(:nth-child(2), :last-child) {
     display: none;
   }
+  .roles thead th:nth-last-child(2) {
+    border-top-right-radius: calc(var(--r-lg) - 1px);
+  }
 }
 
 /* ---- everyone by stage, at the side ---- */

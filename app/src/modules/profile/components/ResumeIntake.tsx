@@ -132,7 +132,7 @@ export function ResumeIntake({
       data-pasting={isPasting || undefined}
     >
       <div className={styles.top}>
-        {isSetup ? <SetupStep step={1} /> : null}
+        {isSetup ? <SetupStep step="resume" part={0.25} /> : null}
         <PageHeader
           title={hasProfile ? 'Replace your resume' : 'Start with your resume'}
           subtitle={

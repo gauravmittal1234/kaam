@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PageHeader, Stack } from '@/components/ui';
+import { PageHeader, Stack, TipSlot } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
@@ -56,6 +56,7 @@ export default async function ProgressPage() {
           />
         }
       />
+      <TipSlot id="plan-goal" />
       <Plan
         counts={view.counts}
         roleType={view.roleType}

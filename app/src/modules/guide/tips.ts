@@ -40,7 +40,7 @@ export const TIPS: readonly Tip[] = [
     path: '/matches/:id',
     // On a phone the button is in the bar at the foot.
     anchor: ':is([data-tip="job-pitch"], [data-phone-only]) button',
-    title: 'Start here when you like it',
+    title: 'Like this job? Write a pitch',
     text: 'We draft an email, a case study and a resume for this job. Nothing is sent.',
     isUsed: (facts) => facts.hasPitch || facts.sent > 0,
   },
@@ -69,7 +69,7 @@ export const TIPS: readonly Tip[] = [
     path: '/progress',
     anchor: 'input[type="range"]',
     title: 'Set your own pace',
-    text: 'Drag it, and the plan shows where that pace leads.',
+    text: 'Drag the slider, and the plan shows where that pace leads.',
     isUsed: (facts) => facts.hasGoal,
   },
   {

@@ -85,6 +85,25 @@ describe('the path of a hiring team, from the records', () => {
   });
 });
 
+it('does not tick "First role" for roles read from the company’s own job board', async () => {
+  const { priya } = await setUpApplicationWorld();
+  const role = async () => {
+    const guide = (await getHiringGuide(priya.user.id, priya.actor))!;
+    return [guide.path.steps.find((step) => step.id === 'role')?.state, guide.facts.foundRoles];
+  };
+  const posted = await getPool().query<{ id: number }>(
+    `SELECT id FROM roles WHERE company_id = $1 AND provider = 'kaam'`,
+    [priya.actor.companyId],
+  );
+  const [, found] = await role();
+  if (posted.rows.length > 0) expect((await role())[0]).toBe('done');
+  await getPool().query(
+    `UPDATE roles SET provider = 'greenhouse' WHERE company_id = $1 AND provider = 'kaam'`,
+    [priya.actor.companyId],
+  );
+  expect(await role()).toEqual(['ready', Number(found) + posted.rows.length]);
+});
+
 describe('the tips of one person', () => {
   it('stay closed until they ask for them again, and closing twice is fine', async () => {
     const userId = await createTestUser('tips');
