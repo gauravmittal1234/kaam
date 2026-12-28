@@ -217,3 +217,12 @@ kbd {
   outline-offset: 3px;
   border-radius: var(--r-md);
 }
+/* A row that runs to the edge of a card, which cuts off what goes past it. */
+ol[data-tipped] {
+  outline-offset: -2px;
+}
+/* A tab is only its word, and a ring would touch it. The tip stands right above. */
+[role='tab'][data-tipped] {
+  outline: none;
+  border-radius: 0;
+}
