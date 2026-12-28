@@ -306,7 +306,9 @@ export function buildResume(
   const projects = extras.projects.map(projectOf).filter((project) => project.title !== '');
   const listOf = (title: string, lines: string[]): ResumeDocSection | null =>
     lines.length > 0 ? { kind: 'text', title, lines, isList: true } : null;
-  const languages = filled(extras.languages).join(', ');
+  // "English, fluent; Hindi, native": the comma is theirs, so it cannot also part the lines.
+  const spoken = filled(extras.languages);
+  const languages = spoken.join(spoken.some((line) => line.includes(',')) ? '; ' : ', ');
   const groups = template.groupsSkills ? groupSkills(skills) : null;
   const parts: Record<ResumePart, ResumeDocSection | null> = {
     results: results.length > 0 ? { kind: 'results', title: 'Key results', items: results } : null,
