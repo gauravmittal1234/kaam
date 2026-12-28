@@ -1,4 +1,5 @@
 import { Avatar, Badge, Icon } from '@/components/ui';
+import { BrokenRules } from '@/modules/email-rules/components';
 import {
   CANCEL_REASON_TEXT,
   formatDay,
@@ -77,6 +78,7 @@ export function FollowUp({
 
       {(status === 'needs_approval' || status === 'approved' || status === 'failed') && hasText ? (
         <>
+          <BrokenRules broken={message.brokenRules} />
           <Letter message={message} testId="follow-up-body" />
           {assistant ? (
             <AssistantNote appName={assistant} />

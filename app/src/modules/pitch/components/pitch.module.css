@@ -635,6 +635,13 @@
   padding: var(--sp-2) var(--pad);
 }
 
+/* A note that stands on the sheet, in line with its words. */
+.onSheet {
+  padding: 8px var(--pad) 0;
+}
+.onSheet > * {
+  margin: 0;
+}
 .document {
   --pad: 40px;
   border-radius: 14px;

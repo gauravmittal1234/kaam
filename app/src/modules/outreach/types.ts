@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BrokenRule } from '@/modules/email-rules/rules';
 import type { RecipientType } from '@/modules/pitch/schema';
 import type { SelfSent } from '@/modules/pitch/types';
 import {
@@ -146,6 +147,8 @@ export interface MessageView {
   /** Of who it goes to, its subject and its text, as shown. Approving sends it back. */
   fingerprint: string;
   evidence: EvidenceItem[];
+  /** The candidate's own standing rules this breaks, while it can still be changed. */
+  brokenRules: BrokenRule[];
   isEdited: boolean;
   draftFailure: string | null;
   approvedAt: Date | null;

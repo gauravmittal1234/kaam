@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BrokenRule } from '@/modules/email-rules/rules';
 import type { AddressProvenance } from '@/ports/email-finder';
 import type {
   CheckStatus,
@@ -260,6 +261,8 @@ export interface PitchView {
   resumeContact: string[];
   claims: ClaimView[];
   counts: { supported: number; flagged: number; notChecked: number };
+  /** The candidate's own standing rules that the email breaks as it reads now. */
+  brokenRules: BrokenRule[];
   recipients: RecipientView[];
   plan: PlanView | null;
   /** Set when no person with an address is on the pitch. */

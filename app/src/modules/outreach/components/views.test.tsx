@@ -24,6 +24,7 @@ const message = (over: Partial<MessageView>): MessageView => ({
   subject: 'Hello',
   body: 'Text',
   evidence: [],
+  brokenRules: [],
   isEdited: false,
   draftFailure: null,
   approvedAt: at,

@@ -165,6 +165,7 @@ const SECTIONS = [
   { href: '#pay', label: 'Pay' },
   { href: '#companies', label: 'Companies' },
   { href: '#emails', label: 'Morning email' },
+  { href: '#email-rules', label: 'Email rules' },
   { href: '#mailbox', label: 'Mailbox' },
 ];
 /** Where the slider ends, in lakhs. A larger figure is typed. */

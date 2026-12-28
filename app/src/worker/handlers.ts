@@ -34,6 +34,7 @@ import '@/modules/offers/account';
 import '@/modules/outreach/account';
 import '@/modules/panel/account';
 import '@/modules/pay/account';
+import '@/modules/email-rules/account';
 import '@/modules/picks/account';
 import '@/modules/pitch/account';
 import '@/modules/prep/account';

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
+import { getEmailRules, rulesPrompt } from '@/modules/email-rules';
 import type { LlmDataSection } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { loadContext, trackedUnits } from './context';
@@ -58,7 +59,7 @@ export async function writeCheckedParagraphs(
     task: request.task,
     quality: 'quality',
     system: WRITING_RULES,
-    prompt: request.prompt,
+    prompt: request.prompt + rulesPrompt(await getEmailRules(userId)),
     data: [
       ...context.sources.map((source) => ({
         label: source.id === 'profile' ? 'candidate_profile' : `source ${source.id}`,

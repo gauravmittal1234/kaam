@@ -4,6 +4,7 @@ import type { DbOrTx } from '@/lib/db';
 import { errors } from '@/lib/errors';
 import { enqueueIn, enqueueUnique } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
+import { getEmailRules, signOffFor } from '@/modules/email-rules';
 import {
   draftFailureMessage,
   isDoNotContact,
@@ -107,6 +108,10 @@ const greeting = (name: string | null) => {
   return first ? `Hi ${first},` : 'Hello,';
 };
 
+/** How the program signs an email: the whole name, or the first when a standing rule says so. */
+const isOwnName = (part: string, name: string) =>
+  part === name.trim() || part === name.trim().split(/\s+/)[0];
+
 const PROGRAM_GREETING = /^(Hello|Hi [^\n]{1,80}),$/;
 
 /**
@@ -125,7 +130,7 @@ export function earlierParagraphs(body: string, candidateName: string, pageToken
         part !== '' &&
         part !== link &&
         !part.includes(pageToken) &&
-        part !== candidateName.trim() &&
+        !isOwnName(part, candidateName) &&
         !(index === 0 && PROGRAM_GREETING.test(part)),
     )
     .join('\n\n');
@@ -353,7 +358,7 @@ export async function runDraft(
 
   const parts = [greeting(message.toName), written.text];
   if (message.kind === 'follow_up') parts.push(linkLine(outreach.pageToken));
-  parts.push(outreach.pageCandidateName);
+  parts.push(signOffFor(outreach.pageCandidateName, await getEmailRules(message.userId)));
   const evidence: EvidenceItem[] = written.claims
     .filter((claim) => claim.status === 'supported' && claim.quote)
     .map((claim) => ({
