@@ -1073,3 +1073,14 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - One real pitch was sent and received through Gmail. The reply is still to come.
 - Faults the tests and the judge found, now fixed: a dropped connection replaced the screen and lost typed text (525); an application page slid sideways on a phone; the plan's drag handle covered the step beneath it; a long web address widened the resume page; staff screens read insider tables directly (529).
 - Not done: Safari and Firefox, a real call, a real assistant, and hiring sign-in on the live server.
+
+## 29 December 2026: resumes, a calmer website, and ideas from other platforms
+
+- **Resume:** 14 templates, grouped by the kind of role; a reviewer that names one thing at a time and offers the words or asks for the missing number; 8 designs for the web resume, which now has a tab of its own. Sources: `docs/research/11-resume-templates-and-review.md`.
+- **New people:** a "Get started" path on Home and short hints on the pages.
+- **Ideas from the benchmark** (`docs/research/13` to `15`): 11 built, "Is this job real?" among them; the listing inside Claude and ChatGPT is prepared only (`docs/AI_LISTING.md`); two wait, because they need companies first.
+- **Off until the founder says yes:** `/check`, `/preview` and the resume comparison on it.
+- **Website:** calmer, with comparison pages, a list of recently funded startups, interview questions and calculators. Strategy: `docs/research/12-seo-strategy.md`.
+- **Against the real services, once, with made-up people:** five recordings in one request, 26 seconds to write down and 15 to draft. The Hindi was right and no number was invented. The last two words of one recording were lost; why is not known.
+- Decisions 544 to 581.
+- Not done: spoken answers with real voices or on a phone, Safari and Firefox, a real assistant, and post formats from real job boards for `/check`.
