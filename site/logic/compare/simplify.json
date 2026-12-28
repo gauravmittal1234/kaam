@@ -1,0 +1,164 @@
+{
+ "name": "Simplify",
+ "group": "apply",
+ "order": 1,
+ "page": true,
+ "site": "https://simplify.jobs/",
+ "sources": {
+  "copilot": {
+   "name": "Simplify: Copilot",
+   "url": "https://simplify.jobs/copilot",
+   "checked": "2026-12-29"
+  },
+  "price": {
+   "name": "Simplify Help: features and pricing",
+   "url": "https://help.simplify.jobs/articles/5623502-whats-included-in-simplify-features-and-pricing",
+   "checked": "2026-12-29"
+  },
+  "fill": {
+   "name": "Simplify Help: filling in applications",
+   "url": "https://help.simplify.jobs/articles/2415391-use-copilot-to-autofill-applications",
+   "checked": "2026-12-29"
+  },
+  "auto": {
+   "name": "Simplify Help: Autopilot",
+   "url": "https://help.simplify.jobs/articles/1787280-apply-to-a-job-with-autopilot",
+   "checked": "2026-12-29"
+  },
+  "where": {
+   "name": "Simplify Help: countries it covers",
+   "url": "https://help.simplify.jobs/articles/6895855-supported-countries-and-regions",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A browser add-on that fills in job forms from your profile",
+   "source": "copilot"
+  },
+  "suits": {
+   "say": "People who apply on company websites often and are tired of typing the same things",
+   "source": "copilot"
+  },
+  "price": {
+   "say": "The add-on and tracker are free. Simplify+ is US$19.99 a week, US$39.99 a month or US$89.99 for 3 months, before tax",
+   "source": "price"
+  },
+  "runs": {
+   "say": "Browser add-on and website",
+   "source": "copilot"
+  },
+  "india": {
+   "say": "India is on its list of countries for jobs and matches",
+   "source": "where"
+  },
+  "forms": {
+   "say": "Works on more than 100 application systems",
+   "source": "copilot"
+  },
+  "press": {
+   "say": "You read each page and press the employer’s Submit button yourself, unless you change that setting",
+   "source": "fill"
+  },
+  "gaps": {
+   "say": "A site it does not know stays empty, and old answers may be reused, so check company names and dates",
+   "source": "fill"
+  },
+  "auto": {
+   "say": "Autopilot is a separate feature that sends applications for you. You do not see the form before it goes",
+   "source": "auto"
+  },
+  "credits": {
+   "say": "Simplify+ gives 100 Autopilot credits a week, and each application uses one. Free users can earn 5 for the next day by looking at their matches",
+   "source": "price"
+  },
+  "plus": {
+   "say": "Cover letters, tailored resumes and new answers to odd questions need Simplify+",
+   "source": "fill"
+  },
+  "freeplan": {
+   "say": "Free: form filling, a job tracker, a resume builder and a link to Gmail",
+   "source": "price"
+  },
+  "trial": {
+   "say": "Some people are offered a 3-day trial for US$2.97",
+   "source": "price"
+  },
+  "open": {
+   "say": "Yes. You add it to your browser",
+   "source": "copilot"
+  },
+  "gets": {
+   "say": "Its own form, filled in from your profile",
+   "source": "copilot"
+  },
+  "s1": {
+   "say": "You fill in a profile once and add the extension to your browser.",
+   "source": "copilot"
+  },
+  "s2": {
+   "say": "On an employer’s form you press one button and it fills in what it knows.",
+   "source": "fill"
+  },
+  "s3": {
+   "say": "You read every page, fix what is wrong and submit.",
+   "source": "fill"
+  },
+  "s4": {
+   "say": "The job is saved in your tracker.",
+   "source": "price"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Company forms",
+   "them": "forms",
+   "us": "forms"
+  },
+  {
+   "label": "What the company gets",
+   "them": "gets",
+   "us": "send"
+  },
+  {
+   "label": "Your say",
+   "them": "press",
+   "us": "approve"
+  },
+  {
+   "label": "Automatic sending",
+   "them": "auto",
+   "us": "press"
+  },
+  {
+   "label": "Jobs in India",
+   "them": "india",
+   "us": "jobs"
+  },
+  {
+   "label": "Tailored resume",
+   "them": "plus",
+   "us": "resume"
+  },
+  {
+   "label": "Keeping track",
+   "them": "freeplan",
+   "us": "track"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

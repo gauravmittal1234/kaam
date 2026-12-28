@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Search Chart Maker: Free Sankey Picture | Rolish</title>
+<meta name="description" content="Type how many jobs you applied to, replies, interviews and offers. Get a clean flow chart to download as PNG or copy, and one line on the weak step.">
+<meta property="og:title" content="Job Search Chart Maker: Free Sankey Picture | Rolish">
+<meta property="og:description" content="Type how many jobs you applied to, replies, interviews and offers. Get a clean flow chart to download as PNG or copy, and one line on the weak step.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rolish">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=a3baed18">
+<script src="/site.js?v=95953601" defer></script><script src="/tools/job-search-chart/page.js?v=1b9c858b" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="Rolish home"><i></i>Rolish</a>
+    <nav class="links" id="links" aria-label="Main"><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a><details class="more"><summary>Resources<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><a href="/guides/"><b>Guides</b><span>Mails to copy, sample resumes, what to say</span></a><a href="/compare/"><b>Compare</b><span>Job sites and tools side by side</span></a><a href="/tools/"><b>Free tools</b><span>Resume lines, interview questions, in-hand pay, notice</span></a></div></details></nav>
+    <a class="btn small" href="http://localhost:3100/sign-in">Invited? Sign in</a>
+    <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</header>
+<noscript><nav class="plain" aria-label="Pages"><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a><details class="more"><summary>Resources<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><a href="/guides/"><b>Guides</b><span>Mails to copy, sample resumes, what to say</span></a><a href="/compare/"><b>Compare</b><span>Job sites and tools side by side</span></a><a href="/tools/"><b>Free tools</b><span>Resume lines, interview questions, in-hand pay, notice</span></a></div></details></nav></noscript>
+<main id="main" tabindex="-1">
+<div class="wrap page-h"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/tools/">Free tools</a></li><li aria-current="page">Your search in one picture</li></ol></nav><h1>Your job search in one picture</h1><p class="lede">Type four numbers. You get a flow chart to keep or share, and one plain line about the weak step.</p><p class="checked">Last checked <time datetime="2026-12-29">29 December 2026</time></p></div><div class="wrap"><div class="tool" id="search">
+<form class="tool-in" data-tool novalidate>
+<div class="pair"><div class="field"><label for="applied">Jobs you applied to</label><input id="applied" class="big-in" inputmode="numeric" autocomplete="off" value="60" maxlength="6" aria-describedby="appliedE"><p class="err" id="appliedE"></p></div>
+<div class="field"><label for="replied">Companies that replied</label><input id="replied" class="big-in" inputmode="numeric" autocomplete="off" value="14" maxlength="6" aria-describedby="repliedH repliedE"><p class="hint" id="repliedH">A “no” counts as a reply.</p><p class="err" id="repliedE"></p></div></div>
+<div class="pair"><div class="field"><label for="interviews">Companies that interviewed you</label><input id="interviews" class="big-in" inputmode="numeric" autocomplete="off" value="6" maxlength="6" aria-describedby="interviewsE"><p class="err" id="interviewsE"></p></div>
+<div class="field"><label for="offers">Offers</label><input id="offers" class="big-in" inputmode="numeric" autocomplete="off" value="1" maxlength="6" aria-describedby="offersE"><p class="err" id="offersE"></p></div></div>
+<div class="field"><label for="time">How long it took (optional)</label><input id="time" autocomplete="off" maxlength="24" placeholder="4 months" aria-describedby="timeH"><p class="hint" id="timeH">Leave out company names and pay. Many people may see a picture you share.</p></div>
+<div class="step-w"><p class="lab-s">The weak step</p><p id="weak">You have an offer, and one is enough. If you search again, look at the first step: 46 of 60 applications got no reply.</p><p class="weak-to" id="weakTo"><a href="/guides/email-hiring-manager/">How to email a hiring manager</a></p></div>
+</form>
+<div class="tool-out">
+<canvas class="picture js-only" id="picture" width="1080" height="1080" role="img" aria-label="Flow chart of a sample job search"></canvas>
+<noscript><img class="picture" src="/img/search-sample.webp" width="1080" height="1080" alt="Flow chart of a sample search. 60 applications: 14 replies, 46 with no reply. 6 interviews, 8 with no interview. 1 offer, 5 with no offer."></noscript>
+<p class="out-n" id="pictureN">These are sample numbers. Type your own.</p>
+<div class="acts js-only"><button class="btn" type="button" id="save">Download picture</button><button class="btn line" type="button" id="copy">Copy picture</button><button class="btn line" type="button" id="share" hidden>Share</button></div>
+<p class="sr" role="status" aria-live="polite" id="said"></p>
+</div>
+</div>
+<noscript><p class="note">The form above needs JavaScript. The picture shows a sample, and the steps below can be worked out by hand.</p></noscript>
+</div><div class="wrap reading"><nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ol><li><a href="#what-to-count">What to count</a></li><li><a href="#how-to-read-your-weak-step">How to read your weak step</a></li><li><a href="#if-you-share-it">If you share it</a></li><li><a href="#how-it-is-drawn">How it is drawn</a></li></ol></details></nav><article class="prose"><h2 id="what-to-count">What to count</h2>
+<p>Count companies, not mails or rounds. Three interviews at one company are one interview here.</p>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">Box</th><th scope="col">What goes in</th></tr></thead><tbody><tr><td>Applied</td><td>Every job you sent something to, by any route</td></tr><tr><td>Replied</td><td>A person wrote or called, even to say no. An automatic "we got your application" is not a reply</td></tr><tr><td>Interviews</td><td>Companies where you had at least one real conversation about the job</td></tr><tr><td>Offers</td><td>Offers made to you, even if you said no to them</td></tr></tbody></table></div>
+<h2 id="how-to-read-your-weak-step">How to read your weak step</h2>
+<p>We compare your steps with each other, and name the one where the largest share fell out. We do not compare you with other people, because we found no sound average for India.</p>
+<ul><li><b>Few replies.</b> What you send is the thing to change. Pick fewer jobs and <a href="/guides/email-hiring-manager/">write to a person</a>, with one idea for their team.</li><li><b>Replies, but few interviews.</b> Look at how fast you answer, and at notice period and pay. See <a href="/guides/current-and-expected-ctc/">what to say for expected CTC</a>.</li><li><b>Interviews, but no offer.</b> Practise aloud. Start with <a href="/tools/interview-questions/">one likely question</a>. If they went quiet, send <a href="/tools/follow-up-email/">one short follow-up</a>.</li></ul>
+<p>With small numbers, luck decides a lot. Two interviews and no offer says almost nothing about you.</p>
+<h2 id="if-you-share-it">If you share it</h2>
+<p>The picture is yours. It has your four numbers, the time if you typed it, and our address in small letters at the foot. It holds no name and no company. If you are still employed, remember that your manager may be on LinkedIn too.</p>
+<h2 id="how-it-is-drawn">How it is drawn</h2>
+<p>The bands are true to your numbers: twice as many people out, twice as thick. Only a count too thin to be seen is drawn a little thicker. This kind of chart is called a Sankey diagram. It is drawn on your own device, and nothing you type is sent or saved.</p>
+<p>The advice here is our own view, written with the help of AI.</p><p class="quiet">Rolish helps people in India apply for jobs with an idea, not just a resume. It is in private testing. <a href="/">See how it works</a></p></article></div><section class="wrap kin-s"><h2>Read next</h2><ul class="cards"><li><a href="/guides/email-hiring-manager/"><h3>Emailing a hiring manager</h3><p>One full example, line by line</p></a></li><li><a href="/tools/interview-questions/"><h3>Likely interview questions</h3><p>One hard question from the job post, and what a good answer needs</p></a></li><li><a href="/tools/follow-up-email/"><h3>Follow-up email writer</h3><p>A short, polite mail and the day to send it</p></a></li></ul></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-g">
+      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
+      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
+      <div><h2>Resources</h2><a href="/guides/">Guides</a><a href="/compare/">Compare</a><a href="/tools/">Free tools</a><a href="/recently-funded-startups/">Funded startups with jobs</a></div><div class="big-only"><h2>Guides</h2><a href="/guides/email-hiring-manager/">Emailing a hiring manager</a><a href="/guides/mail-to-hr-for-job/">Mail to HR for a job</a><a href="/guides/resume-format-for-freshers/">Resume format for freshers</a><a href="/guides/current-and-expected-ctc/">Current and expected CTC</a><a href="/guides/notice-period-mail/">Notice period mails</a></div><div class="big-only"><h2>Free tools</h2><a href="/tools/resume-checker/">The missing line in your resume</a><a href="/tools/job-search-chart/">Your search in one picture</a><a href="/tools/interview-questions/">Likely interview questions</a><a href="/tools/follow-up-email/">Follow-up email writer</a><a href="/tools/before-you-resign/">Before you resign</a></div><div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">Private testing</a></div>
+    </div>
+    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up. The pictures of people were made by computer and show nobody real.</span></p>
+  </div>
+</footer>
+</body>
+</html>

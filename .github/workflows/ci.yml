@@ -53,6 +53,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # The public site: the sums behind its free tools, then a build, which stops on a dead link.
+  site:
+    name: Public site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test site/logic/*.test.mjs
+      - run: python3 site/build.py
+        env:
+          ROLISH_SITE_OUT: ${{ runner.temp }}/site
+
   # One job per screen width, side by side. Each job has its own Postgres service, so the
   # two never share a database.
   e2e:

@@ -1,0 +1,38 @@
+{
+ "name": "iimjobs",
+ "group": "india",
+ "order": 8,
+ "page": false,
+ "site": "https://www.iimjobs.com/",
+ "sources": {
+  "faq": {
+   "name": "iimjobs: questions about Pro",
+   "url": "https://www.iimjobs.com/faq",
+   "checked": "2026-12-29"
+  },
+  "call": {
+   "name": "Info Edge, call with investors, 28 May 2026 (PDF)",
+   "url": "https://www.infoedge.in/pdfs/financial_pdfs/f_Earnings/investor-concall-transcript-28May2026.pdf",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A job site from Info Edge, which also runs Naukri and Hirist",
+   "source": "call"
+  },
+  "suits": {
+   "say": "People in management and business roles, such as MBAs",
+   "source": "call"
+  },
+  "price": {
+   "say": "Free to use. Pro is ₹2,000 for 6 months",
+   "source": "faq"
+  },
+  "runs": {
+   "say": "Website",
+   "source": "faq"
+  }
+ },
+ "rows": []
+}

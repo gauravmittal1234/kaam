@@ -12,11 +12,13 @@ This policy says what Rolish knows about you, why, who else sees it, how long it
 - **Pitches.** The drafts, what you approved, who you sent them to, and views of the page your pitch links to. We do not put tracking pixels in emails.
 - **People you write to.** The name and work email of a hiring manager or recruiter that you typed. We use it to send the message you approved, and to stop one person from being written to too often.
 - **Your LinkedIn connections, if you upload them.** Names, profile addresses, companies, job titles and dates from the file LinkedIn gives you. Email addresses in the file are dropped. We never sign in to LinkedIn.
+- **People you add by hand.** The name, company and job title you type, and how you know them. Only you see them.
+- **Jobs you add, reminders and your rules for emails.** The link or text you paste, and what you write there. Only you see them.
 - **People you add from the side panel, if you install it.** When you click its icon on a LinkedIn profile, it sends us the address of that profile, and the name, company and job title you type. It does not read the page. Any other address stays in your browser.
 - **Interviews, offers and messages** that you or a hiring team put on Rolish.
 - **Interview preparation, if you ask for it.** The company, the role, the job description, and anything you type about the interview, with the preparation written for you. See "Preparing for an interview" below.
 - **Interview notes, if you record a call.** The sound while it is being written down, the words, and the notes made from them. See "Recording a call" below.
-- **Groups.** What you post, the name you choose there, and reports.
+- **Groups and search parties.** What you post, the name you choose there, and reports. In a search party your friends see how many pitches you sent this week only if you turn that on, and read a page of yours only if you share it.
 - **Insider sessions.** What you book or offer, session notes, private feedback, reports and payment records. For insiders we also keep a scrambled form of the work address that was checked, the company and the date.
 - **Hiring teams.** Your work email, the company it belongs to and when it was last checked, the roles you post, and your notes and messages.
 - **Safety records.** What was done, by which account and when, and a scrambled form of network addresses to stop misuse of sign-in and forms.
@@ -41,6 +43,7 @@ Disconnecting in Preferences ends our access and deletes the text of the replies
 
 - **A company you apply to.** When you send a pitch or apply on Rolish, your name, pitch email, case study, tailored resume and voice intro are copied to that company. Everyone there whose work email is checked can read them. You are told before you send.
 - **Anthropic (Claude).** Its AI reads your resume, turns the answers you give in place of one into lines for your profile, drafts and checks pitches, sorts and drafts replies, helps you answer an offer (it is given the offer and what you ask for), researches companies and writes your interview preparation (see below), sorts job titles in your connections if you ask it to, and makes notes from the words of recorded calls. Anthropic keeps what we send and what it answers for up to 30 days, and longer if its safety checks flag it. It does not train its models on it unless we allow that, and we do not.
+- **Hunter.** When Rolish has no address for the people hiring, it may ask Hunter for work addresses at the company. Hunter gets the company's website and the department, and nothing about you.
 - **Google (Gemini).** Its AI writes down recorded calls, and the answers you record in place of a resume. We ask Google not to store these requests.
 - **An AI assistant you connect.** If you connect your own assistant, such as Claude or ChatGPT, it can read the parts of your Rolish account shown on the connect screen. What it reads goes to the company that runs it, under its terms. It cannot send anything for you.
 - **Resend.** It sends our sign-in codes and notices, so it holds your email address and the text of those emails. It stores them in the United States.

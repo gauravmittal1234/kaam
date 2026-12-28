@@ -1,0 +1,170 @@
+{
+ "name": "LinkedIn Premium",
+ "group": "global",
+ "order": 1,
+ "page": true,
+ "site": "https://premium.linkedin.com/careers/career",
+ "sources": {
+  "plan": {
+   "name": "LinkedIn: Premium Career",
+   "url": "https://premium.linkedin.com/careers/career",
+   "checked": "2026-12-29"
+  },
+  "credits": {
+   "name": "LinkedIn Help: InMail credits and renewal",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a543695",
+   "checked": "2026-12-29"
+  },
+  "types": {
+   "name": "LinkedIn Help: what each account type gives",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a545596",
+   "checked": "2026-12-29"
+  },
+  "tools": {
+   "name": "LinkedIn Help: software that is not allowed",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a1341387",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A paid plan on top of a free LinkedIn account. The one for job seekers is called Premium Career",
+   "source": "plan"
+  },
+  "suits": {
+   "say": "People already busy on LinkedIn, who will use InMail and the list of profile visitors",
+   "source": "plan"
+  },
+  "price": {
+   "say": "US$39.99 a month, US$89.97 for 3 months or US$239.88 a year, before tax. The rupee price shows only when you start",
+   "source": "plan"
+  },
+  "duo": {
+   "say": "A plan for two people is US$59.98 a month",
+   "source": "plan"
+  },
+  "trial": {
+   "say": "A free trial for people who qualify",
+   "source": "plan"
+  },
+  "runs": {
+   "say": "Inside LinkedIn",
+   "source": "plan"
+  },
+  "hiring": {
+   "say": "Filters that find people who are hiring for the job you want",
+   "source": "plan"
+  },
+  "inmail": {
+   "say": "5 InMail messages a month, to people you are not connected to",
+   "source": "types"
+  },
+  "cap": {
+   "say": "Unused InMail credits add up, to 15 at most on the Career plan",
+   "source": "credits"
+  },
+  "back": {
+   "say": "A credit comes back if the person accepts, declines or replies within 90 days",
+   "source": "credits"
+  },
+  "again": {
+   "say": "You cannot send a second InMail to someone who has not answered the first",
+   "source": "credits"
+  },
+  "end": {
+   "say": "If you cancel, the credits you have left go to zero",
+   "source": "credits"
+  },
+  "viewers": {
+   "say": "Who looked at your profile over the past 365 days",
+   "source": "plan"
+  },
+  "signal": {
+   "say": "Marks jobs where you would be a top applicant, and lets you mark a job as your top choice",
+   "source": "plan"
+  },
+  "learn": {
+   "say": "LinkedIn Learning, with more than 25,000 courses",
+   "source": "plan"
+  },
+  "write": {
+   "say": "AI help with your profile, and a proofreader",
+   "source": "plan"
+  },
+  "insight": {
+   "say": "AI notes on how you fit a job",
+   "source": "plan"
+  },
+  "free": {
+   "say": "A free account can receive InMail, view members’ profiles and save up to three searches",
+   "source": "types"
+  },
+  "ban": {
+   "say": "LinkedIn may restrict accounts that use outside tools to act on the site",
+   "source": "tools"
+  },
+  "s1": {
+   "say": "You start a trial, if you qualify, or pay. The price for your country shows at that point.",
+   "source": "plan"
+  },
+  "s2": {
+   "say": "It points out jobs where you would be a top applicant, and you can mark a top choice.",
+   "source": "plan"
+  },
+  "s3": {
+   "say": "You get 5 InMail credits a month for people you are not connected to.",
+   "source": "types"
+  },
+  "s4": {
+   "say": "A credit returns when someone answers within 90 days. Silence uses it up.",
+   "source": "credits"
+  }
+ },
+ "rows": [
+  {
+   "label": "What you pay for",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Open to you today",
+   "them": "trial",
+   "us": "open"
+  },
+  {
+   "label": "Reaching a stranger",
+   "them": "inmail",
+   "us": "reach"
+  },
+  {
+   "label": "If they stay silent",
+   "them": "again",
+   "us": "follow"
+  },
+  {
+   "label": "Showing you fit",
+   "them": "signal",
+   "us": "send"
+  },
+  {
+   "label": "Resume and profile",
+   "them": "write",
+   "us": "resume"
+  },
+  {
+   "label": "Seeing who looked",
+   "them": "viewers",
+   "us": "visits"
+  },
+  {
+   "label": "Learning",
+   "them": "learn",
+   "us": "prep"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}

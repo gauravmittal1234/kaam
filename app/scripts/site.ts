@@ -49,7 +49,10 @@ execFileSync('python3', [path.resolve(process.cwd(), '../site/build.py')], {
 function fileFor(address: string): string | null {
   try {
     const { pathname } = new URL(address, site);
-    const file = path.join(root, decodeURIComponent(pathname === '/' ? '/index.html' : pathname));
+    const file = path.join(
+      root,
+      decodeURIComponent(pathname.endsWith('/') ? `${pathname}index.html` : pathname),
+    );
     return file.startsWith(root + path.sep) && statSync(file).isFile() ? file : null;
   } catch {
     return null;

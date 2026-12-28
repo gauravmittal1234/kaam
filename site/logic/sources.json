@@ -1,0 +1,152 @@
+{
+ "ita": {
+  "short": "Income-tax Act 2025",
+  "name": "Income-tax Act 2025, Gazette of India (sections 17, 19, 156 and 202)",
+  "url": "https://egazette.gov.in/WriteReadData/2025/265620.pdf",
+  "checked": "2026-12-29"
+ },
+ "budget": {
+  "short": "Budget 2026 memorandum",
+  "name": "Memorandum to the Finance Bill 2026: rates for tax year 2026-27, surcharge and cess",
+  "url": "https://www.indiabudget.gov.in/doc/memo.pdf",
+  "checked": "2026-12-29"
+ },
+ "pfcab": {
+  "short": "PIB, 16 September 2026",
+  "name": "Press Information Bureau: Cabinet approves EPFO wage ceiling of ₹25,000",
+  "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2310811",
+  "checked": "2026-12-29"
+ },
+ "pffaq": {
+  "short": "EPFO questions and answers",
+  "name": "EPFO questions and answers on notification S.O. 5109(E) (copy on StaffNews)",
+  "url": "https://www.staffnews.in/wp-content/uploads/2026/10/EPFO_Wage_Ceiling_FAQs.pdf",
+  "checked": "2026-12-29"
+ },
+ "elp": {
+  "short": "Economic Laws Practice",
+  "name": "Economic Laws Practice: who is affected by the ₹25,000 limit",
+  "url": "https://elplaw.in/wp-content/uploads/2026/09/EPFO-wage-ceiling-increased-from-INR-15000-to-INR-25000-per-month.pdf",
+  "checked": "2026-12-29"
+ },
+ "wages": {
+  "short": "Code on Wages 2019",
+  "name": "Code on Wages 2019, Gazette of India (sections 2(y) and 17)",
+  "url": "https://egazette.gov.in/WriteReadData/2019/210356.pdf",
+  "checked": "2026-12-29"
+ },
+ "codes": {
+  "short": "PIB, 21 November 2025",
+  "name": "Press Information Bureau: the four labour codes take effect from 21 November 2025",
+  "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2192463",
+  "checked": "2026-12-29"
+ },
+ "livelaw": {
+  "short": "LiveLaw",
+  "name": "LiveLaw: the two working days in the Code on Wages, and what they do not cover",
+  "url": "https://www.livelaw.in/articles/two-working-days-code-wages-employee-final-settlement-552780",
+  "checked": "2026-12-29"
+ },
+ "ssrana": {
+  "short": "S.S. Rana & Co.",
+  "name": "S.S. Rana & Co.: the 50% wage rule is a cap on exclusions",
+  "url": "https://ssrana.in/articles/understanding-the-50-wage-rule-under-the-code-on-wages-2019-a-cap-on-exclusions-not-a-ceiling-on-wages/",
+  "checked": "2026-12-29"
+ },
+ "sscode": {
+  "short": "Code on Social Security 2020",
+  "name": "Code on Social Security 2020, Gazette of India (section 53, gratuity)",
+  "url": "https://egazette.gov.in/WriteReadData/2020/222111.pdf",
+  "checked": "2026-12-29"
+ },
+ "art276": {
+  "short": "Constitution, Article 276",
+  "name": "Constitution of India, Article 276: professional tax of at most ₹2,500 a year",
+  "url": "https://www.constitutionofindia.net/articles/article-276-taxes-on-professions-trades-callings-and-employments/",
+  "checked": "2026-12-29"
+ },
+ "mhpt": {
+  "short": "Maharashtra GST department",
+  "name": "Maharashtra GST department: professional tax rates",
+  "url": "https://www.mahagst.gov.in/public/uploads/menufiles/PT%20Rate%20Schedule%20updated%20upto%2031.03.2025%20(1)%20(1).pdf",
+  "checked": "2026-12-29"
+ },
+ "kapt": {
+  "short": "Karnataka Act 33 of 2025",
+  "name": "Karnataka professional tax amendment, 2025 (Gazette copy on Taxguru, in Kannada)",
+  "url": "https://taxguru.in/wp-content/uploads/2025/04/Karnataka-PT-Amendment-Act-2025_compressed-1-4.pdf",
+  "checked": "2026-12-29"
+ },
+ "pazcare": {
+  "short": "Pazcare",
+  "name": "Pazcare: how notice buyout is worked out",
+  "url": "https://www.pazcare.com/blog/buy-out-notice-period",
+  "checked": "2026-12-29"
+ },
+ "weekday": {
+  "short": "Weekday",
+  "name": "Weekday: notice period calculator, with the day-1 option",
+  "url": "https://www.weekday.works/notice-period-calculator",
+  "checked": "2026-12-29"
+ },
+ "gmail": {
+  "short": "Google",
+  "name": "Google: limits for sending mail in Gmail",
+  "url": "https://support.google.com/mail/answer/22839?hl=en",
+  "checked": "2026-12-29"
+ },
+ "masai": {
+  "short": "Masai School",
+  "name": "Masai School: cold email templates, and why it quotes no reply rates",
+  "url": "https://www.masaischool.com/resources/cold-email-to-recruiters-templates",
+  "checked": "2026-12-29"
+ },
+ "scam": {
+  "short": "Department of Telecommunications",
+  "name": "Department of Telecommunications: beware of fake job calls",
+  "url": "https://sancharsaathi.gov.in/SancharSaathiDocuments/KeepYourselfAwareDocuments/FakeJobCalls.pdf",
+  "checked": "2026-12-29"
+ },
+ "gap": {
+  "short": "Nature Human Behaviour",
+  "name": "Kristal and others, Reducing discrimination against job seekers with and without employment gaps, Nature Human Behaviour",
+  "url": "https://doi.org/10.1038/s41562-022-01485-6",
+  "checked": "2026-12-29"
+ },
+ "iitm": {
+  "short": "IIT Madras, 2025-26",
+  "name": "IIT Madras: internship resume guidelines 2025-26",
+  "url": "https://internship.iitm.ac.in/downloads/Internship_Resume_Guidelines_2025-26.pdf",
+  "checked": "2026-12-29"
+ },
+ "iitk": {
+  "short": "IIT Kanpur",
+  "name": "IIT Kanpur Students' Placement Office: questions from students",
+  "url": "https://spo.iitk.ac.in/students",
+  "checked": "2026-12-29"
+ },
+ "greenhouse": {
+  "short": "Greenhouse",
+  "name": "Greenhouse: why a resume fails to be read by hiring software",
+  "url": "https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse",
+  "checked": "2026-12-29"
+ },
+ "naukri": {
+  "short": "Naukri",
+  "name": "Naukri: how to follow up after an interview (2021)",
+  "url": "https://www.naukri.com/blog/how-to-follow-up-after-an-interview/",
+  "checked": "2026-12-29"
+ },
+ "apna": {
+  "short": "Apna",
+  "name": "Apna: follow up after an interview",
+  "url": "https://apna.co/career-central/follow-up-after-interview-without-being-desperate/",
+  "checked": "2026-12-29"
+ },
+ "fte": {
+  "short": "PIB, 22 November 2025",
+  "name": "Press Information Bureau: gratuity for fixed-term employees after one year",
+  "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251122702601.pdf",
+  "checked": "2026-12-29"
+ }
+}

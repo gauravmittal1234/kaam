@@ -1,0 +1,140 @@
+{
+ "name": "Jack & Jill",
+ "group": "global",
+ "order": 6,
+ "page": true,
+ "site": "https://www.jackandjill.ai/",
+ "sources": {
+  "jack": {
+   "name": "Jack & Jill: Jack, for candidates",
+   "url": "https://www.jackandjill.ai/jack",
+   "checked": "2026-12-29"
+  },
+  "news": {
+   "name": "The Next Web on Jack & Jill, September 2026",
+   "url": "https://thenextweb.com/news/jack-and-jill-40m-series-a",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "An AI you talk to about your career. It then introduces you to companies that agree",
+   "source": "jack"
+  },
+  "suits": {
+   "say": "People in London, San Francisco or remote roles, who would rather talk than fill in forms",
+   "source": "jack"
+  },
+  "price": {
+   "say": "Free for candidates. Companies pay, and only when they hire",
+   "source": "jack"
+  },
+  "runs": {
+   "say": "Website, voice calls, email and WhatsApp",
+   "source": "news"
+  },
+  "talk": {
+   "say": "You start with a short spoken conversation about your work and what you want",
+   "source": "jack"
+  },
+  "jobs": {
+   "say": "It says it looks through about 15 million jobs a day, from its own clients and other places",
+   "source": "jack"
+  },
+  "place": {
+   "say": "Its page does not list countries. The jobs it shows are in London, San Francisco and remote",
+   "source": "jack"
+  },
+  "intro": {
+   "say": "You are introduced to the hiring manager once both sides agree",
+   "source": "jack"
+  },
+  "form": {
+   "say": "There is no application form to fill in",
+   "source": "news"
+  },
+  "numbers": {
+   "say": "It reports 350,000 people and 5,000 companies, and about 5,000 interviews a month. It has not said how many led to a job",
+   "source": "news"
+  },
+  "base": {
+   "say": "The company is in London. It raised US$40 million in September 2026",
+   "source": "news"
+  },
+  "extra": {
+   "say": "Practice interviews, pay comparison and job tracking",
+   "source": "jack"
+  },
+  "quiet": {
+   "say": "You can use it while in a job, and say yes or no to each role",
+   "source": "jack"
+  },
+  "open": {
+   "say": "Yes. You sign up on the website",
+   "source": "jack"
+  },
+  "s1": {
+   "say": "You sign up and have a short spoken conversation.",
+   "source": "jack"
+  },
+  "s2": {
+   "say": "It shows you a small set of jobs, and you say yes or no.",
+   "source": "jack"
+  },
+  "s3": {
+   "say": "Jack speaks for you. Jill, its other half, speaks for the company.",
+   "source": "news"
+  },
+  "s4": {
+   "say": "If both sides agree, you are introduced to the hiring manager by email.",
+   "source": "jack"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "Places",
+   "them": "place",
+   "us": "place"
+  },
+  {
+   "label": "How you begin",
+   "them": "talk",
+   "us": "first"
+  },
+  {
+   "label": "What the company gets",
+   "them": "intro",
+   "us": "send"
+  },
+  {
+   "label": "While you have a job",
+   "them": "quiet",
+   "us": "seen"
+  },
+  {
+   "label": "Interview practice",
+   "them": "extra",
+   "us": "prep"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

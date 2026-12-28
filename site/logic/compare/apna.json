@@ -1,0 +1,151 @@
+{
+ "name": "Apna",
+ "group": "india",
+ "order": 3,
+ "page": true,
+ "site": "https://apna.co/",
+ "sources": {
+  "home": {
+   "name": "Apna: home page",
+   "url": "https://apna.co/",
+   "checked": "2026-12-29"
+  },
+  "app": {
+   "name": "Apna in the App Store, India",
+   "url": "https://apps.apple.com/in/app/id6751943956",
+   "checked": "2026-12-29"
+  },
+  "find": {
+   "name": "Apna: how to find jobs on it",
+   "url": "https://apna.co/career-central/how-to-find-best-jobs-on-apna/",
+   "checked": "2026-12-29"
+  },
+  "safe": {
+   "name": "Apna: how it checks recruiters",
+   "url": "https://apna.co/career-central/is-apna-jobs-safe-security-verification-process/",
+   "checked": "2026-12-29"
+  },
+  "data": {
+   "name": "Apna: your personal information",
+   "url": "https://apna.co/career-central/how-apna-protects-your-personal-information/",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A job app for everyday work: delivery, sales, telecalling, back office, and office jobs too",
+   "source": "home"
+  },
+  "suits": {
+   "say": "Freshers and people who finished 10th or 12th, and anyone who wants part-time, night or field work",
+   "source": "home"
+  },
+  "price": {
+   "say": "Free to search and apply",
+   "source": "find"
+  },
+  "iap": {
+   "say": "The iPhone app lists nothing for sale",
+   "source": "app"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "home"
+  },
+  "jobs": {
+   "say": "Part-time, night shift, work from home and full-time jobs in dozens of cities",
+   "source": "home"
+  },
+  "contact": {
+   "say": "You chat with or call the recruiter inside the app",
+   "source": "safe"
+  },
+  "filter": {
+   "say": "Filters for place, least pay, shift, weekly off and language",
+   "source": "find"
+  },
+  "check": {
+   "say": "Recruiters give business details when they join. Apna says this proves who they are and is no recommendation",
+   "source": "safe"
+  },
+  "money": {
+   "say": "No fee to apply or interview. If a recruiter asks for money, Apna treats it as a reason to report them",
+   "source": "safe"
+  },
+  "see": {
+   "say": "Settings decide who can find your profile",
+   "source": "data"
+  },
+  "early": {
+   "say": "Its advice is to apply on the first day and to a few close matches, not to everything",
+   "source": "find"
+  },
+  "prep": {
+   "say": "An AI interview coach and practice sets",
+   "source": "find"
+  },
+  "s1": {
+   "say": "You set the role, place, least pay and experience.",
+   "source": "find"
+  },
+  "s2": {
+   "say": "You filter by shift, weekly off and language, and set 2 or 3 alerts.",
+   "source": "find"
+  },
+  "s3": {
+   "say": "You apply, then chat or talk with the recruiter in the app.",
+   "source": "safe"
+  },
+  "s4": {
+   "say": "You practise with the interview coach before you go.",
+   "source": "find"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Who it suits",
+   "them": "suits",
+   "us": "suits"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "How you make contact",
+   "them": "contact",
+   "us": "reach"
+  },
+  {
+   "label": "Filters",
+   "them": "filter",
+   "us": "first"
+  },
+  {
+   "label": "Checks on the other side",
+   "them": "check",
+   "us": "check"
+  },
+  {
+   "label": "Who can find you",
+   "them": "see",
+   "us": "seen"
+  },
+  {
+   "label": "Interview practice",
+   "them": "prep",
+   "us": "prep"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}
