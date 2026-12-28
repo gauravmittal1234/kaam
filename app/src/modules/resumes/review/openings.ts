@@ -90,6 +90,9 @@ const THINGS: [RegExp, string[]][] = [
 function isOnlyTools(rest: string): boolean {
   const tools = skillsNamed(` ${rest}`);
   if (tools.length === 0) return false;
+  // "React and Redux": one name is known, and the rest of a plain list is written as names too.
+  const list = rest.split(/\s*(?:,|&|\/|\band\b)\s*/i).filter(Boolean);
+  if (list.every((item) => /^[A-Z][\w.+#-]*(?:\s[A-Z][\w.+#-]*)?$/.test(item))) return true;
   let left = rest;
   for (const tool of tools)
     left = left
@@ -215,7 +218,10 @@ export function weakOpening(text: string, around: Tense): Rewording | null {
     return {
       mark,
       options: [
-        ...byVerbs(['lead', 'manage'], after, dot, tense, 'own'),
+        // "Worked on" a thing we do not know is not "Led" it: the word is theirs to choose.
+        ...(/\b(?:responsib|charge|accountable|owner)/i.test(match[0])
+          ? byVerbs(['lead', 'manage'], after, dot, tense, 'own')
+          : []),
         { id: 'own', label: 'Another word', parts: own },
       ],
     };
