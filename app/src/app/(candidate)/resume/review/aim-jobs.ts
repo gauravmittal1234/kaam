@@ -25,9 +25,11 @@ export async function listAimJobs(
     .filter((id) => !applied.includes(id))
     .slice(0, MOST_FITTING);
   const ids = [...new Set([...applied, ...fitting, ...(chosen === null ? [] : [chosen])])];
-  const roles = await Promise.all(ids.map((id) => getRole(id)));
+  const roles = await Promise.all(ids.map((id) => getRole(id, userId)));
   return roles
     .filter((role) => role !== null)
+    // Writing to a company with no posting asks for nothing a resume could be set against.
+    .filter((role) => role.provider !== 'direct')
     .map((role) => ({
       roleId: role.id,
       title: role.title,
