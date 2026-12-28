@@ -1,0 +1,29 @@
+.sheet {
+  display: grid;
+  gap: 12px;
+}
+.sheet canvas {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: var(--r-lg);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.small {
+  display: flex;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.small svg {
+  flex: none;
+}

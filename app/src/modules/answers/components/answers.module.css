@@ -1,0 +1,81 @@
+/* Who answers: one line on a job, and the company's own card. */
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.line > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ind);
+}
+.line p {
+  min-width: 0;
+}
+.line b {
+  display: block;
+  font: var(--t-label);
+}
+.line p span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.how {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 8px;
+}
+.own {
+  display: grid;
+  gap: 12px;
+  padding: 0 var(--pad) 20px;
+}
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+}
+.figures b {
+  display: block;
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.figures small {
+  font: 600 16px/24px var(--body);
+  letter-spacing: 0;
+  color: var(--mute);
+}
+.figures span,
+.dates {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.fold summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ctl-sm);
+  cursor: pointer;
+  list-style: none;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold[open] summary svg {
+  transform: rotate(180deg);
+}
+.fold .how {
+  max-width: 72ch;
+  padding-top: 8px;
+  color: var(--ink2);
+}

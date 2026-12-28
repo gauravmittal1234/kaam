@@ -2,6 +2,11 @@
 
 /** The most members one group can have. */
 export const GROUP_MAX_MEMBERS = 500;
+/** A search party is a few friends: this many at most, and one invitation link for a week. */
+export const PARTY_MAX_MEMBERS = 5;
+export const PARTY_INVITE_DAYS = 7;
+/** Pages one member can ask a party to read at a time. */
+export const PARTY_PAGES_EACH = 5;
 /** The most groups one candidate can be in at once. */
 export const GROUPS_PER_CANDIDATE = 20;
 /** Groups one candidate can create in 24 hours. */

@@ -18,6 +18,8 @@ import {
   INVITE_TOKEN_BYTES,
   INVITES_LIVE_PER_GROUP,
   JOIN_MODES,
+  PARTY_INVITE_DAYS,
+  PARTY_MAX_MEMBERS,
   OPEN_GROUPS_PAGE_SIZE,
   type GroupTopic,
   type JoinMode,
@@ -129,7 +131,26 @@ export async function createGroup(
   options: Clock = {},
 ): Promise<{ groupId: number }> {
   const account = await assertCandidate(userId);
-  const group = parseGroupInput(input);
+  return start(userId, account.displayName, parseGroupInput(input), options);
+}
+
+/** A search party: a group for two to five friends. It has a name and one link, nothing else to set. */
+export async function createParty(
+  userId: number,
+  input: { name?: unknown },
+  options: Clock = {},
+): Promise<{ groupId: number }> {
+  const account = await assertCandidate(userId);
+  const group = parseGroupInput({ name: input?.name, joinMode: 'invite' });
+  return start(userId, account.displayName, { ...group, isParty: true }, options);
+}
+
+async function start(
+  userId: number,
+  accountName: string | null,
+  group: q.GroupInput,
+  options: Clock,
+): Promise<{ groupId: number }> {
   const now = options.now ?? new Date();
   return inSqlTransaction(async (tx) => {
     await assertRoomForAnotherGroup(tx, userId);
@@ -139,7 +160,7 @@ export async function createGroup(
         `You can create ${GROUPS_CREATED_PER_DAY} groups a day. Try again tomorrow.`,
       );
     }
-    await ensureProfile(tx, userId, account.displayName);
+    await ensureProfile(tx, userId, accountName);
     const groupId = await q.insertGroup(tx, userId, group, now);
     await q.upsertMember(tx, groupId, userId, 'owner', now);
     return { groupId };
@@ -161,6 +182,7 @@ export interface GroupView {
   description: string;
   topics: GroupTopic[];
   joinMode: JoinMode;
+  isParty: boolean;
   memberCount: number;
   lastActivityAt: Date;
   isMember: boolean;
@@ -251,8 +273,14 @@ async function join(
   if (membership?.isActive) return;
   if (membership?.wasRemoved) throw errors.notFound(GROUP_NOT_FOUND);
   await assertRoomForAnotherGroup(tx, userId);
-  if ((await q.countMembers(tx, groupId)) >= GROUP_MAX_MEMBERS) {
-    throw errors.conflict(`This group is full. A group can have ${GROUP_MAX_MEMBERS} members.`);
+  const isParty = (await q.loadGroup(groupId, tx))?.isParty ?? false;
+  const most = isParty ? PARTY_MAX_MEMBERS : GROUP_MAX_MEMBERS;
+  if ((await q.countMembers(tx, groupId)) >= most) {
+    throw errors.conflict(
+      isParty
+        ? `This search party is full. It can have ${most} people.`
+        : `This group is full. A group can have ${most} members.`,
+    );
   }
   await ensureProfile(tx, userId, accountName);
   await q.upsertMember(tx, groupId, userId, 'member', now);
@@ -340,10 +368,14 @@ export async function createInvite(
     );
   }
   const now = options.now ?? new Date();
-  const expiresAt = days === null ? null : new Date(now.getTime() + (days as number) * DAY_MS);
   return inSqlTransaction(async (tx) => {
     assertRole(await requireMembership(tx, userId, groupId), 'moderator');
     await lockKey(tx, `group-invites:${groupId}`);
+    const isParty = (await q.loadGroup(groupId, tx))?.isParty ?? false;
+    const lasts = isParty ? PARTY_INVITE_DAYS : (days as number | null);
+    const expiresAt = lasts === null ? null : new Date(now.getTime() + lasts * DAY_MS);
+    // A search party has one link: a new one turns off the one before.
+    if (isParty) await q.revokeAllInvites(tx, groupId, now);
     if ((await q.countLiveInvites(tx, groupId, now)) >= INVITES_LIVE_PER_GROUP) {
       throw errors.conflict(
         `A group can have ${INVITES_LIVE_PER_GROUP} working invite links. Turn one off first.`,
@@ -404,6 +436,7 @@ export interface InvitePreview {
   name: string;
   description: string;
   topics: GroupTopic[];
+  isParty: boolean;
   memberCount: number;
   isMember: boolean;
 }
@@ -428,6 +461,7 @@ export async function previewInvite(
       name: group.name,
       description: group.description,
       topics: group.topics,
+      isParty: group.isParty,
       memberCount: group.memberCount,
       isMember: membership?.isActive ?? false,
     };

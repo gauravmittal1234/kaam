@@ -3,8 +3,8 @@ import type { GroupTopic, JoinMode, MemberRole } from './constants';
 
 /**
  * Database access for groups, members, invite links and blocks. Posts and comments are
- * in `post-queries.ts`; reports and takedowns in `safety-queries.ts`. Only these three
- * files name the group tables.
+ * in `post-queries.ts`; reports and takedowns in `safety-queries.ts`; what only a search
+ * party has in `party-queries.ts`. Only these four files name the group tables.
  *
  * "A live group" is one that is not closed and not taken down. "A member" is a
  * membership that has not ended (not left, not removed).
@@ -71,6 +71,7 @@ export async function updateProfile(
 // --- groups ------------------------------------------------------------------
 
 export interface GroupInput {
+  isParty?: boolean;
   name: string;
   description: string;
   topics: GroupTopic[];
@@ -99,17 +100,27 @@ export async function insertGroup(
 ): Promise<number> {
   const row = first(
     await tx.query<{ id: number }>(
-      `INSERT INTO groups (name, description, topics, join_mode, created_by_user_id, last_activity_at, created_at)
-       VALUES ($1, $2, $3::varchar[], $4, $5, $6, $6) RETURNING id`,
-      [input.name, input.description, input.topics, input.joinMode, userId, now],
+      `INSERT INTO groups (name, description, topics, join_mode, created_by_user_id, last_activity_at, created_at, is_party)
+       VALUES ($1, $2, $3::varchar[], $4, $5, $6, $6, $7) RETURNING id`,
+      [
+        input.name,
+        input.description,
+        input.topics,
+        input.joinMode,
+        userId,
+        now,
+        input.isParty ?? false,
+      ],
     ),
   );
   return (row as { id: number }).id;
 }
 
+/** A search party stays invite-only, whatever is asked. */
 export async function updateGroupRow(tx: Sql, groupId: number, input: GroupInput): Promise<void> {
   await tx.query(
-    `UPDATE groups SET name = $2, description = $3, topics = $4::varchar[], join_mode = $5, updated_at = now()
+    `UPDATE groups SET name = $2, description = $3, topics = $4::varchar[],
+       join_mode = CASE WHEN is_party THEN 'invite' ELSE $5 END, updated_at = now()
      WHERE id = $1`,
     [groupId, input.name, input.description, input.topics, input.joinMode],
   );
@@ -135,10 +146,12 @@ export interface GroupRow {
   joinMode: JoinMode;
   memberCount: number;
   lastActivityAt: Date;
+  /** A search party: two to five friends, never open. */
+  isParty: boolean;
 }
 
 const GROUP_COLUMNS = `g.id AS "groupId", g.name, g.description, g.topics, g.join_mode AS "joinMode",
-  g.last_activity_at AS "lastActivityAt",
+  g.last_activity_at AS "lastActivityAt", g.is_party AS "isParty",
   (SELECT count(*)::int FROM group_members m WHERE m.group_id = g.id AND ${ACTIVE_MEMBER}) AS "memberCount"`;
 
 /** A live group by id, whoever asks. The caller decides what a non-member may see of it. */
@@ -159,7 +172,9 @@ export interface MyGroupRow extends GroupRow {
 /** The live groups one person is a member of, most recently active first. */
 export async function loadMyGroups(userId: number): Promise<MyGroupRow[]> {
   const { rows } = await sqlPool().query<MyGroupRow>(
-    `SELECT ${GROUP_COLUMNS}, me.role, (g.last_activity_at > me.last_read_at) AS "hasUnread"
+    `SELECT ${GROUP_COLUMNS}, me.role, (g.last_activity_at > me.last_read_at OR EXISTS (
+              SELECT 1 FROM group_page_reads r WHERE r.group_id = g.id
+                AND r.owner_user_id <> me.user_id AND r.created_at > me.last_read_at)) AS "hasUnread"
      FROM group_members me
      JOIN groups g ON g.id = me.group_id AND ${LIVE_GROUP}
      WHERE me.user_id = $1 AND me.left_at IS NULL AND me.removed_at IS NULL
@@ -332,6 +347,13 @@ export async function endMembership(
     );
   }
   await revokeInvitesMadeBy(tx, memberId);
+  // What a search party saw of them goes at once: their count, and the pages they shared.
+  await tx.query('UPDATE group_members SET is_count_shown = false WHERE id = $1', [memberId]);
+  await tx.query(
+    `DELETE FROM group_page_reads r USING group_members m
+     WHERE m.id = $1 AND r.group_id = m.group_id AND r.owner_user_id = m.user_id`,
+    [memberId],
+  );
 }
 
 /** Who takes over a group with no owner: the longest-standing moderator, else the longest-standing member. */
@@ -465,6 +487,13 @@ export async function loadInvites(groupId: number): Promise<InviteRow[]> {
     [groupId],
   );
   return rows;
+}
+
+export async function revokeAllInvites(tx: Sql, groupId: number, now: Date): Promise<void> {
+  await tx.query(
+    'UPDATE group_invites SET revoked_at = $2, updated_at = now() WHERE group_id = $1 AND revoked_at IS NULL',
+    [groupId, now],
+  );
 }
 
 export async function revokeInviteRow(

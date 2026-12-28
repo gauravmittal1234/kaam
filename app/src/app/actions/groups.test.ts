@@ -48,11 +48,15 @@ const calls = (): [string, () => Promise<Result>][] => [
   ['report', () => actions.reportAction({ kind: 'post', id: postId, category: 'spam' })],
   ['decide a report', () => actions.resolveReportAction(reportId, 'remove')],
   ['remove a post', () => actions.removePostAction(postId)],
+  ['show a weekly count', () => actions.setCountShownAction(w.groupId, true)],
+  ['ask to read a page', () => actions.askToReadAction(w.groupId, 100)],
+  ['stop sharing a page', () => actions.stopReadingAction(100)],
   ['remove a comment', () => actions.removeCommentAction(commentId)],
 ];
 /** Actions that are not about one group. */
 const general = (): [string, () => Promise<Result>][] => [
   ['create a group', () => actions.createGroupAction(GROUP)],
+  ['start a search party', () => actions.createPartyAction('A few friends')],
   ['set a display name', () => actions.setGroupProfileAction({ displayName: 'Someone Else' })],
   ['join by invite link', () => actions.joinWithInviteAction(w.token)],
   ['read recent posts', () => actions.loadOlderPostsAction(null, null)],
@@ -68,6 +72,7 @@ const snapshot = async () => {
     'group_reports',
     'group_blocks',
     'group_profiles',
+    'group_page_reads',
   ];
   const rows = await Promise.all(
     tables.map((table) => getPool().query(`SELECT * FROM ${table} ORDER BY id`)),

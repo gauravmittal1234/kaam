@@ -50,6 +50,7 @@ const PAGES = [
   '/staff/insiders',
   '/staff/insiders/sessions/100',
   '/staff/waitlist',
+  '/staff/answers',
   '/staff/log',
   '/staff/pages',
 ];
@@ -57,11 +58,15 @@ const PAGES = [
 /** The desk must look exactly like an address that does not exist. */
 async function expectNoDesk(page: Page): Promise<void> {
   await page.goto('/no-such-page');
+  // The page repeats the address that was typed; everything else must be the same.
   const unknown = await page.locator('body').innerText();
+  expect(unknown).toContain('/no-such-page.');
   for (const address of PAGES) {
     const response = await page.goto(address);
     expect(response?.status(), address).toBe(404);
-    expect(await page.locator('body').innerText(), address).toBe(unknown);
+    expect(await page.locator('body').innerText(), address).toBe(
+      unknown.replace('/no-such-page.', `${address}.`),
+    );
   }
   expect((await page.request.post('/staff/waitlist/export')).status()).toBe(404);
 }

@@ -1,0 +1,196 @@
+/* Who can put in a word: adding somebody by hand, and the companies where it would help. */
+
+.form {
+  padding-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.form > button {
+  justify-self: start;
+}
+.quiet {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.quiet svg {
+  flex: none;
+  margin-top: 1px;
+}
+.error {
+  font: var(--t-meta);
+  font-weight: 500;
+  color: var(--red);
+}
+
+/* ---- on Network ---- */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  overflow: hidden;
+}
+.board[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ask {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  padding: 40px 32px;
+  min-width: 0;
+}
+.ask h2 {
+  max-width: 16ch;
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ask > p {
+  max-width: 42ch;
+  margin-bottom: 8px;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.board[data-small] .ask {
+  padding: 24px;
+}
+.board[data-small] .ask h2 {
+  max-width: none;
+  font: var(--t-section);
+  letter-spacing: 0;
+}
+.board[data-small] .ask > p {
+  font: var(--t-body);
+}
+.from {
+  margin-top: 12px;
+}
+.from > p {
+  margin-bottom: 8px;
+  font: var(--t-label);
+}
+.from ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.from li,
+.from button {
+  max-width: 100%;
+}
+.from button {
+  height: auto;
+  min-height: var(--ctl-sm);
+  white-space: normal;
+  text-align: left;
+}
+.side {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 24px;
+  min-width: 0;
+  background: var(--ind-soft);
+}
+.side h3 {
+  font: var(--t-label);
+}
+.seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.seats li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.seats strong {
+  display: block;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.seats a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--t-meta);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.seats a:hover {
+  color: var(--ind);
+  text-decoration: underline;
+}
+.tie {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--mar-soft);
+  font: var(--t-small);
+  color: var(--mar-text);
+}
+
+/* ---- on a job ---- */
+.nobody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 20px var(--pad);
+}
+.nobody > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.nobody h2 {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+.nobody p {
+  margin-top: 4px;
+  color: var(--ink2);
+}
+
+@media (max-width: 860px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .ask,
+  .board[data-small] .ask {
+    padding: 24px 16px;
+  }
+  .ask h2 {
+    font: 600 24px/32px var(--disp);
+  }
+  .side {
+    padding: 16px 12px;
+  }
+  .seats li {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 12px;
+  }
+  .seats li > :last-child {
+    margin-top: 8px;
+    grid-column: 2;
+    justify-self: start;
+  }
+}

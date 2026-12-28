@@ -28,8 +28,9 @@ import {
   Icon,
   SelectField,
 } from '@/components/ui';
-import { ROLE_GROUP_LABEL, ROLE_GROUPS, type RoleGroup } from '../constants';
-import { ConnectionNote } from './ConnectionNote';
+import { ROLE_GROUP_LABEL, ROLE_GROUPS, type KnownFrom, type RoleGroup } from '../constants';
+import { knownText } from '../message';
+import { ConnectionNote, type NoteRole } from './ConnectionNote';
 import styles from './network.module.css';
 
 export interface BrowserItem {
@@ -46,6 +47,8 @@ export interface BrowserItem {
   roleGroupSource: 'rules' | 'ai' | 'candidate';
   isInLatestExport: boolean;
   linkedinOpenedAt: Date | null;
+  knownFrom?: KnownFrom | null;
+  knownAt?: string | null;
 }
 export interface BrowserList {
   items: BrowserItem[];
@@ -65,6 +68,8 @@ export interface HiringCompany {
     pay: ComponentProps<typeof JobCard>['pay'];
   }[];
   moreJobs: number;
+  /** The first job, as a note somebody there can pass on. */
+  forward?: string;
 }
 interface Filter {
   company: string;
@@ -225,7 +230,7 @@ export function ConnectionsBrowser({
   const pages = Math.max(1, Math.ceil(list.total / list.pageSize));
 
   /** One person: who they are, a note to them, and what can be changed. */
-  const row = (item: BrowserItem, role?: { title: string; companyName: string }) => {
+  const row = (item: BrowserItem, role?: NoteRole) => {
     const panel = open?.id === item.id ? open.panel : null;
     const connected = day(item.connectedOn);
     const opened = day(item.linkedinOpenedAt);
@@ -234,7 +239,9 @@ export function ConnectionsBrowser({
       : !item.isInLatestExport
         ? 'No longer in your export'
         : item.companySource === 'candidate'
-          ? 'Company set by you'
+          ? item.knownFrom
+            ? 'Added by you'
+            : 'Company set by you'
           : null;
     return (
       <li key={item.id} data-testid="connection-row">
@@ -253,9 +260,16 @@ export function ConnectionsBrowser({
             <h4 className={styles.personName}>{item.name}</h4>
             <p className={styles.work}>
               {item.position ??
-                (item.companyName ? 'Job title not known' : 'Company and job title not known')}
+                (item.knownFrom
+                  ? knownText(item.knownFrom, item.knownAt ?? null)
+                  : item.companyName
+                    ? 'Job title not known'
+                    : 'Company and job title not known')}
               {item.companyName ? (
-                <span className={styles.workAt}> at {item.companyName}</span>
+                <span className={styles.workAt}>
+                  {item.knownFrom && !item.position ? '. Now at ' : ' at '}
+                  {item.companyName}
+                </span>
               ) : null}
             </p>
           </div>
@@ -561,7 +575,11 @@ export function ConnectionsBrowser({
               // All of them, also while a search shows only some.
               const known = companies.find((one) => one.key === key)?.count ?? people.length;
               const sorted = recruitersFirst(people);
-              const role = { title: company.jobs[0]!.title, companyName: company.companyName };
+              const role = {
+                title: company.jobs[0]!.title,
+                companyName: company.companyName,
+                forward: company.forward,
+              };
               return (
                 <li key={key} aria-label={company.companyName}>
                   <div className={styles.jobsThere}>

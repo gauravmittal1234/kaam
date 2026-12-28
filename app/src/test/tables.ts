@@ -57,6 +57,7 @@ export const APPLICATION_TABLES = [
   'ledger_transactions',
   'mailbox_connect_attempts',
   'mailboxes',
+  'group_page_reads',
   'group_blocks',
   'group_takedowns',
   'group_reports',

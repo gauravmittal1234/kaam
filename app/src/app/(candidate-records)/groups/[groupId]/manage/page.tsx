@@ -58,6 +58,7 @@ export default async function ManageGroupPage({
             joinMode: group.joinMode,
           }}
           memberCount={group.memberCount}
+          isParty={group.isParty}
           you={displayName}
         />
       ) : reports.length === 0 ? (

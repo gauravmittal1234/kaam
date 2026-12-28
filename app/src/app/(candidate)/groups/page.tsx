@@ -27,6 +27,7 @@ import {
   GroupMark,
   groupStyles as styles,
   JoinButton,
+  PartyCard,
   PostToGroup,
   ProfileForm,
   sizeOf,
@@ -127,9 +128,10 @@ export default async function GroupsPage() {
             ) : null}
           </div>
         ) : null}
+        <PartyCard />
         <section className={styles.begin}>
           <div>
-            <h2>{first ? 'Or start your own' : 'Start the first one'}</h2>
+            <h2>{first ? 'Or start your own' : 'Start a group for more people'}</h2>
             <p>Open to all, or only for people you invite.</p>
             <ButtonLink href="/groups/new" variant={first ? 'outline' : 'primary'}>
               {first ? 'Create a group' : 'Create the first group'}
@@ -168,6 +170,7 @@ export default async function GroupsPage() {
         }
       />
       {tabs}
+      {groups.some((group) => group.isParty) ? null : <PartyCard />}
       <div className={styles.home}>
         <aside className={styles.homeGroups}>
           <h2>Your groups</h2>

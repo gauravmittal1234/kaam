@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Avatar, Button, ButtonLink, Card, CardHeader } from '@/components/ui';
-import type { RoleGroup } from '../constants';
-import { ConnectionNote } from './ConnectionNote';
+import type { KnownFrom, RoleGroup } from '../constants';
+import { knownText } from '../message';
+import { ConnectionNote, type NoteRole } from './ConnectionNote';
 import styles from './network.module.css';
 
 export interface KnownPerson {
@@ -14,6 +15,8 @@ export interface KnownPerson {
   profileUrl: string | null;
   isInLatestExport: boolean;
   roleGroup?: RoleGroup;
+  knownFrom?: KnownFrom | null;
+  knownAt?: string | null;
 }
 
 /** Not worth a press for one more. */
@@ -29,13 +32,16 @@ export function KnownPeopleCard({
   total,
   people,
   role,
+  add,
 }: {
   companyId: number;
   /** As the company is written on Rolish. */
   companyName: string;
   total: number;
   people: KnownPerson[];
-  role?: { title: string; companyName: string } | null;
+  role?: NoteRole | null;
+  /** A button to add somebody else there. */
+  add?: ReactNode;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const [isAll, setAll] = useState(false);
@@ -49,7 +55,8 @@ export function KnownPeopleCard({
     <Card data-testid="known-people">
       <CardHeader
         title={`You know ${total.toLocaleString('en-IN')} ${total === 1 ? 'person' : 'people'} at this company`}
-        subtitle="From your own connections. Only you can see this."
+        subtitle="From your own network. Only you can see this."
+        actions={add}
       />
       <ul className={styles.list} aria-label={`People you know at ${companyName}`}>
         {shown.map((person) => (
@@ -58,7 +65,11 @@ export function KnownPeopleCard({
               <Avatar name={person.name} />
               <div className={styles.personMain}>
                 <p className={styles.personName}>{person.name}</p>
-                <p className={styles.small}>{person.position ?? 'Job title not known'}</p>
+                <p className={styles.small}>
+                  {person.knownFrom
+                    ? knownText(person.knownFrom, person.knownAt ?? null)
+                    : (person.position ?? 'Job title not known')}
+                </p>
                 {!person.isInLatestExport ? (
                   <p className={styles.small}>No longer in your export</p>
                 ) : null}

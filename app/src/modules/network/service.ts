@@ -17,6 +17,7 @@ import {
   ROLE_GROUPS,
   type ImportFormat,
   type RoleGroup,
+  type KnownFrom,
 } from './constants';
 import { safeLinkedInUrl } from './linkedin';
 import { parseConnectionsFile } from './parse';
@@ -49,15 +50,18 @@ export interface ConnectionView {
   roleGroupSource: 'rules' | 'ai' | 'candidate';
   isInLatestExport: boolean;
   linkedinOpenedAt: Date | null;
+  /** Set only for somebody added by hand. */
+  knownFrom: KnownFrom | null;
+  knownAt: string | null;
 }
 
-const view = ({ lastName, ...row }: q.ConnectionRow): ConnectionView => ({
+export const view = ({ lastName, ...row }: q.ConnectionRow): ConnectionView => ({
   ...row,
   name: `${row.firstName} ${lastName}`.trim(),
 });
 
 /** Connections belong to candidates. A hiring account, or no account, is refused. */
-async function assertCandidate(userId: number): Promise<void> {
+export async function assertCandidate(userId: number): Promise<void> {
   if ((await q.loadAccountKind(userId)) !== 'candidate') throw errors.forbidden();
 }
 
@@ -107,6 +111,30 @@ async function recogniseByNameAndDate(tx: Sql, userId: number, rows: q.UpsertRow
 }
 
 /**
+ * Somebody added by hand who is now in the file: the same name, once on each side, at a
+ * company the file does not contradict. They keep how the candidate knows them, and gain
+ * their profile address. Two people of one name are left as they are.
+ */
+async function recogniseByHand(tx: Sql, userId: number, rows: q.UpsertRow[]): Promise<void> {
+  const nameOf = (person: Pick<q.UpsertRow, 'firstName' | 'lastName'>) =>
+    `${person.firstName} ${person.lastName}`.trim().toLowerCase();
+  const held = await q.loadHeldPeople(tx, userId);
+  const byHand = held.filter((person) => person.isByHand);
+  if (byHand.length === 0) return;
+  const heldKeys = new Set(held.map((person) => person.matchKey));
+  const changes = byHand.flatMap((person) => {
+    const name = nameOf(person);
+    if (byHand.filter((other) => nameOf(other) === name).length > 1) return [];
+    const inFile = rows.filter((row) => nameOf(row) === name);
+    const row = inFile[0];
+    if (!row || inFile.length > 1 || heldKeys.has(row.matchKey)) return [];
+    if (row.companyKey && row.companyKey !== person.companyKey) return [];
+    return [{ id: person.id, matchKey: row.matchKey }];
+  });
+  if (changes.length > 0) await q.updateMatchKeys(tx, userId, changes);
+}
+
+/**
  * Read a Connections file and merge it into the caller's connections. The file is read
  * in memory and never stored. A person already held (same profile address, or else the
  * same name and connected date) is updated, not added again; people the file does not mention are marked "no longer in your export".
@@ -139,6 +167,7 @@ export async function importConnections(
     }
     await q.addUsage(tx, userId, 'import', now, dayAgo);
     await recogniseByNameAndDate(tx, userId, rows);
+    await recogniseByHand(tx, userId, rows);
     const importId = await q.insertImport(tx, userId, file.format, now);
     let added = 0;
     for (let i = 0; i < rows.length; i += 1000) {
@@ -278,7 +307,7 @@ const idsSchema = z
   .max(BULK_COMPANY_MAX);
 
 /** A company's name as the candidate typed it, and the key it is compared by. */
-function readCompany(value: unknown): { name: string; key: string } {
+export function readCompany(value: unknown): { name: string; key: string } {
   const name = z.string().trim().min(1).max(FIELD_MAX.company).safeParse(value);
   const clean = name.success ? tidy(name.data) : '';
   const key = clean ? companyKey(clean) : null;
@@ -287,7 +316,7 @@ function readCompany(value: unknown): { name: string; key: string } {
   }
   return { name: clean, key };
 }
-const tidy = (text: string) =>
+export const tidy = (text: string) =>
   text
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
     .replace(/\s+/g, ' ')

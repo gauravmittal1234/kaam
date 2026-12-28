@@ -380,12 +380,15 @@ export function TeamView({
   domain,
   team,
   joinUrl,
+  after,
 }: {
   companyName: string;
   domain: string | null;
   team: TeamMember[];
   /** Where a colleague signs up. */
   joinUrl: string;
+  /** Under the list: what the whole team shares. */
+  after?: ReactNode;
 }) {
   return (
     <CompanyFrame current="/hiring/team">
@@ -433,6 +436,7 @@ export function TeamView({
           </tbody>
         </table>
       </Card>
+      {after}
     </CompanyFrame>
   );
 }
