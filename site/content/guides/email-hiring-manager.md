@@ -104,7 +104,7 @@ Apply through the normal route as well. Many companies need the application on f
 
 Follow up once after about a week, in the same thread, with one new thing: a second example, or a shorter version of the idea. Once more after another week if you like. Then stop.
 
-The [follow-up email writer](/tools/follow-up-email/) can draft it. We do not quote reply rates for this kind of mail, because we found no sound figure for India.
+The [follow-up email writer](/tools/follow-up-email/) can draft it. We do not quote reply rates for this kind of mail, because we found no sound figure for India. To see your own, put four numbers into [your search in one picture](/tools/job-search-chart/). When they do reply, prepare with [one likely question](/tools/interview-questions/).
 
 ## Sources
 

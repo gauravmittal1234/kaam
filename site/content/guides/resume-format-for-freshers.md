@@ -8,7 +8,7 @@ intro: One page, one column, in this order: name and contact, education, project
 card: Three full samples in Word and PDF
 published: 2026-12-29
 checked: 2026-12-29
-related: /guides/mail-to-hr-for-job/, /guides/resume-with-career-gap/, /guides/current-and-expected-ctc/
+related: /tools/resume-checker/, /guides/resume-with-career-gap/, /guides/current-and-expected-ctc/
 -->
 ## Pick your sample
 
@@ -44,7 +44,7 @@ What you made, what you used, and what came out of it.
 | Did a project on machine learning | Predicted bus delays from 8 months of trip data. Off by 6 minutes on average |
 | Worked in a team of 4 | Wrote the login and payment parts in a team of 4 |
 
-No number? Say what changed or who used it. Do not make one up, since an interviewer can ask how you measured it.
+No number? Say what changed or who used it. Do not make one up, since an interviewer can ask how you measured it. To see which of your lines leave out a number, paste them into [the missing line in your resume](/tools/resume-checker/).
 
 ## Marks: when and how
 

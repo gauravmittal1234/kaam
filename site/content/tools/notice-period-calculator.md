@@ -6,9 +6,11 @@ h1: Notice period calculator
 name: Notice period calculator
 intro: Put in the day you resigned and your notice period. You get your last working day, counted both ways companies count it.
 card: Your last working day, counted both ways
+peek: Resign 5 January, 60 days | Last day 6 March
+order: 6
 published: 2026-12-29
 checked: 2026-12-29
-related: /guides/notice-period-mail/, /tools/in-hand-salary-calculator/, /guides/current-and-expected-ctc/
+related: /tools/before-you-resign/, /guides/notice-period-mail/, /tools/in-hand-salary-calculator/
 -->
 <div class="tool" id="notice">
 <form class="tool-in" data-tool novalidate>
@@ -79,6 +81,8 @@ One legal writer reads the two days as starting from your last working day, not 
 2. Reply with the line from your appointment letter.
 3. If the gap is a day or two, agree on theirs in writing. A clean relieving letter is worth more than a day.
 4. Do not promise a joining date to the new company until the release date is confirmed.
+
+Not resigned yet? [Before you resign](/tools/before-you-resign/) puts the dates, the buyout and the new pay on one page.
 
 <div class="hing" lang="hi-Latn"><h2 id="notice-period-kya-hota-hai">Notice period kya hota hai?</h2><p>Resign karne ke baad aapko kuch din aur kaam karna hota hai. Isi time ko notice period kehte hain. Kitne din ka hoga, yeh aapke appointment letter mein likha hota hai, jaise 30, 60 ya 90 din.</p><p>Pehle nikalna ho to do raaste hain: company early release de de, ya aap bache hue dino ka paisa de dein. Doosre ko buyout kehte hain. Dono mein company ka haan likhit mein lena zaroori hai.</p></div>
 

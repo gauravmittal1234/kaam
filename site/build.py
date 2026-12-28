@@ -64,7 +64,10 @@ ADDING A CONTENT PAGE (a guide, a free tool, a gallery). Nothing in this file ch
          <h2>How we count</h2> ...
 
      A hub is `kind: hub`: the cards come first, then whatever the file says. "cards: no" leaves the cards
-     out, and "menu: no" keeps it out of the header.
+     out, and "menu: no" keeps it out of the header. A line <!--cards--> puts the cards there instead, with
+     what stands above it before them. Those cards show the page's "peek: label | a small piece of its
+     result" (or "peek: chart"), stand by "order: 1", and leave out the page named in the hub's "top:", whose
+     tool is the one above them.
 
      A page that compares Rolish with another product is `kind: compare`, content/compare/<name>.md. Its
      facts, prices, sources and dates stand in logic/compare/<name>.json: see the marks in marks.py. The
@@ -228,6 +231,16 @@ def crumbs(trail):
 def cards(pages):
     return '<ul class="cards">' + ''.join(f'<li><a href="{p["address"]}"><h3>{esc(p["name"])}</h3><p>{esc(p["card"])}</p></a></li>' for p in pages) + '</ul>' if pages else ''
 
+CHART = read('logic', 'peek-chart.svg').strip()
+def results(pages):
+    """The cards of the tools, each with a small piece of what it gives."""
+    def peek(p):
+        if not p.get('peek'): return ''
+        if p['peek'] == 'chart': return f'<div class="peek">{CHART}</div>'
+        label, _, words = p['peek'].partition('|')
+        return f'<div class="peek"><span>{esc(label.strip())}</span><b>{esc(words.strip())}</b></div>'
+    return '<ul class="cards with-peek">' + ''.join(f'<li><a href="{p["address"]}">{peek(p)}<h3>{esc(p["name"])}</h3><p>{esc(p["card"])}</p></a></li>' for p in pages) + '</ul>'
+
 def page(address, title, desc, body, changed='', trail=(), schema=(), head='', script='', share='/img/og.png', kind='website'):
     """One page. `address` is '/', '/name.html' or '/folder/name/'. `changed` is the day its words last
     changed; a page with none is kept out of search engines and out of the sitemap."""
@@ -339,9 +352,11 @@ def content(p):
     more = f'<section class="wrap kin-s"><h2>Read next</h2>{cards([CONTENT[a] for a in p["related"]])}</section>' if p['related'] else ''
     schema = []
     if p['kind'] == 'hub':
+        first, marked_here, after = p['body'].partition('<!--cards-->')
         # "cards: no" is for a hub whose own words list its pages, at the full width.
-        body = (f'{top}<div class="wrap prose wide">{with_contents(p["body"])[0]}</div>' if p.get('cards') == 'no'
-                else f'{top}<div class="wrap">{cards(children(p))}</div>' + (reading(p['body']) if p['body'] else '')) + f'<div class="wrap">{QUIET}</div>'
+        body = (f'{top}<div class="wrap">{first}{results(sorted((c for c in children(p) if c["address"] != p.get("top")), key=lambda c: c.get("order", "9")))}</div><div class="hub-after">{reading(after, QUIET)}</div>' if marked_here
+                else f'{top}<div class="wrap prose wide">{with_contents(p["body"])[0]}</div>' if p.get('cards') == 'no'
+                else f'{top}<div class="wrap">{cards(children(p))}</div>' + (reading(p['body']) if p['body'] else '')) + ('' if marked_here else f'<div class="wrap">{QUIET}</div>')
     else:
         # A tool stands before the first heading, at the full width.
         cut = re.search(r'<h2', p['body']) if p['kind'] == 'tool' else None

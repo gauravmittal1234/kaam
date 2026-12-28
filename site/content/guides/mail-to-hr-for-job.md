@@ -171,7 +171,7 @@ We do not give a reply rate, because we found no sound figure for India. Masai S
 
 ## No reply?
 
-Wait about seven working days, then send one short reminder in the same thread. The [follow-up email writer](/tools/follow-up-email/) gives you the words and the day.
+Wait about seven working days, then send one short reminder in the same thread. The [follow-up email writer](/tools/follow-up-email/) gives you the words and the day. If most of your mails get no answer, [see your search in one picture](/tools/job-search-chart/) before you send more.
 
 > Nobody honest asks you to pay for a job, an interview or a laptop. The Department of Telecommunications lists requests for money or bank details, and mail from free or unofficial addresses, as warning signs. If you have lost money, call 1930 or go to cybercrime.gov.in. @src(scam)
 

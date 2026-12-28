@@ -6,9 +6,10 @@ h1: In-hand salary calculator for 2026-27
 name: In-hand salary calculator
 intro: Type your CTC to see what reaches your bank each month, and where the rest goes. New tax regime, with the ₹25,000 PF limit.
 card: CTC to monthly pay, and two offers compared
+peek: CTC of ₹15 lakh | About ₹1,08,599 a month
 published: 2026-12-29
 checked: 2026-12-29
-related: /guides/current-and-expected-ctc/, /tools/notice-period-calculator/, /tools/follow-up-email/
+related: /tools/before-you-resign/, /guides/current-and-expected-ctc/, /tools/notice-period-calculator/
 -->
 <div class="tool" id="salary">
 <form class="tool-in" data-tool novalidate>
@@ -105,6 +106,8 @@ States and local bodies may charge it, up to ₹2,500 a year for one person @src
 3. Is gratuity inside the CTC?
 4. Is the joining bonus or relocation money inside the first-year CTC? Must I return it if I leave?
 5. Can you share a sample payslip for this offer?
+
+Once you have the answers, [Before you resign](/tools/before-you-resign/) lists what to get in writing.
 
 ## What we leave out
 

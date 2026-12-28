@@ -87,7 +87,7 @@ People quote "a 30% hike" as if it were a rule. We found no sound source for one
 
 ## Fixed and variable: ask before you compare
 
-₹14 lakh with ₹3 lakh variable can pay less each month than ₹12.5 lakh fixed. Ask three things: how much is variable, what share was paid last year, and on what date. Then compare both offers side by side in the [calculator](/tools/in-hand-salary-calculator/).
+₹14 lakh with ₹3 lakh variable can pay less each month than ₹12.5 lakh fixed. Ask three things: how much is variable, what share was paid last year, and on what date. Then compare both offers side by side in the [calculator](/tools/in-hand-salary-calculator/). Before you leave, see [what to get in writing](/tools/before-you-resign/).
 
 ## Never state a false figure
 

@@ -1,0 +1,1717 @@
+[
+ {
+  "kind": "product",
+  "name": "Product",
+  "titles": [
+   "product manager",
+   "product owner",
+   "product lead",
+   "associate product manager",
+   "head of product",
+   "product management",
+   "apm"
+  ],
+  "questions": [
+   {
+    "q": "Tell me about a feature you decided not to build. Who wanted it, and how did you tell them?",
+    "why": "Saying yes is easy. They want to see how you hold a decision when a senior person or a big client is unhappy.",
+    "needs": [
+     "The person who asked, and what they really needed",
+     "The fact that decided it, not only your opinion",
+     "What you offered instead, and how things stood a month later"
+    ],
+    "words": [
+     "roadmap",
+     "prioriti*",
+     "backlog",
+     "stakeholder*"
+    ]
+   },
+   {
+    "q": "Sign-ups are rising but paid orders are flat. What do you look at first?",
+    "why": "It shows whether you go to the steps in between or jump to an idea.",
+    "needs": [
+     "One question back: which users, and since when",
+     "The steps from sign-up to payment, in order, and where you would expect the leak",
+     "The cheapest check that would prove you wrong"
+    ],
+    "words": [
+     "conversion",
+     "funnel*",
+     "activation",
+     "growth",
+     "sign-up*",
+     "onboarding"
+    ]
+   },
+   {
+    "q": "People use the product once and do not come back. How would you find out why in one week?",
+    "why": "Retention is where many products fail, and a week leaves no room for a big study.",
+    "needs": [
+     "Who you would call, and what you would ask them about their last visit",
+     "One pattern you would look for in the data",
+     "What you would do on day seven if the two disagree"
+    ],
+    "words": [
+     "retention",
+     "churn",
+     "engagement",
+     "repeat",
+     "cohort*",
+     "daily active",
+     "monthly active"
+    ]
+   },
+   {
+    "q": "Your payment success rate drops on a Friday evening. Walk me through your first hour.",
+    "why": "Money problems test calm, order and who you call.",
+    "needs": [
+     "Size it first: which bank, app version, or payment method",
+     "Who you tell, and what customers see while you look",
+     "How you decide between waiting, switching route and rolling back"
+    ],
+    "words": [
+     "payment*",
+     "upi",
+     "checkout",
+     "fintech",
+     "lending",
+     "transactions",
+     "wallet"
+    ]
+   },
+   {
+    "q": "Engineers say your feature takes six weeks. The launch is in three. What do you cut?",
+    "why": "They want someone who can find the small version, not someone who pushes the team.",
+    "needs": [
+     "The one thing a user must be able to do on day one",
+     "What you would do by hand behind the scenes for now",
+     "What you would refuse to cut, such as a safety or money check"
+    ],
+    "words": [
+     "agile",
+     "scrum",
+     "sprint*",
+     "engineering team*",
+     "cross-functional",
+     "launch*",
+     "ship"
+    ]
+   },
+   {
+    "q": "Pick an app you use every week. What would you change, and how would you know it worked?",
+    "why": "It is a quick look at taste and at whether you can tie an idea to a number.",
+    "needs": [
+     "A real moment when it let you down, not a list of features",
+     "Who else has that problem, and who does not",
+     "One number that should move, and one that must not get worse"
+    ],
+    "words": [
+     "user experience",
+     "consumer",
+     "b2c",
+     "mobile app",
+     "user research",
+     "customer-centric"
+    ]
+   },
+   {
+    "q": "Tell me about a launch that did not work. When did you know?",
+    "why": "Everyone has one. They are checking whether you measured it and said so early.",
+    "needs": [
+     "What you believed before the launch, in one line",
+     "The first sign that it was wrong, and how many days that took",
+     "What you changed in how you work since"
+    ],
+    "words": []
+   },
+   {
+    "q": "One client brings most of the revenue and wants something no other client needs. What do you do?",
+    "why": "In products sold to companies this happens often, and there is no clean answer.",
+    "needs": [
+     "What the client loses if you say no, and what others lose if you say yes",
+     "A way to give them the result without building it for one",
+     "Who should make this call, if it is not you"
+    ],
+    "words": [
+     "b2b",
+     "saas",
+     "enterprise",
+     "clients",
+     "merchants",
+     "platform"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "engineering",
+  "name": "Engineering",
+  "titles": [
+   "software engineer",
+   "developer",
+   "sde",
+   "backend",
+   "frontend",
+   "full stack",
+   "devops",
+   "sre",
+   "programmer",
+   "qa engineer",
+   "test engineer",
+   "software",
+   "architect"
+  ],
+  "questions": [
+   {
+    "q": "Tell me about the worst bug you put into production. How was it found?",
+    "why": "They want honesty, and to learn how you act when it is your fault.",
+    "needs": [
+     "What users saw, in plain words",
+     "How you found the cause, step by step, including the wrong guess",
+     "The check you added so that it cannot come back the same way"
+    ],
+    "words": [
+     "production",
+     "on-call",
+     "incident*",
+     "reliability",
+     "monitoring"
+    ]
+   },
+   {
+    "q": "An API that took 200 ms now takes two seconds. Nothing was released. Where do you look?",
+    "why": "It tests how you narrow a problem, not which tools you know.",
+    "needs": [
+     "What else can change without a release: data size, traffic, another service, an expired cache",
+     "Measure before changing: which part of the request is slow",
+     "How you would keep users safe while you look"
+    ],
+    "words": [
+     "api",
+     "apis",
+     "latency",
+     "performance",
+     "microservices",
+     "backend",
+     "scal*",
+     "node*",
+     "java",
+     "golang",
+     "spring"
+    ]
+   },
+   {
+    "q": "A customer is charged twice because a request was sent again. How do you design against that?",
+    "why": "Retries happen on every weak mobile network, and money makes the mistake visible.",
+    "needs": [
+     "A key that marks the same request, and where it is stored",
+     "What happens when two copies arrive at the same moment",
+     "How you would find and refund the ones already charged"
+    ],
+    "words": [
+     "payment*",
+     "transactions",
+     "distributed",
+     "kafka",
+     "queue*",
+     "event-driven",
+     "fintech"
+    ]
+   },
+   {
+    "q": "How would you add a column to a table with crores of rows while people are using it?",
+    "why": "Many people know SQL. Fewer have changed a busy table safely.",
+    "needs": [
+     "Why the simple way can lock the table",
+     "Small steps: add, fill in batches, switch the code, clean up",
+     "How you would go back at each step"
+    ],
+    "words": [
+     "sql",
+     "mysql",
+     "postgres*",
+     "database*",
+     "mongodb",
+     "schema",
+     "migration*"
+    ]
+   },
+   {
+    "q": "A page works on your laptop and is slow on a low-cost Android phone. What do you check?",
+    "why": "Many users in India are on such phones and patchy networks.",
+    "needs": [
+     "That you would test on a real phone and a slow network first",
+     "How much script the page loads, and what can wait",
+     "One change you would expect to help most, and how you would prove it"
+    ],
+    "words": [
+     "react",
+     "frontend",
+     "front-end",
+     "javascript",
+     "typescript",
+     "angular",
+     "vue",
+     "css",
+     "android",
+     "flutter",
+     "web performance"
+    ]
+   },
+   {
+    "q": "Tell me about a time you disagreed in a code review. What happened to the code?",
+    "why": "Reviews are where a team’s manners show.",
+    "needs": [
+     "The real point of difference, explained fairly to the other side",
+     "How you settled it: a test, a small trial, or their call",
+     "Something you changed your mind about"
+    ],
+    "words": [
+     "code review*",
+     "mentor*",
+     "best practices",
+     "collaborat*",
+     "design review*"
+    ]
+   },
+   {
+    "q": "You join and find a service with no tests that everybody fears. What do you do in the first month?",
+    "why": "Old code is most of the job. A plan to rewrite it all is a warning sign.",
+    "needs": [
+     "How you learn what it does before touching it",
+     "Tests around the part that changes most, not everywhere",
+     "When you would say that a rewrite is worth it"
+    ],
+    "words": [
+     "legacy",
+     "refactor*",
+     "testing",
+     "test automation",
+     "unit test*",
+     "selenium",
+     "ownership",
+     "quality"
+    ]
+   },
+   {
+    "q": "A release breaks login for some users at night. You are the only one awake. What is your order of work?",
+    "why": "It tests judgement: put it right first, study it later.",
+    "needs": [
+     "Roll back before you look for the cause",
+     "Who you wake, and what you write to them",
+     "What you would want ready before the next release"
+    ],
+    "words": [
+     "ci/cd",
+     "kubernetes",
+     "docker",
+     "aws",
+     "azure",
+     "gcp",
+     "terraform",
+     "deploy*",
+     "devops",
+     "cloud"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "data",
+  "name": "Data",
+  "titles": [
+   "data analyst",
+   "data scientist",
+   "data engineer",
+   "business analyst",
+   "analytics",
+   "machine learning",
+   "bi analyst",
+   "ml engineer"
+  ],
+  "questions": [
+   {
+    "q": "Two dashboards show different sales for the same day. Which one is right, and how do you prove it?",
+    "why": "This happens in every company, and trust in data depends on who sorts it out.",
+    "needs": [
+     "What usually differs: time zone, refunds, test orders, when the job ran",
+     "One order followed through both, end to end",
+     "How you would write the definition down so it does not happen again"
+    ],
+    "words": [
+     "dashboard*",
+     "power bi",
+     "tableau",
+     "looker",
+     "report*",
+     "kpi*",
+     "metrics"
+    ]
+   },
+   {
+    "q": "Tell me about an analysis that changed what someone did. What did they do before?",
+    "why": "Good charts are common. A changed decision is rare.",
+    "needs": [
+     "The decision, and who had to make it",
+     "The one finding that mattered, in a sentence",
+     "What you left out, and why"
+    ],
+    "words": [
+     "insight*",
+     "stakeholder*",
+     "decision*",
+     "recommend*",
+     "storytelling",
+     "business analy*"
+    ]
+   },
+   {
+    "q": "Write a query for customers who ordered in January and not in February. What can go wrong in it?",
+    "why": "The query is easy. The second half shows how much real data you have met.",
+    "needs": [
+     "The query, said aloud as you write it",
+     "Cancelled orders, two accounts for one person, and dates near midnight",
+     "A quick check that the answer is sensible"
+    ],
+    "words": [
+     "sql",
+     "mysql",
+     "postgres*",
+     "bigquery",
+     "redshift",
+     "snowflake",
+     "queries"
+    ]
+   },
+   {
+    "q": "A test shows the new page wins by a little after four days. The team wants to ship. What do you say?",
+    "why": "Stopping early is the most common mistake in testing.",
+    "needs": [
+     "How long you had agreed to run it, and why weekends matter",
+     "What a small win could be hiding, such as fewer repeat orders",
+     "A clear yes, no or wait, with the date you would decide"
+    ],
+    "words": [
+     "a/b test*",
+     "experiment*",
+     "hypothesis",
+     "statistic*",
+     "significance"
+    ]
+   },
+   {
+    "q": "Your model does well in testing and badly once it is live. What are your first three guesses?",
+    "why": "It separates people who have shipped a model from people who have trained one.",
+    "needs": [
+     "Something in the training data that is not known at the time of use",
+     "Live users who differ from the sample",
+     "How you would check each guess, cheapest first"
+    ],
+    "words": [
+     "machine learning",
+     "model*",
+     "python",
+     "deep learning",
+     "nlp",
+     "predict*",
+     "scikit*",
+     "tensorflow",
+     "pytorch",
+     "recommendation"
+    ]
+   },
+   {
+    "q": "The daily job failed at 3 in the morning and the founder’s report is empty at 9. What do you do, in order?",
+    "why": "Pipelines break. They want to know who hears it from whom.",
+    "needs": [
+     "A message to the people waiting, before the fix",
+     "How you rerun it without counting anything twice",
+     "The alert that should have told you at 3"
+    ],
+    "words": [
+     "pipeline*",
+     "etl",
+     "airflow",
+     "spark",
+     "data warehouse",
+     "dbt",
+     "ingestion",
+     "data engineer*"
+    ]
+   },
+   {
+    "q": "Your manager asks for a number by evening and the data is not clean. What do you send?",
+    "why": "They want to see speed without false certainty.",
+    "needs": [
+     "A range, with what it leaves out",
+     "The one cleaning step worth doing before evening",
+     "When the better number will come"
+    ],
+    "words": [
+     "excel",
+     "ad hoc",
+     "fast-paced",
+     "deadline*",
+     "mis"
+    ]
+   },
+   {
+    "q": "Which number did your last team watch, and how could someone have made it look good without helping customers?",
+    "why": "A person who sees how a measure can be bent will build better ones.",
+    "needs": [
+     "The number, and why it was chosen",
+     "A real or possible way to bend it",
+     "The second number you would put beside it"
+    ],
+    "words": []
+   }
+  ]
+ },
+ {
+  "kind": "design",
+  "name": "Design",
+  "titles": [
+   "product designer",
+   "ux designer",
+   "ui designer",
+   "graphic designer",
+   "visual designer",
+   "ux researcher",
+   "interaction designer",
+   "ui/ux",
+   "ux/ui"
+  ],
+  "questions": [
+   {
+    "q": "Choose one screen from your portfolio. What did it look like before, and what made you change it?",
+    "why": "It shows whether the work began with a problem or with a style.",
+    "needs": [
+     "The problem in the user’s words",
+     "A version you threw away, and why",
+     "What happened after it went live, even if it was mixed"
+    ],
+    "words": [
+     "portfolio",
+     "case stud*",
+     "end-to-end",
+     "product design*"
+    ]
+   },
+   {
+    "q": "You watched five people use your design and two got stuck. The developer has already started. What now?",
+    "why": "Research is only useful if you can act on it late.",
+    "needs": [
+     "What stopped them, and whether it blocks the task or only slows it",
+     "The smallest change that removes it",
+     "How you would raise it with the developer without a fight"
+    ],
+    "words": [
+     "user research",
+     "usability",
+     "user testing",
+     "interview*",
+     "prototyp*",
+     "research"
+    ]
+   },
+   {
+    "q": "Design a way to pay for someone who reads little English and shares a phone with the family. Where do you begin?",
+    "why": "Many real users are not like the design team.",
+    "needs": [
+     "Questions about the person before any screen",
+     "Few words, pictures that are tested, and sound where it helps",
+     "What must stay private on a shared phone"
+    ],
+    "words": [
+     "accessib*",
+     "inclusive",
+     "vernacular",
+     "bharat",
+     "payment*",
+     "mobile",
+     "regional",
+     "fintech"
+    ]
+   },
+   {
+    "q": "The founder says, “Make it pop.” What do you ask?",
+    "why": "Vague feedback is part of the job. Taking it literally wastes a week.",
+    "needs": [
+     "A question about who it is for and what they should do next",
+     "Two clear directions to react to, not one",
+     "How you got to agreement on past work"
+    ],
+    "words": [
+     "stakeholder*",
+     "brand*",
+     "creative",
+     "feedback",
+     "visual"
+    ]
+   },
+   {
+    "q": "Your design system has a button for everything except what you need. Do you add one?",
+    "why": "It tests care for the whole product against care for one screen.",
+    "needs": [
+     "Whether the need is new, or the screen is doing too much",
+     "Who else would use it",
+     "How you would add it so others can find it"
+    ],
+    "words": [
+     "design system*",
+     "figma",
+     "component*",
+     "ui kit",
+     "consisten*"
+    ]
+   },
+   {
+    "q": "Tell me about a design you were proud of that the numbers did not support.",
+    "why": "They want someone who can be proud and wrong.",
+    "needs": [
+     "What you expected to happen",
+     "What people did instead",
+     "What you kept, and what you let go"
+    ],
+    "words": [
+     "data-driven",
+     "metrics",
+     "conversion",
+     "a/b test*",
+     "growth"
+    ]
+   },
+   {
+    "q": "You have one day to make a poster, a social post and a banner for the same sale. How do you plan it?",
+    "why": "Volume with a steady standard is real life in many design jobs.",
+    "needs": [
+     "The one message all three share, agreed first",
+     "The order of work, and what is reused",
+     "What you would drop if the day got shorter"
+    ],
+    "words": [
+     "social media",
+     "banner*",
+     "print",
+     "photoshop",
+     "illustrator",
+     "campaign*",
+     "graphic*",
+     "poster*",
+     "packaging"
+    ]
+   },
+   {
+    "q": "What do you hand to a developer, and what do they still ask you?",
+    "why": "Good answers name the states people forget.",
+    "needs": [
+     "Empty, loading, error and very long text, not only the perfect screen",
+     "How you check the built screen",
+     "One thing a developer taught you to add"
+    ],
+    "words": [
+     "developer*",
+     "engineer*",
+     "handoff",
+     "hand-off",
+     "cross-functional",
+     "responsive"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "sales",
+  "name": "Sales",
+  "titles": [
+   "sales",
+   "business development",
+   "account executive",
+   "account manager",
+   "bdr",
+   "sdr",
+   "relationship manager",
+   "area sales",
+   "inside sales",
+   "territory"
+  ],
+  "questions": [
+   {
+    "q": "Tell me about a deal you lost. When did you know, and what did you do that week?",
+    "why": "Everyone brings a win. The lost one shows how closely you read a buyer.",
+    "needs": [
+     "The sign you missed, and when it came",
+     "The real reason, asked for and not guessed",
+     "What you now ask in the first meeting because of it"
+    ],
+    "words": [
+     "deal*",
+     "closing",
+     "close",
+     "b2b",
+     "enterprise",
+     "account executive*"
+    ]
+   },
+   {
+    "q": "You are at half your target with ten days left in the month. What does tomorrow look like?",
+    "why": "Targets are missed in the plan before they are missed in the month.",
+    "needs": [
+     "Which open deals can truly close, by name",
+     "What you would stop doing for ten days",
+     "What you would tell your manager today, not on the last day"
+    ],
+    "words": [
+     "target*",
+     "quota*",
+     "monthly",
+     "revenue",
+     "incentive*"
+    ]
+   },
+   {
+    "q": "The buyer says, “Your price is too high, send me your best rate.” What do you say next?",
+    "why": "Many people drop the price at once. They want to hear a question first.",
+    "needs": [
+     "Ask what they are comparing it with",
+     "Trade: a longer term, a bigger order or faster payment for a lower rate",
+     "The point at which you would walk away"
+    ],
+    "words": [
+     "negotiat*",
+     "pricing",
+     "discount*",
+     "objection*",
+     "procurement"
+    ]
+   },
+   {
+    "q": "Sell to me as if I am a shopkeeper who has never heard of us and is busy with a customer.",
+    "why": "Field selling is won in the first half minute.",
+    "needs": [
+     "Wait, then one line about their shop, not about your company",
+     "A question they can answer while working",
+     "A small next step, such as one trial order"
+    ],
+    "words": [
+     "field sales",
+     "retail*",
+     "dealer*",
+     "distributor*",
+     "channel",
+     "fmcg",
+     "territory",
+     "merchant*",
+     "kirana"
+    ]
+   },
+   {
+    "q": "Out of a hundred cold calls, how many people talked to you, and what did you change to raise it?",
+    "why": "They want your real numbers and proof that you test your own opening.",
+    "needs": [
+     "Your true figures, even if they are small",
+     "One change you made to the opening line, and what it did",
+     "How you decide when to stop calling someone"
+    ],
+    "words": [
+     "cold call*",
+     "lead generation",
+     "outbound",
+     "prospect*",
+     "leads",
+     "telesales",
+     "tele-calling",
+     "linkedin"
+    ]
+   },
+   {
+    "q": "Your biggest account has gone quiet and the renewal is next month. What do you do this week?",
+    "why": "Keeping a customer costs less than finding one, and silence is an early warning.",
+    "needs": [
+     "Look at how they use it before you call",
+     "Someone there other than your usual contact",
+     "A meeting about their goals, not about the renewal"
+    ],
+    "words": [
+     "account management",
+     "renewal*",
+     "upsell*",
+     "cross-sell*",
+     "key account*",
+     "retention",
+     "customer success"
+    ]
+   },
+   {
+    "q": "Your forecast said you would close five deals and you closed two. Explain it to me.",
+    "why": "They will rely on your forecast, so they want to know how you make one.",
+    "needs": [
+     "What each of the missing three was waiting for",
+     "The question that would have shown it earlier",
+     "How you count a deal as likely today"
+    ],
+    "words": [
+     "forecast*",
+     "crm",
+     "salesforce",
+     "hubspot",
+     "pipeline*",
+     "zoho"
+    ]
+   },
+   {
+    "q": "A customer asks for something you know the product cannot do. The deal is almost done. What do you tell them?",
+    "why": "A false promise is paid for later by the support team.",
+    "needs": [
+     "Say no plainly, early in the answer",
+     "What it can do that serves the same need",
+     "An example of a time this cost you, or saved you"
+    ],
+    "words": []
+   }
+  ]
+ },
+ {
+  "kind": "marketing",
+  "name": "Marketing",
+  "titles": [
+   "marketing",
+   "brand manager",
+   "content writer",
+   "seo",
+   "social media manager",
+   "performance marketing",
+   "growth",
+   "copywriter",
+   "digital marketing"
+  ],
+  "questions": [
+   {
+    "q": "You have ₹50,000 and one month to get the first hundred customers. How do you spend it?",
+    "why": "A small budget shows judgement better than a large one.",
+    "needs": [
+     "Who the hundred are, narrowly",
+     "What you would test in week one, and what would make you stop it",
+     "The part that costs time and not money"
+    ],
+    "words": [
+     "budget*",
+     "acquisition",
+     "growth",
+     "lead generation",
+     "startup",
+     "early-stage"
+    ]
+   },
+   {
+    "q": "Cost per lead has doubled in two weeks. What do you check, and in what order?",
+    "why": "It tests method under pressure from whoever pays.",
+    "needs": [
+     "Whether tracking broke before anything else",
+     "What changed: the audience, the advert, the page, or other bidders",
+     "Whether the costlier leads buy more"
+    ],
+    "words": [
+     "performance marketing",
+     "google ads",
+     "meta ads",
+     "facebook ads",
+     "ppc",
+     "cpl",
+     "cac",
+     "paid",
+     "roas",
+     "sem"
+    ]
+   },
+   {
+    "q": "Show me a campaign you ran. What would have happened without it?",
+    "why": "It is the honest question behind every marketing report.",
+    "needs": [
+     "What you compared it with: a city, a week, or a group that did not see it",
+     "The result in customers or money, not views",
+     "What you would not repeat"
+    ],
+    "words": [
+     "campaign*",
+     "roi",
+     "analytics",
+     "attribution",
+     "brand*"
+    ]
+   },
+   {
+    "q": "Our articles get visits and nobody signs up. What do you do?",
+    "why": "Traffic feels like success. They want to see you question it.",
+    "needs": [
+     "What those readers came for, and whether we sell it",
+     "One article you would change, and how",
+     "Which articles you would stop writing"
+    ],
+    "words": [
+     "seo",
+     "content",
+     "blog*",
+     "organic",
+     "copywrit*",
+     "articles",
+     "keyword*"
+    ]
+   },
+   {
+    "q": "Write the first line of a message to people who left without paying. Read it aloud.",
+    "why": "They will hear your ear for plain words at once.",
+    "needs": [
+     "One line about what they were doing, not about us",
+     "No false hurry and no invented discount",
+     "Why you chose WhatsApp, email or a call"
+    ],
+    "words": [
+     "email",
+     "whatsapp",
+     "crm",
+     "retention",
+     "lifecycle",
+     "automation",
+     "newsletter",
+     "copy"
+    ]
+   },
+   {
+    "q": "An angry post about our brand is spreading on a Sunday. What do you do in the first two hours?",
+    "why": "Social media does not wait for Monday.",
+    "needs": [
+     "Find out if the complaint is true before replying",
+     "Who must agree to the words, and how you reach them",
+     "When to answer in public and when to move to a call"
+    ],
+    "words": [
+     "social media",
+     "instagram",
+     "community",
+     "pr",
+     "public relations",
+     "reputation",
+     "influencer*"
+    ]
+   },
+   {
+    "q": "Who is our customer, from what you have seen, and who is not?",
+    "why": "It shows whether you looked at the product before the interview.",
+    "needs": [
+     "One real person described, not an age group",
+     "Where you got it: reviews, a shop visit, or a friend who uses it",
+     "Someone we should not chase, and why"
+    ],
+    "words": [
+     "positioning",
+     "target audience",
+     "brand strategy",
+     "market research",
+     "product marketing",
+     "go-to-market"
+    ]
+   },
+   {
+    "q": "Tell me about a time sales said your leads were bad. Were they right?",
+    "why": "The two teams blame each other in many companies.",
+    "needs": [
+     "What each side meant by a good lead",
+     "Calls you listened to, or meetings you sat in",
+     "The rule you agreed on, and what changed after"
+    ],
+    "words": [
+     "sales team*",
+     "b2b",
+     "mql",
+     "demand generation",
+     "leads",
+     "webinar*",
+     "events"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "operations",
+  "name": "Operations",
+  "titles": [
+   "operations",
+   "supply chain",
+   "logistics",
+   "warehouse",
+   "program manager",
+   "project manager",
+   "procurement",
+   "store manager",
+   "fulfilment",
+   "fulfillment"
+  ],
+  "questions": [
+   {
+    "q": "Half your night shift did not come and the trucks leave at six. What do you do?",
+    "why": "Operations is planning for the day the plan breaks.",
+    "needs": [
+     "Which orders must go tonight, and which can wait",
+     "Who you call, and what you do with your own hands",
+     "What you change so that one bad night does not stop you again"
+    ],
+    "words": [
+     "warehouse",
+     "shift*",
+     "dispatch",
+     "delivery",
+     "fulfil*",
+     "inventory",
+     "logistics",
+     "last mile",
+     "fleet"
+    ]
+   },
+   {
+    "q": "The system says 40 pieces and the shelf has 31. What happened, and how do you find out?",
+    "why": "Stock differences are small leaks that grow.",
+    "needs": [
+     "The usual causes in order: wrong entry, returns, damage, theft",
+     "How you trace one item back through its last moves",
+     "How often you would count, and which items first"
+    ],
+    "words": [
+     "inventory",
+     "stock",
+     "sap",
+     "erp",
+     "warehouse",
+     "store",
+     "audit*",
+     "cycle count*"
+    ]
+   },
+   {
+    "q": "Your only supplier for a key part raises the price by a fifth. You need it next week. What do you do?",
+    "why": "It tests calm bargaining and whether you plan for a second source.",
+    "needs": [
+     "What you agree to now to keep work running",
+     "What you ask for in return, such as a fixed price for some months",
+     "How you would find and test a second supplier"
+    ],
+    "words": [
+     "procurement",
+     "vendor*",
+     "supplier*",
+     "purchase",
+     "sourcing",
+     "negotiat*",
+     "contract*"
+    ]
+   },
+   {
+    "q": "Tell me about a process you made simpler. What did people do on their own before you wrote it down?",
+    "why": "The people doing the work often have the answer already.",
+    "needs": [
+     "That you stood and watched, and what surprised you",
+     "The step you removed, and who disliked that",
+     "How long it took before and after, from your own record"
+    ],
+    "words": [
+     "process*",
+     "sop*",
+     "lean",
+     "six sigma",
+     "efficien*",
+     "improvement",
+     "optimi*",
+     "automation"
+    ]
+   },
+   {
+    "q": "Three teams depend on you and all three say their work is urgent. How do you choose?",
+    "why": "Every operations job has this day each week.",
+    "needs": [
+     "The question that shows real urgency: what breaks, and when",
+     "A clear order, told to all three at the same time",
+     "What you do for the one who comes last"
+    ],
+    "words": [
+     "cross-functional",
+     "stakeholder*",
+     "coordinat*",
+     "multiple projects",
+     "prioriti*",
+     "program*"
+    ]
+   },
+   {
+    "q": "A project you run will be two weeks late. Nobody has noticed yet. When do you say it, and how?",
+    "why": "They want the bad news early, with a plan.",
+    "needs": [
+     "Today, to the person who is hurt most by it",
+     "The cause in one line, with no blame",
+     "Two choices: less on time, or everything later"
+    ],
+    "words": [
+     "project manage*",
+     "timeline*",
+     "deadline*",
+     "milestone*",
+     "pmp",
+     "jira",
+     "deliver*"
+    ]
+   },
+   {
+    "q": "Complaints about late delivery rose last week in one city. Where do you start?",
+    "why": "It tests how you go from a feeling to a cause.",
+    "needs": [
+     "Whether orders rose too, so that you compare a share and not a count",
+     "One route, one hub or one hour that stands out",
+     "What you fix today and what needs a longer look"
+    ],
+    "words": [
+     "sla*",
+     "tat",
+     "on-time",
+     "city",
+     "hub*",
+     "metrics",
+     "kpi*",
+     "customer experience",
+     "delivery"
+    ]
+   },
+   {
+    "q": "What is the last thing you did by hand every day that a sheet or a tool should have done?",
+    "why": "Good operators are a little lazy in the right way.",
+    "needs": [
+     "The task, and how long it took",
+     "What you built or asked for, even if simple",
+     "What still needs a person"
+    ],
+    "words": [
+     "excel",
+     "google sheets",
+     "tools",
+     "mis",
+     "report*",
+     "sql",
+     "dashboard*"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "finance",
+  "name": "Finance and accounts",
+  "titles": [
+   "accountant",
+   "accounts",
+   "finance",
+   "financial analyst",
+   "auditor",
+   "tax",
+   "controller",
+   "payroll",
+   "chartered accountant",
+   "fp&a",
+   "treasury"
+  ],
+  "questions": [
+   {
+    "q": "The bank balance and your books differ by ₹4,200 on closing day. What do you do?",
+    "why": "The sum is small on purpose. They want to see if you let it go.",
+    "needs": [
+     "The usual suspects first: charges, cheques not cleared, an entry made twice",
+     "How long you would look before you note it and close",
+     "Who you tell, and how it is written down"
+    ],
+    "words": [
+     "reconcil*",
+     "month-end",
+     "closing",
+     "bookkeeping",
+     "tally",
+     "ledger*",
+     "accounts payable",
+     "accounts receivable"
+    ]
+   },
+   {
+    "q": "A supplier’s invoice does not appear in GSTR-2B. Do you take the credit?",
+    "why": "GST work is mostly this, every month.",
+    "needs": [
+     "What you check on your side and with the supplier",
+     "Why claiming it now is a risk",
+     "How you follow up so that the supplier files"
+    ],
+    "words": [
+     "gst*",
+     "indirect tax",
+     "input tax",
+     "tds",
+     "tax*",
+     "complian*",
+     "return*"
+    ]
+   },
+   {
+    "q": "A senior person asks you to pass a bill with no supporting paper, today. What do you do?",
+    "why": "This is a question about your honesty.",
+    "needs": [
+     "A calm no to passing it as it is, and yes to helping fix it",
+     "What paper would be enough",
+     "Where you would take it if they push"
+    ],
+    "words": [
+     "audit*",
+     "internal control*",
+     "vendor payment*",
+     "expense*",
+     "complian*",
+     "policy"
+    ]
+   },
+   {
+    "q": "The company makes a profit and has no money for salaries this month. How can both be true?",
+    "why": "It checks whether you understand cash, not only the profit figure.",
+    "needs": [
+     "Customers who owe, stock that sits, and loan or asset payments",
+     "Which of these you would look at first, and why",
+     "One step that brings cash in this month"
+    ],
+    "words": [
+     "cash flow",
+     "working capital",
+     "financial statement*",
+     "balance sheet",
+     "treasury",
+     "collections",
+     "receivable*"
+    ]
+   },
+   {
+    "q": "Sales are 10% below budget and costs are on budget. What will you tell the business head?",
+    "why": "A report that only repeats numbers helps nobody.",
+    "needs": [
+     "Which costs should have fallen with sales and did not",
+     "Whether it is fewer orders, lower prices or a late month",
+     "One choice you want them to make"
+    ],
+    "words": [
+     "budget*",
+     "variance",
+     "fp&a",
+     "forecast*",
+     "mis",
+     "financial planning",
+     "business partner*"
+    ]
+   },
+   {
+    "q": "Build me a simple model for opening one more store. Which three inputs matter most?",
+    "why": "They want to see what you leave out as well as what you put in.",
+    "needs": [
+     "Rent, sales per day and margin, or your own three with a reason",
+     "How long until the store pays back, and what moves that",
+     "The number you trust least, and how you would check it"
+    ],
+    "words": [
+     "financial model*",
+     "valuation",
+     "excel",
+     "investment",
+     "analysis",
+     "unit economics",
+     "business case*"
+    ]
+   },
+   {
+    "q": "Tell me about a mistake you found in the books. How long had it been there?",
+    "why": "It shows how closely you look, and how you report on others.",
+    "needs": [
+     "What made you look twice",
+     "How you corrected it, and in which period",
+     "How you told the person whose mistake it was"
+    ],
+    "words": [
+     "statutory audit",
+     "ind as",
+     "gaap",
+     "ifrs",
+     "schedule"
+    ]
+   },
+   {
+    "q": "Payroll goes out tomorrow and ten new joiners have wrong bank details. What now?",
+    "why": "People forgive many things, but not a missed salary.",
+    "needs": [
+     "Pay everyone else on time",
+     "How you check the ten, by a call and not only by mail, because of fraud",
+     "When the ten will be paid, told to them today"
+    ],
+    "words": [
+     "payroll",
+     "salary",
+     "salaries",
+     "pf",
+     "esi",
+     "reimbursement*"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "hr",
+  "name": "HR",
+  "titles": [
+   "hr",
+   "human resources",
+   "recruiter",
+   "talent acquisition",
+   "hrbp",
+   "people operations",
+   "people partner",
+   "hr executive",
+   "hr manager"
+  ],
+  "questions": [
+   {
+    "q": "A candidate accepts your offer and stops answering a week before joining. What do you do?",
+    "why": "With long notice periods, this is a common headache in India.",
+    "needs": [
+     "What you do during the notice period so that it is not a surprise",
+     "One honest message that lets them say no",
+     "When you go back to the second person"
+    ],
+    "words": [
+     "talent acquisition",
+     "recruit*",
+     "offer*",
+     "joining",
+     "hiring",
+     "onboarding"
+    ]
+   },
+   {
+    "q": "A hiring manager has rejected twelve people you sent. What do you do before sending the thirteenth?",
+    "why": "More resumes will not fix an unclear brief.",
+    "needs": [
+     "Sit together with three of the rejected resumes",
+     "Agree on what is a must and what is only liked",
+     "What you would say if the pay does not match the brief"
+    ],
+    "words": [
+     "hiring manager*",
+     "sourcing",
+     "screening",
+     "recruit*",
+     "stakeholder*",
+     "requirements"
+    ]
+   },
+   {
+    "q": "Your best performer and their manager do not speak to each other. Both come to you. What do you do first?",
+    "why": "They want to see you listen without choosing a side.",
+    "needs": [
+     "Meet each one alone, and what you ask",
+     "What you can keep private, and what you cannot",
+     "What good looks like after a month"
+    ],
+    "words": [
+     "employee relations",
+     "conflict",
+     "grievance*",
+     "hrbp",
+     "business partner*",
+     "engagement"
+    ]
+   },
+   {
+    "q": "Someone resigns on Monday for more money. Do you make a counter offer?",
+    "why": "It tests whether you look past the salary.",
+    "needs": [
+     "Why they started to look, in their words",
+     "What it says to the others who did not resign",
+     "When you would do it, and when you would wish them well"
+    ],
+    "words": [
+     "retention",
+     "attrition",
+     "compensation",
+     "exit interview*",
+     "benefits"
+    ]
+   },
+   {
+    "q": "An employee reports harassment and asks you not to tell anyone. What do you say?",
+    "why": "A wrong answer here hurts a person and the company.",
+    "needs": [
+     "Do not promise full silence, and explain why kindly",
+     "What the law and the internal committee require",
+     "What you do the same day to keep them safe"
+    ],
+    "words": [
+     "posh",
+     "complian*",
+     "policy",
+     "policies",
+     "labour law*",
+     "statutory",
+     "employee relations"
+    ]
+   },
+   {
+    "q": "Two people do the same job and one earns much more. The other finds out. What do you tell them?",
+    "why": "Pay questions come to HR first, and people remember the answer.",
+    "needs": [
+     "Do not deny it and do not discuss the other person’s pay",
+     "How pay is decided here, in plain words",
+     "A date by which they will hear back"
+    ],
+    "words": [
+     "compensation",
+     "payroll",
+     "salary",
+     "benefits",
+     "total rewards",
+     "performance"
+    ]
+   },
+   {
+    "q": "How many people did you need to speak to for your last hire, and where did you lose most of them?",
+    "why": "A recruiter who knows their own numbers can improve them.",
+    "needs": [
+     "Your true figures at each step",
+     "The step you fixed, and how",
+     "Where the person you hired came from"
+    ],
+    "words": [
+     "end-to-end",
+     "recruit*",
+     "time to hire",
+     "ats",
+     "naukri",
+     "linkedin",
+     "sourcing",
+     "bulk hiring",
+     "metrics"
+    ]
+   },
+   {
+    "q": "A policy says no and you think the person deserves a yes. Tell me about a time that happened.",
+    "why": "HR people bend rules or hide behind them. They hope for neither.",
+    "needs": [
+     "Why the rule was there",
+     "Who you asked, and what you proposed",
+     "Whether the rule changed for everyone after"
+    ],
+    "words": []
+   }
+  ]
+ },
+ {
+  "kind": "support",
+  "name": "Customer support",
+  "titles": [
+   "customer support",
+   "customer service",
+   "customer care",
+   "call centre",
+   "call center",
+   "customer success",
+   "bpo",
+   "technical support",
+   "support executive"
+  ],
+  "questions": [
+   {
+    "q": "A customer is shouting and you know the mistake is theirs. What are your first two sentences?",
+    "why": "They will listen to the words and the tone, not to the theory.",
+    "needs": [
+     "A sentence that shows you heard the problem, not “calm down”",
+     "The next step, said clearly",
+     "No blame, even when it is asked for"
+    ],
+    "words": [
+     "voice",
+     "inbound",
+     "escalation*",
+     "calls",
+     "bpo",
+     "customer service",
+     "empathy",
+     "communication skills"
+    ]
+   },
+   {
+    "q": "The refund rule says seven days. The customer is on day eight with a good reason. What do you do?",
+    "why": "It tests judgement inside a rule.",
+    "needs": [
+     "What you are allowed to do, and that you know it",
+     "How you ask for an exception, with the facts",
+     "How you say no kindly if the answer is no"
+    ],
+    "words": [
+     "refund*",
+     "return*",
+     "policy",
+     "resolution",
+     "e-commerce",
+     "ecommerce"
+    ]
+   },
+   {
+    "q": "You have forty open tickets and three hours. How do you choose the order?",
+    "why": "Oldest first is only half an answer.",
+    "needs": [
+     "Who cannot use the product or has lost money",
+     "Which ones share a cause and can be answered together",
+     "What you send to those who will wait"
+    ],
+    "words": [
+     "ticket*",
+     "zendesk",
+     "freshdesk",
+     "sla*",
+     "queue",
+     "chat",
+     "email support",
+     "backlog"
+    ]
+   },
+   {
+    "q": "The same complaint came nine times today. What do you do besides answering it nine times?",
+    "why": "Good support people are the first to see a fault.",
+    "needs": [
+     "Who you tell, with the count and one clear example",
+     "A short saved answer that is true",
+     "How you find out that it was fixed"
+    ],
+    "words": [
+     "feedback",
+     "product team*",
+     "root cause",
+     "knowledge base",
+     "quality",
+     "insight*"
+    ]
+   },
+   {
+    "q": "Explain a one-time password to someone who has never used one and is afraid of fraud.",
+    "why": "It shows whether you can explain without talking down.",
+    "needs": [
+     "A comparison from daily life",
+     "The one rule: never tell it to a caller, not even us",
+     "A question to check that it was understood"
+    ],
+    "words": [
+     "banking",
+     "fintech",
+     "payment*",
+     "kyc",
+     "hindi",
+     "regional",
+     "technical support",
+     "troubleshoot*"
+    ]
+   },
+   {
+    "q": "A customer has not used the product for three weeks. Nobody has complained. Do you call?",
+    "why": "In customer success, silence is the warning.",
+    "needs": [
+     "Yes, and what you look at before the call",
+     "A reason to call that helps them",
+     "What you would do if they say they are leaving"
+    ],
+    "words": [
+     "customer success",
+     "onboarding",
+     "adoption",
+     "churn",
+     "renewal*",
+     "retention"
+    ]
+   },
+   {
+    "q": "Tell me about a customer you could not help. What did you tell them?",
+    "why": "There is always one. They want honesty and a clean ending.",
+    "needs": [
+     "The truth, said early",
+     "What you tried, and who you asked",
+     "How the customer left the call"
+    ],
+    "words": []
+   },
+   {
+    "q": "Your handling time is good and your satisfaction score is low. What is going on?",
+    "why": "Fast and unhelpful is a common trap.",
+    "needs": [
+     "Calls that end quickly and come back the next day",
+     "How you would listen to a few of your own calls",
+     "What you would change first, even if calls get longer"
+    ],
+    "words": [
+     "csat",
+     "nps",
+     "aht",
+     "kpi*",
+     "metrics",
+     "quality",
+     "target*"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "fresher",
+  "name": "Freshers and interns",
+  "titles": [
+   "fresher",
+   "freshers",
+   "intern",
+   "internship",
+   "trainee",
+   "graduate",
+   "entry level",
+   "entry-level",
+   "campus",
+   "apprentice"
+  ],
+  "questions": [
+   {
+    "q": "Tell me about your project. Which part did you build yourself?",
+    "why": "Group projects hide people. They want your part.",
+    "needs": [
+     "One line on what it does and for whom",
+     "The part that was yours, in detail, with one problem you solved",
+     "What you would do differently now"
+    ],
+    "words": [
+     "project*",
+     "b.tech",
+     "engineering",
+     "computer science",
+     "github",
+     "academic"
+    ]
+   },
+   {
+    "q": "You have no experience. Why should we take you over someone with one year?",
+    "why": "It sounds harsh, and it is usually a test of how you stay calm.",
+    "needs": [
+     "Do not argue with it. Agree, and move on",
+     "One thing you finished without being told to",
+     "What you have already learnt about this job"
+    ],
+    "words": [
+     "fresher*",
+     "0-1 year*",
+     "entry level",
+     "entry-level",
+     "no experience",
+     "freshers can apply"
+    ]
+   },
+   {
+    "q": "Tell me about something you learnt by yourself in the last three months. Show me.",
+    "why": "The first year of a job is mostly learning.",
+    "needs": [
+     "Something real, however small",
+     "How you got stuck, and what you did then",
+     "Something they can see: a file, a page, a photo"
+    ],
+    "words": [
+     "learn*",
+     "willingness",
+     "eager",
+     "curious",
+     "self-starter",
+     "training"
+    ]
+   },
+   {
+    "q": "Why did your marks drop in the third semester?",
+    "why": "If the marks are on your resume, someone may ask.",
+    "needs": [
+     "The true reason in one sentence, with no blame",
+     "What you changed",
+     "The marks or the work that came after"
+    ],
+    "words": [
+     "cgpa",
+     "percentage",
+     "60%",
+     "marks",
+     "academics",
+     "backlogs",
+     "b.com",
+     "graduate*",
+     "degree"
+    ]
+   },
+   {
+    "q": "You are given a task on Monday and do not understand it. It is now Tuesday evening. What have you done?",
+    "why": "Managers fear the new person who stays silent more than the one who asks.",
+    "needs": [
+     "What you tried in the first hours",
+     "That you asked by Monday evening, with a clear question",
+     "How you wrote the answer down so you do not ask twice"
+    ],
+    "words": [
+     "intern*",
+     "trainee*",
+     "team",
+     "guidance",
+     "supervis*",
+     "support the team",
+     "assist"
+    ]
+   },
+   {
+    "q": "Your friends in the group did no work and the date was close. What did you do?",
+    "why": "It is the first real test of how you work with others.",
+    "needs": [
+     "What you said to them, and when",
+     "What you took on, and what you left out",
+     "How it ended, including between you"
+    ],
+    "words": [
+     "team player",
+     "teamwork",
+     "collaborat*",
+     "leadership",
+     "extracurricular"
+    ]
+   },
+   {
+    "q": "Where else have you applied, and what would make you choose us?",
+    "why": "They want to know if you will join and stay.",
+    "needs": [
+     "The truth about the kind of jobs, with no need for names",
+     "One thing about this job that you cannot get from its title",
+     "A real question of your own"
+    ],
+    "words": []
+   },
+   {
+    "q": "We will need you in another city, or on a night shift. Can you do it?",
+    "why": "For first jobs this decides more offers than any skill.",
+    "needs": [
+     "A clear yes or no that you have already discussed at home",
+     "What you need to make it work, such as a week to move",
+     "A question about how long it lasts"
+    ],
+    "words": [
+     "relocat*",
+     "night shift",
+     "rotational",
+     "shift*",
+     "bond",
+     "on-site",
+     "work from office",
+     "travel"
+    ]
+   }
+  ]
+ }
+]
