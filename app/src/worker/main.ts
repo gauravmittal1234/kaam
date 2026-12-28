@@ -18,6 +18,7 @@ import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { MORNING_PICKS_JOB } from '@/modules/picks';
 import { PEOPLE_UPKEEP_JOB } from '@/modules/pitch';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
+import { REMINDERS_JOB } from '@/modules/reminders';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
 import { STAFF_ALERTS_JOB } from '@/modules/staff';
 import { WAITLIST_UPKEEP_JOB } from '@/modules/waitlist';
@@ -32,6 +33,7 @@ const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const ACCOUNT_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const PEOPLE_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
 const MORNING_PICKS_EVERY_MS = 5 * 60 * 1000;
+const REMINDERS_EVERY_MS = 5 * 60 * 1000;
 const LOGOS_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
@@ -167,6 +169,14 @@ async function main(): Promise<void> {
   };
   const picksTimer = setInterval(picks, MORNING_PICKS_EVERY_MS);
   picks();
+  // Reminders the candidate set on an application, on the morning of their day.
+  const reminders = () => {
+    enqueueUnique(REMINDERS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('reminders.upkeep_not_queued', { err: error }),
+    );
+  };
+  const remindersTimer = setInterval(reminders, REMINDERS_EVERY_MS);
+  reminders();
   // Company logos: look for the ones never looked for, a few a day.
   const logos = () => {
     enqueueUnique(COMPANY_LOGOS_SWEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -204,6 +214,7 @@ async function main(): Promise<void> {
     if (timer) clearInterval(timer);
     clearInterval(intakeTimer);
     clearInterval(picksTimer);
+    clearInterval(remindersTimer);
     clearInterval(digestTimer);
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);

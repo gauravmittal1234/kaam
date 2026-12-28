@@ -23,6 +23,7 @@ import { PayCard } from '@/modules/pay/components';
 import { listPitches } from '@/modules/pitch';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
+import { ApplicationReminder } from '@/modules/reminders/components';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,6 +113,15 @@ export default async function ApplicationPage({
         </MoreMenu>
       }
       // While nobody has answered, pay is on the page of the job.
+      foot={
+        isOver ? null : (
+          <ApplicationReminder
+            userId={user.id}
+            pitchId={pitchId}
+            about={`${view.roleTitle}, ${view.companyName}`}
+          />
+        )
+      }
       aside={pay && isAnswered ? <PayCard view={pay} /> : null}
     >
       {offers.length > 0 ? (

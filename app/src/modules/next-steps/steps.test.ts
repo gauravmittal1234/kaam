@@ -14,6 +14,7 @@ const NONE: Facts = {
   tracked: [],
   pitches: [],
   preps: [],
+  reminders: [],
   canPrepare: true,
   isGmailLost: false,
 };
@@ -59,6 +60,20 @@ describe('nextSteps', () => {
     expect(steps.map((step) => step.key)).toEqual(['reconnect-gmail', 'offer-1']);
     expect(steps[0]).toMatchObject({ title: 'Reconnect Gmail', pitchId: null, isUrgent: true });
     expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
+  });
+
+  it('shows a reminder whose day has come, with its note, until the application is over', () => {
+    const reminder = { pitchId: 9, note: 'Ask about the team', isDue: true };
+    const [step] = nextSteps(facts({ reminders: [reminder], tracked: [tracked] }), NOW);
+    expect(step).toMatchObject({
+      key: 'reminder-9',
+      title: 'You asked to be reminded',
+      when: 'Ask about the team',
+      pitchId: 9,
+    });
+    const over = [{ ...tracked, stage: 'closed' }];
+    expect(keys({ reminders: [reminder], tracked: over })).toEqual([]);
+    expect(keys({ reminders: [reminder] })).toEqual([]);
   });
 
   it('counts an application once, however many steps it has', () => {

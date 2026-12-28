@@ -215,6 +215,10 @@ export interface TrackerItem {
   nextFollowUpAt: Date | null;
 }
 
+/** Over, whoever ended it. */
+export const isEnded = (stage: TrackerStage): boolean =>
+  stage === 'closed' || stage === 'not_a_fit' || stage === 'withdrawn';
+
 export type Funnel = Record<TrackerStage, number>;
 
 export interface TrackerList {

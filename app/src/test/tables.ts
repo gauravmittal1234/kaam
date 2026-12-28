@@ -4,6 +4,7 @@
  */
 export const APPLICATION_TABLES = [
   'closed_accounts',
+  'reminders',
   'email_rules',
   'morning_picks',
   'morning_pick_days',

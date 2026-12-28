@@ -4,9 +4,10 @@ import type { OwnApplication } from '@/modules/hiring';
 import type { OwnInterview } from '@/modules/interviews';
 import type { OwnOffer } from '@/modules/offers';
 import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
-import { RECONNECT_PATH } from '@/modules/outreach/types';
+import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
 import type { PitchSummary } from '@/modules/pitch';
 import type { PrepSummary } from '@/modules/prep';
+import type { Reminder } from '@/modules/reminders';
 
 /** One thing that waits for the candidate. */
 export interface NextStep {
@@ -38,6 +39,8 @@ export interface Facts {
   tracked: TrackerItem[];
   pitches: PitchSummary[];
   preps: PrepSummary[];
+  /** Those whose day has come. */
+  reminders: Reminder[];
   canPrepare: boolean;
   /** Google ended the connection to their Gmail. */
   isGmailLost: boolean;
@@ -142,6 +145,23 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         : canStart
           ? `/prep/new?interview=${interview.id}`
           : own(interview),
+    });
+  }
+
+  for (const reminder of facts.reminders) {
+    const item = facts.tracked.find((each) => each.pitchId === reminder.pitchId);
+    if (!item || isEnded(item.stage)) continue;
+    steps.push({
+      key: `reminder-${item.pitchId}`,
+      section: 'applications',
+      pitchId: item.pitchId,
+      icon: 'bell',
+      title: 'You asked to be reminded',
+      about: aboutOf(item),
+      when: reminder.note,
+      isUrgent: false,
+      action: 'Open',
+      href: `/tracker/${item.pitchId}`,
     });
   }
 

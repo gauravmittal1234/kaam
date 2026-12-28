@@ -98,3 +98,31 @@ test('rules for emails are kept, followed, and a broken one is shown on the draf
   await expect(page.getByTestId('doc-email')).toBeVisible();
   await expect(broken).toBeHidden();
 });
+
+test('a reminder on an application is set, changed and removed', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await candidate(page, browser, baseURL as string);
+  await startPitchFromJobs(page, ROLE);
+  await expect(page).toHaveURL(/\/pitches\/\d+$/);
+  await page.goto(`/tracker/${new URL(page.url()).pathname.split('/').pop()}`);
+  const line = page.getByTestId('reminder');
+  await line.getByRole('button', { name: 'Remind me' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Remind me' });
+  // Nothing about an interview while none is booked.
+  await expect(dialog.getByRole('radio')).toHaveCount(4);
+  await dialog.getByRole('radio', { name: /Tomorrow/ }).check();
+  await dialog.getByLabel('Note (optional)').fill('Ask about the team size');
+  await dialog.getByRole('button', { name: 'Set reminder' }).click();
+  await expect(line).toContainText('We remind you on');
+  await expect(line.getByTestId('reminder-note')).toHaveText('Ask about the team size');
+  await expectNoSidewaysScroll(page);
+  await line.getByRole('button', { name: 'Change' }).click();
+  await expect(dialog.getByLabel('Which day?')).not.toHaveValue('');
+  await dialog.getByRole('button', { name: 'Go back' }).click();
+  await line.getByRole('button', { name: 'Remove' }).click();
+  await expect(line).toContainText('Want to come back to this later?');
+});

@@ -609,6 +609,7 @@ export function TrackerDetail({
   children,
   add,
   aside,
+  foot,
   logo,
 }: {
   view: TrackerPitch;
@@ -627,6 +628,8 @@ export function TrackerDetail({
   add?: ReactNode;
   /** More for the drawer, under the people and the files. */
   aside?: ReactNode;
+  /** The last line of the panel that says where it stands. */
+  foot?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -707,6 +710,7 @@ export function TrackerDetail({
       >
         <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
         <NextMove view={{ ...view, stage }} isYours={step !== null} next={next} />
+        {foot}
       </section>
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />
