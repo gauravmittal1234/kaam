@@ -23,8 +23,14 @@ product, content/compare/<name>.md, a fact is called by its name; elsewhere by n
   ```choose                       two lists side by side; a line that is not "- ..." starts a list
   @sources                        lists these sources too, by number
 The build stops on a fact with no source or no date, and on money written in the page itself.
+
+For the list of companies that raised money and have open jobs (docs/RAISED_LIST.md):
+
+  @raised                         the list, from logic/raised.json, newest first, with its filters
+The build stops on a company with a missing link, date or job. It does NOT stop because the list is old,
+since that would hold up every other page: the page says that it is old instead.
 """
-import datetime, html, json, os, re
+import collections, datetime, html, json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 esc = lambda words: html.escape(words, quote=False)
 def load(*path):
@@ -61,6 +67,69 @@ for _slug, _p in COMPARE.items():
 def day(iso, short=False):
     d = datetime.date.fromisoformat(iso)
     return f'{d.day} {d:%b %Y}' if short else f'{d.day} {d:%B %Y}'
+
+# ------------------------------------------------------------------ companies that raised money and have open jobs
+WORK = {'engineering': 'Software and data', 'design': 'Product and design', 'sales': 'Sales and marketing', 'finance': 'Finance, risk and legal',
+        'operations': 'Operations, support and people', 'hardware': 'Hardware, factory and lab', 'health': 'Nursing and health care'}
+BOARDS = ('keka', 'greenhouse', 'lever', 'ashby', 'page', 'hand')
+OLD_AFTER, STALE_AFTER = 90, 14   # days: a round, and a check of the list. The same as in logic/raised.mjs.
+def raised_faults(c, today=None):
+    """What is missing or wrong in one company of logic/raised.json."""
+    today = today or datetime.date.today()
+    out = [f'no "{k}"' for k in ('name', 'what', 'place', 'cities', 'work', 'round', 'amount', 'date', 'news', 'careers', 'board', 'jobs', 'seen', 'titles') if not c.get(k)]
+    if out: return out
+    days = {'date': c['date'], 'seen': c['seen'], **{f'news {i}': n.get('checked', '') for i, n in enumerate(c['news'], 1)}}
+    for key, iso in days.items():
+        try:
+            if datetime.date.fromisoformat(iso) > today + datetime.timedelta(1): out.append(f'"{key}" is a day to come')
+        except (TypeError, ValueError): out.append(f'"{key}" is not a day')
+    if any(not n.get('name') or not str(n.get('url', '')).startswith('https://') for n in c['news']): out.append('a news report with no name or address')
+    if not c['careers'].startswith('https://'): out.append('no address for its jobs')
+    if c['board'].get('type') not in BOARDS: out.append(f'the board "{c["board"].get("type")}"')
+    if c['board'].get('type') in BOARDS[:4] and not re.fullmatch(r'[\w.-]+', c['board'].get('slug', '')): out.append('a board with no name of its own')
+    if type(c['jobs']) is not int or c['jobs'] < 1: out.append('no open job')
+    elif not min(2, c['jobs']) <= len(c['titles']) <= 3: out.append('two or three job titles are needed')
+    out += [f'the kind of work "{w}"' for w in c['work'] if w not in WORK]
+    words = ' '.join([c['name'], c['what'], c['place'], c['round'], c['amount'], c.get('note', ''), *c['cities'], *c['titles']])
+    if '\u2014' in words: out.append('a long dash')
+    if '@' in words or re.search(r'\d[\d\s-]{8,}\d', words): out.append('what looks like an email address or a phone number')
+    if c['amount'] in ('Reports differ',) and len(c['news']) < 2: out.append('two reports are needed to say that reports differ')
+    return out
+RAISED = load('logic', 'raised.json')
+for _c in RAISED:
+    if raised_faults(_c): raise SystemExit(f'The site was not built. site/logic/raised.json, {_c.get("name", "a company with no name")}: ' + '; '.join(raised_faults(_c)))
+if len({c['name'].lower() for c in RAISED}) < len(RAISED): raise SystemExit('The site was not built. site/logic/raised.json has a company twice.')
+# The page is only as fresh as the company nobody has looked at for longest.
+RAISED_CHECKED = min(c['seen'] for c in RAISED)
+def raised(today=None):
+    today = today or datetime.date.today()
+    age = lambda iso: (today - datetime.date.fromisoformat(iso)).days
+    def row(c):
+        when = lambda iso: f'<time datetime="{iso}">{day(iso, True)}</time>'
+        reports = ''.join(f'<a href="{html.escape(n["url"])}"><span class="sr">{esc(c["name"])} in </span>{esc(n["name"])}</a>' for n in c['news'])
+        money = {'Reports differ': 'Raised, but reports differ', 'Not made public': 'Raised, amount not public'}.get(c['amount'])
+        got = f'<b>{money}</b>' if money else f'{"Borrowed" if c["round"] == "Loan" else "Raised"} <b>{esc(c["amount"][0].lower() + c["amount"][1:])}</b>'
+        note = f'<p class="r-m">{esc(c["note"])}</p>' if c.get('note') else ''
+        one = c['jobs'] == 1
+        return (f'<li data-cities="{html.escape("|".join(c["cities"]))}" data-work="{"|".join(c["work"])}" data-date="{c["date"]}" data-jobs="{c["jobs"]}">'
+                f'<div class="r-w"><h2 class="r-n">{esc(c["name"])}</h2><p class="r-m">{esc(c["place"])}</p><p>{esc(c["what"])}</p></div>'
+                f'<div class="r-g"><p>{got}</p><p>{esc(c["round"])}, {when(c["date"])}</p>'
+                f'<p class="r-old"{"" if age(c["date"]) > OLD_AFTER else " hidden"}>More than {OLD_AFTER} days ago</p>{note}</div>'
+                f'<div><p><b>{c["jobs"]} open job{"" if one else "s"}</b> in India, seen {when(c["seen"])}</p><ul class="r-t">{"".join(f"<li>{esc(t)}</li>" for t in c["titles"])}</ul></div>'
+                f'<div class="r-l"><a class="btn line" href="{html.escape(c["careers"])}">See the job{"" if one else "s"}<span class="sr"> at {esc(c["name"])}</span></a><p><span class="r-m">News</span>{reports}</p></div></li>')
+    count = lambda key: collections.Counter(v for c in RAISED for v in c[key])
+    last = ('Across India', 'Remote')
+    cities = sorted(count('cities').items(), key=lambda x: (x[0] in last, -x[1], x[0]))
+    work = [(k, count('work')[k]) for k in WORK if count('work')[k]]
+    choose = lambda name, label, first, options: f'<div class="field"><label for="{name}">{label}</label><select id="{name}"><option value="">{first}</option>{options}</select></div>'
+    return (f'<p class="note r-stale" id="stale"{"" if age(RAISED_CHECKED) > STALE_AFTER else " hidden"}><b>This list is getting old.</b> We last checked it on {day(RAISED_CHECKED)}. Jobs may have closed since then, so trust each company’s own page.</p>'
+            f'<form class="r-f js-only" id="pick" data-checked="{RAISED_CHECKED}">'
+            + choose('city', 'City of the job', 'Any city', ''.join(f'<option value="{html.escape(k)}">{esc(k)} ({n})</option>' for k, n in cities))
+            + choose('work', 'Kind of work', 'Any kind', ''.join(f'<option value="{k}">{esc(WORK[k])} ({n})</option>' for k, n in work))
+            + '<div class="field"><label for="sort">Order</label><select id="sort"><option value="date">Newest funding first</option><option value="jobs">Most open jobs first</option></select></div></form>'
+            f'<div class="r-c"><p id="count" role="status">{len(RAISED)} companies</p><button class="r-clear" id="clear" type="button" hidden>Clear filters</button></div>'
+            f'<ul class="raised" id="raised">{"".join(row(c) for c in sorted(RAISED, key=lambda c: (c["date"], c["name"]), reverse=True))}</ul>'
+            '<p class="note" id="none" hidden>No company on this list matches both. Try any city, or any kind of work.</p>')
 
 def gaps(words): return re.sub(r'\[([^\]]+)\]', r'<mark>[\1]</mark>', esc(words))
 def paragraphs(words): return ''.join('<p>' + gaps(p).replace('\n', '<br>') + '</p>' for p in re.split(r'\n\s*\n', words.strip()))
@@ -142,6 +211,7 @@ class Marks:
         if (self.product or '@f(' in words or '@hub(' in words) and MONEY.search(words): raise SystemExit(f'The site was not built. A page that compares has a price in its own words: "{MONEY.search(words)[0]}". Put it in site/logic/compare.')
         words = re.sub(r'^```choose\n(.*?)\n```$', lambda m: self.keep(self.choose(m[1])), words, flags=re.S | re.M)
         words = re.sub(r'^@open$', lambda m: self.keep(self.open()), words, flags=re.M)
+        words = re.sub(r'^@raised$', lambda m: self.keep(raised()), words, flags=re.M)
         words = re.sub(r'^@versus$', lambda m: self.keep(self.versus()), words, flags=re.M)
         words = re.sub(r'^@hub\((\w+)\)$', lambda m: self.keep(self.hub(m[1])), words, flags=re.M)
         for mark, tag in (('steps', 'ol'), ('facts', 'ul')):

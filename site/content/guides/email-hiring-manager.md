@@ -8,7 +8,7 @@ intro: Pick one problem their team has. Bring one idea for it, one proof from yo
 card: One full example, line by line
 published: 2026-12-29
 checked: 2026-12-29
-related: /guides/mail-to-hr-for-job/, /tools/follow-up-email/, /guides/current-and-expected-ctc/
+related: /guides/mail-to-hr-for-job/, /tools/follow-up-email/, /recently-funded-startups/
 -->
 ## The mail
 

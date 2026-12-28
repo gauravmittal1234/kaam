@@ -69,6 +69,8 @@ ADDING A CONTENT PAGE (a guide, a free tool, a gallery). Nothing in this file ch
      A page that compares Rolish with another product is `kind: compare`, content/compare/<name>.md. Its
      facts, prices, sources and dates stand in logic/compare/<name>.json: see the marks in marks.py. The
      build stops if one has no source or no date.
+     A page that is a list is `kind: list`: it stands at the top, has no hub, and is linked from the footer.
+     What comes before the first "## " is the list, at the full width. Today there is one, @raised.
   3. A script goes beside the page under the same name (content/tools/notice-period.js) and is loaded on
      that page alone. Files to download go in content/files/ and are served from /files/.
      Ready to use: .field, .pair, .tool, .out, .note, .sample (words to copy: give it an id, and a
@@ -164,7 +166,7 @@ def marked(words):
     return '\n'.join(out)
 
 # ------------------------------------------------------------------ the content pages, read first: the menu and footer list them
-KINDS = ('hub', 'guide', 'tool', 'compare')
+KINDS = ('hub', 'guide', 'tool', 'compare', 'list')
 NEEDS = ('kind', 'title', 'description', 'h1', 'name', 'intro', 'card', 'published', 'checked')
 def content_page(path):
     where = os.path.relpath(path, os.path.join(HERE, 'content')).replace(os.sep, '/')
@@ -175,6 +177,8 @@ def content_page(path):
     body = read('content', where)[head.end():].strip()
     if where.endswith('.md'): m = marks.Marks(where[len('compare/'):-3] if where.startswith('compare/') else None); body = m.finish(marked(m.start(body)))
     p['body'] = body
+    # The day on the list is the day in its data, never one typed by hand.
+    if p.get('kind') == 'list': p['checked'] = marks.RAISED_CHECKED
     script = path.rsplit('.', 1)[0] + '.js'
     p['script'] = script if os.path.exists(script) else None
     p['related'] = [a.strip() for a in p.get('related', '').split(',') if a.strip()]
@@ -245,7 +249,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     if CONTACT: more += f'<a href="mailto:{esc(CONTACT)}">{esc(CONTACT)}</a>'
     resources = ''
     if HUBS:
-        shown = [p for hub in in_menu for p in [hub, *children(hub)[:4]]][:10] + [h for h in HUBS if h not in in_menu]
+        shown = [p for hub in in_menu for p in [hub, *children(hub)[:4]]][:10] + [h for h in HUBS if h not in in_menu] + [p for p in CONTENT.values() if p['kind'] == 'list']
         resources = '<div><h2>Resources</h2>' + ''.join(f'<a href="{p["address"]}">{esc(p["name"])}</a>' for p in shown) + '</div>'
     if not changed: head += '\n<meta name="robots" content="noindex">'
     if SITE:
@@ -344,7 +348,7 @@ def content(p):
                 else f'{top}<div class="wrap">{cards(children(p))}</div>' + (reading(p['body']) if p['body'] else '')) + f'<div class="wrap">{QUIET}</div>'
     else:
         # A tool stands before the first heading, at the full width.
-        cut = re.search(r'<h2', p['body']) if p['kind'] == 'tool' else None
+        cut = re.search(r'<h2' if p['kind'] == 'tool' else r'<h2>', p['body']) if p['kind'] in ('tool', 'list') else None
         tool, words = (p['body'][:cut.start()], p['body'][cut.start():]) if cut else ((p['body'], '') if p['kind'] == 'tool' else ('', p['body']))
         body = top + (f'<div class="wrap">{tool}</div>' if tool else '') + (reading(words, QUIET) if words else '') + more
     if p['kind'] == 'guide': schema = [{'@type': 'Article', 'headline': p['h1'], 'datePublished': p['published'], 'dateModified': p['checked'], 'inLanguage': 'en-IN',
