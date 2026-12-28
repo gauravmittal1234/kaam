@@ -9,7 +9,7 @@ import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
-import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
 import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
@@ -72,7 +72,8 @@ export default async function ApplicationPage({
       : await Promise.all([findPrepIdForRole(user.id, roleId), getPayView(user.id, roleId)]);
 
   const logos = await getCompanyLogos([view.companyId]);
-  const found = steps.find((step) => step.pitchId === pitchId);
+  // News of the stage is what this page itself says: only something to do goes on top.
+  const found = steps.find((step) => step.pitchId === pitchId && !isNews(step));
   const isPreparing = found?.key.startsWith('interview-') ?? false;
   const canPrepare = isPrepOn();
 

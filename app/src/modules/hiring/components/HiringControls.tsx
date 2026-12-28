@@ -6,6 +6,7 @@ import {
   applyThroughRolishAction,
   dismissHiringAnswerAction,
   markApplicationThreadSeenAction,
+  markStageSeenAction,
   sendApplicationMessageAction,
 } from '@/app/actions/applications';
 import {
@@ -469,6 +470,28 @@ export function ThreadSeenMarker({
       live = false;
     };
   }, [applicationId, side, router]);
+  return null;
+}
+
+/** Tell the server the candidate has been shown this stage, once: the badge for it clears. */
+export function StageSeenMarker({
+  applicationId,
+  eventId,
+}: {
+  applicationId: number;
+  eventId: number;
+}) {
+  const router = useRouter();
+  useEffect(() => {
+    let live = true;
+    // Still news when it cannot be reached: the next look marks it.
+    void reach(() => markStageSeenAction(applicationId, eventId)).then((result) => {
+      if (live && result.ok) router.refresh();
+    });
+    return () => {
+      live = false;
+    };
+  }, [applicationId, eventId, router]);
   return null;
 }
 

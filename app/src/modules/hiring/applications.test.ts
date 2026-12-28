@@ -1,7 +1,17 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { recomputeMatchesForUser } from '@/modules/matching';
-import { getTrackerPitch, listTracker, requestSend, runSend } from '@/modules/outreach';
+import {
+  getConversation,
+  getTrackerPitch,
+  listConversations,
+  listTracker,
+  requestSend,
+  runSend,
+  runTick,
+  setStage,
+  stageName,
+} from '@/modules/outreach';
 import {
   approvePitch,
   getPitch,
@@ -39,6 +49,7 @@ import {
   getOwnThread,
   listOwnApplications,
   dismissHiringAnswer,
+  markStageSeen,
   markThreadSeen,
   sendCandidateMessage,
 } from './candidate';
@@ -340,6 +351,7 @@ describe('a company nobody at Rolish has reviewed', () => {
     await expect(
       applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string),
     ).rejects.toMatchObject({ code: 'conflict' });
+    expect(await getApplyPreview(world.asha, pitchId)).toMatchObject({ isRouteOpen: false });
     await markCompanyReviewed(world.companyId, true);
     expect(await getApplyPreview(world.asha, pitchId)).toMatchObject({
       canApply: true,
@@ -375,6 +387,7 @@ describe('apply through Rolish', () => {
       subject: S.subject,
       includesVoiceIntro: false,
       canApply: true,
+      isRouteOpen: true,
       applicationId: null,
     });
     await expect(applyThroughRolish(world.asha, pitchId, 'f'.repeat(64))).rejects.toMatchObject({
@@ -400,6 +413,10 @@ describe('apply through Rolish', () => {
     // No email was sent and the pitch is not marked as sent.
     expect(world.mail.sent).toEqual([]);
     expect((await getPitch(world.asha, pitchId))?.sentAt).toBeNull();
+    // The hiring team has these words: nothing about them can change, or go out another way.
+    const locked = { code: 'conflict', message: expect.stringMatching(/applied/) };
+    await expect(setVoiceIntroIncluded(world.asha, pitchId, false)).rejects.toMatchObject(locked);
+    await expect(approvePitch(world.asha, pitchId)).rejects.toMatchObject(locked);
     // Pressing it again changes nothing.
     expect(await applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string)).toEqual({
       applicationId,
@@ -432,8 +449,26 @@ describe('apply through Rolish', () => {
       followUps: [],
     });
 
+    // A shortlist is the team's answer: the second step, in the team's own word.
+    await moveStage(priya.actor, applicationId, 'shortlisted');
+    const shortlisted = await listTracker(world.asha);
+    expect(shortlisted.items[0]).toMatchObject({
+      stage: 'replied',
+      team: { stage: 'shortlisted' },
+    });
+    expect(stageName(shortlisted.items[0]!)).toBe('Shortlisted');
+    expect(shortlisted.funnel).toMatchObject({ drafted: 1, sent: 0, replied: 1 });
+    expect(await getTrackerPitch(world.asha, pitchId)).toMatchObject({
+      stage: 'replied',
+      team: { applicationId, stage: 'shortlisted', shortlistedAt: expect.any(Date) },
+    });
+
     await moveStage(priya.actor, applicationId, 'interview');
     expect((await listTracker(world.asha)).items[0]?.stage).toBe('interview');
+    await moveStage(priya.actor, applicationId, 'hired');
+    const hired = (await listTracker(world.asha)).items[0]!;
+    expect(hired.stage).toBe('offer');
+    expect(stageName(hired)).toBe('Hired');
     await moveStage(priya.actor, applicationId, 'not_moving_forward');
     expect((await listTracker(world.asha)).items[0]?.stage).toBe('not_a_fit');
 
@@ -444,6 +479,107 @@ describe('apply through Rolish', () => {
     ]);
     expect((await getApplyPreview(world.asha, pitchId))?.body).toBe('The words that went');
     expect(await getApplyPreview(priya.actor.userId, pitchId)).toBeNull();
+  });
+
+  it('shows one stage for an emailed pitch too: the further of the team’s and their own', async () => {
+    const applicationId = await sentApplication();
+    const stages = async () => ({
+      row: (await listTracker(world.asha)).items.find((item) => item.pitchId === world.pitchId)
+        ?.stage,
+      page: (await getTrackerPitch(world.asha, world.pitchId))?.stage,
+      thread: (await getConversation(world.asha, world.pitchId))?.stage,
+      inbox: (await listConversations(world.asha))[0]?.stage,
+    });
+    const all = (stage: string) => ({ row: stage, page: stage, thread: stage, inbox: stage });
+    await moveStage(priya.actor, applicationId, 'shortlisted');
+    expect(await stages()).toEqual(all('replied'));
+    expect((await listConversations(world.asha))[0]?.stageName).toBe('Shortlisted');
+    // Nobody is chased who has answered here.
+    const open = async () =>
+      (await getTrackerPitch(world.asha, world.pitchId))!.followUps.filter(
+        (item) => item.status === 'planned',
+      ).length;
+    expect(await open()).toBeGreaterThan(0);
+    await runTick({ now: NOW });
+    expect(await open()).toBe(0);
+    // What the candidate set themself stands while it is further on.
+    await setStage(world.asha, world.pitchId, 'interview');
+    expect(await stages()).toEqual(all('interview'));
+    // The team ended it: that is where it stands, and the candidate cannot set it back.
+    await moveStage(priya.actor, applicationId, 'not_moving_forward');
+    expect(await stages()).toEqual(all('not_a_fit'));
+    await expect(setStage(world.asha, world.pitchId, 'offer')).rejects.toMatchObject({
+      code: 'conflict',
+    });
+  });
+
+  it('counts a message from the team as their answer', async () => {
+    const { pitchId } = await rolishRoleWithPitch();
+    const preview = await getApplyPreview(world.asha, pitchId);
+    const { applicationId } = await applyThroughRolish(
+      world.asha,
+      pitchId,
+      preview?.fingerprint as string,
+      { now: NOW },
+    );
+    await sendHiringMessage(priya.actor, applicationId, 'Could we talk this week?');
+    const item = (await listTracker(world.asha)).items.find((each) => each.pitchId === pitchId)!;
+    expect(item.stage).toBe('replied');
+    expect(stageName(item)).toBe('Replied');
+  });
+
+  it('keeps a pitch they stepped back from as withdrawn, whatever the team does', async () => {
+    const applicationId = await sentApplication();
+    await setStage(world.asha, world.pitchId, 'withdrawn');
+    await moveStage(priya.actor, applicationId, 'shortlisted');
+    const item = (await listTracker(world.asha)).items.find(
+      (each) => each.pitchId === world.pitchId,
+    )!;
+    expect(item.stage).toBe('withdrawn');
+    expect(stageName(item)).toBe('Withdrawn');
+  });
+
+  it('is news until the candidate has seen it, for that candidate only', async () => {
+    const applicationId = await sentApplication();
+    const own = async () => (await listOwnApplications(world.asha))[0]!;
+    expect((await own()).unseenStage).toBeNull();
+    await moveStage(priya.actor, applicationId, 'shortlisted');
+    const shortlisted = (await own()).unseenStage!;
+    expect(shortlisted.stage).toBe('shortlisted');
+
+    await expect(
+      markStageSeen(priya.actor.userId, applicationId, shortlisted.eventId),
+    ).rejects.toMatchObject({ code: 'not_found' });
+    expect((await own()).unseenStage).not.toBeNull();
+
+    // The team moved it on while the page was open: only what was shown is seen.
+    await moveStage(priya.actor, applicationId, 'interview');
+    await markStageSeen(world.asha, applicationId, shortlisted.eventId);
+    const interview = (await own()).unseenStage!;
+    expect(interview.stage).toBe('interview');
+    await markStageSeen(world.asha, applicationId, interview.eventId);
+    expect((await own()).unseenStage).toBeNull();
+    // An older page seen late does not bring it back, and a made-up number hides nothing to come.
+    await markStageSeen(world.asha, applicationId, shortlisted.eventId);
+    await markStageSeen(world.asha, applicationId, 2_000_000_000);
+    expect((await own()).unseenStage).toBeNull();
+    await moveStage(priya.actor, applicationId, 'offer');
+    expect((await own()).unseenStage?.stage).toBe('offer');
+  });
+
+  it('does not email a pitch that was approved first and then applied with', async () => {
+    const { pitchId } = await rolishRoleWithPitch();
+    await getPool().query(
+      `UPDATE pitches SET status = 'approved', approved_at = now(), approved_hash = repeat('a', 64)
+       WHERE id = $1`,
+      [pitchId],
+    );
+    const preview = await getApplyPreview(world.asha, pitchId);
+    await applyThroughRolish(world.asha, pitchId, preview?.fingerprint as string, { now: NOW });
+    await expect(requestSend(world.asha, pitchId, { now: NOW })).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/applied/),
+    });
   });
 
   it('refuses a fingerprint taken before the content changed', async () => {

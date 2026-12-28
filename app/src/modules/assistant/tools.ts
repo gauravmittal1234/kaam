@@ -28,6 +28,7 @@ import {
   PENDING_STATUSES,
   REPLY_CATEGORY_LABEL,
   STAGE_LABEL,
+  stageName,
   TRACKER_STAGES,
   type MessageView,
 } from '@/modules/outreach/types';
@@ -570,6 +571,7 @@ export const TOOLS: Tool[] = [
             role: line(item.roleTitle),
             ...named(item),
             stage: item.stage,
+            stage_label: stageName(item),
             last_activity_at: time(item.lastAt),
             sent_at: time(item.sentAt),
             applied_through_rolish_at: time(item.appliedAt),

@@ -46,6 +46,17 @@ export interface Facts {
   isGmailLost: boolean;
 }
 
+/** The good news a hiring team can give. That it is not moving forward is never on this list. */
+const NEWS: Partial<Record<NonNullable<OwnApplication['stage']>, string>> = {
+  shortlisted: 'You are shortlisted',
+  interview: 'You moved to the interview stage',
+  offer: 'You moved to the offer stage',
+  hired: 'You are marked as hired',
+};
+
+/** News is to be seen, not done: it is gone once the application has been opened. */
+export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('news-');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long before an interview Rolish says "prepare". */
 const PREPARE_WITHIN_MS = 14 * DAY_MS;
@@ -56,7 +67,7 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
 /**
  * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
  * and no reply shows without it, an offer to answer, a time to choose,
- * an interview to prepare for, someone who wrote back, and then their own drafts. Facts
+ * news from a hiring team, an interview to prepare for, someone who wrote back, and then their own drafts. Facts
  * only: nothing is on the list because it would be good for them.
  */
 export function nextSteps(facts: Facts, now: Date): NextStep[] {
@@ -113,6 +124,31 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       isUrgent: (slots[0]?.startsAt.getTime() ?? 0) - now.getTime() < 2 * DAY_MS,
       action: 'Choose a time',
       href: own(interview),
+    });
+  }
+
+  for (const item of facts.applications) {
+    const stage = item.unseenStage?.stage;
+    const title = stage && NEWS[stage];
+    // The interview or the offer itself says more than the stage does.
+    const isSaid =
+      (stage === 'interview' &&
+        facts.interviews.some(
+          (each) => each.pitchId === item.pitchId && each.status !== 'cancelled',
+        )) ||
+      (stage === 'offer' && facts.offers.some((each) => each.pitchId === item.pitchId));
+    if (!title || item.isOnHold || isSaid) continue;
+    steps.push({
+      key: `news-${item.applicationId}`,
+      section: 'applications',
+      pitchId: item.pitchId,
+      icon: 'star',
+      title,
+      about: aboutOf(item),
+      when: null,
+      isUrgent: false,
+      action: 'See your application',
+      href: `/tracker/${item.pitchId}`,
     });
   }
 

@@ -11,6 +11,7 @@ import { isExemptUnit } from './context';
 import {
   currentVersions,
   findDoNotContact,
+  lastDraftAskedAt,
   type ClaimRow,
   type PitchRow,
   type RecipientRow,
@@ -327,6 +328,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     failure: pitch.failure,
     checkStatus: pitch.checkStatus,
     createdAt: pitch.createdAt,
+    draftingSince: (await lastDraftAskedAt(pitch.id)) ?? pitch.createdAt,
     sentAt: pitch.sentAt,
     selfSent: selfSentOf(pitch),
     role: {

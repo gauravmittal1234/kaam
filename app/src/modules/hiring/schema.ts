@@ -130,6 +130,8 @@ export const applications = pgTable('applications', {
   contentHash: char('content_hash', { length: 64 }).notNull(),
   // Set when the team proposed an interview or made an offer: the candidate can then write.
   repliesOpenedAt: ts('replies_opened_at'),
+  // The newest event the candidate has been shown: a later stage is news to them.
+  stageSeenEventId: integer('stage_seen_event_id'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

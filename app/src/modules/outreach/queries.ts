@@ -472,6 +472,31 @@ export async function listDueFollowUps(now: Date, limit: number): Promise<number
   return rows.map((row) => row.id);
 }
 
+/**
+ * Pitches with a follow-up still to go whose hiring team on Rolish has moved them on. Only
+ * moves the candidate was told of count, so nothing here gives away more than that.
+ */
+export async function listAnsweredByTeam(
+  limit: number,
+): Promise<{ pitchId: number; userId: number }[]> {
+  return getDb()
+    .selectDistinct({ pitchId: outreachMessages.pitchId, userId: outreachMessages.userId })
+    .from(outreachMessages)
+    .where(
+      and(
+        eq(outreachMessages.kind, 'follow_up'),
+        inArray(outreachMessages.status, [...PENDING_STATUSES, 'queued']),
+        sql`EXISTS (
+          SELECT 1 FROM applications AS a
+          JOIN application_events AS e ON e.application_id = a.id
+          WHERE a.pitch_id = ${outreachMessages.pitchId}
+            AND e.kind = 'stage_changed' AND e.stage <> 'new'
+        )`,
+      ),
+    )
+    .limit(limit);
+}
+
 /** The pitches to one company that still have a follow-up to go. */
 export async function listPitchesWithPendingFollowUps(
   companyId: number,

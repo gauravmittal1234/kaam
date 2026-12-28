@@ -118,6 +118,7 @@ export {
   listOwnApplications,
   listOwnStages,
   mapAppliedPitches,
+  markStageSeen,
   markThreadSeen,
   sendCandidateMessage,
   type AppliedPitch,

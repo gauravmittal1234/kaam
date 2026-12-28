@@ -242,6 +242,8 @@ export interface PitchView {
   failure: string | null;
   checkStatus: CheckStatus;
   createdAt: Date;
+  /** When the present draft was asked for: a pitch written again starts its wait again. */
+  draftingSince: Date;
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   selfSent: SelfSent | null;

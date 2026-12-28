@@ -12,7 +12,12 @@ import {
 import type { OwnApplication, OwnThread } from '../candidate';
 import { formatDayTime, plural, STAGE_TONE } from '../format';
 import { STAGE_LABEL, THREAD_ON_HOLD } from '../types';
-import { CandidateMessageForm, NoAnswerNeeded, ThreadSeenMarker } from './HiringControls';
+import {
+  CandidateMessageForm,
+  NoAnswerNeeded,
+  StageSeenMarker,
+  ThreadSeenMarker,
+} from './HiringControls';
 import styles from './hiring.module.css';
 import { Thread, type ThreadEvent } from './parts';
 
@@ -44,10 +49,21 @@ export function AlsoOnRolishNotice({
   );
 }
 
+/** Being shown the stage is what makes it seen, wherever it is shown. */
+function StageSeen({ application }: { application: OwnApplication | undefined }) {
+  return application?.unseenStage ? (
+    <StageSeenMarker
+      applicationId={application.applicationId}
+      eventId={application.unseenStage.eventId}
+    />
+  ) : null;
+}
+
 /** On the candidate's tracker page for one pitch: where the application stands with the company. */
 export function OwnApplicationCard({ application }: { application: OwnApplication }) {
   return (
     <Card data-testid="hiring-application-card" data-application-id={application.applicationId}>
+      <StageSeen application={application} />
       <CardHeader
         title="With the hiring team on Rolish"
         subtitle={`${application.companyName} has this pitch on Rolish. Updates from them appear here.`}
@@ -149,6 +165,7 @@ export function OwnThreadView({
         ) : null
       }
     >
+      <StageSeen application={application} />
       {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
       {thread.messages.length === 0 && !isOlder ? (
         <EmptyState art="messages" title="No messages yet">

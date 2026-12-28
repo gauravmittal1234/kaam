@@ -1,6 +1,10 @@
 import { errors } from '@/lib/errors';
 import { brokenRules, getEmailRules } from '@/modules/email-rules';
-import { mapAppliedPitches, type AppliedPitch } from '@/modules/hiring';
+import {
+  getOwnApplicationForPitch,
+  listOwnApplications,
+  type OwnApplication,
+} from '@/modules/hiring';
 import { listPitches, type PitchSummary } from '@/modules/pitch';
 import { channelMessage } from './page';
 import {
@@ -29,6 +33,7 @@ import {
   evidenceSchema,
   DELETED_REPLY,
   isInDoubt,
+  isEnded,
   isRealReply,
   PENDING_STATUSES,
   TRACKER_STAGES,
@@ -39,36 +44,70 @@ import {
   type Funnel,
   type MessageView,
   type ReplyView,
+  type TeamSide,
   type TrackerItem,
   type TrackerList,
   type TrackerPitch,
   type TrackerStage,
+  stageName,
   UNREADABLE_REPLY,
 } from './types';
 
 /** What the tracker, the funnel and the messages screens read. Everything is the caller's own. */
 
 /** Where the hiring team has moved an application, in the tracker's own stages. */
-const STAGE_OF_APPLICATION: Record<NonNullable<AppliedPitch['stage']>, TrackerStage> = {
-  shortlisted: 'sent',
+const STAGE_OF_APPLICATION: Record<NonNullable<OwnApplication['stage']>, TrackerStage> = {
+  // Their answer, as much as a reply is.
+  shortlisted: 'replied',
   interview: 'interview',
   offer: 'offer',
   hired: 'offer',
   not_moving_forward: 'not_a_fit',
 };
 
+/** Where the hiring team on Rolish has it. Null: they have said nothing yet. */
+export function teamStageOf(team: OwnApplication | null | undefined): TrackerStage | null {
+  if (!team) return null;
+  if (team.stage) return STAGE_OF_APPLICATION[team.stage];
+  // Only a message of theirs opens the thread, so any message means that they wrote.
+  return team.messageCount > 0 ? 'replied' : null;
+}
+
+/** For an email that went and is also with a hiring team: one stage out of the two. */
+function furtherOf(own: TrackerStage, theirs: TrackerStage | null): TrackerStage {
+  // How the candidate ended it stands, and so does the team's no.
+  if (theirs === null || isEnded(own)) return own;
+  if (isEnded(theirs)) return theirs;
+  return TRACKER_STAGES.indexOf(theirs) > TRACKER_STAGES.indexOf(own) ? theirs : own;
+}
+
 function stageOf(
   pitch: PitchSummary,
   outreach: OutreachRow | undefined,
-  applied: AppliedPitch | undefined,
+  team: OwnApplication | null | undefined,
 ): TrackerStage {
-  if (pitch.sentAt && outreach) return outreach.stage;
+  if (pitch.sentAt && outreach) return furtherOf(outreach.stage, teamStageOf(team));
   // Applied through Rolish: the hiring team has it, though no email went out.
-  if (applied) return applied.stage ? STAGE_OF_APPLICATION[applied.stage] : 'sent';
+  if (team) return teamStageOf(team) ?? 'sent';
   // Sent by the candidate, who also says how it went on.
   if (pitch.selfSent) return pitch.selfSent.stage;
   return pitch.status === 'approved' ? 'approved' : 'drafted';
 }
+
+const teamSide = (team: OwnApplication | null | undefined): TeamSide | null =>
+  team
+    ? {
+        applicationId: team.applicationId,
+        stage: team.stage,
+        reached: teamStageOf(team),
+        shortlistedAt: team.shortlistedAt,
+        hasWritten: team.messageCount > 0,
+      }
+    : null;
+
+/** When they applied through Rolish itself, with no email. */
+const appliedAtOf = (team: OwnApplication | null | undefined): Date | null =>
+  team?.source === 'kaam_apply' ? team.receivedAt : null;
 
 function messageView(
   row: MessageRow,
@@ -134,8 +173,6 @@ const replyView = (row: ReplyRow): ReplyView => ({
   isDeleted: row.bodyDeletedAt !== null,
 });
 
-const ENDED: TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
-
 /** Who wrote last on a pitch somebody replied to, and whether that waits for the candidate. */
 function turnOf(
   stage: TrackerStage,
@@ -157,7 +194,7 @@ function turnOf(
       last.answerDismissedAt === null &&
       // Its text and address are gone: it can only be answered from their own mailbox.
       last.bodyDeletedAt === null &&
-      !ENDED.includes(stage),
+      !isEnded(stage),
   };
 }
 
@@ -171,17 +208,17 @@ const latest = (...dates: (Date | null | undefined)[]) =>
   new Date(Math.max(...dates.map((date) => date?.getTime() ?? 0)));
 
 async function loadAll(userId: number) {
-  const [pitches, outreach, messages, replies, events, applied] = await Promise.all([
+  const [pitches, outreach, messages, replies, events, teams] = await Promise.all([
     listPitches(userId),
     listOwnOutreach(userId),
     listOwnMessages(userId),
     listOwnReplies(userId),
     eventSummaries(userId),
-    mapAppliedPitches(userId),
+    listOwnApplications(userId),
   ]);
   return {
     pitches,
-    applied,
+    teams: new Map(teams.map((team) => [team.pitchId, team])),
     outreach: new Map(outreach.map((row) => [row.pitchId, row])),
     messages: groupBy(messages),
     replies: groupBy(replies),
@@ -204,8 +241,8 @@ export async function listTracker(
   const companies = new Map<number, string>();
   const items: TrackerItem[] = [];
   for (const pitch of all.pitches) {
-    const applied = all.applied.get(pitch.id);
-    const stage = stageOf(pitch, all.outreach.get(pitch.id), applied);
+    const team = all.teams.get(pitch.id);
+    const stage = stageOf(pitch, all.outreach.get(pitch.id), team);
     funnel[stage] += 1;
     companies.set(pitch.companyId, pitch.companyName);
     if (filters.stage && filters.stage !== stage) continue;
@@ -220,9 +257,15 @@ export async function listTracker(
       companyId: pitch.companyId,
       companyName: pitch.companyName,
       stage,
-      lastAt: latest(pitch.updatedAt, events?.lastAt, applied?.at),
+      lastAt: latest(
+        pitch.updatedAt,
+        events?.lastAt,
+        team?.timeline.at(-1)?.occurredAt,
+        team?.lastMessageAt,
+      ),
       sentAt: pitch.sentAt,
-      appliedAt: applied?.at ?? null,
+      appliedAt: appliedAtOf(team),
+      team: teamSide(team),
       selfSent: pitch.selfSent,
       replyCount: (all.replies.get(pitch.id) ?? []).filter((row) => isRealReply(row.category))
         .length,
@@ -266,7 +309,7 @@ export async function getTrackerPitch(
   const pitch = (await listPitches(userId)).find((item) => item.id === pitchId);
   if (!pitch) return null;
   const outreach = (await loadOwnOutreach(userId, pitchId)) ?? undefined;
-  const applied = (await mapAppliedPitches(userId)).get(pitchId);
+  const team = await getOwnApplicationForPitch(userId, pitchId);
   const sent = pitch.sentAt && outreach ? outreach : null;
   // The first email's own row is read even before it has gone, so the Send card can say
   // "sending" or why it failed. Everything else exists only once the pitch is sent.
@@ -278,7 +321,7 @@ export async function getTrackerPitch(
   const views = summaries?.get(pitchId);
   const url = sent ? pageUrl(sent.pageToken) : null;
   const first = messages.find((row) => row.kind === 'first');
-  const stage = stageOf(pitch, outreach, applied);
+  const stage = stageOf(pitch, outreach, team);
   return {
     pitchId,
     roleTitle: pitch.roleTitle,
@@ -287,7 +330,8 @@ export async function getTrackerPitch(
     companyName: pitch.companyName,
     stage,
     sentAt: pitch.sentAt,
-    appliedAt: applied?.at ?? null,
+    appliedAt: appliedAtOf(team),
+    team: teamSide(team),
     selfSent: pitch.selfSent,
     timeline: events.map((event) => ({
       id: event.id,
@@ -332,17 +376,20 @@ export async function listConversations(
     const real = (all.replies.get(pitch.id) ?? []).filter((row) => isRealReply(row.category));
     const sent = (all.messages.get(pitch.id) ?? []).filter((row) => row.status === 'sent');
     const last = real.at(-1);
+    const team = all.teams.get(pitch.id);
+    const stage = stageOf(pitch, outreach, team);
     list.push({
       pitchId: pitch.id,
       roleTitle: pitch.roleTitle,
       companyId: pitch.companyId,
       companyName: pitch.companyName,
-      stage: outreach.stage,
+      stage,
+      stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
       lastAt: latest(pitch.sentAt, last?.receivedAt, sent.at(-1)?.sentAt),
       lastReplyPreview: last ? clean(readable(last)).replace(/\s+/g, ' ').slice(0, 140) : null,
       unreadCount: real.filter((row) => row.seenAt === null).length,
       replyCount: real.length,
-      needsAnswer: turnOf(outreach.stage, all.messages.get(pitch.id) ?? [], real).needsAnswer,
+      needsAnswer: turnOf(stage, all.messages.get(pitch.id) ?? [], real).needsAnswer,
     });
   }
   return list.sort((a, b) => b.lastAt.getTime() - a.lastAt.getTime() || b.pitchId - a.pitchId);
@@ -357,11 +404,14 @@ export async function getConversation(
   if (!outreach?.pagePublishedAt) return null;
   const pitch = (await listPitches(userId)).find((item) => item.id === pitchId);
   if (!pitch) return null;
-  const [messages, replies, rules] = await Promise.all([
+  const [messages, replies, rules, team] = await Promise.all([
     listMessages(pitchId),
     listReplies(pitchId),
     getEmailRules(userId),
+    getOwnApplicationForPitch(userId, pitchId),
   ]);
+  const real = replies.filter((row) => isRealReply(row.category));
+  const stage = stageOf(pitch, outreach, team);
   const entries: ConversationEntry[] = [
     ...messages
       .filter((row) => row.status === 'sent' && row.sentAt)
@@ -381,16 +431,17 @@ export async function getConversation(
         (row.status === 'queued' || row.status === 'sending' || row.status === 'failed'),
     ) ??
     null;
-  const target = replies.filter((row) => isRealReply(row.category)).at(-1);
+  const target = real.at(-1);
   return {
     pitchId,
     roleTitle: pitch.roleTitle,
     companyId: pitch.companyId,
     companyName: pitch.companyName,
-    stage: outreach.stage,
+    stage,
+    stageName: stageName({ stage, replyCount: real.length, team: teamSide(team) }),
     entries,
     draft: draft ? messageView(draft, undefined, rules) : null,
-    needsAnswer: turnOf(outreach.stage, messages, replies).needsAnswer,
+    needsAnswer: turnOf(stage, messages, replies).needsAnswer,
     // The address of a deleted reply is gone too, so there is nobody to write to.
     replyTo:
       target && !target.bodyDeletedAt
