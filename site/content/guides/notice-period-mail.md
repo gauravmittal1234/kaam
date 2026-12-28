@@ -7,6 +7,8 @@ name: Notice period mails
 intro: Pick the mail you need, change the marked words, and send it to your manager with HR in copy. Talk to your manager first, then write.
 card: Resign, ask for early release, get your dues
 published: 2026-12-29
+order: 5
+piece: mail resign
 checked: 2026-12-29
 related: /tools/notice-period-calculator/, /guides/current-and-expected-ctc/, /tools/in-hand-salary-calculator/
 -->

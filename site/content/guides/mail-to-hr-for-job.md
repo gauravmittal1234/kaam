@@ -7,6 +7,8 @@ name: Mail to HR for a job
 intro: Four short parts: the role, one proof that you can do it, one question, and your phone number. Copy a sample and change the marked words.
 card: Six mails to copy, with subject lines
 published: 2026-12-29
+order: 2
+piece: mail vacancy
 checked: 2026-12-29
 related: /guides/email-hiring-manager/, /tools/follow-up-email/, /guides/resume-format-for-freshers/
 -->

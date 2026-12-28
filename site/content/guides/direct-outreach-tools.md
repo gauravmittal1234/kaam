@@ -7,6 +7,8 @@ name: Writing to a hiring manager: what to use
 intro: For your first five, use nothing but your own email: it is free, and you will learn what gets an answer. Pay for a tool only when finding addresses or keeping track takes more time than writing.
 card: Email, InMail, Hunter, Backdoor and ours, compared
 published: 2026-12-29
+order: 8
+piece: table
 checked: 2026-12-29
 related: /guides/email-hiring-manager/, /tools/follow-up-email/, /compare/backdoor/
 -->

@@ -7,6 +7,8 @@ name: Job sites in India
 intro: Pick by the kind of work you want: Naukri for most office jobs, Apna for work near home, Internshala for a first job, Hirist or Cutshort for tech. Two sites used well beat six.
 card: Sorted by who each one suits, with prices
 published: 2026-12-29
+order: 7
+piece: table
 checked: 2026-12-29
 related: /compare/, /guides/resume-format-for-freshers/, /guides/direct-outreach-tools/
 -->
@@ -62,7 +64,7 @@ Seeing the pay first saves everyone a call. [More on Wellfound](/compare/wellfou
 
 ## Senior jobs
 
-There are fewer of these on any site, and many are filled through people. @f(naukri.band) For these, a complete LinkedIn page and ten good conversations do more than any job board.
+There are fewer of these on any site, and many are filled through people. Naukri belongs to Info Edge. @f(naukri.band) For these, a complete LinkedIn page and ten good conversations do more than any job board.
 
 ## How to use two sites well
 

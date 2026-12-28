@@ -7,6 +7,8 @@ name: Resume with a career gap
 intro: Name the gap in one line, with its dates, and move on. Do not hide it and do not explain at length. The rest of the page should be about your work.
 card: Exact lines for each reason, and two samples
 published: 2026-12-29
+order: 6
+piece: words gap-care gap-health gap-exams
 checked: 2026-12-29
 related: /guides/resume-format-for-freshers/, /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/
 -->

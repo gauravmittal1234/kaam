@@ -4,7 +4,7 @@ title: Backdoor AI alternatives: Backdoor and Rolish compared
 description: Backdoor and Rolish both send job mails from your Gmail. How they differ on price, approval, follow-ups and jobs, from Backdoor’s own pages.
 h1: Backdoor and Rolish compared, and other ways to reach founders
 name: Backdoor
-intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and writes to startups before they post a job. Rolish starts from a posted job and attaches a page of ideas.
+intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and writes to startups before they post a job. Rolish starts from a posted job and sends one page of ideas, attached and as a link.
 card: The closest to Rolish: how the two differ
 published: 2026-12-29
 checked: 2026-12-29

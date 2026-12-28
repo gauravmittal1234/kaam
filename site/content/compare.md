@@ -6,9 +6,9 @@ h1: Job sites and job search tools, compared
 name: Compare
 intro: What each one is, who it suits, what it costs and where it runs. Most people do well with two: one wide job site, and one way to reach a person.
 card: Job sites and tools side by side
+order: 2
 published: 2026-12-29
 checked: 2026-12-29
-menu: no
 cards: no
 -->
 @open

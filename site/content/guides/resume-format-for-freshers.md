@@ -7,6 +7,8 @@ name: Resume format for freshers
 intro: One page, one column, in this order: name and contact, education, projects or internships, skills, responsibilities. Pick the sample closest to you and download it.
 card: Three full samples in Word and PDF
 published: 2026-12-29
+order: 3
+piece: cv
 checked: 2026-12-29
 related: /guides/mail-to-hr-for-job/, /guides/resume-with-career-gap/, /guides/current-and-expected-ctc/
 -->

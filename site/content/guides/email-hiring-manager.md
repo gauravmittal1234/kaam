@@ -7,6 +7,8 @@ name: Emailing a hiring manager
 intro: Pick one problem their team has. Bring one idea for it, one proof from your own work, and one easy question. Keep it under 120 words.
 card: One full example, line by line
 published: 2026-12-29
+order: 1
+piece: idea
 checked: 2026-12-29
 related: /guides/mail-to-hr-for-job/, /tools/follow-up-email/, /guides/current-and-expected-ctc/
 -->

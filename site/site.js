@@ -60,10 +60,10 @@ $$('[data-copy]').forEach(b => {
   });
 });
 
-/* long pages: the part being read is marked in the contents. On a phone the contents start closed */
+/* long pages: the part being read is marked in the contents. They start closed, so nothing moves on a phone; beside the words there is room, so they open */
 const toc = $('.toc');
 if (toc) {
-  if (matchMedia('(max-width: 1000px)').matches) $('details', toc).open = false;
+  if (matchMedia('(min-width: 1001px)').matches) $('details', toc).open = true;
   const parts = $$('.prose h2'), marks = $$('a', toc), mark = () => { const i = Math.max(0, parts.findLastIndex(s => s.getBoundingClientRect().top < 200)); marks.forEach((a, k) => a.classList.toggle('at', k === i)); };
   addEventListener('scroll', mark, { passive: true }); mark();
 }

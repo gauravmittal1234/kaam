@@ -97,17 +97,16 @@ def resume(key):
 
 class Marks:
     def __init__(self, product=None): self.kept, self.used, self.cited, self.product = [], [], [], product
-    def fact(self, name, dated=True):
-        """A fact as it stands in the data, the number of its source, and the day for a price."""
+    def fact(self, name):
+        """A fact as it stands in the data, and the number of its source. The day it was checked stands at the top of the page and beside the source."""
         slug, _, key = name.strip().rpartition('.')
         slug = slug or self.product
         if key not in COMPARE.get(slug, {'facts': {}})['facts']: raise SystemExit(f'The site was not built. No fact is called "{name}" in site/logic/compare/{slug}.json.')
         f = COMPARE[slug]['facts'][key]
         if (slug, f['source']) not in self.cited: self.cited.append((slug, f['source']))
-        n, s = self.cited.index((slug, f['source'])) + 1, COMPARE[slug]['sources'][f['source']]
-        when = f' <small class="src">Checked {day(s["checked"])}.</small>' if dated and MONEY.search(f['say']) else ''
+        n = self.cited.index((slug, f['source'])) + 1
         end = '' if f['say'][-1] in '.?!' else '.'
-        return f'{esc(f["say"])}{end}<sup class="cite"><a href="#source-{n}" aria-label="Source {n}">{n}</a></sup>{when}'
+        return f'{esc(f["say"])}{end}<sup class="cite"><a href="#source-{n}" aria-label="Source {n}">{n}</a></sup>'
     def versus(self):
         p = COMPARE[self.product]
         rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{esc(r["label"])}</th><td role="cell" data-of="{esc(p["name"])}">{self.fact(r["them"])}</td><td role="cell" data-of="Rolish">{self.fact("rolish." + r["us"])}</td></tr>' for r in p['rows'])

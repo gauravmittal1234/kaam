@@ -6,6 +6,7 @@ h1: Guides for finding and changing jobs in India
 name: Guides
 intro: Each one starts with the thing you came for: the mail, the answer or the sample.
 card: Mails to copy, sample resumes, what to say
+order: 1
 published: 2026-12-29
 checked: 2026-12-29
 -->
