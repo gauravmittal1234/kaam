@@ -46,7 +46,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
 
   // Nothing to show yet: one way forward.
   await page.goto('/resume');
-  await expect(page.getByRole('heading', { name: 'Bring your resume in first' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your resume starts here' })).toBeVisible();
   runScript('scripts/e2e-seed-matches.ts', email);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Resume' })).toBeVisible();

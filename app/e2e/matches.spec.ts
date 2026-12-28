@@ -279,7 +279,7 @@ test('a candidate without a confirmed profile is told why there are no matches',
   await expect(
     page.getByRole('heading', { name: "Your profile isn't confirmed yet" }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Set up your profile' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Add your resume' })).toHaveAttribute(
     'href',
     '/onboarding',
   );
