@@ -1,0 +1,1337 @@
+[
+ {
+  "name": "AidenAI",
+  "what": "Builds and runs AI systems for large companies",
+  "place": "Hyderabad",
+  "cities": [
+   "Hyderabad"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "operations"
+  ],
+  "round": "Series A",
+  "amount": "$32 million",
+  "note": "Its head office is in the United States.",
+  "date": "2026-11-24",
+  "news": [
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/ex-infosys-executives-aidenai-raises-32-million-from-a91-partners-plans-1000-ai-engineers-12871971",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "The SaaS News",
+    "url": "https://thesaasnews.com/news/aidenai-raises-32m-series-a",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://aidenai.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "aidenai"
+  },
+  "jobs": 25,
+  "seen": "2026-12-29",
+  "titles": [
+   "AI Engineers",
+   "QA Engineer",
+   "Java Developer"
+  ]
+ },
+ {
+  "name": "Boba Bhai",
+  "what": "A chain of Korean street food and bubble tea shops",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "sales",
+   "operations",
+   "finance"
+  ],
+  "round": "Series B",
+  "amount": "$18 million",
+  "date": "2026-11-19",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/boba-bhai-raises-18-mn-from-left-lane-titan-and-big-capital-12821882",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/bubble-tea-chain-boba-bhai-raises-18-million-eyes-250-300-outlets-within-12-months-12823439",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.bobabhai.com/careers",
+  "board": {
+   "type": "hand"
+  },
+  "jobs": 10,
+  "seen": "2026-12-29",
+  "titles": [
+   "Social Media Manager",
+   "Field Trainer",
+   "Manager - Legal and Compliance"
+  ]
+ },
+ {
+  "name": "byteXL",
+  "what": "Teaches coding and AI inside engineering colleges",
+  "place": "Hyderabad",
+  "cities": [
+   "Hyderabad"
+  ],
+  "work": [
+   "operations"
+  ],
+  "round": "Stage not named",
+  "amount": "$9 million",
+  "date": "2026-10-07",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/edtech-startup-bytexl-raises-9-mn-in-funding-round-led-by-elevar-equity-12632385",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/the-michael-susan-dell-foundation-kalaari-elevar-invest-9-million-in-bytexl-12635136",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://bytexl.ai/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 3,
+  "seen": "2026-12-29",
+  "titles": [
+   "Content Lead - AI Engineering",
+   "Senior Account Manager - Campus Operations",
+   "Learning and Development Manager"
+  ]
+ },
+ {
+  "name": "Clinics On Cloud",
+  "what": "Makes kiosks that run basic health checks",
+  "place": "Pune",
+  "cities": [
+   "Pune"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "operations",
+   "design"
+  ],
+  "round": "Series A",
+  "amount": "$12.5 million",
+  "date": "2026-11-02",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/health-tech-startup-clinics-on-cloud-raises-125-mn-in-series-a-round-12776580",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/after-8-bootstrapped-years-health-atm-maker-clinics-on-cloud-raises-rs-120-crore-at-rs-600-crore-valuation-12776545",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://clinicsoncloud.com/careers/",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 10,
+  "seen": "2026-12-29",
+  "titles": [
+   "QA Engineer (AI and Platform)",
+   "Junior Executive – Inventory & Operations",
+   "Business Development Executive"
+  ]
+ },
+ {
+  "name": "Clueso",
+  "what": "Makes product videos with AI",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "design",
+   "sales"
+  ],
+  "round": "Series A",
+  "amount": "$10 million",
+  "date": "2026-10-13",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/ai-video-platform-clueso-raises-10-mn-in-series-a-round-led-by-dharana-capital-12672619",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/iit-madras-alumni-founded-ai-video-creation-startup-clueso-raises-10-million-in-funding-12672700",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.clueso.io/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 3,
+  "seen": "2026-12-29",
+  "titles": [
+   "Senior Product Designer",
+   "Performance Marketer",
+   "Content Writing Intern"
+  ]
+ },
+ {
+  "name": "Coratia Technologies",
+  "what": "Builds underwater robots, for the Indian Navy among others",
+  "place": "Rourkela",
+  "cities": [
+   "Across India"
+  ],
+  "work": [
+   "sales"
+  ],
+  "round": "Bridge round",
+  "amount": "₹18 crore",
+  "note": "The job is in Karnataka, Tamil Nadu and Gujarat.",
+  "date": "2026-10-29",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/coratia-technologies-raises-rs-18-cr-in-bridge-round-led-by-mgf-kavachh-12764727",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/underwater-robotics-startup-coratia-raises-rs-18-crore-as-it-builds-robots-for-the-indian-navy-12765764",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://coratia.com/career/",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 1,
+  "seen": "2026-12-29",
+  "titles": [
+   "Sales & Marketing Executive"
+  ]
+ },
+ {
+  "name": "Cosine Robots",
+  "what": "Builds the motors and joints that move robots",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "hardware",
+   "finance",
+   "operations"
+  ],
+  "round": "Stage not named",
+  "amount": "₹22.36 crore",
+  "date": "2026-11-24",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/cosine-robots-raises-rs-2236-cr-led-by-avaana-capital-12836692",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/two-year-old-deeptech-startup-cosine-robots-raises-rs-2236-crore-to-build-robot-actuators-12838039",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://cosinerobots.com/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 6,
+  "seen": "2026-12-29",
+  "titles": [
+   "Mechanical Design Engineer",
+   "Senior Electronics Design Engineer",
+   "Finance Associate"
+  ]
+ },
+ {
+  "name": "CureBay",
+  "what": "Clinics for villages and small towns",
+  "place": "Bhubaneswar",
+  "cities": [
+   "Bhubaneswar",
+   "Patna",
+   "Raipur",
+   "Ranchi"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "finance",
+   "operations",
+   "health"
+  ],
+  "round": "Pre-Series C",
+  "amount": "About ₹100 crore",
+  "note": "₹69 crore for shares and more than ₹30 crore as loans.",
+  "date": "2026-10-22",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/rural-healthcare-startup-curebay-raises-rs-100-cr-in-pre-series-c-led-by-ivycap-12705651",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/rural-healthtech-curebay-raises-rs-100-crore-in-debt-and-equity-funding-12737523",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://curebay.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "curebay"
+  },
+  "jobs": 153,
+  "seen": "2026-12-29",
+  "titles": [
+   "Nurse",
+   "Phlebotomist",
+   "Pharmacist"
+  ]
+ },
+ {
+  "name": "Desible.ai",
+  "what": "AI agents that call and message customers for lenders and insurers",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "finance",
+   "sales",
+   "operations"
+  ],
+  "round": "Seed plus",
+  "amount": "₹32 crore",
+  "date": "2026-10-07",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/agentic-ai-startup-desibleai-raises-rs-32-cr-led-by-prime-venture-partners-12632530",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/voice-ai-startup-desibleai-raises-rs-32-crore-in-seed-plus-round-led-by-prime-venture-partners-12633479",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://desible.ai/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 4,
+  "seen": "2026-12-29",
+  "titles": [
+   "Prompt Engineer",
+   "Finance Manager - Accounts & Administration",
+   "Customer Success Manager"
+  ]
+ },
+ {
+  "name": "Ecozen",
+  "what": "Controllers for solar pumps, and solar inverters",
+  "place": "Pune",
+  "cities": [
+   "Pune",
+   "Across India"
+  ],
+  "work": [
+   "hardware",
+   "sales",
+   "operations"
+  ],
+  "round": "Loan",
+  "amount": "Over $10 million",
+  "note": "All of this money is a loan, not a sale of shares.",
+  "date": "2026-12-08",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/ecozen-raises-over-10-mn-in-debt-to-set-up-solar-manufacturing-facility-12877454",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/pune-based-ecozen-raises-over-10-million-in-debt-to-manufacture-solar-inverters-in-maharashtra-12902451",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.ecozensolutions.com/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 29,
+  "seen": "2026-12-29",
+  "titles": [
+   "Intern - Mechanical Engineering",
+   "Territory Sales Manager",
+   "District Head"
+  ]
+ },
+ {
+  "name": "Eloelo Group",
+  "what": "Apps for short dramas and live shows",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "design",
+   "sales",
+   "operations"
+  ],
+  "round": "Series C",
+  "amount": "$80 million",
+  "date": "2026-11-04",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/eloelo-group-raises-80-mn-in-series-c-led-by-hornbill-capital-nbcuniversal-12780928",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/story-tv-maker-eloelo-raises-80-million-from-hollywoods-nbcuniversal-to-launch-microdramas-globally-12786561",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://eloelo.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "eloelo"
+  },
+  "jobs": 38,
+  "seen": "2026-12-29",
+  "titles": [
+   "Data Engineer",
+   "Senior Product Designer",
+   "Social Media Manager"
+  ]
+ },
+ {
+  "name": "Epicure Robotics",
+  "what": "Kiosks where a robot makes fresh drinks",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "hardware"
+  ],
+  "round": "Pre-seed",
+  "amount": "$1 million",
+  "date": "2026-12-21",
+  "news": [
+   {
+    "name": "Deccan Herald",
+    "url": "https://www.deccanherald.com/business/epicure-robotics-raises-1-million-from-anicut-capital-4262760",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/bengaluru-based-epicure-robotics-raises-1-million-for-robotic-micro-caf%C3%A9s-12950494",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://epicurerobotics.com/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 3,
+  "seen": "2026-12-29",
+  "titles": [
+   "Embedded Systems & Robotics Hardware Intern",
+   "Electrical Engineer – R&D and PCB Design",
+   "Mechanical Design Intern"
+  ]
+ },
+ {
+  "name": "FarMart",
+  "what": "Sources and supplies food for large buyers",
+  "place": "Gurugram",
+  "cities": [
+   "Delhi NCR"
+  ],
+  "work": [
+   "engineering"
+  ],
+  "round": "Series C",
+  "amount": "$35 million",
+  "date": "2026-12-03",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/agrifood-services-platform-farmart-raises-35-mn-in-series-c-round-12860927",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/farmart-moves-12-million-tonnes-of-food-a-year-now-it-has-35-million-to-put-ai-behind-it-12906201",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.farmart.co/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 4,
+  "seen": "2026-12-29",
+  "titles": [
+   "Member of Technical Staff - Software Engineering",
+   "Member of Technical Staff - Data Science"
+  ]
+ },
+ {
+  "name": "Finnable",
+  "what": "Personal loans for people with a salary",
+  "place": "Across India",
+  "cities": [
+   "Across India",
+   "Bengaluru",
+   "Hyderabad",
+   "Mumbai",
+   "Chennai"
+  ],
+  "work": [
+   "sales",
+   "finance",
+   "operations"
+  ],
+  "round": "Series C",
+  "amount": "₹405 crore",
+  "note": "Based in Bengaluru.",
+  "date": "2026-11-26",
+  "news": [
+   {
+    "name": "Entrepreneur India",
+    "url": "https://india.entrepreneur.com/business-news/finnable-raises-inr-405-cr-series-c-to-expand-formal-credit",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://finnable.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "finnable"
+  },
+  "jobs": 307,
+  "seen": "2026-12-29",
+  "titles": [
+   "Credit Officer",
+   "Collection Executive",
+   "Sales Manager"
+  ]
+ },
+ {
+  "name": "Glance",
+  "what": "Shopping and content on phone and TV screens, chosen by AI",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "finance"
+  ],
+  "round": "Strategic investment",
+  "amount": "Not made public",
+  "date": "2026-10-26",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/l-catterton-makes-strategic-investment-in-jio-platforms-backed-glance-12752023",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/news/inmobis-glance-gets-l-catterton-backing-weeks-after-partnering-with-paypal-and-true-fit-12752834",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://glance.com/careers",
+  "board": {
+   "type": "greenhouse",
+   "slug": "glance"
+  },
+  "jobs": 11,
+  "seen": "2026-12-29",
+  "titles": [
+   "SDE III - Data Engineering",
+   "Lead - Taxation",
+   "Senior Associate - FP&A"
+  ]
+ },
+ {
+  "name": "Greenjoules",
+  "what": "Makes fuel from farm waste",
+  "place": "Pune",
+  "cities": [
+   "Pune"
+  ],
+  "work": [
+   "hardware",
+   "operations"
+  ],
+  "round": "Series B",
+  "amount": "₹150 crore",
+  "note": "It also took a separate loan of ₹100 crore.",
+  "date": "2026-11-11",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/greenjoules-raises-rs-150-cr-in-series-b-led-by-amazon-funds-secures-rs-100-cr-loan-from-tdb-12801123",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/crop-waste-to-diesel-amazon-zerodhas-rainmatter-others-invest-rs-150-crore-in-greenjoules-12809325",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.greenjoules.in/careers/",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 7,
+  "seen": "2026-12-29",
+  "titles": [
+   "Design & Process Engineer",
+   "Planning & Logistics Head",
+   "Sustainability & ISCC Manager"
+  ]
+ },
+ {
+  "name": "Humyn Labs",
+  "what": "Records everyday work to train robots",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "hardware",
+   "sales",
+   "operations"
+  ],
+  "round": "Series A",
+  "amount": "$47 million",
+  "note": "$26 million for shares and $21 million as loans.",
+  "date": "2026-11-18",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/physical-ai-startup-humyn-labs-raises-47-mn-in-equity-and-debt-12820886",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Robotics 24/7",
+    "url": "https://www.robotics247.com/article/physical-ai-research-and-deployment-company-humyn-labs-raises-47m-in-series-a",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://humynlabs.ai/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 14,
+  "seen": "2026-12-29",
+  "titles": [
+   "Senior Data Engineer",
+   "Hardware Engineer",
+   "Technical Copywriter"
+  ]
+ },
+ {
+  "name": "Live2.ai",
+  "what": "Helps brands follow and sell through social media",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "design",
+   "sales",
+   "operations"
+  ],
+  "round": "Pre-Series B",
+  "amount": "₹130 crore",
+  "date": "2026-10-27",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/ivycap-ventures-leads-rs-130-cr-pre-series-b-round-in-live2ai-12757291",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/xelpmoc-incubated-live2ai-raises-rs-130-crore-to-build-ai-agents-for-social-commerce-12757884",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://live2.ai/careers",
+  "board": {
+   "type": "hand"
+  },
+  "jobs": 13,
+  "seen": "2026-12-29",
+  "titles": [
+   "AI Engineer",
+   "AI Associate Product Manager",
+   "Partnerships Manager"
+  ]
+ },
+ {
+  "name": "Matters.AI",
+  "what": "Finds and protects sensitive data inside companies",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "design",
+   "sales",
+   "operations"
+  ],
+  "round": "Pre-Series A",
+  "amount": "About ₹115 crore",
+  "date": "2026-11-23",
+  "news": [
+   {
+    "name": "Entrepreneur India",
+    "url": "https://india.entrepreneur.com/business-news/matters-ai-raises-inr-115-cr-led-by-tanglin-venture-partners",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/bengaluru-cybersecurity-startup-mattersai-raises-rs-115-crore-as-ai-agents-start-moving-enterprise-data-12836106",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://matters.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "matters"
+  },
+  "jobs": 15,
+  "seen": "2026-12-29",
+  "titles": [
+   "Tech Lead",
+   "Design Lead",
+   "Customer Success Manager"
+  ]
+ },
+ {
+  "name": "NuPlay AI",
+  "what": "AI agents that handle calls, chats and routine work for large companies",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "design",
+   "sales"
+  ],
+  "round": "Series A, extended",
+  "amount": "Not made public",
+  "note": "The jobs page still carries its old name, Nurix.",
+  "date": "2026-12-21",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/indigo-ventures-invests-in-nuplay-ai-12932267",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Entrepreneur India",
+    "url": "https://india.entrepreneur.com/business-news/indigo-ventures-invests-in-enterprise-ai-firm-nuplay-ai",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://nurix.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "nurix"
+  },
+  "jobs": 6,
+  "seen": "2026-12-29",
+  "titles": [
+   "Enterprise Delivery Lead Engineer",
+   "Software Engineer",
+   "Solutions Consultant - US Clients"
+  ]
+ },
+ {
+  "name": "Olyv",
+  "what": "An app for personal loans",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "design",
+   "sales",
+   "finance",
+   "operations"
+  ],
+  "round": "Series B, extended",
+  "amount": "About ₹57 crore",
+  "note": "The jobs page still carries its old name, SmartCoin.",
+  "date": "2026-11-12",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/exclusive/exclusive-olyv-raises-rs-58-cr-in-extended-series-c-round-led-by-nippon-india-digital-12803184",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/bengalurus-lending-app-olyv-raises-6-million-as-it-chases-1-billion-aum-by-fy29-12819724",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://smartcoin.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "smartcoin"
+  },
+  "jobs": 37,
+  "seen": "2026-12-29",
+  "titles": [
+   "Product Manager",
+   "SOC Analyst L2",
+   "Customer Support Executive"
+  ]
+ },
+ {
+  "name": "Recove",
+  "what": "Collects and processes plastic waste for recycling",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru",
+   "Pune",
+   "Jalgaon",
+   "Remote"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "operations",
+   "finance",
+   "hardware"
+  ],
+  "round": "Shares and loans",
+  "amount": "₹56.25 crore",
+  "note": "₹36.25 crore for shares and ₹20 crore as loans.",
+  "date": "2026-11-18",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/circular-economy-startup-recove-ventures-raises-rs-5625-cr-through-equity-and-debt-12818941",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/ex-smart-cities-mission-heads-recycling-startup-recove-raises-rs-56-crore-in-equity-and-debt-12819963",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.recove.in/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 6,
+  "seen": "2026-12-29",
+  "titles": [
+   "Plant Operations Manager",
+   "Senior Computer Vision Engineer",
+   "Enterprise Sales Lead"
+  ]
+ },
+ {
+  "name": "Ripik.ai",
+  "what": "Cameras and AI that watch over steel, cement and metal plants",
+  "place": "Noida",
+  "cities": [
+   "Delhi NCR"
+  ],
+  "work": [
+   "hardware",
+   "finance",
+   "operations",
+   "sales"
+  ],
+  "round": "Series B",
+  "amount": "$14 million",
+  "date": "2026-11-30",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/ripikai-raises-14-mn-in-series-b-round-led-by-gaja-capital-12852578",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/noida-based-physical-ai-startup-ripikai-raises-14-million-from-gaja-capital-12932601",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.ripik.ai/careers/",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 6,
+  "seen": "2026-12-29",
+  "titles": [
+   "Hardware Engineer (Deployment & Commissioning)",
+   "Senior Solution Associate",
+   "Procurement Associate"
+  ]
+ },
+ {
+  "name": "SatSure",
+  "what": "Satellite pictures turned into answers for banks and farms",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "operations",
+   "hardware"
+  ],
+  "round": "Series B, first part",
+  "amount": "₹60 crore",
+  "note": "This is the first part of a planned ₹200 crore round.",
+  "date": "2026-11-20",
+  "news": [
+   {
+    "name": "Entrepreneur India",
+    "url": "https://india.entrepreneur.com/business-news/satsure-raises-inr-200-cr-in-series-b",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/satellite-data-for-farm-loans-satsure-raises-rs-60-crore-from-in-space-anchored-fund-12829119",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://satsure.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "satsure"
+  },
+  "jobs": 13,
+  "seen": "2026-12-29",
+  "titles": [
+   "FPGA Systems Engineer",
+   "Data Scientist – Geospatial Foundation Models",
+   "Senior Project Manager"
+  ]
+ },
+ {
+  "name": "Scimplify",
+  "what": "Makes speciality chemicals for other manufacturers",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru",
+   "Hyderabad",
+   "Gujarat"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "finance",
+   "operations",
+   "hardware"
+  ],
+  "round": "Strategic round",
+  "amount": "$25 million",
+  "date": "2026-10-14",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/scimplify-raises-25-mn-in-strategic-round-led-by-hitachi-ventures-12676144",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/advanced-materials-startup-scimplify-raises-25-million-led-by-hitachi-ventures-to-expand-us-operations-12679358",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://scimplify.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "scimplify"
+  },
+  "jobs": 105,
+  "seen": "2026-12-29",
+  "titles": [
+   "Manager - Business Finance",
+   "Research Chemist",
+   "Sales Manager – CASE | North India"
+  ]
+ },
+ {
+  "name": "Simplismart",
+  "what": "Tools for running AI models",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "sales",
+   "finance",
+   "operations"
+  ],
+  "round": "Series B",
+  "amount": "$14 million",
+  "date": "2026-10-27",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/simplismart-raises-14-mn-from-dallas-venture-capital-nvidia-and-others-12758191",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/nvidia-dallas-vc-others-invest-14-million-in-bengaluru-based-simplismart-at-100-million-valuation-12758546",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://simplismarttech.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "simplismarttech"
+  },
+  "jobs": 15,
+  "seen": "2026-12-29",
+  "titles": [
+   "DevOps Engineer",
+   "Platform Engineer",
+   "Account Executive"
+  ]
+ },
+ {
+  "name": "slice",
+  "what": "A bank run mostly through its app",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru",
+   "Guwahati",
+   "Ahmedabad",
+   "Across India"
+  ],
+  "work": [
+   "engineering",
+   "design",
+   "finance",
+   "operations",
+   "sales"
+  ],
+  "round": "Stage not named",
+  "amount": "$100 million",
+  "note": "It came in two parts. The first closed in September 2026.",
+  "date": "2026-12-08",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/slice-announces-100-mn-funding-at-570-mn-valuation-12877260",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/from-fintech-unicorn-to-bank-slice-announces-100-million-funding-at-570-million-valuation-12880120",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://slice.bank.in/careers/open-positions",
+  "board": {
+   "type": "hand"
+  },
+  "jobs": 47,
+  "seen": "2026-12-29",
+  "titles": [
+   "SRE 2",
+   "Senior Product Analyst",
+   "Credit Manager"
+  ]
+ },
+ {
+  "name": "Soket AI",
+  "what": "Builds large language models for India",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru"
+  ],
+  "work": [
+   "engineering",
+   "sales"
+  ],
+  "round": "Seed",
+  "amount": "$27 million",
+  "note": "About $21 million of it is support from the government’s IndiaAI Mission.",
+  "date": "2026-12-01",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/news/soket-ai-raises-27-mn-seed-round-12856725",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/bengaluru-based-ai-startup-soket-ai-raises-27-million-from-indiaai-mission-private-investors-12932791",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://soket.ai/careers/jobs",
+  "board": {
+   "type": "hand"
+  },
+  "jobs": 10,
+  "seen": "2026-12-29",
+  "titles": [
+   "HPC Infrastructure Engineer",
+   "Machine Learning Engineer - Foundation Models",
+   "AI Data Engineer - Foundation Models"
+  ]
+ },
+ {
+  "name": "Tessolve",
+  "what": "Designs and tests chips for other companies",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru",
+   "Hyderabad",
+   "Chennai",
+   "Coimbatore"
+  ],
+  "work": [
+   "engineering",
+   "hardware",
+   "operations"
+  ],
+  "round": "Stage not named",
+  "amount": "$75 million",
+  "date": "2026-10-11",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/hero-electronixs-tessolve-semiconductor-raises-75-mn-led-by-vector-line-capital-12666679",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/hero-electronixs-chip-design-firm-tessolve-semiconductor-raises-75-million-from-vector-line-capital-12668276",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://careers.tessolve.com/in/en/search-results",
+  "board": {
+   "type": "hand"
+  },
+  "jobs": 171,
+  "seen": "2026-12-29",
+  "titles": [
+   "Software Dev Engineer - C, Linux, Python",
+   "Multimedia Driver Development",
+   "Sr. Design Engineer 1"
+  ]
+ },
+ {
+  "name": "Vegapay",
+  "what": "Software that banks use to run credit cards and credit lines",
+  "place": "Bengaluru",
+  "cities": [
+   "Bengaluru",
+   "Mumbai"
+  ],
+  "work": [
+   "engineering",
+   "sales"
+  ],
+  "round": "Series A",
+  "amount": "$10 million",
+  "note": "The company is reported as based in Mumbai. Most of its jobs are in Bengaluru.",
+  "date": "2026-11-27",
+  "news": [
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/vegapay-raises-10-million-in-funding-from-prosus-and-vertex-to-put-more-bank-credit-on-upi-12872083",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "The SaaS News",
+    "url": "https://www.thesaasnews.com/news/vegapay-raises-10m-series-a/",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://vegapay.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "vegapay"
+  },
+  "jobs": 10,
+  "seen": "2026-12-29",
+  "titles": [
+   "Software Development Engineer - Frontend",
+   "Data Engineer",
+   "Product Marketing Manager"
+  ]
+ },
+ {
+  "name": "XEBO.ai",
+  "what": "Software for customer and employee feedback",
+  "place": "Noida",
+  "cities": [
+   "Delhi NCR"
+  ],
+  "work": [
+   "engineering",
+   "finance",
+   "sales",
+   "design",
+   "operations"
+  ],
+  "round": "Series A",
+  "amount": "$10.5 million",
+  "note": "Its head office is in Dubai. Most of its team is reported to be in India.",
+  "date": "2026-11-26",
+  "news": [
+   {
+    "name": "Zawya",
+    "url": "https://zawya.com/en/press-release/emirates-growth-fund-invests-10.5mln-in-uae-built-ai-company-xebo.ai-2549439",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/xeboai-raises-105-million-in-funding-from-uae-sovereign-fund-targets-100-million-arr-in-five-years-12872049",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://www.xebo.ai/careers",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 8,
+  "seen": "2026-12-29",
+  "titles": [
+   "AI Engineer",
+   "Finance Manager",
+   "VP Product"
+  ]
+ },
+ {
+  "name": "Zomint",
+  "what": "Advice on investing for working people and families",
+  "place": "Chandigarh region",
+  "cities": [
+   "Chandigarh region"
+  ],
+  "work": [
+   "design",
+   "sales",
+   "operations"
+  ],
+  "round": "Seed",
+  "amount": "₹36 crore",
+  "date": "2026-10-07",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/snippets/zomint-raises-rs-36-cr-seed-round-from-lightspeed-and-prime-venture-partners-12631666",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/wealth-management-startup-zomint-raises-rs-36-crore-from-lightspeed-prime-venture-partners-12633087",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://zomint.keka.com/careers/",
+  "board": {
+   "type": "keka",
+   "slug": "zomint"
+  },
+  "jobs": 6,
+  "seen": "2026-12-29",
+  "titles": [
+   "Product Manager - B2C Fintech",
+   "Associate Program Manager",
+   "Program Manager"
+  ]
+ },
+ {
+  "name": "Zouk",
+  "what": "Bags and wallets made without leather",
+  "place": "Mumbai",
+  "cities": [
+   "Mumbai",
+   "Bengaluru"
+  ],
+  "work": [
+   "sales"
+  ],
+  "round": "Series C",
+  "amount": "Reports differ",
+  "note": "One report says ₹75 crore. A later one says ₹135 crore, with money from earlier investors counted in.",
+  "date": "2026-12-23",
+  "news": [
+   {
+    "name": "Entrackr",
+    "url": "https://entrackr.com/exclusive/exclusive-zouk-raises-rs-75-cr-from-tata-capital-at-rs-805-cr-valuation-12939353",
+    "checked": "2026-12-29"
+   },
+   {
+    "name": "Indian Startup News",
+    "url": "https://indianstartupnews.com/funding/vegan-bags-maker-zouk-raises-rs-135-crore-in-funding-from-tata-capital-other-investors-12950290",
+    "checked": "2026-12-29"
+   }
+  ],
+  "careers": "https://zouk.co.in/pages/zouk-career",
+  "board": {
+   "type": "page"
+  },
+  "jobs": 4,
+  "seen": "2026-12-29",
+  "titles": [
+   "Team Lead - Category Growth (D2C)",
+   "Business Development Professional",
+   "Team Lead – Marketplace Performance Marketing"
+  ]
+ }
+]

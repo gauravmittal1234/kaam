@@ -10,7 +10,7 @@ published: 2026-12-29
 order: 7
 piece: table
 checked: 2026-12-29
-related: /compare/, /guides/resume-format-for-freshers/, /guides/direct-outreach-tools/
+related: /compare/, /recently-funded-startups/, /guides/direct-outreach-tools/
 -->
 We make Rolish, a tool for writing to hiring teams. It is not a job site, it is in private testing and you cannot sign up today, so it is not in the lists below. We are not connected to any company named here.
 

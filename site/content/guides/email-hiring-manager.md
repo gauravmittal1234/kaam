@@ -10,7 +10,7 @@ published: 2026-12-29
 order: 1
 piece: idea
 checked: 2026-12-29
-related: /guides/mail-to-hr-for-job/, /tools/follow-up-email/, /guides/current-and-expected-ctc/
+related: /guides/mail-to-hr-for-job/, /tools/follow-up-email/, /recently-funded-startups/
 -->
 ## The mail
 
