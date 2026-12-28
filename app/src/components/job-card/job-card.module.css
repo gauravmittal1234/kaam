@@ -514,6 +514,14 @@
   .job[data-look='row'] > .body:has(.fit):not(:has(.lead)) .reasons {
     flex: 0 0 240px;
   }
+  .job[data-look='row'] .lead {
+    flex-basis: 250px;
+    text-wrap: balance;
+  }
+  /* A row with no verdict keeps the place of one, so the reasons stay under each other. */
+  :is(ul, ol):has(> .job .fit) > .job[data-look='row'] > .body:not(:has(.fit)) .lead {
+    margin-right: 136px;
+  }
   .job[data-look='row'] .fit {
     justify-content: center;
     min-width: 112px;
