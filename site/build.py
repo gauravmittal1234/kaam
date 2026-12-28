@@ -280,6 +280,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false">{ic('menu', 'open')}{ic('x', 'shut')}</button>
   </div>
 </header>
+<noscript><nav class="plain" aria-label="Pages">{links}</nav></noscript>
 <main id="main" tabindex="-1">
 {body}
 </main>
@@ -343,14 +344,13 @@ def content(p):
          share=p.get('share', '/img/og.png'), kind='article' if p['kind'] == 'guide' else 'website')
 
 if os.path.isdir(os.path.join(HERE, 'content', 'files')): shutil.copytree(os.path.join(HERE, 'content', 'files'), os.path.join(OUT, 'files'), dirs_exist_ok=True)
-for p in CONTENT.values(): content(p)
 
 # ------------------------------------------------------------------ pieces the pages below share
 # The day the words of each page last changed. Set it by hand when you change them; the sitemap tells it
 # to search engines, so it must be true.
 CHANGED = {'home': '2026-12-29', 'hiring': '2026-12-29', 'trust': '2026-12-29', 'pricing': '2026-12-29', 'policies': '2026-12-27'}
 
-def picture(name, alt, sizes, small=None, eager=False, c=''):
+def picture(name, alt, sizes, small=None, below=700, eager=False, c=''):
     """A picture from site/img, at its true shape so nothing moves as it loads. `small` is another crop for phones."""
     def shape(file):
         with open(os.path.join(HERE, 'img', file), 'rb') as f: b = f.read(30)
@@ -360,7 +360,7 @@ def picture(name, alt, sizes, small=None, eager=False, c=''):
     sets = f' srcset="/img/{name}-760.webp 760w, /img/{big} 1240w" sizes="{sizes}"' if big != f'{name}.webp' else ''
     source = ''
     if small:
-        sw, sh = shape(small + '.webp'); source = f'<source media="(max-width: 700px)" srcset="/img/{small}.webp" width="{sw}" height="{sh}">'
+        sw, sh = shape(small + '.webp'); source = f'<source media="(max-width: {below}px)" srcset="/img/{small}.webp" width="{sw}" height="{sh}">'
     load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
     img = f'<img src="/img/{big}"{sets} width="{w}" height="{h}" alt="{esc(alt)}" {load}>'
     return f'<picture{f" class={c}" if c else ""}>{source}{img}</picture>'
@@ -376,8 +376,8 @@ def act(label='Get early access', to='/start.html', more='', more_label=''):
 STAGE = 'private testing' if IS_PRIVATE else 'early access'
 OPENS = 'In private testing, by invitation. Free, and no card is asked for.' if IS_PRIVATE else 'Opening in small groups. Free during early access, and no card is asked for.'
 
-def facts(items, c=''):
-    return f'<ul class="facts {c}">' + ''.join(f'<li><h3>{h}</h3><p>{p}</p></li>' for h, p in items) + '</ul>'
+def facts(items, c='', level=3):
+    return f'<ul class="facts {c}">' + ''.join(f'<li><h{level}>{h}</h{level}><p>{p}</p></li>' for h, p in items) + '</ul>'
 def rows(items):
     return '<dl class="rows">' + ''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in items) + '</dl>'
 def questions(items):
@@ -389,7 +389,7 @@ HERO_SIZES = '(max-width: 900px) 100vw, 580px'
 
 def ends(kind='seeker'):
     """The end of a page: what to do next, said once."""
-    if IS_PRIVATE: h, p, b = 'Were you invited?', 'Sign in with the email address you were invited at. There is no waiting list, and this website does not ask for your name or email.', f'<a class="btn" href="{SIGN_IN}">Sign in</a><a class="btn line" href="/start.html">About private testing</a>'
+    if IS_PRIVATE: h, p, b = 'Rolish is in private testing', 'If you were invited, sign in with that email address. If not, there is no list to join yet, and this website does not ask for your name or email.', f'<a class="btn" href="{SIGN_IN}">Sign in</a><a class="btn line" href="/start.html">About private testing</a>'
     elif kind == 'hiring': h, p, b = 'Hire with Rolish', 'Tell us where you work. We write to you when hiring teams are let in.', '<a class="btn" href="/start.html?as=hiring">Ask for hiring access</a>'
     else: h, p, b = 'Try Rolish', 'Join the list. We write to you when your group opens.', '<a class="btn" href="/start.html">Get early access</a>'
     return f'<section class="end"><div class="wrap"><div><h2>{h}</h2><p>{p}</p></div><div class="cta">{b}</div></div></section>'
@@ -435,7 +435,7 @@ SEND = f'''<section class="tint" id="send"><div class="wrap split wide-r">
     <div class="mail" role="group" aria-label="A sample email">
       <dl><dt>From</dt><dd>Aarav Mehta, his own Gmail</dd><dt>To</dt><dd>Priya Nair, Head of Product</dd><dt>Subject</dt><dd><b>An idea for your failed autopay</b></dd></dl>
       <div class="mail-b"><p>Hi Priya,</p><p>At Kite Lending I cut failed monthly payments from 18% to 12%. Your post says this role owns the same problem for small merchants.</p><p>I would change one thing first: retry on salary day. The page is attached. Could we talk for 20 minutes?</p><p>Aarav</p></div>
-      <div class="mail-f"><span>A sample. Nothing leaves this page.</span><button class="btn js-only" type="button" id="go">Send</button></div>
+      <div class="mail-f"><span>A sample. No email is sent.</span><button class="btn js-only" type="button" id="go">Send</button></div>
     </div>
     <ol class="after" id="after">
       <li><b>Sent</b><span>Monday, 9:10 am</span></li>
@@ -514,7 +514,7 @@ page('/', 'Rolish: find jobs in India and pitch the hiring manager',
    ('You approve every email', 'Nothing goes out until you have read it and pressed Send.'),
    ('It goes from your Gmail', 'Rolish opens only the conversations it started for you.'),
    ('Your pay stays private', 'What you earn is never shown to a hiring team.'),
-   ('It is free today', 'No paid plans and no card.')]) + '</div></section>'
+   ('It is free today', 'No paid plans and no card.')], level=2) + '<p class="more-l"><a href="/trust.html">What Rolish does, and what it never does</a></p></div></section>'
  + SAMPLE + JOBS + SEND + RESUME + LATER
  + f'<section id="data"><div class="wrap split">{head("What happens to your data", "Rolish does not sell it. <a href=/trust.html#data>All of it, in plain words</a>")}{rows(DATA_SHORT)}</div></section>'
  + who_part()
@@ -529,7 +529,7 @@ page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
    act('Ask for hiring access', '/start.html?as=hiring', '#role', 'See how a role is posted') + f'<p class="fine">Free during {STAGE}.</p>',
    picture('one', 'A hiring manager reads one yellow page, with a stack of white resumes at the edge', HERO_SIZES, eager=True))
  + f'''<section class="tint"><div class="wrap">{head('The idea comes first', 'This is how applicants open in Rolish. You see what each person chose to share: their page, their email and their resume.')}
- {shown(picture('s-applicant', 'The applicants screen: a list of people on the left, and one person’s idea for the job on the right, with buttons to pass, message or shortlist', '', small='s-applicant-m'), 'From the app. The people and companies are made up.', 'full')}</div></section>
+ {shown(picture('s-applicant', 'The applicants screen: a list of people on the left, and one person’s idea for the job on the right, with buttons to pass, message or shortlist', '', small='s-applicant-m', below=900), 'From the app. The people and companies are made up.', 'full')}</div></section>
 <section id="role"><div class="wrap split wide-r">
   <div>{head('Post a role in a few lines')}<p>Say who you need, the pay and the work itself. Try it: change the words and see what candidates will see.</p><p class="fine">A sample. The real form also asks for skills and a description.</p></div>
   <div>
@@ -555,7 +555,7 @@ page('/insiders.html', 'Talk to someone who works there | Rolish',
  + '<section class="strip"><div class="wrap">' + facts([
    ('Their work email is checked', 'So you know they work where they say they do.'),
    ('You pay for time', 'Never for a referral. Rolish does not sell referrals.'),
-   ('A clear refund', 'Cancel 24 hours before it starts and all your money comes back.')], 'three-f') + '</div></section>'
+   ('No date yet', 'This page will say so when sessions open.')], 'three-f', 2) + '</div></section>'
  + f'''<section id="today"><div class="wrap split">
   <div>{head('What is open today')}
   <h3>Groups</h3><p>Small groups where candidates share roles and answer each other. You choose the name you appear under, and hiring teams cannot see them.</p>
@@ -590,11 +590,13 @@ SHARED = [
  ('Hunter', 'May be asked for work addresses at a company. It gets the company and the department, and nothing about you.'),
  ('The services Rolish runs on', 'The app and its database are in Mumbai, with Amazon Web Services and Supabase. Resend, in the United States, sends the sign-in codes.'),
 ]
+PATH = [('Rolish', 'Finds a role that fits, and shows why'), ('You', 'Pick it, or skip it'), ('Rolish', 'Drafts the page, the email and the resume'), ('You', 'Read them, change them and choose who gets them'), ('You', 'Press Send, from your own Gmail'), ('Rolish', 'Shows you the reply, and drafts yours')]
+WHO_DOES = '<section class="first lanes" aria-label="Who does what, from a role to a reply"><div class="wrap"><ol class="path">' + ''.join(f'<li{" class=mine" if who == "You" else ""}><b>{who}</b><span>{does}</span></li>' for who, does in PATH) + '</ol></div></section>'
 def group(id, h, p, items, c=''): return f'<section{f" class={c}" if c else ""} id="{id}"><div class="wrap split">{head(h, p)}{rows(items)}</div></section>'
 page('/trust.html', 'How Rolish works: what it does and what it never does',
      'Email goes out only after you approve it, from your own Gmail. Claims are traced to your profile. Your pay is never shown to a hiring team.',
  f'''<div class="wrap page-h">{crumbs([('/trust.html', 'How it works')])}<h1>How Rolish works, and where you decide</h1><p class="lede">Rolish does the reading and the first draft. Anything that reaches another person waits for you.</p>
- <nav class="jump" aria-label="On this page"><a href="#does">What it does</a><a href="#waits">What waits for you</a><a href="#never">What it never does</a><a href="#data">Your data</a><a href="#teams">Hiring teams</a></nav></div>'''
+ <nav class="jump" aria-label="On this page"><a href="#does">What it does</a><a href="#waits">What waits for you</a><a href="#never">What it never does</a><a href="#data">Your data</a><a href="#teams">Hiring teams</a></nav></div>''' + WHO_DOES
  + group('does', 'What it does for you', '', DOES)
  + group('waits', 'What waits for you', 'None of this happens until you press the button.', WAITS, 'tint')
  + group('never', 'What it never does', '', NEVER)
@@ -682,6 +684,8 @@ f'''<section class="join"><div class="wrap"><div>
     {sent_block('If <b id="sentTo"></b> is on the list, a link is on its way to it. Your entry is deleted when you open the link and press the button there.')}
 </div></div></section>
 ''')
+# ------------------------------------------------------------------ the pages of site/content, after our own in the sitemap
+for p in CONTENT.values(): content(p)
 # ------------------------------------------------------------------ wrong address
 page('/404.html', 'Page not found | Rolish', 'There is no page at this address.',
  hero('There is no page here', 'The address may be mistyped, or the page may have moved.',
