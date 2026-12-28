@@ -695,10 +695,6 @@
   line-height: 1.38;
 }
 .campus .head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(190 * var(--pt));
-  column-gap: calc(16 * var(--pt));
-  align-items: end;
   padding-bottom: calc(6 * var(--pt));
   border-bottom: calc(1.5 * var(--pt)) solid var(--accent);
 }
@@ -707,15 +703,11 @@
   color: inherit;
 }
 .campus .headline {
-  grid-column: 1;
   margin: 0;
   font-size: calc(10.5 * var(--pt));
 }
 .campus .contact {
-  grid-area: 1 / 2 / 3 / 3;
-  display: grid;
-  margin: 0;
-  text-align: right;
+  margin-top: calc(2 * var(--pt));
   font-size: calc(9 * var(--pt));
 }
 .campus .heading {

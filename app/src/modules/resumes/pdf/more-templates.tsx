@@ -688,27 +688,13 @@ export function Campus({ document, look }: Props) {
         { paddingVertical: 34, paddingHorizontal: 38, fontSize: 9.5, lineHeight: 1.38 },
       ]}
     >
-      <View
-        style={[
-          base.row,
-          {
-            alignItems: 'flex-end',
-            borderBottomWidth: 1.5,
-            borderBottomColor: accent,
-            paddingBottom: 6,
-          },
-        ]}
-      >
-        <View style={base.grow}>
-          <Text style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{T(document.name)}</Text>
-          {document.headline ? (
-            <Text style={{ fontSize: 10.5, color: SOFT }}>{T(document.headline)}</Text>
-          ) : null}
-        </View>
-        <View style={{ width: 190, marginLeft: 16, alignItems: 'flex-end', fontSize: 9 }}>
-          {document.contact.map((item, index) => (
-            <ContactText key={index} item={item} />
-          ))}
+      <View style={{ borderBottomWidth: 1.5, borderBottomColor: accent, paddingBottom: 6 }}>
+        <Text style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.2 }}>{T(document.name)}</Text>
+        {document.headline ? (
+          <Text style={{ fontSize: 10.5, color: SOFT }}>{T(document.headline)}</Text>
+        ) : null}
+        <View style={{ fontSize: 9, marginTop: 2 }}>
+          <ContactRow items={document.contact} />
         </View>
       </View>
       {document.sections.map((section, index) =>
