@@ -210,3 +210,10 @@ kbd {
     transition: none !important;
   }
 }
+
+/* What the tip is about, for as long as the tip is there. */
+[data-tipped] {
+  outline: 2px solid var(--mar);
+  outline-offset: 3px;
+  border-radius: var(--r-md);
+}

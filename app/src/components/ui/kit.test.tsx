@@ -12,6 +12,8 @@ import {
   Segmented,
   shortWhen,
   Sparkline,
+  TipProvider,
+  TipSlot,
 } from '.';
 
 const textOf = (html: string) => html.replace(/<[^>]+>/g, '');
@@ -84,6 +86,10 @@ describe('charts say in words what they draw', () => {
     const strip = renderToStaticMarkup(<ProgressStrip label="Step 2 of 4" value={2} of={4} />);
     expect(strip).toContain('aria-label="Step 2 of 4"');
     expect(strip.match(/<rect/g)).toHaveLength(4);
+    // Half way through the second of four: that part is half full.
+    const half = renderToStaticMarkup(<ProgressStrip label="Step 2 of 4" value={1.5} of={4} />);
+    expect(half.match(/class="[^"]*fill/g)).toHaveLength(2);
+    expect(half.match(/<rect/g)).toHaveLength(5);
   });
 
   it.each([
@@ -160,5 +166,22 @@ describe('shortWhen', () => {
     expect(shortWhen(new Date('2026-03-04T10:00:00Z'), new Date('2026-12-27T10:00:00Z'))).toBe(
       '4 Mar',
     );
+  });
+});
+
+describe('a tip in the page', () => {
+  const tip = { id: 'plan-goal', title: 'Set your own pace', text: 'Drag it.' };
+  const at = (id: string, open: typeof tip | null) =>
+    renderToStaticMarkup(
+      <TipProvider tip={open} onClose={() => {}}>
+        <TipSlot id={id} />
+      </TipProvider>,
+    );
+
+  it('stands only in its own place, with a button that closes it', () => {
+    expect(at('plan-goal', tip)).toMatch(/Set your own pace.*Drag it\..*<button[^>]*>Got it</);
+    expect(at('job-score', tip)).toBe('');
+    expect(at('plan-goal', null)).toBe('');
+    expect(renderToStaticMarkup(<TipSlot id="plan-goal" />)).toBe('');
   });
 });

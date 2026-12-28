@@ -47,8 +47,9 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
       />
-      <Shell tabs>{children}</Shell>
-      <TipHost tips={tips} />
+      <TipHost tips={tips}>
+        <Shell tabs>{children}</Shell>
+      </TipHost>
     </>
   );
 }

@@ -66,8 +66,9 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
       />
-      <Shell tabs>{children}</Shell>
-      <TipHost tips={tips} />
+      <TipHost tips={tips}>
+        <Shell tabs>{children}</Shell>
+      </TipHost>
     </>
   );
 }

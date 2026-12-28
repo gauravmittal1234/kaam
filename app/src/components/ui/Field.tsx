@@ -1,10 +1,14 @@
+'use client';
+
 import {
   useId,
+  type FieldsetHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { useFieldProblem } from './field-problem';
 import styles from './Field.module.css';
 
 interface Common {
@@ -13,6 +17,8 @@ interface Common {
   hint?: ReactNode;
   /** A problem with what was entered. Announced to screen readers. */
   error?: string | null;
+  /** What to say when a required answer is missing: "Name the role." */
+  missing?: string;
   /** Keep the label for screen readers only, e.g. inside a labelled group. */
   hideLabel?: boolean;
 }
@@ -26,18 +32,21 @@ interface Wiring {
 function Shell({
   label,
   hint,
-  error,
+  error: given,
+  missing,
   hideLabel,
   id,
   className,
   children,
 }: Common & { id?: string; className?: string; children: (wiring: Wiring) => ReactNode }) {
   const generated = useId();
+  const { problem, watch } = useFieldProblem(missing);
+  const error = given || problem;
   const controlId = id ?? `f${generated}`;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
   return (
-    <div className={[styles.field, className].filter(Boolean).join(' ')}>
+    <div className={[styles.field, className].filter(Boolean).join(' ')} {...watch}>
       <label htmlFor={controlId} className={hideLabel ? 'visually-hidden' : styles.label}>
         {label}
       </label>
@@ -72,6 +81,7 @@ export function Field({
   label,
   hint,
   error,
+  missing,
   hideLabel,
   id,
   className,
@@ -80,7 +90,7 @@ export function Field({
   ...rest
 }: FieldProps) {
   return (
-    <Shell {...{ label, hint, error, hideLabel, id, className }}>
+    <Shell {...{ label, hint, error, missing, hideLabel, id, className }}>
       {(wiring) => {
         const input = <input {...rest} {...wiring} className={styles.input} />;
         if (!before && !after) return input;
@@ -105,13 +115,14 @@ export function TextAreaField({
   label,
   hint,
   error,
+  missing,
   hideLabel,
   id,
   className,
   ...rest
 }: TextAreaFieldProps) {
   return (
-    <Shell {...{ label, hint, error, hideLabel, id, className }}>
+    <Shell {...{ label, hint, error, missing, hideLabel, id, className }}>
       {(wiring) => <textarea {...rest} {...wiring} className={styles.input} />}
     </Shell>
   );
@@ -127,6 +138,7 @@ export function SelectField({
   label,
   hint,
   error,
+  missing,
   hideLabel,
   id,
   className,
@@ -134,12 +146,32 @@ export function SelectField({
   ...rest
 }: SelectFieldProps) {
   return (
-    <Shell {...{ label, hint, error, hideLabel, id, className }}>
+    <Shell {...{ label, hint, error, missing, hideLabel, id, className }}>
       {(wiring) => (
         <select {...rest} {...wiring} className={styles.input}>
           {children}
         </select>
       )}
     </Shell>
+  );
+}
+
+/** Choices or ticks that belong together. Says under them what is still to be chosen. */
+export function Fieldset({
+  missing,
+  children,
+  ...rest
+}: FieldsetHTMLAttributes<HTMLFieldSetElement> & { missing?: string }) {
+  const id = useId();
+  const { problem, watch } = useFieldProblem(missing);
+  return (
+    <fieldset {...rest} {...watch} aria-describedby={problem ? id : undefined}>
+      {children}
+      {problem ? (
+        <p id={id} role="alert" className={styles.error}>
+          {problem}
+        </p>
+      ) : null}
+    </fieldset>
   );
 }
