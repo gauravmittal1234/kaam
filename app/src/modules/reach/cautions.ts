@@ -26,8 +26,9 @@ function asksForMoney(line: string): boolean {
 
 const CHAT_LINK = /\b(wa\.me|chat\.whatsapp\.com|api\.whatsapp\.com|t\.me|telegram\.me)\//i;
 const CHAT_NAME = /whats\s?app|telegram|व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|वाट्सएप|टेलीग्राम/iu;
+/** The row of x is a phone number that /check hid before the text was sent. */
 const CHAT_CALL =
-  /\+?\d[\d\s-]{8,}\d|\b(apply|resume|cv|interview|interested|hr|dm|ping|reach (us|out)|message (us|me)|contact (us|me)|group|bhej\w*)\b|भेजें|संपर्क/iu;
+  /\+?\d[\d\s-]{8,}\d|\bx{5}\b|\b(apply|resume|cv|interview|interested|hr|dm|ping|reach (us|out)|message (us|me)|contact (us|me)|group|bhej\w*)\b|भेजें|संपर्क/iu;
 const invitesToChat = (line: string) =>
   CHAT_LINK.test(line) || (CHAT_NAME.test(line) && CHAT_CALL.test(line));
 
