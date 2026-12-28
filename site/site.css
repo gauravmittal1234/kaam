@@ -330,5 +330,5 @@ footer{border-top:1px solid var(--line);background:var(--ground);padding:clamp(4
 @media (max-width:1000px){.tool{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:420px){.tool-out th,.tool-out td{padding:10px 8px;font-size:15px}.prose .nums th,.prose .nums td{padding:10px 7px;font-size:15px}.prose .nums thead th{white-space:normal;overflow-wrap:normal}.letter{padding-inline:16px}.letter-s{margin-inline:-16px;padding-inline:16px}}
 @media print{.nav,footer,.toc,.end,.cta{display:none}section{padding:20px 0}}
-@media (max-width:380px){.tool-out .nums th,.tool-out .nums td,.prose .nums th,.prose .nums td{padding:10px 5px;font-size:14px}}
+@media (max-width:420px){.tool-out .nums th,.tool-out .nums td,.prose .nums th,.prose .nums td{padding:10px 5px;font-size:14px}}
 @media print{.js-only,.quiet,.kin-s{display:none!important}.letter,.cv,.tool .table,.lines div{break-inside:avoid}.tool{display:block;background:none}.tool-out{position:static}.print-tool .reading,.print-tool .extra:not([open]){display:none}}

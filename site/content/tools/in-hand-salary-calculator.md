@@ -96,7 +96,7 @@ It can matter for you. If basic is low, PF and gratuity may be worked out on mor
 
 ## Professional tax
 
-States and local bodies may charge it, up to ₹2,500 a year for one person @src(art276). Maharashtra and Karnataka take ₹200 a month and ₹300 in February, above their pay limits @src(mhpt) @src(kapt). Some states have none. We do not list every state, because the sources we found disagree. Check a payslip from your city.
+States and local bodies may charge it, up to ₹2,500 a year for one person @src(art276). Maharashtra and Karnataka take ₹200 a month and ₹300 in February, above their pay limits @src(mhpt) @src(kapt). It depends on your state. We do not list them all, because the sources we found disagree. Check a payslip from your city.
 
 ## Questions to ask HR before you sign
 
