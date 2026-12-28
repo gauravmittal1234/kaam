@@ -3,7 +3,7 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { removeConnectionAction } from '@/app/actions/assistant';
 import { ConfirmButton } from '@/components/forms';
-import { Button, Icon, useToast } from '@/components/ui';
+import { Button, Icon, Popover, useToast } from '@/components/ui';
 import { TOOL_LABELS } from '../constants';
 import styles from './assistant.module.css';
 import { EXAMPLES, SETUPS, type Setup } from './setup';
@@ -49,18 +49,24 @@ function CopyLine({
   );
 }
 
+/** The two most people have, and the two that are used from a terminal. */
+const inTerminal = (setup: Setup) => setup.command !== undefined;
+
 /** Pick the assistant by its tile and see only its own steps. */
 export function SetupSteps({ address, isLocal }: { address: string; isLocal: boolean }) {
   const id = useId();
   const [key, setKey] = useState<Setup['key']>('claude');
   const setup = SETUPS.find((one) => one.key === key) ?? SETUPS[0]!;
+  const isTerminal = inTerminal(setup);
+  const shown = SETUPS.filter((one) => inTerminal(one) === isTerminal);
+  const others = SETUPS.filter((one) => inTerminal(one) !== isTerminal);
   // Left and right move between tabs, as in any tab list.
   const move = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const at = SETUPS.findIndex((one) => one.key === key);
-    const next = SETUPS[(at + step + SETUPS.length) % SETUPS.length]!;
+    const at = shown.findIndex((one) => one.key === key);
+    const next = shown[(at + step + shown.length) % shown.length]!;
     setKey(next.key);
     document.getElementById(`${id}-${next.key}`)?.focus();
   };
@@ -77,11 +83,17 @@ export function SetupSteps({ address, isLocal }: { address: string; isLocal: boo
         </div>,
         ...(setup.then ?? []),
       ]
-    : setup.steps;
+    : [
+        <div key="address">
+          Copy the address of Rolish:
+          {line}
+        </div>,
+        ...setup.steps,
+      ];
   return (
     <>
       <div className={styles.tiles} role="tablist" aria-label="Your assistant" onKeyDown={move}>
-        {SETUPS.map((one) => (
+        {shown.map((one) => (
           <button
             key={one.key}
             type="button"
@@ -104,7 +116,22 @@ export function SetupSteps({ address, isLocal }: { address: string; isLocal: boo
         id={`${id}-steps`}
         aria-labelledby={`${id}-${key}`}
       >
-        {setup.command ? null : line}
+        <div className={styles.needs}>
+          <span>{setup.needs}</span>
+
+          <Popover isIconOnly label={`About ${setup.name}`}>
+            <p>{setup.plan}</p>
+            <p>
+              Steps read in {setup.name}’s public documentation in December 2026; its menus may have
+              changed since.
+            </p>
+          </Popover>
+        </div>
+        <ol className={styles.steps} data-testid="setup-steps">
+          {steps.map((step, index) => (
+            <li key={index}>{step}</li>
+          ))}
+        </ol>
         {isLocal && setup.needsPublicAddress ? (
           <p className={styles.warn} role="status">
             <Icon name="alert" size="sm" />
@@ -114,16 +141,11 @@ export function SetupSteps({ address, isLocal }: { address: string; isLocal: boo
             </span>
           </p>
         ) : null}
-        <ol className={styles.steps} data-testid="setup-steps">
-          {steps.map((step, index) => (
-            <li key={index}>{step}</li>
-          ))}
-        </ol>
-        <p className={styles.small}>
-          {setup.plan} Steps read in {setup.name}’s public documentation in December 2026; its menus
-          may have changed since.
-        </p>
       </div>
+      <button type="button" className={styles.elsewhere} onClick={() => setKey(others[0]!.key)}>
+        Use {others.map((one) => one.name).join(' or ')} instead
+        <Icon name="next" size="sm" />
+      </button>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import {
   ActionBar,
   BackLink,
@@ -36,15 +37,27 @@ import { breakdownOf } from '@/modules/offers/types';
 import { PayCard } from '@/modules/pay/components';
 import styles from './offer.module.css';
 
-export const metadata: Metadata = { title: 'Offer' };
 export const dynamic = 'force-dynamic';
+
+/** Only the caller's own is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string) => {
+  const user = await requirePageUser('candidate');
+  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  return id && id <= 2_147_483_647 ? getOfferHelp(user.id, id) : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const own = await loadOwn((await params).id);
+  return { title: own ? 'Offer' : 'Offer not found' };
+}
 
 export default async function OfferPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePageUser('candidate');
-  const { id: rawId } = await params;
-  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  // Only the caller's own offer is ever loaded. Anyone else's is the same as none.
-  const help = id && id <= 2_147_483_647 ? await getOfferHelp(user.id, id) : null;
+  const help = await loadOwn((await params).id);
   if (!help) notFound();
   const { offer } = help;
   const [logos, newer] = await Promise.all([

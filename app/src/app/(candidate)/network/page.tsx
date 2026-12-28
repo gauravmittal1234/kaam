@@ -1,16 +1,12 @@
 import type { Metadata } from 'next';
-import { Card, CardHeader, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
+import { Card, DrawerButton, Icon, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { isBookingOn } from '@/modules/insiders';
 import { NetworkTabs } from '@/modules/insiders/components';
 import { listMatchedRoles } from '@/modules/matching';
-import {
-  getNetworkOverview,
-  isAiSortingOn,
-  listConnections,
-  listConnectionsAtCompany,
-} from '@/modules/network';
+import { getNetworkOverview, isAiSortingOn, listConnections } from '@/modules/network';
+import { getRole } from '@/modules/roles';
 import {
   AiSortButton,
   ConnectionsBrowser,
@@ -19,10 +15,9 @@ import {
   ExportGuide,
   FileNote,
   FirstStep,
+  type HiringCompany,
   networkStyles as styles,
-  PeopleWhereHiring,
   Promises,
-  type Reachable,
   UploadForm,
   UploadResultProvider,
   UploadSummary,
@@ -31,8 +26,9 @@ import {
 export const metadata: Metadata = { title: 'Network', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-/** Companies shown above the list. The rest are in the list's own filter. */
-const HIRING_SHOWN = 6;
+/** Companies shown with their jobs, before everyone else. */
+const HIRING_SHOWN = 12;
+const JOBS_SHOWN = 2;
 const SEATS_SHOWN = 4;
 
 /** The candidate's matched jobs, one entry a company, best job first. */
@@ -44,33 +40,40 @@ async function matchedByCompany(userId: number) {
   return byCompany;
 }
 
-/** Connections at companies with an open job that fits the candidate. */
-async function knownWhereHiring(userId: number, withPeople: Set<number>): Promise<Reachable[]> {
-  if (withPeople.size === 0) return [];
+/** Companies where the candidate knows someone and an open job fits them, best job first. */
+async function hiringWhereKnown(
+  userId: number,
+  companies: { key: string; rolishCompanyId: number | null }[],
+): Promise<HiringCompany[]> {
+  const keys = new Map(
+    companies.flatMap(({ key, rolishCompanyId }) =>
+      rolishCompanyId === null ? [] : [[rolishCompanyId, key] as const],
+    ),
+  );
+  if (keys.size === 0) return [];
   const matched = [...(await matchedByCompany(userId))]
-    .filter(([companyId]) => withPeople.has(companyId))
+    .filter(([companyId]) => keys.has(companyId))
     .slice(0, HIRING_SHOWN);
   const logos = await getCompanyLogos(matched.map(([companyId]) => companyId));
-  const all = await Promise.all(
-    matched.map(async ([companyId, roles]) => {
-      const known = await listConnectionsAtCompany(userId, companyId);
-      return {
-        companyId,
-        companyName: known.companyName ?? '',
-        logo: logos.get(companyId) ?? null,
-        total: known.total,
-        // Someone in hiring knows how to pass a resume on, so they come first.
-        people: known.people.toSorted(
-          (a, b) =>
-            Number(b.roleGroup === 'recruiting') - Number(a.roleGroup === 'recruiting') ||
-            Number(b.isInLatestExport) - Number(a.isInLatestExport),
-        ),
-        role: roles[0]!,
-        moreRoles: roles.length - 1,
-      };
-    }),
+  return Promise.all(
+    matched.map(async ([companyId, roles]) => ({
+      companyKey: keys.get(companyId)!,
+      companyName: roles[0]!.companyName,
+      logo: logos.get(companyId) ?? null,
+      jobs: await Promise.all(
+        roles.slice(0, JOBS_SHOWN).map(async ({ roleId, title }) => {
+          const role = await getRole(roleId);
+          return {
+            roleId,
+            title,
+            place: role?.locations[0]?.indiaCity ?? role?.locations[0]?.name ?? null,
+            pay: role?.pay ?? null,
+          };
+        }),
+      ),
+      moreJobs: Math.max(0, roles.length - JOBS_SHOWN),
+    })),
   );
-  return all.filter((company) => company.people.length > 0);
 }
 
 /** Companies that fit, for the picture on the page before there is anyone in it. */
@@ -147,13 +150,11 @@ export default async function NetworkPage({
     (companyId &&
       overview.companies.find((company) => company.rolishCompanyId === companyId)?.key) ||
     '';
-  const [initial, hiring] = await Promise.all([
-    listConnections(user.id, { companyKey: initialCompany || undefined }),
-    knownWhereHiring(
-      user.id,
-      new Set(overview.companies.flatMap((company) => company.rolishCompanyId ?? [])),
-    ),
-  ]);
+  const hiring = await hiringWhereKnown(user.id, overview.companies);
+  const initial = await listConnections(user.id, {
+    companyKey: initialCompany || undefined,
+    firstKeys: hiring.map((company) => company.companyKey),
+  });
   const namesOnly = overview.lastImport?.format === 'names_only';
   const unsorted = overview.roleGroups.find((row) => row.roleGroup === 'other')?.count ?? 0;
 
@@ -212,29 +213,28 @@ export default async function NetworkPage({
         />
         {tabs}
         <UploadSummary />
-        {hiring.length > 0 ? <PeopleWhereHiring companies={hiring} /> : null}
-        <Card>
-          <CardHeader title="Everyone you know" />
-          {overview.withoutCompany > 0 ? (
-            <p className={styles.notice} data-testid="company-missing">
-              <Icon name="info" size="sm" />
-              <span>
-                {namesOnly
-                  ? 'Your file does not say where these people work: LinkedIn left that out from 20 December 2026. '
-                  : `${overview.withoutCompany.toLocaleString('en-IN')} ${overview.withoutCompany === 1 ? 'person has' : 'people have'} no company. `}
-                Set it with Edit, or Select several at once.
-              </span>
-            </p>
-          ) : null}
-          <ConnectionsBrowser
-            key={`${overview.total}:${initialCompany}`}
-            initial={initial}
-            initialCompany={initialCompany}
-            companies={overview.companies.map(({ key, name, count }) => ({ key, name, count }))}
-            years={overview.years}
-            withoutCompany={overview.withoutCompany}
-          />
-        </Card>
+        <ConnectionsBrowser
+          key={`${overview.total}:${initialCompany}`}
+          initial={initial}
+          initialCompany={initialCompany}
+          companies={overview.companies.map(({ key, name, count }) => ({ key, name, count }))}
+          years={overview.years}
+          withoutCompany={overview.withoutCompany}
+          hiring={hiring}
+          note={
+            overview.withoutCompany > 0 ? (
+              <p className={styles.notice} data-testid="company-missing">
+                <Icon name="info" size="sm" />
+                <span>
+                  {namesOnly
+                    ? 'Your file does not say where these people work: LinkedIn left that out from 20 December 2026. '
+                    : `${overview.withoutCompany.toLocaleString('en-IN')} ${overview.withoutCompany === 1 ? 'person has' : 'people have'} no company. `}
+                  Set it with Edit, or Select several at once.
+                </span>
+              </p>
+            ) : null
+          }
+        />
       </Stack>
     </UploadResultProvider>
   );

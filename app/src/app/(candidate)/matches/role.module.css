@@ -263,6 +263,10 @@
   cursor: pointer;
 }
 
+.phoneFold > button {
+  display: none;
+}
+
 @media (max-width: 960px) {
   .two {
     grid-template-columns: minmax(0, 1fr);
@@ -295,12 +299,56 @@
   .pairs li {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* What they ask and what you bring, joined in one block of short lines. */
+  .pairs li {
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
   .pairs li > i {
-    margin-block: -10px;
+    display: none;
+  }
+  .pairs li > div {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    padding: 8px 12px;
+    border-radius: 0;
+  }
+  .pairs li > div > span {
+    line-height: 20px;
+  }
+  .pairs li > div > :not(span) {
+    grid-column: 2;
+    margin: 0;
+  }
+  .phoneFold:not([data-open]) [data-rest] {
+    display: none;
+  }
+  .phoneFold > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    border-top: 1px solid var(--line);
+    font: var(--t-label);
+    color: var(--ind);
+  }
+  .phoneFold > button svg {
+    transition: transform var(--menu);
+  }
+  .phoneFold[data-open] > button svg {
+    transform: rotate(180deg);
+  }
+  .hero .phoneFold > button {
+    margin-bottom: -10px;
+  }
+  .pairs + .phoneFold > button {
+    padding: 0 var(--pad);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fold summary svg {
+  .fold summary svg,
+  .phoneFold > button svg {
     transition: none;
   }
 }

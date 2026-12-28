@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   ButtonLink,
   Card,
+  CardHeader,
   EmptyState,
   Icon,
   PageHeader,
@@ -10,9 +11,17 @@ import {
   type IconName,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { isBookingOn, listSessions, paymentsMode, type SessionView } from '@/modules/insiders';
+import { getCompanyLogos } from '@/modules/companies';
+import {
+  isBookingOn,
+  listInsiders,
+  listSessions,
+  paymentsMode,
+  type SessionView,
+} from '@/modules/insiders';
 import {
   DateStub,
+  InsiderGrid,
   insiderStyles as styles,
   NetworkTabs,
   OtherFace,
@@ -77,6 +86,27 @@ function Slim({ session }: { session: SessionView }) {
   );
 }
 
+/** One that is over: who, when, and how it ended. */
+function Past({ session }: { session: SessionView }) {
+  return (
+    <li className={styles.pastRow}>
+      <OtherFace session={session} />
+      <div>
+        <Link href={`/insiders/sessions/${session.sessionId}`}>{session.otherName}</Link>
+        <p>{whoOf(session)}</p>
+      </div>
+      <p>
+        {formatWhen(session.startsAt)}
+        <span>{session.minutes} minutes</span>
+      </p>
+      <StatusBadge session={session} />
+    </li>
+  );
+}
+
+/** With a short history there is room for who to talk to next. */
+const FEW = 3;
+
 const AHEAD: Record<SessionView['side'], [IconName, string, string][]> = {
   candidate: [
     ['calendar', 'Before', `Cancel ${FREE_CANCEL_HOURS} hours or more ahead for a full refund.`],
@@ -109,7 +139,16 @@ function Ahead({ side }: { side: SessionView['side'] }) {
 
 export default async function SessionsPage() {
   const user = await requirePageUser('candidate');
-  const { upcoming, past } = await listSessions(user.id);
+  const [{ upcoming, past }, { insiders }] = await Promise.all([
+    listSessions(user.id),
+    listInsiders(user.id, {}),
+  ]);
+  const met = new Set([...upcoming, ...past].map((session) => session.insiderId));
+  const others =
+    past.length < FEW
+      ? insiders.filter((insider) => !met.has(insider.insiderId)).slice(0, FEW)
+      : [];
+  const logos = await getCompanyLogos(others.map((insider) => insider.companyId));
   const isOn = isBookingOn();
   const now = new Date();
   const [next, ...later] = upcoming;
@@ -135,7 +174,7 @@ export default async function SessionsPage() {
             art="interview"
             title="Nothing coming up"
             icon="calendar"
-            tall={past.length === 0}
+            tall={past.length === 0 && others.length === 0}
             action={
               <ButtonLink href="/insiders" variant="primary">
                 See insiders
@@ -149,24 +188,25 @@ export default async function SessionsPage() {
         </Card>
       )}
       {next ? <Ahead side={next.side} /> : null}
-      {next || past.length > 0 ? (
-        <section className={styles.people} aria-labelledby="over">
-          <h2 id="over" className={styles.partTitle}>
-            Over
-          </h2>
-          {past.length === 0 ? (
-            <p className={styles.nothing}>
-              <Icon name="clock" size="sm" />
-              Nothing yet. A session moves here once it has taken place or was cancelled.
-            </p>
-          ) : null}
-          {past.length > 0 ? (
-            <ul className={styles.sessions} aria-label="Over">
-              {past.map((session) => (
-                <Slim key={session.sessionId} session={session} />
-              ))}
-            </ul>
-          ) : null}
+      {past.length > 0 ? (
+        <Card>
+          <CardHeader title="Past sessions" />
+          <ul className={styles.past} aria-label="Past sessions">
+            {past.map((session) => (
+              <Past key={session.sessionId} session={session} />
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      {others.length > 0 ? (
+        <section className={styles.people} aria-labelledby="others">
+          <header className={styles.partHead}>
+            <h2 id="others">
+              {next || past.length > 0 ? 'Others you could talk to' : 'People you could talk to'}
+            </h2>
+            <Link href="/insiders">See all</Link>
+          </header>
+          <InsiderGrid people={others} logos={logos} isBookingOn={isOn} />
         </section>
       ) : null}
     </Stack>

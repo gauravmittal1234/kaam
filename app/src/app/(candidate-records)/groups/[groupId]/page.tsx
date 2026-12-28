@@ -17,6 +17,7 @@ import {
   GroupHead,
   groupStyles as styles,
   JoinButton,
+  SharedJobs,
 } from '@/modules/groups/components';
 import { GroupTop } from '../GroupTop';
 import { idFrom } from '../ids';
@@ -33,9 +34,8 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   if (!group) notFound();
 
   const about = (
-    <div className={styles.aboutGroup}>
-      <h2>About</h2>
-      {group.description ? <p className={styles.about}>{group.description}</p> : null}
+    <Card className={styles.sideCard}>
+      <h2>About this group</h2>
       <ul className={styles.facts}>
         {group.topics.length > 0 ? (
           <li>
@@ -49,7 +49,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
         </li>
       </ul>
       <GrievanceNote />
-    </div>
+    </Card>
   );
 
   if (!group.isMember) {
@@ -80,7 +80,15 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     <Stack>
       <BackLink href="/groups" label="Groups" />
       <GroupTop userId={user.id} group={group} current="posts" />
-      <Frame kind="rail" right={about}>
+      <Frame
+        kind="rail"
+        right={
+          <>
+            <SharedJobs posts={feed.posts} least={2} />
+            {about}
+          </>
+        }
+      >
         <Card>
           <CardBody>
             <Composer

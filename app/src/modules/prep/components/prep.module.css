@@ -331,6 +331,11 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
+.which {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
 .jobText textarea {
   min-height: 200px;
 }
@@ -1168,6 +1173,16 @@
   .unfinished h2 {
     font-size: 24px;
     line-height: 32px;
+  }
+  /* The button is on the first screen; the box grows with what is pasted. */
+  .startForm {
+    gap: 16px;
+  }
+  .jobText textarea {
+    min-height: 104px;
+    height: 104px;
+    field-sizing: content;
+    max-height: 320px;
   }
   .go > button:first-child {
     flex: 1 0 100%;

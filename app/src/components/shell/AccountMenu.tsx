@@ -10,6 +10,10 @@ export interface MenuLink {
   href: string;
   label: string;
   icon: IconName;
+  /** What waits there, or what it is for. Shown on the tiles only. */
+  note?: string;
+  /** The note is a thing that is really coming up, not a description. */
+  isLive?: boolean;
 }
 
 export interface AccountMenuProps {
@@ -109,7 +113,14 @@ export function AccountMenu({ user, groups = [], signOut }: AccountMenuProps) {
                   onClick={() => setOpenOn(null)}
                 >
                   <Icon name={link.icon} />
-                  {link.label}
+                  {link.note ? (
+                    <span>
+                      {link.label}
+                      <small data-live={link.isLive || undefined}>{link.note}</small>
+                    </span>
+                  ) : (
+                    link.label
+                  )}
                 </Link>
               </li>
             ))}

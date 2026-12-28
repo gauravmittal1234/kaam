@@ -353,7 +353,7 @@ export function PreferencesForm({
     <>
       <div id={`${id}-places`}>
         <TagInput
-          label="Where"
+          label={firstRun ? 'Cities' : 'Where'}
           noun="location"
           values={locations}
           onChange={setLocations}
@@ -510,6 +510,25 @@ export function PreferencesForm({
               {problem}
             </>
           ) : null}
+          {step > 0 ? (
+            <SoFar
+              answers={[
+                { icon: 'briefcase' as const, name: 'Roles', says: roleTitles.join(', ') },
+                {
+                  icon: 'pin' as const,
+                  name: 'Places',
+                  says: [...locations, ...(isOpenToRemote ? ['Remote'] : [])].join(', '),
+                },
+                {
+                  icon: 'rupee' as const,
+                  name: 'Least pay',
+                  says: `₹${minimumPay.trim()} lakh a year`,
+                },
+              ].slice(0, step)}
+              onChange={setStep}
+              isBusy={pending}
+            />
+          ) : null}
         </StepView>
       </form>
     );
@@ -656,6 +675,37 @@ function Part({
       <div id={`${id}-fields`} hidden={!isOpen} className={styles.group}>
         {children}
       </div>
+    </section>
+  );
+}
+
+/** The answers given before this question, each one press from being changed. */
+function SoFar({
+  answers,
+  onChange,
+  isBusy,
+}: {
+  answers: { icon: IconName; name: string; says: string }[];
+  onChange: (step: number) => void;
+  isBusy: boolean;
+}) {
+  return (
+    <section className={styles.soFar} aria-label="Your answers so far">
+      <h2>Your answers so far</h2>
+      <ul>
+        {answers.map((answer, index) => (
+          <li key={answer.name}>
+            <Icon name={answer.icon} />
+            <span>
+              <small>{answer.name}</small>
+              {answer.says}
+            </span>
+            <Button variant="ghost" size="sm" disabled={isBusy} onClick={() => onChange(index)}>
+              Change<span className="visually-hidden"> {answer.name.toLowerCase()}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

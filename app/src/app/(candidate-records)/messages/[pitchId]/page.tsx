@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
@@ -8,8 +9,23 @@ import { getConversation, listConversations, mailState } from '@/modules/outreac
 import { ConversationView, MessagesFrame } from '@/modules/outreach/components';
 import { isPitchDraftingOn } from '@/modules/pitch';
 
-export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
+
+/** Only the caller's own is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string) => {
+  const user = await requirePageUser('candidate');
+  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  return id && id <= 2_147_483_647 ? getConversation(user.id, id) : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ pitchId: string }>;
+}): Promise<Metadata> {
+  const own = await loadOwn((await params).pitchId);
+  return { title: own ? 'Messages' : 'Conversation not found' };
+}
 
 export default async function ConversationPage({
   params,
@@ -17,11 +33,7 @@ export default async function ConversationPage({
   params: Promise<{ pitchId: string }>;
 }) {
   const user = await requirePageUser('candidate');
-  const { pitchId: rawId } = await params;
-  const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  // Only the caller's own conversation is ever loaded. Anyone else's is the same as none.
-  const conversation =
-    pitchId && pitchId <= 2_147_483_647 ? await getConversation(user.id, pitchId) : null;
+  const conversation = await loadOwn((await params).pitchId);
   if (!conversation) notFound();
   const { draft } = conversation;
   const [mail, assistantDrafts, conversations, applications] = await Promise.all([

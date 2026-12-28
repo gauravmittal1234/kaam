@@ -15,6 +15,7 @@ import { formatDayTime } from '@/modules/outreach/format';
 import { DeleteNotesButton, RetryNotesButton, ThankYou } from './NotetakerControls';
 import {
   ConsentRecord,
+  DoNext,
   PLATFORM,
   StateNotice,
   StatusBadge,
@@ -58,12 +59,13 @@ export function SessionView({ notes }: { notes: NotesView }) {
         }
       />
       <StateNotice notes={notes} />
+      {isReady ? <DoNext notes={notes} /> : null}
       <div className={styles.note} data-has-words={hasWords || undefined}>
         <div className={styles.noteMain}>
           {isReady || why ? (
             <Card>
               <CardHeader
-                title="Notes"
+                title="What was said"
                 actions={
                   isReady ? (
                     <Popover label="Written by an AI">
@@ -91,7 +93,7 @@ export function SessionView({ notes }: { notes: NotesView }) {
           ) : null}
 
           {notes.thankYouText ? (
-            <Card data-testid="thank-you">
+            <Card id="thank-you" className={styles.anchor} data-testid="thank-you">
               <CardHeader title="Say thank you" subtitle="A draft. Rolish does not send it." />
               <CardBody className={styles.about}>
                 <ThankYou

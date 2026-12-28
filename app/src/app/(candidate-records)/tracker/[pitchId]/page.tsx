@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { Card, CardHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
@@ -23,8 +24,23 @@ import { listPitches } from '@/modules/pitch';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
 
-export const metadata: Metadata = { title: 'Application' };
 export const dynamic = 'force-dynamic';
+
+/** Only the caller's own is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string) => {
+  const user = await requirePageUser('candidate');
+  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  return id && id <= 2_147_483_647 ? getTrackerPitch(user.id, id) : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ pitchId: string }>;
+}): Promise<Metadata> {
+  const own = await loadOwn((await params).pitchId);
+  return { title: own ? 'Application' : 'Application not found' };
+}
 
 export default async function ApplicationPage({
   params,
@@ -33,10 +49,9 @@ export default async function ApplicationPage({
 }) {
   const user = await requirePageUser('candidate');
   const { pitchId: rawId } = await params;
-  const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
-  const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
-  if (!view || !pitchId) notFound();
+  const pitchId = Number(rawId);
+  const view = await loadOwn(rawId);
+  if (!view) notFound();
   // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
   const [application, allInterviews, offers, assistantDrafts, notes, steps, pitches] =
     await Promise.all([

@@ -356,161 +356,71 @@
 }
 
 /* ---- people you know at companies that are hiring ---- */
-.reach {
+.hiring {
   display: grid;
   gap: 16px;
 }
-.reach h2 {
+.hiring > h2 {
   font: var(--t-section);
 }
-.reach > ul {
+.hiring ul {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.hiring > ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 16px;
 }
-.reach > ul:has(> li:nth-child(4):last-child) {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-}
-.reach > ul > li {
+/* The jobs at the left, who to ask about them at the right. */
+.hiring > ul > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
-  gap: 16px;
-  padding: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
-  min-width: 0;
-  transition:
-    border-color var(--fast),
-    box-shadow var(--fast);
-}
-.reach > ul > li:hover {
-  border-color: var(--control);
-  box-shadow: 0 8px 24px rgb(18 20 43 / 0.07);
-}
-.reach header {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-}
-.reach header > div,
-.first > div {
-  min-width: 0;
-}
-.reach h3 {
-  font: var(--t-row);
-  overflow-wrap: anywhere;
-}
-.reach header a {
-  display: block;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
-  font: var(--t-meta);
+}
+.jobsThere {
+  min-width: 0;
+}
+.jobsThere li:first-child {
+  border-top: 0;
+}
+.moreJobs {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ctl);
+  margin: 0 var(--pad) 8px;
+  font: var(--t-label);
   color: var(--ind);
 }
-.reach header a:hover {
+.moreJobs:hover {
   text-decoration: underline;
 }
-.first {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--r-md);
-  background: var(--tint);
-}
-.first strong,
-.first div > span {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.first strong {
-  font: var(--t-label);
-}
-.first div > span {
-  font: var(--t-meta);
-  color: var(--ink2);
-}
-.faces {
-  flex: none;
-  display: flex;
-}
-.faces > * {
-  box-shadow: 0 0 0 2px var(--tint);
-}
-.faces > * + * {
-  margin-left: 2px;
-}
-.faces > :first-child {
-  position: relative;
-  z-index: 2;
-}
-.faces > :nth-child(2) {
-  position: relative;
-  z-index: 1;
-}
-.ask {
+.peopleThere {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-.ask fieldset {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 2px;
-  border: 0;
-  min-width: 0;
-  overflow-x: auto;
-}
-.ask fieldset label {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 240px;
-  padding: 8px 14px 8px 8px;
-  border: 1px solid var(--control);
-  border-radius: var(--r-md);
-  cursor: pointer;
-}
-.ask fieldset label:hover {
-  background: var(--tint);
-}
-.ask fieldset label:has(input:checked) {
-  border-color: var(--ind);
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 16px var(--pad);
   background: var(--ind-soft);
 }
-.ask fieldset label:has(input:focus-visible) {
-  outline: 2px solid var(--ind);
-}
-.ask fieldset input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ask fieldset label > span:last-child {
-  min-width: 0;
-  font: var(--t-small);
-  color: var(--ink2);
-}
-.ask fieldset strong {
-  display: block;
+.peopleThere > p {
   font: var(--t-label);
-  color: var(--ink);
+}
+.peopleThere > ul {
+  width: 100%;
+}
+.peopleThere > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+}
+.peopleThere > ul > li + li {
+  border-top: 1px solid rgb(18 20 43 / 0.1);
 }
 .note {
   display: grid;
@@ -544,7 +454,7 @@
 
 /* ---- search and filters ---- */
 .filters {
-  padding: 0 var(--pad) 16px;
+  padding: 16px var(--pad);
   border-bottom: 1px solid var(--line);
   display: grid;
   gap: 12px;
@@ -610,6 +520,9 @@
 .clear:hover {
   background: var(--ind-soft);
 }
+.filters + .notice {
+  margin-top: 12px;
+}
 .bar {
   display: flex;
   align-items: center;
@@ -631,11 +544,13 @@
 .bulk {
   /* Stays in view while people further down are ticked. */
   position: sticky;
-  top: var(--nav-h);
+  top: calc(var(--nav-h) + 8px);
   z-index: 5;
   padding: 16px var(--pad);
-  border-bottom: 1px solid var(--line);
-  background: var(--tint);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(18 20 43 / 0.1);
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -756,6 +671,13 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+.personSide[data-ask] > :first-child b {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font: inherit;
+}
 @media (hover: hover) and (min-width: 961px) {
   .list li:hover > .person > .personSide b,
   .personSide:focus-within b,
@@ -768,6 +690,10 @@
   }
 }
 /* On a role and a pitch, where the card may be narrow. */
+.list > li:has(> .known) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
 .known {
   display: flex;
   flex-wrap: wrap;
@@ -900,6 +826,9 @@
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }
+  .hiring > ul > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .list > li {
     grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
   }
@@ -972,17 +901,16 @@
   .personMain {
     flex: 1 1 0;
   }
-  .reach > ul {
+  .hiring > ul {
     gap: 12px;
   }
-  .reach header a {
-    margin: -11px 0;
-    padding: 11px 0;
-    white-space: normal;
+  .personSide[data-ask] > button:first-child svg {
+    display: none;
   }
-  .reach > ul > li {
-    gap: 12px;
-    padding: 16px;
+  .personSide[data-ask] > button:first-child {
+    width: auto;
+    padding: 0 12px;
+    border-color: var(--control);
   }
   .personSide > button {
     width: 40px;

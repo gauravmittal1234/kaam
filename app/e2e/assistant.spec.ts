@@ -82,7 +82,8 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
     'true',
   );
   await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
-  await page.getByRole('tab', { name: 'Claude Code', exact: true }).click();
+  await expect(page.getByRole('tab')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Use Claude Code or Codex instead' }).click();
   await expect(page.getByTestId('copy-command')).toHaveText(
     `claude mcp add --transport http rolish ${origin}/mcp`,
   );
@@ -90,6 +91,7 @@ test('connect, use every tool, review what it drafted, and remove it', async ({
   await expect(page.getByTestId('copy-command')).toHaveText(
     `codex mcp add rolish --url ${origin}/mcp`,
   );
+  await page.getByRole('button', { name: 'Use Claude or ChatGPT instead' }).click();
   await page.getByRole('tab', { name: 'ChatGPT', exact: true }).click();
   await expect(page.getByTestId('copy-address')).toHaveText(`${origin}/mcp`);
   await expect(page.getByText('it cannot reach the address above')).toBeVisible();

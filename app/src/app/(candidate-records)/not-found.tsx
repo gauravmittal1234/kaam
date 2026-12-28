@@ -1,7 +1,7 @@
 import { ButtonLink, StatusPage } from '@/components/ui';
 
-/** The same answer for a record that does not exist and one that is someone else's. */
-export default function RecordNotFound() {
+/** The same answer for one that does not exist and one that is someone else's. */
+export default function PitchNotFound() {
   return (
     <StatusPage
       title="This pitch was not found"

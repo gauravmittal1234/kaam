@@ -13,10 +13,10 @@ import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnInsider, isBookingOn, listInsiders, paymentsMode } from '@/modules/insiders';
 import {
+  InsiderGrid,
   insiderStyles as styles,
   NetworkTabs,
   NotOpenYet,
-  PersonCard,
 } from '@/modules/insiders/components';
 import {
   formatPaise,
@@ -26,7 +26,6 @@ import {
   TOPIC_LABEL,
   TOPICS,
 } from '@/modules/insiders/constants';
-import { formatWhen } from '@/modules/insiders/schedule';
 
 export const metadata: Metadata = { title: 'Insiders', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -174,45 +173,7 @@ export default async function InsidersPage({
       {parts.map((part, index) => (
         <section key={part.title} className={styles.people} aria-labelledby={`people-${index}`}>
           <h2 id={`people-${index}`}>{part.title}</h2>
-          <ul className={styles.grid}>
-            {part.people.map((insider) => (
-              <li key={insider.insiderId}>
-                <PersonCard
-                  data-testid="insider-row"
-                  insiderId={insider.insiderId}
-                  firstName={insider.firstName}
-                  roleTitle={insider.roleTitle}
-                  companyName={insider.companyName}
-                  logo={logos.get(insider.companyId) ?? null}
-                  about={insider.about}
-                  topics={insider.topics}
-                  href={`/insiders/${insider.insiderId}`}
-                  linkLabel={`${isOn ? 'See times for' : 'See the profile of'} ${insider.firstName}, ${insider.companyName}`}
-                  foot={
-                    isOn && insider.nextFree ? (
-                      <>
-                        <span>
-                          <strong>{formatWhen(insider.nextFree)}</strong>
-                          <br />
-                          Next free, IST
-                        </span>
-                        <span>
-                          <strong>{formatPaise(cheapest(insider.sessionMinutes))}</strong>
-                          <br />
-                          and up
-                        </span>
-                      </>
-                    ) : (
-                      <span>
-                        Speaks{' '}
-                        {insider.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}
-                      </span>
-                    )
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          <InsiderGrid people={part.people} logos={logos} isBookingOn={isOn} />
         </section>
       ))}
       {filters.page > 1 || hasMore ? (
@@ -239,11 +200,3 @@ export default async function InsidersPage({
     </Stack>
   );
 }
-
-/** The price of the shortest session a person offers. */
-const cheapest = (minutes: number[]) =>
-  Math.min(
-    ...SESSION_KINDS.filter((kind) => minutes.includes(kind.minutes)).map(
-      (kind) => kind.pricePaise,
-    ),
-  );

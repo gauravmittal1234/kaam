@@ -1,8 +1,8 @@
-export { ConnectionsBrowser } from './ConnectionsBrowser';
+export { ConnectionsBrowser, type HiringCompany } from './ConnectionsBrowser';
 export { KnownPeopleCard } from './KnownPeople';
 export { PanelPicture } from './PanelPicture';
 export { AiSortButton, DeleteAllConnections } from './NetworkControls';
-export { EmptySeats, PeopleWhereHiring, type Reachable } from './Reach';
+export { EmptySeats } from './Reach';
 export {
   ExportGuide,
   FileNote,

@@ -382,6 +382,9 @@
   font: var(--t-label);
   color: var(--ink);
 }
+.personFoot > span > span {
+  display: block;
+}
 .filter summary {
   display: inline-flex;
   align-items: center;
@@ -894,22 +897,68 @@
 .slim a:focus-visible::after {
   outline: 2px solid var(--ind);
 }
-.partTitle {
-  margin-top: 8px;
-  font: var(--t-section);
-}
-
-.nothing {
+.partHead {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 20px;
-  border: 1px dashed var(--control);
-  border-radius: var(--r-lg);
+  justify-content: space-between;
+  gap: 16px;
+}
+.partHead h2 {
+  font: var(--t-section);
+}
+.partHead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ctl);
+  font: var(--t-label);
+  color: var(--ind);
+}
+.partHead a:hover {
+  text-decoration: underline;
+}
+/* What is over: a row each in one card. */
+.past {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pastRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 200px 168px;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 14px var(--pad);
+  border-top: 1px solid var(--line);
+  transition: background-color var(--fast);
+}
+.pastRow:hover {
+  background: var(--tint);
+}
+.pastRow > :last-child {
+  justify-self: end;
+}
+.pastRow a {
+  font: var(--t-row);
+}
+.pastRow a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.pastRow a:focus-visible {
+  outline: 0;
+}
+.pastRow a:focus-visible::after {
+  outline: 2px solid var(--ind);
+  outline-offset: -2px;
+}
+.pastRow p {
+  font: var(--t-meta);
   color: var(--ink2);
 }
-.nothing svg {
-  flex: none;
+.pastRow p span {
+  display: block;
   color: var(--mute);
 }
 .ahead {
@@ -1163,28 +1212,77 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
-  /* In a list on a phone a person takes a third of the screen, not half. */
+  /* In a list on a phone a person is a row: who, where, one thing about them, when and how much. */
+  .grid {
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .grid > li + li {
+    border-top: 1px solid var(--line);
+  }
   .grid .person {
     display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-columns: 56px minmax(0, 1fr) auto;
     gap: 0 12px;
+    align-items: start;
     padding: 16px;
+    border: 0;
+    border-radius: 0;
+  }
+  .grid .person[data-opens]:hover {
+    box-shadow: none;
+    transform: none;
+  }
+  .grid .personName a:focus-visible::after {
+    outline-offset: -2px;
   }
   .grid .personTop {
-    grid-row: 1 / span 3;
-    margin: 0;
+    display: contents;
   }
   .grid .personTop > :first-child {
+    grid-area: 1 / 1 / span 3;
     width: 56px;
     height: 56px;
     font: var(--t-page);
   }
-  .grid .personTop > :nth-child(2),
-  .grid .asks li:nth-child(n + 3) {
+  .grid .personTop > :nth-child(2) {
+    grid-area: 1 / 3 / span 2;
+  }
+  .grid .person > :nth-child(n + 2) {
+    grid-column: 2;
+  }
+  .grid .personName {
+    font: var(--t-row);
+  }
+  .grid .person > .personAbout {
+    grid-column: 2 / -1;
+    margin-top: 6px;
+    -webkit-line-clamp: 2;
+  }
+  .grid .asks {
     display: none;
   }
-  .grid .person > :nth-child(n + 5) {
-    grid-column: 1 / -1;
+  .grid .person > .personFoot {
+    grid-column: 2 / -1;
+    padding-top: 8px;
+  }
+  .grid .personFoot > span > span {
+    display: inline;
+  }
+  .pastRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .pastRow > p {
+    grid-area: 2 / 2 / auto / -1;
+  }
+  .pastRow > p span {
+    display: inline;
+  }
+  .pastRow > p span::before {
+    content: ', ';
   }
   .heroFoot > button {
     margin-left: -12px;
