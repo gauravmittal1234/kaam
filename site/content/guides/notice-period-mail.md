@@ -10,7 +10,7 @@ published: 2026-12-29
 order: 5
 piece: mail resign
 checked: 2026-12-29
-related: /tools/notice-period-calculator/, /guides/current-and-expected-ctc/, /tools/in-hand-salary-calculator/
+related: /tools/before-you-resign/, /tools/notice-period-calculator/, /tools/in-hand-salary-calculator/
 -->
 ## Which mail do you need?
 
@@ -23,7 +23,7 @@ related: /tools/notice-period-calculator/, /guides/current-and-expected-ctc/, /t
 | Get your relieving letter | [Relieving letter](#relieving-letter) |
 | Get money still owed to you | [Pending dues](#pending-dues) |
 
-Work out the date first with the [notice period calculator](/tools/notice-period-calculator/).
+Work out the date first with the [notice period calculator](/tools/notice-period-calculator/). Not resigned yet? See [what to get in writing first](/tools/before-you-resign/).
 
 ## Resignation
 

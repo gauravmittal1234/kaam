@@ -10,7 +10,7 @@ published: 2026-12-29
 order: 6
 piece: words gap-care gap-health gap-exams
 checked: 2026-12-29
-related: /guides/resume-format-for-freshers/, /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/
+related: /tools/resume-checker/, /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/
 -->
 ## Lines to copy
 
@@ -94,7 +94,7 @@ Never change a date to cover a gap. It can be found in a background check, and t
 
 ## Why a "skills only" resume backfires
 
-A resume with skills at the top and no dated jobs looks as if something is hidden. The reader goes looking for the gap. Keep your jobs, with dates. You can add a short "What I can do" part above them.
+A resume with skills at the top and no dated jobs looks as if something is hidden. The reader goes looking for the gap. Keep your jobs, with dates. You can add a short "What I can do" part above them. For the job lines themselves, [this tool](/tools/resume-checker/) asks what each one leaves out.
 
 ## What to say in the interview
 
@@ -104,7 +104,7 @@ Three sentences: what happened, what you did to stay ready, and why now.
 I took [four years] off to raise my [daughter]. In the last year I [did the accounts for two shops and finished a GST course]. She is in school now, so I can work full time and I am looking for [an accounts role].
 ```
 
-Then stop. If they ask more, answer briefly and go back to the work.
+Then stop. If they ask more, answer briefly and go back to the work. Then practise [one likely question](/tools/interview-questions/) from the job post.
 
 ## What you need not share
 

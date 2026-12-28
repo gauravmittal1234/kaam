@@ -9,6 +9,7 @@
   @sources                        every source the page used, as a list; put it last
   @resume(key)                    a full sample resume from logic/resumes.json, with its files
   @filled(key)                    a table or a mail made by the tools themselves: see logic/filled.mjs
+  @questions                      the bank of interview questions, by kind of work, from logic/questions.json
   @pay(12)                        monthly in-hand pay for a CTC of 12 lakh, from the same file
 
 For the pages that compare Rolish with others. What we say about a product stands once, in
@@ -95,6 +96,11 @@ def resume(key):
     files = f'<p class="files"><a class="btn line" href="/files/{key}.docx" download>Word file</a><a class="btn line" href="/files/{key}.pdf" download>PDF</a><span>A sample of an invented person. Replace every line with your own.</span></p>'
     return f'<div class="cv" role="group" aria-label="Sample resume: {esc(r["label"])}"><p class="cv-n">{esc(r["name"])}</p><p class="cv-c">{esc(r["contact"])}</p>{"".join(section(s) for s in r["sections"])}</div>{files}'
 
+def questions():
+    """The whole bank, closed by kind. The page's script reads it from here, so it stands in one place."""
+    def one(q): return f'<div class="bank-q" data-words="{html.escape("|".join(q["words"]))}"><h3>{esc(q["q"])}</h3><p>{esc(q["why"])}</p><ul>{"".join(f"<li>{esc(n)}</li>" for n in q["needs"])}</ul></div>'
+    return ''.join(f'<details class="bank" data-kind="{k["kind"]}" data-titles="{html.escape("|".join(k["titles"]))}"><summary>{esc(k["name"])} <span>{len(k["questions"])} questions</span></summary>{"".join(map(one, k["questions"]))}</details>' for k in load('logic', 'questions.json'))
+
 class Marks:
     def __init__(self, product=None): self.kept, self.used, self.cited, self.product = [], [], [], product
     def fact(self, name):
@@ -150,6 +156,7 @@ class Marks:
         words = re.sub(r'@src\(([\w-]+)\)', lambda m: self.source(m[1]), words)
         words = re.sub(r'^@resume\(([\w-]+)\)$', lambda m: self.keep(resume(m[1])), words, flags=re.M)
         words = re.sub(r'@filled\(([\w-]+)\)', lambda m: self.keep(filled(m[1])), words)
+        words = re.sub(r'^@questions$', lambda m: self.keep(questions()), words, flags=re.M)
         words = re.sub(r'@pay\((\d+)\)', lambda m: FILLED['inHand'][m[1]], words)
         return re.sub(r'^@sources$', lambda m: self.keep('<ul class="sources">' + ''.join(
             f'<li><a href="{html.escape(SOURCES[k]["url"])}">{esc(SOURCES[k]["name"])}</a><span>Checked {day(SOURCES[k]["checked"])}</span></li>' for k in self.used) + '</ul>' if self.used else '<ol class="sources">' + ''.join(

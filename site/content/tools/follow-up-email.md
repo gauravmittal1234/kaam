@@ -6,9 +6,11 @@ h1: Write a follow-up email
 name: Follow-up email writer
 intro: Answer a few questions and copy a short, polite mail. It also tells you which day to send it.
 card: A short, polite mail and the day to send it
+peek: Five working days after the interview | “Business Analyst interview, 5 January: any update?”
+order: 4
 published: 2026-12-29
 checked: 2026-12-29
-related: /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/, /tools/notice-period-calculator/
+related: /tools/interview-questions/, /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/
 -->
 <div class="tool" id="follow">
 <form class="tool-in" data-tool novalidate>
@@ -65,7 +67,7 @@ This one also mentions another offer. Leave that part out unless it is true.
 
 Two follow-ups are enough. After that, take it as a no and move on. If they come back later, nothing is lost.
 
-Keep applying while you wait, even after a very good interview. Do not resign until you have the offer letter in hand.
+Keep applying while you wait, even after a very good interview. Do not resign until you have the offer letter in hand, and see [what else to get in writing](/tools/before-you-resign/).
 
 ## Small things that hurt
 
