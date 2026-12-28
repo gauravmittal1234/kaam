@@ -6,7 +6,7 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { getMailbox, holdConnected } from '@/modules/mailbox';
 import type { SentMail, ThreadReply } from '@/ports/mail';
-import { mapAppliedPitches } from '@/modules/hiring';
+import { getOwnApplicationForPitch, mapAppliedPitches } from '@/modules/hiring';
 import { lockSelfSentStage, mayPitchTo, setSelfSentStage } from '@/modules/pitch';
 import { getPorts } from '@/ports/registry';
 import {
@@ -24,6 +24,7 @@ import {
   insertReply,
   isUnseen,
   inTransaction,
+  listAnsweredByTeam,
   listMessages,
   listReplies,
   loadOutreach,
@@ -38,11 +39,14 @@ import {
   type MessageRow,
 } from './queries';
 import type { CategorySource } from './schema';
+import { teamStageOf } from './tracker';
 import {
+  isEnded,
   isRealReply,
   MAX_REPLY_CHARS,
   MAX_REPLY_CHARS_FOR_AI,
   STAGE_LABEL,
+  TRACKER_STAGES,
   type ManualStage,
 } from './types';
 
@@ -338,6 +342,29 @@ export async function setReplyCategory(
 }
 
 /**
+ * A hiring team on Rolish has answered: shortlisted it, taken it further or said no. The
+ * emails that go "if nobody answers" stop, as they do when a reply arrives.
+ */
+export async function stopAnsweredFollowUps(limit: number, now: Date): Promise<number> {
+  const answered = await listAnsweredByTeam(limit);
+  for (const { pitchId, userId } of answered) {
+    await inTransaction(async (tx) => {
+      if (!(await lockOwnOutreach(tx, userId, pitchId))) return;
+      const cancelled = await cancelPendingFollowUps(tx, pitchId, 'stage');
+      if (cancelled === 0) return;
+      await insertEvent(tx, {
+        pitchId,
+        userId,
+        kind: 'follow_ups_cancelled',
+        detail: `${cancelled} cancelled because the hiring team answered`,
+        occurredAt: now,
+      });
+    });
+  }
+  return answered.length;
+}
+
+/**
  * The candidate says where a sent pitch stands now. Pending follow-ups stop. For one they
  * sent themself they set every stage, "Replied" too: Rolish cannot see any of it.
  */
@@ -363,6 +390,18 @@ export async function setStage(
       }
     });
     return;
+  }
+  // Where a hiring team on Rolish has it counts too: it is not set back from there.
+  const theirs = teamStageOf(await getOwnApplicationForPitch(userId, pitchId));
+  if (theirs && isEnded(theirs)) {
+    throw errors.conflict('The hiring team is not moving forward, so this application has ended.');
+  }
+  if (
+    theirs &&
+    !isEnded(parsed.data) &&
+    TRACKER_STAGES.indexOf(parsed.data) < TRACKER_STAGES.indexOf(theirs)
+  ) {
+    throw errors.conflict('The hiring team has already taken it further than that.');
   }
   await inTransaction(async (tx) => {
     const outreach = await lockOwnOutreach(tx, userId, pitchId);

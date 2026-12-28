@@ -42,7 +42,7 @@ import {
   WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
-import { listTracker, STAGE_LABEL, type TrackerStage } from '@/modules/outreach';
+import { listTracker, stageName, type TrackerItem } from '@/modules/outreach';
 import { STAGE_TONE } from '@/modules/outreach/format';
 import { hasTipAt } from '@/modules/guide';
 import { TodaysPicks } from '@/modules/picks/components';
@@ -154,8 +154,8 @@ export default async function MatchesPage({
   );
   const stages =
     pitchIds.size > 0
-      ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item.stage]))
-      : new Map<number, TrackerStage>();
+      ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item]))
+      : new Map<number, TrackerItem>();
   const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
@@ -450,12 +450,13 @@ function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
 }
 
 /** How far their own pitch for a job has got, so that nobody pitches twice by mistake. */
-function pitchFlag(stage: TrackerStage | undefined) {
-  if (!stage) return null;
+function pitchFlag(item: TrackerItem | undefined) {
+  if (!item) return null;
+  const { stage } = item;
   if (stage === 'drafted') return <Badge tone="indigo">Pitch started</Badge>;
   if (stage === 'approved') return <Badge tone="indigo">Pitch approved</Badge>;
   if (stage === 'sent') return <Badge tone="indigo">Pitch sent</Badge>;
-  return <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>;
+  return <Badge tone={STAGE_TONE[stage]}>{stageName(item)}</Badge>;
 }
 
 function PaneLoading() {

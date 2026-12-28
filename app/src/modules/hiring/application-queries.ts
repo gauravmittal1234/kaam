@@ -595,6 +595,7 @@ const ownColumns = {
   receivedAt: applications.createdAt,
   candidateName: applications.candidateName,
   repliesOpenedAt: applications.repliesOpenedAt,
+  stageSeenEventId: applications.stageSeenEventId,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
 };
 
@@ -649,6 +650,26 @@ export async function lockOwnApplication(tx: DbOrTx, userId: number, application
     .limit(1)
     .for('update');
   return row ?? null;
+}
+
+/**
+ * The candidate was shown the events up to this one. Never back, and never past what there
+ * is, so a stage still to come stays news. `updated_at` is left alone: it says when the
+ * application changed, not when somebody looked.
+ */
+export async function markEventsSeen(
+  tx: DbOrTx,
+  applicationId: number,
+  eventId: number,
+): Promise<void> {
+  await tx
+    .update(applications)
+    .set({
+      stageSeenEventId: sql`GREATEST(${applications.stageSeenEventId}, (
+        SELECT max(e.id) FROM application_events e
+        WHERE e.application_id = ${applicationId} AND e.id <= ${eventId}))`,
+    })
+    .where(eq(applications.id, applicationId));
 }
 
 /** The events the candidate is shown for their own applications, oldest first. */

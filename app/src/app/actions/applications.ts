@@ -6,6 +6,7 @@ import { errors } from '@/lib/errors';
 import {
   applyThroughRolish,
   dismissHiringAnswer,
+  markStageSeen,
   markThreadSeen,
   sendCandidateMessage,
 } from '@/modules/hiring';
@@ -71,6 +72,19 @@ export async function dismissHiringAnswerAction(applicationId: unknown): Promise
     const id = threadIdOf(applicationId);
     await dismissHiringAnswer(user.id, id);
     refresh(id);
+    return {};
+  });
+}
+
+/** The candidate was shown the stage of this event: it is no longer news. */
+export async function markStageSeenAction(
+  applicationId: unknown,
+  eventId: unknown,
+): Promise<ActionResult> {
+  return asCandidate('applications.stage_seen_failed', async (user) => {
+    const message = 'That application was not found.';
+    await markStageSeen(user.id, idOf(applicationId, message), idOf(eventId, message));
+    refresh();
     return {};
   });
 }

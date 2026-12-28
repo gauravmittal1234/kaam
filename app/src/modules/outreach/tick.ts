@@ -6,6 +6,7 @@ import {
   listStuckMessages,
   takePitchesToWatch,
 } from './queries';
+import { stopAnsweredFollowUps } from './replies';
 import { OUTREACH_SEND_JOB } from './send';
 import { REPLY_WATCH_DAYS, SEND_ATTEMPTS, STUCK_AFTER_MINUTES } from './types';
 
@@ -15,7 +16,7 @@ export const OUTREACH_CHECK_JOB = 'outreach.check_replies';
 const BATCH = 200;
 
 /**
- * The recurring look: queue a draft for each follow-up that has come due, a check for
+ * The recurring look: stop the follow-ups a hiring team has answered, queue a draft for each follow-up that has come due, a check for
  * replies on the sent pitches that are still open (those checked longest ago first, so all
  * are reached in turn), and a new job for any message whose own job was lost. It only
  * queues; it sends nothing.
@@ -45,6 +46,7 @@ export async function runTick(
       );
     }
   }
+  await stopAnsweredFollowUps(BATCH, now);
   const due = await listDueFollowUps(now, BATCH);
   for (const messageId of due) {
     await enqueueUnique(OUTREACH_DRAFT_JOB, { messageId }, { maxAttempts: DRAFT_ATTEMPTS });

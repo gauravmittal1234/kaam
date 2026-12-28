@@ -10,6 +10,7 @@ import {
   loadOwnEvents,
   loadOwnMessageCounts,
   lockOwnApplication,
+  markEventsSeen,
   markSeen,
 } from './application-queries';
 import { lockCompanyStanding } from '@/modules/companies';
@@ -34,6 +35,9 @@ export interface OwnApplicationEvent {
   occurredAt: Date;
 }
 
+/** Everything but "New", which nobody is told about. */
+export type ToldStage = Exclude<ApplicationStage, 'new'>;
+
 export interface OwnApplication {
   applicationId: number;
   pitchId: number;
@@ -43,7 +47,11 @@ export interface OwnApplication {
   source: ApplicationSource;
   receivedAt: Date;
   /** The latest stage the candidate has been told about. Null: none yet. */
-  stage: Exclude<ApplicationStage, 'new'> | null;
+  stage: ToldStage | null;
+  /** That stage, while the candidate has not seen it. `eventId` names what they are shown. */
+  unseenStage: { eventId: number; stage: ToldStage } | null;
+  /** When they were first shortlisted, if they were. */
+  shortlistedAt: Date | null;
   timeline: OwnApplicationEvent[];
   messageCount: number;
   unreadMessages: number;
@@ -75,15 +83,23 @@ async function own(
     ),
     loadOwnMessageCounts(userId),
   ]);
-  return rows.map(({ candidateName: _name, repliesOpenedAt, ...row }) => {
+  return rows.map(({ candidateName: _name, repliesOpenedAt, stageSeenEventId, ...row }) => {
     const mine = events.filter((event) => event.applicationId === row.applicationId);
-    const stages = mine.flatMap((event) =>
-      event.kind === 'stage_changed' && event.stage && event.stage !== 'new' ? [event.stage] : [],
+    const told = mine.flatMap(({ id, kind, stage, occurredAt }) =>
+      kind === 'stage_changed' && stage && stage !== 'new'
+        ? [{ eventId: id, stage, at: occurredAt }]
+        : [],
     );
+    const last = told.at(-1);
     const messages = counts.find((count) => count.applicationId === row.applicationId);
     return {
       ...row,
-      stage: stages.at(-1) ?? null,
+      stage: last?.stage ?? null,
+      unseenStage:
+        last && last.eventId > (stageSeenEventId ?? 0)
+          ? { eventId: last.eventId, stage: last.stage }
+          : null,
+      shortlistedAt: told.find((each) => each.stage === 'shortlisted')?.at ?? null,
       timeline: mine.map((event) => ({
         id: event.id,
         text:
@@ -97,7 +113,7 @@ async function own(
       lastMessageAt: messages?.lastAt ? new Date(messages.lastAt) : null,
       lastMessage: messages ? { side: messages.lastSide, text: messages.lastBody } : null,
       needsAnswer:
-        messages?.isTheirTurn === true && !row.isOnHold && stages.at(-1) !== 'not_moving_forward',
+        messages?.isTheirTurn === true && !row.isOnHold && last?.stage !== 'not_moving_forward',
       canReply: repliesOpenedAt !== null || (messages?.total ?? 0) > 0,
     };
   });
@@ -128,7 +144,7 @@ export async function mapAppliedPitches(userId: number): Promise<Map<number, App
 export interface OwnStages {
   pitchId: number;
   /** Every stage the candidate was told of, in order. */
-  stages: Exclude<ApplicationStage, 'new'>[];
+  stages: ToldStage[];
   /** The team moved it, wrote, proposed an interview or made an offer. */
   hasActed: boolean;
 }
@@ -264,6 +280,20 @@ export async function markThreadSeen(
   await inTransaction(async (tx) => {
     if (!(await lockOwnApplication(tx, userId, applicationId))) throw errors.notFound(NOT_FOUND);
     await markSeen(tx, applicationId, 'candidate', now);
+  });
+}
+
+/** The candidate has been shown where the application stands, up to this event. */
+export async function markStageSeen(
+  userId: number,
+  applicationId: number,
+  eventId: number,
+): Promise<void> {
+  await inTransaction(async (tx) => {
+    if (!(await lockOwnApplication(tx, userId, applicationId))) {
+      throw errors.notFound('That application was not found.');
+    }
+    await markEventsSeen(tx, applicationId, eventId);
   });
 }
 

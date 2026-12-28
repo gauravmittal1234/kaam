@@ -59,7 +59,11 @@ export function ConversationView({
       mark={<CompanyMark name={conversation.companyName} logo={logo} />}
       title={conversation.roleTitle}
       about={conversation.companyName}
-      badge={<Badge tone={STAGE_TONE[conversation.stage]}>{STAGE_LABEL[conversation.stage]}</Badge>}
+      badge={
+        <Badge tone={STAGE_TONE[conversation.stage]}>
+          {conversation.stageName ?? STAGE_LABEL[conversation.stage]}
+        </Badge>
+      }
       open={{ href: `/tracker/${conversation.pitchId}`, label: 'Application' }}
       reply={
         <InboxReply data-testid="reply-card">

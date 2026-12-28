@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { BrokenRule } from '@/modules/email-rules/rules';
+import type { ToldStage } from '@/modules/hiring/candidate';
 import type { RecipientType } from '@/modules/pitch/schema';
 import type { SelfSent } from '@/modules/pitch/types';
 import {
@@ -68,6 +69,44 @@ export const STAGE_LABEL: Record<TrackerStage, string> = {
   not_a_fit: 'Not a fit',
   withdrawn: 'Withdrawn',
 };
+
+/** What a hiring team on Rolish has done with an application, as its candidate was told. */
+export interface TeamSide {
+  applicationId: number;
+  stage: ToldStage | null;
+  /** How far that is in the tracker's own stages. The candidate cannot set it back from there. */
+  reached: TrackerStage | null;
+  shortlistedAt: Date | null;
+  /** They have written to the candidate on Rolish. */
+  hasWritten: boolean;
+}
+
+/** One application as far as its status goes. */
+export interface Standing {
+  stage: TrackerStage;
+  replyCount: number;
+  /** Null: no hiring team on Rolish has it. */
+  team?: TeamSide | null;
+}
+
+/**
+ * What each stage is called for one application: the tracker's word, or the hiring team's
+ * own where they set it. Every screen that names a stage of an application asks here.
+ */
+export function stageNames({ replyCount, team }: Standing): Record<TrackerStage, string> {
+  // Someone who was answered first and shortlisted later is "Shortlisted" while they are.
+  const isShortlist =
+    team?.stage === 'shortlisted' ||
+    (Boolean(team?.shortlistedAt) && replyCount === 0 && !team?.hasWritten);
+  return {
+    ...STAGE_LABEL,
+    ...(isShortlist ? { replied: 'Shortlisted' } : {}),
+    ...(team?.stage === 'hired' ? { offer: 'Hired' } : {}),
+    ...(team?.stage === 'not_moving_forward' ? { not_a_fit: 'Not moving forward' } : {}),
+  };
+}
+
+export const stageName = (standing: Standing): string => stageNames(standing)[standing.stage];
 
 export const REPLY_CATEGORY_LABEL: Record<ReplyCategory, string> = {
   interested: 'Interested',
@@ -204,6 +243,8 @@ export interface TrackerItem {
   sentAt: Date | null;
   /** When the candidate applied with it through Rolish: no email went out. */
   appliedAt: Date | null;
+  /** The hiring team on Rolish that has it. */
+  team?: TeamSide | null;
   /** They sent it themself, away from Rolish. */
   selfSent: SelfSent | null;
   replyCount: number;
@@ -254,6 +295,8 @@ export interface TrackerPitch {
   sentAt: Date | null;
   /** When the candidate applied with it through Rolish: no email went out. */
   appliedAt: Date | null;
+  /** The hiring team on Rolish that has it. */
+  team?: TeamSide | null;
   /** They sent it themself, away from Rolish: no follow-ups, no page, no replies seen. */
   selfSent: SelfSent | null;
   timeline: TimelineEvent[];
@@ -275,6 +318,8 @@ export interface ConversationSummary {
   companyId: number;
   companyName: string;
   stage: TrackerStage;
+  /** The stage in words, as every other screen has it. */
+  stageName?: string;
   lastAt: Date;
   /** The newest reply from a person, cut short. Untrusted text: render as text only. */
   lastReplyPreview: string | null;
@@ -293,6 +338,8 @@ export interface Conversation {
   companyId: number;
   companyName: string;
   stage: TrackerStage;
+  /** The stage in words, as every other screen has it. */
+  stageName?: string;
   entries: ConversationEntry[];
   /** The reply the candidate is writing, if any. */
   draft: MessageView | null;
