@@ -37,6 +37,7 @@ export const SERVER_ENV = {
   // Off by default: see src/modules/preview/preview.test.ts for that.
   PREVIEW_ENABLED: '1',
   CHECK_ENABLED: '1',
+  PREVIEW_RESUME_ENABLED: '1',
   NEXT_TELEMETRY_DISABLED: '1',
   // /dev/mailbox, where the tests read sign-in codes.
   DEV_TOOLS: '1',

@@ -5,7 +5,9 @@ import { parseLakh } from '@/lib/rupees';
 import { listMatchableRoles } from '@/modules/roles';
 import { KIND_LIST, MAX_YEARS } from './choices';
 import { chooseRoles, isPlace, keep, SHOWN, type OpenRole, type PreviewRole } from './fit';
-import { loadReviewedCompanies, loadStillOpen } from './queries';
+import { ideaFor, readingOf, type Idea } from './idea';
+import { loadPublicPostings, loadReviewedCompanies, loadStillOpen } from './queries';
+import type { ResumeLine } from './resume';
 
 /**
  * Open roles for someone who has no account (/preview). What they type is compared and
@@ -13,8 +15,12 @@ import { loadReviewedCompanies, loadStillOpen } from './queries';
  */
 
 export type { PreviewRole } from './fit';
+export { readResumeFile, readResumeText, type ResumeLine } from './resume';
 
 export const isPreviewOn = (): boolean => getConfig().isPreviewOn;
+
+/** Whether that visitor may add a resume too: PREVIEW_RESUME_ENABLED=1 as well. */
+export const isPreviewResumeOn = (): boolean => getConfig().isPreviewResumeOn;
 
 const PAGE = 500;
 const KEEP_MS = 5 * 60_000;
@@ -63,6 +69,29 @@ export async function previewRoles(
   );
   const open = await loadStillOpen(chosen.map((role) => role.roleId));
   return chosen.filter((role) => open.has(role.roleId)).slice(0, SHOWN);
+}
+
+export interface RoleIdea extends Idea {
+  roleId: number;
+}
+
+const roleIdsSchema = z.array(z.number().int().positive().max(2_147_483_647)).min(1).max(SHOWN);
+
+/**
+ * For each of these jobs that anyone may see: what it needs beside what this resume says. One
+ * reading answers for all of them, so the resume is not needed again when another job is picked.
+ */
+export async function ideasFor(lines: ResumeLine[], roleIds: unknown): Promise<RoleIdea[]> {
+  const parsed = roleIdsSchema.safeParse(roleIds);
+  if (!parsed.success) throw errors.validation('Search for jobs first, then add your resume.');
+  const reading = readingOf(lines);
+  if (reading.deeds.length === 0) {
+    throw errors.validation(
+      'We read your resume, but found no line that starts with something you did, such as “Built” or “Managed”. We compare only those lines.',
+    );
+  }
+  const postings = await loadPublicPostings(parsed.data);
+  return postings.map(({ id, text }) => ({ roleId: id, ...ideaFor(text, reading) }));
 }
 
 /** One reading of every open role serves all visitors for a few minutes. */

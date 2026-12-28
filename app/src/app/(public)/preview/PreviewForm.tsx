@@ -1,11 +1,12 @@
 'use client';
 
-import { useActionState, useEffect, useRef, type ReactNode } from 'react';
+import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
 import { previewAction, type PreviewState } from '@/app/actions/preview';
 import { JobCard } from '@/components/job-card';
 import { Button, Card, EmptyState, Field, Icon, SelectField } from '@/components/ui';
 import { whereText } from '@/modules/matching/format';
 import { ANYWHERE, KINDS, MAX_YEARS, REMOTE } from '@/modules/preview/choices';
+import { FirstIdea } from './FirstIdea';
 import styles from './preview.module.css';
 
 const START: PreviewState = {
@@ -15,10 +16,24 @@ const START: PreviewState = {
 };
 
 /** Four answers, then the jobs. Works without scripts too: the answers travel in the request. */
-export function PreviewForm({ cities, next }: { cities: string[]; next: ReactNode }) {
+export function PreviewForm({
+  cities,
+  next,
+  nextAfterIdea,
+}: {
+  cities: string[];
+  next: ReactNode;
+  /** The last step for someone who has seen a page idea. Null: no resume is taken today. */
+  nextAfterIdea: ReactNode | null;
+}) {
   const [state, action, isPending] = useActionState(previewAction, START);
   const results = useRef<HTMLHeadingElement>(null);
   const { roles, typed, error } = state;
+  /** The job to compare a resume with, and the list it was picked from. */
+  const [picked, setPicked] = useState<{ from: typeof roles; roleId: number } | null>(null);
+  const idea = useRef<HTMLHeadingElement>(null);
+  const canAddResume = nextAfterIdea !== null && roles !== null && roles.length > 0;
+  const pickedId = picked && picked.from === roles ? picked.roleId : (roles?.[0]?.roleId ?? 0);
   useEffect(() => {
     if (roles) results.current?.focus();
   }, [roles]);
@@ -116,6 +131,21 @@ export function PreviewForm({ cities, next }: { cities: string[]; next: ReactNod
                   level={3}
                   place={whereText(role.cities, role.isRemote ? 'india' : null)}
                   pay={role.pay}
+                  actions={
+                    canAddResume ? (
+                      <Button
+                        variant="quiet"
+                        aria-label={`Compare my resume with ${role.title}, ${role.companyName}`}
+                        onClick={() => {
+                          setPicked({ from: roles, roleId: role.roleId });
+                          idea.current?.focus({ preventScroll: true });
+                          idea.current?.scrollIntoView({ block: 'start' });
+                        }}
+                      >
+                        Compare my resume
+                      </Button>
+                    ) : undefined
+                  }
                   foot={
                     <ul className={styles.why} aria-label="Why it fits">
                       {role.reasons.map((reason) => (
@@ -132,7 +162,19 @@ export function PreviewForm({ cities, next }: { cities: string[]; next: ReactNod
           )}
         </section>
       ) : null}
-      {roles ? next : null}
+      {canAddResume ? (
+        <FirstIdea
+          key={roles.map((role) => role.roleId).join()}
+          roles={roles}
+          pickedId={pickedId}
+          onPick={(roleId) => setPicked({ from: roles, roleId })}
+          title={idea}
+          before={next}
+          after={nextAfterIdea}
+        />
+      ) : roles ? (
+        next
+      ) : null}
     </div>
   );
 }

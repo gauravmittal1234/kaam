@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { Shell } from '@/components/shell/Shell';
 import { TopBar } from '@/components/shell/TopBar';
 import { getConfig } from '@/lib/config';
-import { isPreviewOn } from '@/modules/preview';
+import { isPreviewOn, isPreviewResumeOn } from '@/modules/preview';
 import { INDIA_CITIES } from '@/modules/roles';
 import { PreviewForm } from './PreviewForm';
 import { SignUpStep } from './SignUpStep';
@@ -27,7 +27,11 @@ export default function PreviewPage() {
     <>
       <TopBar appName={getConfig().appName} homeHref="/preview" />
       <Shell>
-        <PreviewForm cities={[...INDIA_CITIES].sort()} next={<SignUpStep />} />
+        <PreviewForm
+          cities={[...INDIA_CITIES].sort()}
+          next={<SignUpStep />}
+          nextAfterIdea={isPreviewResumeOn() ? <SignUpStep hasIdea /> : null}
+        />
       </Shell>
     </>
   );

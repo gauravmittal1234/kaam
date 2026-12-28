@@ -43,6 +43,7 @@
     "sharp": "^0.35.6",
     "tldts": "7.6.10",
     "tsx": "^4.23.16",
+    "unpdf": "1.6.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
