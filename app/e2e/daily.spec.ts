@@ -36,6 +36,10 @@ test('the morning email is asked about once, and is changed in Preferences', asy
   await candidate(page, browser, baseURL as string);
   await page.goto('/matches');
   const ask = page.getByTestId('picks-ask');
+  // One thing at a time: on a first visit the hint comes first, and the question the next time.
+  await page.getByTestId('tip').getByRole('button', { name: 'Got it' }).click();
+  await expect(ask).toBeHidden();
+  await page.reload();
   await expect(ask).toContainText('New jobs in your inbox?');
   await expectNoSidewaysScroll(page);
   await ask.getByRole('button', { name: 'Email me' }).click();

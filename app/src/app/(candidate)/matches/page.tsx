@@ -44,6 +44,7 @@ import {
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
 import { listTracker, STAGE_LABEL, type TrackerStage } from '@/modules/outreach';
 import { STAGE_TONE } from '@/modules/outreach/format';
+import { hasTipAt } from '@/modules/guide';
 import { TodaysPicks } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
@@ -217,7 +218,7 @@ export default async function MatchesPage({
         {/* This morning's email, on the plain list only: a search or a filter asks for something else. */}
         {filters.view === 'fits' && !isFiltered && list.page === 1 ? (
           <Suspense fallback={null}>
-            <TodaysPicks userId={user.id} />
+            <TodaysPicks userId={user.id} isHintUp={() => hasTipAt(user, '/matches')} />
           </Suspense>
         ) : null}
         <JobsToolbar

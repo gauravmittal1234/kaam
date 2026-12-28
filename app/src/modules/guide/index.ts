@@ -20,7 +20,7 @@ import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modul
 import { hasMadeResume } from '@/modules/resumes';
 import { addMark, loadMarks, removeMark, startOver } from './queries';
 import { isPathShown, pathFor } from './steps';
-import { isNew, TIPS, tipsFor } from './tips';
+import { isNew, isTipOn, TIPS, tipsFor } from './tips';
 import {
   PATH_FINISHED,
   PATH_HIDDEN,
@@ -134,6 +134,11 @@ export async function listTips(
   if (!marks.has(TIPS_AGAIN) && !isNew(user.createdAt, now)) return [];
   return tipsFor(await facts(), marks, { joinedAt: user.createdAt, now });
 }
+/** Whether a tip is about to open on this page, so that nothing else asks for attention there. */
+export const hasTipAt = async (user: Pick<User, 'id' | 'createdAt'>, pathname: string) =>
+  (await listTips(user, candidateFactsOf(user.id))).some((tip) =>
+    isTipOn(tip, pathname, new URLSearchParams()),
+  );
 export const candidateFactsOf = (userId: number) => () => candidateFacts(userId);
 export const hiringFactsOf = (actor: HiringActor | null) => () => hiringFacts(actor);
 

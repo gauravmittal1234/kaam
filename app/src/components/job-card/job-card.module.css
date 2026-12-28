@@ -509,6 +509,14 @@
     order: 1;
     margin: 0;
   }
+  /* In a list of rows the reasons and the verdicts each stand in a column of their own. */
+  .job[data-look='row'] > .body:has(.fit):not(:has(.lead)) .reasons {
+    flex: 0 0 240px;
+  }
+  .job[data-look='row'] .fit {
+    justify-content: center;
+    min-width: 112px;
+  }
   .job:not([data-look='card']) .track {
     flex: 0 1 340px;
   }

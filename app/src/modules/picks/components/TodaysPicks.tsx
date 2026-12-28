@@ -11,10 +11,17 @@ import styles from './picks.module.css';
 /**
  * The top of Jobs: the jobs of this morning's email, or once, the question whether they want
  * one. Nothing at all otherwise. It loads what it needs, so the page only has to place it.
+ * `isHintUp`: a tip is about to open on this page. The question waits for another visit.
  */
-export async function TodaysPicks({ userId }: { userId: number }) {
+export async function TodaysPicks({
+  userId,
+  isHintUp,
+}: {
+  userId: number;
+  isHintUp: () => Promise<boolean>;
+}) {
   const { isOn, isAnswered } = await getPicksChoice(userId);
-  if (!isAnswered) return <MorningAsk />;
+  if (!isAnswered) return (await isHintUp()) ? null : <MorningAsk />;
   const picks = isOn ? await getTodaysPicks(userId) : [];
   if (picks.length === 0) return null;
   const logos = await getCompanyLogos(picks.map(({ item }) => item.companyId));

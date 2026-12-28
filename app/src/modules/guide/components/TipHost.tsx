@@ -129,7 +129,14 @@ function Bubble({
       const isUnder =
         at.bottom + GAP + height < window.innerHeight - foot || at.top - GAP - height < BAR;
       const middle = at.left + Math.min(at.width / 2, 160);
-      const left = Math.max(EDGE, Math.min(middle - width / 2, wide - width - EDGE));
+      // It stays over the part of the page its control is in: a tip on a list must not lie
+      // across the buttons of what is open beside the list.
+      let part = anchor.parentElement;
+      while (part && part.getBoundingClientRect().width < width) part = part.parentElement;
+      const room = part?.getBoundingClientRect();
+      const first = Math.max(EDGE, room?.left ?? 0);
+      const last = Math.min(wide - EDGE, room?.right ?? wide) - width;
+      const left = Math.max(EDGE, Math.min(Math.max(first, middle - width / 2), last));
       const top = isUnder ? at.bottom + GAP : at.top - GAP - height;
       bubble.dataset.side = isUnder ? 'under' : 'over';
       const mark = ring.current;
