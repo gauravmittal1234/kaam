@@ -150,6 +150,13 @@ export interface MessageView {
   /** The candidate's own standing rules this breaks, while it can still be changed. */
   brokenRules: BrokenRule[];
   isEdited: boolean;
+  /** Set when it is the email that did not reach somebody else, made ready for this person. */
+  replaces?: {
+    name: string;
+    /** That person's name, when it is still in the text. */
+    staleName: string | null;
+    carriesFiles: boolean;
+  };
   draftFailure: string | null;
   approvedAt: Date | null;
   sentAt: Date | null;
@@ -202,6 +209,8 @@ export interface TrackerItem {
   /** Follow-ups not yet sent, skipped or cancelled. */
   openFollowUps: number;
   draftsToApprove: number;
+  /** One of them is an email that came back, made ready for the next person. */
+  hasNextPerson: boolean;
   /** When the next follow-up is due to be drafted. Null: none is planned. */
   nextFollowUpAt: Date | null;
 }

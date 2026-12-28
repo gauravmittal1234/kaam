@@ -16,6 +16,7 @@ import {
   type OutreachStage,
   type ReplyCategory,
 } from './constants';
+import { applyBounce, onlyCopyFailed } from './bounce';
 import { notifyCandidate } from './notify';
 import {
   cancelPendingFollowUps,
@@ -160,14 +161,6 @@ async function applyReplyState(tx: DbOrTx, pitchId: number, userId: number, now:
   }
 }
 
-/** Mark, or clear, the message a bounce came back for. */
-async function applyBounce(tx: DbOrTx, pitchId: number, messageId: number, now: Date) {
-  const bounced = (await listReplies(pitchId, tx)).some(
-    (reply) => reply.messageId === messageId && reply.category === 'bounce',
-  );
-  await updateMessage(tx, messageId, { bouncedAt: bounced ? now : null });
-}
-
 /**
  * A message that counts as sent on the candidate's word: ask the mailbox for it again by its
  * Message-ID. Its search can lag, so it may show now what it did not show then. Returns the
@@ -240,6 +233,8 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
       const body = tidy(reply.bodyText, MAX_REPLY_CHARS);
       const fromAddress = tidy(reply.from, 320).toLowerCase();
       const { category, source, suspected } = await classify(reply, body);
+      const sentTo = messages.find((message) => message.id === messageId);
+      let isNextReady = false;
       const isNew = await inTransaction(async (tx) => {
         // Disconnected while this was being read: it is not kept.
         if (mailboxId !== null && !(await holdConnected(tx, outreach.userId, mailboxId))) {
@@ -263,9 +258,12 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
           await insertEvent(tx, {
             ...event,
             kind: 'bounced',
-            detail: 'The message could not be delivered',
+            detail:
+              sentTo && onlyCopyFailed(sentTo, body)
+                ? `The copy to ${sentTo.ccEmail} could not be delivered. The email itself went.`
+                : 'The message could not be delivered',
           });
-          await applyBounce(tx, pitchId, messageId, now);
+          isNextReady = await applyBounce(tx, pitchId, messageId, now);
         } else if (category === 'auto_reply') {
           await insertEvent(tx, {
             ...event,
@@ -290,6 +288,13 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
       });
       if (!isNew) continue;
       stored += 1;
+      if (isNextReady) {
+        await notifyCandidate(outreach.userId, {
+          subject: 'an email came back undelivered',
+          body: 'An address on one of your pitches did not work. The email is ready for the next person on it. Nothing is sent until you read it, approve it and press Send.',
+          path: `/tracker/${pitchId}`,
+        });
+      }
       if (isRealReply(category)) {
         await notifyCandidate(outreach.userId, {
           subject: 'you have a reply',

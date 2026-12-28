@@ -21,6 +21,7 @@ import {
   type OutreachRow,
   type ReplyRow,
 } from './queries';
+import { staleName } from './bounce';
 import { openReplyDraft } from './drafts';
 import { messageHash } from './hash';
 import { pageUrl } from './send';
@@ -69,7 +70,13 @@ function stageOf(
   return pitch.status === 'approved' ? 'approved' : 'drafted';
 }
 
-function messageView(row: MessageRow, now = new Date(), rules: string[] = []): MessageView {
+function messageView(
+  row: MessageRow,
+  now = new Date(),
+  rules: string[] = [],
+  others: MessageRow[] = [],
+): MessageView {
+  const lost = others.find((other) => other.id === row.replacesMessageId);
   return {
     id: row.id,
     kind: row.kind,
@@ -90,6 +97,15 @@ function messageView(row: MessageRow, now = new Date(), rules: string[] = []): M
         ? brokenRules(`${row.subject ?? ''}\n${row.body ?? ''}`, rules)
         : [],
     isEdited: row.isEdited,
+    ...(lost
+      ? {
+          replaces: {
+            name: lost.toName ?? lost.toEmail,
+            staleName: staleName(row.body, lost.toName, row.toName),
+            carriesFiles: row.carriesFiles,
+          },
+        }
+      : {}),
     draftFailure: row.draftFailure,
     approvedAt: row.approvedAt,
     sentAt: row.sentAt,
@@ -98,7 +114,7 @@ function messageView(row: MessageRow, now = new Date(), rules: string[] = []): M
     isInDoubt: isInDoubt(row, now),
     isSettled: row.settledAt !== null && row.providerThreadId === null,
     cancelReason: row.cancelReason,
-    attachments: row.kind === 'first' ? ['Case study', 'Resume'] : [],
+    attachments: row.kind === 'first' || row.carriesFiles ? ['Case study', 'Resume'] : [],
   };
 }
 
@@ -212,6 +228,9 @@ export async function listTracker(
       viewCount: events?.views ?? 0,
       openFollowUps: followUps.filter((row) => PENDING_STATUSES.includes(row.status)).length,
       draftsToApprove: followUps.filter((row) => row.status === 'needs_approval').length,
+      hasNextPerson: followUps.some(
+        (row) => row.status === 'needs_approval' && row.replacesMessageId !== null,
+      ),
       nextFollowUpAt:
         followUps
           .filter((row) => row.status === 'planned')
@@ -277,7 +296,7 @@ export async function getTrackerPitch(
     first: first ? messageView(first, options.now) : null,
     followUps: messages
       .filter((row) => row.kind === 'follow_up')
-      .map((row) => messageView(row, options.now, rules)),
+      .map((row) => messageView(row, options.now, rules, messages)),
     areRepliesUnseen: messages.some(isUnseen),
     replyCount: replies.filter((row) => isRealReply(row.category)).length,
     ...turnOf(stage, messages, replies),

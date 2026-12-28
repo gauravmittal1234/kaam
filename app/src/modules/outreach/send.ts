@@ -448,6 +448,18 @@ function mailFor(
   };
 }
 
+/** The files of a pitch that has gone, for the same email to somebody else. Never without them. */
+async function storedFiles(message: MessageRow, outreach: OutreachRow): Promise<MailAttachment[]> {
+  try {
+    const documents = await getPitchDocuments(message.userId, message.pitchId);
+    if (!documents) throw new Error('The documents of a sent pitch are missing.');
+    return await attachmentsFrom(documents, outreach.pageCandidateName);
+  } catch (error) {
+    getLogger().error('outreach.files_not_made', { messageId: message.id, err: error });
+    throw new Refusal(SEND_MESSAGES.files);
+  }
+}
+
 /**
  * Step 1 for a message that is waiting: read the approval again under the locks, check
  * everything that must hold at the moment of sending, and commit to sending exactly this
@@ -494,7 +506,7 @@ async function commitToSend(
       throw new Refusal(SEND_MESSAGES.changed);
     }
     content = mailFor(message, outreach, {
-      attachments: [],
+      attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
       ...(message.kind === 'reply' ? await replyThread(message) : {}),
     });
   }
@@ -545,7 +557,7 @@ async function rebuildMail(
   } else {
     try {
       content = mailFor(message, outreach, {
-        attachments: [],
+        attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
         ...(message.kind === 'reply' ? await replyThread(message) : {}),
       });
     } catch {

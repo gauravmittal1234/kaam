@@ -226,7 +226,11 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     if (item.draftsToApprove === 0) continue;
     pitchStep(item, 'follow-up', {
       icon: 'text',
-      title: item.draftsToApprove === 1 ? 'Approve a follow-up' : 'Approve your follow-ups',
+      title: item.hasNextPerson
+        ? 'An address did not work. Write to the next person'
+        : item.draftsToApprove === 1
+          ? 'Approve a follow-up'
+          : 'Approve your follow-ups',
       action: 'Review',
       href: `/tracker/${item.pitchId}`,
     });

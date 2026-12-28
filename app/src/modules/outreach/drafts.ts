@@ -379,6 +379,9 @@ export async function runDraft(
       body: parts.join('\n\n'),
       evidence,
       isEdited: false,
+      // Written anew: no longer the words, or the files, of an email that came back.
+      replacesMessageId: null,
+      carriesFiles: false,
       draftFailure: null,
       approvedAt: null,
       approvedHash: null,

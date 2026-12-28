@@ -13,6 +13,33 @@ import { ActionButton, AutoRefresh, DraftEditor } from './OutreachControls';
 import { AssistantNote, Letter, RECIPIENT_LABEL, SettleCard, SETTLED_TEXT } from './parts';
 import styles from './outreach.module.css';
 
+/** Why this email is here already: the address it first went to did not work. */
+function Replacement({
+  message,
+  replaces: { name, staleName, carriesFiles },
+}: {
+  message: MessageView;
+  replaces: NonNullable<MessageView['replaces']>;
+}) {
+  return (
+    <div className={`${styles.notice} ${styles.info}`} data-testid="next-person">
+      <Icon name="info" size="sm" />
+      <div>
+        <p>
+          The address for {name} did not work, so this is your email made ready for{' '}
+          {message.toName ?? message.toEmail}.
+          {carriesFiles ? ' The case study and your resume go with it.' : ''}
+        </p>
+        {staleName ? (
+          <p>
+            <b>It still says “{staleName}”.</b> Edit the text before you approve it.
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /** One follow-up, wherever it stands: planned, drafted, approved, sent or cancelled. */
 export function FollowUp({
   message,
@@ -35,7 +62,7 @@ export function FollowUp({
           {message.toName ?? message.toEmail}
           <span>
             <span className="visually-hidden">, </span>
-            Follow-up {message.step}
+            {message.replaces ? `Instead of ${message.replaces.name}` : `Follow-up ${message.step}`}
             {message.recipientType ? ` · ${RECIPIENT_LABEL[message.recipientType]}` : ''}
           </span>
         </h3>
@@ -78,6 +105,7 @@ export function FollowUp({
 
       {(status === 'needs_approval' || status === 'approved' || status === 'failed') && hasText ? (
         <>
+          {message.replaces ? <Replacement message={message} replaces={message.replaces} /> : null}
           <BrokenRules broken={message.brokenRules} />
           <Letter message={message} testId="follow-up-body" />
           {assistant ? (
