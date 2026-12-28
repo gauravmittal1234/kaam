@@ -119,7 +119,7 @@ export function AddJob() {
                         ...step.read,
                         draft: { ...step.read.draft, title: job.title },
                         notes: [
-                          'The post has other jobs too. Take their text out below, so that the fit is worked out for this one.',
+                          'The post has other jobs too. Take their text out below, and add the place and pay of this one.',
                           ...step.read.notes,
                         ],
                       });
@@ -272,7 +272,7 @@ function CheckJob({
       <Card>
         <CardHeader
           title="Check what we read"
-          subtitle="Correct anything that is wrong. An empty box means the post does not say."
+          subtitle="Correct anything that is wrong. An empty box is one we could not fill."
         />
         <CardBody>
           <form ref={form} className={styles.form} onSubmit={save} noValidate>
