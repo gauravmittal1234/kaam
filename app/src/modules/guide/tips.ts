@@ -67,7 +67,7 @@ export const TIPS: readonly Tip[] = [
     id: 'plan-goal',
     who: 'candidate',
     path: '/progress',
-    anchor: 'input[type="range"]',
+    anchor: '[data-tip="plan-goal"]',
     title: 'Set your own pace',
     text: 'Drag the slider, and the plan shows where that pace leads.',
     isUsed: (facts) => facts.hasGoal,

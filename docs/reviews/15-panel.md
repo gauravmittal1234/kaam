@@ -52,3 +52,26 @@ The candidate side did not move much, although the resume screens did (8 to 9). 
 ## What the judge could not check
 
 How often a company answers (nobody had enough answers), the real AI, recording a voice, file uploads, Gmail, a finished interview prep, a search party with friends, offers, planning an interview, and live hiring messages.
+
+## Fixed after this scoring, not scored again
+
+All fifteen faults (decisions 582 to 597):
+
+- What a hiring team does shows everywhere at once: Home leads with "You are shortlisted", the row and the stage line say so, and the badge stays until it is opened. A no is told quietly.
+- After applying through Rolish the pitch is locked and opens the application. Before applying, "Review and apply" is the main button.
+- "Write it again" starts its own clock.
+- Jobs without an account: listed skills count, by the same rule as for signed-in people.
+- Today's picks read the same live match as the list, and leave out places nobody asked for.
+- Typed dashes are bullets, facts stand once, and both sides see one posting date.
+- The job page has no empty half, and an opened note comes into view.
+- Tips are a line in the page, never over what they explain.
+- One count of steps from the first screen on. The least pay can be skipped.
+- Every form speaks in Rolish's own words.
+- "First role" is ticked only for a role posted here, and rows with the same title show their place.
+
+Found while checking: Zod tried to write code in the browser on some pages, which the security policy blocked. It is off everywhere now.
+
+## Still open
+
+- Real answers from companies, real AI drafts, voice on a phone, and Safari and Firefox have not been judged.
+- Dense or plain, and not reworked: Network, the three narrow columns on Resume, and the first screen of telling your profile out loud.
