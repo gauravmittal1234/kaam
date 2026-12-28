@@ -1,8 +1,10 @@
 import {
   LlmError,
   type LlmAudioRequest,
+  type LlmHeard,
   type LlmPdfRequest,
   type LlmPort,
+  type LlmRecordingsRequest,
   type LlmStructuredRequest,
   type LlmTextRequest,
   type LlmTranscript,
@@ -19,6 +21,7 @@ type Recorded = {
   task?: string;
   quality?: 'fast' | 'quality';
   data?: { label: string; text: string }[];
+  recordings?: string[];
 };
 
 class ScriptedError {
@@ -96,6 +99,30 @@ export class FakeLlm implements LlmPort {
       this.hears || (request.task !== undefined && this.fixtures[request.task] === 'hear');
     if (this.queue.length === 0 && canHear) return hearFrom(request.audio);
     return this.next() as LlmTranscript;
+  }
+
+  /**
+   * A queued answer first. Otherwise the words written into each made-up recording; and for a
+   * real one, such as the tone of a test browser, the words the task's fixture has by its name.
+   */
+  async transcribeRecordings(request: LlmRecordingsRequest): Promise<LlmHeard> {
+    this.requests.push({
+      kind: 'audio',
+      task: request.task,
+      recordings: request.recordings.map(({ name }) => name),
+    });
+    if (this.queue.length > 0) return this.next() as LlmHeard;
+    const fixture = request.task === undefined ? undefined : this.fixtures[request.task];
+    if (!this.hears && !fixture) return this.next() as LlmHeard;
+    const canned = (fixture ?? {}) as Record<string, string>;
+    return Object.fromEntries(
+      request.recordings.map(({ name, audio }) => {
+        const heard = hearFrom(audio);
+        const text = canned[name];
+        if (heard.segments.length > 0 || !text) return [name, heard];
+        return [name, { text, segments: [{ startSeconds: 0, endSeconds: 1, text }] }];
+      }),
+    );
   }
 
   /** Like the real adapters: output that does not fit the schema is an error, never passed on. */

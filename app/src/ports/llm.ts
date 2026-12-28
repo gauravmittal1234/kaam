@@ -47,6 +47,17 @@ export interface LlmTranscript {
   segments: { startSeconds: number; endSeconds: number; speaker?: string; text: string }[];
 }
 
+/** Several short recordings of one person, heard in one call because each call costs. */
+export interface LlmRecordingsRequest {
+  /** `name` is our own short name for a recording, never outside text. At most 12. */
+  recordings: { name: string; audio: Uint8Array; mimeType: string }[];
+  languageHint?: string;
+  task?: string;
+}
+
+/** What was heard, by the recording's name. One nothing was heard in has no segments. */
+export type LlmHeard = Record<string, LlmTranscript>;
+
 export type LlmErrorKind =
   | 'timeout'
   | 'rate_limited'
@@ -79,4 +90,5 @@ export interface LlmPort {
   generateStructured<T>(request: LlmStructuredRequest<T>): Promise<T>;
   readPdf<T>(request: LlmPdfRequest<T>): Promise<T>;
   transcribeAudio(request: LlmAudioRequest): Promise<LlmTranscript>;
+  transcribeRecordings(request: LlmRecordingsRequest): Promise<LlmHeard>;
 }

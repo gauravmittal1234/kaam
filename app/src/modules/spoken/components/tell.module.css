@@ -1,0 +1,445 @@
+/* Five questions, out loud: one calm column. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 640px;
+  min-height: min(720px, calc(100dvh - var(--nav-h) - var(--foot-h) - 64px));
+  margin: 0 auto;
+}
+.page h1 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.page h1:focus {
+  outline: 0;
+}
+.lead {
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.badge {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ind);
+  color: #fff;
+}
+.badge[data-trouble] {
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+
+/* ---- before the first question ---- */
+.intro {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding-top: 24px;
+}
+.languages {
+  padding: 8px 16px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind-deep);
+  font-weight: 500;
+}
+.five {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  margin: 8px 0;
+  padding: 4px var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  list-style: none;
+  counter-reset: five;
+}
+.five li {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  counter-increment: five;
+}
+.five li + li {
+  border-top: 1px solid var(--line);
+}
+.five li::before {
+  content: counter(five);
+  width: 12px;
+  font-weight: 600;
+  color: var(--ind);
+}
+.go,
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.go > :first-child {
+  min-width: 136px;
+}
+.privacy {
+  display: flex;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.privacy svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ---- one question ---- */
+.question {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: come var(--enter) var(--ease);
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.hint {
+  font: var(--t-read);
+  color: var(--mute);
+}
+.note {
+  color: var(--mute);
+}
+.trouble {
+  flex: 1 0 100%;
+  font-weight: 500;
+  color: var(--red);
+}
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 280px;
+  text-align: center;
+}
+.mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--ind);
+  color: #fff;
+  box-shadow: 0 0 0 12px var(--ind-soft);
+  transition:
+    background-color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.mic svg {
+  width: 36px;
+  height: 36px;
+}
+.mic:hover {
+  background: var(--ind-press);
+}
+.mic:active {
+  transform: scale(0.96);
+}
+.mic[data-live] {
+  background: var(--red);
+  box-shadow: 0 0 0 12px var(--red-soft);
+}
+.stop {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #fff;
+}
+.under {
+  margin-top: 8px;
+  color: var(--ink2);
+}
+.timer {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 8px;
+  font: 600 32px/40px var(--disp);
+  font-variant-numeric: tabular-nums;
+}
+.timer small {
+  font: var(--t-body);
+  color: var(--mute);
+}
+.bars {
+  width: 100%;
+  max-width: 420px;
+  height: 48px;
+  fill: var(--line2);
+}
+.bars [data-on] {
+  fill: var(--ind);
+}
+.stage[data-live] .bars [data-on] {
+  fill: var(--red);
+}
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.player .bars {
+  flex: 1;
+  width: 0;
+  max-width: none;
+}
+.player > p {
+  flex: 1 0 100%;
+  color: var(--red);
+}
+.play {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--ind);
+}
+.play:hover {
+  background: var(--ind-press);
+}
+.triangle {
+  margin-left: 4px;
+  border-block: 9px solid transparent;
+  border-left: 15px solid #fff;
+}
+.pause {
+  width: 14px;
+  height: 16px;
+  border-inline: 5px solid #fff;
+}
+.time {
+  min-width: 36px;
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink2);
+}
+.typing {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.typing > :not(button, p) {
+  width: 100%;
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0;
+  background: var(--ground);
+}
+.next {
+  min-width: 136px;
+  margin-left: auto;
+}
+
+/* ---- the last look ---- */
+.answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 12px 0 8px;
+  padding: 0 0 0 var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  list-style: none;
+}
+.answers li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 12px 12px 0;
+}
+.answers li + li {
+  border-top: 1px solid var(--line);
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sunken);
+  font: var(--t-small);
+  color: var(--mute);
+}
+.answers [data-there] .mark {
+  background: var(--green);
+  color: #fff;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+}
+.what b {
+  display: block;
+  font: var(--t-label);
+}
+.what small {
+  display: block;
+  overflow: hidden;
+  font: var(--t-meta);
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- while it is written up, and when it was not ---- */
+.writing {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+}
+.wave {
+  width: 280px;
+  max-width: 100%;
+}
+.wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: talk 1.2s ease-in-out infinite alternate;
+}
+.wave rect:nth-child(3n) {
+  animation-delay: -0.4s;
+}
+.wave rect:nth-child(3n + 1) {
+  animation-delay: -0.8s;
+}
+@keyframes talk {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+.steps {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--mute);
+}
+.steps li > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--line2);
+  border-radius: 50%;
+  color: #fff;
+}
+.steps [data-state='now'] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.steps [data-state='now'] > span:first-child {
+  border-top-color: var(--ind);
+  animation: spin 0.8s linear infinite;
+}
+.steps [data-state='done'] > span:first-child {
+  border-color: var(--green);
+  background: var(--green);
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ---- on the profile ---- */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.more[data-waiting] {
+  background: var(--mar-soft);
+  box-shadow: none;
+  color: var(--mar-text);
+}
+.more > svg {
+  color: var(--ind);
+}
+.more[data-waiting] > svg {
+  color: inherit;
+}
+.more p {
+  flex: 1 1 240px;
+}
+.more b {
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .page {
+    min-height: calc(100dvh - var(--nav-h) - var(--foot-h) - 16px);
+  }
+  .foot {
+    bottom: var(--foot-h);
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .next {
+    flex: 1;
+  }
+}
+@media (max-width: 640px) {
+  .page {
+    gap: 20px;
+  }
+  .page h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .stage {
+    min-height: 240px;
+  }
+}

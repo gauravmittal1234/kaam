@@ -1,3 +1,4 @@
+import { wordsOf } from '@/lib/words';
 import type { LlmTranscript } from '@/ports/llm';
 import type { ChunkRow, SegmentRow } from './queries';
 
@@ -48,11 +49,7 @@ export const oneLine = (text: string) =>
     .trim();
 
 /** Words only, for comparing speech: case and punctuation are the transcriber's choice. */
-export const wordsOf = (text: string): string[] =>
-  text
-    .normalize('NFKC')
-    .toLowerCase()
-    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+export { wordsOf };
 
 /** What the AI heard in one piece, with times from the start of the recording. */
 export function cleanSegments(

@@ -8,3 +8,4 @@ export { ReadingProgress } from './ReadingProgress';
 export { ResumeIntake } from './ResumeIntake';
 export { ResumeProblem } from './ResumeProblem';
 export { ResumeReadingOff } from './ResumeReadingOff';
+export { WayIn } from './WayIn';

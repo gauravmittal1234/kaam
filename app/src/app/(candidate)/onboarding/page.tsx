@@ -15,7 +15,9 @@ import {
   ResumeIntake,
   ResumeProblem,
   ResumeReadingOff,
+  WayIn,
 } from '@/modules/profile/components';
+import { getSpokenState, isSpokenOn } from '@/modules/spoken';
 
 export const metadata: Metadata = { title: 'Set up your profile' };
 export const dynamic = 'force-dynamic';
@@ -32,7 +34,16 @@ export default async function OnboardingPage() {
   switch (state.stage) {
     case 'start':
       return isResumeReadingOn() ? (
-        <ResumeIntake hasProfile={state.hasProfile} isSetup={isSetup} other={<LinkedInImport />} />
+        <ResumeIntake
+          hasProfile={state.hasProfile}
+          isSetup={isSetup}
+          other={
+            <>
+              <TellInstead userId={user.id} />
+              <LinkedInImport />
+            </>
+          }
+        />
       ) : (
         <Stack>
           <ResumeReadingOff hasProfile={state.hasProfile} />
@@ -56,4 +67,18 @@ export default async function OnboardingPage() {
     case 'failed':
       return <ResumeProblem kind={state.stage} source={state.source === 'pdf' ? 'pdf' : 'text'} />;
   }
+}
+
+/** For somebody without a resume at hand: five questions, out loud. */
+async function TellInstead({ userId }: { userId: number }) {
+  if (!isSpokenOn()) return null;
+  const { stage } = await getSpokenState(userId);
+  return (
+    <WayIn
+      href="/onboarding/tell"
+      icon="mic"
+      title={stage === 'start' ? 'Tell it, do not type it' : 'Back to what you told us'}
+      about={stage === 'start' ? 'Five questions, out loud' : 'Your answers are waiting'}
+    />
+  );
 }

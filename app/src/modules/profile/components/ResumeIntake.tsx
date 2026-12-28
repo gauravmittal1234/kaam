@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { submitResumeTextAction } from '@/app/actions/profile';
@@ -9,6 +8,7 @@ import { Button, Icon, PageHeader, TextAreaField } from '@/components/ui';
 import { LIMITS } from '../types';
 import { PastedSheet } from './PastedSheet';
 import { SetupStep } from './SetupStep';
+import { WayIn } from './WayIn';
 import styles from './intake.module.css';
 
 const sizeOf = (bytes: number) =>
@@ -233,13 +233,12 @@ export function ResumeIntake({
         )}
         {other}
         {hasProfile ? null : (
-          <Link href="/onboarding/manual" className={styles.way}>
-            <Icon name="edit" />
-            <span>
-              <b>Fill it in myself</b>
-              <small>Four short questions</small>
-            </span>
-          </Link>
+          <WayIn
+            href="/onboarding/manual"
+            icon="edit"
+            title="Fill it in myself"
+            about="Four short questions"
+          />
         )}
       </div>
     </div>

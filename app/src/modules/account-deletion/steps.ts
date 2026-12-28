@@ -42,6 +42,7 @@ export const STEP_ORDER = [
   'insiders',
   'mailbox',
   'resumes', // the page on the web and its file
+  'spoken', // recordings and words that never became a profile
   'profile',
   'waitlist',
   'sign-in',

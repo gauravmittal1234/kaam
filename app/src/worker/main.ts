@@ -18,6 +18,7 @@ import { OUTREACH_TICK_JOB } from '@/modules/outreach';
 import { PEOPLE_UPKEEP_JOB } from '@/modules/pitch';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
+import { SPOKEN_UPKEEP_JOB, SPOKEN_WRITE_JOB, UPKEEP_EVERY_MS } from '@/modules/spoken';
 import { STAFF_ALERTS_JOB } from '@/modules/staff';
 import { WAITLIST_UPKEEP_JOB } from '@/modules/waitlist';
 import { missingEnvironmentProblem } from './env';
@@ -122,6 +123,14 @@ async function main(): Promise<void> {
   };
   const notetakerTimer = setInterval(notetaker, NOTETAKER_EVERY_MS);
   notetaker();
+  // Spoken answers: delete sound within the hour and words within the day.
+  const spoken = () => {
+    enqueueUnique(SPOKEN_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('spoken.upkeep_not_queued', { err: error }),
+    );
+  };
+  const spokenTimer = setInterval(spoken, UPKEEP_EVERY_MS);
+  spoken();
   // The side panel: drop old codes, wrong tries and dead tokens.
   const panel = () => {
     enqueueUnique(PANEL_UPKEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -168,10 +177,11 @@ async function main(): Promise<void> {
   try {
     if (await ensureSyncScheduled(getConfig().adapters.jobFeed))
       logger.info('roles.sync_scheduled');
-    // Interview preparation takes minutes, so it has lanes of its own: emails and drafts do not wait.
+    // Interview preparation takes minutes, so it has lanes of its own: emails and drafts do not
+    // wait. Writing up spoken answers shares them: somebody is looking at the screen.
     const all = Object.entries(registeredHandlers());
     const isLong = ([kind]: [string, unknown]) =>
-      kind === PREP_RESEARCH_JOB || kind === PREP_WRITE_JOB;
+      kind === PREP_RESEARCH_JOB || kind === PREP_WRITE_JOB || kind === SPOKEN_WRITE_JOB;
     // Waits for other people's websites, so a slow one must not hold up emails either.
     const isLogo = ([kind]: [string, unknown]) => kind === COMPANY_LOGO_JOB;
     const lane = (name: string, handlers: typeof all) =>
@@ -200,6 +210,7 @@ async function main(): Promise<void> {
     clearInterval(hiringAlertsTimer);
     clearInterval(waitlistTimer);
     clearInterval(notetakerTimer);
+    clearInterval(spokenTimer);
     clearInterval(panelTimer);
     clearInterval(interviewsTimer);
     clearInterval(accountsTimer);

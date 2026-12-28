@@ -44,6 +44,16 @@ export const VOICE_CONTENT_TYPES = Object.keys(AUDIO_KINDS);
 
 const MIN_BYTES = 1024;
 
+/** What a browser's recording really is, or null when its bytes are not what it says. */
+export function audioKindOf(
+  bytes: Uint8Array,
+  declaredType: string,
+): Pick<AudioKind, 'contentType' | 'extension'> | null {
+  const declared = declaredType.split(';')[0]?.trim().toLowerCase() ?? '';
+  const kind = AUDIO_KINDS[declared];
+  return kind && bytes.length >= MIN_BYTES && kind.matches(bytes) ? kind : null;
+}
+
 async function removeAudio(keys: string[]): Promise<void> {
   const { storage } = getPorts();
   for (const key of keys) {
@@ -59,9 +69,8 @@ export async function saveVoiceIntro(
   userId: number,
   input: { bytes: Uint8Array; contentType: string; durationSeconds: number },
 ): Promise<VoiceIntroSummary> {
-  const declared = input.contentType.split(';')[0]?.trim().toLowerCase() ?? '';
-  const kind = AUDIO_KINDS[declared];
-  if (!kind || input.bytes.length < MIN_BYTES || !kind.matches(input.bytes)) {
+  const kind = audioKindOf(input.bytes, input.contentType);
+  if (!kind) {
     throw errors.validation('That recording could not be used. Record it again.');
   }
   if (input.bytes.length > LIMITS.voiceBytes) {
