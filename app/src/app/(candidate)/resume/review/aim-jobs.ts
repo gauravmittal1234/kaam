@@ -26,15 +26,17 @@ export async function listAimJobs(
     .slice(0, MOST_FITTING);
   const ids = [...new Set([...applied, ...fitting, ...(chosen === null ? [] : [chosen])])];
   const roles = await Promise.all(ids.map((id) => getRole(id, userId)));
-  return roles
-    .filter((role) => role !== null)
-    // Writing to a company with no posting asks for nothing a resume could be set against.
-    .filter((role) => role.provider !== 'direct')
-    .map((role) => ({
-      roleId: role.id,
-      title: role.title,
-      company: role.companyName,
-      because: applied.includes(role.id) ? ('applied' as const) : ('fits' as const),
-      asks: askedSkills(`${role.title}\n${role.descriptionText}`, skills),
-    }));
+  return (
+    roles
+      .filter((role) => role !== null)
+      // Writing to a company with no posting asks for nothing a resume could be set against.
+      .filter((role) => role.provider !== 'direct')
+      .map((role) => ({
+        roleId: role.id,
+        title: role.title,
+        company: role.companyName,
+        because: applied.includes(role.id) ? ('applied' as const) : ('fits' as const),
+        asks: askedSkills(`${role.title}\n${role.descriptionText}`, skills),
+      }))
+  );
 }
