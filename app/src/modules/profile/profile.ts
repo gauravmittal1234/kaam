@@ -258,11 +258,12 @@ function withProvenance(data: ProfileData, baseline: Map<string, Baseline>): Pro
  * Save the candidate's profile. With `fromResumeFileId` this confirms the draft read
  * from that resume (which must be the caller's own, read successfully and not yet
  * confirmed). Without it, this edits the existing profile, or creates one typed in by hand.
+ * With `onlyOver` nothing is saved if the profile was changed after that moment.
  */
 export async function saveProfile(
   userId: number,
   input: unknown,
-  options: { fromResumeFileId?: number },
+  options: { fromResumeFileId?: number; onlyOver?: Date },
 ): Promise<ConfirmedProfile> {
   const parsed = profileInputSchema.safeParse(input);
   if (!parsed.success) throw errors.validation(firstIssue(parsed.error));
@@ -282,7 +283,7 @@ export async function saveProfile(
 
   const write = withProvenance(parsed.data, baseline);
   write.fromResumeFileId = options.fromResumeFileId ?? null;
-  const { created, discardedKeys } = await writeProfile(userId, write);
+  const { created, discardedKeys } = await writeProfile(userId, write, undefined, options.onlyOver);
   await setDisplayName(userId, write.header.fullName);
 
   const { storage } = getPorts();

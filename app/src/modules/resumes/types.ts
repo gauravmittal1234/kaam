@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ConfirmedProfile } from '@/modules/profile';
 import { DESIGN, WEB_DESIGNS, type WebLook } from './web-resume/designs';
+import { DEFAULT_REVIEW, reviewSettingsSchema } from './review/types';
 
 // The Resume screens check contact lines in the browser with these schemas. Zod's faster
 // path writes code on the fly, which the security policy blocks and reports, so it is off there.
@@ -155,6 +156,8 @@ export const resumeSettingsSchema = z.object({
     })),
   /** Null until a design is chosen. One that no longer exists is no choice, and costs no other. */
   web: webLookSchema.nullable().default(null).catch(null),
+  /** What the review aims at, and what the person chose to leave as it is. */
+  review: reviewSettingsSchema.default(DEFAULT_REVIEW),
 });
 export type ResumeSettings = z.infer<typeof resumeSettingsSchema>;
 
@@ -168,6 +171,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   contact: { email: '', phone: '', city: null, links: [] },
   extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
   web: null,
+  review: DEFAULT_REVIEW,
 };
 
 /** The only part of a profile a resume is made from. No pay, no preferences, no notice period. */

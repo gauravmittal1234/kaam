@@ -11,50 +11,6 @@
   scroll-margin-top: calc(var(--nav-h) + 16px);
 }
 
-/* ---- what to improve: one line, and the rest behind it ---- */
-.improve {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 16px;
-  padding: 16px 24px;
-  border-radius: var(--r-lg);
-  background: var(--mar-soft);
-}
-.improve > svg {
-  margin-top: 8px;
-  color: var(--mar-text);
-}
-.better {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-}
-.better > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.better b {
-  font: var(--t-label);
-}
-.better p {
-  font: var(--t-meta);
-  color: var(--ink2);
-}
-.better a {
-  flex: none;
-  min-height: 40px;
-}
-.improve summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  font: var(--t-meta);
-  font-weight: 600;
-  color: var(--mar-text);
-  cursor: pointer;
-}
-
 /* ---- the studio: formats, the page, and the part being changed ---- */
 .studio {
   display: grid;
@@ -756,13 +712,6 @@
   }
   .downloads > button {
     flex: 1;
-  }
-  .improve {
-    padding: 16px;
-    gap: 12px;
-  }
-  .better {
-    flex-wrap: wrap;
   }
   .deskBar {
     flex-wrap: wrap;

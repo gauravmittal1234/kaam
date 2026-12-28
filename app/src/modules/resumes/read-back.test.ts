@@ -48,7 +48,7 @@ function expectWhole(text: string) {
   expect(places).toEqual([...places].sort((a, b) => a - b));
 }
 
-const hasReader = spawnSync('pdftotext', ['-v']).error === undefined;
+const hasReader = spawnSync('pdftotext', ['-v'], { timeout: 10_000 }).error === undefined;
 
 describe('a machine reads the file back', () => {
   it.each(RESUME_FORMATS)('Word, in %s', (format) => {
@@ -70,7 +70,12 @@ describe('a machine reads the file back', () => {
     const settings = settingsFor(format);
     const input = Buffer.from(await resumePdf(buildResume(ASHA, settings), settings));
     for (const mode of [[], ['-layout']]) {
-      const read = spawnSync('pdftotext', [...mode, '-', '-'], { input, encoding: 'utf8' });
+      const read = spawnSync('pdftotext', [...mode, '-', '-'], {
+        input,
+        encoding: 'utf8',
+        // A reader that gets stuck fails its test, and does not hold up all the others.
+        timeout: 10_000,
+      });
       expect(read.status).toBe(0);
       if (mode.length === 0) expectWhole(read.stdout);
       else expect(read.stdout).not.toMatch(/[^\s/.@]{30,}/);
