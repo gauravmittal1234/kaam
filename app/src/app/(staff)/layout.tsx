@@ -29,10 +29,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
           { href: '/staff', label: 'Desk', icon: 'home', exact: true },
           { ...link('/staff/groups'), label: 'Groups', icon: 'flag' },
           { ...link('/staff/companies'), label: 'Companies', icon: 'briefcase' },
-          { href: '/staff/answers', label: 'Answers', icon: 'chat' },
           { ...link('/staff/insiders'), label: 'Insiders', icon: 'people' },
           { href: '/staff/pages', label: 'Web pages', icon: 'link' },
           { href: '/staff/waitlist', label: 'Waitlist', icon: 'user' },
+          { href: '/staff/answers', label: 'Answers', icon: 'chat' },
           { href: '/staff/log', label: 'Log', icon: 'text' },
         ]}
         user={{ displayName: staff.name, email: staff.email, roleLabel: 'Staff' }}

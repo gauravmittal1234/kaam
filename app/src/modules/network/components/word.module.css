@@ -1,6 +1,7 @@
 /* Who can put in a word: adding somebody by hand, and the companies where it would help. */
 
 .form {
+  padding-top: 8px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -90,15 +91,24 @@
   white-space: normal;
   text-align: left;
 }
+.side {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 24px;
+  min-width: 0;
+  background: var(--ind-soft);
+}
+.side h3 {
+  font: var(--t-label);
+}
 .seats {
   list-style: none;
   margin: 0;
-  padding: 24px;
+  padding: 0;
   display: grid;
-  align-content: center;
   gap: 8px;
   min-width: 0;
-  background: var(--ind-soft);
 }
 .seats li {
   display: grid;
@@ -164,20 +174,22 @@
   }
 }
 @media (max-width: 640px) {
-  .ask {
+  .ask,
+  .board[data-small] .ask {
     padding: 24px 16px;
   }
   .ask h2 {
     font: 600 24px/32px var(--disp);
   }
-  .seats {
-    padding: 12px;
+  .side {
+    padding: 16px 12px;
   }
   .seats li {
     grid-template-columns: auto minmax(0, 1fr);
     padding: 12px;
   }
   .seats li > :last-child {
+    margin-top: 8px;
     grid-column: 2;
     justify-self: start;
   }

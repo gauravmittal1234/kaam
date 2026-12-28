@@ -79,14 +79,12 @@ export function PartyInvite({
   name,
   appUrl,
   hasLink,
-  isMain,
 }: {
   groupId: number;
   name: string;
   appUrl: string;
   /** A link made earlier still works. A new one turns it off. */
   hasLink: boolean;
-  isMain?: boolean;
 }) {
   const router = useRouter();
   const [isOpen, setOpen] = useState(false);
@@ -120,12 +118,7 @@ export function PartyInvite({
   const message = `Join my search party “${name}” on Rolish, so we keep each other going: ${link}`;
   return (
     <>
-      <Button
-        variant={isMain ? 'primary' : 'outline'}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        data-testid="party-invite"
-      >
+      <Button aria-haspopup="dialog" onClick={() => setOpen(true)} data-testid="party-invite">
         <Icon name="plus" size="sm" />
         Invite friends
       </Button>

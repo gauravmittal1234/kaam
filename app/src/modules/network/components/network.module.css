@@ -55,7 +55,7 @@
 .bring {
   display: grid;
   gap: 4px;
-  padding: 24px 32px;
+  padding: 24px var(--pad);
 }
 .bring h2 {
   font: var(--t-section);
@@ -621,6 +621,9 @@
 .list > li:has(> .known) {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+.list:has(.known) {
+  padding-bottom: 8px;
 }
 .known {
   display: flex;

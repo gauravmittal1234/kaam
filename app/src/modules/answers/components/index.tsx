@@ -45,7 +45,7 @@ export function OwnRate({ rate, companyName }: { rate: AnswerRate | null; compan
                 <b>
                   {rate.answered} <small>of {rate.people}</small>
                 </b>
-                <span>people answered</span>
+                <span>people got an answer</span>
               </div>
               <div>
                 <b>{rate.usualDays === null ? 'Not known' : daysText(rate.usualDays)}</b>

@@ -136,6 +136,16 @@ export function drawPicture(
   });
 
   text([words.day, words.run].filter(Boolean).join('  ·  '), PAD, 1112, font(500, 30), COLOR.band);
+  // The name of the app and its mark, at the right.
   ctx.textAlign = 'right';
   text('Rolish', width - PAD, 1112, font(700, 40), COLOR.ink);
+  const mark = { size: 44, x: width - PAD - ctx.measureText('Rolish').width - 58, y: 1076 };
+  ctx.fillStyle = COLOR.spark;
+  ctx.beginPath();
+  ctx.roundRect(mark.x, mark.y, mark.size, mark.size, 11);
+  ctx.fill();
+  ctx.fillStyle = COLOR.ground;
+  ctx.beginPath();
+  ctx.arc(mark.x + mark.size / 2, mark.y + mark.size / 2, 8, 0, Math.PI * 2);
+  ctx.fill();
 }

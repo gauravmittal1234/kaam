@@ -56,7 +56,7 @@ export function FirstStep() {
       </p>
       <ButtonLink
         href={LINKEDIN_DATA}
-        variant="primary"
+        variant="outline"
         target="_blank"
         rel="noopener noreferrer"
         prefetch={false}

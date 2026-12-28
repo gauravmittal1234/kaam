@@ -40,7 +40,6 @@ export async function GroupTop({
               name={group.name}
               appUrl={getConfig().appUrl}
               hasLink={invites.some((invite) => invite.isLive)}
-              isMain={group.memberCount === 1}
             />
           ) : undefined
         ) : moderates ? (

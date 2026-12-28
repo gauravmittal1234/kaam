@@ -18,7 +18,6 @@ export default async function StaffAnswersPage() {
   await requireStaff();
   const rates = await listRates();
   const logos = await getCompanyLogos(rates.map((rate) => rate.companyId));
-  const shown = rates.filter((rate) => rate.isShown).length;
   const share = (rate: CompanyRate) => Math.round((rate.answered / rate.people) * 100);
   return (
     <Stack>
@@ -35,8 +34,8 @@ export default async function StaffAnswersPage() {
         }
       />
       <p className={styles.about}>
-        How many people each company answered. Candidates see it from {PEOPLE_NEEDED} people:{' '}
-        {shown} of these {rates.length} for now.
+        How many people each company answered. Candidates see a number once it covers{' '}
+        {PEOPLE_NEEDED} people.
       </p>
       {rates.length === 0 ? (
         <NoneWaiting>Nothing is old enough to count yet.</NoneWaiting>

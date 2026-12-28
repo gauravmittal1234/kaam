@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink, Card, CardBody, EmptyState, Frame, Icon, Stack } from '@/components/ui';
+import {
+  BackLink,
+  Card,
+  CardBody,
+  DrawerButton,
+  EmptyState,
+  Frame,
+  Icon,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   canModerate,
@@ -22,6 +31,7 @@ import {
   PartyPages,
   partyStyles,
   PartyWeek,
+  ProfileForm,
   SharedJobs,
 } from '@/modules/groups/components';
 import { GroupTop } from '../GroupTop';
@@ -37,6 +47,14 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   // a group the caller was removed from: all the same 404.
   const group = groupId ? await getGroup(user.id, groupId) : null;
   if (!group) notFound();
+
+  const profile = group.isMember ? await getGroupProfile(user.id) : null;
+  const appear =
+    group.isParty && profile ? (
+      <DrawerButton label={`You appear as ${profile.displayName}`} title="How you appear">
+        <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
+      </DrawerButton>
+    ) : null;
 
   const about = (
     <Card className={styles.sideCard}>
@@ -59,6 +77,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
           </li>
         ) : null}
       </ul>
+      {appear ? <div>{appear}</div> : null}
       <GrievanceNote />
     </Card>
   );
@@ -81,9 +100,8 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     );
   }
 
-  const [feed, profile, party, own] = await Promise.all([
+  const [feed, party, own] = await Promise.all([
     listFeed(user.id, group.groupId, {}),
-    getGroupProfile(user.id),
     group.isParty ? getParty(user.id, group.groupId) : null,
     group.isParty ? listPagesToShare(user.id, group.groupId) : [],
   ]);
@@ -112,7 +130,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
           <CardBody>
             <Composer
               target={{ kind: 'post', groupId: group.groupId }}
-              name={profile.displayName}
+              name={profile?.displayName}
             />
           </CardBody>
         </Card>

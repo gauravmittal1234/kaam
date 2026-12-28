@@ -66,30 +66,33 @@ export function WordBoard({
         ) : null}
       </div>
       {seats.length > 0 ? (
-        <ul className={styles.seats} aria-label="Companies with a job that fits you">
-          {seats.map((seat) => (
-            <li key={seat.roleId} data-testid="word-seat">
-              <CompanyMark name={seat.companyName} logo={seat.logo} />
-              <div>
-                <strong>{seat.companyName}</strong>
-                <Link href={`/matches/${seat.roleId}`}>{seat.title}</Link>
-                {seat.link ? (
-                  <span className={styles.tie}>
-                    {seat.link.kind === 'worked' ? 'You worked here' : 'You studied here'}
-                  </span>
-                ) : null}
-              </div>
-              <AddPerson
-                label="I know someone"
-                about={`at ${seat.companyName}`}
-                company={seat.companyName}
-                at={seat.link?.place}
-                places={places}
-                companies={companies}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className={styles.side}>
+          <h3>Jobs that fit you</h3>
+          <ul className={styles.seats} aria-label="Companies with a job that fits you">
+            {seats.map((seat) => (
+              <li key={seat.roleId} data-testid="word-seat">
+                <CompanyMark name={seat.companyName} logo={seat.logo} />
+                <div>
+                  <strong>{seat.companyName}</strong>
+                  <Link href={`/matches/${seat.roleId}`}>{seat.title}</Link>
+                  {seat.link ? (
+                    <span className={styles.tie}>
+                      {seat.link.kind === 'worked' ? 'You worked here' : 'You studied here'}
+                    </span>
+                  ) : null}
+                </div>
+                <AddPerson
+                  label="I know someone"
+                  about={`at ${seat.companyName}`}
+                  company={seat.companyName}
+                  at={seat.link?.place}
+                  places={places}
+                  companies={companies}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </Card>
   );

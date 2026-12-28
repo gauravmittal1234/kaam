@@ -2,6 +2,9 @@ import type { KnownFrom } from './constants';
 
 const short = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 
+/** A note to pass on is read on a phone, by somebody busy. */
+const REASONS_SHOWN = 3;
+
 /** A line of the posting, and what the candidate has for it: quoted, never rewritten. */
 export interface ForwardReason {
   skill: string;
@@ -32,11 +35,15 @@ export function forwardBlock({
   latest,
 }: ForwardContext): string {
   const quoted = (text: string) => `“${short(text, 180).replace(/^[•\-*]\s*/, '')}”`;
-  const lines = reasons.map(({ skill, need, yours }) =>
-    yours
-      ? `• The job asks: ${quoted(need)}\n  I did: ${quoted(yours.text)} (${short(yours.where, 120)})`
-      : `• The job asks: ${quoted(need)}\n  I have: ${short(skill, 60)}, in my skills`,
-  );
+  // What they did first: a named skill alone says less.
+  const best = [...reasons.filter((one) => one.yours), ...reasons.filter((one) => !one.yours)];
+  const lines = best
+    .slice(0, REASONS_SHOWN)
+    .map(({ skill, need, yours }) =>
+      yours
+        ? `• The job asks: ${quoted(need)}\n  I did: ${quoted(yours.text)} (${short(yours.where, 120)})`
+        : `• The job asks: ${quoted(need)}\n  I have: ${short(skill, 60)}, in my skills`,
+    );
   const why =
     lines.length > 0
       ? `Why I could fit:\n${lines.join('\n')}`
