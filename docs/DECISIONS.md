@@ -527,3 +527,20 @@
 | 541 | The review never suggests, guesses or prefills a figure; blanks start empty and say only what they are for | A made-up number on a resume can cost a person the job. Whoever has no number gets ways to be concrete without one | Yes |
 | 542 | A change made in the review is written to the profile as the person's own words, and is refused if the line has changed since it was shown | The resume is made from the profile, so a fix is made once. Two open tabs must not write over each other | Yes |
 | 543 | Numbers are asked for until half the lines of a job have one, and the review gives counts and groups but no score out of 100 | A resume where every line has a figure reads as a sum, and a score invites chasing points instead of a better resume | Yes |
+| 544 | A newcomer sees one path of six steps on Home and one hint at a time; both end for good when closed, finished or no longer needed | Tours that explain everything at once are skipped. Each step is a real step towards a first pitch | Yes |
+| 545 | On a first visit to Jobs the hint comes first, and the question about the morning email waits for the next visit | Two things asking for attention at once are both ignored | Yes |
+| 546 | A job a candidate adds, and a company only they named, belong to them alone. The database itself refuses to match such a job to anybody else | What somebody is chasing is private, and an unreviewed company must not stand among the reviewed ones | Yes |
+| 547 | Links to LinkedIn, Naukri and chat apps are never opened: the person pastes the text | Those sites do not allow it | Yes |
+| 548 | At most 20 links or texts read a day and 200 added jobs for one candidate | Each may cost an AI call. A public job board costs none | Yes |
+| 549 | A pitch for an added job goes by email only, never to the company's desk on Rolish | The company never posted that job here | Yes |
+| 550 | Writing to a company with no posting always carries the line "I am writing with an idea, not in answer to a job post." | Nobody may be led to think there was a posting | Yes |
+| 551 | "Why now" in such a pitch needs a dated quote, 180 days old at most, from the company's own page. Without a page that can be read, the pitch stops before any AI cost | A made-up reason for writing is worse than none | Yes |
+| 552 | A company one candidate names needs no staff review before that candidate writes to it. A hold on a company also stops private copies of its name or domain. For the founder to look at | Waiting for a review would stop the feature; the candidate still approves every word | Yes |
+| 553 | Warnings on a pasted job (asks for money, moves you to a chat) quote the post and never block | We may be wrong about a real company, and the person decides | Yes |
+| 554 | Morning picks: off until asked for, at most three, weekdays from 8 am India time, reviewed companies only, fit of 60 or more, never the same job twice, never a job they added, and pay is never in the email | A daily email that repeats itself or says too much is the first thing people switch off | Yes |
+| 555 | The link that stops the morning email opens a page with one button | Mail scanners open links by themselves | Yes |
+| 556 | A candidate's rules for their emails warn when broken and never block. The claims check does not see them. A sign-off can only be the person's own name | A rule about style must not be a way to put a claim into an email | Yes |
+| 557 | When an address bounces, the same email is made ready for the next person known, and waits for approval | The work is not lost, and nothing is sent without a yes | Yes |
+| 558 | One reminder for each application, at 9 am India time. The note is not in the email | An email can be seen by others | Yes |
+| 559 | Open jobs for people with no account (`/preview`) exist and are off. Four answers, kept nowhere; reviewed companies only; two jobs a company; a limit for each visitor | For the founder to switch on (`PREVIEW_ENABLED=1`) | Yes |
+| 560 | The resume review never offers "Led" or "Managed" for something the person only "worked on" | It would be a bigger claim than theirs | Yes |
