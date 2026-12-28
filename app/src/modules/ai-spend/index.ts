@@ -8,7 +8,7 @@ import { getLogger } from '@/lib/logger';
 import { LlmError } from '@/ports/llm';
 import { costMicros, type AiUse } from './prices';
 
-export type { AiUse } from './prices';
+export { UNITS_PER_SOUND_SECOND, type AiUse } from './prices';
 
 /** What the adapters need: ask before a paid call, and say afterwards what it used. */
 export interface SpendMeter {
@@ -89,6 +89,15 @@ export class DailyBudget implements SpendMeter {
 export async function hasAiBudgetFor(task: string): Promise<boolean> {
   const { adapters, aiDollarsPerDay } = getConfig();
   return adapters.llm !== 'claude' || new DailyBudget(aiDollarsPerDay).hasRoom(task);
+}
+
+/**
+ * For a paid call that no metered adapter made: writing down spoken answers with Gemini, whose
+ * use is worked out from the length of the sound. It counts towards the same daily limit.
+ */
+export async function recordAiUse(use: AiUse): Promise<void> {
+  const { adapters, aiDollarsPerDay } = getConfig();
+  if (adapters.llm === 'claude') await new DailyBudget(aiDollarsPerDay).record(use);
 }
 
 export interface SpendSummary {

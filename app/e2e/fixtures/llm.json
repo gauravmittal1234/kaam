@@ -802,5 +802,96 @@
     "workMode": "unstated",
     "jobType": "unstated",
     "pay": ""
+  },
+  "spoken.hear": {
+    "now": "Main abhi Lotus Foods mein store manager hoon, Pune mein, June 2021 se.",
+    "better": "Billing ka time 12 minute se 5 minute kiya. Naye staff ko train kiya. Wastage bhi kaafi kam hua.",
+    "before": "Before that I was a cashier at Bluebird Retail from 2018 to 2021, I handled cash and returns. I did my B.Com from Modern College.",
+    "tools": "Excel and Tally every week, and WhatsApp Business for orders.",
+    "next": "I want to be an area manager, in Pune."
+  },
+  "spoken.write": {
+    "headline": {
+      "value": "Store Manager, Lotus Foods",
+      "source": "Lotus Foods mein store manager hoon"
+    },
+    "location": {
+      "value": "Pune",
+      "source": "Pune mein"
+    },
+    "next": {
+      "value": "Looking for an area manager role in Pune.",
+      "source": "I want to be an area manager, in Pune"
+    },
+    "jobs": [
+      {
+        "company": "Lotus Foods",
+        "title": "Store Manager",
+        "location": "Pune",
+        "startYear": 2021,
+        "startMonth": 6,
+        "endYear": null,
+        "endMonth": null,
+        "isCurrent": true,
+        "source": "Main abhi Lotus Foods mein store manager hoon, Pune mein, June 2021 se",
+        "lines": [
+          {
+            "text": "Cut billing time from 12 minutes to 5 minutes",
+            "source": "Billing ka time 12 minute se 5 minute kiya"
+          },
+          {
+            "text": "Trained new staff",
+            "source": "Naye staff ko train kiya"
+          }
+        ]
+      },
+      {
+        "company": "Bluebird Retail",
+        "title": "Cashier",
+        "location": null,
+        "startYear": 2018,
+        "startMonth": null,
+        "endYear": 2021,
+        "endMonth": null,
+        "isCurrent": false,
+        "source": "I was a cashier at Bluebird Retail from 2018 to 2021",
+        "lines": [
+          {
+            "text": "Handled cash and returns",
+            "source": "I handled cash and returns"
+          }
+        ]
+      }
+    ],
+    "loose": [
+      {
+        "text": "Reduced wastage by 30%",
+        "source": "Wastage bhi kaafi kam hua"
+      }
+    ],
+    "studies": [
+      {
+        "institution": "Modern College",
+        "degree": "B.Com",
+        "fieldOfStudy": null,
+        "startYear": null,
+        "endYear": null,
+        "source": "I did my B.Com from Modern College"
+      }
+    ],
+    "skills": [
+      {
+        "name": "Excel",
+        "source": "Excel and Tally every week"
+      },
+      {
+        "name": "Tally",
+        "source": "Excel and Tally every week"
+      },
+      {
+        "name": "WhatsApp Business",
+        "source": "WhatsApp Business for orders"
+      }
+    ]
   }
 }

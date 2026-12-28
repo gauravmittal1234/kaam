@@ -319,3 +319,49 @@ describe('GeminiLlm.transcribeAudio', () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe('GeminiLlm.transcribeRecordings', () => {
+  const sound = (name: string, mimeType = 'audio/webm;codecs=opus') => ({
+    name,
+    audio: new Uint8Array([1, 2, 3]),
+    mimeType,
+  });
+  const said = (name: string, ...texts: string[]) => ({
+    name,
+    segments: texts.map((text) => ({ startSeconds: 0, endSeconds: 1, text })),
+  });
+
+  it('sends every recording after its name, and returns the words by name', async () => {
+    const { llm, calls, lines } = setup([
+      reply(JSON.stringify({ recordings: [said('tools'), said('now', 'I run ', 'a shop.')] })),
+    ]);
+    const out = await llm.transcribeRecordings({
+      recordings: [sound('now'), sound('tools', 'audio/mp4')],
+      languageHint: 'en-IN',
+    });
+    expect(out.now?.text).toBe('I run a shop.');
+    expect(out.tools).toEqual({ text: '', segments: [] });
+    const input = (calls[0] as Call).body.input as Record<string, unknown>[];
+    expect(input.slice(0, 4)).toMatchObject([
+      { type: 'text', text: 'Recording "now":' },
+      { type: 'audio', mime_type: 'audio/webm' },
+      { type: 'text', text: 'Recording "tools":' },
+      // Google lists the format of Safari under this name.
+      { type: 'audio', mime_type: 'audio/m4a' },
+    ]);
+    expect((calls[0] as Call).body.store).toBe(false);
+    expect(lines.join('\n')).toContain('"audioBytes":6');
+    expect(lines.join('\n')).not.toContain('I run');
+  });
+
+  it.each([
+    ['one missing', [said('now', 'a')]],
+    ['one twice', [said('now', 'a'), said('now', 'b')]],
+    ['one under another name', [said('now', 'a'), said('other', 'b')]],
+  ])('refuses an answer with %s', async (_name, recordings) => {
+    const { llm } = setup(Array.from({ length: 5 }, () => reply(JSON.stringify({ recordings }))));
+    await expect(
+      llm.transcribeRecordings({ recordings: [sound('now'), sound('tools')] }),
+    ).rejects.toMatchObject({ kind: 'invalid_output' });
+  });
+});

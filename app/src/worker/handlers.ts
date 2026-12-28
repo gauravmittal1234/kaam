@@ -16,6 +16,7 @@ import '@/modules/pitch/jobs';
 import '@/modules/prep/jobs';
 import '@/modules/profile/jobs';
 import '@/modules/roles/jobs';
+import '@/modules/spoken/jobs';
 import '@/modules/staff/jobs';
 import '@/modules/waitlist/jobs';
 
@@ -44,6 +45,7 @@ import '@/modules/pitch/account';
 import '@/modules/prep/account';
 import '@/modules/profile/account';
 import '@/modules/resumes/account';
+import '@/modules/spoken/account';
 import '@/modules/waitlist/account';
 
 export {};

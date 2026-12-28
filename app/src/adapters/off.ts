@@ -1,7 +1,9 @@
 import {
   LlmError,
   type LlmAudioRequest,
+  type LlmHeard,
   type LlmPort,
+  type LlmRecordingsRequest,
   type LlmTranscript,
   type LlmTextRequest,
 } from '@/ports/llm';
@@ -47,6 +49,9 @@ export class OffLlm implements LlmPort {
     return this.refuse();
   }
   async transcribeAudio(_request: LlmAudioRequest): Promise<LlmTranscript> {
+    return this.refuse();
+  }
+  async transcribeRecordings(_request: LlmRecordingsRequest): Promise<LlmHeard> {
     return this.refuse();
   }
 }

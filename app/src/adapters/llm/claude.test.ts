@@ -331,7 +331,7 @@ describe('ClaudeLlm.transcribeAudio', () => {
   it('hands recordings to the adapter that can hear, and sends Claude nothing', async () => {
     const heard = { text: 'hello', segments: [] };
     const transcribeAudio = vi.fn(async () => heard);
-    const { llm, calls } = setup([], { audio: { transcribeAudio } });
+    const { llm, calls } = setup([], { audio: { transcribeAudio, transcribeRecordings: vi.fn() } });
     expect(await llm.transcribeAudio(request)).toBe(heard);
     expect(transcribeAudio).toHaveBeenCalledWith(request);
     expect(calls).toEqual([]);

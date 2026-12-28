@@ -44,6 +44,7 @@ export {
 } from './types';
 export {
   VOICE_CONTENT_TYPES,
+  audioKindOf,
   deleteVoiceIntro,
   getVoiceIntro,
   readVoiceIntro,
