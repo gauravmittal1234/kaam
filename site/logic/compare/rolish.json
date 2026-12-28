@@ -127,6 +127,10 @@
    "say": "No chat app. You use the website",
    "source": "home"
   },
+  "visits": {
+   "say": "Counts visits to your page, and does not record who made them",
+   "source": "how"
+  },
   "place": {
    "say": "Jobs in India, and remote jobs that people in India can take",
    "source": "how"

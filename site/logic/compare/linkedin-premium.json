@@ -108,7 +108,7 @@
    "source": "plan"
   },
   "s2": {
-   "say": "Job pages now show where you stand among applicants, and you can mark a top choice.",
+   "say": "It points out jobs where you would be a top applicant, and you can mark a top choice.",
    "source": "plan"
   },
   "s3": {
@@ -154,7 +154,7 @@
   {
    "label": "Seeing who looked",
    "them": "viewers",
-   "us": "track"
+   "us": "visits"
   },
   {
    "label": "Learning",
