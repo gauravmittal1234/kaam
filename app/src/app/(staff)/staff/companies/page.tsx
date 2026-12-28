@@ -77,6 +77,7 @@ export default async function StaffCompaniesPage({ searchParams }: PageProps<'/s
       ) : (
         <>
           <Tabs
+            isMenuOnPhone
             label="Which companies"
             current={view}
             options={[

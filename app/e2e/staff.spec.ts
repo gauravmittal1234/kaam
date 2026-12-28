@@ -187,7 +187,10 @@ test('staff work through every queue, and each decision is on the record', async
   await settle.getByRole('button', { name: /^Yes, settle it/ }).click();
   await expect(page.getByTestId('settled')).toBeVisible();
   await page.goto('/staff/insiders');
-  await report.getByRole('button', { name: /^Close: action taken/ }).click();
+  await report.getByRole('button', { name: /^Close the report…/ }).click();
+  const close = page.getByRole('alertdialog', { name: /^Close report/ });
+  await close.getByLabel('How it ended').selectOption('action_taken');
+  await close.getByRole('button', { name: /^Close it/ }).click();
   await expect(report).toHaveCount(0);
 
   await page.goto('/staff/log');

@@ -52,3 +52,16 @@
 .tabs[data-more~='start'][data-more~='end'] {
   mask-image: linear-gradient(to right, transparent, #000 48px calc(100% - 48px), transparent);
 }
+
+/* On a phone, where the names do not fit in a row: all of them in one menu. */
+.menu {
+  display: none;
+}
+@media (max-width: 640px) {
+  .wide {
+    display: none;
+  }
+  .menu {
+    display: block;
+  }
+}

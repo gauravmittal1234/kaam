@@ -24,7 +24,11 @@ export default async function StaffWaitlistPage() {
     <Stack>
       <PageHeader
         title="Waitlist"
-        subtitle={`${confirmed} confirmed. ${unconfirmed} not confirmed yet, so not listed.`}
+        subtitle={
+          unconfirmed > 0
+            ? `${confirmed} confirmed. ${unconfirmed} not confirmed yet, so not listed.`
+            : `${confirmed} confirmed.`
+        }
         actions={
           <>
             <DecisionForm

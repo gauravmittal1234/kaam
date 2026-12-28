@@ -7,6 +7,7 @@ import {
   Field,
   Icon,
   PageHeader,
+  SelectField,
   Stack,
   Tabs,
 } from '@/components/ui';
@@ -164,6 +165,7 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
       ) : (
         <>
           <Tabs
+            isMenuOnPhone
             label="Which queue"
             current={view}
             options={[
@@ -219,18 +221,24 @@ export default async function StaffInsidersPage({ searchParams }: PageProps<'/st
                     ) : null}
                     <DecisionForm
                       action={closeInsiderReportAction}
-                      values={{ reportId: report.id, resolution: 'action_taken' }}
+                      values={{ reportId: report.id }}
                       variant={mustSettleFirst(report, now) ? 'ghost' : 'outline'}
-                      submit="Close: action taken"
+                      submit="Close it"
+                      confirm={{
+                        open: 'Close the report…',
+                        title: `Close report ${report.id}?`,
+                        text: 'It leaves this list. Say how it ended, for our own record.',
+                      }}
                       about={`report ${report.id}`}
-                    />
-                    <DecisionForm
-                      action={closeInsiderReportAction}
-                      values={{ reportId: report.id, resolution: 'no_action' }}
-                      variant="ghost"
-                      submit="Close: nothing to do"
-                      about={`report ${report.id}`}
-                    />
+                    >
+                      <SelectField label="How it ended" name="resolution" defaultValue="" required>
+                        <option value="" disabled>
+                          Choose one
+                        </option>
+                        <option value="action_taken">We did something about it</option>
+                        <option value="no_action">There was nothing to do</option>
+                      </SelectField>
+                    </DecisionForm>
                     {report.insiderId && !report.isSuspended ? (
                       <DecisionForm
                         action={suspendInsiderAction}

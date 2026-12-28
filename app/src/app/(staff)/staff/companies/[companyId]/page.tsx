@@ -80,6 +80,25 @@ export default async function StaffCompanyPage({
         </div>
       </header>
 
+      {isWaiting ? (
+        <section className={styles.why} aria-label="Why it waits">
+          <h2>
+            {company.domain
+              ? `Is ${company.domain} really ${company.name}?`
+              : 'It has no domain to compare'}
+          </h2>
+          <p>
+            Somebody added this company themselves. Approve it when the name and the email domain
+            belong to the same real company.
+          </p>
+          {company.domain ? (
+            <a href={`https://${company.domain}`} target="_blank" rel="noreferrer noopener">
+              Open {company.domain}
+            </a>
+          ) : null}
+        </section>
+      ) : null}
+
       <ul className={styles.lines} aria-label="What it has on Rolish">
         <Count n={open.length} one="open role" many="open roles" />
         <Count n={applicants} one="applicant" many="applicants" />
@@ -100,7 +119,7 @@ export default async function StaffCompanyPage({
                 <Cell label="Applicants" isNumber>
                   {role.applicants.toLocaleString('en-IN')}
                 </Cell>
-                <Cell>{role.isPostedHere ? 'Posted on Rolish' : 'Not posted here'}</Cell>
+                <Cell>{role.isPostedHere ? 'Posted on Rolish' : 'Its job board'}</Cell>
                 <Cell>
                   {role.isOpen ? <Badge tone="green">Open</Badge> : <Badge>Closed</Badge>}
                 </Cell>
