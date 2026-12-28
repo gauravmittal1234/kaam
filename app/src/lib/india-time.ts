@@ -21,6 +21,10 @@ export function isDay(text: string): boolean {
   return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
 }
 
+/** Monday to Friday, for a day written YYYY-MM-DD. */
+export const isWeekday = (day: string): boolean =>
+  ![0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+
 /** The moment a clock in India shows "2026-12-28T10:30". Null when that is not a real time. */
 export function fromIndiaClock(text: string): Date | null {
   const parts = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(text);

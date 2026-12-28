@@ -130,6 +130,8 @@ export interface PreferencesFormProps {
   /** The candidate's mailbox, a part of the settings. Not on the first run. */
   mailbox?: ReactNode;
   isMailboxFirst?: boolean;
+  /** The emails Rolish sends and writes: cards that each save by themselves. Not on the first run. */
+  emails?: ReactNode;
 }
 
 const STEPS = [
@@ -162,6 +164,7 @@ const SECTIONS = [
   { href: '#places', label: 'Places' },
   { href: '#pay', label: 'Pay' },
   { href: '#companies', label: 'Companies' },
+  { href: '#emails', label: 'Morning email' },
   { href: '#mailbox', label: 'Mailbox' },
 ];
 /** Where the slider ends, in lakhs. A larger figure is typed. */
@@ -176,6 +179,7 @@ export function PreferencesForm({
   fit = null,
   mailbox,
   isMailboxFirst = false,
+  emails,
 }: PreferencesFormProps) {
   const router = useRouter();
   const toast = useToast();
@@ -633,6 +637,7 @@ export function PreferencesForm({
           </ActionBar>
         ) : null}
       </form>
+      {emails}
       {isMailboxFirst ? null : mailbox}
     </SettingsFrame>
   );

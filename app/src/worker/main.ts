@@ -15,6 +15,7 @@ import { INTERVIEW_UPKEEP_JOB } from '@/modules/interviews';
 import { NOTETAKER_UPKEEP_JOB } from '@/modules/notetaker';
 import { PANEL_UPKEEP_EVERY_MS, PANEL_UPKEEP_JOB } from '@/modules/panel';
 import { OUTREACH_TICK_JOB } from '@/modules/outreach';
+import { MORNING_PICKS_JOB } from '@/modules/picks';
 import { PEOPLE_UPKEEP_JOB } from '@/modules/pitch';
 import { PREP_RESEARCH_JOB, PREP_WRITE_JOB } from '@/modules/prep';
 import { ensureSyncScheduled } from '@/modules/roles/jobs';
@@ -30,6 +31,7 @@ const STAFF_ALERTS_EVERY_MS = 60 * 1000;
 const WAITLIST_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const ACCOUNT_UPKEEP_EVERY_MS = 60 * 60 * 1000;
 const PEOPLE_UPKEEP_EVERY_MS = 6 * 60 * 60 * 1000;
+const MORNING_PICKS_EVERY_MS = 5 * 60 * 1000;
 const LOGOS_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 const NOTETAKER_EVERY_MS = 10 * 60 * 1000;
 
@@ -157,6 +159,14 @@ async function main(): Promise<void> {
   };
   const peopleTimer = setInterval(people, PEOPLE_UPKEEP_EVERY_MS);
   people();
+  // Morning picks: from eight in the morning in India on weekdays, for those who asked.
+  const picks = () => {
+    enqueueUnique(MORNING_PICKS_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
+      logger.warn('picks.morning_not_queued', { err: error }),
+    );
+  };
+  const picksTimer = setInterval(picks, MORNING_PICKS_EVERY_MS);
+  picks();
   // Company logos: look for the ones never looked for, a few a day.
   const logos = () => {
     enqueueUnique(COMPANY_LOGOS_SWEEP_JOB, {}, { maxAttempts: 1 }).catch((error: unknown) =>
@@ -193,6 +203,7 @@ async function main(): Promise<void> {
   } finally {
     if (timer) clearInterval(timer);
     clearInterval(intakeTimer);
+    clearInterval(picksTimer);
     clearInterval(digestTimer);
     clearInterval(upkeepTimer);
     clearInterval(insidersTimer);
