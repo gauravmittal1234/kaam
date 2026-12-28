@@ -226,7 +226,11 @@ export async function RoleDetail({
   ) : null;
   const actions = (
     <div className={own.actions}>
-      {pitchButton ? <div className={own.pitch}>{pitchButton}</div> : null}
+      {pitchButton ? (
+        <div className={own.pitch} data-tip="job-pitch">
+          {pitchButton}
+        </div>
+      ) : null}
       <SaveButton roleId={role.id} title={role.title} state={match.state} />
       <MoreMenu about={role.title}>
         {canPitch ? applyLink : null}

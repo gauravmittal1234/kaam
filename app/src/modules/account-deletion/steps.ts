@@ -35,6 +35,7 @@ export const STEP_ORDER = [
   'matching',
   'pay',
   'funnel',
+  'guide',
   'panel',
   'network',
   'groups',

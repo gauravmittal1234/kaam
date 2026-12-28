@@ -419,3 +419,8 @@
     font: 600 28px/36px var(--disp);
   }
 }
+
+/* The open step of the path above says it already. */
+:has([data-says-review]) ~ .strip[data-review] {
+  display: none;
+}

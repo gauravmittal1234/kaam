@@ -31,6 +31,7 @@ import {
 import { StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { getConfirmedProfile } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
 
@@ -72,6 +73,8 @@ export default async function ApplicationsPage({
     listNextSteps(user.id),
     listPitches(user.id),
   ]);
+  // Without a profile there are no jobs to choose from: the way starts one step before.
+  const hasProfile = tracker.total > 0 || (await getConfirmedProfile(user.id)) !== null;
   const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
@@ -130,12 +133,12 @@ export default async function ApplicationsPage({
             title="No applications yet"
             tall
             action={
-              <ButtonLink href="/matches" variant="primary">
-                See jobs that fit you
+              <ButtonLink href={hasProfile ? '/matches' : '/onboarding'} variant="primary">
+                {hasProfile ? 'See jobs that fit you' : 'Add your resume first'}
               </ButtonLink>
             }
           >
-            Choose a job and start a pitch. You approve every word before it goes.
+            Every job you pitch for is followed here, from draft to offer.
           </EmptyState>
         </Card>
       ) : (

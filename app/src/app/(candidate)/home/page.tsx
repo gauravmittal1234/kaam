@@ -1,34 +1,32 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Fit, JobCard, JobCardSkeleton } from '@/components/job-card';
-import { Badge, ButtonLink, Card, EmptyState, Icon, Stack } from '@/components/ui';
+import { JobCardSkeleton } from '@/components/job-card';
+import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaClock, indiaDate, writeDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
+import { getCandidateGuide, isFinished } from '@/modules/guide';
+import { PathFinished, PathLine, PathView } from '@/modules/guide/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { WeekAhead } from '@/modules/interviews/components';
 import { clockWords } from '@/modules/interviews/week';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
-import {
-  JobsRail,
-  MatchActionsProvider,
-  MatchRow,
-  ReasonList,
-} from '@/modules/matching/components';
+import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
 import { MoveStack, type Move } from '@/modules/next-steps/components';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
-import { listTracker, type TrackerItem } from '@/modules/outreach';
+import { listTracker, mailState, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
-import { getConfirmedProfile, getOnboardingState, getPreferences } from '@/modules/profile';
+import { getConfirmedProfile, getPreferences } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import { marksOf } from '../offers/marks';
+import { candidatePanels, linkOfStep, setUpPanels } from './path-panels';
 import styles from './home.module.css';
 
 export const metadata: Metadata = { title: 'Home' };
@@ -44,46 +42,51 @@ const greeting = (now: Date) => {
 
 export default async function CandidateHomePage() {
   const user = await requirePageUser('candidate');
-  const [profile, preferences, onboarding] = await Promise.all([
+  const [profile, preferences] = await Promise.all([
     getConfirmedProfile(user.id),
     getPreferences(user.id),
-    getOnboardingState(user.id),
   ]);
-  if (!profile || !preferences.isSaved) {
-    return (
-      <FirstRun
-        name={profile?.fullName.split(' ')[0] ?? null}
-        hasStarted={onboarding.stage !== 'start'}
-      />
-    );
+  const isSetUp = profile !== null && preferences.isSaved;
+  const guide = await getCandidateGuide(user.id, isSetUp);
+  if (!isSetUp) {
+    // Before there is a profile and preferences, Home is the way to them and nothing else.
+    return guide ? (
+      <PathView path={guide.path} panels={setUpPanels(guide.facts)} canHide={false} />
+    ) : null;
   }
 
   const now = new Date();
   const readiness = await getMatchReadiness(user.id);
-  const [matches, steps, tracker, interviews, offers, funnel] = await Promise.all([
+  const [matches, steps, tracker, interviews, offers, funnel, mail] = await Promise.all([
     readiness.status === 'ready' ? freshMatches(user.id, now) : null,
     listNextSteps(user.id, { now }),
     listTracker(user.id),
     listOwnInterviews(user.id, { now }),
     listOwnOffers(user.id, { now }),
     getFunnelView(user.id, { now }),
+    mailState(user.id),
   ]);
   const shown = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
   const logos = await getCompanyLogos(shown.map((item) => item.companyId));
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
+  const best = matches?.fresh.find((item) => item.isCompanyReviewed) ?? null;
+  const suggested = suggestion({
+    match: best,
+    hasMatches: matches !== null && matches.counts.fits > 0,
+    isReady: matches !== null,
+  });
+  // The first pitch is a step of the path: it is not said a second time as something that waits.
+  const isOnPath = (step: NextStep) =>
+    guide?.facts.sent === 0 && /^(send|review|failed)-/.test(step.key);
+  const pressing = steps.filter((step) => !isOnPath(step));
+  const isPathOpen = guide !== null && !isFinished(guide.path) && pressing.length === 0 && !prepare;
   const moves: Move[] = [
     ...steps.map((step) => ({ ...moveOf(step), figure: figureOf(step, offers, interviews) })),
     ...(prepare === null ? [] : [prepareMove(prepare, interviews)]),
   ];
   // Never an empty stack: with room left, the best job to pitch for is a move too.
   if (moves.length < MOVES_WANTED) {
-    moves.push(
-      suggestion({
-        match: matches?.fresh.find((item) => item.isCompanyReviewed) ?? null,
-        hasMatches: matches !== null && matches.counts.fits > 0,
-        isReady: matches !== null,
-      }),
-    );
+    moves.push(suggested);
   }
   const today = indiaDate(now);
   const ahead = interviews.filter((item) => item.status !== 'cancelled' && !item.hasStarted);
@@ -99,10 +102,36 @@ export default async function CandidateHomePage() {
       <h1 className={styles.hello}>
         {greeting(now)}, {profile.fullName.split(' ')[0]}
       </h1>
-      <div className={styles.top} data-alone={isQuiet || undefined}>
-        <MoveStack moves={moves} />
-        {isQuiet ? null : <WeekAhead today={today} marks={marks} />}
-      </div>
+      {guide && isPathOpen ? (
+        <PathView
+          path={guide.path}
+          panels={candidatePanels({
+            facts: guide.facts,
+            profile,
+            email: user.email,
+            suggested,
+            best,
+            logo: best ? (logos.get(best.companyId) ?? null) : null,
+            draft: steps.find(isOnPath) ?? null,
+            funnel,
+            isGmailNeeded: mail.state === 'not_connected',
+          })}
+          canHide
+        />
+      ) : (
+        <>
+          {guide && isFinished(guide.path) ? (
+            <PathFinished>From now on, what waits for you shows up here first.</PathFinished>
+          ) : null}
+          <div className={styles.top} data-alone={isQuiet || undefined}>
+            <MoveStack moves={moves} />
+            {isQuiet ? null : <WeekAhead today={today} marks={marks} />}
+          </div>
+          {guide && !isFinished(guide.path) ? (
+            <PathLine path={guide.path} next={linkOfStep(guide.path)} />
+          ) : null}
+        </>
+      )}
       <MatchActionsProvider>
         {readiness.status === 'computing' ? (
           <JobsRail
@@ -319,73 +348,4 @@ function suggestion({
       </ButtonLink>
     ),
   };
-}
-
-/** Before there is a profile and preferences, Home is the way to them and nothing else. */
-function FirstRun({ name, hasStarted }: { name: string | null; hasStarted: boolean }) {
-  const isResumeDone = name !== null;
-  const now = isResumeDone
-    ? {
-        title: 'Say what you want',
-        text: 'Roles, places and pay. Your pay is never shown to a company.',
-        href: '/preferences',
-        action: 'Set your preferences',
-      }
-    : {
-        title: 'Start with your resume',
-        text: 'We read it into a profile, and you check every line before it is used.',
-        href: '/onboarding',
-        action: hasStarted ? 'Continue' : 'Add your resume',
-      };
-  const steps = ['Your resume', 'What you want', 'Your first jobs'];
-  const at = isResumeDone ? 1 : 0;
-  return (
-    <div className={styles.first}>
-      <div className={styles.firstMain}>
-        <p className={styles.welcome}>{name ? `Welcome, ${name}` : 'Welcome to Rolish'}</p>
-        <h1>{now.title}</h1>
-        <p className={styles.firstText}>{now.text}</p>
-        <ButtonLink href={now.href} variant="primary">
-          {now.action}
-        </ButtonLink>
-        <ol className={styles.path} aria-label="Three steps to your first jobs">
-          {steps.map((step, index) => (
-            <li
-              key={step}
-              aria-current={index === at ? 'step' : undefined}
-              data-done={index < at || undefined}
-            >
-              <span>{index < at ? <Icon name="check" size="sm" /> : index + 1}</span>
-              {step}
-              {index < at ? <span className="visually-hidden"> (done)</span> : null}
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className={styles.waiting}>
-        <p>Your first three jobs land here, each with the reasons it was picked.</p>
-        <Badge>An example</Badge>
-        <JobCard
-          as="div"
-          level={null}
-          company="A company you would like"
-          title="Senior Product Manager"
-          place="Bengaluru"
-          detail="2d ago"
-          pay={{ min: 4_500_000, max: 6_000_000, interval: 'year' }}
-          fit={<Fit score={92} />}
-          reasons={[
-            <ReasonList
-              key="skills"
-              isBrief
-              reasons={[{ kind: 'fit', dimension: 'skills', text: '5 of your skills' }]}
-            />,
-          ]}
-        />
-        <div className={styles.after}>
-          <JobCardSkeleton count={1} />
-        </div>
-      </div>
-    </div>
-  );
 }

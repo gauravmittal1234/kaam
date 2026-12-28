@@ -1,0 +1,471 @@
+/* The way to the first win: one step open in ink beside its picture, the steps in a line below. */
+.path {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 4px 12px 4px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.top p {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.top b {
+  font: var(--t-row);
+  color: var(--ink);
+}
+.top span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.hide {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  font: var(--t-label);
+  color: var(--ink2);
+}
+.hide:hover {
+  background: var(--sunken);
+}
+.open {
+  animation: come 280ms var(--ease);
+}
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- the open step ---- */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 460px;
+  min-height: 320px;
+}
+/* Alone on Home it is the page, and stands taller. */
+.panel:has(h1) {
+  min-height: 440px;
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 48px;
+  background: var(--ink);
+  color: var(--surface);
+}
+.words :is(h1, h2) {
+  font: 600 32px/40px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.words h1 {
+  font: 600 36px/44px var(--disp);
+}
+.text {
+  max-width: 44ch;
+  margin-top: 12px;
+  font: var(--t-read);
+  color: var(--line);
+  text-wrap: pretty;
+}
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font: var(--t-label);
+  color: var(--mar);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+/* The second choice, on ink. */
+.actions > :nth-child(2) {
+  color: var(--surface);
+}
+.actions > :nth-child(2):hover {
+  background: var(--ink2);
+}
+.words :is(a, button):focus-visible {
+  outline-color: var(--mar);
+}
+.picture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  place-items: center;
+  padding: 32px;
+  background: var(--ind-soft);
+  overflow: hidden;
+}
+
+/* ---- the steps ---- */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.steps[data-alone] {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.steps li > * {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px 8px 16px;
+  font: var(--t-label);
+  color: var(--mute);
+  text-align: left;
+}
+.steps li > button {
+  color: var(--ink2);
+}
+.steps li > button:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.steps li > button:focus-visible {
+  outline-offset: -2px;
+}
+.steps li > :is(span, button)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: transparent;
+}
+.steps [aria-current] > * {
+  color: var(--ink);
+}
+.steps [aria-current] > ::before,
+.steps [aria-current] > *::before {
+  background: var(--mar);
+}
+.steps [data-state='done'] > * {
+  color: var(--green);
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--control);
+  border-radius: var(--r-full);
+  font: var(--t-small);
+}
+.steps [data-state='locked'] .mark {
+  border-color: var(--line2);
+}
+.steps [aria-current] .mark {
+  border-color: var(--mar);
+  background: var(--mar);
+  color: var(--ink);
+}
+.steps [data-state='done'] .mark {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--surface);
+}
+.name {
+  min-width: 0;
+}
+
+/* ---- in one line ---- */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 4px 12px 4px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.line svg:first-child {
+  flex: none;
+}
+.line rect {
+  fill: var(--line2);
+}
+.line rect[data-done] {
+  fill: var(--green);
+}
+.line p {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+.line b {
+  font: var(--t-label);
+}
+.line p > span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.line a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.lineNext {
+  font-weight: 400;
+  color: var(--mute);
+}
+
+/* ---- the end ---- */
+.finished {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 32px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--surface);
+  overflow: hidden;
+}
+.finished > div {
+  flex: 1;
+  min-width: 0;
+}
+.finished h2 {
+  font: var(--t-page);
+  letter-spacing: -0.02em;
+}
+.finished p {
+  margin-top: 4px;
+  font: var(--t-body);
+  color: var(--line);
+}
+.finished > button {
+  color: var(--surface);
+}
+.finished > button:hover {
+  background: var(--ink2);
+}
+.burst {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.burst i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  opacity: 0;
+  animation: spark 900ms var(--ease) 260ms;
+}
+.burst i:nth-of-type(3n) {
+  background: var(--ind-band);
+}
+.burst i:nth-of-type(1) {
+  rotate: 0deg;
+}
+.burst i:nth-of-type(2) {
+  rotate: 36deg;
+}
+.burst i:nth-of-type(3) {
+  rotate: 72deg;
+}
+.burst i:nth-of-type(4) {
+  rotate: 108deg;
+}
+.burst i:nth-of-type(5) {
+  rotate: 144deg;
+}
+.burst i:nth-of-type(6) {
+  rotate: 180deg;
+}
+.burst i:nth-of-type(7) {
+  rotate: 216deg;
+}
+.burst i:nth-of-type(8) {
+  rotate: 252deg;
+}
+.burst i:nth-of-type(9) {
+  rotate: 288deg;
+}
+.burst i:nth-of-type(10) {
+  rotate: 324deg;
+}
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: translateY(-16px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60px) scale(0.4);
+  }
+}
+
+/* ---- the weekly goal ---- */
+.goal {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.goal fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.goal legend {
+  padding: 0 0 8px;
+  font: var(--t-row);
+  color: var(--ink);
+}
+.goal label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.goal label:hover {
+  border-color: var(--control);
+}
+.goal label:has(:checked) {
+  border-color: var(--ind);
+  box-shadow: inset 0 0 0 0.5px var(--ind);
+}
+.goal label:has(:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.goal input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ind);
+}
+.goal label b {
+  min-width: 28px;
+  font: 600 20px/28px var(--disp);
+  color: var(--ink);
+}
+.goal label span {
+  color: var(--ink2);
+}
+.goal [role='alert'] {
+  color: var(--red);
+}
+
+@media (max-width: 960px) {
+  .panel,
+  .panel:has(h1) {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .words {
+    padding: 28px var(--pad);
+  }
+  .picture {
+    padding: 24px var(--pad);
+  }
+  .steps li > * {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    min-height: 72px;
+    padding: 12px 4px 8px;
+    font: var(--t-small);
+    text-align: center;
+  }
+}
+@media (max-width: 640px) {
+  .words {
+    padding: 24px 20px;
+  }
+  .words :is(h1, h2) {
+    font: 600 28px/36px var(--disp);
+  }
+  .text {
+    margin-top: 8px;
+  }
+  .actions {
+    width: 100%;
+    margin-top: 20px;
+  }
+  .actions > * {
+    width: 100%;
+  }
+  .picture {
+    padding: 20px;
+  }
+  .steps li > * {
+    min-height: 76px;
+    padding: 10px 1px 8px;
+    font: 500 11px/14px var(--body);
+  }
+  .hide {
+    min-height: 44px;
+  }
+  .line {
+    gap: 12px;
+  }
+  .line a {
+    min-height: 32px;
+  }
+  .lineNext {
+    display: none;
+  }
+  .finished {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px;
+  }
+  .finished > div {
+    flex-basis: calc(100% - 80px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .open,
+  .burst i {
+    animation: none;
+  }
+}

@@ -48,6 +48,8 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await card.getByRole('link', { name: 'See your plan' }).click();
   await expect(page).toHaveURL(/\/progress$/);
 
+  // The pointer is still where the link was, and resting on a step chooses it.
+  await page.mouse.move(0, 0);
   // The furthest step with something in it is chosen first.
   const step = (name: string) => page.getByTestId(`funnel-step-${name}`);
   await expect(step('interview')).toHaveAttribute('aria-pressed', 'true');

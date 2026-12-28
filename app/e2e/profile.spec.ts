@@ -251,7 +251,7 @@ test('a candidate edits their preferences and profile, and the changes stay', as
 
   // Preferences were already saved, so this goes straight to the profile.
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Ravi Example' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Ravi Example' })).toBeVisible();
   const job = page.getByRole('article').filter({ hasText: 'Quillstone Analytics (fictional)' });
   await expect(job.getByRole('heading', { name: 'Data Analyst' })).toBeVisible();
   await expect(job.getByText('2021 to now')).toBeVisible();
