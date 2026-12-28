@@ -235,5 +235,5 @@ test('a visitor sees a first page idea from their resume, and none of it is kept
       'Experience\nLooked after 20 patients on a night ward for three years\nTrained 4 new nurses in the first week of their work, and wrote the rota for the whole ward',
     );
   await compare.click();
-  await expect(idea).toContainText('No line in your resume fits');
+  await expect(idea).toContainText('Nothing in your resume fits');
 });

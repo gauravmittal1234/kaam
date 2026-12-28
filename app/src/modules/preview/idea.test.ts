@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { evidencePairs } from '@/modules/matching';
 import { inFirstPerson, isDeed } from './deeds';
 import { deedsOf, ideaFor, needsOf, openingOf, readingOf } from './idea';
 import { linesOfText } from './resume/lines';
@@ -35,25 +36,82 @@ describe('what a job needs beside what a person did', () => {
     expect(idea(POSTING, RESUME)).toEqual({
       pairs: [
         {
+          skill: 'pricing',
           shared: { need: 'pricing', yours: 'pricing' },
           need: 'Run pricing for new payment methods',
           yours: 'Led pricing for 3 markets',
         },
         {
+          skill: 'A/B tests',
           shared: { need: 'A/B testing', yours: 'A/B tests' },
           need: 'Comfort with A/B testing',
           yours: 'Ran 40 A/B tests a year with two analysts',
+        },
+        {
+          skill: 'SQL',
+          shared: { need: 'SQL', yours: 'SQL' },
+          need: 'Work in SQL every week to see what merchants do',
+          yours: null,
         },
       ],
       opening: 'Your post says “Run pricing for new payment methods”. I led pricing for 3 markets.',
     });
   });
 
-  it('never uses a skill that is only listed, wished for or studied', () => {
+  it('counts a listed skill as one they have, never as something they did', () => {
     // SQL is in the summary and the skills, and nowhere in what they did.
     const lines = linesOfText(RESUME);
     expect(deedsOf(lines).join()).not.toMatch(/SQL|fraud|looking/);
-    expect(idea('What you need:\n• Strong SQL', RESUME)).toEqual({ pairs: [], opening: null });
+    expect(idea('What you need:\n• Strong SQL', RESUME)).toEqual({
+      pairs: [
+        {
+          skill: 'SQL',
+          shared: { need: 'SQL', yours: 'SQL' },
+          need: 'Strong SQL',
+          yours: null,
+        },
+      ],
+      opening: null,
+    });
+    // Wished for, studied, or a word that is on every resume: still nothing.
+    expect(idea('What you need:\n• Know fraud well\n• Love for teamwork', RESUME).pairs).toEqual(
+      [],
+    );
+  });
+
+  it('agrees with the signed-in matcher on a short post with no headings', () => {
+    const post = `Quillstack makes invoicing software for accountants. You will own billing and plans.
+• Pricing and packaging for three plans
+• Payments and refunds
+• Roadmapping with a team of five engineers`;
+    const skills = ['SQL', 'Pricing', 'Payments', 'Roadmapping'];
+    const pasted = `Asha Sample\nExperience\nRan the pricing test that moved plans from 18% to 27%\nSkills\n${skills.join(', ')}`;
+    const { pairs } = idea(post, pasted);
+    expect(pairs.map(({ need, yours }) => [need, yours])).toEqual([
+      [
+        'Pricing and packaging for three plans',
+        'Ran the pricing test that moved plans from 18% to 27%',
+      ],
+      ['Payments and refunds', null],
+      ['Roadmapping with a team of five engineers', null],
+    ]);
+    const signedIn = evidencePairs(post, {
+      skills: skills.map((name) => ({ name })),
+      experience: [
+        {
+          title: '',
+          company: '',
+          highlights: [{ text: 'Ran the pricing test that moved plans from 18% to 27%' }],
+        },
+      ],
+    });
+    expect(signedIn.map(({ need }) => need)).toEqual(pairs.map(({ need }) => need));
+    // The skills a hiring user typed count one by one.
+    expect(
+      idea(`${post}\n\nSkills: SQL, Rust\nExperience: 5 to 9 years`, 'Skills\nSQL, Rust').pairs,
+    ).toMatchObject([{ need: 'SQL' }, { need: 'Rust' }]);
+    // A list on the same line as its heading is a list too.
+    expect(idea(post, `Skills: Payments, Roadmapping`).pairs).toHaveLength(2);
   });
 
   it('says nothing fits rather than stretch', () => {
