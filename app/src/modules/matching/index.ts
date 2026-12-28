@@ -43,7 +43,7 @@ import {
 } from './types';
 
 /** What kind of work and which level a title names: the same reading the matches use. */
-export { LEVEL_NAMES, levelOf, roleFamilyOf } from './score';
+export { LEVEL_NAMES, levelOf, roleFamilyOf, scoreRole } from './score';
 export { evidencePairs, postingSections, type EvidencePair } from './evidence';
 export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
 export { topReasons } from './queries';

@@ -126,3 +126,41 @@ test('a reminder on an application is set, changed and removed', async ({
   await line.getByRole('button', { name: 'Remove' }).click();
   await expect(line).toContainText('Want to come back to this later?');
 });
+
+test('someone with no account sees open jobs that fit four answers', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  // Someone else's account brings the made-up jobs in; the page itself has none.
+  await candidate(page, browser, baseURL as string);
+  await page.context().clearCookies();
+  await page.goto('/preview');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('See open jobs that fit you');
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  const form = page.getByTestId('preview-form');
+  await form.getByLabel('Kind of work').selectOption('product');
+  await form.getByLabel('Years of experience').fill('6');
+  await form.getByLabel('Where').selectOption('anywhere');
+  await form.getByLabel('Minimum pay').fill('a lot');
+  await form.getByRole('button', { name: 'Show jobs' }).click();
+  await expect(form.getByRole('alert')).toContainText('Enter the pay in lakh a year');
+  // What was typed stays, and none of it is in the address.
+  await expect(form.getByLabel('Kind of work')).toHaveValue('product');
+  await expect(form.getByLabel('Years of experience')).toHaveValue('6');
+  await form.getByLabel('Minimum pay').fill('');
+  await form.getByRole('button', { name: 'Show jobs' }).click();
+  const jobs = page.getByTestId('preview-job');
+  await expect(jobs.filter({ hasText: ROLE })).toBeVisible();
+  await expect(jobs.first().getByRole('list', { name: 'Why it fits' })).toContainText(
+    'A senior role',
+  );
+  await expect(page.getByTestId('preview-next')).toContainText('With an account');
+  await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+    'href',
+    '/sign-in',
+  );
+  expect(new URL(page.url()).search).toBe('');
+  await expectNoSidewaysScroll(page);
+});

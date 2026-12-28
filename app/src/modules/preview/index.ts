@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { getConfig } from '@/lib/config';
+import { errors } from '@/lib/errors';
+import { parseLakh } from '@/lib/rupees';
+import { listMatchableRoles } from '@/modules/roles';
+import { KIND_LIST, MAX_YEARS } from './choices';
+import { chooseRoles, isPlace, keep, SHOWN, type OpenRole, type PreviewRole } from './fit';
+import { loadReviewedCompanies, loadStillOpen } from './queries';
+
+/**
+ * Open roles for someone who has no account (/preview). What they type is compared and
+ * forgotten: it is not stored, logged or put in an address. Off unless PREVIEW_ENABLED=1.
+ */
+
+export type { PreviewRole } from './fit';
+
+export const isPreviewOn = (): boolean => getConfig().isPreviewOn;
+
+const PAGE = 500;
+const KEEP_MS = 5 * 60_000;
+/** Read past the ones shown, in case one has closed since the list was read. */
+const SPARE = 5;
+
+const answersSchema = z.object({
+  kind: z.enum(KIND_LIST, { message: 'Choose the kind of work.' }),
+  years: z
+    .string({ message: 'Enter your years of experience.' })
+    .trim()
+    .regex(/^\d{1,2}$/, 'Enter your years of experience as a whole number, such as 4.')
+    .transform(Number)
+    .refine((years) => years <= MAX_YEARS, `Enter ${MAX_YEARS} years or fewer.`),
+  place: z
+    .string({ message: 'Choose a city or remote.' })
+    .refine(isPlace, 'Choose a city or remote.'),
+  pay: z
+    .string()
+    .trim()
+    .max(12, 'Enter the pay in lakh a year, such as 18.')
+    .nullish()
+    .transform((text, context) => {
+      if (!text) return null;
+      const rupees = parseLakh(text);
+      // Over ten crore is a sum typed in rupees, not in lakh.
+      if (rupees !== null && rupees > 0 && rupees <= 100_000_000) return rupees;
+      context.addIssue({ code: 'custom', message: 'Enter the pay in lakh a year, such as 18.' });
+      return z.NEVER;
+    }),
+});
+
+/** Up to five open roles that fit the answers, best first. */
+export async function previewRoles(
+  input: unknown,
+  { now = Date.now() }: { now?: number } = {},
+): Promise<PreviewRole[]> {
+  const parsed = answersSchema.safeParse(input);
+  if (!parsed.success)
+    throw errors.validation(parsed.error.issues[0]?.message ?? 'Check your answers.');
+  const { pay, ...answers } = parsed.data;
+  const chosen = chooseRoles(
+    await openRoles(now),
+    { ...answers, minimumPayInr: pay },
+    SHOWN + SPARE,
+  );
+  const open = await loadStillOpen(chosen.map((role) => role.roleId));
+  return chosen.filter((role) => open.has(role.roleId)).slice(0, SHOWN);
+}
+
+/** One reading of every open role serves all visitors for a few minutes. */
+let kept: { at: number; roles: Promise<OpenRole[]> } | null = null;
+
+export const forgetRoles = (): void => void (kept = null);
+
+function openRoles(now: number): Promise<OpenRole[]> {
+  if (kept && now - kept.at < KEEP_MS) return kept.roles;
+  const mine = { at: now, roles: readRoles() };
+  kept = mine;
+  mine.roles.catch(() => {
+    if (kept === mine) kept = null;
+  });
+  return mine.roles;
+}
+
+async function readRoles(): Promise<OpenRole[]> {
+  const companies = await loadReviewedCompanies();
+  const roles: OpenRole[] = [];
+  for (let afterId = 0; ;) {
+    const page = await listMatchableRoles(afterId, PAGE);
+    for (const role of page) {
+      const name = companies.get(role.companyId);
+      // An address in a title would show someone's contact to strangers.
+      if (name && !role.title.includes('@')) roles.push(keep(role, name));
+    }
+    const last = page.at(-1);
+    if (page.length < PAGE || !last) return roles;
+    afterId = last.id;
+  }
+}
