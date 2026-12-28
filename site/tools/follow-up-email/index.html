@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow-Up Email After Interview: Free Writer | Rolish</title>
+<meta name="description" content="Answer a few short questions and get a polite follow-up email after an interview, an application or a missed date. No login, and nothing is sent.">
+<meta property="og:title" content="Follow-Up Email After Interview: Free Writer | Rolish">
+<meta property="og:description" content="Answer a few short questions and get a polite follow-up email after an interview, an application or a missed date. No login, and nothing is sent.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rolish">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=a3baed18">
+<script src="/site.js?v=95953601" defer></script><script src="/tools/follow-up-email/page.js?v=70a621b4" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="Rolish home"><i></i>Rolish</a>
+    <nav class="links" id="links" aria-label="Main"><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a><details class="more"><summary>Resources<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><a href="/guides/"><b>Guides</b><span>Mails to copy, sample resumes, what to say</span></a><a href="/compare/"><b>Compare</b><span>Job sites and tools side by side</span></a><a href="/tools/"><b>Free tools</b><span>Resume lines, interview questions, in-hand pay, notice</span></a></div></details></nav>
+    <a class="btn small" href="http://localhost:3100/sign-in">Invited? Sign in</a>
+    <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</header>
+<noscript><nav class="plain" aria-label="Pages"><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a><details class="more"><summary>Resources<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><a href="/guides/"><b>Guides</b><span>Mails to copy, sample resumes, what to say</span></a><a href="/compare/"><b>Compare</b><span>Job sites and tools side by side</span></a><a href="/tools/"><b>Free tools</b><span>Resume lines, interview questions, in-hand pay, notice</span></a></div></details></nav></noscript>
+<main id="main" tabindex="-1">
+<div class="wrap page-h"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/tools/">Free tools</a></li><li aria-current="page">Follow-up email writer</li></ol></nav><h1>Write a follow-up email</h1><p class="lede">Answer a few questions and copy a short, polite mail. It also tells you which day to send it.</p><p class="checked">Last checked <time datetime="2026-12-29">29 December 2026</time></p></div><div class="wrap"><div class="tool" id="follow">
+<form class="tool-in" data-tool novalidate>
+<div class="field"><label for="situation">What happened?</label><select id="situation"><option value="interviewed">Interviewed, no reply yet</option><option value="applied">Applied, no reply yet</option><option value="promised">HR gave a date, it has passed</option><option value="offer">Offer letter has not come</option><option value="second">No reply to my first mail</option></select></div>
+<div class="pair"><div class="field"><label for="role">Role</label><input id="role" maxlength="80" autocomplete="off" placeholder="Business Analyst"></div>
+<div class="field"><label for="date" id="dateL">Date of the interview</label><input id="date" type="date" min="2020-01-01" max="2100-12-31" aria-describedby="dateE"><p class="err" id="dateE"></p></div></div>
+<div class="pair"><div class="field"><label for="their">Their name</label><input id="their" maxlength="60" autocomplete="off" placeholder="Neha"></div>
+<div class="field"><label for="me">Your name</label><input id="me" maxlength="60" autocomplete="off" placeholder="Rohit Verma"></div></div>
+<div class="field" id="companyF" hidden><label for="company">Company</label><input id="company" maxlength="80" autocomplete="off"></div>
+<div class="field"><label for="topic" id="topicL">One thing you talked about (optional)</label><input id="topic" maxlength="120" autocomplete="off" placeholder="the monthly stock report" aria-describedby="topicH"><p class="hint" id="topicH">It goes after the word "about", so start with a small letter.</p></div>
+<div class="field"><label class="tick"><input type="checkbox" id="other"><span>I have another offer and must reply by a date</span></label></div>
+<div class="field" id="deadlineF" hidden><label for="deadline">Date you must reply by</label><input id="deadline" type="date" min="2020-01-01" max="2100-12-31"><p class="hint">Tick this only if it is true. They may ask about it.</p></div>
+</form>
+<div class="tool-out">
+<div id="live-mail"><div class="letter"><div class="letter-s"><p><span>Subject</span> <b id="f-interviewed-s">Business Analyst interview, 5 January: any update?</b></p><button class="btn line js-only" type="button" data-copy="#f-interviewed-s">Copy subject</button></div><div class="letter-b" id="f-interviewed-b"><p>Hi Neha,</p><p>Thank you for the Business Analyst interview on Tuesday, 5 January. I enjoyed talking about the monthly stock report. I am still keen on the role.</p><p>Is there any update, or a date by which I should expect one?</p><p>Thank you,<br>Rohit Verma</p></div><button class="btn line js-only" type="button" data-copy="#f-interviewed-b">Copy mail</button></div></div>
+<p class="out-n" id="send">Interviewed on Tuesday, 5 January? Send it on Tuesday, 12 January 2027, five working days later.</p>
+<div class="acts js-only"><a class="btn line" id="open" href="mailto:">Open in my mail app</a></div>
+<p class="fine js-only">You add the address and press send. This page sends nothing.</p>
+<p class="sr" role="status" aria-live="polite" id="said"></p>
+</div>
+</div>
+<noscript><p class="note">The form above needs JavaScript. All five mails are written out below to copy by hand.</p></noscript>
+</div><div class="wrap reading"><nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ol><li><a href="#how-long-to-wait">How long to wait</a></li><li><a href="#after-you-applied">After you applied</a></li><li><a href="#when-a-promised-date-has-passed">When a promised date has passed</a></li><li><a href="#when-the-offer-letter-is-late">When the offer letter is late</a></li><li><a href="#the-second-and-last-follow-up">The second and last follow-up</a></li><li><a href="#when-to-stop">When to stop</a></li><li><a href="#small-things-that-hurt">Small things that hurt</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><article class="prose"><h2 id="how-long-to-wait">How long to wait</h2>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">What happened</th><th scope="col">Send it</th></tr></thead><tbody><tr><td>Interview, no date given</td><td>After five working days</td></tr><tr><td>HR gave a date</td><td>One working day after that date</td></tr><tr><td>You applied</td><td>After seven working days</td></tr><tr><td>First follow-up had no reply</td><td>After five more working days</td></tr></tbody></table></div>
+<p>These are customs, not rules. Naukri suggests within a week of an interview <small class="src">(<a href="https://www.naukri.com/blog/how-to-follow-up-after-an-interview/">Naukri</a>, checked 29 Dec 2026)</small>. Apna suggests a day after the date they gave, or about a week if they gave none, and two follow-ups at most <small class="src">(<a href="https://apna.co/career-central/follow-up-after-interview-without-being-desperate/">Apna</a>, checked 29 Dec 2026)</small>. The wait after an application is our own view.</p>
+<h2 id="after-you-applied">After you applied</h2>
+<div class="letter"><div class="letter-s"><p><span>Subject</span> <b id="f-applied-s">My application for Business Analyst</b></p><button class="btn line js-only" type="button" data-copy="#f-applied-s">Copy subject</button></div><div class="letter-b" id="f-applied-b"><p>Hi Neha,</p><p>I applied for the Business Analyst role at Sample Retail on Tuesday, 5 January. I have worked on sales reports for store teams, which is close to this role. I am still interested.</p><p>Is the role still open? I can send anything else you need.</p><p>Thank you,<br>Rohit Verma</p></div><button class="btn line js-only" type="button" data-copy="#f-applied-b">Copy mail</button></div>
+<h2 id="when-a-promised-date-has-passed">When a promised date has passed</h2>
+<div class="letter"><div class="letter-s"><p><span>Subject</span> <b id="f-promised-s">Business Analyst: checking on the decision</b></p><button class="btn line js-only" type="button" data-copy="#f-promised-s">Copy subject</button></div><div class="letter-b" id="f-promised-b"><p>Hi Neha,</p><p>You had said I would hear about the Business Analyst role by Tuesday, 5 January, so I am checking in. I am still keen on it.</p><p>Is there a new date I should keep in mind?</p><p>Thank you,<br>Rohit Verma</p></div><button class="btn line js-only" type="button" data-copy="#f-promised-b">Copy mail</button></div>
+<h2 id="when-the-offer-letter-is-late">When the offer letter is late</h2>
+<p>This one also mentions another offer. Leave that part out unless it is true.</p>
+<div class="letter"><div class="letter-s"><p><span>Subject</span> <b id="f-offer-s">Business Analyst: checking on the offer letter</b></p><button class="btn line js-only" type="button" data-copy="#f-offer-s">Copy subject</button></div><div class="letter-b" id="f-offer-b"><p>Hi Neha,</p><p>You had said the offer letter for the Business Analyst role would come by Tuesday, 5 January. I have not received it yet.</p><p>I also have another offer and must reply by Friday, 15 January. I would like to hear from you first.</p><p>Is anything pending from my side, or is there a new date?</p><p>Thank you,<br>Rohit Verma</p></div><button class="btn line js-only" type="button" data-copy="#f-offer-b">Copy mail</button></div>
+<h2 id="the-second-and-last-follow-up">The second and last follow-up</h2>
+<div class="letter"><div class="letter-s"><p><span>Subject</span> <b id="f-second-s">Business Analyst: one last check</b></p><button class="btn line js-only" type="button" data-copy="#f-second-s">Copy subject</button></div><div class="letter-b" id="f-second-b"><p>Hi Neha,</p><p>I wrote on Tuesday, 5 January about the Business Analyst role at Sample Retail. I am still interested, mainly for the work on store reports.</p><p>If the role is filled or on hold, a one-line reply is enough and I will close it at my end.</p><p>Thank you,<br>Rohit Verma</p></div><button class="btn line js-only" type="button" data-copy="#f-second-b">Copy mail</button></div>
+<h2 id="when-to-stop">When to stop</h2>
+<p>Two follow-ups are enough. After that, take it as a no and move on. If they come back later, nothing is lost.</p>
+<p>Keep applying while you wait, even after a very good interview. Do not resign until you have the offer letter in hand, and see <a href="/tools/before-you-resign/">what else to get in writing</a>.</p>
+<h2 id="small-things-that-hurt">Small things that hurt</h2>
+<ul><li><b>"Just checking in" with nothing else.</b> Name the role and the date so they can find you.</li><li><b>Writing to five people at once.</b> Write to the person who dealt with you.</li><li><b>A phone call every day.</b> One mail does more.</li><li><b>An invented offer to rush them.</b> They may ask to see it.</li></ul>
+<h2 id="sources">Sources</h2>
+<p>Written with the help of AI and checked against these sources.</p>
+<ul class="sources"><li><a href="https://www.naukri.com/blog/how-to-follow-up-after-an-interview/">Naukri: how to follow up after an interview (2021)</a><span>Checked 29 December 2026</span></li><li><a href="https://apna.co/career-central/follow-up-after-interview-without-being-desperate/">Apna: follow up after an interview</a><span>Checked 29 December 2026</span></li></ul><p class="quiet">Rolish helps people in India apply for jobs with an idea, not just a resume. It is in private testing. <a href="/">See how it works</a></p></article></div><section class="wrap kin-s"><h2>Read next</h2><ul class="cards"><li><a href="/tools/interview-questions/"><h3>Likely interview questions</h3><p>One hard question from the job post, and what a good answer needs</p></a></li><li><a href="/guides/mail-to-hr-for-job/"><h3>Mail to HR for a job</h3><p>Six mails to copy, with subject lines</p></a></li><li><a href="/guides/current-and-expected-ctc/"><h3>Current and expected CTC</h3><p>What they mean, and six short answers</p></a></li></ul></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-g">
+      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
+      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
+      <div><h2>Resources</h2><a href="/guides/">Guides</a><a href="/compare/">Compare</a><a href="/tools/">Free tools</a><a href="/recently-funded-startups/">Funded startups with jobs</a></div><div class="big-only"><h2>Guides</h2><a href="/guides/email-hiring-manager/">Emailing a hiring manager</a><a href="/guides/mail-to-hr-for-job/">Mail to HR for a job</a><a href="/guides/resume-format-for-freshers/">Resume format for freshers</a><a href="/guides/current-and-expected-ctc/">Current and expected CTC</a><a href="/guides/notice-period-mail/">Notice period mails</a></div><div class="big-only"><h2>Free tools</h2><a href="/tools/resume-checker/">The missing line in your resume</a><a href="/tools/job-search-chart/">Your search in one picture</a><a href="/tools/interview-questions/">Likely interview questions</a><a href="/tools/follow-up-email/">Follow-up email writer</a><a href="/tools/before-you-resign/">Before you resign</a></div><div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">Private testing</a></div>
+    </div>
+    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up. The pictures of people were made by computer and show nobody real.</span></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+ "name": "foundit",
+ "group": "india",
+ "order": 7,
+ "page": false,
+ "site": "https://www.foundit.in/",
+ "sources": {
+  "app": {
+   "name": "foundit in the App Store, India",
+   "url": "https://apps.apple.com/in/app/foundit-formerly-monster/id525775161",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A general job site, formerly Monster",
+   "source": "app"
+  },
+  "suits": {
+   "say": "People open to work in India, the Middle East or South-East Asia",
+   "source": "app"
+  },
+  "price": {
+   "say": "Free. The app says it has no hidden fees or subscriptions",
+   "source": "app"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "app"
+  }
+ },
+ "rows": []
+}

@@ -50,3 +50,39 @@ export function strongestLines(jobs: { points: string[] }[]): { job: number; poi
     .slice(0, MAX_RESULTS)
     .map(({ job, point }) => ({ job, point }));
 }
+
+const AMOUNT = String.raw`(?:(?:₹|\$|€|£|\brs\.?|\binr)\s?)?\d+(?:[.,]\d+)*(?:\s?(?:%|\+|x\b|per ?cent\b|lakhs?\b|crores?\b|cr\b|lpa\b|k\b|mn?\b|million\b|billion\b|bn\b))?`;
+const UNIT = String.raw`(?:\s(minutes?|mins?|hours?|days?|weeks?|months?|years?|people|stores?|cities)\b)?`;
+const FROM_TO = new RegExp(String.raw`\bfrom\s+(${AMOUNT})${UNIT}\s+to\s+(${AMOUNT})${UNIT}`, 'iu');
+const STRONG = new RegExp(
+  String.raw`(?:₹|\$|€|£|\brs\.?|\binr)\s?\d+(?:[.,]\d+)*(?:\s?(?:lakhs?|crores?|cr|k|mn?|million|billion|bn)\b)?\+?|(?<![\p{L}\d.,-])\d+(?:[.,]\d+)*\s?(?:%|x\b|per ?cent\b|(?:lakhs?|crores?|cr|lpa|k|mn?|million|billion|bn)\b)\+?`,
+  'iu',
+);
+/** A number and what it counts, in one word or two ("40 account managers"). */
+const COUNTED =
+  /(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)*\+?)\s+((?:\p{L}[\p{L}-]+\s)?(?:\p{L}[\p{L}-]+s|people|staff))(?![\p{L}-])/giu;
+
+/**
+ * The part of a line that can stand alone in large type: "31% to 22%", "₹4.2 crore", "14,000
+ * merchants". Copied from the line, never worked out. Null when nothing in it can stand alone.
+ */
+export function figureOf(text: string): string | null {
+  const move = FROM_TO.exec(text);
+  if (move) {
+    const [, before, unitBefore, after, unitAfter] = move;
+    // "12 to 5 minutes": the unit once, unless the line changes it ("3 days to 4 hours").
+    const isSameUnit = !unitBefore || unitBefore.replace(/s$/, '') === unitAfter?.replace(/s$/, '');
+    const parts = [before, isSameUnit ? null : unitBefore, 'to', after, unitAfter];
+    return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ');
+  }
+  const strong = STRONG.exec(text);
+  if (strong) return strong[0].replace(/\s+/g, ' ').trim();
+  const team = /\bteam of (\d+)\b/i.exec(text);
+  if (team) return `Team of ${team[1]}`;
+  for (const [, amount = '', noun = ''] of text.matchAll(COUNTED)) {
+    const before = text.slice(0, text.indexOf(amount));
+    if (isYear(amount) || NAMED.test(before)) continue;
+    if (amount.length + noun.length <= 20) return `${amount} ${noun}`;
+  }
+  return null;
+}

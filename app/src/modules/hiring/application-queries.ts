@@ -95,6 +95,9 @@ export async function loadPitchesToTakeIn(
         isNotNull(pitches.approvedCandidateName),
         isNull(companies.deletedAt),
         COMPANY_IS_REVIEWED,
+        // A pitch for a job the candidate added, or for none, answers no role of the company's.
+        sql`NOT EXISTS (SELECT 1 FROM roles r
+          WHERE r.id = ${pitches.roleId} AND r.owner_user_id IS NOT NULL)`,
         sql`EXISTS (SELECT 1 FROM users u JOIN hiring_profiles h ON h.user_id = u.id
           WHERE u.company_id = ${pitches.companyId} AND u.kind = 'hiring'
             AND u.is_work_email_verified AND u.deleted_at IS NULL
@@ -168,7 +171,7 @@ export async function companyOwnsRole(companyId: number, roleId: number): Promis
   const [row] = await getDb()
     .select({ id: roles.id })
     .from(roles)
-    .where(and(eq(roles.id, roleId), eq(roles.companyId, companyId)))
+    .where(and(eq(roles.id, roleId), eq(roles.companyId, companyId), isNull(roles.ownerUserId)))
     .limit(1);
   return row !== undefined;
 }
@@ -592,6 +595,7 @@ const ownColumns = {
   receivedAt: applications.createdAt,
   candidateName: applications.candidateName,
   repliesOpenedAt: applications.repliesOpenedAt,
+  stageSeenEventId: applications.stageSeenEventId,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
 };
 
@@ -646,6 +650,26 @@ export async function lockOwnApplication(tx: DbOrTx, userId: number, application
     .limit(1)
     .for('update');
   return row ?? null;
+}
+
+/**
+ * The candidate was shown the events up to this one. Never back, and never past what there
+ * is, so a stage still to come stays news. `updated_at` is left alone: it says when the
+ * application changed, not when somebody looked.
+ */
+export async function markEventsSeen(
+  tx: DbOrTx,
+  applicationId: number,
+  eventId: number,
+): Promise<void> {
+  await tx
+    .update(applications)
+    .set({
+      stageSeenEventId: sql`GREATEST(${applications.stageSeenEventId}, (
+        SELECT max(e.id) FROM application_events e
+        WHERE e.application_id = ${applicationId} AND e.id <= ${eventId}))`,
+    })
+    .where(eq(applications.id, applicationId));
 }
 
 /** The events the candidate is shown for their own applications, oldest first. */

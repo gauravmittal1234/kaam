@@ -128,12 +128,12 @@ export function ComingList({
   );
 }
 
-/** Jobs they wrote to and have prepared nothing for: the likeliest next interviews. */
+/** Jobs they have a pitch for, sent or not, and have prepared nothing for: the likeliest next interviews. */
 export function PitchedJobs({ pitches, logos }: { pitches: PitchSummary[]; logos?: CompanyLogos }) {
   return (
     <Card data-testid="prep-pitched">
-      <CardHeader title="Jobs you pitched for" subtitle="Be ready before they call." />
-      <ul className={styles.jobs} aria-label="Jobs you pitched for">
+      <CardHeader title="Jobs you are going for" subtitle="Be ready before they call." />
+      <ul className={styles.jobs} aria-label="Jobs you are going for">
         {pitches.map((pitch) => (
           <JobCard
             key={pitch.id}

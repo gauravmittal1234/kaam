@@ -9,6 +9,7 @@
  * - nothing here reads a candidate's pay, preferences, matches, groups or tracker. The
  *   hiring side is given what the candidate sent, and that is all.
  */
+export { splitPosted } from './posted-text';
 export { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB } from './alerts';
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
 export {
@@ -47,7 +48,12 @@ export {
 } from './work-email';
 export { isWorkEmailTaken } from './queries';
 export { WORK_EMAIL_RECHECK_DAYS } from './types';
-export { domainBelongsTo, domainOfEmail } from './domains';
+export {
+  domainBelongsTo,
+  domainOfEmail,
+  isPersonalOrDisposable,
+  registrableDomain,
+} from './domains';
 export {
   companiesQueue,
   getCompanyStanding,
@@ -112,6 +118,7 @@ export {
   listOwnApplications,
   listOwnStages,
   mapAppliedPitches,
+  markStageSeen,
   markThreadSeen,
   sendCandidateMessage,
   type AppliedPitch,

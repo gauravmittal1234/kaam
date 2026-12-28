@@ -11,16 +11,21 @@ export {
   BULK_COMPANY_MAX,
   CONNECTION_IMPORTS_PER_DAY,
   CONNECTIONS_PAGE_SIZE,
+  KNOWN_FROM,
   KNOWN_PEOPLE_SHOWN,
   MAX_CONNECTION_ROWS,
   MAX_CONNECTIONS_FILE_BYTES,
   ROLE_GROUP_LABEL,
   ROLE_GROUPS,
   type ImportFormat,
+  type KnownFrom,
   type RoleGroup,
 } from './constants';
 export { safeLinkedInUrl } from './linkedin';
-export { connectionMessage } from './message';
+export { addKnownPerson, placesOf, type Places } from './known';
+export { writeForward } from './forward';
+export { linkTo, type CompanyLink } from './links';
+export { connectionMessage, forwardBlock, forwardMessage, knownText } from './message';
 export { toCsvCell } from './parse';
 export {
   deleteAllConnections,

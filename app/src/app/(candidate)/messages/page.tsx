@@ -5,6 +5,8 @@ import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
+import { getConfirmedProfile } from '@/modules/profile';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
@@ -18,6 +20,8 @@ export default async function MessagesPage() {
   const threads = applications.filter((item) => item.messageCount > 0);
   const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   const isEmpty = conversations.length === 0 && threads.length === 0;
+  // Without a profile there are no jobs to write to: the way starts one step before.
+  const hasProfile = !isEmpty || (await getConfirmedProfile(user.id)) !== null;
   const [newest] = [
     ...conversations.map((item) => ({ href: `/messages/${item.pitchId}`, at: item.lastAt })),
     ...threads.map((item) => ({
@@ -37,13 +41,16 @@ export default async function MessagesPage() {
             icon="chat"
             tall
             action={
-              <ButtonLink href="/matches" variant="primary">
-                Find a job to write to
-              </ButtonLink>
+              hasProfile ? (
+                <ButtonLink href="/matches" variant="primary">
+                  Find a job to write to
+                </ButtonLink>
+              ) : (
+                <SetUpLink userId={user.id} />
+              )
             }
           >
-            A conversation starts when you send a pitch by email. Replies to it appear here, and you
-            can answer from here.
+            When you send a pitch, the answer comes back here and you reply from here.
           </EmptyState>
         </Card>
       ) : (

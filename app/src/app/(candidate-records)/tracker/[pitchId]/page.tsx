@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { Card, CardHeader } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
@@ -8,7 +9,7 @@ import { getOwnApplicationForPitch } from '@/modules/hiring';
 import { OwnApplicationCard } from '@/modules/hiring/components';
 import { listOwnInterviews } from '@/modules/interviews';
 import { AddOutsideInterview, OwnInterviewList } from '@/modules/interviews/components';
-import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
 import { listNotes } from '@/modules/notetaker';
 import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
@@ -22,9 +23,25 @@ import { PayCard } from '@/modules/pay/components';
 import { listPitches } from '@/modules/pitch';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
+import { ApplicationReminder } from '@/modules/reminders/components';
 
-export const metadata: Metadata = { title: 'Application' };
 export const dynamic = 'force-dynamic';
+
+/** Only the caller's own is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string) => {
+  const user = await requirePageUser('candidate');
+  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  return id && id <= 2_147_483_647 ? getTrackerPitch(user.id, id) : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ pitchId: string }>;
+}): Promise<Metadata> {
+  const own = await loadOwn((await params).pitchId);
+  return { title: own ? 'Application' : 'Application not found' };
+}
 
 export default async function ApplicationPage({
   params,
@@ -33,10 +50,9 @@ export default async function ApplicationPage({
 }) {
   const user = await requirePageUser('candidate');
   const { pitchId: rawId } = await params;
-  const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
-  const view = pitchId && pitchId <= 2_147_483_647 ? await getTrackerPitch(user.id, pitchId) : null;
-  if (!view || !pitchId) notFound();
+  const pitchId = Number(rawId);
+  const view = await loadOwn(rawId);
+  if (!view) notFound();
   // Where the company's hiring team on Rolish has moved it, if the pitch reached them.
   const [application, allInterviews, offers, assistantDrafts, notes, steps, pitches] =
     await Promise.all([
@@ -56,7 +72,8 @@ export default async function ApplicationPage({
       : await Promise.all([findPrepIdForRole(user.id, roleId), getPayView(user.id, roleId)]);
 
   const logos = await getCompanyLogos([view.companyId]);
-  const found = steps.find((step) => step.pitchId === pitchId);
+  // News of the stage is what this page itself says: only something to do goes on top.
+  const found = steps.find((step) => step.pitchId === pitchId && !isNews(step));
   const isPreparing = found?.key.startsWith('interview-') ?? false;
   const canPrepare = isPrepOn();
 
@@ -97,6 +114,15 @@ export default async function ApplicationPage({
         </MoreMenu>
       }
       // While nobody has answered, pay is on the page of the job.
+      foot={
+        isOver ? null : (
+          <ApplicationReminder
+            userId={user.id}
+            pitchId={pitchId}
+            about={`${view.roleTitle}, ${view.companyName}`}
+          />
+        )
+      }
       aside={pay && isAnswered ? <PayCard view={pay} /> : null}
     >
       {offers.length > 0 ? (

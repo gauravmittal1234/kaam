@@ -1,0 +1,145 @@
+{
+ "name": "Cutshort",
+ "group": "india",
+ "order": 5,
+ "page": true,
+ "site": "https://cutshort.io/",
+ "sources": {
+  "home": {
+   "name": "Cutshort: home page",
+   "url": "https://cutshort.io/",
+   "checked": "2026-12-29"
+  },
+  "faq": {
+   "name": "Cutshort: questions",
+   "url": "https://cutshort.io/faq",
+   "checked": "2026-12-29"
+  },
+  "price": {
+   "name": "Cutshort: prices for employers",
+   "url": "https://cutshort.io/pricing",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A matching site for technology and product jobs, mostly at startups",
+   "source": "home"
+  },
+  "suits": {
+   "say": "People with about 2 to 8 years in engineering, data, product, design, testing or related work",
+   "source": "faq"
+  },
+  "price": {
+   "say": "Free for job seekers, with no paid tier",
+   "source": "faq"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "home"
+  },
+  "jobs": {
+   "say": "Most are for 2 to 8 years of experience, though some ask for 1 and some for 12 or more",
+   "source": "faq"
+  },
+  "contact": {
+   "say": "Companies write to you when your profile matches. It says it does not allow mass messages",
+   "source": "faq"
+  },
+  "details": {
+   "say": "Your contact details are shared only when both sides are interested",
+   "source": "faq"
+  },
+  "who": {
+   "say": "You choose whether companies, agencies or both can reach you",
+   "source": "faq"
+  },
+  "pause": {
+   "say": "You can set yourself to “not looking” or switch the profile off, and come back later",
+   "source": "faq"
+  },
+  "verify": {
+   "say": "It says the employers are verified",
+   "source": "faq"
+  },
+  "pays": {
+   "say": "Employers pay ₹30,000 a month or ₹2.99 lakh a year, or 8.33% of the yearly pay when they hire through its assisted service",
+   "source": "price"
+  },
+  "talk": {
+   "say": "You talk with the hiring team directly",
+   "source": "home"
+  },
+  "open": {
+   "say": "Yes. You upload a resume to join",
+   "source": "home"
+  },
+  "gets": {
+   "say": "A profile made from your resume",
+   "source": "home"
+  },
+  "s1": {
+   "say": "You upload a resume and it becomes a profile.",
+   "source": "home"
+  },
+  "s2": {
+   "say": "You choose who can reach you: companies, agencies or both.",
+   "source": "faq"
+  },
+  "s3": {
+   "say": "Companies that match invite you, and you can apply too.",
+   "source": "home"
+  },
+  "s4": {
+   "say": "Contact details open up when both sides say yes.",
+   "source": "faq"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Who it suits",
+   "them": "suits",
+   "us": "suits"
+  },
+  {
+   "label": "Who starts",
+   "them": "contact",
+   "us": "s4"
+  },
+  {
+   "label": "What they see first",
+   "them": "gets",
+   "us": "send"
+  },
+  {
+   "label": "Your contact details",
+   "them": "details",
+   "us": "seen"
+  },
+  {
+   "label": "Stopping",
+   "them": "pause",
+   "us": "leave"
+  },
+  {
+   "label": "Who pays",
+   "them": "pays",
+   "us": "employers"
+  },
+  {
+   "label": "Price for you",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

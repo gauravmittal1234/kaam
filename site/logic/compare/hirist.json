@@ -1,0 +1,158 @@
+{
+ "name": "Hirist",
+ "group": "india",
+ "order": 4,
+ "page": true,
+ "site": "https://www.hirist.com/",
+ "sources": {
+  "home": {
+   "name": "Hirist: home page",
+   "url": "https://www.hirist.com/",
+   "checked": "2026-12-29"
+  },
+  "faq": {
+   "name": "Hirist: questions about Pro",
+   "url": "https://www.hirist.com/faq",
+   "checked": "2026-12-29"
+  },
+  "app": {
+   "name": "Hirist in the App Store, India",
+   "url": "https://apps.apple.com/in/app/hirist-tech-it-job-search-app/id952697960",
+   "checked": "2026-12-29"
+  },
+  "call": {
+   "name": "Info Edge, call with investors, 28 May 2026 (PDF)",
+   "url": "https://www.infoedge.in/pdfs/financial_pdfs/f_Earnings/investor-concall-transcript-28May2026.pdf",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A job site for technology work in India only",
+   "source": "home"
+  },
+  "suits": {
+   "say": "Engineers, testers, and people in data, AI, DevOps or security",
+   "source": "home"
+  },
+  "price": {
+   "say": "Free to use. Pro is ₹2,000 for 6 months",
+   "source": "faq"
+  },
+  "iap": {
+   "say": "The iPhone app sells different things: Early Applicant at ₹1,499, Resume Builder at ₹1,999 and both at ₹2,999. It does not say for how long",
+   "source": "app"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "home"
+  },
+  "jobs": {
+   "say": "Sorted by kind of work: backend, frontend, data, AI, DevOps, testing, security",
+   "source": "home"
+  },
+  "filter": {
+   "say": "Filters for tools you use, seniority and city",
+   "source": "app"
+  },
+  "screen": {
+   "say": "Says every job is screened before it is listed",
+   "source": "app"
+  },
+  "track": {
+   "say": "The app says it shows when an application is seen or shortlisted",
+   "source": "app"
+  },
+  "trackpro": {
+   "say": "Its questions page lists seeing the status of an application among the things Pro adds",
+   "source": "faq"
+  },
+  "chat": {
+   "say": "Recruiters can write to you, and you can chat with them",
+   "source": "home"
+  },
+  "pro": {
+   "say": "Pro compares you with other applicants, puts a star on your application, removes ads and marks jobs posted by the employer itself",
+   "source": "faq"
+  },
+  "promise": {
+   "say": "It does not promise interviews, and it does not chase recruiters for you",
+   "source": "faq"
+  },
+  "owner": {
+   "say": "Part of Info Edge, the company that runs Naukri. In May 2026 it told investors that Hirist has a good share of higher-paid tech hiring",
+   "source": "call"
+  },
+  "resume": {
+   "say": "A resume builder in the app, sold separately",
+   "source": "app"
+  },
+  "open": {
+   "say": "Yes. Anyone can make a profile",
+   "source": "app"
+  },
+  "s1": {
+   "say": "You make a profile and pick your tools, level and city.",
+   "source": "app"
+  },
+  "s2": {
+   "say": "It shows a list of jobs that fit and tells you about new ones.",
+   "source": "app"
+  },
+  "s3": {
+   "say": "You apply and see when the application is opened or shortlisted.",
+   "source": "app"
+  },
+  "s4": {
+   "say": "Recruiters can also find you and start a chat.",
+   "source": "home"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "Finding jobs",
+   "them": "filter",
+   "us": "s2"
+  },
+  {
+   "label": "Hearing from people",
+   "them": "chat",
+   "us": "reach"
+  },
+  {
+   "label": "Seeing where you stand",
+   "them": "track",
+   "us": "track"
+  },
+  {
+   "label": "If nobody answers",
+   "them": "promise",
+   "us": "follow"
+  },
+  {
+   "label": "Resume",
+   "them": "resume",
+   "us": "resume"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}

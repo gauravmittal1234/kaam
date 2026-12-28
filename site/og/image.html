@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<!-- Drawn once at 1200 x 630 with Chromium and saved as ../img/og.png: the picture shown when a link is shared. -->
-<html lang="en-IN"><meta charset="utf-8"><title>Rolish</title><link rel="stylesheet" href="../site.css">
+<!-- Drawn once at 1200 x 630 with Chromium and saved as ../img/og.png: the picture shown when a link is shared.
+     Open it from a server at the root of site/, because the stylesheet and the font are root paths. -->
+<html lang="en-IN"><meta charset="utf-8"><title>Rolish</title><link rel="stylesheet" href="/site.css">
 <style>
-body{width:1200px;height:630px;background:var(--wall) url(../img/read-1920.webp) 100% 100%/cover no-repeat;color:#fff;overflow:hidden;padding:56px 60px}
-.brand{font-size:34px;gap:14px}.brand i{width:46px;height:46px;border-radius:14px}.brand i::after{width:15px;height:15px}
-h1{font-size:88px;line-height:.98;margin-top:98px}
-p{font-size:28px;line-height:39px;margin-top:30px;width:15em}
+body{width:1200px;height:630px;overflow:hidden;display:grid;grid-template-columns:1fr 500px;gap:56px;padding:56px 0 56px 64px;align-items:center}
+.brand{font-size:32px;gap:14px}.brand i{width:42px;height:42px;border-radius:12px}.brand i::after{width:14px;height:14px}
+h1{font-size:64px;line-height:1.06;margin-top:56px}
+p{font-size:27px;line-height:38px;margin-top:24px;color:var(--ink2)}
+img{height:518px;width:500px;object-fit:cover;object-position:40% 50%;border-radius:28px 0 0 28px}
 </style>
-<body><div class="brand"><i></i>Rolish</div><h1>Stop applying.<br>Start pitching.</h1><p>One page with an idea for that team, backed by your own work.</p></body></html>
+<body><div><div class="brand"><i></i>Rolish</div><h1>Apply with an idea, not just a resume</h1><p>Find jobs in India and pitch the hiring manager from your own Gmail.</p></div><img src="/img/hero-1240.webp" alt=""></body></html>

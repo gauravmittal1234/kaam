@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { createElement as h, type ReactElement } from 'react';
+import { createElement as h, Fragment, type ReactElement } from 'react';
 import type * as ReactDomServer from 'react-dom/server';
 import { getConfig } from '@/lib/config';
-import { WebResume } from './components/WebResume';
+import type { ResumeDocument } from './types';
 import type { PublicResume } from './web-page';
+import type { WebDesign, WebLook } from './web-resume/designs';
+import { WebResume } from './web-resume/WebResume';
 
 /**
- * The public page as one plain document: no script and nothing else to fetch. It is made here and
- * not as a page of the app because it must set its own "keep out" header for search engines from
- * what its owner chose, and because a visitor should not have to download the app to read it.
+ * The public page as one plain document: no script, and nothing else to fetch but the letters of
+ * its own design. It is made here and not as a page of the app because it must set its own "keep
+ * out" header for search engines from what its owner chose, and because a visitor should not have
+ * to download the app to read it.
  */
 
 // The app's bundler gives code on the server a React that cannot write HTML; this is the package.
@@ -18,19 +21,33 @@ const load = createRequire(path.join(process.cwd(), 'package.json'));
 const render = (element: ReactElement) =>
   `<!DOCTYPE html>${(load('react-dom/server') as typeof ReactDomServer).renderToStaticMarkup(element)}`;
 
-let css: string | null = null;
-function styles(): string {
-  if (css !== null && process.env.NODE_ENV === 'production') return css;
-  const file = path.join(process.cwd(), 'src/modules/resumes/components/web-resume.css');
-  css = readFileSync(file, 'utf8').replace(/\/\*[^]*?\*\//g, '');
+const kept = new Map<WebDesign, string>();
+/** What every design stands on, and the one design. A page never carries the other seven. */
+function styles(design: WebDesign): string {
+  const known = kept.get(design);
+  if (known !== undefined && process.env.NODE_ENV === 'production') return known;
+  const read = (name: string) =>
+    readFileSync(path.join(process.cwd(), 'src/modules/resumes/web-resume', `${name}.css`), 'utf8');
+  // The design before the base: the rules for paper stand in the base and come last.
+  const css = `${read(design)}${read('base')}`
+    .replace(/\/\*[^]*?\*\//g, '')
+    .replace(/\s*\n\s*/g, '\n');
+  kept.set(design, css);
   return css;
 }
 
-function page(
-  head: { title: string; description?: string | null; canonical?: string },
-  nonce: string | null,
-  ...body: ReactElement[]
-): string {
+interface PageInput {
+  document: ResumeDocument;
+  look: WebLook;
+  /** Its address on the web. Null for a preview, which has none. */
+  url: string | null;
+  downloadHref: string;
+  nonce: string | null;
+  foot: ReactElement;
+}
+
+function resumeHtml({ document, look, url, downloadHref, nonce, foot }: PageInput): string {
+  const title = [document.name, document.headline].filter(Boolean).join(', ');
   return render(
     h(
       'html',
@@ -40,47 +57,59 @@ function page(
         null,
         h('meta', { charSet: 'utf-8' }),
         h('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
-        h('title', null, head.title),
-        head.description ? h('meta', { name: 'description', content: head.description }) : null,
-        head.canonical ? h('link', { rel: 'canonical', href: head.canonical }) : null,
-        head.canonical ? h('meta', { property: 'og:title', content: head.title }) : null,
-        h('style', { nonce: nonce ?? undefined, dangerouslySetInnerHTML: { __html: styles() } }),
+        h('title', null, title),
+        document.headline ? h('meta', { name: 'description', content: document.headline }) : null,
+        url ? h('link', { rel: 'canonical', href: url }) : null,
+        url ? h('meta', { property: 'og:title', content: title }) : null,
+        h('style', {
+          nonce: nonce ?? undefined,
+          dangerouslySetInnerHTML: { __html: styles(look.design) },
+        }),
       ),
-      h('body', { className: 'wr-page' }, ...body),
+      h(
+        'body',
+        { className: 'wr-page' },
+        h('main', null, h(WebResume, { document, look, downloadHref, isPage: true, foot })),
+      ),
     ),
   );
 }
 
 export function publicResumeHtml(
-  resume: PublicResume,
+  { document, look }: PublicResume,
   { url, nonce }: { url: string; nonce: string | null },
 ): string {
   const { appName, appUrl, grievanceOfficer } = getConfig();
-  const { document, accent } = resume;
   const report = grievanceOfficer
     ? `mailto:${grievanceOfficer.email}?subject=${encodeURIComponent('Report a web resume')}&body=${encodeURIComponent(`${url}\n\nWhat is wrong with it:\n`)}`
     : null;
-  return page(
-    {
-      title: [document.name, document.headline].filter(Boolean).join(', '),
-      description: document.headline,
-      canonical: url,
-    },
+  return resumeHtml({
+    document,
+    look,
+    url,
     nonce,
-    h(
-      'main',
-      { key: 'main' },
-      h(WebResume, {
-        document,
-        accent,
-        download: h('a', { className: 'wr-button', href: `${url}/resume.pdf` }, 'Download PDF'),
-      }),
-    ),
-    h(
-      'footer',
-      { key: 'foot', className: 'wr-foot' },
+    downloadHref: `${url}/resume.pdf`,
+    foot: h(
+      Fragment,
+      null,
       h('a', { href: appUrl }, `Made with ${appName}`),
       report ? h('a', { href: report }, 'Report this page') : null,
     ),
-  );
+  });
+}
+
+/** The same page for its owner alone, before it is published. */
+export function previewResumeHtml(
+  document: ResumeDocument,
+  look: WebLook,
+  { nonce }: { nonce: string | null },
+): string {
+  return resumeHtml({
+    document,
+    look,
+    url: null,
+    nonce,
+    downloadHref: '/api/resume/pdf',
+    foot: h('span', null, `Made with ${getConfig().appName}`),
+  });
 }

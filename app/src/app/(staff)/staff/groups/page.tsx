@@ -29,7 +29,7 @@ export default async function StaffGroupReportsPage() {
         <NoneWaiting>No report is waiting.</NoneWaiting>
       ) : (
         <Card>
-          <Table label="Group reports" columns={['Reported for', 'Made', 'Decide', 'Acknowledge']}>
+          <Table label="Group reports" columns={['Reported for', 'Made', 'Decide', '']}>
             {reports.map((report) => (
               <tr key={report.reportId} className={styles.opens} data-testid="group-report-row">
                 <Cell kind="main">
@@ -43,7 +43,7 @@ export default async function StaffGroupReportsPage() {
                         <Link href={`/staff/groups/${report.reportId}`} prefetch={false}>
                           Report {report.reportId}
                         </Link>
-                        , about a {report.targetKind}
+                        , about a {report.targetKind} in {report.groupName}
                         {report.isContentGone ? ' that is already gone' : ''}
                       </small>
                     </span>
@@ -61,11 +61,11 @@ export default async function StaffGroupReportsPage() {
                     <Badge>Decided</Badge>
                   )}
                 </Cell>
-                <Cell label="Acknowledge">
+                <Cell kind="actions">
                   {report.acknowledgedAt ? (
                     <Badge tone="green">Acknowledged</Badge>
                   ) : (
-                    <div className={styles.clockAct}>
+                    <>
                       <Clock dueAt={report.ackDueAt} now={now} />
                       <DecisionForm
                         action={acknowledgeReportAction}
@@ -73,7 +73,7 @@ export default async function StaffGroupReportsPage() {
                         submit="Acknowledge"
                         about={`report ${report.reportId}`}
                       />
-                    </div>
+                    </>
                   )}
                 </Cell>
               </tr>

@@ -37,6 +37,12 @@ export const RECIPIENT_ORDER: Record<SizeTier, RecipientType[]> = {
   large: ['hiring_manager', 'recruiter', 'careers_inbox'],
 };
 
+/** With no job posted, a person who could make one comes before the inbox for applications. */
+const DIRECT_ORDER: Record<SizeTier, RecipientType[]> = {
+  ...RECIPIENT_ORDER,
+  small: ['founder', 'hiring_manager', 'careers_inbox'],
+};
+
 const ALL_TYPES: RecipientType[] = ['hiring_manager', 'recruiter', 'founder', 'careers_inbox'];
 
 /**
@@ -76,8 +82,9 @@ export interface RecipientPlan<T extends PlanRecipient> {
 export function planRecipients<T extends PlanRecipient>(
   tier: SizeTier,
   recipients: T[],
+  isDirect = false,
 ): RecipientPlan<T> {
-  const order = RECIPIENT_ORDER[tier];
+  const order = (isDirect ? DIRECT_ORDER : RECIPIENT_ORDER)[tier];
   const byType = new Map(recipients.map((recipient) => [recipient.type, recipient]));
   const sendable: T[] = [];
   const needAddress: T[] = [];
@@ -107,16 +114,19 @@ const SIZES = Object.keys(RECIPIENT_ORDER) as SizeTier[];
  * The size to plan with when nobody has said it: any, if every size gives the same people in
  * the same order (only the careers inbox is known, say). Null: the answer matters, so ask.
  */
-export function sizeThatDoesNotMatter(recipients: PlanRecipient[]): SizeTier | null {
+export function sizeThatDoesNotMatter(
+  recipients: PlanRecipient[],
+  isDirect = false,
+): SizeTier | null {
   const outcomes = new Set(
     SIZES.map((tier) => {
-      const plan = planRecipients(tier, recipients);
+      const plan = planRecipients(tier, recipients, isDirect);
       return [plan.to, plan.cc, ...plan.followUps.map((item) => item.recipient)]
         .map((recipient) => recipient?.id ?? '')
         .join();
     }),
   );
-  return outcomes.size === 1 && planRecipients('mid', recipients).to ? 'mid' : null;
+  return outcomes.size === 1 && planRecipients('mid', recipients, isDirect).to ? 'mid' : null;
 }
 
 const EMAIL =

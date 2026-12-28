@@ -73,7 +73,7 @@ export function CompareCard({ help }: { help: OfferHelp }) {
             {goal ? (
               <Mark {...GOAL[goal]} />
             ) : offer.engagement === 'full_time' ? (
-              <Link href="/preferences">Set one</Link>
+              <Link href="/preferences#pay">Set one</Link>
             ) : (
               <small>For full-time work only</small>
             )}

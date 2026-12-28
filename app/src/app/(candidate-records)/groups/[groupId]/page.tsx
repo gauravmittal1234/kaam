@@ -1,12 +1,23 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BackLink, Card, CardBody, EmptyState, Frame, Icon, Stack } from '@/components/ui';
+import {
+  BackLink,
+  Card,
+  CardBody,
+  DrawerButton,
+  EmptyState,
+  Frame,
+  Icon,
+  Stack,
+} from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   canModerate,
   getGroup,
   getGroupProfile,
+  getParty,
   listFeed,
+  listPagesToShare,
   markGroupRead,
   TOPIC_LABEL,
 } from '@/modules/groups';
@@ -17,6 +28,11 @@ import {
   GroupHead,
   groupStyles as styles,
   JoinButton,
+  PartyPages,
+  partyStyles,
+  PartyWeek,
+  ProfileForm,
+  SharedJobs,
 } from '@/modules/groups/components';
 import { GroupTop } from '../GroupTop';
 import { idFrom } from '../ids';
@@ -32,10 +48,17 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   const group = groupId ? await getGroup(user.id, groupId) : null;
   if (!group) notFound();
 
+  const profile = group.isMember ? await getGroupProfile(user.id) : null;
+  const appear =
+    group.isParty && profile ? (
+      <DrawerButton label={`You appear as ${profile.displayName}`} title="How you appear">
+        <ProfileForm displayName={profile.displayName} isDigestOn={profile.isDigestOn} />
+      </DrawerButton>
+    ) : null;
+
   const about = (
-    <div className={styles.aboutGroup}>
-      <h2>About</h2>
-      {group.description ? <p className={styles.about}>{group.description}</p> : null}
+    <Card className={styles.sideCard}>
+      <h2>{group.isParty ? 'About this search party' : 'About this group'}</h2>
       <ul className={styles.facts}>
         {group.topics.length > 0 ? (
           <li>
@@ -47,9 +70,16 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
           <Icon name="shield" size="sm" />
           Only members can read posts. Hiring teams cannot see groups.
         </li>
+        {group.isParty ? (
+          <li>
+            <Icon name="external" size="sm" />
+            Leave at any time, under Members. Your number and your pages go at once.
+          </li>
+        ) : null}
       </ul>
+      {appear ? <div>{appear}</div> : null}
       <GrievanceNote />
-    </div>
+    </Card>
   );
 
   if (!group.isMember) {
@@ -70,9 +100,10 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     );
   }
 
-  const [feed, profile] = await Promise.all([
+  const [feed, party, own] = await Promise.all([
     listFeed(user.id, group.groupId, {}),
-    getGroupProfile(user.id),
+    group.isParty ? getParty(user.id, group.groupId) : null,
+    group.isParty ? listPagesToShare(user.id, group.groupId) : [],
   ]);
   await markGroupRead(user.id, group.groupId);
   const moderates = group.role !== null && canModerate(group.role);
@@ -80,12 +111,26 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     <Stack>
       <BackLink href="/groups" label="Groups" />
       <GroupTop userId={user.id} group={group} current="posts" />
-      <Frame kind="rail" right={about}>
+      {party ? (
+        <div className={partyStyles.top}>
+          <PartyWeek groupId={group.groupId} members={party.members} />
+          <PartyPages groupId={group.groupId} pages={party.pages} own={own} />
+        </div>
+      ) : null}
+      <Frame
+        kind="rail"
+        right={
+          <>
+            <SharedJobs posts={feed.posts} least={2} />
+            {about}
+          </>
+        }
+      >
         <Card>
           <CardBody>
             <Composer
               target={{ kind: 'post', groupId: group.groupId }}
-              name={profile.displayName}
+              name={profile?.displayName}
             />
           </CardBody>
         </Card>

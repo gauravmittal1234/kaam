@@ -12,7 +12,7 @@ import {
   sayAbsentAction,
   setMeetingLinkAction,
 } from '@/app/actions/insiders';
-import { Button, Dialog, Field, TextAreaField } from '@/components/ui';
+import { Button, Dialog, Field, Fieldset, TextAreaField } from '@/components/ui';
 import type { Checkout } from '@/ports/payments';
 import {
   CANDIDATE_TERMS,
@@ -334,7 +334,7 @@ export function FeedbackForm({ sessionId }: { sessionId: number }) {
         );
       }}
     >
-      <fieldset className={styles.group}>
+      <Fieldset className={styles.group}>
         <legend>How useful was it?</legend>
         <div className={styles.chips}>
           {RATINGS.map(([value, label]) => (
@@ -344,8 +344,8 @@ export function FeedbackForm({ sessionId }: { sessionId: number }) {
             </label>
           ))}
         </div>
-      </fieldset>
-      <fieldset className={styles.group}>
+      </Fieldset>
+      <Fieldset className={styles.group}>
         <legend>
           Did anyone ask for or offer money or a favour for a referral, interview or job?
         </legend>
@@ -355,7 +355,7 @@ export function FeedbackForm({ sessionId }: { sessionId: number }) {
             <span>{REFERRAL_ANSWER_LABEL[answer]}</span>
           </label>
         ))}
-      </fieldset>
+      </Fieldset>
       <TextAreaField
         label="Anything else?"
         name="comment"

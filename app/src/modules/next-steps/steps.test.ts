@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countSteps } from './index';
-import { nextSteps, type Facts } from './steps';
+import { isNews, nextSteps, type Facts } from './steps';
 
 const NOW = new Date('2026-12-27T06:00:00Z');
 const inDays = (days: number) => new Date(NOW.getTime() + days * 86_400_000);
@@ -14,6 +14,7 @@ const NONE: Facts = {
   tracked: [],
   pitches: [],
   preps: [],
+  reminders: [],
   canPrepare: true,
   isGmailLost: false,
 };
@@ -59,6 +60,20 @@ describe('nextSteps', () => {
     expect(steps.map((step) => step.key)).toEqual(['reconnect-gmail', 'offer-1']);
     expect(steps[0]).toMatchObject({ title: 'Reconnect Gmail', pitchId: null, isUrgent: true });
     expect(countSteps(steps)).toEqual({ applications: 1, messages: 0 });
+  });
+
+  it('shows a reminder whose day has come, with its note, until the application is over', () => {
+    const reminder = { pitchId: 9, note: 'Ask about the team', isDue: true };
+    const [step] = nextSteps(facts({ reminders: [reminder], tracked: [tracked] }), NOW);
+    expect(step).toMatchObject({
+      key: 'reminder-9',
+      title: 'You asked to be reminded',
+      when: 'Ask about the team',
+      pitchId: 9,
+    });
+    const over = [{ ...tracked, stage: 'closed' }];
+    expect(keys({ reminders: [reminder], tracked: over })).toEqual([]);
+    expect(keys({ reminders: [reminder] })).toEqual([]);
   });
 
   it('counts an application once, however many steps it has', () => {
@@ -108,6 +123,72 @@ describe('nextSteps', () => {
     ]);
     expect(keys({ applications: [{ ...read, unreadMessages: 1 }] })).toEqual(['message-5']);
     expect(keys({ applications: [{ ...read, needsAnswer: false }] })).toEqual([]);
+  });
+
+  describe('news from a hiring team', () => {
+    const moved = (stage: string, some = {}) => ({
+      applicationId: 5,
+      pitchId: 9,
+      ...JOB,
+      unreadMessages: 0,
+      isOnHold: false,
+      unseenStage: { eventId: 40, stage },
+      ...some,
+    });
+
+    it('leads with a shortlist that has not been seen, on Home and on the badge', () => {
+      const steps = nextSteps(
+        facts({ applications: [moved('shortlisted')], pitches: [pitch] }),
+        NOW,
+      );
+      expect(steps[0]).toMatchObject({
+        key: 'news-5',
+        section: 'applications',
+        pitchId: 9,
+        title: 'You are shortlisted',
+        action: 'See your application',
+        href: '/tracker/9',
+      });
+      expect(isNews(steps[0]!)).toBe(true);
+      expect(countSteps(nextSteps(facts({ applications: [moved('shortlisted')] }), NOW))).toEqual({
+        applications: 1,
+        messages: 0,
+      });
+    });
+
+    it('is gone once seen, and while the company is on hold', () => {
+      expect(keys({ applications: [moved('shortlisted', { unseenStage: null })] })).toEqual([]);
+      expect(keys({ applications: [moved('shortlisted', { isOnHold: true })] })).toEqual([]);
+    });
+
+    it('never announces that a team is not moving forward', () => {
+      expect(keys({ applications: [moved('not_moving_forward')] })).toEqual([]);
+    });
+
+    it('says a stage once: not when the interview or the offer itself is there', () => {
+      const booked = { ...interview, status: 'booked', startsAt: inDays(3) };
+      expect(keys({ applications: [moved('interview')] })).toEqual(['news-5']);
+      expect(keys({ applications: [moved('interview')], interviews: [booked] })).toEqual([
+        'interview-2',
+      ]);
+      expect(keys({ applications: [moved('offer')] })).toEqual(['news-5']);
+      expect(keys({ applications: [moved('offer')], offers: [{ ...offer, pitchId: 9 }] })).toEqual([
+        'offer-1',
+      ]);
+      expect(keys({ applications: [moved('hired')] })).toEqual(['news-5']);
+    });
+
+    it('comes after an offer to answer and a time to choose', () => {
+      const times = {
+        ...interview,
+        pitchId: 7,
+        status: 'proposed',
+        slots: [{ startsAt: inDays(2), isPast: false }],
+      };
+      expect(
+        keys({ applications: [moved('shortlisted')], offers: [offer], interviews: [times] }),
+      ).toEqual(['offer-1', 'times-2', 'news-5']);
+    });
   });
 
   it('leaves out what the candidate can do nothing about', () => {

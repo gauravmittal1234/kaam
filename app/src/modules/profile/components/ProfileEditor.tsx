@@ -138,7 +138,7 @@ function PartDrawer({
   function submit() {
     const trouble = draft.findTrouble();
     if (trouble) {
-      setError(trouble.text);
+      setError(null);
       goToField(trouble.target);
       return;
     }

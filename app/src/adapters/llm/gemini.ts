@@ -4,8 +4,10 @@ import {
   LlmError,
   type LlmAudioRequest,
   type LlmErrorKind,
+  type LlmHeard,
   type LlmPdfRequest,
   type LlmPort,
+  type LlmRecordingsRequest,
   type LlmStructuredRequest,
   type LlmTextRequest,
   type LlmTranscript,
@@ -72,12 +74,53 @@ const TRANSCRIBE_PROMPT = [
   'Leave out what cannot be made out. If there is no speech, give an empty list of segments: never guess at words.',
 ].join(' ');
 
+const RECORDINGS_PROMPT = [
+  'Attached are several short recordings of one person. Before each one stands its name.',
+  'Write down what is said in each, and give every recording back once, under its own name.',
+  'Give one segment per sentence or natural pause, in order, with its start and end in seconds from the beginning of that recording.',
+  'Keep the language each word was spoken in; do not translate. Write Hindi, and Hindi mixed with English, in Latin letters.',
+  'Write numbers in digits: "20 percent", "3 lakh", "2021".',
+  'Do not describe sounds. Leave out what cannot be made out.',
+  'If there is no speech in a recording, give it an empty list of segments: never guess at words.',
+].join(' ');
+
 /** No limits in here: Google refuses a schema with long arrays or number ranges in it. */
 const audioSchema = z.object({
   segments: z.array(
     z.object({ startSeconds: z.number(), endSeconds: z.number(), text: z.string() }),
   ),
 });
+
+const recordingsSchema = z.object({
+  recordings: z.array(z.object({ name: z.string(), segments: audioSchema.shape.segments })),
+});
+
+/**
+ * The type without its codec, by a name Google lists. It lists "audio/m4a" and not "audio/mp4",
+ * which is what Safari calls the same file (read in Google's documentation, 29 Dec 2026).
+ */
+function listedType(mimeType: string): string {
+  const base = (mimeType.split(';')[0] as string).trim().toLowerCase();
+  return base === 'audio/mp4' ? 'audio/m4a' : base;
+}
+
+const soundPart = (audio: Uint8Array, mimeType: string): InputPart => ({
+  type: 'audio',
+  mime_type: listedType(mimeType),
+  data: Buffer.from(audio).toString('base64'),
+});
+
+const hintFor = (language: string | undefined) => {
+  const hint = language?.replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+  return hint ? ` The main language is likely ${hint}.` : '';
+};
+
+function toTranscript(heard: z.infer<typeof audioSchema>): LlmTranscript {
+  const segments = heard.segments
+    .map((segment) => ({ ...segment, text: segment.text.trim() }))
+    .filter((segment) => segment.text !== '');
+  return { text: segments.map((segment) => segment.text).join(' '), segments };
+}
 
 const responseSchema = z.object({
   status: z.string().optional(),
@@ -135,28 +178,46 @@ export class GeminiLlm implements LlmPort {
     if (request.audio.length > MAX_INLINE_AUDIO_BYTES) {
       throw new LlmError('rejected_input', 'The recording is too large to send in one piece.');
     }
-    const audio: InputPart = {
-      type: 'audio',
-      // The type without its codec: Google lists "audio/webm".
-      mime_type: (request.mimeType.split(';')[0] as string).trim().toLowerCase(),
-      data: Buffer.from(request.audio).toString('base64'),
-    };
-    const hint = request.languageHint?.replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
     const text = await this.call(
       'audio',
       {
         task: request.task,
         system: TRANSCRIBE_SYSTEM,
-        prompt: TRANSCRIBE_PROMPT + (hint ? ` The main language is likely ${hint}.` : ''),
+        prompt: TRANSCRIBE_PROMPT + hintFor(request.languageHint),
       },
-      [audio],
+      [soundPart(request.audio, request.mimeType)],
       audioSchema,
       request.audio.length,
     );
-    const segments = parseOutput(text, audioSchema)
-      .segments.map((segment) => ({ ...segment, text: segment.text.trim() }))
-      .filter((segment) => segment.text !== '');
-    return { text: segments.map((segment) => segment.text).join(' '), segments };
+    return toTranscript(parseOutput(text, audioSchema));
+  }
+
+  async transcribeRecordings(request: LlmRecordingsRequest): Promise<LlmHeard> {
+    const bytes = request.recordings.reduce((sum, { audio }) => sum + audio.length, 0);
+    if (bytes > MAX_INLINE_AUDIO_BYTES) {
+      throw new LlmError('rejected_input', 'The recordings are too large to send in one piece.');
+    }
+    const text = await this.call(
+      'audio',
+      {
+        task: request.task,
+        system: TRANSCRIBE_SYSTEM,
+        prompt: RECORDINGS_PROMPT + hintFor(request.languageHint),
+      },
+      request.recordings.flatMap(({ name, audio, mimeType }): InputPart[] => [
+        { type: 'text', text: `Recording "${name}":` },
+        soundPart(audio, mimeType),
+      ]),
+      recordingsSchema,
+      bytes,
+    );
+    const given = parseOutput(text, recordingsSchema).recordings;
+    const names = request.recordings.map(({ name }) => name);
+    // One missing, twice or under another name: we cannot tell whose words are whose.
+    if (given.length !== names.length || !names.every((n) => given.some((it) => it.name === n))) {
+      throw new LlmError('invalid_output', 'The AI did not give every recording back.');
+    }
+    return Object.fromEntries(given.map((it) => [it.name, toTranscript(it)]));
   }
 
   private async call(

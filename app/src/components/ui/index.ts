@@ -14,12 +14,14 @@ export { DotLine } from './DotLine';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export {
   Field,
+  Fieldset,
   SelectField,
   TextAreaField,
   type FieldProps,
   type SelectFieldProps,
   type TextAreaFieldProps,
 } from './Field';
+export { problemOf, useFieldProblem } from './field-problem';
 export { Icon, type IconName } from './Icon';
 export { Inbox, InboxList, InboxReply, InboxRow, InboxThread, type InboxRowProps } from './Inbox';
 export { Money } from './Money';
@@ -45,3 +47,4 @@ export { Bars, ProgressRing, ProgressStrip, RangeBar, Sparkline, type ChartTone 
 export { Enter, SuccessMark, useReorder } from './Motion';
 export { StatusPage, type StatusPageProps } from './StatusPage';
 export { shortWhen } from './when';
+export { TipProvider, TipSlot, type OpenTip } from './TipSlot';

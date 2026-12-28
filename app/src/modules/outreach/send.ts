@@ -1,15 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { recordAudit } from '@/lib/audit';
 import { getConfig } from '@/lib/config';
-import type { DbOrTx } from '@/lib/db';
+import { getDb, type DbOrTx } from '@/lib/db';
 import { AppError, errors } from '@/lib/errors';
 import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import {
+  APPLIED_LOCKED,
   getApprovedFollowUps,
   getApprovedPitch,
   getPitch,
   getPitchDocuments,
+  isAppliedWith,
   isDoNotContact,
   isSendableAddress,
   lockPitchForSend,
@@ -234,6 +236,36 @@ function plainAttachmentsFrom(files: Documents): MailAttachment[] {
   ];
 }
 
+/** Why this address cannot be written to yet: somebody's pitch reached it this week. Null: it can. */
+async function weeklyRefusal(
+  tx: DbOrTx,
+  email: string,
+  pitchId: number,
+  now: Date,
+): Promise<string | null> {
+  const since = new Date(now.getTime() - RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
+  const last = await lastSentTo(tx, email, since, pitchId);
+  if (!last) return null;
+  const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
+  return `${email} has already had a pitch through Rolish this week, and we hold to one a week per person. You can write to them from ${dayText(free)}, or choose someone else.`;
+}
+
+/**
+ * The same rule, asked before anything is pressed, so that nobody is led to a button that
+ * refuses. It is asked again under a lock when they approve and when they send.
+ */
+export async function tooSoonFor(
+  pitchId: number,
+  emails: string[],
+  { now = new Date() }: { now?: Date } = {},
+): Promise<string | null> {
+  for (const email of emails) {
+    const refusal = await weeklyRefusal(getDb(), email, pitchId, now);
+    if (refusal) return refusal;
+  }
+  return null;
+}
+
 /**
  * Everything that must hold at the moment of sending, checked under locks so two sends
  * cannot both slip through: the do-not-contact list, an address that bounced, one new
@@ -271,14 +303,8 @@ export async function assertMaySend(
     }
     // Someone who wrote back is in a conversation: the weekly rule is about new pitches.
     if (message.kind === 'reply') continue;
-    const since = new Date(now.getTime() - RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
-    const last = await lastSentTo(tx, email, since, message.pitchId);
-    if (last) {
-      const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
-      throw errors.conflict(
-        `${email} has already had a pitch through Rolish this week, and we hold to one a week per person. You can send this from ${dayText(free)}.`,
-      );
-    }
+    const refusal = await weeklyRefusal(tx, email, message.pitchId, now);
+    if (refusal) throw errors.conflict(refusal);
   }
   const used = await countSentSince(
     tx,
@@ -314,6 +340,7 @@ export async function requestSend(
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt) throw errors.conflict('This pitch has already been sent.');
   if (pitch.selfSent) throw errors.conflict(SELF_SENT_LOCKED);
+  if (await isAppliedWith(pitchId)) throw errors.conflict(APPLIED_LOCKED);
   const mailboxId = await assertMailReady(userId);
   const profile = await getConfirmedProfile(userId);
 
@@ -448,6 +475,18 @@ function mailFor(
   };
 }
 
+/** The files of a pitch that has gone, for the same email to somebody else. Never without them. */
+async function storedFiles(message: MessageRow, outreach: OutreachRow): Promise<MailAttachment[]> {
+  try {
+    const documents = await getPitchDocuments(message.userId, message.pitchId);
+    if (!documents) throw new Error('The documents of a sent pitch are missing.');
+    return await attachmentsFrom(documents, outreach.pageCandidateName);
+  } catch (error) {
+    getLogger().error('outreach.files_not_made', { messageId: message.id, err: error });
+    throw new Refusal(SEND_MESSAGES.files);
+  }
+}
+
 /**
  * Step 1 for a message that is waiting: read the approval again under the locks, check
  * everything that must hold at the moment of sending, and commit to sending exactly this
@@ -494,7 +533,7 @@ async function commitToSend(
       throw new Refusal(SEND_MESSAGES.changed);
     }
     content = mailFor(message, outreach, {
-      attachments: [],
+      attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
       ...(message.kind === 'reply' ? await replyThread(message) : {}),
     });
   }
@@ -545,7 +584,7 @@ async function rebuildMail(
   } else {
     try {
       content = mailFor(message, outreach, {
-        attachments: [],
+        attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
         ...(message.kind === 'reply' ? await replyThread(message) : {}),
       });
     } catch {

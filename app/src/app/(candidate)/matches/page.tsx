@@ -11,6 +11,7 @@ import {
   Popover,
   Skeleton,
   Stack,
+  TipSlot,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
@@ -42,14 +43,23 @@ import {
   WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
-import { listTracker, STAGE_LABEL, type TrackerStage } from '@/modules/outreach';
+import { listTracker, stageName, type TrackerItem } from '@/modules/outreach';
 import { STAGE_TONE } from '@/modules/outreach/format';
+import { hasTipAt } from '@/modules/guide';
+import { TodaysPicks } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
-import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
+import {
+  COMPANY_SIZE_BANDS,
+  FUNDING_STAGES,
+  getPreferences,
+  hasOwnMinimum,
+  INDUSTRIES,
+} from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
@@ -61,22 +71,19 @@ export default async function MatchesPage({
 }) {
   const user = await requirePageUser('candidate');
   const readiness = await getMatchReadiness(user.id);
+  const waysIn = readiness.status === 'no_profile' ? null : <WaysIn />;
 
   if (readiness.status !== 'ready') {
     return (
       <Stack>
-        <PageHeader title="Jobs" />
+        <PageHeader title="Jobs" actions={readiness.status === 'no_sync' ? null : waysIn} />
         <Card>
           {readiness.status === 'no_profile' ? (
             <EmptyState
               art="resume"
               title="Your profile isn't confirmed yet"
               tall
-              action={
-                <ButtonLink href="/onboarding" variant="primary">
-                  Set up your profile
-                </ButtonLink>
-              }
+              action={<SetUpLink userId={user.id} />}
             >
               Matches are worked out from a profile you have checked. Add your resume and confirm
               what we read from it.
@@ -92,13 +99,18 @@ export default async function MatchesPage({
                 </ButtonLink>
               }
             >
-              Your profile is confirmed. Add the roles, places and pay you would consider, and
-              matches will be worked out from them.
+              Your profile is confirmed. Add the roles and places you would consider, and matches
+              will be worked out from them.
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
-            <EmptyState art="jobs" title="No roles have been read yet" tall>
-              Roles come from companies’ public job boards. None has been read so far, so there is
-              nothing to match yet. Nothing is wrong with your profile.
+            <EmptyState
+              art="jobs"
+              title="No roles have been read yet"
+              tall
+              action={<div className={styles.offs}>{waysIn}</div>}
+            >
+              Roles come from companies’ public job boards. None has been read so far. You can add a
+              job you found yourself, or write to a company you like.
             </EmptyState>
           ) : (
             <>
@@ -126,10 +138,11 @@ export default async function MatchesPage({
   const raw = await searchParams;
   const filters = parseMatchFilters(raw);
   const now = new Date();
-  const [list, facts, wants] = await Promise.all([
+  const [list, facts, wants, hasMinimum] = await Promise.all([
     listMatches(user.id, raw, { now }),
     listFilterFacts(user.id, filters),
     getPreferences(user.id),
+    hasOwnMinimum(user.id),
   ]);
   const shown = { ...filters, page: list.page };
   const isOn = setFilters(facts, filters, now, ENGAGEMENT_LABEL);
@@ -146,8 +159,8 @@ export default async function MatchesPage({
   );
   const stages =
     pitchIds.size > 0
-      ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item.stage]))
-      : new Map<number, TrackerStage>();
+      ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item]))
+      : new Map<number, TrackerItem>();
   const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
@@ -176,6 +189,7 @@ export default async function MatchesPage({
         roleId={item.roleId}
         roleTitle={item.title}
         pitchId={pitchIds.get(item.roleId) ?? null}
+        isApplied={Boolean(stages.get(pitchIds.get(item.roleId) ?? 0)?.team)}
         size="md"
       />
     ) : null;
@@ -203,9 +217,24 @@ export default async function MatchesPage({
               <Link href="/preferences" className={matchStyles.change}>
                 Change
               </Link>
+              {hasMinimum ? null : (
+                <>
+                  {' · '}
+                  <Link href="/preferences#pay" className={matchStyles.change}>
+                    Add least pay
+                  </Link>
+                </>
+              )}
             </>
           }
+          actions={waysIn}
         />
+        {/* This morning's email, on the plain list only: a search or a filter asks for something else. */}
+        {filters.view === 'fits' && !isFiltered && list.page === 1 ? (
+          <Suspense fallback={null}>
+            <TodaysPicks userId={user.id} isHintUp={() => hasTipAt(user, '/matches')} />
+          </Suspense>
+        ) : null}
         <JobsToolbar
           filters={filters}
           viewCounts={list.counts}
@@ -244,6 +273,7 @@ export default async function MatchesPage({
               <DismissedJobs items={list.items} logos={logos} />
             ) : (
               <ArrowKeys className={styles.listSide}>
+                <TipSlot id="job-score" />
                 {filters.view === 'outside' ? (
                   <ByMiss
                     items={list.items}
@@ -307,6 +337,22 @@ export default async function MatchesPage({
         </div>
       </Stack>
     </MatchActionsProvider>
+  );
+}
+
+/** Jobs that no board gave us: one they found themselves, or a company that posted none. */
+function WaysIn() {
+  return (
+    <>
+      <ButtonLink href="/matches/add">
+        <Icon name="plus" size="sm" />
+        Add a job
+      </ButtonLink>
+      <ButtonLink href="/matches/write">
+        <Icon name="edit" size="sm" />
+        Write to a company
+      </ButtonLink>
+    </>
   );
 }
 
@@ -419,12 +465,13 @@ function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
 }
 
 /** How far their own pitch for a job has got, so that nobody pitches twice by mistake. */
-function pitchFlag(stage: TrackerStage | undefined) {
-  if (!stage) return null;
+function pitchFlag(item: TrackerItem | undefined) {
+  if (!item) return null;
+  const { stage } = item;
   if (stage === 'drafted') return <Badge tone="indigo">Pitch started</Badge>;
   if (stage === 'approved') return <Badge tone="indigo">Pitch approved</Badge>;
-  if (stage === 'sent') return <Badge tone="indigo">Pitch sent</Badge>;
-  return <Badge tone={STAGE_TONE[stage]}>{STAGE_LABEL[stage]}</Badge>;
+  if (stage === 'sent') return <Badge tone="indigo">{item.team ? 'Applied' : 'Pitch sent'}</Badge>;
+  return <Badge tone={STAGE_TONE[stage]}>{stageName(item)}</Badge>;
 }
 
 function PaneLoading() {
@@ -481,7 +528,7 @@ function NothingToShow({
   if (view === 'saved') {
     return (
       <EmptyState art="nothing" title="Nothing saved yet">
-        Save a role from your matches to keep it here.
+        Save a role from your matches to keep it here. A job you add yourself is kept here too.
       </EmptyState>
     );
   }
@@ -504,9 +551,14 @@ function NothingToShow({
       art="jobs"
       title="No open role fits your preferences right now"
       action={
-        <ButtonLink href="/preferences" variant="quiet">
-          Edit preferences
-        </ButtonLink>
+        <div className={styles.offs}>
+          <ButtonLink href="/matches/add" variant="primary">
+            Add a job you found
+          </ButtonLink>
+          <ButtonLink href="/preferences" variant="ghost">
+            Edit preferences
+          </ButtonLink>
+        </div>
       }
     >
       {list.counts.outside > 0 ? (

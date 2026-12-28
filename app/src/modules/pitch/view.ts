@@ -1,14 +1,17 @@
 import { getConfig } from '@/lib/config';
 import { loadCompanyStanding } from '@/modules/companies';
+import { brokenRules, getEmailRules } from '@/modules/email-rules';
 import { creditsLeft } from '@/modules/finder-credits';
 import { getVoiceIntro } from '@/modules/profile';
 import { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 import { resumeContactOf } from './contact';
+import { NO_POSTING_BLOCKER, saysNoPosting } from './direct';
 import type { PitchContext } from './context';
 import { isExemptUnit } from './context';
 import {
   currentVersions,
   findDoNotContact,
+  lastDraftAskedAt,
   type ClaimRow,
   type PitchRow,
   type RecipientRow,
@@ -60,12 +63,16 @@ export function toRecipientView(row: RecipientRow): RecipientView {
 
 /** The size on file or as answered, or any size when it changes nothing. Null: ask. */
 const tierToPlanWith = (pitch: PitchRow, recipients: RecipientRow[]): SizeTier | null =>
-  pitch.sizeTier ?? sizeThatDoesNotMatter(recipients);
+  pitch.sizeTier ?? sizeThatDoesNotMatter(recipients, pitch.isDirect);
 
 export function buildPlan(pitch: PitchRow, recipients: RecipientRow[]): PlanView | null {
   const tier = tierToPlanWith(pitch, recipients);
   if (!tier) return null;
-  const plan: RecipientPlan<RecipientView> = planRecipients(tier, recipients.map(toRecipientView));
+  const plan: RecipientPlan<RecipientView> = planRecipients(
+    tier,
+    recipients.map(toRecipientView),
+    pitch.isDirect,
+  );
   return plan;
 }
 
@@ -156,9 +163,16 @@ export async function approvalState(loaded: Loaded, context: PitchContext): Prom
 
   if (pitch.checkStatus === 'running')
     blockers.push('A re-check is running. Wait for it to finish.');
-  if (!context.role.isOpen) blockers.push('This role is no longer listed by the company.');
+  if (!context.role.isOpen)
+    blockers.push(
+      context.role.isPrivate
+        ? 'You removed this job from your list. Add it again to go on.'
+        : 'This role is no longer listed by the company.',
+    );
   if (!held.email || !held.case_study || !held.resume)
     blockers.push('The pitch is not drafted yet.');
+  if (pitch.isDirect && held.email && !saysNoPosting(held.email.body))
+    blockers.push(NO_POSTING_BLOCKER);
   const tier = tierToPlanWith(pitch, loaded.recipients);
   // With nobody to write to, the first thing is a person, not the company's size.
   if (!tier && loaded.recipients.some((recipient) => recipient.email)) blockers.push(SIZE_BLOCKER);
@@ -306,7 +320,7 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
 
   const voiceIntro = await getVoiceIntro(pitch.userId);
   const state = await approvalState(loaded, context);
-  const isOnHold = !(await loadCompanyStanding(pitch.companyId))?.isReviewed;
+  const isOnHold = !(await loadCompanyStanding(pitch.companyId))?.mayBeWrittenTo;
   return {
     id: pitch.id,
     status: pitch.status,
@@ -314,9 +328,16 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
     failure: pitch.failure,
     checkStatus: pitch.checkStatus,
     createdAt: pitch.createdAt,
+    draftingSince: (await lastDraftAskedAt(pitch.id)) ?? pitch.createdAt,
     sentAt: pitch.sentAt,
     selfSent: selfSentOf(pitch),
-    role: { id: context.role.id, title: context.role.title, isOpen: context.role.isOpen },
+    role: {
+      id: context.role.id,
+      title: context.role.title,
+      isOpen: context.role.isOpen,
+      isPrivate: context.role.isPrivate,
+      isDirect: context.role.isDirect,
+    },
     company: {
       id: pitch.companyId,
       name: context.role.companyName,
@@ -337,6 +358,10 @@ export async function buildPitchView(loaded: Loaded, context: PitchContext): Pro
         ? email!.notCheckedCount + caseStudy!.notCheckedCount + resume!.notCheckedCount
         : 0,
     },
+    brokenRules:
+      email && !pitch.sentAt && !pitch.selfSentOn
+        ? brokenRules(`${email.title ?? ''}\n${email.body}`, await getEmailRules(pitch.userId))
+        : [],
     recipients: loaded.recipients.map(toRecipientView),
     plan: state.plan,
     contactHelp: await contactHelp(loaded, context),

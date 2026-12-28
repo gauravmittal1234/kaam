@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
+import { getEmailRules, rulesPrompt } from '@/modules/email-rules';
 import type { LlmDataSection } from '@/ports/llm';
 import { getPorts } from '@/ports/registry';
 import { loadContext, trackedUnits } from './context';
+import { withoutJobClaims } from './direct';
 import { WRITING_RULES } from './generate';
 import { checkAndFix, FAILURE_MESSAGES, PitchFailure } from './pipeline';
 import { loadOwnPitch } from './queries';
@@ -26,6 +28,8 @@ export interface CheckedParagraphsRequest {
   task: string;
   /** Our own instructions for this kind of message. Never contains outside text. */
   prompt: string;
+  /** Used instead of `prompt` for a pitch to a company that has posted no job. */
+  directPrompt?: string;
   /**
    * Untrusted text the AI may read for context (their reply, the earlier email). It is
    * sent as delimited data and is never evidence: the check does not see it.
@@ -58,7 +62,9 @@ export async function writeCheckedParagraphs(
     task: request.task,
     quality: 'quality',
     system: WRITING_RULES,
-    prompt: request.prompt,
+    prompt:
+      ((context.role.isDirect ? request.directPrompt : null) ?? request.prompt) +
+      rulesPrompt(await getEmailRules(userId)),
     data: [
       ...context.sources.map((source) => ({
         label: source.id === 'profile' ? 'candidate_profile' : `source ${source.id}`,
@@ -70,8 +76,14 @@ export async function writeCheckedParagraphs(
     maxOutputTokens: 2000,
   });
 
+  const written = joinParagraphs(draft.paragraphs.map(oneLine));
   const checked = await checkAndFix(
-    { email: { title: null, body: joinParagraphs(draft.paragraphs.map(oneLine)) } },
+    {
+      email: {
+        title: null,
+        body: context.role.isDirect ? withoutJobClaims('email', written) : written,
+      },
+    },
     context,
   );
   const { body } = checked.docs.email;

@@ -6,7 +6,7 @@ import { errors } from '@/lib/errors';
 import { getLogger } from '@/lib/logger';
 import { getMailbox, holdConnected } from '@/modules/mailbox';
 import type { SentMail, ThreadReply } from '@/ports/mail';
-import { mapAppliedPitches } from '@/modules/hiring';
+import { getOwnApplicationForPitch, mapAppliedPitches } from '@/modules/hiring';
 import { lockSelfSentStage, mayPitchTo, setSelfSentStage } from '@/modules/pitch';
 import { getPorts } from '@/ports/registry';
 import {
@@ -16,6 +16,7 @@ import {
   type OutreachStage,
   type ReplyCategory,
 } from './constants';
+import { applyBounce, onlyCopyFailed } from './bounce';
 import { notifyCandidate } from './notify';
 import {
   cancelPendingFollowUps,
@@ -23,6 +24,7 @@ import {
   insertReply,
   isUnseen,
   inTransaction,
+  listAnsweredByTeam,
   listMessages,
   listReplies,
   loadOutreach,
@@ -37,11 +39,14 @@ import {
   type MessageRow,
 } from './queries';
 import type { CategorySource } from './schema';
+import { teamStageOf } from './tracker';
 import {
+  isEnded,
   isRealReply,
   MAX_REPLY_CHARS,
   MAX_REPLY_CHARS_FOR_AI,
   STAGE_LABEL,
+  TRACKER_STAGES,
   type ManualStage,
 } from './types';
 
@@ -160,14 +165,6 @@ async function applyReplyState(tx: DbOrTx, pitchId: number, userId: number, now:
   }
 }
 
-/** Mark, or clear, the message a bounce came back for. */
-async function applyBounce(tx: DbOrTx, pitchId: number, messageId: number, now: Date) {
-  const bounced = (await listReplies(pitchId, tx)).some(
-    (reply) => reply.messageId === messageId && reply.category === 'bounce',
-  );
-  await updateMessage(tx, messageId, { bouncedAt: bounced ? now : null });
-}
-
 /**
  * A message that counts as sent on the candidate's word: ask the mailbox for it again by its
  * Message-ID. Its search can lag, so it may show now what it did not show then. Returns the
@@ -240,6 +237,8 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
       const body = tidy(reply.bodyText, MAX_REPLY_CHARS);
       const fromAddress = tidy(reply.from, 320).toLowerCase();
       const { category, source, suspected } = await classify(reply, body);
+      const sentTo = messages.find((message) => message.id === messageId);
+      let isNextReady = false;
       const isNew = await inTransaction(async (tx) => {
         // Disconnected while this was being read: it is not kept.
         if (mailboxId !== null && !(await holdConnected(tx, outreach.userId, mailboxId))) {
@@ -263,9 +262,12 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
           await insertEvent(tx, {
             ...event,
             kind: 'bounced',
-            detail: 'The message could not be delivered',
+            detail:
+              sentTo && onlyCopyFailed(sentTo, body)
+                ? `The copy to ${sentTo.ccEmail} could not be delivered. The email itself went.`
+                : 'The message could not be delivered',
           });
-          await applyBounce(tx, pitchId, messageId, now);
+          isNextReady = await applyBounce(tx, pitchId, messageId, now);
         } else if (category === 'auto_reply') {
           await insertEvent(tx, {
             ...event,
@@ -290,6 +292,13 @@ export async function checkReplies(pitchId: number, options: { now?: Date } = {}
       });
       if (!isNew) continue;
       stored += 1;
+      if (isNextReady) {
+        await notifyCandidate(outreach.userId, {
+          subject: 'an email came back undelivered',
+          body: 'An address on one of your pitches did not work. The email is ready for the next person on it. Nothing is sent until you read it, approve it and press Send.',
+          path: `/tracker/${pitchId}`,
+        });
+      }
       if (isRealReply(category)) {
         await notifyCandidate(outreach.userId, {
           subject: 'you have a reply',
@@ -333,6 +342,29 @@ export async function setReplyCategory(
 }
 
 /**
+ * A hiring team on Rolish has answered: shortlisted it, taken it further or said no. The
+ * emails that go "if nobody answers" stop, as they do when a reply arrives.
+ */
+export async function stopAnsweredFollowUps(limit: number, now: Date): Promise<number> {
+  const answered = await listAnsweredByTeam(limit);
+  for (const { pitchId, userId } of answered) {
+    await inTransaction(async (tx) => {
+      if (!(await lockOwnOutreach(tx, userId, pitchId))) return;
+      const cancelled = await cancelPendingFollowUps(tx, pitchId, 'stage');
+      if (cancelled === 0) return;
+      await insertEvent(tx, {
+        pitchId,
+        userId,
+        kind: 'follow_ups_cancelled',
+        detail: `${cancelled} cancelled because the hiring team answered`,
+        occurredAt: now,
+      });
+    });
+  }
+  return answered.length;
+}
+
+/**
  * The candidate says where a sent pitch stands now. Pending follow-ups stop. For one they
  * sent themself they set every stage, "Replied" too: Rolish cannot see any of it.
  */
@@ -358,6 +390,18 @@ export async function setStage(
       }
     });
     return;
+  }
+  // Where a hiring team on Rolish has it counts too: it is not set back from there.
+  const theirs = teamStageOf(await getOwnApplicationForPitch(userId, pitchId));
+  if (theirs && isEnded(theirs)) {
+    throw errors.conflict('The hiring team is not moving forward, so this application has ended.');
+  }
+  if (
+    theirs &&
+    !isEnded(parsed.data) &&
+    TRACKER_STAGES.indexOf(parsed.data) < TRACKER_STAGES.indexOf(theirs)
+  ) {
+    throw errors.conflict('The hiring team has already taken it further than that.');
   }
   await inTransaction(async (tx) => {
     const outreach = await lockOwnOutreach(tx, userId, pitchId);

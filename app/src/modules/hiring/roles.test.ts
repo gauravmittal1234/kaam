@@ -83,6 +83,16 @@ describe('posting a role', () => {
     });
   });
 
+  it('has been listed since the day candidates are told, not since we first read it', async () => {
+    const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
+    const postedAt = new Date('2026-12-20T00:00:00Z');
+    await getPool().query('UPDATE roles SET posted_at = $2 WHERE id = $1', [roleId, postedAt]);
+    expect((await listCompanyRoles(meera.actor))[0]?.listedAt).toEqual(postedAt);
+    expect((await getCompanyRole(meera.actor, roleId))?.listedAt).toEqual(postedAt);
+    await getPool().query('UPDATE roles SET posted_at = NULL WHERE id = $1', [roleId]);
+    expect((await listCompanyRoles(meera.actor))[0]?.listedAt).toBeNull();
+  });
+
   it('flows into matching exactly like a feed role', async () => {
     const { roleId } = await postRole(meera.actor, ROLE, { now: NOW });
     expect((await listMatchableRoles(0, 50)).map((role) => role.id)).toContain(roleId);

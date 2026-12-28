@@ -203,6 +203,31 @@
   font: var(--t-meta);
 }
 
+/* ---- why a company waits ---- */
+.why {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 16px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+}
+.why h2 {
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.why p {
+  color: var(--ink2);
+}
+.why a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--ind);
+}
+
 /* ---- a part of a page ---- */
 .part {
   display: grid;
@@ -225,6 +250,12 @@
 .about {
   margin-block: -4px;
   color: var(--mute);
+}
+.howList {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 8px;
 }
 .about a {
   color: var(--ind);
@@ -776,62 +807,8 @@
     padding-block: 10px;
   }
 }
-@media (max-width: 640px) {
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  /* The name and how old, with the count at the edge. */
-  .tiles li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 16px;
-    padding: 12px 44px 12px var(--pad);
-  }
-  .tiles strong {
-    grid-area: 1 / 2 / 3 / 3;
-    align-self: center;
-    font: 600 28px/36px var(--disp);
-  }
-  .tiles svg {
-    top: 50%;
-    right: 14px;
-    margin-top: -8px;
-  }
-  .search {
-    width: calc(100vw - 2 * var(--gutter));
-  }
-  .lines {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lines li {
-    padding: 12px var(--pad);
-  }
-  .lines li + li {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .lines p {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .lines strong {
-    font: var(--t-section);
-  }
-  .money {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .recordHead .buttons {
-    width: 100%;
-  }
-  .log li {
-    align-items: flex-start;
-    gap: 10px;
-    padding-block: 12px;
-  }
-  .log .logIcon {
-    display: none;
-  }
+/* A table needs room for its buttons beside the facts: narrower than this, a row is stacked. */
+@media (max-width: 860px) {
   .table thead {
     position: absolute;
     width: 1px;
@@ -892,22 +869,6 @@
   .table .buttons:has(> :only-child [data-variant='ghost'], > [data-variant='ghost']:only-child) {
     margin-left: -12px;
   }
-  .sides {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sides > svg {
-    display: none;
-  }
-  .overdue li {
-    flex-wrap: wrap;
-    padding-block: 10px;
-  }
-  .overdue a {
-    flex-basis: 100%;
-  }
-  .overdue li svg {
-    display: none;
-  }
   /* A long list: a person on two lines, with the button at the edge. */
   .short .table tr {
     position: relative;
@@ -925,6 +886,97 @@
     margin: 0;
   }
   .table td[data-empty] {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  /* The name and how old, with the count at the edge. */
+  .tiles li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    padding: 12px 44px 12px var(--pad);
+  }
+  .tiles strong {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    font: 600 28px/36px var(--disp);
+  }
+  .tiles svg {
+    top: 50%;
+    right: 14px;
+    margin-top: -8px;
+  }
+  .search {
+    width: calc(100vw - 2 * var(--gutter));
+  }
+  .lines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lines li {
+    padding: 12px var(--pad);
+  }
+  .lines li + li {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .lines p {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .lines strong {
+    font: var(--t-section);
+  }
+  .money {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recordHead .buttons {
+    width: 100%;
+  }
+  .log li {
+    align-items: flex-start;
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .log .logIcon {
+    display: none;
+  }
+  .finds > * {
+    flex: 1 1 100%;
+  }
+  .why a {
+    min-height: 44px;
+  }
+  .case {
+    gap: 12px;
+    padding-block: 16px;
+  }
+  .quote {
+    padding: 12px 16px;
+  }
+  .sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+  .side > span:first-child {
+    display: none;
+  }
+  .sides > svg {
+    display: none;
+  }
+  .overdue li {
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+  .overdue a {
+    flex-basis: 100%;
+  }
+  .overdue li svg {
     display: none;
   }
 }

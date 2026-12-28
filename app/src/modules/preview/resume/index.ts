@@ -1,0 +1,69 @@
+import { errors } from '@/lib/errors';
+import { Gate } from '@/lib/http/gate';
+import { looksLikeZip } from '@/lib/zip';
+import { MAX_RESUME_LETTERS } from '../choices';
+import { docxLines } from './docx';
+import { linesOf, linesOfPages, linesOfText, type ResumeLine } from './lines';
+import { MAX_PAGES, readPdfRows, type PdfProblem } from './pdf';
+
+/**
+ * A stranger's resume, read into lines and nothing more. It lives in this process's memory for as
+ * long as one request: nothing here stores it, logs it or gives it to anybody, and no AI reads it.
+ */
+
+export type { ResumeLine } from './lines';
+
+/** Files opened at once, for all visitors together, and how many more may wait. */
+const files = new Gate(2, 4, () =>
+  errors.rateLimited('Many people are doing this right now. Try again in a minute.'),
+);
+
+const PASTE = 'Paste the text instead.';
+const PDF_PROBLEM: Record<PdfProblem, string> = {
+  locked: `That PDF is locked with a password. Save it without one, or paste the text instead.`,
+  damaged: `We could not open that PDF. ${PASTE}`,
+  too_long: `That PDF is longer than a resume. Add one with up to ${MAX_PAGES} pages.`,
+  too_slow: `That PDF took too long to open. ${PASTE}`,
+};
+const SCAN = `We found no words in that PDF. It may be a scan or a photo. ${PASTE}`;
+
+const lettersOf = (lines: ResumeLine[]) =>
+  lines.reduce((sum, { text }) => sum + (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0), 0);
+
+/** The kind of a file is read from its first bytes: a phone may call it anything. */
+export function readResumeFile(bytes: Uint8Array): Promise<ResumeLine[]> {
+  return files.run(async () => {
+    const start = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+    if (start.includes('%PDF-')) {
+      const answer = await readPdfRows(bytes);
+      if ('problem' in answer) throw errors.validation(PDF_PROBLEM[answer.problem]);
+      return enough(linesOfPages(answer.pages), SCAN);
+    }
+    if (looksLikeZip(bytes)) {
+      const lines = docxLines(bytes);
+      if (!lines) throw errors.validation(`We could not open that Word file. ${PASTE}`);
+      return enough(linesOf(lines), `We found no words in that Word file. ${PASTE}`);
+    }
+    if (start.startsWith('\u00d0\u00cf\u0011\u00e0'))
+      throw errors.validation(
+        'That is an older Word file (.doc), or one with a password. Save it as PDF or .docx, or paste the text instead.',
+      );
+    throw errors.validation('Add your resume as a PDF or a Word file (.docx), or paste the text.');
+  });
+}
+
+export function readResumeText(text: string): ResumeLine[] {
+  if (text.length > MAX_RESUME_LETTERS)
+    throw errors.validation('That is too long. Paste the resume only, up to 50,000 characters.');
+  return enough(linesOfText(text), 'Paste the text of your resume first.');
+}
+
+function enough(lines: ResumeLine[], nothing: string): ResumeLine[] {
+  const letters = lettersOf(lines);
+  if (letters === 0) throw errors.validation(nothing);
+  if (letters < 100)
+    throw errors.validation(
+      'We found only a few words, too few for a resume. Add the whole resume, or paste its text.',
+    );
+  return lines;
+}

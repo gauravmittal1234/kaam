@@ -11,13 +11,19 @@ import {
   Money,
   Popover,
   RangeBar,
+  TipSlot,
 } from '@/components/ui';
 import { Fit } from '@/components/job-card';
 import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { shortRupees } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
-import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
+import {
+  getApplyPreview,
+  getCompanyStanding,
+  getPostedRoleInfo,
+  splitPosted,
+} from '@/modules/hiring';
 import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import {
   evidencePairs,
@@ -36,7 +42,6 @@ import {
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
-import { KnownPeopleCard } from '@/modules/network/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -44,11 +49,20 @@ import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getConfirmedProfile } from '@/modules/profile';
+import { lookOver } from '@/modules/reach';
+import { Cautions, RemoveJobButton } from '@/modules/reach/components';
 import { getRole } from '@/modules/roles';
+import { PhoneFold } from './PhoneFold';
+import { WhoAnswers } from './WhoAnswers';
+import { WordIn } from './WordIn';
 import own from './role.module.css';
 
+/** Up to about this many letters, a posting is much shorter than the reasons are. */
+const SHORT_POSTING = 900;
 /** The strongest come first; the rest are one press away. */
 const FITS_SHOWN = 3;
+/** What the job is, and what is done in it. */
+const OPEN_SECTIONS = 2;
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
 
 /**
@@ -66,8 +80,11 @@ export async function RoleDetail({
 }) {
   // A role is shown only alongside the caller's own match for it.
   const match = await getMatchForRole(userId, roleId);
-  const role = match ? await getRole(roleId) : null;
+  const role = match ? await getRole(roleId, userId) : null;
   if (!role || !match) return null;
+  // Found by the candidate and seen by nobody else: there is no board to speak of.
+  const isAdded = role.isPrivate;
+  const seen = isAdded ? lookOver(role.descriptionText) : null;
   const company = await getCompany(role.companyId);
   const logo = (await getCompanyLogos([role.companyId])).get(role.companyId);
   const pitchId = (await getPitchIdsForRoles(userId, [role.id])).get(role.id) ?? null;
@@ -101,31 +118,43 @@ export async function RoleDetail({
       ])
     : [];
   const canPitch =
-    pitchId !== null || (role.isOpen && Boolean(standing?.isReviewed) && isPitchDraftingOn());
+    pitchId !== null || (role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
   const applyHost = hostOfLink(role.applyUrl);
-  const applyLink = appliesHere ? null : (
-    <div className={styles.apply}>
-      <ButtonLink
-        href={role.applyUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant={canPitch ? 'ghost' : 'outline'}
-        prefetch={false}
-      >
-        {canPitch ? null : <Icon name="external" size="sm" />}
-        {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
-        <span className="visually-hidden"> (opens in a new tab)</span>
-      </ButtonLink>
-      {applyHost ? (
-        <p className={styles.small} data-testid="apply-host">
-          Opens {applyHost}
-        </p>
-      ) : null}
-    </div>
-  );
+  const applyLink =
+    appliesHere || !role.applyUrl ? null : (
+      <div className={styles.apply}>
+        <ButtonLink
+          href={role.applyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant={canPitch ? 'ghost' : 'outline'}
+          prefetch={false}
+        >
+          {canPitch ? null : <Icon name="external" size="sm" />}
+          {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </ButtonLink>
+        {applyHost ? (
+          <p className={styles.small} data-testid="apply-host">
+            Opens {applyHost}
+          </p>
+        ) : null}
+      </div>
+    );
   const profile = await getConfirmedProfile(userId);
   const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
-  const sections = postingSections(role.descriptionText);
+  // What a hiring user typed in fields of their own stands beside the text, once.
+  const typed = role.provider === 'kaam' ? splitPosted(role.descriptionText) : null;
+  const sections = postingSections(typed?.description ?? role.descriptionText);
+  const asked = [
+    { label: 'Experience', value: typed?.experience },
+    { label: 'Skills', value: typed?.skills.join(', ') },
+  ].filter(({ value }) => value);
+  const isShort =
+    sections
+      .filter((section, index) => section.title === null || index < OPEN_SECTIONS)
+      .reduce((sum, { text }) => sum + text.length + 40 * text.split('\n').length, 0) <
+    SHORT_POSTING;
   const now = new Date();
 
   const Title = inPane ? 'h2' : 'h1';
@@ -153,7 +182,7 @@ export async function RoleDetail({
   const unknown = companyFacts.filter((fact) => fact.value === null);
   // One line under the job: the company in a few facts, and where each comes from.
   const facts = (
-    <div className={own.about} data-testid="role-facts">
+    <div className={own.about} data-testid="role-facts" data-rest>
       <dl className={own.line}>
         {companyFacts
           .filter((fact) => fact.value !== null)
@@ -173,11 +202,13 @@ export async function RoleDetail({
       <Popover label="Where this comes from">
         <ul className={styles.factSources} data-testid="fact-sources">
           <li>
-            {role.provider === 'manual'
-              ? 'A sample role. It is not read from a job board.'
-              : role.provider === 'kaam'
-                ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
-                : 'Dates: the company’s job board, each time we read it.'}
+            {isAdded
+              ? 'You added this job. Nobody else on Rolish sees it.'
+              : role.provider === 'manual'
+                ? 'A sample role. It is not read from a job board.'
+                : role.provider === 'kaam'
+                  ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                  : 'Dates: the company’s job board, each time we read it.'}
           </li>
           {factSources.map((source) => (
             <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
@@ -185,8 +216,9 @@ export async function RoleDetail({
             </li>
           ))}
           <li>
-            First seen by us {formatDay(role.firstSeenAt)} · Last checked{' '}
-            {formatDay(role.lastSeenAt)}
+            {isAdded
+              ? `Added ${formatDay(role.firstSeenAt)}. We do not check it again.`
+              : `First seen by us ${formatDay(role.firstSeenAt)} · Last checked ${formatDay(role.lastSeenAt)}`}
           </li>
           {unknown.length > 0 ? (
             <li>Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.</li>
@@ -220,13 +252,18 @@ export async function RoleDetail({
       roleId={role.id}
       roleTitle={role.title}
       pitchId={pitchId}
+      isApplied={(preview?.applicationId ?? null) !== null}
       size="md"
       variant="primary"
     />
   ) : null;
   const actions = (
     <div className={own.actions}>
-      {pitchButton ? <div className={own.pitch}>{pitchButton}</div> : null}
+      {pitchButton ? (
+        <div className={own.pitch} data-tip="job-pitch">
+          {pitchButton}
+        </div>
+      ) : null}
       <SaveButton roleId={role.id} title={role.title} state={match.state} />
       <MoreMenu about={role.title}>
         {canPitch ? applyLink : null}
@@ -239,9 +276,14 @@ export async function RoleDetail({
             size="md"
           />
         ) : null}
-        <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
-          Share in a group
-        </ButtonLink>
+        {isAdded ? null : (
+          <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
+            Share in a group
+          </ButtonLink>
+        )}
+        {isAdded && role.isOpen && pitchId === null ? (
+          <RemoveJobButton roleId={role.id} title={role.title} />
+        ) : null}
         {match.state === 'dismissed' ? null : (
           <NotForMeButton roleId={role.id} title={role.title} />
         )}
@@ -250,17 +292,21 @@ export async function RoleDetail({
   );
   const flags =
     !role.isOpen ||
+    isAdded ||
     role.provider === 'kaam' ||
     match.isOutsidePreferences ||
     match.state === 'dismissed' ? (
       <div className={styles.roleBadges}>
-        {!role.isOpen ? <Badge tone="red">No longer listed</Badge> : null}
+        {!role.isOpen ? <Badge tone="red">{isAdded ? 'Removed' : 'No longer listed'}</Badge> : null}
+        {isAdded ? <Badge tone="indigo">Added by you</Badge> : null}
         {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Rolish</Badge> : null}
         {match.isOutsidePreferences ? <Badge tone="amber">Outside your preferences</Badge> : null}
         {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
       </div>
     ) : null;
-  const when = `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
+  const when = isAdded
+    ? formatDay(role.firstSeenAt)
+    : `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
   // On a scale only where there is something to hold it against: similar roles, in the same terms.
   const scale =
     pay?.posted?.currency === 'INR' &&
@@ -277,7 +323,8 @@ export async function RoleDetail({
 
   const notices = (
     <>
-      {standing && !standing.isReviewed ? (
+      <WhoAnswers companyId={role.companyId} />
+      {standing && !standing.mayBeWrittenTo ? (
         <p className={styles.notice} data-testid="not-reviewed">
           <Icon name="alert" size="sm" />
           <span>
@@ -299,12 +346,21 @@ export async function RoleDetail({
         <p className={styles.notice}>
           <Icon name="alert" size="sm" />
           <span>
-            {role.provider === 'kaam'
-              ? 'The company closed this role.'
-              : `This role was not on the company’s job board the last two times we looked. It was last seen on ${formatDay(role.lastSeenAt)}.`}
+            {isAdded
+              ? 'You took this job off your list.'
+              : role.provider === 'kaam'
+                ? 'The company closed this role.'
+                : `This role was not on the company’s job board the last two times we looked. It was last seen on ${formatDay(role.lastSeenAt)}.`}
           </span>
         </p>
       ) : null}
+      {seen?.closedLine && role.isOpen ? (
+        <p className={styles.notice} data-testid="posting-closed">
+          <Icon name="alert" size="sm" />
+          <span>The post says it may be closed: “{seen.closedLine}”</span>
+        </p>
+      ) : null}
+      {seen ? <Cautions cautions={seen.cautions} /> : null}
       {/* With no pitch to start, the posting itself is the next step. */}
       {canPitch ? null : applyLink}
     </>
@@ -338,6 +394,7 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
+      {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>
           <RangeBar
@@ -363,11 +420,13 @@ export async function RoleDetail({
               </div>
             ) : null}
             <div>
-              <dt>Posted</dt>
+              <dt>{isAdded ? 'Added' : 'Posted'}</dt>
               <dd>{when}</dd>
             </div>
           </dl>
-          {facts}
+          <PhoneFold label="About the company" openLabel="Hide the company">
+            {facts}
+          </PhoneFold>
           {flags}
           {notices}
         </>
@@ -389,25 +448,17 @@ export async function RoleDetail({
       ) : null}
     </>
   );
-  const whyYou = (
-    <Card>
-      <CardHeader
-        title="Why you"
-        actions={
-          <Popover isIconOnly label="How this is worked out">
-            Worked out from your profile and preferences on {formatDay(match.computedAt)}. The lines
-            are quoted from the posting and from your resume, unchanged.
-          </Popover>
-        }
-      />
-      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
-      <div className={own.reasons}>
+  // On a phone the pairs say it. What is missing or outside is never folded away.
+  const isCalm = pairs.length > 0 && gaps.length === 0;
+  const tail = (
+    <>
+      <div className={own.reasons} data-rest={(isCalm && outside.length === 0) || undefined}>
         {outside.length > 0 ? (
           <Reasons id="why-outside" title="Outside your preferences">
             <ReasonList reasons={outside} />
           </Reasons>
         ) : null}
-        <Reasons id="why-fits" title="Why it matches">
+        <Reasons id="why-fits" title="Why it matches" isRest={pairs.length > 0}>
           {fits.length > 0 ? (
             <>
               <ReasonList reasons={fits.slice(0, FITS_SHOWN)} />
@@ -422,7 +473,7 @@ export async function RoleDetail({
             <p className={styles.small}>Nothing we compared lines up with this role.</p>
           )}
         </Reasons>
-        <Reasons id="why-missing" title="What’s missing">
+        <Reasons id="why-missing" title="What’s missing" isRest={isCalm}>
           {gaps.length > 0 ? (
             <ReasonList reasons={gaps} />
           ) : (
@@ -437,7 +488,7 @@ export async function RoleDetail({
         </Reasons>
       </div>
       {match.aiNote ? (
-        <div className={own.ai}>
+        <div className={own.ai} data-rest={pairs.length > 0 || undefined}>
           <div className={styles.aiNote} data-testid="ai-note">
             <p>{match.aiNote}</p>
             <small>
@@ -450,6 +501,27 @@ export async function RoleDetail({
           </div>
         </div>
       ) : null}
+    </>
+  );
+  const whyYou = (
+    <Card>
+      <CardHeader
+        title="Why you"
+        actions={
+          <Popover isIconOnly label="How this is worked out">
+            Worked out from your profile and preferences on {formatDay(match.computedAt)}. The lines
+            are quoted from the posting and from your resume, unchanged.
+          </Popover>
+        }
+      />
+      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
+      {pairs.length > 0 ? (
+        <PhoneFold label="See all the reasons" openLabel="Show fewer reasons">
+          {tail}
+        </PhoneFold>
+      ) : (
+        tail
+      )}
     </Card>
   );
   const posting = (
@@ -464,8 +536,7 @@ export async function RoleDetail({
                 <Words text={section.text} />
               </div>
             ) : (
-              // The first two are open: what the job is, and what is done in it.
-              <details key={index} className={own.fold} open={index < 2}>
+              <details key={index} className={own.fold} open={index < OPEN_SECTIONS}>
                 <summary>
                   <h3>{section.title}</h3>
                   <Icon name="down" size="sm" />
@@ -480,6 +551,16 @@ export async function RoleDetail({
       ) : (
         <p className={own.words}>The posting has no description.</p>
       )}
+      {asked.length > 0 ? (
+        <dl className={`${own.line} ${own.asked}`} data-testid="posting-facts">
+          {asked.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {role.otherPostings.length > 0 ? (
         <div className={own.words}>
           <p className={styles.small}>
@@ -499,25 +580,22 @@ export async function RoleDetail({
       ) : null}
     </Card>
   );
-  const people =
-    known.total > 0 ? (
-      <div id="known-people" className={styles.anchor}>
-        <KnownPeopleCard
-          companyId={role.companyId}
-          companyName={role.companyName}
-          total={known.total}
-          people={known.people}
-          role={{ title: role.title, companyName: role.companyName }}
-        />
-      </div>
-    ) : null;
+  const people = (
+    <div id="known-people" className={styles.anchor}>
+      <WordIn userId={userId} role={role} known={known} />
+    </div>
+  );
   if (inPane) {
     return (
       <div className={own.pane}>
         {hero}
         <div className={own.paneBody}>
           <p className={own.paneLine}>
-            {[where, kindOfWork, `Posted ${when.charAt(0).toLowerCase()}${when.slice(1)}`]
+            {[
+              where,
+              kindOfWork,
+              `${isAdded ? 'Added' : 'Posted'} ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -537,22 +615,44 @@ export async function RoleDetail({
     <>
       {hero}
       {apply}
-      {/* What they ask for and what the candidate has, side by side. */}
-      <div className={own.two}>
-        <div>
+      {isShort ? (
+        // Too little text to stand beside the reasons: it shares a row with the people instead.
+        <>
           {whyYou}
-          {people}
+          <div className={own.two} data-short>
+            {posting}
+            {people}
+          </div>
+        </>
+      ) : (
+        // What they ask for and what the candidate has, side by side.
+        <div className={own.two}>
+          <div>
+            {whyYou}
+            {people}
+          </div>
+          <div>{posting}</div>
         </div>
-        <div>{posting}</div>
-      </div>
+      )}
       {pitchButton ? <ActionBar isPhoneOnly>{pitchButton}</ActionBar> : null}
     </>
   );
 }
 
-function Reasons({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Reasons({
+  id,
+  title,
+  isRest,
+  children,
+}: {
+  id: string;
+  title: string;
+  /** Behind the press on a phone. */
+  isRest?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} data-rest={isRest || undefined}>
       <h3 id={id}>{title}</h3>
       {children}
     </section>

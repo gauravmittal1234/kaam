@@ -28,6 +28,7 @@ import {
   PENDING_STATUSES,
   REPLY_CATEGORY_LABEL,
   STAGE_LABEL,
+  stageName,
   TRACKER_STAGES,
   type MessageView,
 } from '@/modules/outreach/types';
@@ -55,6 +56,9 @@ import {
  * Every tool gets the person from the access token, never from its input, and reads only
  * through functions that take that person's id.
  */
+
+/** Said of a pitch that answers no posting, so that nobody speaks of a job there. */
+const NO_POSTED_JOB = 'none: the person wrote to the company with an idea';
 
 export type RecordType = 'role' | 'pitch' | 'tracker' | 'conversation' | 'session';
 
@@ -232,7 +236,11 @@ async function nameCompanies(items: NamedCompany[]) {
     return {
       company: line(companyName, 120),
       company_domain: line(standing?.domain ?? null, 255),
-      company_review: standing?.isReviewed ? null : 'not reviewed by Rolish',
+      company_review: standing?.isReviewed
+        ? null
+        : standing?.isPrivate
+          ? 'named by the person themselves; not checked by Rolish'
+          : 'not reviewed by Rolish',
     };
   };
 }
@@ -372,7 +380,7 @@ export const TOOLS: Tool[] = [
     annotations: READ,
     run: async (input, { userId }) => {
       const match = await getMatchWithoutPay(userId, input.role_id);
-      const role = match ? await getRole(input.role_id) : null;
+      const role = match ? await getRole(input.role_id, userId) : null;
       if (!match || !role) throw errors.notFound('That role is not in your matches.');
       return {
         data: {
@@ -421,7 +429,7 @@ export const TOOLS: Tool[] = [
       const named = await nameCompanies(list.items);
       const roles = await Promise.all(
         list.items.map(async (item) => {
-          const role = await getRole(item.roleId);
+          const role = await getRole(item.roleId, userId);
           return {
             role_id: item.roleId,
             title: line(item.title),
@@ -463,6 +471,7 @@ export const TOOLS: Tool[] = [
             pitch_id: pitch.id,
             role_id: pitch.roleId,
             role: line(pitch.roleTitle),
+            ...(pitch.isDirect ? { posted_job: NO_POSTED_JOB } : {}),
             ...named(pitch),
             status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : pitch.status,
             updated_at: time(pitch.updatedAt),
@@ -510,6 +519,7 @@ export const TOOLS: Tool[] = [
           pitch_id: pitch.id,
           role_id: pitch.role.id,
           role: line(pitch.role.title),
+          ...(pitch.role.isDirect ? { posted_job: NO_POSTED_JOB } : {}),
           ...(await nameCompany({
             companyId: pitch.company.id,
             companyName: pitch.company.name,
@@ -561,6 +571,7 @@ export const TOOLS: Tool[] = [
             role: line(item.roleTitle),
             ...named(item),
             stage: item.stage,
+            stage_label: stageName(item),
             last_activity_at: time(item.lastAt),
             sent_at: time(item.sentAt),
             applied_through_rolish_at: time(item.appliedAt),

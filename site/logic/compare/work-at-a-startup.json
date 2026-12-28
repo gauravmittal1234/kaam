@@ -1,0 +1,33 @@
+{
+ "name": "Work at a Startup",
+ "group": "global",
+ "order": 5,
+ "page": false,
+ "site": "https://www.ycombinator.com/jobs",
+ "sources": {
+  "home": {
+   "name": "Y Combinator: jobs",
+   "url": "https://www.ycombinator.com/jobs",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "Y Combinator’s own list of jobs at the startups it has funded",
+   "source": "home"
+  },
+  "suits": {
+   "say": "People aiming for young startups, many of them in the US",
+   "source": "home"
+  },
+  "price": {
+   "say": "Free",
+   "source": "home"
+  },
+  "runs": {
+   "say": "Website",
+   "source": "home"
+  }
+ },
+ "rows": []
+}

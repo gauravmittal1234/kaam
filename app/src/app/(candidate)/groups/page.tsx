@@ -23,10 +23,11 @@ import {
 import {
   Feed,
   GrievanceNote,
-  GroupCard,
+  GroupBand,
   GroupMark,
   groupStyles as styles,
   JoinButton,
+  PartyCard,
   PostToGroup,
   ProfileForm,
   sizeOf,
@@ -38,9 +39,8 @@ import { NetworkTabs } from '@/modules/insiders/components';
 export const metadata: Metadata = { title: 'Groups', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-/** Whole rows of three. */
-const OPEN_SHOWN = 6;
-const ROW = 3;
+/** One shown large, and the rest beside it. */
+const OPEN_SHOWN = 5;
 /** Kinds of group people start: each opens the form with its topic ticked. */
 const STARTERS: { topic: GroupTopic; idea: string }[] = [
   { topic: 'interview_prep', idea: 'Practise with others who have a round coming up' },
@@ -58,7 +58,7 @@ export default async function GroupsPage() {
   const hasGroups = groups.length > 0;
   // Somebody in no group sees which ones they could join, without another page.
   const found = hasGroups ? [] : (await listOpenGroups(user.id, { topic: null, page: 1 })).items;
-  const open = found.slice(0, found.length >= OPEN_SHOWN ? OPEN_SHOWN : ROW);
+  const open = found.slice(0, OPEN_SHOWN);
   const tabs = <NetworkTabs current="/groups" isBookingOn={isBookingOn()} />;
   const appear = (
     <DrawerButton label="How you appear" title="How you appear">
@@ -67,55 +67,86 @@ export default async function GroupsPage() {
   );
 
   if (!hasGroups) {
+    // What anybody may see of an open group: its name, what it is for and its size. Never its posts.
+    const [first, ...others] = open;
     return (
       <Stack>
         <PageHeader title="Groups" actions={appear} />
         {tabs}
-        <Card className={styles.welcome}>
+        <div className={styles.welcome}>
           <div>
             <h2>You are not in any group yet</h2>
             <p>
-              Candidates share roles, interview notes and advice here. Hiring teams cannot see it.
+              Candidates share jobs, interview notes and advice here. Only members read the posts,
+              and hiring teams cannot see any of it.
             </p>
-            <ButtonLink href="/groups/new" variant={open.length > 0 ? 'outline' : 'primary'}>
-              {open.length > 0 ? 'Create a group' : 'Create the first group'}
-            </ButtonLink>
           </div>
           <Art name="groups" />
-        </Card>
-        {open.length > 0 ? (
-          <section className={styles.block}>
-            <header>
-              <h2>Join one now</h2>
-              <Link href="/groups/browse">See all</Link>
-            </header>
-            <ul className={styles.groups} aria-label="Groups you can join">
-              {open.map((group) => (
-                <GroupCard
-                  key={group.groupId}
-                  group={group}
-                  level="h3"
-                  action={<JoinButton groupId={group.groupId} name={group.name} inList />}
-                />
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <section className={styles.block}>
-            <header>
-              <h2>Or start from an idea</h2>
-            </header>
-            <ul className={styles.starters}>
-              {STARTERS.map(({ topic, idea }) => (
-                <li key={topic}>
-                  <Icon name={TOPIC_ICON[topic]} />
-                  <Link href={`/groups/new?topic=${topic}`}>{TOPIC_LABEL[topic]}</Link>
-                  <p>{idea}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        </div>
+        {first ? (
+          <div className={styles.finds} data-one={others.length === 0 || undefined}>
+            <section className={styles.firstFind} aria-label="A group to start with">
+              <GroupBand group={{ ...first, joinMode: 'open' }} level="h3" />
+              <div>
+                <ul className={styles.facts}>
+                  {first.topics.length > 0 ? (
+                    <li>
+                      <Icon name="flag" size="sm" />
+                      {first.topics.map((topic) => TOPIC_LABEL[topic]).join(', ')}
+                    </li>
+                  ) : null}
+                  <li>
+                    <Icon name="eye" size="sm" />
+                    Members will see your display name, and nothing else about you.
+                  </li>
+                </ul>
+                <JoinButton groupId={first.groupId} name={first.name} />
+              </div>
+            </section>
+            {others.length > 0 ? (
+              <Card className={styles.moreFinds}>
+                <header>
+                  <h2>More you can join</h2>
+                  <Link href="/groups/browse">See all</Link>
+                </header>
+                <ul aria-label="Groups you can join">
+                  {others.map((group) => (
+                    <li key={group.groupId} data-testid="open-group">
+                      <GroupMark name={group.name} topics={group.topics} />
+                      <div>
+                        <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
+                        <p>
+                          {sizeOf(group.memberCount)}
+                          {group.topics[0] ? ` · ${TOPIC_LABEL[group.topics[0]]}` : ''}
+                        </p>
+                      </div>
+                      <JoinButton groupId={group.groupId} name={group.name} inList />
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+          </div>
+        ) : null}
+        <PartyCard />
+        <section className={styles.begin}>
+          <div>
+            <h2>{first ? 'Or start your own' : 'Start a group for more people'}</h2>
+            <p>Open to all, or only for people you invite.</p>
+            <ButtonLink href="/groups/new" variant={first ? 'outline' : 'primary'}>
+              {first ? 'Create a group' : 'Create the first group'}
+            </ButtonLink>
+          </div>
+          <ul>
+            {STARTERS.map(({ topic, idea }) => (
+              <li key={topic}>
+                <Icon name={TOPIC_ICON[topic]} />
+                <Link href={`/groups/new?topic=${topic}`}>{TOPIC_LABEL[topic]}</Link>
+                <p>{idea}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
         <div className={styles.foot}>
           <p className={styles.small}>Someone sent you an invite link? Open it to join.</p>
           <GrievanceNote />
@@ -139,6 +170,7 @@ export default async function GroupsPage() {
         }
       />
       {tabs}
+      {groups.some((group) => group.isParty) ? null : <PartyCard />}
       <div className={styles.home}>
         <aside className={styles.homeGroups}>
           <h2>Your groups</h2>

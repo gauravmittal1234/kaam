@@ -22,11 +22,13 @@ import {
   setPageEnabled,
   setReplyCategory,
   setStage,
+  isEnded,
   SETTLE_ANSWERS,
   settleSend,
   type SettleResult,
   undoSelfSent,
 } from '@/modules/outreach';
+import { clearReminder } from '@/modules/reminders';
 import { asCandidate, type ActionResult } from './as-candidate';
 
 /**
@@ -203,6 +205,7 @@ export async function setStageAction(pitchId: unknown, stage: unknown): Promise<
     const id = pitchIdOf(pitchId);
     const value = parse(z.enum(OUTREACH_STAGES), stage, 'Choose one of the listed stages.');
     await setStage(user.id, id, value);
+    if (isEnded(value)) await clearReminder(user.id, id);
     refresh(id);
     return {};
   });

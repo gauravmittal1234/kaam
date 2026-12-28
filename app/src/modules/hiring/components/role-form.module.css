@@ -81,7 +81,7 @@
 }
 /* Browsers that cannot fit a field to its words. */
 @supports not (field-sizing: content) {
-  .sentence .blank[type='number'] {
+  .sentence .blank[data-figure] {
     width: 72px;
   }
 }
@@ -93,12 +93,8 @@
   color: var(--mute);
   font-weight: 400;
 }
-.sentence .blank[type='number'] {
-  appearance: textfield;
+.sentence .blank[data-figure] {
   text-align: center;
-}
-.sentence .blank[type='number']::-webkit-inner-spin-button {
-  appearance: none;
 }
 .sentence select.blank {
   cursor: pointer;

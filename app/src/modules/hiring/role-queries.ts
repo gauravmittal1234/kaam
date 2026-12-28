@@ -168,7 +168,7 @@ const roleColumns = {
   payInterval: roles.payInterval,
   engagement: roles.engagement,
   contractMonths: roles.contractMonths,
-  firstSeenAt: roles.firstSeenAt,
+  postedAt: roles.postedAt,
   closedAt: roles.closedAt,
 };
 
@@ -176,8 +176,19 @@ export async function loadCompanyRoleRows(companyId: number, roleId?: number) {
   return getDb()
     .select(roleColumns)
     .from(roles)
-    .where(and(eq(roles.companyId, companyId), roleId ? eq(roles.id, roleId) : undefined))
-    .orderBy(sql`${roles.closedAt} IS NOT NULL`, desc(roles.firstSeenAt), desc(roles.id))
+    .where(
+      and(
+        eq(roles.companyId, companyId),
+        // A job a candidate added is theirs alone.
+        isNull(roles.ownerUserId),
+        roleId ? eq(roles.id, roleId) : undefined,
+      ),
+    )
+    .orderBy(
+      sql`${roles.closedAt} IS NOT NULL`,
+      sql`coalesce(${roles.postedAt}, ${roles.firstSeenAt}) DESC`,
+      desc(roles.id),
+    )
     .limit(roleId ? 1 : 300);
 }
 
@@ -229,7 +240,7 @@ export async function loadRoleTotals(companyId: number) {
       applicants: sql<number>`(SELECT count(*)::int FROM applications a WHERE a.role_id = "roles"."id")`,
     })
     .from(roles)
-    .where(eq(roles.companyId, companyId))
+    .where(and(eq(roles.companyId, companyId), isNull(roles.ownerUserId)))
     .orderBy(sql`${roles.closedAt} IS NOT NULL`, desc(roles.firstSeenAt), desc(roles.id))
     .limit(300);
 }

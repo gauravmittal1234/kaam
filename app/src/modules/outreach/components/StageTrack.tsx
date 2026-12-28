@@ -4,9 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { setStageAction } from '@/app/actions/outreach';
 import { isUnreached, reach } from '@/components/forms';
-import { Button, Dialog, Icon } from '@/components/ui';
+import { Button, Dialog, Icon, TipSlot } from '@/components/ui';
 import { MANUAL_STAGES, OUTREACH_STAGES } from '../constants';
-import { STAGE_LABEL, type TrackerStage } from '../types';
+import {
+  isEnded as hasEnded,
+  STAGE_LABEL,
+  stageNames,
+  TRACKER_STAGES,
+  type Standing,
+  type TrackerStage,
+} from '../types';
 import own from './application.module.css';
 import styles from './outreach.module.css';
 
@@ -17,8 +24,9 @@ const TRACK = ['sent', 'replied', 'interview', 'offer'] as const;
  * words and in shape, so nothing rests on colour. An ended application shows only what
  * is known to have happened.
  */
-export function StageTrack({ stage, replyCount }: { stage: TrackerStage; replyCount: number }) {
-  const isEnded = ['closed', 'not_a_fit', 'withdrawn'].includes(stage);
+export function StageTrack({ stage, replyCount, team }: Standing) {
+  const names = stageNames({ stage, replyCount, team });
+  const isEnded = hasEnded(stage);
   const at = isEnded ? -1 : TRACK.indexOf(stage as (typeof TRACK)[number]);
   const isDone = (index: number) =>
     isEnded ? index === 0 || (index === 1 && replyCount > 0) : index < at;
@@ -34,7 +42,7 @@ export function StageTrack({ stage, replyCount }: { stage: TrackerStage; replyCo
           >
             {isDone(index) ? <Icon name="check" size="sm" /> : null}
             {isNow ? <span className="visually-hidden">Now: </span> : null}
-            {STAGE_LABEL[step]}
+            {names[step]}
             {isDone(index) ? <span className="visually-hidden"> (done)</span> : null}
           </li>
         );
@@ -60,6 +68,8 @@ export function StageSteps({
   pitchId,
   stages,
   current,
+  names = STAGE_LABEL,
+  reached = null,
   dates,
   canSet,
   isSelfSent,
@@ -68,6 +78,10 @@ export function StageSteps({
   pitchId: number;
   stages: TrackerStage[];
   current: TrackerStage;
+  /** What each step is called for this application. */
+  names?: Record<TrackerStage, string>;
+  /** How far a hiring team on Rolish has taken it: no step up to there can be set. */
+  reached?: TrackerStage | null;
   /** A day under a step, where one is known. */
   dates: Partial<Record<TrackerStage, string>>;
   canSet: boolean;
@@ -79,7 +93,13 @@ export function StageSteps({
   const [asking, setAsking] = useState<TrackerStage | null>(null);
   const [undo, setUndo] = useState<{ from: TrackerStage; to: TrackerStage } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const settable: readonly string[] = canSet ? (isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES) : [];
+  const isPast = (stage: TrackerStage) =>
+    reached !== null &&
+    !hasEnded(stage) &&
+    TRACKER_STAGES.indexOf(stage) < TRACKER_STAGES.indexOf(reached);
+  const settable: readonly TrackerStage[] = canSet
+    ? (isSelfSent ? OUTREACH_STAGES : MANUAL_STAGES).filter((stage) => !isPast(stage))
+    : [];
   const at = stages.indexOf(current);
   const isOver = ENDINGS.some(({ stage }) => stage === current);
   const endings = ENDINGS.filter(({ stage }) => stage !== current && settable.includes(stage));
@@ -105,6 +125,7 @@ export function StageSteps({
 
   return (
     <>
+      {settable.length > 0 ? <TipSlot id="application-stage" isInset /> : null}
       <ol className={own.steps} aria-label="Stage" data-busy={isPending || undefined}>
         {stages.map((stage, index) => {
           const isNow = index === at;
@@ -115,7 +136,7 @@ export function StageSteps({
                 {index < at ? <Icon name="check" size="sm" /> : null}
               </span>
               <span className={own.stepName} data-testid={isNow ? 'tracker-stage' : undefined}>
-                {STAGE_LABEL[stage]}
+                {names[stage]}
               </span>
               {canPress && index > at ? (
                 <span className={own.stepSet} aria-hidden="true">
@@ -135,7 +156,7 @@ export function StageSteps({
                 <button
                   type="button"
                   disabled={isPending}
-                  aria-label={`Move to ${STAGE_LABEL[stage]}`}
+                  aria-label={`Move to ${names[stage]}`}
                   onClick={() => press(stage)}
                 >
                   {words}
@@ -164,7 +185,7 @@ export function StageSteps({
               ...back.map((stage) => ({
                 stage,
                 label: 'It is on again',
-                about: `Moves it to ${STAGE_LABEL[stage]}`,
+                about: `Moves it to ${names[stage]}`,
               })),
             ].map(({ stage, label, about }) => (
               <li key={stage}>
@@ -185,7 +206,7 @@ export function StageSteps({
       <div role="status">
         {undo ? (
           <div className={own.undo} data-bottom-bar>
-            <span>Moved to {STAGE_LABEL[undo.to]}.</span>
+            <span>Moved to {names[undo.to]}.</span>
             <Button
               size="sm"
               variant="quiet"
@@ -209,7 +230,7 @@ export function StageSteps({
       <Dialog
         isAlert
         size="small"
-        title={asking ? `Move to ${STAGE_LABEL[asking]}?` : ''}
+        title={asking ? `Move to ${names[asking]}?` : ''}
         isOpen={asking !== null}
         isLocked={isPending}
         onClose={() => setAsking(null)}
@@ -232,7 +253,7 @@ export function StageSteps({
           {openFollowUps > 0
             ? `This stops ${openFollowUps === 1 ? 'the follow-up' : `the ${openFollowUps} follow-ups`} that ${openFollowUps === 1 ? 'has' : 'have'} not gone out. `
             : ''}
-          {settable.includes(current) ? '' : `You cannot move it back to ${STAGE_LABEL[current]}.`}
+          {settable.includes(current) ? '' : `You cannot move it back to ${names[current]}.`}
         </p>
       </Dialog>
     </>

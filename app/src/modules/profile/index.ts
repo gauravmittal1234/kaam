@@ -5,7 +5,7 @@
  * serving the candidate themself: see ./private-pay.ts before using it.
  */
 export { getPreferences, savePreferences } from './preferences';
-export { compareWithOwnMinimum, getOwnPay } from './private-pay';
+export { compareWithOwnMinimum, getOwnPay, hasOwnMinimum } from './private-pay';
 export {
   draftSources,
   draftToInput,
@@ -44,6 +44,7 @@ export {
 } from './types';
 export {
   VOICE_CONTENT_TYPES,
+  audioKindOf,
   deleteVoiceIntro,
   getVoiceIntro,
   readVoiceIntro,

@@ -1,0 +1,165 @@
+{
+ "name": "Wellfound",
+ "group": "global",
+ "order": 4,
+ "page": true,
+ "site": "https://wellfound.com/",
+ "sources": {
+  "cand": {
+   "name": "Wellfound: for candidates",
+   "url": "https://wellfound.com/candidates/overview",
+   "checked": "2026-12-29"
+  },
+  "free": {
+   "name": "Wellfound Help: does it cost anything",
+   "url": "https://help.wellfound.com/article/799-does-angellist-cost-anything-for-job-seekers",
+   "checked": "2026-12-29"
+  },
+  "apply": {
+   "name": "Wellfound Help: how to apply",
+   "url": "https://help.wellfound.com/article/769-how-do-i-apply-to-a-job",
+   "checked": "2026-12-29"
+  },
+  "limit": {
+   "name": "Wellfound Help: how many jobs you can apply to",
+   "url": "https://help.wellfound.com/article/767-application-limits",
+   "checked": "2026-12-29"
+  },
+  "expire": {
+   "name": "Wellfound Help: why applications expire",
+   "url": "https://help.wellfound.com/article/776-why-do-applications-expire",
+   "checked": "2026-12-29"
+  },
+  "hide": {
+   "name": "Wellfound Help: hiding from your employer",
+   "url": "https://help.wellfound.com/article/761-how-can-i-prevent-a-current-employer-from-seeing-that-i-am-looking-for-a-new-job",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A job site for startups. The addresses of its help pages still carry its old name, AngelList",
+   "source": "free"
+  },
+  "suits": {
+   "say": "People who want a startup job and like to see the pay before they apply",
+   "source": "cand"
+  },
+  "price": {
+   "say": "Free. It says job seekers will never be charged",
+   "source": "free"
+  },
+  "runs": {
+   "say": "Website",
+   "source": "cand"
+  },
+  "pay": {
+   "say": "Most listings show the salary and the share of the company on offer",
+   "source": "cand"
+  },
+  "jobs": {
+   "say": "Startup jobs, remote and on-site, in the US and outside it",
+   "source": "cand"
+  },
+  "note": {
+   "say": "Your profile, a resume if you added one, and a short note",
+   "source": "apply"
+  },
+  "undo": {
+   "say": "You cannot take an application back once it is sent",
+   "source": "apply"
+  },
+  "limit": {
+   "say": "There is a ceiling on how many applications you can have open. It does not give the number",
+   "source": "limit"
+  },
+  "expire": {
+   "say": "If the employer does nothing for two weeks, the application expires and you get an email",
+   "source": "expire"
+  },
+  "hide": {
+   "say": "Mark your current job as current, and that company does not see that you are looking",
+   "source": "hide"
+  },
+  "founder": {
+   "say": "Founders and hiring managers answer you themselves",
+   "source": "cand"
+  },
+  "video": {
+   "say": "You can record an interview with an AI, if you wish, and companies can watch it",
+   "source": "cand"
+  },
+  "open": {
+   "say": "Yes. You make a profile",
+   "source": "apply"
+  },
+  "s1": {
+   "say": "You make one profile and add a resume.",
+   "source": "apply"
+  },
+  "s2": {
+   "say": "You search startups and see the pay and shares on most listings.",
+   "source": "cand"
+  },
+  "s3": {
+   "say": "You press Apply, write a short note and send.",
+   "source": "apply"
+  },
+  "s4": {
+   "say": "You hear back, or the application expires after two weeks without action.",
+   "source": "expire"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "What the startup gets",
+   "them": "note",
+   "us": "send"
+  },
+  {
+   "label": "Who answers",
+   "them": "founder",
+   "us": "reach"
+  },
+  {
+   "label": "Pay before you apply",
+   "them": "pay",
+   "us": "offer"
+  },
+  {
+   "label": "How many at once",
+   "them": "limit",
+   "us": "pace"
+  },
+  {
+   "label": "If nobody answers",
+   "them": "expire",
+   "us": "follow"
+  },
+  {
+   "label": "Your current employer",
+   "them": "hide",
+   "us": "seen"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

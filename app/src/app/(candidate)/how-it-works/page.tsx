@@ -1,0 +1,12 @@
+import type { Metadata } from 'next';
+import { requirePageUser } from '@/lib/auth';
+import { isPathHidden } from '@/modules/guide';
+import { HowItWorks } from '@/modules/guide/components';
+
+export const metadata: Metadata = { title: 'How Rolish works' };
+export const dynamic = 'force-dynamic';
+
+export default async function HowItWorksPage() {
+  const user = await requirePageUser('candidate');
+  return <HowItWorks who="candidate" isPathHidden={await isPathHidden(user.id)} />;
+}

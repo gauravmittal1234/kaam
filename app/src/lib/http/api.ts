@@ -50,6 +50,8 @@ export interface UploadLimit {
   tooBig: string;
   /** Another error to refuse it with, for a route whose errors have a shape of their own. */
   refuse?: () => Error;
+  /** Stop waiting for the body after this long. Left out: the server's own limit applies. */
+  maxMs?: number;
 }
 
 /**
@@ -68,15 +70,29 @@ export async function readBodyWithin(request: Request, limit: UploadLimit): Prom
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit.maxBytes) {
-      await reader.cancel().catch(() => undefined);
-      throw refusal();
+  let isLate = false;
+  const stop = () => reader.cancel().catch(() => undefined);
+  const timer = setTimeout(
+    () => {
+      isLate = true;
+      void stop();
+    },
+    limit.maxMs ?? 2 ** 31 - 1,
+  );
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (isLate) throw errors.validation('The upload took too long. Try again.');
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit.maxBytes) {
+        await stop();
+        throw refusal();
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } finally {
+    clearTimeout(timer);
   }
   const bytes = new Uint8Array(total);
   let offset = 0;

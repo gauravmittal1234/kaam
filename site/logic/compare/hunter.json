@@ -1,0 +1,37 @@
+{
+ "name": "Hunter",
+ "group": "outreach",
+ "order": 2,
+ "page": false,
+ "site": "https://hunter.io/",
+ "sources": {
+  "price": {
+   "name": "Hunter: pricing",
+   "url": "https://hunter.io/pricing",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "Finds and checks work email addresses at a company",
+   "source": "price"
+  },
+  "suits": {
+   "say": "People who know whom to write to and lack only the address",
+   "source": "price"
+  },
+  "price": {
+   "say": "Free for 50 credits a month. Starter is US$49 a month, or US$34 a month if you pay for a year",
+   "source": "price"
+  },
+  "credit": {
+   "say": "One credit finds an address. Checking one takes half a credit",
+   "source": "price"
+  },
+  "runs": {
+   "say": "Website",
+   "source": "price"
+  }
+ },
+ "rows": []
+}

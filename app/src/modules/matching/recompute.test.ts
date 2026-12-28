@@ -230,6 +230,19 @@ describe('recomputeMatchesForUser', () => {
     expect(JSON.stringify(rows)).not.toMatch(/4200000|42,00,000/);
   });
 
+  it('works without a least pay: no job is left out for its pay, and none is said to reach it', async () => {
+    await ready();
+    await seedRoles();
+    await savePreferences(asha, { ...PREFERENCES, minimumPayInr: null });
+    await recompute();
+    const { rows } = await getPool().query<{ reasons: { dimension: string }[] }>(
+      'SELECT reasons FROM role_matches WHERE user_id = $1',
+      [asha],
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.flatMap((row) => row.reasons).filter((it) => it.dimension === 'pay')).toEqual([]);
+  });
+
   it('is safe to run again, and follows a change of preferences', async () => {
     await ready();
     await seedRoles();

@@ -50,6 +50,7 @@ const PAGES = [
   '/staff/insiders',
   '/staff/insiders/sessions/100',
   '/staff/waitlist',
+  '/staff/answers',
   '/staff/log',
   '/staff/pages',
 ];
@@ -57,11 +58,15 @@ const PAGES = [
 /** The desk must look exactly like an address that does not exist. */
 async function expectNoDesk(page: Page): Promise<void> {
   await page.goto('/no-such-page');
+  // The page repeats the address that was typed; everything else must be the same.
   const unknown = await page.locator('body').innerText();
+  expect(unknown).toContain('/no-such-page.');
   for (const address of PAGES) {
     const response = await page.goto(address);
     expect(response?.status(), address).toBe(404);
-    expect(await page.locator('body').innerText(), address).toBe(unknown);
+    expect(await page.locator('body').innerText(), address).toBe(
+      unknown.replace('/no-such-page.', `${address}.`),
+    );
   }
   expect((await page.request.post('/staff/waitlist/export')).status()).toBe(404);
 }
@@ -187,7 +192,10 @@ test('staff work through every queue, and each decision is on the record', async
   await settle.getByRole('button', { name: /^Yes, settle it/ }).click();
   await expect(page.getByTestId('settled')).toBeVisible();
   await page.goto('/staff/insiders');
-  await report.getByRole('button', { name: /^Close: action taken/ }).click();
+  await report.getByRole('button', { name: /^Close the report…/ }).click();
+  const close = page.getByRole('alertdialog', { name: /^Close report/ });
+  await close.getByLabel('How it ended').selectOption('action_taken');
+  await close.getByRole('button', { name: /^Close it/ }).click();
   await expect(report).toHaveCount(0);
 
   await page.goto('/staff/log');

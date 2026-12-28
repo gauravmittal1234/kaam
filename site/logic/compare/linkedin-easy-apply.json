@@ -1,0 +1,136 @@
+{
+ "name": "LinkedIn Easy Apply",
+ "group": "global",
+ "order": 2,
+ "page": true,
+ "site": "https://www.linkedin.com/jobs/",
+ "sources": {
+  "help": {
+   "name": "LinkedIn Help: Easy Apply",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a512348",
+   "checked": "2026-12-29"
+  },
+  "more": {
+   "name": "LinkedIn Help: more on Easy Apply",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a8068422",
+   "checked": "2026-12-29"
+  },
+  "tools": {
+   "name": "LinkedIn Help: software that is not allowed",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a1341387",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A button on some LinkedIn jobs that lets you apply without leaving LinkedIn",
+   "source": "help"
+  },
+  "suits": {
+   "say": "Jobs you fit well on paper, when you want to apply in a few minutes",
+   "source": "help"
+  },
+  "price": {
+   "say": "LinkedIn’s help pages name no charge for it",
+   "source": "help"
+  },
+  "runs": {
+   "say": "Inside LinkedIn",
+   "source": "help"
+  },
+  "which": {
+   "say": "Many jobs have it, but not all. The others send you to the company’s own site",
+   "source": "help"
+  },
+  "gets": {
+   "say": "The person who posted the job gets your application. Skills from your profile may go with it",
+   "source": "help"
+  },
+  "agency": {
+   "say": "If a recruitment agency posted the job, it may share your application with its other clients",
+   "source": "help"
+  },
+  "saved": {
+   "say": "LinkedIn can save your resume and answers and fill them in next time. You can delete them",
+   "source": "more"
+  },
+  "limit": {
+   "say": "There is a daily limit. LinkedIn does not give the number. It starts again at the end of the day, UTC",
+   "source": "more"
+  },
+  "speed": {
+   "say": "There is also a limit on speed. Too many in a short time pauses Easy Apply",
+   "source": "more"
+  },
+  "lower": {
+   "say": "LinkedIn may lower your limit if the activity looks automatic. You can verify your account to raise it again",
+   "source": "more"
+  },
+  "fit": {
+   "say": "Every member can see how their profile compares with a job",
+   "source": "more"
+  },
+  "ban": {
+   "say": "Bots and browser add-ons that act on the site are not allowed, and may get an account restricted",
+   "source": "tools"
+  },
+  "s1": {
+   "say": "You press Easy Apply on a job that has the button.",
+   "source": "help"
+  },
+  "s2": {
+   "say": "Your saved resume and answers are filled in. You check them and answer any new question.",
+   "source": "more"
+  },
+  "s3": {
+   "say": "The application goes to whoever posted the job, with your profile.",
+   "source": "help"
+  },
+  "s4": {
+   "say": "If you reach the day’s limit, you wait until it starts again.",
+   "source": "more"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Jobs",
+   "them": "which",
+   "us": "jobs"
+  },
+  {
+   "label": "Who receives it",
+   "them": "gets",
+   "us": "approve"
+  },
+  {
+   "label": "If an agency posted it",
+   "them": "agency",
+   "us": "reach"
+  },
+  {
+   "label": "Work for each job",
+   "them": "saved",
+   "us": "send"
+  },
+  {
+   "label": "How many a day",
+   "them": "limit",
+   "us": "pace"
+  },
+  {
+   "label": "Seeing if you fit",
+   "them": "fit",
+   "us": "s2"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}

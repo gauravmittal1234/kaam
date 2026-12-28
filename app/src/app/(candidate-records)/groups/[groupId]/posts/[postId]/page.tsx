@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BackLink, ButtonLink, Card, Frame, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isAppError } from '@/lib/errors';
 import {
   canModerate,
+  getGroup,
   getGroupProfile,
   getPost,
   listFeed,
@@ -14,9 +16,12 @@ import {
 import {
   CommentItem,
   Composer,
+  GroupMark,
   groupStyles as styles,
   MorePosts,
   PostCard,
+  SharedJobs,
+  sizeOf,
 } from '@/modules/groups/components';
 import { idFrom } from '../../../ids';
 
@@ -53,7 +58,8 @@ export default async function PostPage({
   await markGroupRead(user.id, detail.group.groupId);
   const moderates = canModerate(detail.group.role);
   const href = `/groups/${detail.group.groupId}/posts/${detail.post.postId}`;
-  const [{ displayName }, feed] = await Promise.all([
+  const [group, { displayName }, feed] = await Promise.all([
+    getGroup(user.id, detail.group.groupId),
     getGroupProfile(user.id),
     listFeed(user.id, detail.group.groupId, {}),
   ]);
@@ -65,17 +71,39 @@ export default async function PostPage({
   return (
     <Stack>
       <BackLink href={`/groups/${detail.group.groupId}`} label={detail.group.name} />
-      <Frame kind="rail" right={<MorePosts group={detail.group} posts={others} />}>
+      <Frame
+        kind="rail"
+        right={
+          <>
+            {group ? (
+              <Card className={styles.sideCard}>
+                <div className={styles.sideGroup}>
+                  <GroupMark name={group.name} topics={group.topics} />
+                  <div>
+                    <Link href={`/groups/${group.groupId}`}>{group.name}</Link>
+                    <p>{sizeOf(group.memberCount)}</p>
+                  </div>
+                </div>
+                {group.description ? <p className={styles.about}>{group.description}</p> : null}
+              </Card>
+            ) : null}
+            <MorePosts groupId={detail.group.groupId} posts={others} />
+            <SharedJobs posts={others} />
+          </>
+        }
+      >
         <Card className={styles.thread}>
           <h1 className="visually-hidden">
             {detail.post.isYours ? 'Your post' : `${detail.post.authorName}’s post`}
           </h1>
           <div className={styles.postAlone}>
-            <PostCard post={detail.post} canModerate={moderates} linkToPost={false} />
+            <PostCard post={detail.post} canModerate={moderates} linkToPost={false} isAlone />
           </div>
           <section className={styles.replies}>
             <h2>
-              {count === 0 ? 'No comments yet' : `${count} ${count === 1 ? 'comment' : 'comments'}`}
+              {count === 0
+                ? 'No comments yet. Yours can be the first.'
+                : `${count} ${count === 1 ? 'comment' : 'comments'}`}
             </h2>
             {detail.earlierBeforeId || beforeCommentId ? (
               <div className={styles.row}>

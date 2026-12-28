@@ -2,15 +2,25 @@ import type { ResumeDocSection, ResumeDocument, ResumeJob, ResumeLook } from '..
 import styles from './sheet.module.css';
 
 const join = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
+/** Where a part of the page is changed, for the screen that picks parts on the sheet. */
+function partOf(section: ResumeDocSection): string {
+  if (section.kind === 'results' || section.kind === 'proof') return 'experience';
+  if (section.kind === 'text') return 'extras';
+  return section.title === 'Projects' ? 'projects' : section.kind;
+}
 
 /**
  * A resume drawn as its page, at whatever width it is given. The sizes are the PDF's own, in
  * points of an A4 sheet, so what is on screen is what comes out of the file.
  */
 export function ResumeSheet({ document, look }: { document: ResumeDocument; look: ResumeLook }) {
-  const isModern = look.format === 'modern';
+  const { format } = look;
+  const hasSide = format === 'modern' || format === 'studio';
   const isSide = (section: ResumeDocSection) =>
-    isModern && (section.kind === 'skills' || section.kind === 'education');
+    hasSide &&
+    (section.kind === 'skills' ||
+      section.kind === 'education' ||
+      (format === 'studio' && section.title === 'Languages'));
   const side = document.sections.filter(isSide);
   const main = document.sections.filter((section) => !isSide(section));
   const contact = document.contact.map((item) => (
@@ -18,18 +28,23 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
   ));
   return (
     <div className={styles.box}>
-      <div className={join(styles.sheet, styles[look.format], styles[look.accent])}>
+      <div className={join(styles.sheet, styles[format], styles[look.accent])}>
         <div className={styles.head} data-part="contact">
-          <p className={styles.name}>{document.name}</p>
+          <p
+            className={styles.name}
+            data-long={document.name.length > (format === 'studio' ? 26 : 22) || undefined}
+          >
+            {document.name}
+          </p>
           {document.headline ? <p className={styles.headline}>{document.headline}</p> : null}
-          {!isModern && contact.length > 0 ? <p className={styles.contact}>{contact}</p> : null}
+          {!hasSide && contact.length > 0 ? <p className={styles.contact}>{contact}</p> : null}
         </div>
         <div className={styles.main}>
-          {main.map((section) => (
-            <Section key={section.kind} section={section} />
+          {main.map((section, index) => (
+            <Section key={index} section={section} format={format} />
           ))}
         </div>
-        {isModern && (side.length > 0 || contact.length > 0) ? (
+        {hasSide && (side.length > 0 || contact.length > 0) ? (
           <div className={styles.side}>
             {contact.length > 0 ? (
               <div className={styles.section} data-part="contact">
@@ -37,8 +52,8 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
                 <div className={styles.list}>{contact}</div>
               </div>
             ) : null}
-            {side.map((section) => (
-              <Section key={section.kind} section={section} isSide />
+            {side.map((section, index) => (
+              <Section key={index} section={section} format={format} isSide />
             ))}
           </div>
         ) : null}
@@ -47,80 +62,137 @@ export function ResumeSheet({ document, look }: { document: ResumeDocument; look
   );
 }
 
-function Section({ section, isSide }: { section: ResumeDocSection; isSide?: boolean }) {
+interface SectionProps {
+  section: ResumeDocSection;
+  format: ResumeLook['format'];
+  isSide?: boolean;
+}
+
+function Section(props: SectionProps) {
+  const { section } = props;
   return (
-    <div
-      className={styles.section}
-      // Where it is changed, for the screen that picks parts on the sheet.
-      data-part={section.kind === 'results' ? 'experience' : section.kind}
-    >
+    <div className={styles.section} data-part={partOf(section)} data-kind={section.kind}>
       <p className={styles.heading}>{section.title}</p>
-      <Body section={section} isSide={isSide} />
+      <div>
+        <Body {...props} />
+      </div>
     </div>
   );
 }
 
-function Body({ section, isSide }: { section: ResumeDocSection; isSide?: boolean }) {
+function Body({ section, format, isSide }: SectionProps) {
   switch (section.kind) {
     case 'summary':
       return section.paragraphs.map((text, index) => <p key={index}>{text}</p>);
     case 'text':
-      return section.lines.map((text, index) => <p key={index}>{text}</p>);
-    case 'results':
+      return section.isList ? (
+        <Points lines={section.lines} />
+      ) : (
+        section.lines.map((text, index) => <p key={index}>{text}</p>)
+      );
+    case 'results': {
+      const areTiles = section.items.every((item) => item.figure);
       return (
-        <div className={styles.results}>
+        <div className={areTiles ? styles.tiles : styles.results}>
           {section.items.map((item, index) => (
             <div key={index}>
+              {item.figure ? <p className={styles.figure}>{item.figure}</p> : null}
               <p>{item.text}</p>
-              <p>{item.from}</p>
+              <p className={styles.from}>{item.from}</p>
             </div>
           ))}
         </div>
       );
+    }
+    case 'proof':
+      return section.skills.map((skill) => (
+        <div key={skill.name} className={styles.job}>
+          <p className={join(styles.title, styles.skill)}>{skill.name}</p>
+          <ul>
+            {skill.points.map((item, index) => (
+              <li key={index}>
+                {item.text} <span className={styles.from}>{item.from}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ));
     case 'experience':
-      return section.jobs.map((job, index) => <Job key={index} job={job} />);
+      return section.jobs.map((job, index) => <Job key={index} job={job} format={format} />);
     case 'education':
+      if (format === 'campus') {
+        const hasMarks = section.entries.some((entry) => entry.marks);
+        return section.entries.map((entry, index) => (
+          <div key={index} className={styles.marks} data-marks={hasMarks || undefined}>
+            <b>{entry.title}</b>
+            <span>{entry.place}</span>
+            {hasMarks ? <b>{entry.marks}</b> : null}
+            <span className={styles.from}>{entry.dates}</span>
+          </div>
+        ));
+      }
       return section.entries.map((entry, index) => (
         <Job
           key={index}
+          format={format}
           job={{
             title: entry.title,
             company: entry.place,
-            location: null,
+            location: entry.marks ?? null,
             dates: entry.dates,
             points: [],
           }}
         />
       ));
     case 'skills':
-      return isSide ? (
-        <div className={styles.list}>
-          {section.skills.map((name) => (
-            <span key={name}>{name}</span>
-          ))}
-        </div>
+      if (isSide) {
+        return (
+          <div className={styles.list}>
+            {section.skills.map((name) => (
+              <span key={name}>{name}</span>
+            ))}
+          </div>
+        );
+      }
+      return section.groups ? (
+        section.groups.map((group) => (
+          <p key={group.title} className={styles.group}>
+            <b>{group.title}</b>
+            <span>{group.skills.join(', ')}</span>
+          </p>
+        ))
       ) : (
         <p>{section.skills.join(', ')}</p>
       );
   }
 }
 
-function Job({ job }: { job: ResumeJob }) {
-  const where = [job.company, job.location].filter(Boolean).join(' · ');
+function Points({ lines }: { lines: string[] }) {
+  return (
+    <ul className={styles.points}>
+      {lines.map((text, index) => (
+        <li key={index}>{text}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Job({ job, format }: { job: ResumeJob; format: ResumeLook['format'] }) {
+  // A consulting resume names the employer first, with the place and the dates at the edge.
+  const isEmployerFirst = format === 'consulting' && job.company !== null;
+  const where = isEmployerFirst
+    ? job.title
+    : [job.company, job.location].filter(Boolean).join(' · ');
   return (
     <div className={styles.job}>
       <div className={styles.jobHead}>
-        <p className={styles.title}>{job.title}</p>
+        <p className={styles.title}>{isEmployerFirst ? job.company : job.title}</p>
+        {isEmployerFirst && job.location ? <p className={styles.place}>{job.location}</p> : null}
         {where ? <p className={styles.where}>{where}</p> : null}
         {job.dates ? <p className={styles.dates}>{job.dates}</p> : null}
       </div>
-      {job.points.length > 0 ? (
-        <ul>
-          {job.points.map((text, index) => (
-            <li key={index}>{text}</li>
-          ))}
-        </ul>
-      ) : null}
+      {job.link ? <p className={styles.link}>{job.link.text}</p> : null}
+      {job.points.length > 0 ? <Points lines={job.points} /> : null}
     </div>
   );
 }

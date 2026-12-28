@@ -106,7 +106,10 @@ export interface MatchListItem {
   companyId: number;
   companyName: string;
   /** False while Rolish has not reviewed the company, or has it on hold. */
+  /** Reviewed, or named by the candidate themselves: it can be pitched to. */
   isCompanyReviewed: boolean;
+  /** A job they added. Nobody else sees it. */
+  isAddedByYou: boolean;
   /** Its checked domain, when it has one and is not reviewed. */
   unreviewedDomain: string | null;
   /** Indian cities across the role's postings, in fixed spellings. */

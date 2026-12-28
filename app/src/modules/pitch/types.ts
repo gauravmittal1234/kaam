@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BrokenRule } from '@/modules/email-rules/rules';
 import type { AddressProvenance } from '@/ports/email-finder';
 import type {
   CheckStatus,
@@ -214,6 +215,8 @@ export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
 };
 
 export interface PitchSummary {
+  /** To a company with no posted job: `roleTitle` is the work they would do. */
+  isDirect: boolean;
   id: number;
   roleId: number;
   roleTitle: string;
@@ -239,10 +242,20 @@ export interface PitchView {
   failure: string | null;
   checkStatus: CheckStatus;
   createdAt: Date;
+  /** When the present draft was asked for: a pitch written again starts its wait again. */
+  draftingSince: Date;
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   selfSent: SelfSent | null;
-  role: { id: number; title: string; isOpen: boolean };
+  role: {
+    id: number;
+    title: string;
+    isOpen: boolean;
+    /** A job the candidate added, or none at all: nobody else sees it. */
+    isPrivate: boolean;
+    /** No job is posted: `title` is the work they would do. */
+    isDirect: boolean;
+  };
   company: {
     id: number;
     name: string;
@@ -260,6 +273,8 @@ export interface PitchView {
   resumeContact: string[];
   claims: ClaimView[];
   counts: { supported: number; flagged: number; notChecked: number };
+  /** The candidate's own standing rules that the email breaks as it reads now. */
+  brokenRules: BrokenRule[];
   recipients: RecipientView[];
   plan: PlanView | null;
   /** Set when no person with an address is on the pitch. */

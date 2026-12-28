@@ -178,6 +178,11 @@
 .words {
   padding: 0 var(--pad) 16px;
 }
+.asked {
+  margin: 0 var(--pad);
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--line);
+}
 .fold {
   border-top: 1px solid var(--line);
 }
@@ -246,10 +251,33 @@
   gap: 16px 24px;
   align-items: start;
 }
-.two > div {
-  display: grid;
-  gap: 16px;
+.two > * {
   min-width: 0;
+}
+.two:not([data-short]) {
+  align-items: stretch;
+}
+.two:not([data-short]) > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* Nobody to name, and no place to add them: the posting has the row. */
+.two[data-short]:has(> :empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.two > :empty,
+.two > div > :empty {
+  display: none;
+}
+/* The shorter side stays in view beside the longer one. A note being written is not held: it may
+   be taller than the window. */
+@media (min-width: 961px) {
+  .two[data-short] > :first-child,
+  .two:not([data-short]) > :first-child > :last-child:not(:first-child, :has(textarea)) {
+    position: sticky;
+    top: calc(var(--nav-h) + 16px);
+  }
 }
 .moreFits summary::-webkit-details-marker {
   display: none;
@@ -263,8 +291,12 @@
   cursor: pointer;
 }
 
+.phoneFold > button {
+  display: none;
+}
+
 @media (max-width: 960px) {
-  .two {
+  .two.two {
     grid-template-columns: minmax(0, 1fr);
   }
   /* The bar at the foot has it. */
@@ -295,12 +327,56 @@
   .pairs li {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* What they ask and what you bring, joined in one block of short lines. */
+  .pairs li {
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
   .pairs li > i {
-    margin-block: -10px;
+    display: none;
+  }
+  .pairs li > div {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    padding: 8px 12px;
+    border-radius: 0;
+  }
+  .pairs li > div > span {
+    line-height: 20px;
+  }
+  .pairs li > div > :not(span) {
+    grid-column: 2;
+    margin: 0;
+  }
+  .phoneFold:not([data-open]) [data-rest] {
+    display: none;
+  }
+  .phoneFold > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    border-top: 1px solid var(--line);
+    font: var(--t-label);
+    color: var(--ind);
+  }
+  .phoneFold > button svg {
+    transition: transform var(--menu);
+  }
+  .phoneFold[data-open] > button svg {
+    transform: rotate(180deg);
+  }
+  .hero .phoneFold > button {
+    margin-bottom: -10px;
+  }
+  .pairs + .phoneFold > button {
+    padding: 0 var(--pad);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fold summary svg {
+  .fold summary svg,
+  .phoneFold > button svg {
     transition: none;
   }
 }

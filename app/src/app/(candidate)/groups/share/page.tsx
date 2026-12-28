@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BackLink, ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { listMyGroups } from '@/modules/groups';
+import { getGroupProfile, listMyGroups } from '@/modules/groups';
 import { groupStyles as styles, ShareRole } from '@/modules/groups/components';
 import { getMatchForRole } from '@/modules/matching';
 import { getRole } from '@/modules/roles';
@@ -30,8 +30,10 @@ export default async function ShareRolePage({
   const role = usable && (await getMatchForRole(user.id, roleId)) ? await getRole(roleId) : null;
   const logo = role ? (await getCompanyLogos([role.companyId])).get(role.companyId) : null;
   const groups = role ? await listMyGroups(user.id) : [];
+  const isReady = role !== null && groups.length > 0;
+  const you = isReady ? (await getGroupProfile(user.id)).displayName : '';
   return (
-    <Stack className={styles.narrow}>
+    <Stack className={isReady ? styles.shareWide : styles.narrow}>
       <BackLink
         href={role ? `/matches/${role.id}` : '/matches'}
         label={role ? 'Back to the job' : 'Jobs'}
@@ -39,7 +41,7 @@ export default async function ShareRolePage({
       <Card className={styles.shareSheet}>
         <header>
           <h1>Share this job</h1>
-          <p>Members get a link to it. Nothing about you or your match is shared with it.</p>
+          <p>Members see your display name and the job. Your match stays private.</p>
         </header>
         {!role ? (
           <EmptyState
@@ -77,6 +79,7 @@ export default async function ShareRolePage({
               place: role.locations[0]?.indiaCity ?? role.locations[0]?.name ?? null,
               pay: role.pay,
             }}
+            you={you}
             groups={groups.map(({ groupId, name, topics, memberCount }) => ({
               groupId,
               name,

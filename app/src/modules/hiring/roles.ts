@@ -21,6 +21,7 @@ import {
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
 import type { HiringActor } from './access';
 import { payProblem } from './posted-pay';
+import { composeDescription } from './posted-text';
 import { inTransaction, loadCompanyIdentity, lockKey } from './queries';
 import {
   countApplicationsByStage,
@@ -172,26 +173,6 @@ function parseRole(input: unknown): ParsedRole & { skills: string[] } {
     skills,
     applyLink: parsed.data.applyMethod === 'link' ? parsed.data.applyLink : null,
   };
-}
-
-function experienceLine(min: number | null, max: number | null): string | null {
-  if (min !== null && max !== null) {
-    return min === max ? `Experience: ${min} years` : `Experience: ${min} to ${max} years`;
-  }
-  if (min !== null) return `Experience: ${min} years or more`;
-  if (max !== null) return `Experience: up to ${max} years`;
-  return null;
-}
-
-/** The text candidates and matching read: the description, then skills and experience as typed. */
-export function composeDescription(
-  role: Pick<ParsedRole, 'description' | 'skills' | 'experienceMinYears' | 'experienceMaxYears'>,
-): string {
-  const extras = [
-    role.skills.length > 0 ? `Skills: ${role.skills.join(', ')}` : null,
-    experienceLine(role.experienceMinYears, role.experienceMaxYears),
-  ].filter((item): item is string => item !== null);
-  return extras.length > 0 ? `${role.description}\n\n${extras.join('\n')}` : role.description;
 }
 
 function toPosting(
@@ -370,7 +351,8 @@ export interface CompanyRoleSummary {
   isOpen: boolean;
   isEditable: boolean;
   places: string[];
-  listedAt: Date;
+  /** The day candidates are told. Null: the job board gave none. */
+  listedAt: Date | null;
   counts: Record<ApplicationStage, number>;
   total: number;
 }
@@ -415,7 +397,7 @@ function summarise(
     isOpen: row.closedAt === null,
     isEditable: row.provider === 'kaam',
     places: places.get(row.roleId) ?? [],
-    listedAt: row.firstSeenAt,
+    listedAt: row.postedAt,
     counts: byStage,
     total: Object.values(byStage).reduce((sum, n) => sum + n, 0),
   };

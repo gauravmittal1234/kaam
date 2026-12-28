@@ -5,9 +5,11 @@ import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import {
   addComment,
+  askToRead,
   blockMember,
   createGroup,
   createInvite,
+  createParty,
   createPost,
   deleteComment,
   deletePost,
@@ -23,8 +25,10 @@ import {
   reportContent,
   resolveReport,
   revokeInvite,
+  setCountShown,
   setGroupProfile,
   setMemberRole,
+  stopReading,
   transferOwnership,
   unblockMember,
   updateGroup,
@@ -58,6 +62,41 @@ export async function createGroupAction(
     const result = await createGroup(user.id, input);
     refresh();
     return result;
+  });
+}
+
+export async function createPartyAction(name: unknown): Promise<ActionResult<{ groupId: number }>> {
+  return asCandidate('groups.party_create_failed', async (user) => {
+    const result = await createParty(user.id, { name });
+    refresh();
+    return result;
+  });
+}
+
+export async function setCountShownAction(
+  groupId: unknown,
+  isShown: unknown,
+): Promise<ActionResult> {
+  return asCandidate('groups.party_count_failed', async (user) => {
+    await setCountShown(user.id, idOf(groupId), isShown);
+    refresh();
+    return {};
+  });
+}
+
+export async function askToReadAction(groupId: unknown, pitchId: unknown): Promise<ActionResult> {
+  return asCandidate('groups.party_share_failed', async (user) => {
+    await askToRead(user.id, idOf(groupId), idOf(pitchId));
+    refresh();
+    return {};
+  });
+}
+
+export async function stopReadingAction(readId: unknown): Promise<ActionResult> {
+  return asCandidate('groups.party_stop_failed', async (user) => {
+    await stopReading(user.id, idOf(readId));
+    refresh();
+    return {};
   });
 }
 

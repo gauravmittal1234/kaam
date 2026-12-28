@@ -15,7 +15,19 @@ import type { Engagement } from '@/lib/engagement';
 const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity({ startWith: 100 });
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const ROLE_PROVIDERS = ['greenhouse', 'lever', 'ashby', 'manual', 'kaam'] as const;
+/**
+ * 'added' and 'direct' belong to one candidate (`ownerUserId`) and nobody else sees them:
+ * a posting they pasted, and the work they would do at a company that has posted none.
+ */
+export const ROLE_PROVIDERS = [
+  'greenhouse',
+  'lever',
+  'ashby',
+  'manual',
+  'kaam',
+  'added',
+  'direct',
+] as const;
 export type RoleProvider = (typeof ROLE_PROVIDERS)[number];
 
 export const INDIA_FITS = ['india', 'remote_india', 'remote_unclear', 'elsewhere'] as const;
@@ -40,6 +52,8 @@ export const roles = pgTable('roles', {
   companyId: integer('company_id').notNull(),
   provider: varchar('provider', { length: 20 }).$type<RoleProvider>().notNull(),
   externalId: varchar('external_id', { length: 200 }).notNull(),
+  /** The one candidate who sees it. NULL: everybody. */
+  ownerUserId: integer('owner_user_id'),
   title: varchar('title', { length: 300 }).notNull(),
   department: varchar('department', { length: 200 }),
   employmentType: varchar('employment_type', { length: 40 }),
@@ -47,6 +61,7 @@ export const roles = pgTable('roles', {
   engagement: varchar('engagement', { length: 20 }).$type<Engagement>(),
   contractMonths: smallint('contract_months'),
   isRemote: boolean('is_remote'),
+  /** Always 'elsewhere' for an owned role, so that matching never reads it. See `loadRole`. */
   indiaFit: varchar('india_fit', { length: 20 }).$type<IndiaFit>().notNull(),
   descriptionText: text('description_text').notNull(),
   applyUrl: varchar('apply_url', { length: 1000 }).notNull(),

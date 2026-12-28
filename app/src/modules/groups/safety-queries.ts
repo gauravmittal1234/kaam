@@ -246,6 +246,7 @@ export async function closeReportsInGroup(tx: Sql, groupId: number, by: Resolver
 export interface QueueRow {
   reportId: number;
   groupId: number;
+  groupName: string;
   targetKind: 'post' | 'comment' | 'member';
   category: string;
   priority: number;
@@ -268,7 +269,8 @@ export interface QueueRow {
  */
 export async function loadQueue(now: Date, limit: number): Promise<QueueRow[]> {
   const { rows } = await sqlPool().query<QueueRow>(
-    `SELECT id AS "reportId", group_id AS "groupId", target_kind AS "targetKind", category, priority,
+    `SELECT id AS "reportId", group_id AS "groupId",
+            (SELECT g.name FROM groups g WHERE g.id = group_reports.group_id) AS "groupName", target_kind AS "targetKind", category, priority,
             created_at AS "createdAt", ack_due_at AS "ackDueAt", due_at AS "dueAt",
             acknowledged_at AS "acknowledgedAt",
             (acknowledged_at IS NULL AND ack_due_at < $1) AS "isAckOverdue",
@@ -286,7 +288,6 @@ export async function loadQueue(now: Date, limit: number): Promise<QueueRow[]> {
 }
 
 export interface StaffReportRow extends QueueRow {
-  groupName: string;
   /** The post or comment, for a takedown. Null for a reported member. */
   targetId: number | null;
   /** The name the reported person uses in groups. */

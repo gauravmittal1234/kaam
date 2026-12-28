@@ -25,6 +25,7 @@ import { holdSlot, recordCharge } from '@/modules/insiders/booking';
 import { book, hours, makeInsiderWorld, NOW, sessionRow, SLOT } from '@/modules/insiders/testing';
 import { makeOffer } from '@/modules/offers';
 import { setOwnPay } from '@/modules/profile/private-pay';
+import { addJob } from '@/modules/reach';
 import { eraseClosedAccount, runAccountUpkeep } from './erase';
 import { deleteAccount, requestDeletionCode } from './index';
 
@@ -189,6 +190,19 @@ describe('a candidate who pitched, was offered a job and shared in a group', () 
     expect(told?.body).not.toContain(name);
     // The company, its people and its role are as they were.
     expect((await loadUser(w.priya.user.id)).isWorkEmailVerified).toBe(true);
+  });
+
+  it('takes away the jobs they added and the companies only they named', async () => {
+    await addJob(w.asha, {
+      title: 'Lighthouse Keeper',
+      company: 'Quietbay Lamps',
+      website: 'quietbay.example',
+      description: 'Keep the lamp of Quietbay burning through the night, every night.',
+    });
+    expect(await rowsWith(['quietbay'])).not.toEqual([]);
+    await close(w.asha);
+    await eraseClosedAccount(w.asha);
+    expect(await rowsWith(['quietbay'])).toEqual([]);
   });
 
   it('can be run again, and after a step that failed', async () => {

@@ -28,7 +28,7 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '@/components/ui';
-import { DRAFTING_STEPS } from '../format';
+import { DIRECT_READING_LABEL, DRAFTING_STEPS } from '../format';
 import { SIZE_TIER_LABELS } from '../recipients';
 import { SIZE_TIERS, type DocKind, type PitchStage, type SizeTier } from '../schema';
 import { DOC_LABELS, DOC_LIMITS, type OtherPerson } from '../types';
@@ -69,17 +69,20 @@ function Problem({ error }: { error: string | null }) {
 // Starting, progress and retry
 // ---------------------------------------------------------------------------
 
-/** "Start pitch" for a role, or a link to the pitch the candidate already has for it. */
+/** "Start pitch" for a role, or a link to the pitch or application they already have for it. */
 export function StartPitchButton({
   roleId,
   roleTitle,
   pitchId,
+  isApplied = false,
   size = 'sm',
   variant = 'outline',
 }: {
   roleId: number;
   roleTitle: string;
   pitchId: number | null;
+  /** They applied with it through Rolish: the application is what there is to open. */
+  isApplied?: boolean;
   size?: ButtonSize;
   variant?: ButtonVariant;
 }) {
@@ -88,8 +91,13 @@ export function StartPitchButton({
   const [pending, start] = useTransition();
   if (pitchId !== null) {
     return (
-      <ButtonLink href={`/pitches/${pitchId}`} size={size} variant={variant}>
-        Open pitch<span className="visually-hidden"> for {roleTitle}</span>
+      <ButtonLink
+        href={isApplied ? `/tracker/${pitchId}` : `/pitches/${pitchId}`}
+        size={size}
+        variant={variant}
+      >
+        {isApplied ? 'Open application' : 'Open pitch'}
+        <span className="visually-hidden"> for {roleTitle}</span>
       </ButtonLink>
     );
   }
@@ -178,12 +186,15 @@ export function PitchProgress({
   startedAtMs,
   companyName,
   roleTitle,
+  isDirect,
 }: {
   pitchId: number;
   stage: PitchStage;
   startedAtMs: number;
   companyName: string;
   roleTitle: string;
+  /** There is no job post to read. */
+  isDirect: boolean;
 }) {
   const { arrive } = useWorkspace();
   const latest = usePitchStatus(pitchId, (polled) => {
@@ -199,14 +210,17 @@ export function PitchProgress({
     return () => clearInterval(timer);
   }, []);
   const stage = latest?.stage ?? loaded;
-  const at = DRAFTING_STEPS.findIndex((step) => step.stage === stage);
+  const steps = DRAFTING_STEPS.map((step) =>
+    isDirect && step.stage === 'research' ? { ...step, label: DIRECT_READING_LABEL } : step,
+  );
+  const at = steps.findIndex((step) => step.stage === stage);
   const waited = now === null ? 0 : Math.max(0, now - startedAtMs);
   const isSlow = waited > SLOW_AFTER_MS;
   const sources = [
-    { key: 'profile', icon: 'user', name: 'Your confirmed profile' },
-    { key: 'post', icon: 'text', name: 'The job post' },
-    { key: 'site', icon: 'link', name: `${companyName}’s own website` },
-  ] as const;
+    { key: 'profile', icon: 'user', name: 'Your confirmed profile' } as const,
+    ...(isDirect ? [] : [{ key: 'post', icon: 'text', name: 'The job post' } as const]),
+    { key: 'site', icon: 'link', name: `${companyName}’s own website` } as const,
+  ];
   return (
     <section
       className={styles.writing}
@@ -233,10 +247,10 @@ export function PitchProgress({
       <div className={styles.writingSide}>
         <div>
           <p className={styles.writingNow} role="status" aria-live="polite">
-            {DRAFTING_STEPS[at]?.label ?? 'Drafting your pitch'}
+            {steps[at]?.label ?? 'Drafting your pitch'}
           </p>
           <ol className={styles.steps} aria-label="Steps">
-            {DRAFTING_STEPS.map((step, index) => (
+            {steps.map((step, index) => (
               <li
                 key={step.stage}
                 data-state={index < at ? 'done' : index === at ? 'now' : 'next'}
@@ -564,7 +578,7 @@ const SIZE_SHORT: Record<SizeTier, string> = {
 
 const PERSON_TYPES = [
   ['hiring_manager', 'Hiring manager'],
-  ['recruiter', 'Recruiter or HR who opened the role'],
+  ['recruiter', 'Recruiter or HR'],
   ['founder', 'Founder'],
 ] as const;
 
@@ -829,18 +843,27 @@ export function VoiceIntroToggle({
   );
 }
 
-export function ApproveButton({ pitchId, disabled }: { pitchId: number; disabled: boolean }) {
+export function ApproveButton({
+  pitchId,
+  disabled,
+  isSecond = false,
+}: {
+  pitchId: number;
+  disabled: boolean;
+  /** Email is the other way to send this one: applying through Rolish is the main button. */
+  isSecond?: boolean;
+}) {
   const { pending, error, run } = useRun();
   const isEditing = useWorkspace().editing.length > 0;
   return (
     <div className={styles.approve}>
       <Button
-        variant="primary"
+        variant={isSecond ? 'outline' : 'primary'}
         busy={pending}
         disabled={disabled || isEditing}
         onClick={() => run(() => approvePitchAction(pitchId))}
       >
-        Approve this pitch
+        {isSecond ? 'Approve for email' : 'Approve this pitch'}
       </Button>
       {isEditing ? <p className={styles.small}>Save or cancel your edit first.</p> : null}
       <Problem error={error} />

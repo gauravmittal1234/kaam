@@ -1,8 +1,8 @@
 import type { Engagement } from '@/lib/engagement';
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companyIsReviewedSql } from '@/modules/companies';
+import { companyIsReviewedSql, companyMayBeWrittenToSql } from '@/modules/companies';
 import { candidateMatchSummaries, roleMatches } from './schema';
 import {
   MATCH_NOTES_PER_DAY,
@@ -68,6 +68,36 @@ export async function writeMatches(
   matches: ComputedMatch[],
   now: Date,
 ): Promise<void> {
+  await insertMatches(tx, userId, matches, now);
+  // Roles this recompute did not consider: no longer the candidate's current matches.
+  const considered = matches.map((match) => match.roleId);
+  await tx
+    .update(roleMatches)
+    .set({ isCurrent: false, updatedAt: now })
+    .where(
+      and(
+        eq(roleMatches.userId, userId),
+        eq(roleMatches.isCurrent, true),
+        considered.length > 0
+          ? sql`${roleMatches.roleId} <> ALL(${sql.param(considered)}::int[])`
+          : undefined,
+      ),
+    );
+  await tx
+    .insert(candidateMatchSummaries)
+    .values({ userId, computedAt: now, consideredCount: matches.length, updatedAt: now })
+    .onConflictDoUpdate({
+      target: candidateMatchSummaries.userId,
+      set: { computedAt: now, consideredCount: matches.length, updatedAt: now },
+    });
+}
+
+async function insertMatches(
+  tx: DbOrTx,
+  userId: number,
+  matches: ComputedMatch[],
+  now: Date,
+): Promise<void> {
   const BATCH = 500;
   for (let start = 0; start < matches.length; start += BATCH) {
     const batch = matches.slice(start, start + BATCH);
@@ -117,27 +147,6 @@ export async function writeMatches(
           OR NOT ${roleMatches.isCurrent}`,
       });
   }
-  // Roles this recompute did not consider: no longer the candidate's current matches.
-  const considered = matches.map((match) => match.roleId);
-  await tx
-    .update(roleMatches)
-    .set({ isCurrent: false, updatedAt: now })
-    .where(
-      and(
-        eq(roleMatches.userId, userId),
-        eq(roleMatches.isCurrent, true),
-        considered.length > 0
-          ? sql`${roleMatches.roleId} <> ALL(${sql.param(considered)}::int[])`
-          : undefined,
-      ),
-    );
-  await tx
-    .insert(candidateMatchSummaries)
-    .values({ userId, computedAt: now, consideredCount: matches.length, updatedAt: now })
-    .onConflictDoUpdate({
-      target: candidateMatchSummaries.userId,
-      set: { computedAt: now, consideredCount: matches.length, updatedAt: now },
-    });
 }
 
 export async function loadSummary(
@@ -162,11 +171,16 @@ const LIVE = (userId: number) => sql`
   FROM role_matches m
   INNER JOIN roles r
     ON r.id = m.role_id AND r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL
+    AND (r.owner_user_id IS NULL OR r.owner_user_id = m.user_id)
   INNER JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
   WHERE m.user_id = ${userId} AND m.is_current`;
 
 /** Postings in the same group as `r`: itself and the open ones folded under it. */
 const GROUP = sql`(g.id = r.id OR g.duplicate_of_role_id = r.id) AND g.closed_at IS NULL`;
+
+/** A private role is always stored as 'elsewhere': whether it is remote is what it says. */
+const IS_REMOTE = sql`(g.india_fit IN ('remote_india', 'remote_unclear')
+  OR (g.owner_user_id IS NOT NULL AND g.is_remote IS TRUE))`;
 
 /**
  * Who is reading. `own`: the candidate, on their own screens. `withoutPay`: a connected
@@ -216,7 +230,7 @@ export async function loadMatchList(
 ): Promise<MatchList> {
   const db = getDb();
   const VIEW = viewsFor(reader);
-  const { score, rank, isOutside } = COLUMNS[reader];
+  const { rank } = COLUMNS[reader];
   const counted = await db.execute<Record<MatchView, number>>(sql`
     SELECT
       (count(*) FILTER (WHERE ${VIEW.fits}))::int AS fits,
@@ -239,7 +253,7 @@ export async function loadMatchList(
   if (filters.remoteOnly) {
     where.push(sql`EXISTS (
       SELECT 1 FROM roles g
-      WHERE ${GROUP} AND g.india_fit IN ('remote_india', 'remote_unclear'))`);
+      WHERE ${GROUP} AND ${IS_REMOTE})`);
   }
   if (filters.engagement) where.push(sql`r.engagement = ${filters.engagement}`);
   if (filters.fundingStage) where.push(sql`c.funding_stage = ${filters.fundingStage}`);
@@ -263,12 +277,23 @@ export async function loadMatchList(
       ? sql`r.posted_at DESC NULLS LAST, ${rank} DESC, r.id`
       : // A posting that has been up for months is often filled: it comes after fresher ones.
         sql`${rank} - ${staleness(now)} DESC, r.posted_at DESC NULLS LAST, r.id`;
-  const result = await db.execute<{
+  const items = await loadItems(
+    reader,
+    sql`${filtered} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
+  );
+  return { items, total, page, pageCount, counts };
+}
+
+/** Roles as a list shows them. `rows` starts with LIVE and says which, in what order. */
+async function loadItems(reader: Reader, rows: SQL): Promise<MatchListItem[]> {
+  const { score, isOutside } = COLUMNS[reader];
+  const result = await getDb().execute<{
     role_id: number;
     title: string;
     company_id: number;
     company_name: string;
     is_company_reviewed: boolean;
+    is_private: boolean;
     company_domain: string | null;
     engagement: Engagement | null;
     contract_months: number | null;
@@ -288,25 +313,28 @@ export async function loadMatchList(
     is_remote_unclear: boolean | null;
   }>(sql`
     SELECT r.id AS role_id, r.title, r.engagement, r.contract_months, c.id AS company_id, c.name AS company_name,
-           ${sql.raw(companyIsReviewedSql('c'))} AS is_company_reviewed,
+           ${sql.raw(companyMayBeWrittenToSql('c'))} AS is_company_reviewed,
            coalesce(c.email_domain, c.website_domain) AS company_domain, c.funding_stage, c.industry,
            r.posted_at, ${score} AS score, ${isOutside} AS is_outside_preferences, m.state, m.reasons,
            r.pay_min, r.pay_max, r.pay_currency, r.pay_interval,
-           (SELECT array_agg(DISTINCT l.india_city ORDER BY l.india_city)
+           r.owner_user_id IS NOT NULL AS is_private,
+           -- A job the candidate added may be anywhere: its places are shown as they were written.
+           (SELECT array_agg(DISTINCT coalesce(l.india_city, l.name) ORDER BY coalesce(l.india_city, l.name))
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
-             WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
+             WHERE ${GROUP} AND l.deleted_at IS NULL
+               AND (l.india_city IS NOT NULL OR g.owner_user_id IS NOT NULL)) AS cities,
            (SELECT bool_or(g.india_fit = 'remote_india') FROM roles g WHERE ${GROUP}) AS is_remote_india,
-           (SELECT bool_or(g.india_fit = 'remote_unclear') FROM roles g WHERE ${GROUP}) AS is_remote_unclear
-    ${filtered}
-    ORDER BY ${order}
-    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`);
+           (SELECT bool_or(g.india_fit = 'remote_unclear' OR (g.owner_user_id IS NOT NULL AND g.is_remote))
+              FROM roles g WHERE ${GROUP}) AS is_remote_unclear
+     ${rows}`);
 
-  const items: MatchListItem[] = result.rows.map((row) => ({
+  return result.rows.map((row) => ({
     roleId: row.role_id,
     title: row.title,
     companyId: row.company_id,
     companyName: row.company_name,
     isCompanyReviewed: row.is_company_reviewed,
+    isAddedByYou: row.is_private,
     unreviewedDomain: row.is_company_reviewed ? null : row.company_domain,
     cities: row.cities ?? [],
     remote: row.is_remote_india ? 'india' : row.is_remote_unclear ? 'unclear' : null,
@@ -338,7 +366,35 @@ export async function loadMatchList(
         ]
       : [],
   }));
-  return { items, total, page, pageCount, counts };
+}
+
+/**
+ * Roles for the morning picks: new, a good fit, at a company Rolish has reviewed, and not yet
+ * saved or put aside. Best first.
+ */
+export async function loadNewFits(
+  userId: number,
+  options: { since: Date; minScore: number; limit: number },
+): Promise<MatchListItem[]> {
+  const { score, rank } = COLUMNS.own;
+  return loadItems(
+    'own',
+    sql`${LIVE(userId)} AND ${viewsFor('own').fits} AND m.state = 'new'
+      AND ${sql.raw(companyIsReviewedSql('c'))} AND r.owner_user_id IS NULL
+      AND ${score} >= ${options.minScore}
+      AND coalesce(r.posted_at, r.first_seen_at) >= ${options.since.toISOString()}::timestamptz
+      ORDER BY ${rank} DESC, r.posted_at DESC NULLS LAST, r.id
+      LIMIT ${options.limit}`,
+  );
+}
+
+/** These roles, while they are open and not put aside. In no particular order. */
+export async function loadItemsByRole(userId: number, roleIds: number[]): Promise<MatchListItem[]> {
+  if (roleIds.length === 0) return [];
+  return loadItems(
+    'own',
+    sql`${LIVE(userId)} AND m.state <> 'dismissed' AND r.id = ANY(${sql.param(roleIds)}::int[])`,
+  );
 }
 
 /** What the filters look at, for every role in one view that the search finds. */
@@ -360,7 +416,7 @@ export async function loadFilterFacts(
            (SELECT array_agg(DISTINCT l.india_city)
               FROM role_locations l INNER JOIN roles g ON g.id = l.role_id
              WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
-           (SELECT bool_or(g.india_fit IN ('remote_india', 'remote_unclear'))
+           (SELECT bool_or(${IS_REMOTE})
               FROM roles g WHERE ${GROUP}) AS is_remote
     ${LIVE(userId)} AND ${viewsFor('own')[filters.view]}
       AND (r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
@@ -443,6 +499,29 @@ export async function loadMatchWithoutPay(
     .limit(1);
   if (!row || row.score === null) return null;
   return { score: row.score, reasons: readReasons(row.reasons, 'withoutPay') };
+}
+
+/**
+ * The match for a job the candidate just added: scored at once and kept as saved, so that it is
+ * always where they left it. The next recompute works it out again with all the others.
+ */
+export async function writeAddedMatch(
+  tx: DbOrTx,
+  userId: number,
+  match: ComputedMatch,
+  now: Date,
+): Promise<void> {
+  await insertMatches(tx, userId, [match], now);
+  await tx
+    .update(roleMatches)
+    .set({ state: 'saved', stateChangedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(roleMatches.userId, userId),
+        eq(roleMatches.roleId, match.roleId),
+        ne(roleMatches.state, 'saved'),
+      ),
+    );
 }
 
 /** Returns the state it had before, or null when this candidate has no such match. */
@@ -563,6 +642,7 @@ export async function loadMatchedCompanyIds(userId: number): Promise<number[]> {
   const result = await getDb().execute<{ company_id: number }>(sql`
     SELECT DISTINCT r.company_id FROM role_matches m JOIN roles r ON r.id = m.role_id
     WHERE m.user_id = ${userId} AND m.is_current AND m.state <> 'dismissed' AND r.closed_at IS NULL
+      AND (r.owner_user_id IS NULL OR r.owner_user_id = m.user_id)
     ORDER BY r.company_id LIMIT 1000`);
   return result.rows.map((row) => row.company_id);
 }
@@ -585,6 +665,7 @@ export async function loadMatchedRoles(userId: number): Promise<MatchedRole[]> {
     SELECT r.id AS role_id, r.title, r.company_id, c.name AS company_name
     FROM role_matches m JOIN roles r ON r.id = m.role_id JOIN companies c ON c.id = r.company_id
     WHERE m.user_id = ${userId} AND m.is_current AND m.state <> 'dismissed' AND r.closed_at IS NULL
+      AND (r.owner_user_id IS NULL OR r.owner_user_id = m.user_id)
       AND r.duplicate_of_role_id IS NULL AND c.deleted_at IS NULL AND (m.state = 'saved' OR NOT m.is_outside_preferences)
     ORDER BY (m.state = 'saved') DESC, m.rank_score DESC, r.id LIMIT 1000`);
   return result.rows.map((row) => ({

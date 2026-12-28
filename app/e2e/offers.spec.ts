@@ -399,6 +399,9 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
   // ₹12,000 a day is far under a yearly minimum as a number: it is not held against the role.
   await page.goto(`/matches/${roleId}`);
   await expect(page.getByText('₹9,000 to ₹12,000 a day').first()).toBeVisible();
+  // On a phone the full list of reasons starts folded.
+  const allReasons = page.getByRole('button', { name: 'See all the reasons' });
+  if (await allReasons.isVisible()) await allReasons.click();
   await expect(page.getByText(/Pay is a rate for this piece of work/)).toBeVisible();
   await expect(page.getByText('below your minimum')).toHaveCount(0);
   await page.getByRole('button', { name: 'More about the pay' }).click();

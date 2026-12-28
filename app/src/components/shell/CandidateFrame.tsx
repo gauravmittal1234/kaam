@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
+import { candidateFactsOf, listTips } from '@/modules/guide';
+import { TipHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { Shell } from './Shell';
 import { TopBar } from './TopBar';
@@ -8,7 +10,12 @@ import { TopBar } from './TopBar';
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
 export async function CandidateFrame({ children }: { children: ReactNode }) {
   const user = await requirePageUser('candidate');
-  const waiting = countSteps(await listNextSteps(user.id));
+  const [steps, tips] = await Promise.all([
+    listNextSteps(user.id),
+    listTips(user, candidateFactsOf(user.id)),
+  ]);
+  const waiting = countSteps(steps);
+  const interview = steps.find((step) => step.key.startsWith('interview-') && step.when);
   return (
     <>
       <TopBar
@@ -37,21 +44,31 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         search={{ href: '/matches?q=', label: 'jobs' }}
         menu={[
           [
-            { href: '/network', label: 'Network', icon: 'link' },
-            { href: '/groups', label: 'Groups', icon: 'people' },
-            { href: '/prep', label: 'Interview prep', icon: 'idea' },
-            { href: '/notetaker', label: 'Interview notes', icon: 'text' },
+            { href: '/network', label: 'Network', icon: 'link', note: 'People you know' },
+            { href: '/groups', label: 'Groups', icon: 'people', note: 'Jobs and advice' },
+            {
+              href: '/prep',
+              label: 'Interview prep',
+              icon: 'idea',
+              // Close enough to do without the weekday and the year.
+              note: interview?.when?.replace(/^\w+ (.*) \d{4},/, '$1,') ?? 'Practise your answers',
+              isLive: Boolean(interview),
+            },
+            { href: '/notetaker', label: 'Interview notes', icon: 'text', note: 'What was said' },
           ],
           [
             { href: '/profile', label: 'Profile', icon: 'user' },
             { href: '/preferences', label: 'Preferences', icon: 'sliders' },
             { href: '/connect-ai', label: 'Connect your AI', icon: 'plug' },
             { href: '/account', label: 'Account', icon: 'gear' },
+            { href: '/how-it-works', label: 'How Rolish works', icon: 'info' },
           ],
         ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
       />
-      <Shell tabs>{children}</Shell>
+      <TipHost tips={tips}>
+        <Shell tabs>{children}</Shell>
+      </TipHost>
     </>
   );
 }

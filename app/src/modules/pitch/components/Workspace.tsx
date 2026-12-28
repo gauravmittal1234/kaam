@@ -309,17 +309,46 @@ export function OpenDocument({ kind, children }: { kind: DocKind; children: Reac
 }
 
 /** The approval bar. It leaves the bottom of the window while an editor is open. */
-export function ApprovalRegion({ children }: { children: ReactNode }) {
+export function ApprovalRegion({
+  children,
+  label = 'Approval',
+  testId = 'approval',
+}: {
+  children: ReactNode;
+  label?: string;
+  testId?: string;
+}) {
   const isEditing = useWorkspace().editing.length > 0;
   return (
     <section
       className={styles.bar}
       data-rest={isEditing || undefined}
-      data-testid="approval"
-      aria-label="Approval"
+      data-testid={testId}
+      aria-label={label}
     >
       {children}
     </section>
+  );
+}
+
+/** On to the page where they read it once more and apply. Not while words here are unsaved. */
+export function ApplyLink({ pitchId }: { pitchId: number }) {
+  const isEditing = useWorkspace().editing.length > 0;
+  return (
+    <div className={styles.approve}>
+      {isEditing ? (
+        <>
+          <Button variant="primary" disabled>
+            Review and apply
+          </Button>
+          <p className={styles.small}>Save or cancel your edit first.</p>
+        </>
+      ) : (
+        <ButtonLink href={`/apply/${pitchId}`} variant="primary">
+          Review and apply
+        </ButtonLink>
+      )}
+    </div>
   );
 }
 

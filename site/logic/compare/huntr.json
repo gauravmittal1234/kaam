@@ -1,0 +1,132 @@
+{
+ "name": "Huntr",
+ "group": "resume",
+ "order": 1,
+ "page": true,
+ "site": "https://huntr.co/",
+ "sources": {
+  "price": {
+   "name": "Huntr: pricing",
+   "url": "https://huntr.co/pricing",
+   "checked": "2026-12-29"
+  },
+  "home": {
+   "name": "Huntr: home page",
+   "url": "https://huntr.co/",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A job tracker with a resume builder",
+   "source": "home"
+  },
+  "suits": {
+   "say": "People with many applications open, who lose count of them",
+   "source": "home"
+  },
+  "price": {
+   "say": "Free for up to 100 jobs. Pro is US$40 a month, US$90 for 3 months or US$160 for 6",
+   "source": "price"
+  },
+  "runs": {
+   "say": "Website and Chrome add-on",
+   "source": "home"
+  },
+  "freeplan": {
+   "say": "Free: 100 jobs, 2 tailored resumes, any number of basic resumes, form filling and contacts",
+   "source": "price"
+  },
+  "pro": {
+   "say": "Pro: no limit on tailored resumes, AI cover letters and resume reviews",
+   "source": "price"
+  },
+  "clip": {
+   "say": "A button in Chrome saves a job from the page you are on",
+   "source": "home"
+  },
+  "map": {
+   "say": "Jobs, notes, dates and interviews in one place, and a map of how far each company is from home",
+   "source": "home"
+  },
+  "contacts": {
+   "say": "Keeps the names, emails and phone numbers of recruiters and managers",
+   "source": "home"
+  },
+  "fill": {
+   "say": "Fills in forms from your profile, on the free plan too",
+   "source": "price"
+  },
+  "write": {
+   "say": "AI cover letters, on Pro",
+   "source": "price"
+  },
+  "open": {
+   "say": "Yes",
+   "source": "home"
+  },
+  "s1": {
+   "say": "You add the Chrome button and save jobs as you find them.",
+   "source": "home"
+  },
+  "s2": {
+   "say": "Each job keeps its description, pay, notes and dates. You drag it along as it moves.",
+   "source": "home"
+  },
+  "s3": {
+   "say": "You tailor a resume for a job. Two are free.",
+   "source": "price"
+  },
+  "s4": {
+   "say": "You keep recruiters’ names, emails and interview times in the same place.",
+   "source": "home"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Finding jobs",
+   "them": "clip",
+   "us": "jobs"
+  },
+  {
+   "label": "Company forms",
+   "them": "fill",
+   "us": "forms"
+  },
+  {
+   "label": "Resume for each job",
+   "them": "s3",
+   "us": "resume"
+  },
+  {
+   "label": "Keeping track",
+   "them": "map",
+   "us": "track"
+  },
+  {
+   "label": "People",
+   "them": "contacts",
+   "us": "known"
+  },
+  {
+   "label": "Letters",
+   "them": "write",
+   "us": "send"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

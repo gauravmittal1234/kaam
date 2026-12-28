@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notice Period Calculator India: Last Working Day | Rolish</title>
+<meta name="description" content="Enter your resignation date and notice period to get your last working day, days left, earliest joining date and a rough buyout cost. Free, no login.">
+<meta property="og:title" content="Notice Period Calculator India: Last Working Day | Rolish">
+<meta property="og:description" content="Enter your resignation date and notice period to get your last working day, days left, earliest joining date and a rough buyout cost. Free, no login.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rolish">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/icon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/img/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=a3baed18">
+<script src="/site.js?v=95953601" defer></script><script src="/tools/notice-period-calculator/page.js?v=681c4e69" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="Rolish home"><i></i>Rolish</a>
+    <nav class="links" id="links" aria-label="Main"><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a><details class="more"><summary>Resources<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><a href="/guides/"><b>Guides</b><span>Mails to copy, sample resumes, what to say</span></a><a href="/compare/"><b>Compare</b><span>Job sites and tools side by side</span></a><a href="/tools/"><b>Free tools</b><span>Resume lines, interview questions, in-hand pay, notice</span></a></div></details></nav>
+    <a class="btn small" href="http://localhost:3100/sign-in">Invited? Sign in</a>
+    <button class="menu js-only" type="button" aria-label="Menu" aria-controls="links" aria-expanded="false"><svg class="ic open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="ic shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</header>
+<noscript><nav class="plain" aria-label="Pages"><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/trust.html">How it works</a><a href="/pricing.html">Pricing</a><details class="more"><summary>Resources<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div><a href="/guides/"><b>Guides</b><span>Mails to copy, sample resumes, what to say</span></a><a href="/compare/"><b>Compare</b><span>Job sites and tools side by side</span></a><a href="/tools/"><b>Free tools</b><span>Resume lines, interview questions, in-hand pay, notice</span></a></div></details></nav></noscript>
+<main id="main" tabindex="-1">
+<div class="wrap page-h"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/tools/">Free tools</a></li><li aria-current="page">Notice period calculator</li></ol></nav><h1>Notice period calculator</h1><p class="lede">Put in the day you resigned and your notice period. You get your last working day, counted both ways companies count it.</p><p class="checked">Last checked <time datetime="2026-12-29">29 December 2026</time></p></div><div class="wrap"><div class="tool" id="notice">
+<form class="tool-in" data-tool novalidate>
+<div class="pair"><div class="field"><label for="resigned">Date you resigned</label><input id="resigned" type="date" value="2027-01-05" min="1990-01-01" max="2100-12-31" aria-describedby="resignedE"><p class="err" id="resignedE"></p></div>
+<div class="field"><label for="notice-is">Notice period</label><select id="notice-is"><option value="15 days">15 days</option><option value="30 days">30 days</option><option value="45 days">45 days</option><option value="60 days" selected>60 days</option><option value="90 days">90 days</option><option value="1 months">1 month</option><option value="2 months">2 months</option><option value="3 months">3 months</option><option value="own">Another number of days</option></select></div></div>
+<div class="field" id="ownF" hidden><label for="own">Notice in days</label><input id="own" inputmode="numeric" value="75" maxlength="3" aria-describedby="ownE"><p class="err" id="ownE"></p></div>
+<div class="field"><label class="tick"><input type="checkbox" id="first"><span>My company counts the day I resigned as day 1</span></label></div>
+<details class="extra"><summary>Leave adjusted, or buying out some days</summary>
+<div class="pair"><div class="field"><label for="leave">Days off your notice for leave</label><input id="leave" inputmode="numeric" value="0" maxlength="3" aria-describedby="leaveH leaveE"><p class="hint" id="leaveH">Only if the company agreed. Count weekends too.</p><p class="err" id="leaveE"></p></div>
+<div class="field"><label for="buyout">Days you want to buy out</label><input id="buyout" inputmode="numeric" value="0" maxlength="3" aria-describedby="buyoutE"><p class="err" id="buyoutE"></p></div></div>
+<div class="field"><label for="pay">Monthly pay used for buyout, in ₹</label><input id="pay" inputmode="text" autocomplete="off" placeholder="60,000" aria-describedby="payH payE"><p class="hint" id="payH">Some companies use basic pay and some use gross. Your letter says which.</p><p class="err" id="payE"></p></div>
+</details>
+</form>
+<div class="tool-out">
+<p class="out-l">Last working day</p>
+<p class="out" id="last">Saturday, 6 March 2027</p>
+<p class="out-n" id="weekend">This is a Saturday. If your office is shut, ask HR if the letter will say Friday, 5 March 2027 or Monday, 8 March 2027.</p>
+<dl class="lines">
+<div><dt id="otherL">If the day you resigned is day 1</dt><dd id="other">Friday, 5 March 2027</dd></div>
+<div><dt>Earliest weekday to join</dt><dd id="joinDay">Monday, 8 March 2027</dd></div>
+<div id="leftRow" hidden><dt id="leftL">Days left from today</dt><dd id="left"></dd></div>
+<div id="costRow" hidden><dt>Buyout, rough estimate</dt><dd id="cost"></dd></div>
+</dl>
+<div class="acts js-only"><button class="btn" type="button" id="cal">Add to calendar</button><button class="btn line" type="button" id="print">Print</button></div>
+<p class="sr" role="status" aria-live="polite" id="said"></p>
+</div>
+</div>
+<noscript><p class="note">The form above needs JavaScript. The rule, a worked table and the mail are below and need nothing.</p></noscript>
+</div><div class="wrap reading"><nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ol><li><a href="#mail-to-confirm-the-date">Mail to confirm the date</a></li><li><a href="#how-we-count">How we count</a></li><li><a href="#two-months-is-not-60-days">Two months is not 60 days</a></li><li><a href="#leave-and-buyout">Leave and buyout</a></li><li><a href="#when-your-pay-should-come">When your pay should come</a></li><li><a href="#if-the-company-has-a-different-date">If the company has a different date</a></li><li><a href="#notice-period-kya-hota-hai">Notice period kya hota hai?</a></li><li><a href="#sources">Sources</a></li></ol></details></nav><article class="prose"><h2 id="mail-to-confirm-the-date">Mail to confirm the date</h2>
+<p>Send this once you have the date. It changes as you fill in the form.</p>
+<div id="live-mail"><div class="letter"><div class="letter-s"><p><span>Subject</span> <b id="f-notice-mail-s">Confirming my last working day: 6 March 2027</b></p><button class="btn line js-only" type="button" data-copy="#f-notice-mail-s">Copy subject</button></div><div class="letter-b" id="f-notice-mail-b"><p>Hi <mark>[HR name]</mark>,</p><p>I resigned on 5 January 2027. My notice period is 60 days, so by my count my last working day is Saturday, 6 March 2027.</p><p>Please confirm this date by reply. If your count is different, tell me the date you have and how it was worked out.</p><p>Please also tell me what I need to finish or return before then.</p><p>Thank you,<br><mark>[Your name]</mark><br><mark>[Employee ID]</mark></p></div><button class="btn line js-only" type="button" data-copy="#f-notice-mail-b">Copy mail</button></div></div>
+<p>Need a different one? See <a href="/guides/notice-period-mail/">six notice period mails</a>.</p>
+<h2 id="how-we-count">How we count</h2>
+<ul><li><b>Days:</b> the day after you resign is day 1. Resign on 5 January 2027 with 60 days, and the last day is 6 March.</li><li><b>If the day you resign is day 1:</b> everything ends one day sooner, on 5 March. Some companies count this way, and <a href="https://www.weekday.works/notice-period-calculator">one well-known calculator</a> has it as an option too.</li><li><b>Months:</b> the same date, that many months later. 5 January and 2 months is 5 March. If the month has no such date, it is the month's last day, so 31 December and 2 months is 28 February.</li><li><b>Weekends and holidays count.</b> Notice runs on calendar days unless your letter says working days.</li></ul>
+<p>Notice from <b>5 January 2027</b>, both ways:</p>
+<div class="table nums"><table><thead><tr><th scope=col>Notice</th><th scope=col>Last day, counting from the next day</th><th scope=col>Last day, if the day you resign is day 1</th></tr></thead><tbody><tr><th scope="row">15 days</th><td>Wed, 20 January</td><td>Tue, 19 January</td></tr><tr><th scope="row">30 days</th><td>Thu, 4 February</td><td>Wed, 3 February</td></tr><tr><th scope="row">45 days</th><td>Fri, 19 February</td><td>Thu, 18 February</td></tr><tr><th scope="row">60 days</th><td>Sat, 6 March</td><td>Fri, 5 March</td></tr><tr><th scope="row">90 days</th><td>Mon, 5 April</td><td>Sun, 4 April</td></tr><tr><th scope="row">1 month</th><td>Fri, 5 February</td><td>Thu, 4 February</td></tr><tr><th scope="row">2 months</th><td>Fri, 5 March</td><td>Thu, 4 March</td></tr><tr><th scope="row">3 months</th><td>Mon, 5 April</td><td>Sun, 4 April</td></tr></tbody></table></div>
+<h2 id="two-months-is-not-60-days">Two months is not 60 days</h2>
+<p>From 5 January 2027, 60 days ends on 6 March and 2 months ends on 5 March. Over longer periods the gap can be two or three days. Read the exact words in your appointment letter and use those.</p>
+<h2 id="leave-and-buyout">Leave and buyout</h2>
+<p><b>Leave.</b> Some companies let you set unused leave against notice. Many do not, or only with your manager's approval. Do not take the days off your date until someone agrees in writing.</p>
+<p><b>Buyout.</b> The usual sum is monthly pay ÷ 30 × days not served. On ₹60,000 a month, 15 days is ₹30,000. Companies differ on using basic or gross pay, and the employer can say no <small class="src">(<a href="https://www.pazcare.com/blog/buy-out-notice-period">Pazcare</a>, checked 29 Dec 2026)</small>. Your letter or HR policy decides, so treat our figure as a guess.</p>
+<h2 id="when-your-pay-should-come">When your pay should come</h2>
+<p>If you resign, the wages due to you must be paid within two working days <small class="src">(<a href="https://egazette.gov.in/WriteReadData/2019/210356.pdf">Code on Wages 2019</a>, checked 29 Dec 2026)</small>. This law has been in force since 21 November 2025 <small class="src">(<a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2192463">PIB, 21 November 2025</a>, checked 29 Dec 2026)</small>.</p>
+<p>One legal writer reads the two days as starting from your last working day, not the day you resign. The same article says gratuity is outside this rule, and that leave encashment may be argued over <small class="src">(<a href="https://www.livelaw.in/articles/two-working-days-code-wages-employee-final-settlement-552780">LiveLaw</a>, checked 29 Dec 2026)</small>. So say "wages due" in your mail, not "full settlement".</p>
+<h2 id="if-the-company-has-a-different-date">If the company has a different date</h2>
+<ol><li>Ask how they counted. It is often day 1, or days against months.</li><li>Reply with the line from your appointment letter.</li><li>If the gap is a day or two, agree on theirs in writing. A clean relieving letter is worth more than a day.</li><li>Do not promise a joining date to the new company until the release date is confirmed.</li></ol>
+<p>Not resigned yet? <a href="/tools/before-you-resign/">Before you resign</a> puts the dates, the buyout and the new pay on one page.</p>
+<div class="hing" lang="hi-Latn"><h2 id="notice-period-kya-hota-hai">Notice period kya hota hai?</h2><p>Resign karne ke baad aapko kuch din aur kaam karna hota hai. Isi time ko notice period kehte hain. Kitne din ka hoga, yeh aapke appointment letter mein likha hota hai, jaise 30, 60 ya 90 din.</p><p>Pehle nikalna ho to do raaste hain: company early release de de, ya aap bache hue dino ka paisa de dein. Doosre ko buyout kehte hain. Dono mein company ka haan likhit mein lena zaroori hai.</p></div>
+<h2 id="sources">Sources</h2>
+<p>General information, not legal advice. Written with the help of AI and checked against these sources.</p>
+<ul class="sources"><li><a href="https://www.pazcare.com/blog/buy-out-notice-period">Pazcare: how notice buyout is worked out</a><span>Checked 29 December 2026</span></li><li><a href="https://egazette.gov.in/WriteReadData/2019/210356.pdf">Code on Wages 2019, Gazette of India (sections 2(y) and 17)</a><span>Checked 29 December 2026</span></li><li><a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2192463">Press Information Bureau: the four labour codes take effect from 21 November 2025</a><span>Checked 29 December 2026</span></li><li><a href="https://www.livelaw.in/articles/two-working-days-code-wages-employee-final-settlement-552780">LiveLaw: the two working days in the Code on Wages, and what they do not cover</a><span>Checked 29 December 2026</span></li></ul><p class="quiet">Rolish helps people in India apply for jobs with an idea, not just a resume. It is in private testing. <a href="/">See how it works</a></p></article></div><section class="wrap kin-s"><h2>Read next</h2><ul class="cards"><li><a href="/tools/before-you-resign/"><h3>Before you resign</h3><p>Dates, buyout, new pay and what to get in writing</p></a></li><li><a href="/guides/notice-period-mail/"><h3>Notice period mails</h3><p>Resign, ask for early release, get your dues</p></a></li><li><a href="/tools/in-hand-salary-calculator/"><h3>In-hand salary calculator</h3><p>CTC to monthly pay, and two offers compared</p></a></li></ul></section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-g">
+      <div class="foot-b"><a class="brand" href="/"><i></i>Rolish</a><p class="big-only">Helps people in India apply for jobs with an idea, not just a resume.</p></div>
+      <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
+      <div><h2>Resources</h2><a href="/guides/">Guides</a><a href="/compare/">Compare</a><a href="/tools/">Free tools</a><a href="/recently-funded-startups/">Funded startups with jobs</a></div><div class="big-only"><h2>Guides</h2><a href="/guides/email-hiring-manager/">Emailing a hiring manager</a><a href="/guides/mail-to-hr-for-job/">Mail to HR for a job</a><a href="/guides/resume-format-for-freshers/">Resume format for freshers</a><a href="/guides/current-and-expected-ctc/">Current and expected CTC</a><a href="/guides/notice-period-mail/">Notice period mails</a></div><div class="big-only"><h2>Free tools</h2><a href="/tools/resume-checker/">The missing line in your resume</a><a href="/tools/job-search-chart/">Your search in one picture</a><a href="/tools/interview-questions/">Likely interview questions</a><a href="/tools/follow-up-email/">Follow-up email writer</a><a href="/tools/before-you-resign/">Before you resign</a></div><div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">Private testing</a></div>
+    </div>
+    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up. The pictures of people were made by computer and show nobody real.</span></p>
+  </div>
+</footer>
+</body>
+</html>

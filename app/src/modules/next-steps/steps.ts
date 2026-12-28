@@ -4,9 +4,10 @@ import type { OwnApplication } from '@/modules/hiring';
 import type { OwnInterview } from '@/modules/interviews';
 import type { OwnOffer } from '@/modules/offers';
 import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
-import { RECONNECT_PATH } from '@/modules/outreach/types';
+import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
 import type { PitchSummary } from '@/modules/pitch';
 import type { PrepSummary } from '@/modules/prep';
+import type { Reminder } from '@/modules/reminders';
 
 /** One thing that waits for the candidate. */
 export interface NextStep {
@@ -38,10 +39,23 @@ export interface Facts {
   tracked: TrackerItem[];
   pitches: PitchSummary[];
   preps: PrepSummary[];
+  /** Those whose day has come. */
+  reminders: Reminder[];
   canPrepare: boolean;
   /** Google ended the connection to their Gmail. */
   isGmailLost: boolean;
 }
+
+/** The good news a hiring team can give. That it is not moving forward is never on this list. */
+const NEWS: Partial<Record<NonNullable<OwnApplication['stage']>, string>> = {
+  shortlisted: 'You are shortlisted',
+  interview: 'You moved to the interview stage',
+  offer: 'You moved to the offer stage',
+  hired: 'You are marked as hired',
+};
+
+/** News is to be seen, not done: it is gone once the application has been opened. */
+export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('news-');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long before an interview Rolish says "prepare". */
@@ -53,7 +67,7 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
 /**
  * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
  * and no reply shows without it, an offer to answer, a time to choose,
- * an interview to prepare for, someone who wrote back, and then their own drafts. Facts
+ * news from a hiring team, an interview to prepare for, someone who wrote back, and then their own drafts. Facts
  * only: nothing is on the list because it would be good for them.
  */
 export function nextSteps(facts: Facts, now: Date): NextStep[] {
@@ -113,6 +127,31 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
 
+  for (const item of facts.applications) {
+    const stage = item.unseenStage?.stage;
+    const title = stage && NEWS[stage];
+    // The interview or the offer itself says more than the stage does.
+    const isSaid =
+      (stage === 'interview' &&
+        facts.interviews.some(
+          (each) => each.pitchId === item.pitchId && each.status !== 'cancelled',
+        )) ||
+      (stage === 'offer' && facts.offers.some((each) => each.pitchId === item.pitchId));
+    if (!title || item.isOnHold || isSaid) continue;
+    steps.push({
+      key: `news-${item.applicationId}`,
+      section: 'applications',
+      pitchId: item.pitchId,
+      icon: 'star',
+      title,
+      about: aboutOf(item),
+      when: null,
+      isUrgent: false,
+      action: 'See your application',
+      href: `/tracker/${item.pitchId}`,
+    });
+  }
+
   const booked = facts.interviews
     .filter(
       (interview) =>
@@ -142,6 +181,23 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         : canStart
           ? `/prep/new?interview=${interview.id}`
           : own(interview),
+    });
+  }
+
+  for (const reminder of facts.reminders) {
+    const item = facts.tracked.find((each) => each.pitchId === reminder.pitchId);
+    if (!item || isEnded(item.stage)) continue;
+    steps.push({
+      key: `reminder-${item.pitchId}`,
+      section: 'applications',
+      pitchId: item.pitchId,
+      icon: 'bell',
+      title: 'You asked to be reminded',
+      about: aboutOf(item),
+      when: reminder.note,
+      isUrgent: false,
+      action: 'Open',
+      href: `/tracker/${item.pitchId}`,
     });
   }
 
@@ -226,7 +282,11 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     if (item.draftsToApprove === 0) continue;
     pitchStep(item, 'follow-up', {
       icon: 'text',
-      title: item.draftsToApprove === 1 ? 'Approve a follow-up' : 'Approve your follow-ups',
+      title: item.hasNextPerson
+        ? 'An address did not work. Write to the next person'
+        : item.draftsToApprove === 1
+          ? 'Approve a follow-up'
+          : 'Approve your follow-ups',
       action: 'Review',
       href: `/tracker/${item.pitchId}`,
     });

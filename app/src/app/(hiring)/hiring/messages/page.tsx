@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import { OpenNewest } from '@/components/ui';
-import { getApplication, getHiringPageActor, listConversations } from '@/modules/hiring';
+import {
+  getApplication,
+  getHiringPageActor,
+  listCompanyRoles,
+  listConversations,
+} from '@/modules/hiring';
 import { CompanyOnHold, MessagesView, VerifyFirst } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Messages' };
@@ -26,13 +31,14 @@ export default async function HiringMessagesPage({
       ? getApplication(actor, applicationId, { messagesBefore: idOf(query.messagesBefore) })
       : null,
   ]);
+  const hasRole = conversations.length > 0 || (await listCompanyRoles(actor)).length > 0;
   const first = open
     ? undefined
     : (conversations.find((item) => item.needsAnswer) ?? conversations[0]);
   return (
     <>
       {first ? <OpenNewest href={`/hiring/messages?application=${first.applicationId}`} /> : null}
-      <MessagesView conversations={conversations} open={open} />
+      <MessagesView conversations={conversations} open={open} hasRole={hasRole} />
     </>
   );
 }

@@ -161,6 +161,7 @@ export function PostCard({
   canModerate,
   showGroup = false,
   linkToPost = true,
+  isAlone = false,
   onGone,
 }: {
   post: PostView;
@@ -168,6 +169,8 @@ export function PostCard({
   /** On the groups home, say which group a post is in. */
   showGroup?: boolean;
   linkToPost?: boolean;
+  /** The post a page is about: its words are larger. */
+  isAlone?: boolean;
   onGone?: () => void;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -182,7 +185,7 @@ export function PostCard({
       : `${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`;
 
   return (
-    <article className={styles.post} data-testid="group-post">
+    <article className={styles.post} data-alone={isAlone || undefined} data-testid="group-post">
       <div className={styles.postHead}>
         <Avatar name={post.authorName} />
         <div className={styles.byline}>
@@ -228,11 +231,13 @@ export function PostCard({
           {post.sharedRole ? (
             <JobCard
               as="div"
-              look="inset"
+              look="card"
               level={null}
               data-testid="shared-role"
               company={post.sharedRole.companyName}
               logo={post.sharedRole.logo}
+              place={post.sharedRole.place}
+              pay={post.sharedRole.pay}
               title={
                 <Link href={`/matches/${post.sharedRole.roleId}`}>{post.sharedRole.title}</Link>
               }

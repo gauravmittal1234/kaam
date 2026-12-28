@@ -142,7 +142,7 @@ export function ProfileView({
             </EditPart>
           </div>
           <div className={styles.who}>
-            <h1>{profile.fullName}</h1>
+            <h2>{profile.fullName}</h2>
             {profile.headline ? <p className={styles.headline}>{profile.headline}</p> : null}
             {profile.location ? (
               <p className={styles.place}>

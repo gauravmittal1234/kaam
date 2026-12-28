@@ -167,6 +167,9 @@ export function claimGroups(claims: ClaimView[]): { title: string; claims: Claim
   ].filter((group) => group.claims.length > 0);
 }
 
+/** The same for a company that has posted no job. */
+export const DIRECT_READING_LABEL = 'Reading the company’s own website';
+
 /** Quotes that differ only in spacing, case or an end mark are one fact. */
 const foldQuote = (quote: string) =>
   ` ${quote

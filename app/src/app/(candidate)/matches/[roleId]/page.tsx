@@ -1,35 +1,47 @@
 import type { Metadata } from 'next';
-import { BackLink, ButtonLink, Card, CardHeader, EmptyState, Stack } from '@/components/ui';
+import { BackLink, ButtonLink, Stack, StatusPage } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
+import { getMatchForRole } from '@/modules/matching';
 import { MatchActionsProvider } from '@/modules/matching/components';
+import { getRole } from '@/modules/roles';
 import { RoleDetail } from '../RoleDetail';
 
-export const metadata: Metadata = { title: 'Job' };
 export const dynamic = 'force-dynamic';
 
-export default async function RolePage({ params }: { params: Promise<{ roleId: string }> }) {
+type Props = { params: Promise<{ roleId: string }> };
+
+async function idFrom(params: Props['params']): Promise<number | null> {
+  const { roleId } = await params;
+  const id = /^[1-9]\d{0,9}$/.test(roleId) ? Number(roleId) : null;
+  return id !== null && id <= 2_147_483_647 ? id : null;
+}
+
+/** The job by its name in the tab, or that there is none. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = await requirePageUser('candidate');
-  const { roleId: rawId } = await params;
-  const roleId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  const detail =
-    roleId && roleId <= 2_147_483_647 ? await RoleDetail({ userId: user.id, roleId }) : null;
+  const roleId = await idFrom(params);
+  const isTheirs = roleId !== null && (await getMatchForRole(user.id, roleId)) !== null;
+  const role = isTheirs ? await getRole(roleId, user.id) : null;
+  return { title: role ? role.title : 'Job not found' };
+}
+
+export default async function RolePage({ params }: Props) {
+  const user = await requirePageUser('candidate');
+  const roleId = await idFrom(params);
+  const detail = roleId ? await RoleDetail({ userId: user.id, roleId }) : null;
   if (!detail) {
     return (
-      <Card>
-        <CardHeader level={1} title="Role" />
-        <EmptyState
-          art="nothing"
-          title="This role isn't in your matches"
-          tall
-          action={
-            <ButtonLink href="/matches" variant="primary">
-              Back to jobs
-            </ButtonLink>
-          }
-        >
-          It may have been taken down by the company, or the link may be wrong.
-        </EmptyState>
-      </Card>
+      <StatusPage
+        title="This job was not found"
+        art="lost"
+        action={
+          <ButtonLink href="/matches" variant="primary">
+            Back to jobs
+          </ButtonLink>
+        }
+      >
+        The company may have taken it down, or the link may be wrong.
+      </StatusPage>
     );
   }
   return (

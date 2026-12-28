@@ -83,6 +83,16 @@ export async function getFunnelView(
   };
 }
 
+/** Whether they chose a goal of their own, rather than the usual one that is shown until then. */
+export async function hasWeeklyGoal(userId: number): Promise<boolean> {
+  const [goals] = await getDb()
+    .select({ weeklyGoal: funnelGoals.weeklyGoal })
+    .from(funnelGoals)
+    .where(eq(funnelGoals.userId, userId))
+    .limit(1);
+  return (goals?.weeklyGoal ?? null) !== null;
+}
+
 const goalsSchema = z
   .strictObject({
     roleType: z.enum(ROLE_TYPES, { error: 'Choose one of the listed role types.' }).optional(),

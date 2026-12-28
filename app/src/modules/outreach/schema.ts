@@ -93,6 +93,10 @@ export const outreachMessages = pgTable('outreach_messages', {
   /** Part of the send key: goes up when the candidate says a send never arrived. */
   sendRound: smallint('send_round').notNull().default(0),
   bouncedAt: ts('bounced_at'),
+  /** The email that came back undelivered, whose words this one takes over. */
+  replacesMessageId: integer('replaces_message_id'),
+  /** The case study and the resume go with it, as they did with that one. */
+  carriesFiles: boolean('carries_files').notNull().default(false),
   failure: varchar('failure', { length: 300 }),
   cancelReason: varchar('cancel_reason', { length: 10 }).$type<CancelReason>(),
   createdAt: ts('created_at').notNull().defaultNow(),

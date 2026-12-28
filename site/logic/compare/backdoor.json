@@ -1,0 +1,153 @@
+{
+ "name": "Backdoor",
+ "group": "outreach",
+ "order": 1,
+ "page": true,
+ "site": "https://backdoorai.app/",
+ "sources": {
+  "price": {
+   "name": "Backdoor: pricing",
+   "url": "https://backdoorai.app/pricing",
+   "checked": "2026-12-29"
+  },
+  "how": {
+   "name": "Backdoor: how it works",
+   "url": "https://backdoorai.app/how-it-works",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A chat agent that finds startups and writes to their founders from your Gmail",
+   "source": "how"
+  },
+  "suits": {
+   "say": "People who want a startup job and are happy to write before a job is posted",
+   "source": "how"
+  },
+  "price": {
+   "say": "In India ₹999 for 7 days, ₹1,999 for 30 days or ₹2,999 for 90 days, paid once. The 90-day pass is ₹2,499 in your first 30 minutes. Matches and chat are free",
+   "source": "price"
+  },
+  "runs": {
+   "say": "WhatsApp and iMessage",
+   "source": "how"
+  },
+  "jobs": {
+   "say": "Startups in the news for funding, launches or hiring, with or without a posted job",
+   "source": "how"
+  },
+  "reach": {
+   "say": "Founders or hiring managers, at published addresses. It says it does not guess them",
+   "source": "how"
+  },
+  "ask": {
+   "say": "You see each note and reply SEND, EDIT or SKIP",
+   "source": "how"
+  },
+  "sender": {
+   "say": "Your own Gmail",
+   "source": "how"
+  },
+  "follow": {
+   "say": "Two automatic follow-ups, 4 and 8 days after the first email. They stop on a reply, or if you cancel them",
+   "source": "price"
+  },
+  "pace": {
+   "say": "Up to 10 founders a day, or 20 if you ask",
+   "source": "price"
+  },
+  "note": {
+   "say": "A short note, written for that startup",
+   "source": "how"
+  },
+  "free": {
+   "say": "Free: your matches, the chat and a one-page resume. Sending needs a pass",
+   "source": "price"
+  },
+  "renew": {
+   "say": "A pass does not renew by itself",
+   "source": "price"
+  },
+  "extra": {
+   "say": "In India, if your first 50 emails get no reply, you get 30 more days",
+   "source": "price"
+  },
+  "forms": {
+   "say": "It does not fill in forms or use your LinkedIn login",
+   "source": "how"
+  },
+  "us": {
+   "say": "In the US the same passes are US$29, US$59 and US$99",
+   "source": "price"
+  },
+  "s1": {
+   "say": "You start a chat and tell it about yourself.",
+   "source": "how"
+  },
+  "s2": {
+   "say": "It finds startups each day from funding, launch and hiring news.",
+   "source": "how"
+  },
+  "s3": {
+   "say": "It drafts a note to a founder. You reply SEND, EDIT or SKIP.",
+   "source": "how"
+  },
+  "s4": {
+   "say": "It sends from your Gmail, and follows up on day 4 and day 8 if nobody has replied.",
+   "source": "how"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Where you use it",
+   "them": "runs",
+   "us": "chat"
+  },
+  {
+   "label": "Who it writes to",
+   "them": "reach",
+   "us": "reach"
+  },
+  {
+   "label": "Without a posted job",
+   "them": "jobs",
+   "us": "norole"
+  },
+  {
+   "label": "What they receive",
+   "them": "note",
+   "us": "send"
+  },
+  {
+   "label": "Your say",
+   "them": "ask",
+   "us": "approve"
+  },
+  {
+   "label": "Follow-ups",
+   "them": "follow",
+   "us": "follow"
+  },
+  {
+   "label": "How many a day",
+   "them": "pace",
+   "us": "pace"
+  },
+  {
+   "label": "Company forms",
+   "them": "forms",
+   "us": "forms"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}

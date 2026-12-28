@@ -4,10 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { saveProfileAction } from '@/app/actions/profile';
 import { reach } from '@/components/forms';
-import { Button, CompanyMark, Icon, ProgressStrip, useToast } from '@/components/ui';
+import { Button, CompanyMark, Icon, useToast } from '@/components/ui';
 import { LIMITS } from '../types';
 import { AboutFields, JobFields, SchoolFields, SkillFields } from './ProfileFields';
 import { period, when } from './review';
+import { SetupStep } from './SetupStep';
 import {
   goToField,
   isBlankJob,
@@ -65,7 +66,7 @@ export function GuidedProfile({ name }: { name: string }) {
     draft.jobs.filter(isBlankJob).forEach((job) => draft.removeJob(job.uid));
     draft.schools.filter(isBlankSchool).forEach((school) => draft.removeSchool(school.uid));
     const trouble = isEmpty ? null : draft.findTrouble();
-    setError(trouble?.text ?? null);
+    setError(null);
     if (trouble) {
       if (trouble.entry) setOpen(trouble.entry);
       goToField(trouble.target);
@@ -101,12 +102,7 @@ export function GuidedProfile({ name }: { name: string }) {
           next();
         }}
       >
-        <ProgressStrip
-          label={`Step ${step + 1} of ${STEPS.length}`}
-          value={step + 1}
-          of={STEPS.length}
-          isLabelShown
-        />
+        <SetupStep step="resume" part={(step + 1) / STEPS.length} />
         <div key={step} className={styles.question} data-moved={step > 0 || undefined}>
           {step === 0 ? <p className={styles.kicker}>Fill in your profile</p> : null}
           <h1 ref={title} tabIndex={-1}>

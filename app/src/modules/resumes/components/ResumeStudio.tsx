@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { ResumeTabs } from '@/components/ResumeTabs';
 import {
   Badge,
   Button,
@@ -16,24 +17,20 @@ import {
 } from '@/components/ui';
 import { buildResume } from '../build';
 import { estimatePages } from '../estimate';
-import { listImprovements } from '../improve';
-import {
-  FORMAT_LABEL,
-  FORMAT_NOTE,
-  RESUME_FORMATS,
-  RESUME_SECTIONS,
-  SECTION_LABEL,
-  type ResumeSettings,
-  type ResumeSource,
-} from '../types';
+import { reviewResume } from '../review/engine';
+import { TEMPLATE } from '../templates';
+import { RESUME_SECTIONS, SECTION_LABEL, type ResumeSettings, type ResumeSource } from '../types';
 import { ContactFields } from './ContactFields';
 import { EditInProfile, JobChoices, SkillChoices } from './ContentChoices';
 import { Accents } from './Accents';
+import { MarksFields, MoreFields, ProjectFields } from './ExtraFields';
 import { ResumeSheet } from './ResumeSheet';
+import { TemplatePicker } from './TemplatePicker';
+import { ReviewEntry } from './review/ReviewEntry';
 import styles from './resume.module.css';
 import { contactProblems, useResumeSettings } from './use-settings';
 
-const PARTS = ['contact', ...RESUME_SECTIONS] as const;
+const PARTS = ['contact', ...RESUME_SECTIONS, 'projects', 'extras'] as const;
 type Part = (typeof PARTS)[number];
 const PART_ICON: Record<Part, IconName> = {
   contact: 'user',
@@ -41,10 +38,19 @@ const PART_ICON: Record<Part, IconName> = {
   experience: 'briefcase',
   education: 'file',
   skills: 'check',
+  projects: 'flag',
+  extras: 'star',
 };
-/** Where an improvement on this screen is made. */
-const PART_AT: Partial<Record<string, Part>> = { '#contact': 'contact', '#content': 'experience' };
-const labelOf = (part: Part) => (part === 'contact' ? 'Contact' : SECTION_LABEL[part]);
+const PART_LABEL: Record<Part, string> = {
+  contact: 'Contact',
+  ...SECTION_LABEL,
+  projects: 'Projects',
+  extras: 'Achievements and more',
+};
+/** A part of the profile, which can be left out. The others are typed here. */
+type ProfilePart = (typeof RESUME_SECTIONS)[number];
+const isFromProfile = (part: Part): part is ProfilePart =>
+  RESUME_SECTIONS.some((each) => each === part);
 
 export interface WebPageSummary {
   isLive: boolean;
@@ -62,7 +68,7 @@ function fetchFile(href: string) {
   link.click();
 }
 
-/** The Resume screen: pick a format, see it, set it up, take it away. */
+/** The Resume screen: pick a template, see it, set it up, take it away. */
 export function ResumeStudio({
   source,
   initial,
@@ -82,22 +88,20 @@ export function ResumeStudio({
   const list = useRef<HTMLUListElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);
-  const documents = useMemo(
-    () =>
-      Object.fromEntries(
-        RESUME_FORMATS.map((format) => [format, buildResume(source, settings, format)]),
-      ) as Record<ResumeSettings['format'], ReturnType<typeof buildResume>>,
-    [source, settings],
-  );
-  const improvements = useMemo(
-    () => listImprovements(source, settings, new Date(today)),
+  const document = useMemo(() => buildResume(source, settings), [source, settings]);
+  const toImprove = useMemo(
+    () => reviewResume({ source, settings, today: new Date(today) }).open,
     [source, settings, today],
   );
   const problems = contactProblems(settings);
-  const document = documents[settings.format];
   const pages = estimatePages(document, settings.format);
 
-  const has: Record<(typeof RESUME_SECTIONS)[number], boolean> = {
+  const lacksProof =
+    settings.format === 'skills' && !document.sections.some((each) => each.kind === 'proof');
+  const { extras } = settings;
+  const changeExtras = (update: (now: typeof extras) => typeof extras) =>
+    change((now) => ({ ...now, extras: update(now.extras) }));
+  const has: Record<ProfilePart, boolean> = {
     summary: Boolean(source.summary?.trim()),
     experience: source.experience.length > 0,
     education: source.education.length > 0,
@@ -109,6 +113,21 @@ export function ResumeStudio({
     flushSync(() => setPart(id));
     list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'nearest' });
   }
+
+  // Other screens link to a part by its name: /resume#projects opens the projects.
+  useEffect(() => {
+    const open = () => {
+      const id = window.location.hash.slice(1);
+      if (!Object.hasOwn(PART_LABEL, id)) return;
+      setPart(id as Part);
+      requestAnimationFrame(() =>
+        list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'center' }),
+      );
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
 
   /** A file is made from what is saved, so what is on screen is saved first. */
   async function download(event: MouseEvent<HTMLButtonElement>, kind: string) {
@@ -162,39 +181,38 @@ export function ResumeStudio({
           </div>
         }
       />
-      <Improve items={improvements} onPick={pick} />
+      <ResumeTabs current="design" toImprove={toImprove.length} />
+      <ReviewEntry open={toImprove} />
       <div className={styles.studio}>
         <div className={styles.strip}>
-          <fieldset className={styles.formats}>
-            <legend className="visually-hidden">Format</legend>
-            {RESUME_FORMATS.map((format) => (
-              <label key={format} className={styles.format} title={FORMAT_NOTE[format]}>
-                <input
-                  type="radio"
-                  name="format"
-                  value={format}
-                  className="visually-hidden"
-                  checked={settings.format === format}
-                  onChange={() => change((now) => ({ ...now, format }))}
-                />
-                <span className={styles.thumb} aria-hidden="true">
-                  <ResumeSheet
-                    document={documents[format]}
-                    look={{ format, accent: settings.accent }}
-                  />
-                </span>
-                <span>{FORMAT_LABEL[format]}</span>
-              </label>
-            ))}
-          </fieldset>
           <Accents
             accent={settings.accent}
             onChange={(accent) => change((now) => ({ ...now, accent }))}
           />
+          <TemplatePicker
+            source={source}
+            settings={settings}
+            onChange={(format) => change((now) => ({ ...now, format }))}
+          />
         </div>
         <div className={styles.desk}>
           <div className={styles.deskBar}>
-            <p>{FORMAT_NOTE[settings.format]}</p>
+            <div>
+              <b>{TEMPLATE[settings.format].label}</b>
+              <p>
+                {lacksProof
+                  ? 'Name two or more of your skills in the lines of your work, and they lead here.'
+                  : TEMPLATE[settings.format].note}
+              </p>
+            </div>
+            <span
+              className={styles.fit}
+              data-plain={TEMPLATE[settings.format].isPlain || undefined}
+            >
+              {TEMPLATE[settings.format].isPlain
+                ? 'Safe for online forms'
+                : 'Best sent to a person'}
+            </span>
             <span data-testid="resume-pages">
               About {pages} {pages === 1 ? 'page' : 'pages'}
             </span>
@@ -233,9 +251,9 @@ export function ResumeStudio({
             <h2 id="parts-title">On your resume</h2>
             <p>Press a part here or on the page. Your profile stays as it is.</p>
             <ul ref={list}>
-              {PARTS.filter((each) => each === 'contact' || has[each]).map((each) => {
+              {PARTS.filter((each) => !isFromProfile(each) || has[each]).map((each) => {
                 const isOpen = part === each;
-                const isShown = each === 'contact' || settings.sections[each];
+                const isShown = !isFromProfile(each) || settings.sections[each];
                 return (
                   <li key={each} data-row={each} data-open={isOpen || undefined}>
                     <div className={styles.partRow}>
@@ -245,10 +263,10 @@ export function ResumeStudio({
                         onClick={() => setPart(isOpen ? null : each)}
                       >
                         <Icon name={PART_ICON[each]} />
-                        <span data-off={isShown ? undefined : ''}>{labelOf(each)}</span>
+                        <span data-off={isShown ? undefined : ''}>{PART_LABEL[each]}</span>
                         <Icon name="down" size="sm" />
                       </button>
-                      {each === 'contact' ? null : (
+                      {!isFromProfile(each) ? null : (
                         <label className={styles.switch}>
                           <input
                             type="checkbox"
@@ -262,7 +280,7 @@ export function ResumeStudio({
                             }}
                           />
                           <span aria-hidden="true" />
-                          <span className="visually-hidden">{labelOf(each)}</span>
+                          <span className="visually-hidden">{PART_LABEL[each]}</span>
                         </label>
                       )}
                     </div>
@@ -282,6 +300,15 @@ export function ResumeStudio({
                           <JobChoices source={source} settings={settings} change={change} />
                         ) : each === 'skills' ? (
                           <SkillChoices source={source} settings={settings} change={change} />
+                        ) : each === 'projects' ? (
+                          <ProjectFields extras={extras} onChange={changeExtras} />
+                        ) : each === 'extras' ? (
+                          <MoreFields extras={extras} onChange={changeExtras} />
+                        ) : each === 'education' ? (
+                          <>
+                            <MarksFields extras={extras} onChange={changeExtras} source={source} />
+                            <EditInProfile />
+                          </>
                         ) : (
                           <EditInProfile />
                         )}
@@ -316,7 +343,7 @@ function WebCard({ web }: { web: WebPageSummary }) {
             ? 'Rolish took this page down.'
             : web.isLive
               ? web.hasChanged
-                ? 'Your profile has changed since you published.'
+                ? 'Your resume has changed since you published.'
                 : web.shown
               : 'One link to send instead of a file. You choose what it shows.'}
         </p>
@@ -332,60 +359,5 @@ function WebCard({ web }: { web: WebPageSummary }) {
         </Link>
       </CardBody>
     </Card>
-  );
-}
-
-/** The first thing to improve, and the rest behind it. */
-function Improve({
-  items,
-  onPick,
-}: {
-  items: ReturnType<typeof listImprovements>;
-  onPick: (part: Part) => void;
-}) {
-  const [first, ...rest] = items;
-  if (!first) return null;
-  const one = (item: (typeof items)[number]) => (
-    <div className={styles.better}>
-      <div>
-        <b>{item.title}</b>
-        <p>{item.detail}</p>
-      </div>
-      <Link
-        href={item.href}
-        className={styles.go}
-        onClick={(event) => {
-          const part = PART_AT[item.href];
-          if (!part) return;
-          event.preventDefault();
-          onPick(part);
-        }}
-      >
-        {item.action}
-        <span className="visually-hidden">: {item.title}</span>
-        <Icon name="next" size="sm" />
-      </Link>
-    </div>
-  );
-  return (
-    <section
-      id="improve"
-      className={styles.improve}
-      aria-label="What to improve"
-      data-testid="resume-improve"
-    >
-      <Icon name="idea" />
-      <div>
-        {one(first)}
-        {rest.length > 0 ? (
-          <details>
-            <summary>{rest.length} more to improve</summary>
-            {rest.map((item) => (
-              <div key={item.id}>{one(item)}</div>
-            ))}
-          </details>
-        ) : null}
-      </div>
-    </section>
   );
 }

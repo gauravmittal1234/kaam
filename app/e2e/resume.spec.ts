@@ -46,7 +46,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
 
   // Nothing to show yet: one way forward.
   await page.goto('/resume');
-  await expect(page.getByRole('heading', { name: 'Bring your resume in first' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your resume starts here' })).toBeVisible();
   runScript('scripts/e2e-seed-matches.ts', email);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Resume' })).toBeVisible();
@@ -59,16 +59,32 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(preview(page)).toContainText('Key results');
   await page.getByTitle('Green').click();
 
-  // What to improve links to where it is fixed, and goes once it is.
-  const improve = page.getByTestId('resume-improve');
-  await expect(improve).toContainText('Add an email or phone number');
-  await improve.getByRole('link', { name: /Add it/ }).click();
+  // Templates are offered for the person's kind of role first, and all of them can be seen.
+  await expect(page.getByLabel('Templates for')).toHaveValue('product');
+  await page.getByLabel('Templates for').selectOption('all');
+  await expect(page.getByRole('radio', { name: 'Campus' })).toBeAttached();
+
+  // A project and marks are typed here, and are on the page at once.
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a project' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Refund tracker');
+  await page.getByLabel('What you did').fill('Built it in Go\nUsed by 300 people');
+  await expect(preview(page)).toContainText('Used by 300 people');
+  await page.getByRole('button', { name: 'Education', exact: true }).click();
+  await page
+    .getByLabel(/^Marks/)
+    .first()
+    .fill('8.4 CGPA');
+  await expect(preview(page)).toContainText('8.4 CGPA');
+
+  // What to improve is one press away, and a way to be reached is looked for there.
+  await expect(page.getByTestId('review-entry')).toContainText('to improve');
+  await page.getByRole('button', { name: 'Contact', exact: true }).click();
   await page.getByLabel('Email').fill('not an address');
   await expect(page.getByText('Check the email address.')).toBeVisible();
   await expect(page.getByTestId('resume-status')).toContainText('Not saved');
   await page.getByLabel('Email').fill('asha.reach@example.test');
   await expect(preview(page)).toContainText('asha.reach@example.test');
-  await expect(improve).toHaveCount(0);
 
   // A line is left out of the resume, not of the profile.
   await page.getByRole('button', { name: 'Experience', exact: true }).click();
@@ -108,8 +124,8 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   expect(listZip(word.bytes)?.map((file) => file.name)).toContain('word/document.xml');
 
   // On the web: what will be public is shown first, with no contact line that was not chosen.
-  await page.getByRole('link', { name: 'Set it up' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Web resume' })).toBeVisible();
+  await page.getByRole('link', { name: 'Web resume' }).click();
+  await expect(page).toHaveURL(/\/resume\/web$/);
   const web = page.getByTestId('web-preview');
   await expect(web).toContainText('Asha Sample');
   await expect(web).not.toContainText('asha.reach@example.test');
@@ -123,6 +139,10 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.getByText('Phone', { exact: true }).first().click();
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
+  // Another design is one press, and it is the one that goes on the web.
+  await page.getByText('Metro line', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Metro line', exact: true })).toBeChecked();
+  await expect(web.locator('.wr-metro')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
   // A long address does not push the page, and the bar under it, off a phone.
@@ -140,6 +160,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(outside.locator('body')).not.toContainText('98765');
   await expect(outside.locator('body')).not.toContainText('Led a team of 6');
   expect(await outside.locator('script').count()).toBe(0);
+  await expect(outside.locator('.wr-metro')).toBeVisible();
   expect(await visitor.cookies()).toEqual([]);
   await expectNoSidewaysScroll(outside);
   const file = await downloaded(outside, outside.getByRole('link', { name: 'Download PDF' }));
@@ -152,7 +173,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await outside.reload();
   await expect(outside.getByRole('heading', { name: 'Summary' })).toBeVisible();
   await page.goto('/resume/web');
-  await expect(page.getByText('Your profile has changed: update the page.')).toBeVisible();
+  await expect(page.getByText('Your resume has changed: update the page.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();

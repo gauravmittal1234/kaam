@@ -150,6 +150,13 @@ const schema = z.object({
   // Who runs Rolish, and where people write about their data. Shown in the waitlist notice.
   COMPANY_LEGAL_NAME: z.string().trim().min(2).max(200).optional(),
   PRIVACY_CONTACT_EMAIL: z.email().max(320).optional(),
+  // "1" opens /preview: open roles for people with no account. Off, it is a page that does not exist.
+  PREVIEW_ENABLED: z.enum(['0', '1']).default('0'),
+  // "1" opens /check: "Is this job real?", for people with no account. Off, it does not exist.
+  CHECK_ENABLED: z.enum(['0', '1']).default('0'),
+  // "1" lets a visitor to /preview add a resume, which is compared and forgotten. Needs
+  // PREVIEW_ENABLED=1. Off until the founder has approved a privacy page that says so.
+  PREVIEW_RESUME_ENABLED: z.enum(['0', '1']).default('0'),
   // "1" turns on development-only pages such as /dev/mailbox. Refused in production.
   DEV_TOOLS: z.enum(['0', '1']).default('0'),
   STORAGE_DIR: z.string().trim().min(1).default('./storage'),
@@ -182,6 +189,12 @@ export interface Config {
   isProduction: boolean;
   /** Development-only pages such as /dev/mailbox: on only with DEV_TOOLS=1, never in production. */
   devToolsEnabled: boolean;
+  /** /preview, for people with no account: on only with PREVIEW_ENABLED=1. */
+  isPreviewOn: boolean;
+  /** /check, for people with no account: on only with CHECK_ENABLED=1. */
+  isCheckOn: boolean;
+  /** A visitor may add a resume there: on only with PREVIEW_RESUME_ENABLED=1 as well. */
+  isPreviewResumeOn: boolean;
   appName: string;
   appUrl: string;
   /** Who complaints about groups go to. Null until the founder names one, and then no line shows. */
@@ -520,6 +533,9 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     env: values.NODE_ENV,
     isProduction,
     devToolsEnabled: values.DEV_TOOLS === '1' && !isProduction,
+    isPreviewOn: values.PREVIEW_ENABLED === '1',
+    isCheckOn: values.CHECK_ENABLED === '1',
+    isPreviewResumeOn: values.PREVIEW_ENABLED === '1' && values.PREVIEW_RESUME_ENABLED === '1',
     appName: values.APP_NAME,
     appUrl,
     grievanceOfficer:

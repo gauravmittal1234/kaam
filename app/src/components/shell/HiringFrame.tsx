@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { getConfig } from '@/lib/config';
+import { hiringFactsOf, listTips } from '@/modules/guide';
+import { TipHost } from '@/modules/guide/components';
 import { countHiringWaiting, getHiringPageActor } from '@/modules/hiring';
 import { Shell } from './Shell';
 import { TopBar } from './TopBar';
@@ -8,7 +10,10 @@ import { TopBar } from './TopBar';
 export async function HiringFrame({ children }: { children: ReactNode }) {
   const { user, actor, isOnHold } = await getHiringPageActor();
   // Nothing waits for someone who cannot act yet, or while the company is on hold.
-  const waiting = actor && !isOnHold ? await countHiringWaiting(actor) : null;
+  const [waiting, tips] =
+    actor && !isOnHold
+      ? await Promise.all([countHiringWaiting(actor), listTips(user, hiringFactsOf(actor))])
+      : [null, []];
   return (
     <>
       <TopBar
@@ -37,11 +42,14 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
           [
             { href: '/hiring/team', label: 'Team', icon: 'people' },
             { href: '/hiring/account', label: 'Account', icon: 'gear' },
+            { href: '/hiring/how-it-works', label: 'How Rolish works', icon: 'info' },
           ],
         ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
       />
-      <Shell tabs>{children}</Shell>
+      <TipHost tips={tips}>
+        <Shell tabs>{children}</Shell>
+      </TipHost>
     </>
   );
 }

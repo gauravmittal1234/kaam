@@ -1073,3 +1073,27 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - One real pitch was sent and received through Gmail. The reply is still to come.
 - Faults the tests and the judge found, now fixed: a dropped connection replaced the screen and lost typed text (525); an application page slid sideways on a phone; the plan's drag handle covered the step beneath it; a long web address widened the resume page; staff screens read insider tables directly (529).
 - Not done: Safari and Firefox, a real call, a real assistant, and hiring sign-in on the live server.
+
+## 29 December 2026: resumes, a calmer website, and ideas from other platforms
+
+- **Resume:** 14 templates, grouped by the kind of role; a reviewer that names one thing at a time and offers the words or asks for the missing number; 8 designs for the web resume, which now has a tab of its own. Sources: `docs/research/11-resume-templates-and-review.md`.
+- **New people:** a "Get started" path on Home and short hints on the pages.
+- **Ideas from the benchmark** (`docs/research/13` to `15`): 11 built, "Is this job real?" among them; the listing inside Claude and ChatGPT is prepared only (`docs/AI_LISTING.md`); two wait, because they need companies first.
+- **Off until the founder says yes:** `/check`, `/preview` and the resume comparison on it.
+- **Website:** calmer, with comparison pages, a list of recently funded startups, interview questions and calculators. Strategy: `docs/research/12-seo-strategy.md`.
+- **Against the real services, once, with made-up people:** five recordings in one request, 26 seconds to write down and 15 to draft. The Hindi was right and no number was invented. The last two words of one recording were lost; why is not known.
+- Decisions 544 to 581.
+- Not done: spoken answers with real voices or on a phone, Safari and Firefox, a real assistant, and post formats from real job boards for `/check`.
+
+## 29 December 2026: one status everywhere, and a pitch page that knows about applying
+
+- An application's stage now has one source. The row, the board, the stage line, the application's own page, Messages and the assistant all use the hiring team's word for it. Good news leads Home and the badge until it is opened; a no stays quiet.
+- Scheduled follow-ups to an emailed pitch stop once the hiring team answers on Rolish.
+- The pitch page is read-only after applying, offers "Review and apply" first for roles that take applications here, and says the weekly limit before anything is pressed.
+- The waiting clock starts again when a pitch is written again.
+- One migration: which stage news a candidate has seen (`20261229_1000`).
+- Checked with unit tests, and by moving a made-up application through shortlisted, interview, offer, hired and not moving forward from the hiring side, at 1440, 390 and 360.
+- Decisions 582 to 586.
+- Not done: the browser tests were not run with this change.
+- The strict judge scored the joined app 7.7 for candidates, 7.9 for hiring and 7 for being new; its 15 faults were then fixed (582 to 597, `docs/reviews/15-panel.md`) and have not been scored again.
+- Checked on the joined version: 4,471 unit tests, 93 desktop and 91 phone browser tests (one more, about tips, failed on the phone, was fixed and then passed ten times over), the Gmail suite, the production build, the extension, and 65 website tests.

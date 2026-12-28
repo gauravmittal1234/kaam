@@ -65,6 +65,7 @@ export default async function StaffLogPage({ searchParams }: PageProps<'/staff/l
         }
       />
       <Tabs
+        isMenuOnPhone
         label="About what"
         current={area?.key ?? 'all'}
         options={[

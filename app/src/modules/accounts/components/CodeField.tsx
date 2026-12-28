@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useFieldProblem } from '@/components/ui';
 import styles from './code.module.css';
 
 const LENGTH = 8;
@@ -13,7 +14,7 @@ const SEND_AFTER_MS = 700;
  */
 export function CodeField({
   hint,
-  error,
+  error: given,
   sendsItself,
 }: {
   hint?: string;
@@ -22,6 +23,8 @@ export function CodeField({
   sendsItself?: boolean;
 }) {
   const id = useId();
+  const { problem, watch } = useFieldProblem('Enter the code from the email.');
+  const error = given || problem;
   const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
   const isWhole = value.length === LENGTH;
@@ -40,7 +43,7 @@ export function CodeField({
 
   const described = [error ? `${id}e` : '', hint ? `${id}h` : ''].filter(Boolean).join(' ');
   return (
-    <div className={styles.field}>
+    <div className={styles.field} {...watch}>
       <label htmlFor={id}>Code</label>
       <div className={styles.box} data-invalid={error ? '' : undefined}>
         <input

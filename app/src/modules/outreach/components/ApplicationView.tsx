@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import {
   Avatar,
   BackLink,
   ButtonLink,
   Card,
+  CardBody,
   CardHeader,
   CompanyMark,
   DrawerButton,
@@ -18,7 +19,9 @@ import type { EventKind } from '../constants';
 import { EVENT_LABEL, formatDay, formatDayTime, plural } from '../format';
 import {
   FUNNEL_LINE,
+  isEnded,
   RECONNECT_PATH,
+  stageNames,
   type MailStatus,
   type MessageView,
   type TrackerPitch,
@@ -33,14 +36,14 @@ import styles from './outreach.module.css';
 import own from './application.module.css';
 
 const OPEN = ['planned', 'drafting', 'needs_approval', 'approved', 'failed', 'queued'];
-const ENDED: TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
 
 /** The stages to show: the usual line, or, once it has ended, what happened and the end. */
 function stagesOf(view: TrackerPitch): TrackerStage[] {
   // One they sent themself may never have been approved here: that step says nothing.
   const before = view.selfSent ? [] : (['approved'] as const);
-  if (ENDED.includes(view.stage)) {
-    return [...before, 'sent', ...(view.replyCount > 0 ? (['replied'] as const) : []), view.stage];
+  if (isEnded(view.stage)) {
+    const isAnswered = view.replyCount > 0 || view.team?.shortlistedAt || view.team?.hasWritten;
+    return [...before, 'sent', ...(isAnswered ? (['replied'] as const) : []), view.stage];
   }
   return FUNNEL_LINE.filter(
     (stage) =>
@@ -71,15 +74,22 @@ function Stepper({
   const sent = view.sentAt ?? view.appliedAt ?? (view.selfSent ? new Date(view.selfSent.on) : null);
   // Once a hiring team on Rolish has it, they say where it stands.
   const isSelfSent = view.selfSent !== null && view.appliedAt === null;
-  const canSet = view.sentAt !== null || isSelfSent;
+  // Their no is the end of it, wherever the email had got to.
+  const isRefused = view.team?.stage === 'not_moving_forward' && stage === 'not_a_fit';
+  const canSet = (view.sentAt !== null || isSelfSent) && !isRefused;
+  const names = stageNames({ ...view, stage });
+  const answered =
+    names.replied === 'Shortlisted' ? (view.team?.shortlistedAt ?? undefined) : replied;
   return (
     <StageSteps
       pitchId={view.pitchId}
       stages={stagesOf({ ...view, stage })}
       current={stage}
+      names={names}
+      reached={view.team?.reached}
       dates={{
         ...(sent ? { sent: shortDay.format(sent) } : {}),
-        ...(replied ? { replied: shortDay.format(replied) } : {}),
+        ...(answered ? { replied: shortDay.format(answered) } : {}),
       }}
       canSet={canSet}
       isSelfSent={isSelfSent}
@@ -127,6 +137,12 @@ function blind(view: TrackerPitch, mail: MailStatus): Pick<NextUp, 'text' | 'act
   return null;
 }
 
+/** Whether any later email of the pitch went out and did not come back, or is on its way. */
+const hasReached = (view: TrackerPitch) =>
+  view.followUps.some(
+    (item) => (item.status === 'sent' && !item.hasBounced) || item.status === 'queued',
+  );
+
 /** What happens next when nothing waits for the candidate, or the pitch has not gone. */
 function standing(
   view: TrackerPitch,
@@ -136,12 +152,37 @@ function standing(
 ): NextUp {
   const pitch = `/pitches/${view.pitchId}`;
   const conversation = `/messages/${view.pitchId}`;
-  if (ENDED.includes(view.stage)) {
+  const { team } = view;
+  if (isEnded(view.stage)) {
+    const isRefused = team?.stage === 'not_moving_forward' && view.stage === 'not_a_fit';
     return {
       icon: 'info',
-      title: 'This application has ended',
-      text: 'Nothing more goes out for it. What you sent and what came back stays here.',
+      title: isRefused ? 'The hiring team is not moving forward' : 'This application has ended',
+      text: isRefused
+        ? 'Thank you for the work you put into this one. Nothing more is needed from you, and what you sent stays here.'
+        : 'Nothing more goes out for it. What you sent and what came back stays here.',
       action: { label: 'See jobs that fit you', href: '/matches', isMain: false },
+    };
+  }
+  if (view.stage === 'offer' && team?.stage === 'hired') {
+    return {
+      icon: 'star',
+      title: 'You are marked as hired',
+      text: 'The hiring team marked this application as hired. Everything about it stays here.',
+    };
+  }
+  if (view.stage === 'offer' && team?.stage === 'offer' && !hasOffer) {
+    return {
+      icon: 'star',
+      title: 'You moved to the offer stage',
+      text: 'The figures are not on Rolish yet. When the hiring team adds them, you see them here.',
+    };
+  }
+  if (view.stage === 'interview' && team?.stage === 'interview' && !hasInterview) {
+    return {
+      icon: 'calendar',
+      title: 'You moved to the interview stage',
+      text: 'We tell you when the hiring team suggests times or writes to you. If you agreed a time another way, press Add to keep it here.',
     };
   }
   if (view.stage === 'offer') {
@@ -160,6 +201,29 @@ function standing(
       text: hasInterview
         ? 'Your interviews are below, with how to join each one.'
         : 'Add the time below to keep it here and to prepare for it.',
+    };
+  }
+  if (view.stage === 'replied' && team?.stage === 'shortlisted' && !view.needsAnswer) {
+    return {
+      icon: 'star',
+      title: 'You are shortlisted',
+      text: 'Nothing is needed from you now. We tell you when the hiring team suggests a time or writes to you.',
+      action: view.appliedAt
+        ? { label: 'See what you sent', href: `/apply/${view.pitchId}`, isMain: false }
+        : undefined,
+      testId: 'shortlisted',
+    };
+  }
+  if (view.stage === 'replied' && team?.hasWritten && view.lastWriter === null) {
+    return {
+      icon: 'chat',
+      title: `${view.companyName} wrote to you`,
+      text: 'Your messages with the hiring team are kept on Rolish. Once a time is agreed, it shows here.',
+      action: {
+        label: 'Open the conversation',
+        href: `/messages/hiring/${team.applicationId}`,
+        isMain: false,
+      },
     };
   }
   if (view.sentAt === null && view.appliedAt) {
@@ -228,6 +292,18 @@ function standing(
   }
   if (unseen) return { icon: 'alert', title: 'Waiting for a reply', ...unseen };
   const next = view.followUps.find((item) => item.status === 'planned');
+  if (!next && view.first?.hasBounced && !hasReached(view)) {
+    const { toName, toEmail, ccEmail } = view.first;
+    return {
+      icon: 'alert',
+      title: 'Your email came back',
+      text: `The address for ${toName ?? toEmail} did not work, and nobody else is known for this pitch.${
+        ccEmail ? ` The copy to ${ccEmail} may have arrived.` : ''
+      } ${view.channelText ? 'You can still write to them on LinkedIn.' : ''}`.trim(),
+      isWriting: Boolean(view.channelText),
+      testId: 'nobody-next',
+    };
+  }
   return {
     icon: 'clock',
     title: 'Waiting for a reply',
@@ -591,6 +667,7 @@ export function TrackerDetail({
   children,
   add,
   aside,
+  foot,
   logo,
 }: {
   view: TrackerPitch;
@@ -609,6 +686,8 @@ export function TrackerDetail({
   add?: ReactNode;
   /** More for the drawer, under the people and the files. */
   aside?: ReactNode;
+  /** The last line of the panel that says where it stands. */
+  foot?: ReactNode;
 }) {
   const sent = view.sentAt !== null;
   const openFollowUps = view.followUps.filter((item) => OPEN.includes(item.status)).length;
@@ -634,6 +713,11 @@ export function TrackerDetail({
         </div>
       </TimelineItem>
     ) : null;
+  const isEmpty =
+    Children.toArray(children).length === 0 &&
+    !(sent && view.followUps.length > 0) &&
+    !channels &&
+    events.length === 0;
   const hasDrawer = sent || view.selfSent || aside;
   return (
     <Stack>
@@ -643,7 +727,10 @@ export function TrackerDetail({
           <CompanyMark name={view.companyName} size="lg" logo={logo} />
           <div className={own.titles}>
             <h1>{view.roleTitle}</h1>
-            <p>{view.companyName}</p>
+            <p>
+              {view.companyName}
+              {view.isDirect ? ' · No posted job' : ''}
+            </p>
           </div>
           <div className={own.actions}>
             {hasDrawer ? (
@@ -689,10 +776,18 @@ export function TrackerDetail({
       >
         <Stepper view={view} stage={stage} openFollowUps={openFollowUps} />
         <NextMove view={{ ...view, stage }} isYours={step !== null} next={next} />
+        {foot}
       </section>
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />
-        <ol className={own.timeline}>
+        {isEmpty ? (
+          <CardBody>
+            <p className={styles.small}>
+              Nothing yet. What you send, and what comes back, is kept here.
+            </p>
+          </CardBody>
+        ) : null}
+        <ol className={own.timeline} hidden={isEmpty}>
           {children}
           {sent && view.followUps.length > 0 ? (
             <TimelineItem icon="clock" needsYou={needsApproval}>

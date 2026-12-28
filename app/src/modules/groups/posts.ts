@@ -3,7 +3,7 @@ import { inSqlTransaction, lockKey, type Sql } from '@/lib/db/tx';
 import { errors } from '@/lib/errors';
 import { getCompanyLogos } from '@/modules/companies';
 import { getMatchForRole } from '@/modules/matching';
-import { getRole, ROLISH_PROVIDER } from '@/modules/roles';
+import { getRole, ROLISH_PROVIDER, type RoleDetail } from '@/modules/roles';
 import { assertCandidate, requireMembership } from './access';
 import {
   COMMENT_MAX_CHARS,
@@ -63,6 +63,9 @@ export interface SharedRole {
   companyName: string;
   /** The address of the company's logo, where it has one that may be shown. */
   logo: string | null;
+  place: string | null;
+  /** What the posting itself says. Nothing about the person sharing it. */
+  pay: RoleDetail['pay'];
   isOpen: boolean;
   /** The company's own posting, when the role is not one posted on Rolish. */
   postingUrl: string | null;
@@ -80,6 +83,8 @@ async function describeRoles(ids: (number | null)[]): Promise<Map<number, Shared
       title: role.title,
       companyName: role.companyName,
       logo: logos.get(role.companyId) ?? null,
+      place: role.locations[0]?.indiaCity ?? role.locations[0]?.name ?? null,
+      pay: role.pay,
       isOpen: role.isOpen,
       postingUrl:
         role.provider !== ROLISH_PROVIDER && /^https:\/\//.test(role.applyUrl)

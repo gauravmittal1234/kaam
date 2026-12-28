@@ -34,6 +34,7 @@ import {
   type ResumeSource,
   type WebPageState,
 } from './types';
+import { lookFromAccent, type WebLook } from './web-resume/designs';
 
 /**
  * The resume a person chooses to put on the web. What is public is a copy made when they press
@@ -50,6 +51,8 @@ export interface PublicCopy {
   /** The PDF behind the download button, in the person's own format. */
   file: ResumeDocument;
   look: ResumeLook;
+  /** The design of the page. Null when none was chosen: the calm one stands in. */
+  web: WebLook | null;
   hash: string;
 }
 
@@ -66,8 +69,10 @@ export function publicCopyOf(
     page,
     file,
     look,
+    web: settings.web,
+    // Without a chosen design as it always was, so no page from before looks out of date.
     hash: createHash('sha256')
-      .update(JSON.stringify([page, file, look]))
+      .update(JSON.stringify([page, file, look, ...(settings.web ? [settings.web] : [])]))
       .digest('hex'),
   };
 }
@@ -156,7 +161,7 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
   if (problem) throw errors.validation(problem);
 
   const source = await getResumeSource(userId);
-  if (!source) throw errors.conflict('Set up your profile first.');
+  if (!source) throw errors.conflict('Add your resume first.');
   const copy = publicCopyOf(source, await getResumeSettings(userId), contact);
   if (copy.page.sections.length === 0) {
     throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');
@@ -188,7 +193,7 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
       if (isNewAddress) await useAddress(tx, page.id, address, known);
       await updatePage(tx, page.id, {
         publishedAt: new Date(),
-        content: { document: copy.page, accent: copy.look.accent },
+        content: { document: copy.page, accent: copy.look.accent, web: copy.web },
         contentHash: copy.hash,
         fileKey,
         showsEmail: contact.email,
@@ -240,7 +245,7 @@ export async function takeDownWebPage(userId: number): Promise<void> {
 
 export interface PublicResume {
   document: ResumeDocument;
-  accent: ResumeLook['accent'];
+  look: WebLook;
   /** Search engines may list it. Never while Rolish itself is private. */
   isListed: boolean;
 }
@@ -255,8 +260,10 @@ export async function getPublicResume(address: string): Promise<PublicResume | n
     getLogger().error('resume_page.unreadable', { pageId: page.id });
     return null;
   }
+  const { document, accent, web } = stored.data;
   return {
-    ...stored.data,
+    document,
+    look: web ?? lookFromAccent(accent),
     isListed: page.isListed && getConfig().invitedEmails === null,
   };
 }

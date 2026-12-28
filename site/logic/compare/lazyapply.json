@@ -1,0 +1,154 @@
+{
+ "name": "LazyApply",
+ "group": "apply",
+ "order": 2,
+ "page": true,
+ "site": "https://lazyapply.com/",
+ "sources": {
+  "price": {
+   "name": "LazyApply: prices and questions",
+   "url": "https://lazyapply.com/pricing",
+   "checked": "2026-12-29"
+  },
+  "home": {
+   "name": "LazyApply: home page",
+   "url": "https://lazyapply.com/",
+   "checked": "2026-12-29"
+  },
+  "store": {
+   "name": "LazyApply in the Chrome Web Store",
+   "url": "https://chromewebstore.google.com/detail/job-application-bot-by-la/pgnfaifdbfoiehcndkoeemaifhhbgkmm",
+   "checked": "2026-12-29"
+  },
+  "li": {
+   "name": "LinkedIn Help: software that is not allowed",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a1341387",
+   "checked": "2026-12-29"
+  },
+  "indeed": {
+   "name": "Indeed Help, India: rules for job seekers",
+   "url": "https://in.indeed.com/help/job-seekers/articles/360028540531-indeed-job-seeker-guidelines",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A Chrome add-on that sends many job applications by itself",
+   "source": "store"
+  },
+  "suits": {
+   "say": "People applying to very many similar jobs on the sites it names",
+   "source": "home"
+  },
+  "price": {
+   "say": "Basic US$99 a year, Premium US$149 a year, Ultimate US$999 a year. Its page lists no free plan",
+   "source": "price"
+  },
+  "runs": {
+   "say": "Chrome add-on",
+   "source": "store"
+  },
+  "pace": {
+   "say": "15 applications a day on Basic, 150 on Premium and 1,500 on Ultimate",
+   "source": "price"
+  },
+  "profiles": {
+   "say": "1 resume profile on Basic, 5 on Premium and 20 on Ultimate",
+   "source": "price"
+  },
+  "sites": {
+   "say": "Names Greenhouse, Dice, Indeed and ZipRecruiter",
+   "source": "home"
+  },
+  "mail": {
+   "say": "It emails employees at the companies you apply to, asking for a referral, by itself",
+   "source": "home"
+  },
+  "fills": {
+   "say": "A form filled in by its AI from your details",
+   "source": "home"
+  },
+  "gmail": {
+   "say": "You need a Gmail address",
+   "source": "price"
+  },
+  "refund": {
+   "say": "You can ask for your money back within 30 days",
+   "source": "price"
+  },
+  "promise": {
+   "say": "It does not promise interviews",
+   "source": "price"
+  },
+  "new": {
+   "say": "The add-on was last updated on 30 November 2026",
+   "source": "store"
+  },
+  "indeed": {
+   "say": "Indeed’s rules tell job seekers not to use bots or automatic tools to apply",
+   "source": "indeed"
+  },
+  "linkedin": {
+   "say": "LinkedIn may restrict accounts that use tools to act on the site",
+   "source": "li"
+  },
+  "s1": {
+   "say": "You choose a yearly plan and sign up with a Gmail address.",
+   "source": "price"
+  },
+  "s2": {
+   "say": "You set up a resume profile. The number you may have depends on the plan.",
+   "source": "price"
+  },
+  "s3": {
+   "say": "You start it, and it applies to jobs one after another.",
+   "source": "store"
+  },
+  "s4": {
+   "say": "It stops at the daily number in your plan.",
+   "source": "price"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "How many a day",
+   "them": "pace",
+   "us": "pace"
+  },
+  {
+   "label": "What the company gets",
+   "them": "fills",
+   "us": "send"
+  },
+  {
+   "label": "Your say",
+   "them": "s3",
+   "us": "approve"
+  },
+  {
+   "label": "Where it applies",
+   "them": "sites",
+   "us": "jobs"
+  },
+  {
+   "label": "Emails to people",
+   "them": "mail",
+   "us": "reach"
+  },
+  {
+   "label": "Resumes",
+   "them": "profiles",
+   "us": "resume"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}

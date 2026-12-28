@@ -19,11 +19,12 @@ import { getFunnelView } from '@/modules/funnel';
 import { FunnelCard } from '@/modules/funnel/components';
 import { getMatchReadiness } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
-import { listNextSteps, type NextStep } from '@/modules/next-steps';
+import { isNews, listNextSteps, type NextStep } from '@/modules/next-steps';
 import {
   FUNNEL_LINE,
   listTracker,
   STAGE_LABEL,
+  stageName,
   TRACKER_STAGES,
   type TrackerItem,
   type TrackerStage,
@@ -31,8 +32,10 @@ import {
 import { StageTrack } from '@/modules/outreach/components';
 import { formatDay, plural } from '@/modules/outreach/format';
 import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
+import { getConfirmedProfile } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
@@ -46,6 +49,8 @@ const ENDED: readonly TrackerStage[] = ['closed', 'not_a_fit', 'withdrawn'];
 interface Entry {
   item: TrackerItem;
   step: NextStep | null;
+  /** What a hiring team did that has not been seen yet. */
+  news: NextStep | null;
   /** Further than the pitch says, when an interview or an offer shows that it is. */
   stage: TrackerStage;
   isBeingWritten: boolean;
@@ -72,25 +77,39 @@ export default async function ApplicationsPage({
     listNextSteps(user.id),
     listPitches(user.id),
   ]);
+  // Without a profile there are no jobs to choose from: the way starts one step before.
+  const hasProfile = tracker.total > 0 || (await getConfirmedProfile(user.id)) !== null;
   const logos = await getCompanyLogos(tracker.items.map((item) => item.companyId));
   const statusOf = new Map(pitches.map((pitch) => [pitch.id, pitch.status]));
   // An application with something waiting comes first, the most pressing before the rest.
   const all = tracker.items
     .map((item) => {
-      const at = steps.findIndex((step) => step.pitchId === item.pitchId);
-      const step = steps[at] ?? null;
+      const mine = steps.filter((step) => step.pitchId === item.pitchId);
+      const step = mine.find((each) => !isNews(each)) ?? null;
+      const news = mine.find(isNews) ?? null;
+      const first = step ?? news;
       const entry: Entry = {
         item,
         step,
+        news,
         stage: stageOf(item, step),
         isBeingWritten: isDrafting(item, statusOf.get(item.pitchId)),
       };
-      return { entry, order: at < 0 ? steps.length : at };
+      return { entry, order: first ? steps.indexOf(first) : steps.length };
     })
     .sort((a, b) => a.order - b.order)
     .map(({ entry }) => entry);
   // Counted and filtered by the stage each row shows, so a number is what it opens.
   const countAt = (at: TrackerStage) => all.filter((entry) => entry.stage === at).length;
+  // By the one word its rows use, when they all use the same one.
+  const nameOf = (at: TrackerStage) => {
+    const names = new Set(
+      all
+        .filter((entry) => entry.stage === at)
+        .map((entry) => stageName({ ...entry.item, stage: at })),
+    );
+    return names.size === 1 ? [...names][0] : STAGE_LABEL[at];
+  };
   const entries = stage ? all.filter((entry) => entry.stage === stage) : all;
   // What waits but belongs to no pitch: an interview or an offer they added themselves.
   const added = steps.filter((step) => step.section === 'applications' && step.pitchId === null);
@@ -99,16 +118,22 @@ export default async function ApplicationsPage({
   const shownStages = [...FUNNEL_LINE, 'not_a_fit' as const, 'withdrawn' as const].filter(
     (item) => countAt(item) > 0 || item === stage,
   );
+  // The first two together are what the badge in the navigation counts.
+  const rest = entries.filter((each) => !each.step && !each.news);
+  const isHired = (each: (typeof entries)[number]) => each.item.team?.stage === 'hired';
   const groups = [
     { title: 'Needs you', isYours: true, loose, entries: entries.filter((each) => each.step) },
     {
-      title: 'In progress',
-      entries: entries.filter((each) => !each.step && !ENDED.includes(each.stage)),
+      title: 'New for you',
+      isYours: true,
+      entries: entries.filter((each) => !each.step && each.news),
     },
+    { title: 'Hired', entries: rest.filter(isHired) },
     {
-      title: 'Ended',
-      entries: entries.filter((each) => !each.step && ENDED.includes(each.stage)),
+      title: 'In progress',
+      entries: rest.filter((each) => !ENDED.includes(each.stage) && !isHired(each)),
     },
+    { title: 'Ended', entries: rest.filter((each) => ENDED.includes(each.stage)) },
   ].filter((group) => group.entries.length + (group.loose?.length ?? 0) > 0);
 
   return (
@@ -130,12 +155,16 @@ export default async function ApplicationsPage({
             title="No applications yet"
             tall
             action={
-              <ButtonLink href="/matches" variant="primary">
-                See jobs that fit you
-              </ButtonLink>
+              hasProfile ? (
+                <ButtonLink href="/matches" variant="primary">
+                  See jobs that fit you
+                </ButtonLink>
+              ) : (
+                <SetUpLink userId={user.id} />
+              )
             }
           >
-            Choose a job and start a pitch. You approve every word before it goes.
+            Every job you pitch for is followed here, from draft to offer.
           </EmptyState>
         </Card>
       ) : (
@@ -161,7 +190,7 @@ export default async function ApplicationsPage({
                     aria-current={stage === item ? 'page' : undefined}
                     data-testid={`funnel-${item}`}
                   >
-                    {STAGE_LABEL[item]} <b>{countAt(item).toLocaleString('en-IN')}</b>
+                    {nameOf(item)} <b>{countAt(item).toLocaleString('en-IN')}</b>
                   </Link>
                 ))}
               </nav>
@@ -184,13 +213,11 @@ export default async function ApplicationsPage({
                   </ButtonLink>
                 }
               >
-                {stage
-                  ? `Nothing is at “${STAGE_LABEL[stage]}” right now.`
-                  : 'Try another company.'}
+                {stage ? `Nothing is at “${nameOf(stage)}” right now.` : 'Try another company.'}
               </EmptyState>
             </Card>
           ) : (
-            groups.map((group) => (
+            groups.map((group, place) => (
               <section key={group.title} aria-label={group.title} className={styles.group}>
                 <h2 data-yours={group.isYours}>
                   {group.title}{' '}
@@ -201,7 +228,7 @@ export default async function ApplicationsPage({
                 <ul>
                   {group.entries.map((entry, index) => (
                     <Row
-                      isFirst={group.isYours === true && index === 0}
+                      isFirst={group.isYours === true && place === 0 && index === 0}
                       key={entry.item.pitchId}
                       entry={entry}
                       now={now}
@@ -289,6 +316,9 @@ function nowText({ item, step, stage, isBeingWritten }: Entry): string {
   if (step) return step.title;
   if (isBeingWritten) return 'It takes a minute or two.';
   if (item.selfSent && stage === 'sent') return 'Set the stage when you hear back.';
+  if (stage === 'replied' && item.team?.stage === 'shortlisted') {
+    return 'Nothing is needed from you now.';
+  }
   if (stage !== 'sent') return '';
   return item.openFollowUps > 0
     ? `Waiting for a reply. ${plural(item.openFollowUps, 'follow-up')} planned.`
@@ -316,7 +346,7 @@ function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: C
             count: here.length,
             isYours: here.some(({ step }) => step !== null),
             children: here.map((entry) => {
-              const { item, step } = entry;
+              const { item, step, news } = entry;
               return (
                 <BoardCard
                   key={item.pitchId}
@@ -334,10 +364,10 @@ function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: C
                       <span className="visually-hidden">, {item.roleTitle}</span>
                     </Link>
                   }
-                  detail={item.roleTitle}
+                  detail={item.isDirect ? `${item.roleTitle} · No posted job` : item.roleTitle}
                   foot={
                     <div className={styles.foot} data-yours={step ? '' : undefined}>
-                      <span>{step ? step.title : nowText(entry)}</span>
+                      <span>{step ? step.title : news ? news.title : nowText(entry)}</span>
                       <small>{step?.when ?? quiet(item, now) ?? formatDay(item.lastAt)}</small>
                     </div>
                   }
@@ -404,7 +434,9 @@ function Row({
   /** The most pressing one: its button is the filled one. */
   isFirst: boolean;
 }) {
-  const { item, step, stage, isBeingWritten } = entry;
+  const { item, step, news, stage, isBeingWritten } = entry;
+  const open = step ?? news;
+  const name = stageName({ ...item, stage });
   const facts = [
     item.sentAt
       ? `Sent ${formatDay(item.sentAt)}`
@@ -430,33 +462,36 @@ function Row({
         <h3>
           <Link href={hrefOf(item, stage)}>{item.roleTitle}</Link>
         </h3>
-        <p>{item.companyName}</p>
+        <p>
+          {item.companyName}
+          {item.isDirect ? ' · No posted job' : ''}
+        </p>
         {facts.length > 0 ? <p>{facts.join(' · ')}</p> : null}
       </div>
       <div className={styles.status}>
         {isOnTrack ? (
           <>
             {/* Said aloud by the track under it. */}
-            <strong aria-hidden="true">{STAGE_LABEL[stage]}</strong>
+            <strong aria-hidden="true">{name}</strong>
             <div className={styles.meter}>
-              <StageTrack stage={stage} replyCount={item.replyCount} />
+              <StageTrack stage={stage} replyCount={item.replyCount} team={item.team} />
             </div>
           </>
         ) : (
           <strong data-quiet={ENDED.includes(stage) || undefined}>
-            {isBeingWritten ? 'Being written' : STAGE_LABEL[stage]}
+            {isBeingWritten ? 'Being written' : name}
           </strong>
         )}
         {text && stage !== 'drafted' ? <p>{text}</p> : null}
         {when ? step?.isUrgent ? <Badge tone="amber">{when}</Badge> : <p>{when}</p> : null}
       </div>
-      {step ? (
+      {open ? (
         <ButtonLink
-          href={step.href}
+          href={open.href}
           variant={isFirst ? 'primary' : 'outline'}
           className={styles.action}
         >
-          {step.action}
+          {open.action}
           <span className="visually-hidden">: {item.roleTitle}</span>
         </ButtonLink>
       ) : null}

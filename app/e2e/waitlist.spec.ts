@@ -52,7 +52,10 @@ test('join from the website, confirm by a press, and leave from the website', as
 
   await fillForm(page, email);
   await page.getByRole('button', { name: 'Join early access' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email, Asha.' })).toBeFocused();
+  // The first call to this route waits for it to be built.
+  await expect(page.getByRole('heading', { name: 'Check your email, Asha.' })).toBeFocused({
+    timeout: 30_000,
+  });
   await expect(page.locator('#sentTo')).toHaveText(email);
   await expect(page.locator('body')).not.toContainText('You are on the list');
   await expect(page.locator('#again')).toBeDisabled();

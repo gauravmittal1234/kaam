@@ -1,0 +1,227 @@
+/* What we wrote beside what they said, and a decision for each. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+.unheard,
+.there {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.unheard {
+  display: block;
+  padding: 12px 16px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+  color: var(--mar-text);
+}
+.unheard svg {
+  margin-right: 8px;
+  vertical-align: text-bottom;
+}
+.there svg {
+  color: var(--green);
+}
+.rows {
+  display: grid;
+  gap: 16px;
+}
+.name,
+.goes {
+  width: 100%;
+  max-width: 400px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+.row + .row,
+.name + .row {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ours {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.ours > form,
+.ours > .fields {
+  width: 100%;
+}
+.label {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.text {
+  font: 500 16px/24px var(--body);
+  overflow-wrap: anywhere;
+  transition: color var(--menu);
+}
+.text:focus {
+  outline: 0;
+}
+.text small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.row[data-verdict='out'] .text {
+  font-weight: 400;
+  color: var(--mute);
+  text-decoration: line-through;
+}
+.row[data-there][data-verdict='out'] .text {
+  text-decoration: none;
+}
+.row[data-verdict='out'] .text small {
+  display: none;
+}
+.note {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.said {
+  margin: 0;
+  padding: 8px 0 8px 16px;
+  border-left: 2px solid var(--ind-band);
+  overflow-wrap: anywhere;
+}
+.said figcaption {
+  font: var(--t-small);
+  color: var(--mute);
+}
+.said blockquote {
+  margin: 2px 0 0;
+  color: var(--ink2);
+}
+.verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.keep,
+.skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ctl-sm);
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font: var(--t-label);
+  color: var(--ink);
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+.keep {
+  margin-right: 4px;
+}
+.keep:hover,
+.skill:hover {
+  background: var(--tint);
+}
+.keep[aria-pressed='true'],
+.skill[aria-pressed='true'] {
+  background: var(--green-soft);
+  box-shadow: inset 0 0 0 1px var(--green);
+  color: var(--green);
+}
+.out {
+  margin-right: 4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.edit {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.edit > :first-child {
+  width: 100%;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl-sm);
+}
+.current input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ind);
+}
+.now,
+.transcript {
+  color: var(--mute);
+}
+.now summary,
+.transcript summary {
+  width: fit-content;
+  min-height: 24px;
+  font: var(--t-label);
+  color: var(--ind);
+  cursor: pointer;
+}
+.now ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.transcript dl {
+  display: grid;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 16px var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  text-align: left;
+}
+.transcript dt {
+  font: var(--t-label);
+  color: var(--ink);
+}
+.transcript dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.discard {
+  /* Its words, not its padding, line up with the cards. */
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+.error {
+  font-weight: 500;
+  color: var(--red);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

@@ -372,14 +372,21 @@ export async function writeProfile(
   userId: number,
   write: ProfileWrite,
   now: Date = new Date(),
+  /** Write only over the profile saved at this moment. */
+  onlyOver?: Date,
 ): Promise<{ created: boolean; discardedKeys: string[] }> {
   return getDb().transaction(async (tx) => {
     const [existing] = await tx
-      .select({ id: candidateProfiles.id })
+      .select({ id: candidateProfiles.id, updatedAt: candidateProfiles.updatedAt })
       .from(candidateProfiles)
       .where(and(eq(candidateProfiles.userId, userId), isNull(candidateProfiles.deletedAt)))
       .limit(1)
       .for('update');
+    if (onlyOver && existing?.updatedAt.getTime() !== onlyOver.getTime()) {
+      throw errors.conflict(
+        'Your profile was changed somewhere else. Reload to see it as it is now.',
+      );
+    }
 
     if (write.fromResumeFileId !== null) {
       const confirmed = await tx

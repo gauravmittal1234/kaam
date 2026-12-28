@@ -8,25 +8,36 @@ import { listOwnOffers } from '@/modules/offers';
 import { listConversations, listTracker, mailState } from '@/modules/outreach';
 import { listPitches } from '@/modules/pitch';
 import { isPrepOn, listPreps } from '@/modules/prep';
+import { listDueReminders } from '@/modules/reminders';
 import { nextSteps, type NextStep } from './steps';
 
-export type { NextStep } from './steps';
+export { isNews, type NextStep } from './steps';
 
 export async function listNextSteps(
   userId: number,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<NextStep[]> {
-  const [offers, interviews, conversations, applications, tracker, pitches, preps, mail] =
-    await Promise.all([
-      listOwnOffers(userId),
-      listOwnInterviews(userId, { now }),
-      listConversations(userId),
-      listOwnApplications(userId),
-      listTracker(userId),
-      listPitches(userId),
-      listPreps(userId),
-      mailState(userId),
-    ]);
+  const [
+    offers,
+    interviews,
+    conversations,
+    applications,
+    tracker,
+    pitches,
+    preps,
+    mail,
+    reminders,
+  ] = await Promise.all([
+    listOwnOffers(userId),
+    listOwnInterviews(userId, { now }),
+    listConversations(userId),
+    listOwnApplications(userId),
+    listTracker(userId),
+    listPitches(userId),
+    listPreps(userId),
+    mailState(userId),
+    listDueReminders(userId, { now }),
+  ]);
   return nextSteps(
     {
       offers,
@@ -36,6 +47,7 @@ export async function listNextSteps(
       tracked: tracker.items,
       pitches,
       preps,
+      reminders,
       canPrepare: isPrepOn(),
       isGmailLost: mail.state === 'needs_reconnect',
     },

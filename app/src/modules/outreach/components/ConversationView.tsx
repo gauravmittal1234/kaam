@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Avatar, Badge, CompanyMark, Icon, InboxReply, InboxThread } from '@/components/ui';
+import { BrokenRules } from '@/modules/email-rules/components';
 import { CATEGORY_SOURCE_TEXT, formatDayTime, STAGE_TONE } from '../format';
 import {
   REPLY_CATEGORY_LABEL,
@@ -58,7 +59,11 @@ export function ConversationView({
       mark={<CompanyMark name={conversation.companyName} logo={logo} />}
       title={conversation.roleTitle}
       about={conversation.companyName}
-      badge={<Badge tone={STAGE_TONE[conversation.stage]}>{STAGE_LABEL[conversation.stage]}</Badge>}
+      badge={
+        <Badge tone={STAGE_TONE[conversation.stage]}>
+          {conversation.stageName ?? STAGE_LABEL[conversation.stage]}
+        </Badge>
+      }
       open={{ href: `/tracker/${conversation.pitchId}`, label: 'Application' }}
       reply={
         <InboxReply data-testid="reply-card">
@@ -123,6 +128,7 @@ export function ConversationView({
                 </p>
               ) : (
                 <>
+                  <BrokenRules broken={draft.brokenRules} />
                   <Letter message={draft} testId="reply-draft-body" />
                   {assistantDrafts[draft.id] ? (
                     <AssistantNote appName={assistantDrafts[draft.id] as string} />

@@ -1,6 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { CONNECTION_ENDED, type MailStatus, type MessageView, type TrackerPitch } from '../types';
+import type { ToldStage } from '@/modules/hiring/candidate';
+import {
+  CONNECTION_ENDED,
+  type MailStatus,
+  type MessageView,
+  type TeamSide,
+  type TrackerPitch,
+} from '../types';
 import { SendCard, TrackerDetail } from './OutreachViews';
 import { OwnWayCard, SelfSentForm, uncheckedText } from './SelfSent';
 import { StageTrack } from './StageTrack';
@@ -24,6 +31,7 @@ const message = (over: Partial<MessageView>): MessageView => ({
   subject: 'Hello',
   body: 'Text',
   evidence: [],
+  brokenRules: [],
   isEdited: false,
   draftFailure: null,
   approvedAt: at,
@@ -40,6 +48,7 @@ const message = (over: Partial<MessageView>): MessageView => ({
 
 const trackerPitch = (over: Partial<TrackerPitch>): TrackerPitch => ({
   pitchId: 12,
+  isDirect: false,
   roleTitle: 'Engineer',
   companyId: 1,
   companyName: 'Tidewater',
@@ -183,6 +192,67 @@ describe('what happens next on an application', () => {
     expect(application({ ...own, stage: 'interview' })).not.toContain('I have not sent it');
     // A pitch Rolish sent has its replies counted, not typed.
     expect(application({})).not.toContain('aria-label="Move to Replied"');
+  });
+});
+
+describe('what a hiring team on Rolish did with it', () => {
+  const team = (stage: ToldStage | null, over: Partial<TeamSide> = {}): TeamSide => ({
+    applicationId: 5,
+    stage,
+    reached: null,
+    shortlistedAt: null,
+    hasWritten: false,
+    ...over,
+  });
+  const applied = (over: Partial<TrackerPitch>) =>
+    application({
+      sentAt: null,
+      appliedAt: at,
+      first: null,
+      page: null,
+      channelText: null,
+      ...over,
+    });
+
+  it('says “Shortlisted” in the steps and as the next move, never “Waiting”', () => {
+    const out = applied({
+      stage: 'replied',
+      team: team('shortlisted', { reached: 'replied', shortlistedAt: at }),
+    });
+    expect(out).toMatch(/data-testid="tracker-stage"[^>]*>Shortlisted/);
+    expect(out).toContain('You are shortlisted');
+    expect(out).not.toMatch(/Waiting for a reply|>Replied/);
+  });
+
+  it('says each later stage in the team’s own word', () => {
+    expect(applied({ stage: 'interview', team: team('interview') })).toContain(
+      'You moved to the interview stage',
+    );
+    expect(applied({ stage: 'offer', team: team('offer') })).toContain(
+      'You moved to the offer stage',
+    );
+    expect(applied({ stage: 'offer', team: team('hired') })).toMatch(/tracker-stage"[^>]*>Hired/);
+  });
+
+  it('says a no kindly, once, with nothing to set', () => {
+    const out = application({
+      stage: 'not_a_fit',
+      sentAt: at,
+      team: team('not_moving_forward', { reached: 'not_a_fit' }),
+    });
+    expect(out).toContain('The hiring team is not moving forward');
+    expect(out).toContain('Thank you for the work you put into this one.');
+    expect(out).not.toMatch(/Not a fit|Move to|It ended/);
+  });
+
+  it('does not offer a step the team has already passed', () => {
+    const out = application({
+      stage: 'offer',
+      sentAt: at,
+      team: team('offer', { reached: 'offer' }),
+    });
+    expect(out).not.toContain('Move to Interview');
+    expect(application({ stage: 'offer', sentAt: at })).toContain('Move to Interview');
   });
 });
 

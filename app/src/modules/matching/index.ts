@@ -14,12 +14,14 @@ import {
 } from '@/modules/profile';
 import { getSyncSummary, INDIA_CITIES } from '@/modules/roles';
 import {
+  loadItemsByRole,
   loadMatch,
   loadMatchedCompanyIds,
   loadMatchedRoles,
   loadFilterFacts,
   loadMatchList,
   loadMatchWithoutPay,
+  loadNewFits,
   loadSummary,
   updateMatchState,
   type MatchedRole,
@@ -34,16 +36,24 @@ import {
   type MatchDetail,
   type MatchFilters,
   type MatchList,
+  type MatchListItem,
   type MatchReadiness,
   type MatchState,
   type MatchWithoutPay,
 } from './types';
 
 /** What kind of work and which level a title names: the same reading the matches use. */
-export { LEVEL_NAMES, levelOf, roleFamilyOf } from './score';
-export { evidencePairs, postingSections, type EvidencePair } from './evidence';
+export { LEVEL_NAMES, levelOf, namesSkillUnkept, postedPayVerdict, roleFamilyOf } from './score';
+export {
+  evidencePairs,
+  postingSections,
+  sentences,
+  skillsOnOneLine,
+  type EvidencePair,
+} from './evidence';
 export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
-export { recomputeMatchesForUser, type RecomputeResult } from './recompute';
+export { lockCandidateMatches, topReasons } from './queries';
+export { matchAddedRole, recomputeMatchesForUser, type RecomputeResult } from './recompute';
 export {
   DEFAULT_FILTERS,
   MATCH_SORTS,
@@ -221,4 +231,20 @@ export async function listMatchedCompanyIds(userId: number): Promise<number[]> {
 /** The roles that fit or were saved, by name: for finding the ones at one company. */
 export async function listMatchedRoles(userId: number): Promise<MatchedRole[]> {
   return loadMatchedRoles(userId);
+}
+
+/** New roles that fit well, for the morning picks. Best first. */
+export async function listNewFits(
+  userId: number,
+  options: { since: Date; minScore: number; limit: number },
+): Promise<MatchListItem[]> {
+  return loadNewFits(userId, options);
+}
+
+/** The candidate's own matches for these roles: only the ones still open and not put aside. */
+export async function listMatchesByRole(
+  userId: number,
+  roleIds: number[],
+): Promise<MatchListItem[]> {
+  return loadItemsByRole(userId, roleIds);
 }

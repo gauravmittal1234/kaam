@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { discardPitchAction, markSelfSentAction, undoSelfSentAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Field, Icon } from '@/components/ui';
+import { Button, Dialog, Field, Fieldset, Icon } from '@/components/ui';
 import { SELF_SENT_WAYS } from '@/modules/pitch/schema';
 import { SELF_SENT_LABEL } from '@/modules/pitch/types';
 import styles from './outreach.module.css';
@@ -51,7 +51,7 @@ export function SelfSentForm({
           <span>{unchecked} You can still mark it as sent.</span>
         </p>
       ) : null}
-      <fieldset className={styles.ways}>
+      <Fieldset className={styles.ways}>
         <legend>How did you send it?</legend>
         <div>
           {SELF_SENT_WAYS.map((way) => (
@@ -68,7 +68,7 @@ export function SelfSentForm({
             </label>
           ))}
         </div>
-      </fieldset>
+      </Fieldset>
       <Field
         name="on"
         label="When?"

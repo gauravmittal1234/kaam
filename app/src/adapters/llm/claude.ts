@@ -6,8 +6,10 @@ import type { SpendMeter } from '@/modules/ai-spend';
 import {
   LlmError,
   type LlmAudioRequest,
+  type LlmHeard,
   type LlmPdfRequest,
   type LlmPort,
+  type LlmRecordingsRequest,
   type LlmStructuredRequest,
   type LlmTextRequest,
   type LlmTranscript,
@@ -44,7 +46,7 @@ export interface ClaudeOptions {
   /** Extra attempts after the first, for 429, 5xx and dropped connections. Default 2. */
   maxRetries?: number;
   /** Writes down recordings, which Claude cannot. */
-  audio?: Pick<LlmPort, 'transcribeAudio'>;
+  audio?: Pick<LlmPort, 'transcribeAudio' | 'transcribeRecordings'>;
   fetch?: typeof fetch;
   logger?: Logger;
   /** Keeps to the daily limit and notes what each answer cost. */
@@ -98,6 +100,13 @@ export class ClaudeLlm implements LlmPort {
       throw new LlmError('not_supported', 'Claude cannot listen to recordings.');
     }
     return this.options.audio.transcribeAudio(request);
+  }
+
+  async transcribeRecordings(request: LlmRecordingsRequest): Promise<LlmHeard> {
+    if (!this.options.audio) {
+      throw new LlmError('not_supported', 'Claude cannot listen to recordings.');
+    }
+    return this.options.audio.transcribeRecordings(request);
   }
 
   private async call(

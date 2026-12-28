@@ -16,7 +16,7 @@ import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
 import { loadContext } from './context';
-import { lockEditablePitch, SELF_SENT_LOCKED, voidApproval } from './documents';
+import { APPLIED_LOCKED, lockEditablePitch, SELF_SENT_LOCKED, voidApproval } from './documents';
 import { regreet } from './greeting';
 import { findWorkEmail, foundRecipient, recipientInputSchema } from './people';
 import { storedChoices } from './company-people';
@@ -29,12 +29,14 @@ import {
   insertPitch,
   insertRun,
   inTransaction,
+  isAppliedWith,
   lastSentThreadTo,
   listOwnPitches,
   listOwnSentPitches,
   loadClaims,
   loadOwnPitch,
   loadOwnPitchIdsByRole,
+  loadPitchedJobs,
   loadRecipients,
   loadVersions,
   lockKey,
@@ -54,6 +56,7 @@ import {
   type CheckStatus,
   type PitchStage,
   type PitchStatus,
+  type SizeTier,
 } from './schema';
 import {
   PITCH_GENERATIONS_PER_DAY,
@@ -68,8 +71,15 @@ import type { FoundType } from './finder-rules';
 import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './view';
 
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
+export { greetingLine, withGreeting } from './context';
 export { getPitchDocuments, type PitchDocuments } from './application';
-export { restoreDocumentVersion, saveDocument, SELF_SENT_LOCKED } from './documents';
+export {
+  APPLIED_LOCKED,
+  restoreDocumentVersion,
+  saveDocument,
+  SELF_SENT_LOCKED,
+} from './documents';
+export { isAppliedWith } from './queries';
 export {
   clearSelfSent,
   lockSelfSentStage,
@@ -139,7 +149,7 @@ export {
   type UnitView,
 } from './types';
 
-export { mayPitchTo } from './queries';
+export { isDirectPitch, mayPitchTo } from './queries';
 
 /** Job kinds. The handlers are registered in ./jobs.ts. */
 export const PITCH_GENERATE_JOB = 'pitch.generate';
@@ -176,19 +186,19 @@ async function assertUnderDailyLimit(
 
 /**
  * Start a pitch for a role in the caller's matches, or return the one they already have.
- * Drafting happens in the background.
+ * Drafting happens in the background. The one role that needs no match is the caller's own
+ * 'direct' one: the work they would do at a company that has posted nothing.
  */
 export async function startPitch(
   userId: number,
   roleId: number,
-  options: { now?: Date } = {},
+  options: { now?: Date; sizeTier?: SizeTier | null } = {},
 ): Promise<{ pitchId: number; created: boolean }> {
   const existing = await findPitchForRole(userId, roleId);
   if (existing) return { pitchId: existing.id, created: false };
-  // A pitch starts only from a role the caller has a match for.
-  const match = await getMatchForRole(userId, roleId);
-  const role = match ? await getRole(roleId) : null;
-  if (!match || !role) throw errors.notFound('That role is not in your matches.');
+  const role = await getRole(roleId, userId);
+  if (!role || !(role.isDirect || (await getMatchForRole(userId, roleId))))
+    throw errors.notFound('That role is not in your matches.');
   if (!role.isOpen)
     throw errors.conflict('This role is no longer listed, so a pitch cannot be started.');
   if (!(await getConfirmedProfile(userId))) {
@@ -200,13 +210,19 @@ export async function startPitch(
 
   const now = options.now ?? new Date();
   const started = await inTransaction(async (tx) => {
-    if (!(await lockCompanyStanding(tx, role.companyId))?.isReviewed) {
+    if (!(await lockCompanyStanding(tx, role.companyId))?.mayBeWrittenTo) {
       throw errors.conflict(PITCH_ON_HOLD);
     }
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     const again = await findPitchForRole(userId, roleId, tx);
     if (again) return { pitchId: again.id, runId: null };
-    const pitch = await insertPitch(tx, { userId, roleId, companyId: role.companyId });
+    const pitch = await insertPitch(tx, {
+      userId,
+      roleId,
+      companyId: role.companyId,
+      isDirect: role.isDirect,
+      ...(options.sizeTier ? { sizeTier: options.sizeTier, sizeTierSource: 'candidate' } : {}),
+    });
     const runId = await insertRun(tx, {
       pitchId: pitch.id,
       userId,
@@ -320,6 +336,13 @@ export async function getPitchIdsForRoles(
   return loadOwnPitchIdsByRole(userId, roleIds);
 }
 
+/** Every job this person has begun a pitch for, also one they discarded. */
+export async function listPitchedJobs(
+  userId: number,
+): Promise<{ roleId: number; companyId: number; title: string }[]> {
+  return loadPitchedJobs(userId);
+}
+
 /** The candidate says how big the company is. Only asked when the stored fact does not settle it. */
 export async function setSizeTier(userId: number, pitchId: number, tier: unknown): Promise<void> {
   const parsed = z.enum(SIZE_TIERS).safeParse(tier);
@@ -332,7 +355,7 @@ export async function setSizeTier(userId: number, pitchId: number, tier: unknown
     }
     if (pitch.sizeTier === parsed.data) return;
     await updatePitch(tx, pitchId, { sizeTier: parsed.data, sizeTierSource: 'candidate' });
-    await regreet(tx, pitchId, parsed.data, now);
+    await regreet(tx, pitchId, { ...pitch, sizeTier: parsed.data }, now);
     await voidApproval(tx, pitch, now);
   });
 }
@@ -398,7 +421,7 @@ export async function addRecipient(
       },
       now,
     );
-    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await regreet(tx, pitchId, pitch, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });
@@ -458,7 +481,7 @@ export async function chooseOtherPerson(
   await inTransaction(async (tx) => {
     const pitch = await lockEditablePitch(tx, userId, pitchId);
     await replaceRecipient(tx, pitchId, foundRecipient(type, choice), now);
-    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await regreet(tx, pitchId, pitch, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });
@@ -477,7 +500,7 @@ export async function removeRecipient(
     if (!(await retireRecipient(tx, pitchId, id.data, now))) {
       throw errors.notFound('That recipient was not found.');
     }
-    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await regreet(tx, pitchId, pitch, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });
@@ -529,6 +552,7 @@ export async function approvePitch(
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
     if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
+    if (await isAppliedWith(pitchId, tx)) throw errors.conflict(APPLIED_LOCKED);
     if (pitch.status === 'approved' && pitch.approvedAt && pitch.approvedHash) {
       return { approvedAt: pitch.approvedAt, hash: pitch.approvedHash };
     }
@@ -624,6 +648,7 @@ export async function lockPitchForSend(
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt || pitch.sendLockedAt) return;
   if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
+  if (await isAppliedWith(pitchId, tx)) throw errors.conflict(APPLIED_LOCKED);
   if (pitch.status !== 'approved') throw errors.conflict('Only an approved pitch can be sent.');
   await updatePitch(tx, pitchId, { sendLockedAt: at });
 }

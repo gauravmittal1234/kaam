@@ -91,11 +91,11 @@ export function PairingCode({
         </>
       ) : null}
       {isUsed ? (
-        <p className={styles.done}>That browser is connected. It is listed above.</p>
+        <p className={styles.done}>That browser is connected. It is listed below.</p>
       ) : null}
       <Problem error={error} />
       <div>
-        <Button busy={pending} onClick={ask}>
+        <Button variant={shown ? 'outline' : 'primary'} busy={pending} onClick={ask}>
           {shown ? 'Get a new code' : 'Get a code'}
         </Button>
       </div>

@@ -5,7 +5,6 @@ import { estimatePages } from './estimate';
 import { figureStrength, strongestLines } from './figures';
 import { dispositionFor, fileNameFor } from './files';
 import { ASHA } from './fixtures';
-import { listImprovements, longestGap } from './improve';
 import { caseStudyFromPitch, resumeFromPitch } from './pitch-document';
 import { toPlainText } from './plain-text';
 import {
@@ -172,77 +171,6 @@ describe('a line with a figure', () => {
       { job: 0, point: 1 },
       { job: 1, point: 0 },
     ]);
-  });
-});
-
-describe('what to improve', () => {
-  const today = new Date(2026, 11, 27);
-  const ids = (source = ASHA, own = DEFAULT_SETTINGS) =>
-    listImprovements(source, own, today).map((item) => item.id);
-  const reachable = settings({
-    contact: { ...DEFAULT_SETTINGS.contact, email: 'asha@example.test' },
-  });
-
-  it('says nothing about a good resume, and never gives a score', () => {
-    expect(ids(ASHA, reachable)).toEqual([]);
-    expect(JSON.stringify(listImprovements(ASHA, DEFAULT_SETTINGS, today))).not.toMatch(
-      /score|\/ ?100|out of/i,
-    );
-  });
-
-  it('names what is missing', () => {
-    const [current, earlier] = ASHA.experience;
-    expect(ids()).toEqual(['contact']);
-    expect(ids({ ...ASHA, summary: ' ' }, reachable)).toEqual(['summary']);
-    expect(
-      ids({ ...ASHA, experience: [{ ...current!, highlights: [] }, earlier!] }, reachable),
-    ).toContain('no-results');
-    expect(
-      ids(
-        { ...ASHA, experience: [{ ...current!, highlights: ['Led design', 'Ran it'] }] },
-        reachable,
-      ),
-    ).toContain('no-figure');
-    expect(ids({ ...ASHA, experience: [{ ...current!, startYear: null }] }, reachable)).toContain(
-      'no-dates',
-    );
-    const many = Array.from({ length: 5 }, () => ASHA.experience).flat();
-    expect(ids({ ...ASHA, experience: many }, reachable)).toContain('too-long');
-    expect(ids({ ...ASHA, fullName: 'ஆஷா' }, reachable)).toContain('letters');
-    expect(ids({ ...ASHA, fullName: 'आशा' }, reachable)).toEqual([]);
-  });
-
-  it('does not count a job that is hidden', () => {
-    const bare = { ...ASHA.experience[2]!, highlights: [] };
-    const source = { ...ASHA, experience: [...ASHA.experience.slice(0, 2), bare] };
-    const hidden = { ...reachable, hiddenJobs: [jobKeys(source.experience)[2]!.key] };
-    expect(ids(source, reachable)).toContain('no-results');
-    expect(ids(source, hidden)).not.toContain('no-results');
-  });
-
-  it('finds the longest gap, and reads a year on its own kindly', () => {
-    const job = { ...ASHA.experience[0]!, isCurrent: false };
-    const span = (company: string, from: [number, number | null], to: [number, number | null]) => ({
-      ...job,
-      company,
-      startYear: from[0],
-      startMonth: from[1],
-      endYear: to[0],
-      endMonth: to[1],
-    });
-    const now = { ...job, company: 'Now', startYear: 2022, startMonth: 1, isCurrent: true };
-    expect(longestGap([now, span('A', [2018, 1], [2021, 1])], today)).toEqual({
-      months: 11,
-      after: 'A',
-      before: 'Now',
-    });
-    // 2021 alone may be December, so nothing is said.
-    expect(longestGap([now, span('A', [2018, null], [2021, null])], today)).toBeNull();
-    // A second job at the same time covers the gap.
-    expect(
-      longestGap([now, span('A', [2018, 1], [2021, 1]), span('B', [2019, 1], [2021, 12])], today),
-    ).toBeNull();
-    expect(longestGap([span('A', [2018, 1], [2025, 12])], today)?.before).toBeNull();
   });
 });
 

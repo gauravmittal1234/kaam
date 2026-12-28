@@ -8,6 +8,10 @@ export interface RoleDetail {
   companyId: number;
   companyName: string;
   provider: RoleProvider;
+  /** Only this candidate sees it: they added it. */
+  isPrivate: boolean;
+  /** The caller writes to the company without a posting: there is no job behind it. */
+  isDirect: boolean;
   title: string;
   department: string | null;
   employmentType: string | null;
@@ -19,6 +23,7 @@ export interface RoleDetail {
   indiaFit: IndiaFit;
   /** Plain text from outside. Show escaped. */
   descriptionText: string;
+  /** Empty only for a private role the candidate gave no link for. */
   applyUrl: string;
   postedAt: Date | null;
   /** Exactly what the posting states; null when it states nothing. */
@@ -57,6 +62,8 @@ export interface MatchableRole {
   isRemoteIndia: boolean;
   /** Some posting in the group is remote without naming a country. */
   isRemoteUnclear: boolean;
+  /** The places as written. Only for a job the candidate added, which may be anywhere. */
+  namedPlaces?: string[];
 }
 
 export interface SyncResult {

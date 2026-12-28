@@ -31,7 +31,14 @@ import {
   type OutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, draftedPitch, S } from '@/test/pitch';
-import { getTrackerPitch, mailState, OUTREACH_SENDS_PER_DAY, requestSend, runSend } from './index';
+import {
+  getTrackerPitch,
+  mailState,
+  OUTREACH_SENDS_PER_DAY,
+  requestSend,
+  runSend,
+  tooSoonFor,
+} from './index';
 
 let world: OutreachWorld;
 const NOW = new Date('2026-12-26T06:00:00Z');
@@ -331,6 +338,9 @@ describe('sending an approved pitch', () => {
     );
     await approvePitch(world.asha, world.pitchId, { now: NOW });
     await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(/this week/);
+    // Known before anything is pressed, and only for the address that had one.
+    expect(await tooSoonFor(world.pitchId, [PRIYA], { now: NOW })).toMatch(/this week/);
+    expect(await tooSoonFor(world.pitchId, ['nobody@tidewater.example'], { now: NOW })).toBeNull();
   });
 
   it('treats an address it cannot read as one it may not write to', async () => {

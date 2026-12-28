@@ -1,0 +1,172 @@
+{
+ "name": "Rolish",
+ "group": "ours",
+ "order": 1,
+ "page": false,
+ "site": "/",
+ "sources": {
+  "how": {
+   "name": "Rolish: how it works",
+   "url": "/trust.html",
+   "checked": "2026-12-29"
+  },
+  "price": {
+   "name": "Rolish: pricing",
+   "url": "/pricing.html",
+   "checked": "2026-12-29"
+  },
+  "start": {
+   "name": "Rolish: private testing",
+   "url": "/start.html",
+   "checked": "2026-12-29"
+  },
+  "home": {
+   "name": "Rolish: home page",
+   "url": "/",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "Helps you write one page on how you would do a job, and send it with a short email and a resume to the hiring team",
+   "source": "home"
+  },
+  "suits": {
+   "say": "People with some work behind them, who have something to say about the job",
+   "source": "home"
+  },
+  "price": {
+   "say": "Free today. No price has been set for later",
+   "source": "price"
+  },
+  "runs": {
+   "say": "Website",
+   "source": "home"
+  },
+  "open": {
+   "say": "Private testing, by invitation. No sign-up today",
+   "source": "start"
+  },
+  "jobs": {
+   "say": "Open jobs from the public job boards of a few dozen companies, most of them in technology. A far shorter list than a job site, and you can add a job you found yourself",
+   "source": "how"
+  },
+  "reach": {
+   "say": "The person named in the post, the company’s careers address, or a work address found through Hunter. You see who it is before anything goes",
+   "source": "home"
+  },
+  "approve": {
+   "say": "You read and approve each email, follow-ups too",
+   "source": "how"
+  },
+  "sender": {
+   "say": "Your own Gmail, so replies come to you",
+   "source": "how"
+  },
+  "follow": {
+   "say": "It drafts follow-ups for you to approve. A reply stops them",
+   "source": "how"
+  },
+  "pace": {
+   "say": "Up to 10 pitch drafts a day",
+   "source": "price"
+  },
+  "resume": {
+   "say": "Fourteen templates, a review that points at the weak line, and a resume for each job, in PDF or Word",
+   "source": "home"
+  },
+  "prep": {
+   "say": "Practice questions from your resume and the company’s public pages, with a source beside each fact",
+   "source": "home"
+  },
+  "offer": {
+   "say": "Help with what to ask for, and the message to send",
+   "source": "home"
+  },
+  "seen": {
+   "say": "Hiring teams cannot search for you. Your details go only to the companies you write to",
+   "source": "home"
+  },
+  "forms": {
+   "say": "Does not fill in a company’s form. If the company wants one, you still fill it in",
+   "source": "how"
+  },
+  "linkedin": {
+   "say": "Never signs in to LinkedIn. It writes the message and you send it yourself",
+   "source": "how"
+  },
+  "known": {
+   "say": "You can upload the connections file LinkedIn gives you, and see who you know beside each open job",
+   "source": "home"
+  },
+  "track": {
+   "say": "A list of your applications, with the replies that came to your Gmail",
+   "source": "how"
+  },
+  "norole": {
+   "say": "You name a company and the work you would do. It reads the company’s website, drafts a page and an email, and the email says that no job was posted",
+   "source": "how"
+  },
+  "send": {
+   "say": "One page about the work, a short email and a resume made for that job",
+   "source": "home"
+  },
+  "answer": {
+   "say": "The reply comes to your inbox. Rolish drafts an answer for you to change",
+   "source": "how"
+  },
+  "first": {
+   "say": "Your resume, then the role, place and least pay you want",
+   "source": "how"
+  },
+  "employers": {
+   "say": "Free today for hiring teams too",
+   "source": "price"
+  },
+  "chat": {
+   "say": "No chat app. You use the website",
+   "source": "home"
+  },
+  "visits": {
+   "say": "Counts visits to your page, and does not record who made them",
+   "source": "how"
+  },
+  "place": {
+   "say": "Jobs in India, and remote jobs that people in India can take",
+   "source": "how"
+  },
+  "press": {
+   "say": "Nothing is sent without your press",
+   "source": "how"
+  },
+  "leave": {
+   "say": "You can delete your account. Your data is erased within about a day, and from backups within 15 days more. Your name and email address stay sealed for 180 days, because Indian law asks for it",
+   "source": "how"
+  },
+  "check": {
+   "say": "Hiring teams on Rolish prove their work email with a code, and a person reviews the company",
+   "source": "how"
+  },
+  "s1": {
+   "say": "You upload your resume and say what you want: role, place and least pay.",
+   "source": "start"
+  },
+  "s2": {
+   "say": "It shows open jobs that fit you, with the reasons.",
+   "source": "how"
+  },
+  "s3": {
+   "say": "It drafts one page on how you would do the job, a short email and a resume. Each fact shows where it came from.",
+   "source": "how"
+  },
+  "s4": {
+   "say": "You change what you like, choose who gets it and press Send. It goes from your own Gmail.",
+   "source": "how"
+  },
+  "s5": {
+   "say": "If nobody answers, it drafts a follow-up for you to approve. A reply stops them.",
+   "source": "how"
+  }
+ },
+ "rows": []
+}

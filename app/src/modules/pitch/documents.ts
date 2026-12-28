@@ -8,6 +8,7 @@ import {
   currentVersions,
   insertClaims,
   insertVersion,
+  isAppliedWith,
   inTransaction,
   loadClaims,
   loadVersions,
@@ -29,6 +30,8 @@ import { DOC_LIMITS } from './types';
 const NOT_FOUND = 'That pitch was not found.';
 export const SELF_SENT_LOCKED =
   'You marked this pitch as sent by you, so it is kept as it was. Undo that first.';
+export const APPLIED_LOCKED =
+  'You applied with this pitch through Rolish, so it is kept as it was.';
 
 /** An approved pitch that changes is no longer approved. Call inside the change's transaction. */
 export async function voidApproval(tx: DbOrTx, pitch: PitchRow, now: Date): Promise<void> {
@@ -73,6 +76,7 @@ export async function lockEditablePitch(
     throw errors.conflict('This pitch is being sent right now, so it cannot be changed.');
   }
   if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
+  if (await isAppliedWith(pitchId, tx)) throw errors.conflict(APPLIED_LOCKED);
   if (pitch.status !== 'needs_review' && pitch.status !== 'approved') {
     throw errors.conflict('This pitch is not ready to be changed yet.');
   }

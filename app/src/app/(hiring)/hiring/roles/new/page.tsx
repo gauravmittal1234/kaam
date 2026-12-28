@@ -19,7 +19,7 @@ export default async function NewRolePage() {
     <RoleFormView
       company={account.company ?? { name: 'Your company', isReviewed: false }}
       logo={logos.get(actor.companyId)}
-      isFirst={roles.length === 0}
+      isFirst={!roles.some((role) => role.isEditable)}
     />
   );
 }

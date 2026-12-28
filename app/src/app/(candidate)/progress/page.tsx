@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { PageHeader, Stack } from '@/components/ui';
+import { PageHeader, Stack, TipSlot } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
-import { Plan } from '@/modules/funnel/components';
+import { Plan, SharePicture } from '@/modules/funnel/components';
 import { WEEKS_SHOWN } from '@/modules/funnel/rates';
 import { STEPS, type Step } from '@/modules/funnel/targets';
 import { calendarWeeks, streakOf } from '@/modules/funnel/weeks';
@@ -44,7 +44,19 @@ export default async function ProgressPage() {
   const days = view.applications.map((item) => item.day);
   return (
     <Stack>
-      <PageHeader back={{ href: '/tracker', label: 'Applications' }} title="Your plan" />
+      <PageHeader
+        back={{ href: '/tracker', label: 'Applications' }}
+        title="Your plan"
+        actions={
+          <SharePicture
+            counts={view.counts}
+            streak={streakOf(days, now)}
+            today={indiaDate(now)}
+            name={user.displayName}
+          />
+        }
+      />
+      <TipSlot id="plan-goal" />
       <Plan
         counts={view.counts}
         roleType={view.roleType}

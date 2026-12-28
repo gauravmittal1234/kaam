@@ -8,7 +8,7 @@ export { addressProblem } from './address';
 export { buildResume } from './build';
 export { downloadOf } from './file-response';
 export { dispositionFor, fileNameFor } from './files';
-export { listImprovements, type Improvement } from './improve';
+export { hasMadeResume } from './made';
 export {
   allowPublicPage,
   blockPublicPage,
@@ -22,6 +22,9 @@ export {
   pitchFileNames,
   pitchResumeFile,
 } from './pitch-files';
+export { applyReviewEdits, type Reviewed } from './review/service';
+export { askedSkills } from './review/skills';
+export type { AimJob, Edit as ReviewEdit } from './review/types';
 export {
   FILE_KINDS,
   getPitchContact,
@@ -47,6 +50,7 @@ export {
   contactLineSchema,
   BLOCK_REASON_LABEL,
   BLOCK_REASONS,
+  NO_CONTACT,
   type ContactItem,
   type PageContact,
   type ResumeDocument,

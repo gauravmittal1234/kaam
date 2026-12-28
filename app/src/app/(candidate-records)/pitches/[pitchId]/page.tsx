@@ -1,38 +1,54 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
-import { canReceiveOnRolish, mapAppliedPitches } from '@/modules/hiring';
+import { canReceiveOnRolish, getApplyPreview, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
-import { getTrackerPitch, mailState } from '@/modules/outreach';
+import { getTrackerPitch, mailState, tooSoonFor } from '@/modules/outreach';
 import { OwnWayCard, SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
 import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
 
-export const metadata: Metadata = { title: 'Pitch' };
 export const dynamic = 'force-dynamic';
+
+/** Only the caller's own is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string) => {
+  const user = await requirePageUser('candidate');
+  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  return id && id <= 2_147_483_647 ? getPitch(user.id, id) : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ pitchId: string }>;
+}): Promise<Metadata> {
+  const own = await loadOwn((await params).pitchId);
+  return { title: own ? 'Pitch' : 'Pitch not found' };
+}
 
 /** From here on the first email is with the mailbox: the pitch cannot be changed. */
 const SENDING = ['queued', 'sending', 'sent'];
 
 export default async function PitchPage({ params }: { params: Promise<{ pitchId: string }> }) {
   const user = await requirePageUser('candidate');
-  const { pitchId: rawId } = await params;
-  const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
-  const pitch = pitchId && pitchId <= 2_147_483_647 ? await getPitch(user.id, pitchId) : null;
+  const pitch = await loadOwn((await params).pitchId);
   if (!pitch) notFound();
   // Sending follows approval, and belongs to outreach: it is handed in as a slot.
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
   // Said before Send: a sent pitch also appears for the company's verified hiring team on Rolish.
   const alsoOnRolish =
-    outreach && !pitch.sentAt ? await canReceiveOnRolish(pitch.company.id) : false;
+    // Never for a job only the candidate sees: the company has no such role here.
+    outreach && !pitch.sentAt && !pitch.role.isPrivate
+      ? await canReceiveOnRolish(pitch.company.id)
+      : false;
   const appliedAt = (await mapAppliedPitches(user.id)).get(pitch.id)?.at ?? null;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const mail = await mailState(user.id);
@@ -43,6 +59,18 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const isSending = first ? first.isInDoubt || SENDING.includes(first.status) : false;
   const hasGone = pitch.sentAt !== null || pitch.selfSent !== null || appliedAt !== null;
   const now = new Date();
+  // A role posted here takes the pitch on Rolish itself: that way comes first.
+  const isWaiting = !hasGone && !isSending && pitch.documents !== null;
+  const route = isWaiting && !pitch.role.isDirect ? await getApplyPreview(user.id, pitch.id) : null;
+  const apply = route?.isRouteOpen ? { blockers: route.blockers } : null;
+  const tooSoon =
+    isWaiting && !pitch.company.isOnHold
+      ? await tooSoonFor(
+          pitch.id,
+          [pitch.plan?.to?.email, pitch.plan?.cc?.email].filter((email) => !!email) as string[],
+          { now },
+        )
+      : null;
   return (
     <PitchReview
       pitch={pitch}
@@ -50,6 +78,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
       now={now}
       appliedAt={appliedAt}
+      apply={apply}
+      tooSoon={tooSoon}
       isSending={isSending}
       // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
       areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
@@ -70,7 +100,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               sentAt={pitch.sentAt}
               hasVoiceIntro={pitch.voice.isIncluded}
               rolishNoticeShown={alsoOnRolish}
-              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
+              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : tooSoon}
               since={outreach}
               now={now}
             />
@@ -88,7 +118,14 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
           />
         )
       }
-      aside={pay ? <PayCard view={pay} title="Pay for this role" /> : null}
+      aside={
+        pay ? (
+          <PayCard
+            view={pay}
+            title={pitch.role.isDirect ? 'Pay for this work' : 'Pay for this role'}
+          />
+        ) : null
+      }
       known={known}
       below={
         known.total > 0 ? (

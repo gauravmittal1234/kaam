@@ -104,6 +104,17 @@ describe('importing a connections file', () => {
     );
   });
 
+  it('puts the people at the companies named first before everyone else, and hides nobody', async () => {
+    await importConnections(asha, OLD);
+    const plain = (await listConnections(asha, {})).items;
+    const last = plain.findLast((item) => item.companyKey !== null)!;
+    const { items, total } = await listConnections(asha, { firstKeys: [last.companyKey!] });
+    expect(total).toBe(6);
+    expect(plain[0]!.companyKey).not.toBe(last.companyKey);
+    expect(items[0]!.companyKey).toBe(last.companyKey);
+    expect(items.map((item) => item.id).sort()).toEqual(plain.map((item) => item.id).sort());
+  });
+
   it('merges a second upload by profile address instead of adding people twice', async () => {
     await importConnections(asha, OLD);
     const again = await importConnections(asha, OLD);

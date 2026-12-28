@@ -333,8 +333,8 @@ export const preferencesInputSchema = z
       .default([])
       .transform((list) => [...new Set(list)]),
     noticePeriodDays: z.number().int().min(0).max(365).nullable(),
-    /** Whole rupees a year. Private. */
-    minimumPayInr: pay('Minimum pay'),
+    /** Whole rupees a year. Private. Null: not said, and then no job is judged by its pay. */
+    minimumPayInr: pay('Minimum pay').nullable(),
     /** Whole rupees a year. Private and optional. */
     currentPayInr: pay('Current pay').nullable(),
   })

@@ -21,6 +21,7 @@ const draft: MessageView = {
   body: 'Tuesday works.',
   fingerprint: 'f'.repeat(64),
   evidence: [],
+  brokenRules: [],
   isEdited: true,
   draftFailure: null,
   approvedAt: null,

@@ -131,8 +131,9 @@
   left: 5px;
 }
 .meta > .name {
-  flex: 0 100 auto;
-  min-width: 110px;
+  /* As wide as the name. With little room it and the place give way together. */
+  flex: 0 2 auto;
+  min-width: 3ch;
   color: var(--ink2);
   font-weight: 500;
   overflow: hidden;
@@ -140,7 +141,7 @@
 }
 .meta > .place {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 3ch;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -508,6 +509,22 @@
   .job:not([data-look='card']) .fit {
     order: 1;
     margin: 0;
+  }
+  /* In a list of rows the reasons and the verdicts each stand in a column of their own. */
+  .job[data-look='row'] > .body:has(.fit):not(:has(.lead)) .reasons {
+    flex: 0 0 240px;
+  }
+  .job[data-look='row'] .lead {
+    flex-basis: 250px;
+    text-wrap: balance;
+  }
+  /* A row with no verdict keeps the place of one, so the reasons stay under each other. */
+  :is(ul, ol):has(> .job .fit) > .job[data-look='row'] > .body:not(:has(.fit)) .lead {
+    margin-right: 136px;
+  }
+  .job[data-look='row'] .fit {
+    justify-content: center;
+    min-width: 112px;
   }
   .job:not([data-look='card']) .track {
     flex: 0 1 340px;

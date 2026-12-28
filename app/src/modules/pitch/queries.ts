@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companies, roles } from '@/lib/db/schema';
+import { applications, companies, roles } from '@/lib/db/schema';
 import { lockCompanyStanding } from '@/modules/companies';
 import type { AddressProvenance } from '@/ports/email-finder';
 import {
@@ -63,8 +63,8 @@ export async function loadOwnPitch(
 }
 
 /**
- * May anything be written to the company of this pitch? Not while Rolish has not reviewed it or
- * has it on hold. A hold that starts now waits until the caller's transaction has ended.
+ * May anything be written to the company of this pitch? Not while Rolish has it on hold, nor
+ * before a review, unless the candidate named the company themselves. A hold that starts now waits until the caller's transaction has ended.
  */
 export async function mayPitchTo(tx: DbOrTx, pitchId: number): Promise<boolean> {
   const [row] = await tx
@@ -72,7 +72,28 @@ export async function mayPitchTo(tx: DbOrTx, pitchId: number): Promise<boolean> 
     .from(pitches)
     .where(eq(pitches.id, pitchId))
     .limit(1);
-  return row ? ((await lockCompanyStanding(tx, row.companyId))?.isReviewed ?? false) : false;
+  return row ? ((await lockCompanyStanding(tx, row.companyId))?.mayBeWrittenTo ?? false) : false;
+}
+
+/** Whether the candidate applied with this pitch through Rolish: the hiring team has its words. */
+export async function isAppliedWith(pitchId: number, tx: DbOrTx = getDb()): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(and(eq(applications.pitchId, pitchId), eq(applications.source, 'kaam_apply')))
+    .limit(1);
+  return row !== undefined;
+}
+
+/** When a draft of the pitch was last asked for. Null: nothing is on record. */
+export async function lastDraftAskedAt(pitchId: number): Promise<Date | null> {
+  const [row] = await getDb()
+    .select({ at: pitchRuns.createdAt })
+    .from(pitchRuns)
+    .where(and(eq(pitchRuns.pitchId, pitchId), eq(pitchRuns.kind, 'generate')))
+    .orderBy(desc(pitchRuns.id))
+    .limit(1);
+  return row?.at ?? null;
 }
 
 /** Row lock for a change to one of the caller's own pitches. */
@@ -88,6 +109,11 @@ export async function lockOwnPitch(
     .limit(1)
     .for('update');
   return row ?? null;
+}
+
+/** Whether a pitch answers no posting. */
+export async function isDirectPitch(pitchId: number): Promise<boolean> {
+  return (await loadPitchById(pitchId))?.isDirect ?? false;
 }
 
 /** For background jobs only. */
@@ -118,7 +144,8 @@ export async function findPitchForRole(
 
 export async function insertPitch(
   tx: DbOrTx,
-  values: { userId: number; roleId: number; companyId: number },
+  values: Pick<typeof pitches.$inferInsert, 'userId' | 'roleId' | 'companyId'> &
+    Partial<Pick<typeof pitches.$inferInsert, 'isDirect' | 'sizeTier' | 'sizeTierSource'>>,
 ): Promise<PitchRow> {
   const [row] = await tx.insert(pitches).values(values).returning();
   return row as PitchRow;
@@ -127,7 +154,9 @@ export async function insertPitch(
 export async function updatePitch(
   tx: DbOrTx,
   pitchId: number,
-  patch: Partial<Omit<PitchRow, 'id' | 'userId' | 'roleId' | 'companyId' | 'createdAt'>>,
+  patch: Partial<
+    Omit<PitchRow, 'id' | 'userId' | 'roleId' | 'companyId' | 'isDirect' | 'createdAt'>
+  >,
 ): Promise<void> {
   await tx
     .update(pitches)
@@ -142,6 +171,7 @@ export async function listOwnPitches(
   const rows = await getDb()
     .select({
       id: pitches.id,
+      isDirect: pitches.isDirect,
       roleId: pitches.roleId,
       roleTitle: roles.title,
       companyId: pitches.companyId,
@@ -544,4 +574,15 @@ export async function upsertDoNotContact(
     .insert(doNotContactEntries)
     .values({ ...entry, createdAt: now, updatedAt: now })
     .onConflictDoNothing();
+}
+
+/** Every job this person has begun a pitch for, also one they discarded. */
+export async function loadPitchedJobs(
+  userId: number,
+): Promise<{ roleId: number; companyId: number; title: string }[]> {
+  return getDb()
+    .select({ roleId: pitches.roleId, companyId: pitches.companyId, title: roles.title })
+    .from(pitches)
+    .innerJoin(roles, eq(roles.id, pitches.roleId))
+    .where(eq(pitches.userId, userId));
 }

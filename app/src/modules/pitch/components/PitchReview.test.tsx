@@ -1,8 +1,9 @@
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui';
 import type { DocumentView, PitchView, RecipientView } from '../types';
-import { PitchReview, type KnownThere } from './PitchReview';
+import { PitchReview } from './PitchReview';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: () => undefined, push: () => undefined }),
@@ -52,9 +53,10 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   failure: null,
   checkStatus: 'idle',
   createdAt: at,
+  draftingSince: at,
   sentAt: null,
   selfSent: null,
-  role: { id: 7, title: 'Senior Product Manager', isOpen: true },
+  role: { id: 7, title: 'Senior Product Manager', isOpen: true, isPrivate: false, isDirect: false },
   company: {
     id: 3,
     name: 'Tidewater Pay',
@@ -85,6 +87,7 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
     },
   ],
   counts: { supported: 1, flagged: 0, notChecked: 0 },
+  brokenRules: [],
   recipients: [priya],
   plan: { to: priya, cc: null, followUps: [], missing: [], needAddress: [], skipped: [] },
   contactHelp: null,
@@ -94,7 +97,10 @@ const pitchOf = (over: Partial<PitchView> = {}): PitchView => ({
   ...over,
 });
 
-const render = (pitch: PitchView, props: { isSending?: boolean; known?: KnownThere } = {}) =>
+const render = (
+  pitch: PitchView,
+  props: Partial<Omit<ComponentProps<typeof PitchReview>, 'pitch'>> = {},
+) =>
   renderToStaticMarkup(
     <ToastProvider>
       <PitchReview pitch={pitch} fromEmail="asha@gmail.example" now={at} {...props} />
@@ -129,6 +135,85 @@ describe('a pitch still in review', () => {
     expect(out).toContain('careers@tidewater.example');
     expect(out).toContain('href="https://jobs.tidewater.example/7"');
     expect(out).toContain('Copy the email');
+  });
+});
+
+describe('a pitch they applied with through Rolish', () => {
+  for (const status of ['needs_review', 'approved'] as const) {
+    it(`is a record, with the application as the way on (${status})`, () => {
+      const out = render(pitchOf({ status }), { appliedAt: at, sendSlot: 'SEND' });
+      expect(out).not.toMatch(CONTROLS);
+      expect(out).not.toContain('SEND');
+      expect(out).not.toContain('Nothing is sent yet');
+      expect(out).not.toContain('Who it goes to');
+      expect(out).not.toContain('priya@tidewater.example');
+      expect(out).not.toContain('Rolish adds one line');
+      expect(out).toContain('Applied through Rolish');
+      expect(out).toMatch(/href="\/tracker\/12"[^>]*>Open your application/);
+    });
+  }
+});
+
+describe('a pitch for a role that takes applications through Rolish', () => {
+  const apply = { blockers: [] };
+  it('has applying as its main button, and email as the second choice', () => {
+    const out = render(pitchOf(), { apply });
+    expect(out).toMatch(/href="\/apply\/12"[^>]*>Review and apply/);
+    expect(out).not.toContain('Approve this pitch');
+    expect(out).toContain('Send it by email instead');
+    expect(out).toContain('Approve for email');
+    expect(out).toContain('The hiring team at Tidewater Pay, on Rolish');
+    expect(out).not.toContain('People, needs you');
+  });
+
+  it('does not ask for an address, since applying needs none', () => {
+    const plan = { ...pitchOf().plan!, to: null };
+    const blocked = { ...pitchOf().approval, blockers: ['Add at least one person.'] };
+    const out = render(pitchOf({ recipients: [], plan, approval: blocked }), { apply });
+    expect(out).toContain('Review and apply');
+    expect(out).not.toContain('Before you can approve');
+    expect(out).not.toContain('Approve for email');
+  });
+
+  it('says what is in the way instead of leading to a page that refuses', () => {
+    const out = render(pitchOf(), { apply: { blockers: ['Fix the resume first.'] } });
+    expect(out).toContain('Before you can apply');
+    expect(out).toContain('Fix the resume first.');
+    expect(out).not.toContain('href="/apply/12"');
+  });
+});
+
+describe('somebody who had a pitch this week', () => {
+  it('is said before anything is pressed, with choosing someone else as the way on', () => {
+    const out = render(pitchOf(), { tooSoon: 'You can write to them from 4 Jan.' });
+    expect(out).toContain('You can write to them from 4 Jan.');
+    expect(out).toContain('Choose someone else');
+    expect(out).not.toContain('Approve this pitch');
+  });
+});
+
+describe('the email way of a role that takes applications on Rolish', () => {
+  const help: PitchView['contactHelp'] = {
+    reason: 'nobody_named',
+    options: [{ kind: 'apply_link', url: 'https://jobs.example/12' }],
+  } as unknown as PitchView['contactHelp'];
+
+  it('never sends them off to the company’s own page', () => {
+    expect(render(pitchOf({ contactHelp: help }))).toContain('Open the application page');
+    expect(render(pitchOf({ contactHelp: help }), { apply: { blockers: [] } })).not.toContain(
+      'Open the application page',
+    );
+  });
+
+  it('says a weekly limit there, and does not mark People as theirs to do', () => {
+    const out = render(pitchOf(), {
+      apply: { blockers: [] },
+      tooSoon: 'You can write to them from 4 Jan.',
+    });
+    expect(out).toContain('You can write to them from 4 Jan.');
+    expect(out).toContain('Review and apply');
+    expect(out).not.toContain('Approve for email');
+    expect(out).not.toContain('needs you');
   });
 });
 

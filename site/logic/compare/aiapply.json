@@ -1,0 +1,38 @@
+{
+ "name": "AIApply",
+ "group": "apply",
+ "order": 3,
+ "page": false,
+ "site": "https://aiapply.co/",
+ "sources": {
+  "home": {
+   "name": "AIApply: home page",
+   "url": "https://aiapply.co/",
+   "checked": "2026-12-29"
+  },
+  "price": {
+   "name": "AIApply: prices",
+   "url": "https://aiapply.co/pricing",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A set of AI tools: resumes, cover letters, practice interviews and automatic applying",
+   "source": "home"
+  },
+  "suits": {
+   "say": "People who want many job-search tools under one login",
+   "source": "home"
+  },
+  "price": {
+   "say": "A limited free tier. Its pricing page gave no figure for the paid plan when we looked, and automatic applications are sold in packs",
+   "source": "price"
+  },
+  "runs": {
+   "say": "Website",
+   "source": "home"
+  }
+ },
+ "rows": []
+}

@@ -47,3 +47,25 @@ it('cuts a posting at its own headings and loses no line', () => {
   ]);
   expect(postingSections('')).toEqual([]);
 });
+
+it('reads typed dashes as bullets, and a list of skills as its names', () => {
+  const typed = `You will own payouts.
+
+- Pricing tests with merchants
+* SQL every week
+– A/B testing
+
+Skills: Figma, Rust
+Experience: 5 to 9 years`;
+  expect(evidencePairs(typed, PERSON, 9).map((pair) => pair.need)).toEqual([
+    'Pricing tests with merchants',
+    'A/B testing',
+    'SQL every week',
+    'Figma',
+  ]);
+  // A typed bullet is never taken for a heading.
+  expect(postingSections('- Own these:\n- Pricing\nMore about us:\n- Small team')).toEqual([
+    { title: null, text: '- Own these:\n- Pricing' },
+    { title: 'More about us', text: '- Small team' },
+  ]);
+});

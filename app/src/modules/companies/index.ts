@@ -33,6 +33,7 @@ export {
 export {
   COMPANY_IS_REVIEWED,
   companyIsReviewedSql,
+  companyMayBeWrittenToSql,
   loadCompanyStanding,
   loadCompanyStandings,
   lockCompanyStanding,
@@ -46,6 +47,12 @@ export {
   queueCompanyLogo,
   type CompanyLogos,
 } from './logos';
+export {
+  findBoardCompany,
+  findCompanyToWriteTo,
+  savePrivateCompany,
+  searchReviewedCompanies,
+} from './private';
 export { FACT_FIELDS, type FactField } from './schema';
 export {
   BOARD_PROVIDERS,

@@ -24,6 +24,7 @@ export type EraseStep = (person: ClosedPerson) => Promise<void>;
 /** In this order: a record goes before the one it points at. */
 export const STEP_ORDER = [
   'assistant',
+  'reminders',
   'interviews', // tells the hiring team that a coming interview is off
   'notetaker',
   'offers',
@@ -32,15 +33,20 @@ export const STEP_ORDER = [
   'hiring',
   'outreach',
   'pitch',
+  'email-rules',
+  'picks',
   'matching',
   'pay',
+  'reach', // the jobs they added, once nothing points at them
   'funnel',
+  'guide',
   'panel',
   'network',
   'groups',
   'insiders',
   'mailbox',
   'resumes', // the page on the web and its file
+  'spoken', // recordings and words that never became a profile
   'profile',
   'waitlist',
   'sign-in',
