@@ -86,6 +86,16 @@ const THINGS: [RegExp, string[]][] = [
   ],
 ];
 
+/** Verbs that say the person was the one in charge. */
+const IN_CHARGE = new Set(['lead', 'manage', 'supervise', 'drive', 'run']);
+
+/** "Worked on" and "helped with" never become "led": only verbs that say no more than they did. */
+function modest(verbs: string[], kind: Kind): string[] {
+  if (kind === 'own') return verbs;
+  const left = verbs.filter((verb) => !IN_CHARGE.has(verb));
+  return left.length > 1 ? left : [...left, 'support'];
+}
+
 /** Words that are only a tool or a language: "React and Node.js". */
 function isOnlyTools(rest: string): boolean {
   const tools = skillsNamed(` ${rest}`);
@@ -123,7 +133,8 @@ function byVerbs(bases: string[], rest: string, dot: string, tense: Tense, kind:
       .slice(0, 4)
       .map((base) => option(base, say(base, tense), `${say(base, tense)}${rest}${dot}`));
   }
-  const [own, ...others] = bases as [string, ...string[]];
+  const [own, ...others] = bases;
+  if (!own) return [];
   // "Helped build" is not "Built". The first choice says so, and the bigger claim says when.
   return [
     option(
@@ -170,11 +181,23 @@ export function weakOpening(text: string, around: Tense): Rewording | null {
         : around;
     const verb = openingVerb(rest) ?? gerundOf(rest);
     if (verb && verb.form !== 's') {
+      // "Helped lead the team" is the true size of it. Any rewrite would claim more.
+      if (kind === 'shared' && IN_CHARGE.has(verb.base)) return null;
       const after = inStep(verb.rest, tense);
       if (after === null) return { mark, options: [] };
       return {
         mark,
-        options: byVerbs([verb.base, ...nearVerbs(verb.base, after)], after, dot, tense, kind),
+        options: byVerbs(
+          // Their own verb stands, whatever it is. The ones close to it claim no more.
+          [
+            verb.base,
+            ...nearVerbs(verb.base, after).filter((near) => kind === 'own' || !IN_CHARGE.has(near)),
+          ],
+          after,
+          dot,
+          tense,
+          kind,
+        ),
       };
     }
     if (only === 'verb') continue;
@@ -192,7 +215,8 @@ export function weakOpening(text: string, around: Tense): Rewording | null {
       return { mark, options: [made('build'), made('improve'), made('maintain')] };
     }
     const head = rest.split(/\b(?:of|for|to|with|using|by|across|in|on|at|from)\b/i)[0] ?? rest;
-    const verbs = THINGS.find(([thing]) => thing.test(head))?.[1];
+    const found = THINGS.find(([thing]) => thing.test(head))?.[1];
+    const verbs = found && modest(found, kind);
     // Without a verb and with a thing we do not know, "Did a great job" is left alone.
     if (!verbs && only === 'known') continue;
     const after = inStep(` ${rest}`, tense);
@@ -206,7 +230,13 @@ export function weakOpening(text: string, around: Tense): Rewording | null {
         mark,
         options: [
           option('support', say('support', tense), `${say('support', tense)}${after}${dot}`),
-          ...byVerbs(verbs, after, dot, tense, kind).slice(0, 3),
+          ...byVerbs(
+            verbs.filter((base) => base !== 'support'),
+            after,
+            dot,
+            tense,
+            kind,
+          ).slice(0, 3),
         ],
       };
     }

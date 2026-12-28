@@ -543,4 +543,4 @@
 | 557 | When an address bounces, the same email is made ready for the next person known, and waits for approval | The work is not lost, and nothing is sent without a yes | Yes |
 | 558 | One reminder for each application, at 9 am India time. The note is not in the email | An email can be seen by others | Yes |
 | 559 | Open jobs for people with no account (`/preview`) exist and are off. Four answers, kept nowhere; reviewed companies only; two jobs a company; a limit for each visitor | For the founder to switch on (`PREVIEW_ENABLED=1`) | Yes |
-| 560 | The resume review never offers "Led" or "Managed" for something the person only "worked on" | It would be a bigger claim than theirs | Yes |
+| 560 | The resume review never offers "Led", "Managed", "Ran" or the like for something the person only "worked on" or "helped with", and leaves "Helped lead" as it is | It would be a bigger claim than theirs | Yes |
