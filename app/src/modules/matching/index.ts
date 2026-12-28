@@ -43,8 +43,14 @@ import {
 } from './types';
 
 /** What kind of work and which level a title names: the same reading the matches use. */
-export { LEVEL_NAMES, levelOf, postedPayVerdict, roleFamilyOf } from './score';
-export { evidencePairs, postingSections, sentences, type EvidencePair } from './evidence';
+export { LEVEL_NAMES, levelOf, namesSkillUnkept, postedPayVerdict, roleFamilyOf } from './score';
+export {
+  evidencePairs,
+  postingSections,
+  sentences,
+  skillsOnOneLine,
+  type EvidencePair,
+} from './evidence';
 export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
 export { lockCandidateMatches, topReasons } from './queries';
 export { matchAddedRole, recomputeMatchesForUser, type RecomputeResult } from './recompute';

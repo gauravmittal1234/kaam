@@ -35,7 +35,8 @@ const SOURCE_TEXT = {
 } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const openFor = (at: Date, now: Date) => {
+const openFor = (at: Date | null, now: Date) => {
+  if (!at) return 'No date given';
   const days = Math.max(0, Math.floor((now.getTime() - at.getTime()) / DAY_MS));
   return days === 0 ? 'Under a day' : plural(days, 'day');
 };
@@ -324,6 +325,8 @@ export function RoleDetailView({
   now: Date;
 }) {
   const { posted } = role;
+  // The skills and the experience stand beside it: the text is the one that was typed.
+  const text = posted?.description ?? role.descriptionText;
   const facts: [string, string | null][] = [
     ['Place', role.places.join(', ') || null],
     [
@@ -405,12 +408,9 @@ export function RoleDetailView({
         <Card>
           <div className={styles.posting}>
             {/* Plain text from a job post: rendered as text, never as markup. */}
-            <Clamp
-              isLong={role.descriptionText.length > 300}
-              isAlways={role.descriptionText.length > 1200}
-            >
+            <Clamp isLong={text.length > 300} isAlways={text.length > 1200}>
               <div className={styles.description} data-testid="role-description">
-                {descriptionBlocks(role.descriptionText).map((block, index) =>
+                {descriptionBlocks(text).map((block, index) =>
                   block.kind === 'list' ? (
                     <ul key={index}>
                       {block.items.map((item, itemIndex) => (

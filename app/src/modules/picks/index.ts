@@ -82,10 +82,14 @@ export async function setPicksOn(
 
 export interface ShownPick {
   item: MatchListItem;
+  /** From the match as it is now, like the list below it. */
   reason: string;
 }
 
-/** Today's picks as they stand: one that closed or was put aside since is gone. */
+/**
+ * Today's picks as they stand: one that closed, was put aside or no longer fits what they
+ * asked for is gone. The page and the email both read this.
+ */
 export async function getTodaysPicks(
   userId: number,
   { now = new Date() }: { now?: Date } = {},
@@ -98,10 +102,16 @@ async function standing(userId: number, picks: Pick[]): Promise<ShownPick[]> {
     userId,
     picks.map((pick) => pick.roleId),
   );
-  return picks.flatMap(({ roleId, reason }) => {
-    const item = items.find((each) => each.roleId === roleId);
-    return item ? [{ item, reason }] : [];
-  });
+  const shown = await Promise.all(
+    picks.map(async ({ roleId }) => {
+      const item = items.find((each) => each.roleId === roleId);
+      if (!item || item.isOutsidePreferences || item.score < MIN_SCORE) return [];
+      // The one kept with the pick is what was true that morning: the profile may have changed.
+      const reason = await strongestReason(userId, roleId);
+      return reason ? [{ item, reason }] : [];
+    }),
+  );
+  return shown.flat();
 }
 
 /** What the link in an email leads to. Opening it changes nothing: mail scanners open links. */

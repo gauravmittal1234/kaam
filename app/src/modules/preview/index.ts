@@ -85,9 +85,9 @@ export async function ideasFor(lines: ResumeLine[], roleIds: unknown): Promise<R
   const parsed = roleIdsSchema.safeParse(roleIds);
   if (!parsed.success) throw errors.validation('Search for jobs first, then add your resume.');
   const reading = readingOf(lines);
-  if (reading.deeds.length === 0) {
+  if (reading.deeds.length === 0 && reading.listed.length === 0) {
     throw errors.validation(
-      'We read your resume, but found no line that starts with something you did, such as “Built” or “Managed”. We compare only those lines.',
+      'We read your resume, but found no list of skills and no line that starts with something you did, such as “Built” or “Managed”. We compare only those.',
     );
   }
   const postings = await loadPublicPostings(parsed.data);

@@ -70,6 +70,7 @@ export async function listDue(day: string, before: Date, limit: number): Promise
 
 export interface Pick {
   roleId: number;
+  /** Why it was picked, as it was then. What is shown is read from the match again. */
   reason: string;
 }
 

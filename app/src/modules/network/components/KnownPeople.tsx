@@ -19,6 +19,14 @@ export interface KnownPerson {
   knownAt?: string | null;
 }
 
+/** A note that has just opened: on screen as a whole where it fits, ready to type in. */
+function showNote(note: HTMLDivElement | null) {
+  if (!note) return;
+  const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  note.querySelector('textarea')?.focus({ preventScroll: true });
+  note.closest('li')?.scrollIntoView({ block: 'nearest', behavior: isStill ? 'auto' : 'smooth' });
+}
+
 /** Not worth a press for one more. */
 const FIRST = 3;
 
@@ -60,7 +68,7 @@ export function KnownPeopleCard({
       />
       <ul className={styles.list} aria-label={`People you know at ${companyName}`}>
         {shown.map((person) => (
-          <li key={person.id} data-testid="known-person">
+          <li key={person.id} className={styles.knownRow} data-testid="known-person">
             <div className={styles.known}>
               <Avatar name={person.name} />
               <div className={styles.personMain}>
@@ -83,7 +91,11 @@ export function KnownPeopleCard({
                 <span className="visually-hidden"> to {person.name}</span>
               </Button>
             </div>
-            {open === person.id ? <ConnectionNote target={person} role={role} /> : null}
+            {open === person.id ? (
+              <div ref={showNote}>
+                <ConnectionNote target={person} role={role} />
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>

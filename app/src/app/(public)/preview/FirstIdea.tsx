@@ -291,11 +291,11 @@ function Answer({
                   <Icon name="check" size="sm" />
                 </i>
                 <div>
-                  <span>You did</span>
+                  <span>{pair.yours ? 'You did' : 'You have'}</span>
                   <p>
-                    <Marked text={pair.yours} word={pair.shared.yours} />
+                    <Marked text={pair.yours ?? pair.skill} word={pair.shared.yours} />
                   </p>
-                  <small>A line in your resume</small>
+                  <small>{pair.yours ? 'A line in your resume' : 'In your list of skills'}</small>
                 </div>
               </li>
             ))}
@@ -303,7 +303,7 @@ function Answer({
         </>
       ) : (
         <EmptyState
-          title={idea ? 'No line in your resume fits this job' : 'This job has just closed'}
+          title={idea ? 'Nothing in your resume fits this job' : 'This job has just closed'}
           headingLevel={3}
           icon={idea ? 'search' : 'briefcase'}
           action={

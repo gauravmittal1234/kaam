@@ -144,6 +144,7 @@ describe('a visitor’s resume', () => {
           roleId: role,
           pairs: [
             {
+              skill: 'pricing',
               shared: { need: 'pricing', yours: 'pricing' },
               need: 'Run pricing for new payment methods',
               yours: RESUME[1],
@@ -211,10 +212,12 @@ describe('a visitor’s resume', () => {
     for (const roles of [[], ['x'], [1, 2, 3, 4, 5, 6], [-1]])
       expect((await ask({ text, roles })).status).toBe(400);
     expect(
-      await answerOf(await ask({ text: `Skills\n${'SQL, Figma, Python, '.repeat(9)}` })),
+      await answerOf(
+        await ask({ text: `Summary\n${'A kind person who likes shops. '.repeat(9)}` }),
+      ),
     ).toMatchObject({
       status: 400,
-      error: expect.stringContaining('found no line that starts with'),
+      error: expect.stringContaining('found no list of skills'),
     });
     for (let i = 0; i < 4; i += 1) expect((await ask({ text })).status).toBe(200);
     expect(await answerOf(await ask({ text }))).toMatchObject({

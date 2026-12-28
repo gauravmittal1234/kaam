@@ -178,6 +178,11 @@
 .words {
   padding: 0 var(--pad) 16px;
 }
+.asked {
+  margin: 0 var(--pad);
+  padding: 16px 0 20px;
+  border-top: 1px solid var(--line);
+}
 .fold {
   border-top: 1px solid var(--line);
 }
@@ -246,10 +251,33 @@
   gap: 16px 24px;
   align-items: start;
 }
-.two > div {
-  display: grid;
-  gap: 16px;
+.two > * {
   min-width: 0;
+}
+.two:not([data-short]) {
+  align-items: stretch;
+}
+.two:not([data-short]) > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* Nobody to name, and no place to add them: the posting has the row. */
+.two[data-short]:has(> :empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.two > :empty,
+.two > div > :empty {
+  display: none;
+}
+/* The shorter side stays in view beside the longer one. A note being written is not held: it may
+   be taller than the window. */
+@media (min-width: 961px) {
+  .two[data-short] > :first-child,
+  .two:not([data-short]) > :first-child > :last-child:not(:first-child, :has(textarea)) {
+    position: sticky;
+    top: calc(var(--nav-h) + 16px);
+  }
 }
 .moreFits summary::-webkit-details-marker {
   display: none;
@@ -268,7 +296,7 @@
 }
 
 @media (max-width: 960px) {
-  .two {
+  .two.two {
     grid-template-columns: minmax(0, 1fr);
   }
   /* The bar at the foot has it. */

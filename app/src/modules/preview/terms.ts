@@ -1,3 +1,5 @@
+import { namesSkillUnkept } from '@/modules/matching';
+
 /**
  * What a posting and a resume can both speak of: names of tools, and kinds of work narrow enough
  * that both lines naming one means something. Words every posting has ("customers", "team",
@@ -187,6 +189,8 @@ export interface Term {
   isIn: (line: string) => boolean;
   /** The very words that name it in this line. */
   wordsIn: (line: string) => string | null;
+  /** One of its names is an everyday word too. */
+  isEveryday: boolean;
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -218,6 +222,7 @@ function termOf(names: string[]): Term {
     name: (names[0] as string).replace(/^=/, ''),
     isIn: (line) => wordsIn(line) !== null,
     wordsIn,
+    isEveryday: names.some((name) => name.startsWith('=')),
   };
 }
 
@@ -229,11 +234,14 @@ export const KNOWN_TERMS: Term[] = TERMS.trim()
 const EMPTY =
   /\b(?:communication|leadership|team ?work|team player|teams?|management|managing|problem|critical thinking|time|collaboration|adaptability|creativity|interpersonal|presentation|organi[sz]ation(?:al)?|analytical|analysis|strategy|planning|english|hindi|computers?|internet|ms office|microsoft office|word|powerpoint|typing|quick learner|hard ?working|multitasking|decision making|research|reporting|documentation|execution|operations|business|sales|marketing|design|development|testing|software|engineering|product|data|customers?|clients?|users?|technology|skills?|work|experience|growth|quality|training)\b/i;
 
+/** "Tools: SQL, Figma" */
+const LABEL = /^[^:]{2,30}:\s*/;
+
 /** Names from the person's own list of skills that we do not know. Not kept after the request. */
 export function termsFrom(lists: string[]): Term[] {
   const names = new Set<string>();
   for (const list of lists)
-    for (const part of list.replace(/^[^:]{2,30}:\s*/, '').split(/[,;|/•·()]/)) {
+    for (const part of list.replace(LABEL, '').split(/[,;|/•·()]/)) {
       const name = part.trim().replace(/[.\s]+$/, '');
       const isName = name.length >= 3 && name.length <= 30 && name.split(' ').length <= 3;
       if (isName && !EMPTY.test(name) && !KNOWN_TERMS.some((term) => term.isIn(name)))
@@ -242,4 +250,25 @@ export function termsFrom(lists: string[]): Term[] {
       if (names.size >= 60) return [...names].map((each) => termOf([each]));
     }
   return [...names].map((name) => termOf([name]));
+}
+
+/**
+ * The person's own list of skills, each compared as the matches compare the skills of a profile.
+ * Not kept after the request. An everyday word that is also a tool ("Excel") is read with care.
+ */
+export function listedSkills(lists: string[]): { name: string; isIn: (line: string) => boolean }[] {
+  const names = new Map<string, string>();
+  for (const list of lists)
+    for (const part of list.replace(LABEL, '').split(/[,;|•·()]|\s\/\s/)) {
+      const name = part.trim().replace(/[.\s]+$/, '');
+      const isName = name.length >= 2 && name.length <= 40 && name.split(' ').length <= 4;
+      if (isName && EMPTY.exec(name)?.[0] !== name) names.set(name.toLowerCase(), name);
+      if (names.size >= 60) break;
+    }
+  return [...names.values()].map((name) => ({
+    name,
+    isIn:
+      KNOWN_TERMS.find((term) => term.isEveryday && term.wordsIn(name) === name)?.isIn ??
+      ((line) => namesSkillUnkept(line, name)),
+  }));
 }

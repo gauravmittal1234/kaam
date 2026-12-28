@@ -20,6 +20,18 @@ import {
 const at = (time: string, day = 28) => new Date(`2026-12-${day}T${time}:00+05:30`);
 const EVENING_BEFORE = at('20:00', 27);
 
+const PREFERENCES = {
+  roleTitles: ['Senior Product Manager'],
+  locations: ['Bengaluru'],
+  isOpenToRemote: false,
+  industries: [],
+  fundingStages: [],
+  companySizes: [],
+  noticePeriodDays: null,
+  minimumPayInr: 3_000_000,
+  currentPayInr: null,
+};
+
 let asha: number;
 let company: number;
 let sent: Notice[];
@@ -41,17 +53,7 @@ beforeEach(async () => {
     { fullName: 'Asha Sample', headline: 'Senior Product Manager', skills: [{ name: 'SQL' }] },
     {},
   );
-  await savePreferences(asha, {
-    roleTitles: ['Senior Product Manager'],
-    locations: ['Bengaluru'],
-    isOpenToRemote: false,
-    industries: [],
-    fundingStages: [],
-    companySizes: [],
-    noticePeriodDays: null,
-    minimumPayInr: 3_000_000,
-    currentPayInr: null,
-  });
+  await savePreferences(asha, PREFERENCES);
 });
 afterEach(() => resetPorts());
 afterAll(() => closeDb());
@@ -85,6 +87,42 @@ describe('the morning email', () => {
     const shown = await titles(at('10:00'));
     expect(shown).toHaveLength(3);
     for (const title of shown) expect(notice!.body).toContain(title);
+  });
+
+  it('gives the reason as it is now, in the app and the email, and drops what no longer fits', async () => {
+    const checkout = await role('Senior Product Manager, Checkout');
+    const risk = await role('Senior Product Manager, Risk', undefined, { city: 'Pune' });
+    await getPool().query(`UPDATE roles SET description_text = 'Work in SQL and Figma.'`);
+    await savePreferences(asha, { ...PREFERENCES, locations: ['Bengaluru', 'Pune'] });
+    await recompute();
+    await setPicksOn(asha, true, { now: EVENING_BEFORE });
+    await runMorningPicks({ now: at('08:05') });
+    expect(sent[0]!.body).toContain('Why: Mentions 1 of your skills: SQL.');
+    const reasons = async () =>
+      new Map(
+        (await getTodaysPicks(asha, { now: at('10:00') })).map(({ item, reason }) => [
+          item.roleId,
+          reason,
+        ]),
+      );
+    expect([...(await reasons()).keys()].sort()).toEqual([checkout, risk].sort());
+
+    // What was written down that morning is not what is shown.
+    await getPool().query(`UPDATE morning_picks SET reason = 'You have 3 of the skills.'`);
+    await saveProfile(
+      asha,
+      {
+        fullName: 'Asha Sample',
+        headline: 'Senior Product Manager',
+        skills: [{ name: 'SQL' }, { name: 'Figma' }],
+      },
+      {},
+    );
+    await savePreferences(asha, PREFERENCES);
+    await recompute();
+    expect(await reasons()).toEqual(
+      new Map([[checkout, 'Mentions 2 of your skills: SQL, Figma.']]),
+    );
   });
 
   it('goes once a day, however often the worker runs or two run at once', async () => {

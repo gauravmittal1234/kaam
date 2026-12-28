@@ -1,8 +1,8 @@
 import { descriptionBlocks } from '@/lib/description-blocks';
-import { evidencePairs, postingSections, sentences } from '@/modules/matching';
+import { evidencePairs, postingSections, sentences, skillsOnOneLine } from '@/modules/matching';
 import { inFirstPerson, isDeed } from './deeds';
-import type { ResumeLine } from './resume/lines';
-import { KNOWN_TERMS, termsFrom } from './terms';
+import { headingOf, type ResumeLine } from './resume/lines';
+import { KNOWN_TERMS, listedSkills, termsFrom } from './terms';
 
 /**
  * What a job needs beside what a person did, and the first line of a page made from those two.
@@ -11,11 +11,12 @@ import { KNOWN_TERMS, termsFrom } from './terms';
  */
 
 export interface IdeaPair {
+  skill: string;
   /** What joins the two: the words for it in their line, and in the person's own. */
   shared: { need: string; yours: string };
   need: string;
-  /** The line as it stands in the resume. */
-  yours: string;
+  /** The line as it stands in the resume. Null when the skill is only in their list of skills. */
+  yours: string | null;
 }
 export interface Idea {
   /** One to three, the strongest first. Empty: nothing in the resume fits this job. */
@@ -43,20 +44,25 @@ const CONTACT = /@|https?:|www\.|linkedin\.com|\+?\d[\d\s()-]{8,}\d/i;
 
 /** The lines of a posting that say what the person has to do or know. */
 export function needsOf(description: string): string[] {
-  return postingSections(description).flatMap(({ title, text }) => {
+  const sections = postingSections(description);
+  // In a short post with no heading about the work, a list under no heading is about the work.
+  const isBare = !sections.some(({ title }) => title !== null && THE_WORK.test(title));
+  return sections.flatMap(({ title, text }) => {
     if (title && NOT_THE_WORK.test(title)) return [];
-    const isTheWork = title !== null && THE_WORK.test(title);
+    const isTheWork = title === null ? isBare : THE_WORK.test(title);
     return descriptionBlocks(text)
       .flatMap((block) =>
         block.kind === 'list'
           ? block.items.map((line) => ({ line, isItem: true }))
-          : sentences(block.text).map((line) => ({ line, isItem: false })),
+          : (skillsOnOneLine(block.text)?.map((line) => ({ line, isItem: true })) ??
+            sentences(block.text).map((line) => ({ line, isItem: false }))),
       )
       .map(({ line, isItem }) => ({ line: line.replace(/^[^\p{L}\p{N}(“"‘']+/u, ''), isItem }))
       .filter(
         ({ line, isItem }) =>
           line.length <= LONGEST_NEED &&
-          line.split(' ').length >= 3 &&
+          // Two words say something only in a list of what is needed.
+          ((isTheWork && isItem) || line.split(' ').length >= 3) &&
           !NOT_A_NEED.test(line) &&
           // Cut short by the posting itself.
           !/(?:[,:–—-]|\b(?:and|or|with|of|the|to))$/i.test(line) &&
@@ -79,14 +85,23 @@ export function deedsOf(lines: ResumeLine[]): string[] {
 export interface Reading {
   deeds: string[];
   terms: typeof KNOWN_TERMS;
+  /** What they list as their skills, whether or not a line shows it. */
+  listed: ReturnType<typeof listedSkills>;
 }
+
+/** The lines of their skills, also where the heading and the list share one line. */
+const skillLines = (lines: ResumeLine[]) =>
+  lines
+    .filter(
+      ({ text, section }) =>
+        section === 'skills' || headingOf(/^([^:]{3,45}):\s*\S/.exec(text)?.[1] ?? '') === 'skills',
+    )
+    .map(({ text }) => text);
 
 export function readingOf(lines: ResumeLine[]): Reading {
   const deeds = deedsOf(lines);
-  const terms = [
-    ...KNOWN_TERMS,
-    ...termsFrom(lines.filter(({ section }) => section === 'skills').map(({ text }) => text)),
-  ];
+  const skills = skillLines(lines);
+  const terms = [...KNOWN_TERMS, ...termsFrom(skills)];
   // Only what the person did something with, in the order of their strongest lines.
   const first = (isIn: (line: string) => boolean) => deeds.findIndex(isIn);
   return {
@@ -96,36 +111,46 @@ export function readingOf(lines: ResumeLine[]): Reading {
       .filter(({ at }) => at >= 0)
       .sort((a, b) => a.at - b.at)
       .map(({ term }) => term),
+    listed: listedSkills(skills),
   };
 }
 
-export function ideaFor(description: string, { deeds, terms }: Reading): Idea {
+/** The words for a skill as this line has them. */
+const written = (name: string, line: string) => {
+  const at = line.toLowerCase().indexOf(name.toLowerCase());
+  return at < 0 ? name : line.slice(at, at + name.length);
+};
+
+/**
+ * The same pairs that somebody signed in sees on a job: a line of theirs where one shows the
+ * skill, and otherwise the skill they list.
+ */
+export function ideaFor(description: string, { deeds, terms, listed }: Reading): Idea {
   const needs = needsOf(description);
   const wordsFor = (name: string, line: string) =>
-    terms.find((term) => term.name === name)?.wordsIn(line) ?? name;
+    terms.find((term) => term.name === name)?.wordsIn(line) ?? written(name, line);
+  // A skill that a line already answers for is not counted again from the list.
+  const isAnswered = (name: string) =>
+    terms.some((term) => term.wordsIn(name) === name && needs.some(term.isIn));
   const pairs = evidencePairs(
     needs.map((line) => `• ${line}`).join('\n'),
     {
-      skills: terms,
+      skills: [...terms, ...listed.filter(({ name }) => !isAnswered(name))],
       experience: [{ title: '', company: '', highlights: deeds.map((text) => ({ text })) }],
     },
     MOST,
-  ).flatMap(({ skill, need, yours }) =>
-    yours
-      ? [
-          {
-            shared: { need: wordsFor(skill, need), yours: wordsFor(skill, yours.text) },
-            need,
-            yours: yours.text,
-          },
-        ]
-      : [],
-  );
-  return { pairs, opening: pairs[0] ? openingOf(pairs[0]) : null };
+  ).map(({ skill, need, yours }) => ({
+    skill,
+    shared: { need: wordsFor(skill, need), yours: yours ? wordsFor(skill, yours.text) : skill },
+    need,
+    yours: yours?.text ?? null,
+  }));
+  const [first] = pairs;
+  return { pairs, opening: first?.yours ? openingOf({ ...first, yours: first.yours }) : null };
 }
 
 /** Their line quoted and the person's own said by them: nothing is added to either. */
-export function openingOf({ need, yours }: Pick<IdeaPair, 'need' | 'yours'>): string | null {
+export function openingOf({ need, yours }: { need: string; yours: string }): string | null {
   const said = inFirstPerson(yours);
   if (!said) return null;
   return `Your post says “${need.replace(/[\s.;:,]+$/, '').replace(/[“”"]/g, "'")}”. ${said}`;

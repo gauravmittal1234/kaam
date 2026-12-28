@@ -152,13 +152,16 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PATTERNS = new Map<string, RegExp>();
 const PATTERNS_MAX = 5000;
 
+const buildPattern = (term: string, exact: boolean) =>
+  exact
+    ? new RegExp(`(?<![A-Za-z0-9+#.-])${escape(term)}(?![A-Za-z0-9+#-])`)
+    : new RegExp(`(?<![a-z0-9+#])${escape(term.toLowerCase())}(?![a-z0-9+#])`);
+
 function patternFor(term: string, exact: boolean): RegExp {
   const key = `${exact ? 'x' : 'i'}:${term}`;
   let pattern = PATTERNS.get(key);
   if (!pattern) {
-    pattern = exact
-      ? new RegExp(`(?<![A-Za-z0-9+#.-])${escape(term)}(?![A-Za-z0-9+#-])`)
-      : new RegExp(`(?<![a-z0-9+#])${escape(term.toLowerCase())}(?![a-z0-9+#])`);
+    pattern = buildPattern(term, exact);
     // Candidates' own skill names end up here too: the store is kept to a fixed size.
     if (PATTERNS.size >= PATTERNS_MAX) PATTERNS.clear();
     PATTERNS.set(key, pattern);
@@ -167,12 +170,17 @@ function patternFor(term: string, exact: boolean): RegExp {
 }
 
 /** Whole-word search. Very short names ("Go", "R", "C") must match exactly, letter case included. */
-export function mentions(haystack: string, haystackLower: string, term: string): boolean {
+export function mentions(
+  haystack: string,
+  haystackLower: string,
+  term: string,
+  pattern = patternFor,
+): boolean {
   const cleaned = term.trim();
   if (!cleaned) return false;
   return cleaned.length <= 2
-    ? patternFor(cleaned, true).test(haystack)
-    : patternFor(cleaned, false).test(haystackLower);
+    ? pattern(cleaned, true).test(haystack)
+    : pattern(cleaned, false).test(haystackLower);
 }
 
 /**
@@ -202,6 +210,22 @@ export const namesOf = (skill: string): string[] => {
   const name = skill.trim().toLowerCase();
   return SAME_SKILL.find((group) => group.includes(name)) ?? [name];
 };
+
+/** Whether a text names this skill, under any of its names. */
+export const namesSkill = (
+  text: string,
+  lower: string,
+  skill: string,
+  pattern = patternFor,
+): boolean =>
+  // Two letters are looked for only as they are written: "go" is also a word.
+  [skill, ...namesOf(skill).filter((name) => name.length > 2)].some((name) =>
+    mentions(text, lower, name, pattern),
+  );
+
+/** The same question about a stranger's skill: nothing of it is kept once it is answered. */
+export const namesSkillUnkept = (text: string, skill: string): boolean =>
+  namesSkill(text, text.toLowerCase(), skill, buildPattern);
 
 /** Common skills a posting may name. Used only to point out what the profile lacks. */
 const SKILL_VOCABULARY = [
@@ -359,12 +383,7 @@ export function scoreRole(input: ScoreInput): ScoreResult {
   if (skills.length === 0) {
     add('skills', null, 'note', 'Your profile lists no skills, so skills were not compared.');
   } else {
-    const found = skills.filter((skill) =>
-      // Two letters are looked for only as they are written: "go" is also a word.
-      [skill, ...namesOf(skill).filter((name) => name.length > 2)].some((name) =>
-        mentions(text, lower, name),
-      ),
-    );
+    const found = skills.filter((skill) => namesSkill(text, lower, skill));
     const share = Math.min(1, found.length / Math.min(4, skills.length));
     if (found.length > 0) {
       add(
