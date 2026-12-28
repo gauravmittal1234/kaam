@@ -1301,8 +1301,8 @@ export function reviewResume({ source, settings, job: aim, today }: ReviewInput)
     if (lines.length >= 3 && figures * 2 >= lines.length) {
       list.push(
         figures === lines.length
-          ? 'Every line has a number in it.'
-          : `${figures} of your ${lines.length} lines have a number in them.`,
+          ? 'Every line of your jobs has a number in it.'
+          : `${figures} of the ${lines.length} lines of your jobs have a number.`,
       );
     }
     const verbFirst = lines.filter((line) => {
