@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { publishWebPageAction, takeDownWebPageAction } from '@/app/actions/resume';
 import { ResumeTabs } from '@/components/ResumeTabs';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import {
   Badge,
   Button,
+  ButtonLink,
   Card,
   CardBody,
   CardHeader,
@@ -26,11 +27,18 @@ import {
   type ResumeSource,
   type WebPageState,
 } from '../types';
-import { Accents } from './Accents';
-import styles from './resume.module.css';
+import {
+  DESIGN,
+  designsFor,
+  lookFromAccent,
+  lookOf,
+  roleFrom,
+  type WebLook,
+} from '../web-resume/designs';
+import { DesignGallery, Palettes } from './DesignGallery';
+import { PageScreen } from './PageScreen';
 import { useResumeSettings } from './use-settings';
-import { WebResume } from './WebResume';
-import './web-resume.css';
+import styles from './web-editor.module.css';
 
 const LINES: { key: keyof PageContact; label: string }[] = [
   { key: 'email', label: 'Email' },
@@ -63,9 +71,15 @@ export function WebPageManager({
 }) {
   const toast = useToast();
   const { pending, error, run } = useRun();
-  // The colour is the resume's own: choosing it here chooses it there.
   const { settings, change, flush, error: saveError } = useResumeSettings(initial);
-  const [seenOn, setSeenOn] = useState<'laptop' | 'phone'>('laptop');
+  // On a phone the page is first seen as a phone shows it.
+  const isSmall = useSyncExternalStore(
+    watchSmall,
+    () => window.matchMedia(SMALL).matches,
+    () => false,
+  );
+  const [chosen, setChosen] = useState<'laptop' | 'phone' | null>(null);
+  const seenOn = chosen ?? (isSmall ? 'phone' : 'laptop');
   const [address, setAddress] = useState(state.address ?? suggested);
   const [contact, setContact] = useState(state.contact);
   const [isListed, setIsListed] = useState(state.isListed);
@@ -73,6 +87,17 @@ export function WebPageManager({
     () => publicDocument(source, settings, contact),
     [source, settings, contact],
   );
+  // A page from before there were designs has the calm one. A new page starts with one made for
+  // the person's kind of work, and it is theirs once they publish it.
+  const look = useMemo<WebLook>(
+    () =>
+      settings.web ??
+      (state.isLive
+        ? lookFromAccent(settings.accent)
+        : lookOf(designsFor(roleFrom(source.headline))[0])),
+    [settings.web, settings.accent, state.isLive, source.headline],
+  );
+  const choose = (web: WebLook) => change((now) => ({ ...now, web }));
   const shownBase = base.replace(/^https?:\/\//, '');
   const values: Record<keyof PageContact, string> = {
     email: settings.contact.email,
@@ -84,17 +109,22 @@ export function WebPageManager({
   const isEdited =
     address !== state.address ||
     isListed !== state.isListed ||
-    settings.accent !== initial.accent ||
+    settings.web?.design !== initial.web?.design ||
+    settings.web?.palette !== initial.web?.palette ||
     LINES.some(({ key }) => contact[key] !== state.contact[key]);
   const hasNews = !state.isLive || state.hasChanged || isEdited;
   const url = state.address ? `${base}${state.address}` : null;
+  const ticked = LINES.filter(({ key }) => contact[key]).map(({ key }) => key);
+  const whole = `/resume/web/preview?${new URLSearchParams({ ...look, show: ticked.join('.') }).toString()}`;
 
   const publish = () =>
     run(
-      async () =>
-        (await flush())
+      async () => {
+        if (!settings.web && !state.isLive) choose(look);
+        return (await flush())
           ? publishWebPageAction({ address, contact, isListed })
-          : { ok: false as const, error: 'The colour was not saved. Try again.' },
+          : { ok: false as const, error: 'The design was not saved. Try again.' };
+      },
       () => toast(state.isLive ? 'Your page is up to date.' : 'Your page is live.'),
     );
   async function copy() {
@@ -110,11 +140,25 @@ export function WebPageManager({
   const setup = (
     <form
       className={styles.setup}
+      aria-labelledby="publish-title"
       onSubmit={(event) => {
         event.preventDefault();
         publish();
       }}
     >
+      <div className={styles.setupHead}>
+        <h2 id="publish-title">{state.isLive ? 'Your page' : 'Put it on the web'}</h2>
+        {state.isLive ? (
+          <ConfirmButton
+            label="Take it down"
+            title="Take your page down?"
+            question="The page and its PDF stop working at once. You can publish again later."
+            confirmLabel="Yes, take it down"
+            isDestructive
+            action={takeDownWebPageAction}
+          />
+        ) : null}
+      </div>
       <div className={styles.address}>
         <Field
           label="Address"
@@ -133,68 +177,51 @@ export function WebPageManager({
           }
           onChange={(event) => setAddress(event.target.value.toLowerCase().replace(/\s+/g, '-'))}
         />
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={isListed}
-            onChange={(event) => setIsListed(event.target.checked)}
-          />
-          <span>
-            Let search engines list it
-            <small>
-              {!canBeListed
-                ? 'Starts when Rolish opens to everyone.'
-                : isListed
-                  ? 'Search engines may keep a copy for some time after you take it down.'
-                  : 'Off: only people with the link.'}
-            </small>
-          </span>
-        </label>
       </div>
       <fieldset className={styles.choices}>
         <legend>Contact details to show</legend>
-        <div>
-          {LINES.map(({ key, label }) => (
-            <label key={key} className={styles.check}>
-              <input
-                type="checkbox"
-                checked={contact[key] && values[key] !== ''}
-                disabled={values[key] === ''}
-                onChange={(event) => setContact({ ...contact, [key]: event.target.checked })}
-              />
-              <span>
-                {label}
-                <small>{values[key] || 'Not on your resume'}</small>
-              </span>
-            </label>
-          ))}
-        </div>
+        {LINES.map(({ key, label }) => (
+          <label key={key} className={styles.check}>
+            <input
+              type="checkbox"
+              checked={contact[key] && values[key] !== ''}
+              disabled={values[key] === ''}
+              onChange={(event) => setContact({ ...contact, [key]: event.target.checked })}
+            />
+            <span>
+              {label}
+              <small>{values[key] || 'Not added'}</small>
+            </span>
+          </label>
+        ))}
       </fieldset>
-      <div className={styles.send}>
-        <p className={styles.sendTo} aria-hidden="true">
-          {shownBase}
-          {address}
-        </p>
+      <label className={`${styles.check} ${styles.listed}`}>
+        <input
+          type="checkbox"
+          checked={isListed}
+          onChange={(event) => setIsListed(event.target.checked)}
+        />
+        <span>
+          Let search engines list it
+          <small>
+            {!canBeListed
+              ? 'Starts when Rolish opens to everyone.'
+              : isListed
+                ? 'Search engines may keep a copy for some time after you take it down.'
+                : 'Off: only people with the link.'}
+          </small>
+        </span>
+      </label>
+      <div className={styles.send} data-idle={!hasNews || undefined}>
         <Problem error={error ?? saveError} />
         <Button
           type="submit"
           variant="primary"
-          block
           busy={pending}
           disabled={!hasNews || problem !== null || address === ''}
         >
           {!state.isLive ? 'Publish' : hasNews ? 'Update the page' : 'Up to date'}
         </Button>
-        {state.isLive ? (
-          <ConfirmButton
-            label="Take it down"
-            title="Take your page down?"
-            question="The page and its PDF stop working at once. You can publish again later."
-            confirmLabel="Yes, take it down"
-            isDestructive
-            action={takeDownWebPageAction}
-          />
-        ) : null}
       </div>
     </form>
   );
@@ -212,6 +239,7 @@ export function WebPageManager({
               </Badge>
               <a href={url} target="_blank" rel="noreferrer" data-testid="web-link">
                 {url.replace(/^https?:\/\//, '')}
+                <Icon name="external" size="sm" />
               </a>
               <Button size="sm" onClick={copy}>
                 <Icon name="copy" size="sm" />
@@ -225,7 +253,7 @@ export function WebPageManager({
       {state.blocked ? (
         <Card>
           <CardHeader title="Taken down" actions={<Badge tone="red">Not public</Badge>} />
-          <CardBody className={styles.web} data-testid="web-blocked">
+          <CardBody className={styles.blocked} data-testid="web-blocked">
             <p>
               Rolish took this page down. {BLOCK_REASON_LABEL[state.blocked.reason]}. You cannot
               publish it until we have looked at it again.
@@ -240,14 +268,15 @@ export function WebPageManager({
       ) : null}
       {!state.blocked && state.isLive && state.hasChanged ? (
         <p className={styles.notice} role="status">
-          Your profile has changed: update the page. Until you do, people see the copy from{' '}
+          Your resume has changed: update the page. Until you do, people see the copy from{' '}
           {publishedOn}.
         </p>
       ) : null}
-      <div className={styles.webPage}>
-        {state.blocked ? null : <Card>{setup}</Card>}
-        <div className={styles.stage}>
-          <div className={styles.themeBar}>
+      <div className={styles.desk}>
+        <DesignGallery document={document} look={look} onChange={choose} />
+        <section className={styles.stage} aria-label={`Your page in ${DESIGN[look.design].label}`}>
+          <div className={styles.tools}>
+            <Palettes look={look} onChange={choose} />
             <Segmented
               label="See it on"
               options={[
@@ -255,42 +284,34 @@ export function WebPageManager({
                 { value: 'phone', label: 'Phone' },
               ]}
               current={seenOn}
-              onChange={(value) => setSeenOn(value === 'phone' ? 'phone' : 'laptop')}
+              onChange={setChosen}
             />
-            {state.blocked ? null : (
-              <Accents
-                accent={settings.accent}
-                onChange={(accent) => change((now) => ({ ...now, accent }))}
-              />
-            )}
+            <ButtonLink href={whole} target="_blank" size="sm">
+              <Icon name="external" size="sm" />
+              Open full preview
+            </ButtonLink>
           </div>
-          <div className={styles.screen} data-on={seenOn}>
-            <p className={styles.bar} aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <span>
-                {shownBase}
-                {address}
-              </span>
-            </p>
-            <div
-              className={styles.webPreview}
+          <div className={styles.device} data-on={seenOn}>
+            <PageScreen
+              document={document}
+              look={look}
+              on={seenOn}
               role="region"
               aria-label="Preview of your page"
               tabIndex={0}
               data-testid="web-preview"
-            >
-              <WebResume
-                document={document}
-                accent={settings.accent}
-                level={2}
-                download={<span className="wr-button">Download PDF</span>}
-              />
-            </div>
+            />
           </div>
-        </div>
+        </section>
+        {state.blocked ? null : <Card className={styles.publish}>{setup}</Card>}
       </div>
     </Stack>
   );
+}
+
+const SMALL = '(max-width: 640px)';
+function watchSmall(changed: () => void): () => void {
+  const small = window.matchMedia(SMALL);
+  small.addEventListener('change', changed);
+  return () => small.removeEventListener('change', changed);
 }

@@ -1,0 +1,295 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { GET as getFont } from '@/app/(public)/web-fonts/[file]/route';
+import { previewResumeHtml, publicResumeHtml } from '../public-html';
+import {
+  DEFAULT_SETTINGS,
+  publicContentSchema,
+  resumeSettingsSchema,
+  type ResumeDocument,
+} from '../types';
+import { DESIGN, designsFor, lookOf, roleFrom, WEB_DESIGNS, WEB_ROLES } from './designs';
+import { webFont } from './fonts';
+import { cutFigure, readDocument } from './read';
+
+const FULL: ResumeDocument = {
+  name: 'Asha Sample',
+  headline: 'Product manager, payments',
+  contact: [
+    { kind: 'email', text: 'asha.sample@example.test', href: 'mailto:asha.sample@example.test' },
+    { kind: 'city', text: 'Bengaluru', href: null },
+  ],
+  sections: [
+    {
+      kind: 'summary',
+      title: 'Summary',
+      paragraphs: ['Product manager in payments. Finds the step people give up on.', 'Likes maps.'],
+    },
+    {
+      kind: 'experience',
+      title: 'Experience',
+      jobs: [
+        {
+          title: 'Senior Product Manager',
+          company: 'Lantern Labs',
+          location: 'Pune',
+          dates: 'Mar 2022 to present',
+          points: [
+            'Cut drop-off from 31% to 22% in two quarters',
+            'Grew orders to ₹4.2 crore a month',
+            'Writes the weekly note',
+          ],
+        },
+        {
+          title: 'Analyst',
+          company: 'Paper Boat Works',
+          location: null,
+          dates: 'Jul 2016 to Feb 2019',
+          points: ['Served 14,000 shops', 'Built the first dashboard'],
+        },
+      ],
+    },
+    {
+      kind: 'experience',
+      title: 'Projects',
+      jobs: [
+        {
+          title: 'Shop ledger',
+          company: 'example.test/ledger',
+          location: null,
+          dates: '2023',
+          points: ['Works without a connection'],
+        },
+      ],
+    },
+    {
+      kind: 'education',
+      title: 'Education',
+      entries: [
+        { title: 'B.Tech, Computer Science', place: 'Example Institute', dates: '2012 to 2016' },
+      ],
+    },
+    { kind: 'skills', title: 'Skills', skills: ['SQL', 'Pricing', 'R&D'] },
+    { kind: 'text', title: 'Languages', lines: ['English, Hindi'] },
+  ],
+};
+const bare = (change: Partial<ResumeDocument> = {}): ResumeDocument => ({
+  name: 'Ravi',
+  headline: null,
+  contact: [],
+  sections: [],
+  ...change,
+});
+const EXTREMES: Record<string, ResumeDocument> = {
+  'a name alone': bare(),
+  'a name in Hindi': bare({ name: 'आशा कुलकर्णी' }),
+  'one very long name': bare({ name: 'Venkatanarasimharajuvaripeta Krishnamoorthy' }),
+  'one job, no dates, no figures': bare({
+    sections: [
+      {
+        kind: 'experience',
+        title: 'Experience',
+        jobs: [
+          { title: 'Clerk', company: 'Sample', location: null, dates: null, points: ['Files'] },
+        ],
+      },
+    ],
+  }),
+  'twelve jobs and sixty skills': bare({
+    sections: [
+      {
+        kind: 'experience',
+        title: 'Experience',
+        jobs: Array.from({ length: 12 }, (_, at) => ({
+          title: `Role ${at}`,
+          company: `Company ${at}`,
+          location: 'Chennai',
+          dates: `Apr ${2024 - at} to Mar ${2025 - at}`,
+          points: Array.from({ length: 8 }, (__, line) => `Line ${at}-${line} saved 12% more`),
+        })),
+      },
+      { kind: 'skills', title: 'Skills', skills: Array.from({ length: 60 }, (_, at) => `S-${at}`) },
+    ],
+  }),
+};
+
+const html = (document: ResumeDocument, look: ReturnType<typeof lookOf>) =>
+  publicResumeHtml(
+    { document, look, isListed: false },
+    { url: 'https://example.test/r/asha', nonce: 'n1' },
+  );
+/** What a reader sees: no style sheet, no tags, one space between words. */
+const wordsOf = (page: string) =>
+  page
+    .replace(/<style[^]*?<\/style>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, ' ');
+/** Every piece of text in a document, whole. */
+function textsOf(value: unknown, key = ''): string[] {
+  if (typeof value === 'string') return ['kind', 'href', 'dates'].includes(key) ? [] : [value];
+  if (Array.isArray(value)) return value.flatMap((item) => textsOf(item, key));
+  if (value && typeof value === 'object')
+    return Object.entries(value).flatMap(([name, item]) => textsOf(item, name));
+  return [];
+}
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}%₹&]+/gu, '');
+
+describe.each(WEB_DESIGNS)('the design "%s"', (design) => {
+  const look = lookOf(design);
+
+  it('shows everything in the resume', () => {
+    const seen = plain(wordsOf(html(FULL, look)));
+    for (const text of textsOf(FULL)) {
+      // The code editor calls that file "about.md".
+      if (design === 'editor' && text === 'Summary') continue;
+      // The summary may be set in two sizes: each sentence is still there.
+      for (const sentence of text.split(/(?<=\.)\s/)) expect(seen).toContain(plain(sentence));
+    }
+  });
+
+  it('is one plain document: no script, no style attribute, one h1, nothing from elsewhere', () => {
+    const page = html(FULL, look);
+    expect(page).not.toMatch(/<script|\sstyle="|\son[a-z]+="|javascript:/i);
+    expect(page.match(/<h1/g)).toHaveLength(1);
+    expect(page).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//);
+    expect(page).not.toMatch(/@import/);
+    expect(page).toContain('href="https://example.test/r/asha/resume.pdf"');
+  });
+
+  it('writes what a person typed as text and never as HTML', () => {
+    const nasty = '<img src=x onerror=alert(1)>"\'';
+    const page = html(
+      {
+        ...FULL,
+        name: nasty,
+        headline: nasty,
+        sections: [
+          { kind: 'summary', title: 'Summary', paragraphs: [nasty] },
+          {
+            kind: 'experience',
+            title: 'Experience',
+            jobs: [
+              { title: nasty, company: nasty, location: nasty, dates: nasty, points: [nasty] },
+            ],
+          },
+          { kind: 'skills', title: 'Skills', skills: [nasty] },
+        ],
+      },
+      look,
+    );
+    expect(page).not.toContain('<img');
+  });
+
+  it('has a contact line only when the document has one', () => {
+    expect(html(FULL, look)).toContain('mailto:asha.sample@example.test');
+    expect(html({ ...FULL, contact: [] }, look)).not.toContain('asha.sample@example.test');
+  });
+
+  it.each(Object.entries(EXTREMES))('holds up with %s', (_, document) => {
+    const seen = plain(wordsOf(html(document, look)));
+    for (const text of textsOf(document)) expect(seen).toContain(plain(text));
+    expect(seen).not.toMatch(/undefined|null|nan/);
+  });
+
+  it('has a class for each palette and stays under 250 KB with its letters', () => {
+    const css = readFileSync(
+      path.join(process.cwd(), 'src/modules/resumes/web-resume', `${design}.css`),
+      'utf8',
+    );
+    for (const palette of DESIGN[design].palettes.slice(1)) {
+      expect(css).toContain(`.wr-${design}-${palette.id}`);
+    }
+    const files = new Set([...css.matchAll(/\/web-fonts\/([\w.-]+)/g)].map(([, name]) => name!));
+    const letters = [...files].map((name) => webFont(name)?.length ?? Number.NaN);
+    const total = letters.reduce((sum, size) => sum + size, Buffer.byteLength(html(FULL, look)));
+    expect(total).toBeLessThan(250_000);
+  });
+});
+
+describe('what was stored before there were designs', () => {
+  it('still opens, and settings keep every other choice', () => {
+    const { web: _, ...old } = DEFAULT_SETTINGS;
+    expect(resumeSettingsSchema.parse(old).web).toBeNull();
+    const kept = resumeSettingsSchema.parse({
+      ...old,
+      format: 'classic',
+      web: { design: 'gone', palette: 'x' },
+    });
+    expect(kept).toMatchObject({ format: 'classic', web: null });
+    expect(publicContentSchema.parse({ document: FULL, accent: 'navy' }).web).toBeNull();
+  });
+
+  it('takes no palette from another design', () => {
+    const web = { design: 'metro', palette: 'tomato' };
+    expect(resumeSettingsSchema.parse({ ...DEFAULT_SETTINGS, web }).web).toBeNull();
+    expect(lookOf('metro', 'tomato')).toEqual({ design: 'metro', palette: 'blue' });
+    expect(lookOf('nothing')).toEqual({ design: 'letterhead', palette: 'ink' });
+  });
+});
+
+describe('which design for whom', () => {
+  it('has at least two designs for every kind of work, and all eight in every order', () => {
+    for (const role of WEB_ROLES) {
+      expect(
+        WEB_DESIGNS.filter((design) => DESIGN[design].roles.includes(role)).length,
+      ).toBeGreaterThan(1);
+      expect([...designsFor(role)].sort()).toEqual([...WEB_DESIGNS].sort());
+    }
+  });
+  it.each([
+    ['Senior Product Manager', 'product'],
+    ['Backend Engineer', 'tech'],
+    ['Computer science student', 'first_job'],
+    ['VP, Sales', 'leadership'],
+    ['Accounts assistant', 'business'],
+    [null, 'business'],
+  ])('reads "%s" as %s', (headline, role) => expect(roleFrom(headline)).toBe(role));
+});
+
+describe('figures', () => {
+  it.each([
+    ['Cut drop-off from 31% to 22% in two quarters', '31% to 22%'],
+    ['Grew orders to ₹4.2 crore a month', '₹4.2 crore'],
+    ['Built the first dashboard', null],
+    ['Joined in 2019', null],
+  ])('cuts from "%s": %s', (line, figure) => expect(cutFigure(line)).toBe(figure));
+
+  it.each(['top', 'each', 'none'] as const)('every line is given once (%s)', (pull) => {
+    const doc = readDocument(FULL, pull, new Date('2026-12-29'));
+    const lines = [
+      ...doc.figures.map((figure) => figure.text),
+      ...(doc.jobs?.items ?? []).flatMap((job) => [
+        ...(job.lead ? [job.lead.text] : []),
+        ...job.points,
+      ]),
+    ];
+    const all = FULL.sections.flatMap((section) =>
+      section.kind === 'experience' && section.title === 'Experience'
+        ? section.jobs.flatMap((job) => job.points)
+        : [],
+    );
+    expect(lines.sort()).toEqual(all.sort());
+  });
+});
+
+describe('the letters', () => {
+  it('are kept by the browser for good, and nothing else can be read', async () => {
+    const ask = (file: string) =>
+      getFont(new Request('http://localhost/'), { params: Promise.resolve({ file }) });
+    const good = await ask('overpass.1.woff2');
+    expect(good.status).toBe(200);
+    expect(good.headers.get('cache-control')).toContain('immutable');
+    for (const bad of ['../read.ts', 'overpass-OFL.txt', '..%2Fread.ts', '']) {
+      expect((await ask(bad)).status).toBe(404);
+    }
+  });
+});
+
+it('a preview is not an address anybody could be sent to', () => {
+  const page = previewResumeHtml(FULL, lookOf('tiles'), { nonce: null });
+  expect(page).not.toContain('canonical');
+  expect(page).toContain('/api/resume/pdf');
+});

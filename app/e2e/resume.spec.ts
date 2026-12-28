@@ -123,6 +123,10 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await page.getByText('Phone', { exact: true }).first().click();
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
+  // Another design is one press, and it is the one that goes on the web.
+  await page.getByText('Metro line', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Metro line', exact: true })).toBeChecked();
+  await expect(web.locator('.wr-metro')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
   // A long address does not push the page, and the bar under it, off a phone.
@@ -140,6 +144,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(outside.locator('body')).not.toContainText('98765');
   await expect(outside.locator('body')).not.toContainText('Led a team of 6');
   expect(await outside.locator('script').count()).toBe(0);
+  await expect(outside.locator('.wr-metro')).toBeVisible();
   expect(await visitor.cookies()).toEqual([]);
   await expectNoSidewaysScroll(outside);
   const file = await downloaded(outside, outside.getByRole('link', { name: 'Download PDF' }));
@@ -152,7 +157,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await outside.reload();
   await expect(outside.getByRole('heading', { name: 'Summary' })).toBeVisible();
   await page.goto('/resume/web');
-  await expect(page.getByText('Your profile has changed: update the page.')).toBeVisible();
+  await expect(page.getByText('Your resume has changed: update the page.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();
