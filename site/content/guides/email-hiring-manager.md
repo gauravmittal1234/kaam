@@ -106,10 +106,6 @@ Follow up once after about a week, in the same thread, with one new thing: a sec
 
 The [follow-up email writer](/tools/follow-up-email/) can draft it. We do not quote reply rates for this kind of mail, because we found no sound figure for India.
 
-## Where Rolish fits
-
-This page is what Rolish does. It finds roles that suit you, helps you write one honest idea for each team, and sends it from your own Gmail after you approve it. It is in private testing, by invitation. [See how Rolish helps you write this](/).
-
 ## Sources
 
 The method and the word limit are our own advice, not research. The example is invented from start to finish. Written with the help of AI.

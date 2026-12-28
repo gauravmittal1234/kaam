@@ -27,8 +27,8 @@ def gaps(words): return re.sub(r'\[([^\]]+)\]', r'<mark>[\1]</mark>', esc(words)
 def paragraphs(words): return ''.join('<p>' + gaps(p).replace('\n', '<br>') + '</p>' for p in re.split(r'\n\s*\n', words.strip()))
 def copy(to, label): return f'<button class="btn line js-only" type="button" data-copy="#{to}">{label}</button>'
 def mail(name, subject, body):
-    top = f'<div class="mail-s"><p><span>Subject</span> <b id="{name}-s">{gaps(subject)}</b></p>{copy(name + "-s", "Copy subject")}</div>' if subject else ''
-    return f'<div class="mail">{top}<div class="mail-b" id="{name}-b">{paragraphs(body)}</div>{copy(name + "-b", "Copy mail" if subject else "Copy")}</div>'
+    top = f'<div class="letter-s"><p><span>Subject</span> <b id="{name}-s">{gaps(subject)}</b></p>{copy(name + "-s", "Copy subject")}</div>' if subject else ''
+    return f'<div class="letter">{top}<div class="letter-b" id="{name}-b">{paragraphs(body)}</div>{copy(name + "-b", "Copy mail" if subject else "Copy")}</div>'
 
 def table(heads, rows, last=False):
     cells = lambda row: ''.join(f'<th scope="row">{esc(c)}</th>' if i == 0 else f'<td>{esc(c)}</td>' for i, c in enumerate(row))
@@ -73,7 +73,7 @@ class Marks:
         words = re.sub(r'^```mail (\S+)\n(.*?)\n```$', written, words, flags=re.S | re.M)
         words = re.sub(r'@src\(([\w-]+)\)', lambda m: self.source(m[1]), words)
         words = re.sub(r'^@resume\(([\w-]+)\)$', lambda m: self.keep(resume(m[1])), words, flags=re.M)
-        words = re.sub(r'^@filled\(([\w-]+)\)$', lambda m: self.keep(filled(m[1])), words, flags=re.M)
+        words = re.sub(r'@filled\(([\w-]+)\)', lambda m: self.keep(filled(m[1])), words)
         words = re.sub(r'@pay\((\d+)\)', lambda m: FILLED['inHand'][m[1]], words)
         return re.sub(r'^@sources$', lambda m: self.keep('<ul class="sources">' + ''.join(
             f'<li><a href="{html.escape(SOURCES[k]["url"])}">{esc(SOURCES[k]["name"])}</a><span>Checked {day(SOURCES[k]["checked"])}</span></li>' for k in self.used) + '</ul>'), words, flags=re.M)

@@ -31,7 +31,7 @@ I do not have a current CTC, as this will be my first job. What have you kept fo
 Explain the number by the work, not by your needs.
 
 ```mail jump
-I am at [₹7 lakh] now and I am looking for [₹12 lakh]. I know that is a big step. My role grew from [one product to four] in two years and my pay did not. The work you describe is what I already do.
+I am at [₹7 lakh] now and I am looking for [₹12 lakh]. I know that is a big step. My role grew from [one product to four in two years] and my pay did not. The work you describe is what I already do.
 ```
 
 ### Your current pay is low

@@ -99,7 +99,7 @@ A resume with skills at the top and no dated jobs looks as if something is hidde
 Three sentences: what happened, what you did to stay ready, and why now.
 
 ```mail gap-interview
-I took four years off to raise my daughter. In the last year I [did the accounts for two shops and finished a GST course]. She is in school now, so I can work full time and I am looking for [an accounts role].
+I took [four years] off to raise my [daughter]. In the last year I [did the accounts for two shops and finished a GST course]. She is in school now, so I can work full time and I am looking for [an accounts role].
 ```
 
 Then stop. If they ask more, answer briefly and go back to the work.

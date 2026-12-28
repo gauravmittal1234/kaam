@@ -13,12 +13,12 @@ related: /guides/current-and-expected-ctc/, /tools/notice-period-calculator/, /t
 <div class="tool" id="salary">
 <form class="tool-in" data-tool novalidate>
 <fieldset class="offer" data-offer="a"><legend id="legA">Your offer</legend>
-<div class="field"><label for="a-ctc">CTC a year, in ₹</label><input id="a-ctc" class="big-in" autocomplete="off" value="12,00,000" aria-describedby="a-ctcH a-ctcE"><p class="hint" id="a-ctcH">₹12 lakh</p><p class="err" id="a-ctcE" hidden></p></div>
-<div class="field"><label for="a-var">Variable pay or bonus inside it, in ₹</label><input id="a-var" autocomplete="off" value="0" aria-describedby="a-varE"><p class="err" id="a-varE" hidden></p></div>
-<div class="field"><label for="a-pf">Provident fund (PF)</label><select id="a-pf"><option value="limit" selected>12% of basic, up to the ₹25,000 limit</option><option value="full">12% of full basic</option><option value="none">No PF</option></select></div>
+<div class="field"><label for="a-ctc">CTC a year, in ₹</label><input id="a-ctc" class="big-in" autocomplete="off" value="12,00,000" aria-describedby="a-ctcH a-ctcE"><p class="hint" id="a-ctcH">₹12 lakh</p><p class="err" id="a-ctcE"></p></div>
+<div class="field"><label for="a-var">Variable pay or bonus inside it, in ₹</label><input id="a-var" autocomplete="off" value="0" aria-describedby="a-varE"><p class="err" id="a-varE"></p></div>
+<div class="field"><label for="a-pf">Provident fund (PF)</label><select id="a-pf"><option value="limit" selected>12% up to ₹25,000 basic</option><option value="full">12% of full basic</option><option value="none">No PF</option></select></div>
 <details class="extra"><summary>Basic, gratuity and professional tax</summary>
-<div class="field"><label for="a-basic">Basic, as % of fixed CTC</label><input id="a-basic" inputmode="decimal" value="50" maxlength="5" aria-describedby="a-basicE"><p class="err" id="a-basicE" hidden></p></div>
-<div class="field"><label for="a-pt">Professional tax a year, in ₹</label><input id="a-pt" autocomplete="off" value="2,500" aria-describedby="a-ptH a-ptE"><p class="hint" id="a-ptH">₹2,500 is the most anyone pays. Put 0 if your state has none.</p><p class="err" id="a-ptE" hidden></p></div>
+<div class="field"><label for="a-basic">Basic, as % of fixed CTC</label><input id="a-basic" inputmode="decimal" value="50" maxlength="5" aria-describedby="a-basicE"><p class="err" id="a-basicE"></p></div>
+<div class="field"><label for="a-pt">Professional tax a year, in ₹</label><input id="a-pt" autocomplete="off" value="2,500" aria-describedby="a-ptH a-ptE"><p class="hint" id="a-ptH">₹2,500 is the most anyone pays. Put 0 if your state has none.</p><p class="err" id="a-ptE"></p></div>
 <div class="field"><label class="tick"><input type="checkbox" id="a-grat" checked><span>Gratuity is counted inside my CTC</span></label></div>
 </details></fieldset>
 <button class="btn line js-only" type="button" id="compare" aria-expanded="false" aria-controls="offerB">Compare with another offer</button>

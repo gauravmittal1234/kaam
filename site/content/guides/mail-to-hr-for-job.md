@@ -165,7 +165,7 @@ If the work itself is what you want to talk about, [write to the hiring manager]
 
 ## One mail to 200 people
 
-Do not do it. Each person can see that it was not written for them, and mail sent in bulk is more likely to land in spam. A personal Gmail account also stops at 500 mails a day @src(gmail). Five careful mails are a good day's work.
+Do not do it. Each person can see that it was not written for them, and bulk mail can land in spam. A personal Gmail account also stops at 500 mails a day @src(gmail). Five careful mails are a good day's work.
 
 We do not give a reply rate, because we found no sound figure for India. Masai School says the same @src(masai).
 

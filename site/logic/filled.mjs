@@ -7,7 +7,7 @@ import { eachPf } from './salary.mjs';
 import { SITUATIONS, writeFollowUp } from './followup.mjs';
 
 const lakh = 100000;
-const short = (day) => `${WEEKDAYS[day.getUTCDay()].slice(0, 3)}, ${sayDay(day)}`;
+const short = (day) => `${WEEKDAYS[day.getUTCDay()].slice(0, 3)}, ${sayDay(day).replace(/ (\w{3})\w* /, ' $1 ')}`;
 const resigned = readDay('2027-01-05');
 const standard = (ctc) => eachPf({ ctc, professionalTax: 2500 });
 

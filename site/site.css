@@ -281,4 +281,36 @@ footer{border-top:1px solid var(--line);background:var(--ground);padding:clamp(4
 }
 @media (max-width:380px){.nav .brand{font-size:19px}.nav .btn.small{padding:4px 12px}.pick label{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+/* content pages: a mail to copy, a sample resume, sources (see marks.py) */
+.letter mark{background:var(--mar-soft);color:inherit;border-radius:4px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.letter{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:0 22px 20px}.prose p+.letter{margin-top:16px}
+.letter-s{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 -22px;padding:12px 22px;border-bottom:1px solid var(--line)}
+.letter-s p{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.letter-s span{color:var(--mute);margin-right:6px}.letter-s b,.prose .letter-s b{font-weight:600;color:var(--ink)}
+.letter-b{padding-top:18px;overflow-wrap:anywhere}.letter-b p,.prose .letter-b p{color:var(--ink)}.letter-b p+p{margin-top:14px}
+.letter .btn{min-height:44px;padding:6px 16px;font-size:16px}.letter>.btn{margin-top:20px}
+.src{font-size:14px;line-height:20px;color:var(--mute)}.prose .src a{color:var(--mute)}.prose .src a:hover{color:var(--ind)}
+.prose .sources{list-style:none;padding:0;gap:14px}.sources li{display:grid}.sources span{font-size:15px;line-height:22px;color:var(--mute)}
+.prose .hing{background:var(--mar-soft);border-radius:14px;padding:22px 24px;margin-top:52px}.hing h2{font-size:22px}.hing p{margin-top:10px}.prose .hing p{color:var(--ink)}
+.nums td,.nums thead th+th{text-align:right;white-space:nowrap}.nums thead th+th{white-space:normal}.nums tbody th{background:none;font-weight:400}.nums tbody td:first-of-type{white-space:nowrap}.prose .nums tbody th{white-space:nowrap}.nums tbody th{padding-right:8px}.nums .sum th,.nums .sum td{font-weight:600;color:var(--ink);background:var(--ground)}
+.cv,.idea{border:1px solid var(--line2);border-radius:6px;box-shadow:var(--lift);background:var(--paper);padding:clamp(20px,5vw,44px);font-size:15px;line-height:23px}
+.cv p,.cv li,.idea p,.prose .cv li{color:var(--ink);font-size:15px;line-height:23px}.cv-n,.prose .cv-n{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.02em}.prose .cv-c{color:var(--ink2)}
+.cv h4,.idea h4{font-size:15px;line-height:22px;margin-top:18px;color:var(--ink)}.cv h4{border-bottom:1px solid var(--line2);padding-bottom:4px;margin-bottom:8px}
+.cv-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}.cv-h span{color:var(--ink2)}.cv ul+.cv-h,.cv-w+.cv-h,.cv-h+.cv-h{margin-top:10px}.prose .cv-w{color:var(--ink2)}.prose .cv ul{gap:3px;padding-left:18px;margin-top:2px}
+.files{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.files .btn,.prose .files .btn{color:var(--ink);text-decoration:none}.files span{flex:1 1 240px;font-size:15px;line-height:22px;color:var(--mute)}
+
+/* the forms of the tools */
+.tool-in .hint{font-size:15px;line-height:21px;color:var(--mute);margin-top:6px}.hint:empty{display:none}.tool-in .big-in{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.field select{appearance:none;background:var(--paper) url(/img/select.svg) no-repeat right 12px center/20px;padding-right:40px;text-overflow:ellipsis}
+.tool .pair{align-items:start}.offer{display:grid;gap:18px}.offer legend{padding:0;font-weight:600;font-size:18px;line-height:26px;margin-bottom:14px}#offerB{border-top:1px solid var(--line);padding-top:22px}
+.extra{border-top:1px solid var(--line);padding-top:14px}.extra summary{font-weight:600;font-size:16px;color:var(--ind);cursor:pointer;padding:6px 0}.extra[open] summary{margin-bottom:12px}.extra .field+.field,.extra .pair+.field{margin-top:18px}
+.tool-out{min-width:0}.tool-in{min-width:0}.tool-in>.btn{justify-self:start}.tool-out .out{margin-top:4px;overflow-wrap:break-word}.out-n{margin-top:10px;color:var(--ink2);font-size:16px;line-height:24px}
+.heads{display:flex;flex-wrap:wrap;gap:16px 40px}.tool-out .table{margin-top:20px;background:var(--paper)}.tool-out th,.tool-out td{padding:10px 14px}#cases{margin-top:24px}
+.lines{margin-top:18px}.lines div{display:flex;justify-content:space-between;gap:4px 20px;padding:12px 0;border-top:1px solid var(--line2)}.lines dt{color:var(--ink2);font-size:16px}.lines dd{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.tool-out .note{background:var(--mar-soft);margin-top:20px;font-size:16px;line-height:24px}.note span{display:block}.note span+span{margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.tool-out .fine{margin-top:14px}.tool .letter{border-color:var(--line2)}noscript .note{margin-top:20px}
+@media (min-width:1001px){.tool{overflow:clip;background:linear-gradient(90deg,var(--paper) 50%,var(--ground) 50%)}.tool-out{align-self:start;position:sticky;top:var(--nav)}}
+@media (max-width:1000px){.tool{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.tool-out th,.tool-out td{padding:10px 8px;font-size:15px}.prose .nums th,.prose .nums td{padding:10px 7px;font-size:15px}.prose .nums thead th{white-space:normal;overflow-wrap:normal}.letter{padding-inline:16px}.letter-s{margin-inline:-16px;padding-inline:16px}}
 @media print{.nav,footer,.toc,.end,.cta{display:none}section{padding:20px 0}}
+@media (max-width:380px){.tool-out .nums th,.tool-out .nums td,.prose .nums th,.prose .nums td{padding:10px 5px;font-size:14px}}
+@media print{.js-only,.quiet,.kin-s{display:none!important}.letter,.cv,.tool .table,.lines div{break-inside:avoid}.tool{display:block;background:none}.tool-out{position:static}.print-tool .reading,.print-tool .extra:not([open]){display:none}}

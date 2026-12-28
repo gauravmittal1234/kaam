@@ -44,7 +44,7 @@ What you made, what you used, and what came out of it.
 | Did a project on machine learning | Predicted bus delays from 8 months of trip data. Off by 6 minutes on average |
 | Worked in a team of 4 | Wrote the login and payment parts in a team of 4 |
 
-No number? Say what changed or who used it. Do not make one up, since the first interview question is often "how did you measure that?".
+No number? Say what changed or who used it. Do not make one up, since an interviewer can ask how you measured it.
 
 ## Marks: when and how
 

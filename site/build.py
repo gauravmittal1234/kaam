@@ -68,6 +68,9 @@ ADDING A CONTENT PAGE (a guide, a free tool, a gallery). Nothing in this file ch
      that page alone. Files to download go in content/files/ and are served from /files/.
      Ready to use: .field, .pair, .tool, .out, .note, .sample (words to copy: give it an id, and a
      <button class="btn line js-only" type="button" data-copy="#id">Copy</button>), .table, .cards.
+     More marks for .md files (a mail to copy, a source with its date, a sample resume) are at the top of
+     marks.py. A page's script may start with  import { rupees } from '../../logic/money.mjs';  The build
+     puts those functions into the page's own file. Their tests: node --test site/logic/*.test.mjs
   4. Build. It STOPS on a missing setting, a title that is too long, or a link that leads nowhere.
 
 The header, breadcrumb, canonical link, structured data, footer, "Resources" menu and sitemap follow.
@@ -75,6 +78,8 @@ No style attributes and no inline scripts anywhere: the site is written to pass 
 """
 import datetime, hashlib, html as html_escape, json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.dont_write_bytecode = True
+import marks
 API = (os.environ.get('ROLISH_APP_URL') or 'http://localhost:3100').rstrip('/')
 LEGAL_NAME = os.environ.get('COMPANY_LEGAL_NAME', '').strip()
 CONTACT = os.environ.get('PRIVACY_CONTACT_EMAIL', '').strip()
@@ -163,7 +168,8 @@ def content_page(path):
     p = {k.strip(): v.strip() for k, v in (line.split(':', 1) for line in head[1].split('\n') if ':' in line)}
     p['address'] = '/' + where.rsplit('.', 1)[0] + '/'
     body = read('content', where)[head.end():].strip()
-    p['body'] = marked(body) if where.endswith('.md') else body
+    if where.endswith('.md'): m = marks.Marks(); body = m.finish(marked(m.start(body)))
+    p['body'] = body
     script = path.rsplit('.', 1)[0] + '.js'
     p['script'] = script if os.path.exists(script) else None
     p['related'] = [a.strip() for a in p.get('related', '').split(',') if a.strip()]
@@ -337,7 +343,7 @@ def content(p):
         'operatingSystem': 'Any', 'offers': {'@type': 'Offer', 'price': 0, 'priceCurrency': 'INR'}}]
     script = ''
     if p['script']:
-        with open(p['script'], encoding='utf-8') as f: words = f.read()
+        with open(p['script'], encoding='utf-8') as f: words = marks.script(f.read())
         write(p['address'].lstrip('/') + 'page.js', words); script = f'{p["address"]}page.js?v={stamp(words)}'
     page(p['address'], p['title'], p['description'], body, changed=p['checked'], trail=trail, schema=schema, script=script,
          share=p.get('share', '/img/og.png'), kind='article' if p['kind'] == 'guide' else 'website')

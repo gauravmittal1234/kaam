@@ -12,9 +12,9 @@ related: /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/, /tools/
 -->
 <div class="tool" id="follow">
 <form class="tool-in" data-tool novalidate>
-<div class="field"><label for="situation">What happened?</label><select id="situation"><option value="interviewed">I had an interview and have heard nothing</option><option value="applied">I applied and have heard nothing</option><option value="promised">HR gave me a date and it has passed</option><option value="offer">They said an offer letter is coming</option><option value="second">My first follow-up got no reply</option></select></div>
+<div class="field"><label for="situation">What happened?</label><select id="situation"><option value="interviewed">Interviewed, no reply yet</option><option value="applied">Applied, no reply yet</option><option value="promised">HR gave a date, it has passed</option><option value="offer">Offer letter has not come</option><option value="second">No reply to my first mail</option></select></div>
 <div class="pair"><div class="field"><label for="role">Role</label><input id="role" maxlength="80" autocomplete="off" placeholder="Business Analyst"></div>
-<div class="field"><label for="date" id="dateL">Date of the interview</label><input id="date" type="date" min="2020-01-01" max="2100-12-31" aria-describedby="dateE"><p class="err" id="dateE" hidden></p></div></div>
+<div class="field"><label for="date" id="dateL">Date of the interview</label><input id="date" type="date" min="2020-01-01" max="2100-12-31" aria-describedby="dateE"><p class="err" id="dateE"></p></div></div>
 <div class="pair"><div class="field"><label for="their">Their name</label><input id="their" maxlength="60" autocomplete="off" placeholder="Neha"></div>
 <div class="field"><label for="me">Your name</label><input id="me" maxlength="60" autocomplete="off" placeholder="Rohit Verma"></div></div>
 <div class="field" id="companyF" hidden><label for="company">Company</label><input id="company" maxlength="80" autocomplete="off"></div>

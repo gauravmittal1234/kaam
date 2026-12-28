@@ -12,14 +12,14 @@ related: /guides/notice-period-mail/, /tools/in-hand-salary-calculator/, /guides
 -->
 <div class="tool" id="notice">
 <form class="tool-in" data-tool novalidate>
-<div class="pair"><div class="field"><label for="resigned">Date you resigned</label><input id="resigned" type="date" value="2027-01-05" min="1990-01-01" max="2100-12-31" aria-describedby="resignedE"><p class="err" id="resignedE" hidden></p></div>
+<div class="pair"><div class="field"><label for="resigned">Date you resigned</label><input id="resigned" type="date" value="2027-01-05" min="1990-01-01" max="2100-12-31" aria-describedby="resignedE"><p class="err" id="resignedE"></p></div>
 <div class="field"><label for="notice-is">Notice period</label><select id="notice-is"><option value="15 days">15 days</option><option value="30 days">30 days</option><option value="45 days">45 days</option><option value="60 days" selected>60 days</option><option value="90 days">90 days</option><option value="1 months">1 month</option><option value="2 months">2 months</option><option value="3 months">3 months</option><option value="own">Another number of days</option></select></div></div>
-<div class="field" id="ownF" hidden><label for="own">Notice in days</label><input id="own" inputmode="numeric" value="75" maxlength="3" aria-describedby="ownE"><p class="err" id="ownE" hidden></p></div>
+<div class="field" id="ownF" hidden><label for="own">Notice in days</label><input id="own" inputmode="numeric" value="75" maxlength="3" aria-describedby="ownE"><p class="err" id="ownE"></p></div>
 <div class="field"><label class="tick"><input type="checkbox" id="first"><span>My company counts the day I resigned as day 1</span></label></div>
 <details class="extra"><summary>Leave adjusted, or buying out some days</summary>
-<div class="pair"><div class="field"><label for="leave">Days off your notice for leave</label><input id="leave" inputmode="numeric" value="0" maxlength="3" aria-describedby="leaveH leaveE"><p class="hint" id="leaveH">Only if the company agreed. Count weekends too.</p><p class="err" id="leaveE" hidden></p></div>
-<div class="field"><label for="buyout">Days you want to buy out</label><input id="buyout" inputmode="numeric" value="0" maxlength="3" aria-describedby="buyoutE"><p class="err" id="buyoutE" hidden></p></div></div>
-<div class="field"><label for="pay">Monthly pay used for buyout, in ₹</label><input id="pay" inputmode="text" autocomplete="off" placeholder="60,000" aria-describedby="payH payE"><p class="hint" id="payH">Some companies use basic pay and some use gross. Your letter says which.</p><p class="err" id="payE" hidden></p></div>
+<div class="pair"><div class="field"><label for="leave">Days off your notice for leave</label><input id="leave" inputmode="numeric" value="0" maxlength="3" aria-describedby="leaveH leaveE"><p class="hint" id="leaveH">Only if the company agreed. Count weekends too.</p><p class="err" id="leaveE"></p></div>
+<div class="field"><label for="buyout">Days you want to buy out</label><input id="buyout" inputmode="numeric" value="0" maxlength="3" aria-describedby="buyoutE"><p class="err" id="buyoutE"></p></div></div>
+<div class="field"><label for="pay">Monthly pay used for buyout, in ₹</label><input id="pay" inputmode="text" autocomplete="off" placeholder="60,000" aria-describedby="payH payE"><p class="hint" id="payH">Some companies use basic pay and some use gross. Your letter says which.</p><p class="err" id="payE"></p></div>
 </details>
 </form>
 <div class="tool-out">
@@ -28,11 +28,11 @@ related: /guides/notice-period-mail/, /tools/in-hand-salary-calculator/, /guides
 <p class="out-n" id="weekend">This is a Saturday. If your office is shut, ask HR if the letter will say Friday, 5 March 2027 or Monday, 8 March 2027.</p>
 <dl class="lines">
 <div><dt id="otherL">If the day you resigned is day 1</dt><dd id="other">Friday, 5 March 2027</dd></div>
-<div><dt>Earliest weekday to join</dt><dd id="join">Monday, 8 March 2027</dd></div>
+<div><dt>Earliest weekday to join</dt><dd id="joinDay">Monday, 8 March 2027</dd></div>
 <div id="leftRow" hidden><dt id="leftL">Days left from today</dt><dd id="left"></dd></div>
 <div id="costRow" hidden><dt>Buyout, rough estimate</dt><dd id="cost"></dd></div>
 </dl>
-<div class="acts js-only"><button class="btn ink" type="button" id="cal">Add to calendar</button><button class="btn line" type="button" id="print">Print</button></div>
+<div class="acts js-only"><button class="btn" type="button" id="cal">Add to calendar</button><button class="btn line" type="button" id="print">Print</button></div>
 <p class="sr" role="status" aria-live="polite" id="said"></p>
 </div>
 </div>
