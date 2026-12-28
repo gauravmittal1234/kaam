@@ -69,17 +69,20 @@ function Problem({ error }: { error: string | null }) {
 // Starting, progress and retry
 // ---------------------------------------------------------------------------
 
-/** "Start pitch" for a role, or a link to the pitch the candidate already has for it. */
+/** "Start pitch" for a role, or a link to the pitch or application they already have for it. */
 export function StartPitchButton({
   roleId,
   roleTitle,
   pitchId,
+  isApplied = false,
   size = 'sm',
   variant = 'outline',
 }: {
   roleId: number;
   roleTitle: string;
   pitchId: number | null;
+  /** They applied with it through Rolish: the application is what there is to open. */
+  isApplied?: boolean;
   size?: ButtonSize;
   variant?: ButtonVariant;
 }) {
@@ -88,8 +91,13 @@ export function StartPitchButton({
   const [pending, start] = useTransition();
   if (pitchId !== null) {
     return (
-      <ButtonLink href={`/pitches/${pitchId}`} size={size} variant={variant}>
-        Open pitch<span className="visually-hidden"> for {roleTitle}</span>
+      <ButtonLink
+        href={isApplied ? `/tracker/${pitchId}` : `/pitches/${pitchId}`}
+        size={size}
+        variant={variant}
+      >
+        {isApplied ? 'Open application' : 'Open pitch'}
+        <span className="visually-hidden"> for {roleTitle}</span>
       </ButtonLink>
     );
   }

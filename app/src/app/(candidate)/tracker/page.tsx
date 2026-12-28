@@ -119,6 +119,7 @@ export default async function ApplicationsPage({
   );
   // The first two together are what the badge in the navigation counts.
   const rest = entries.filter((each) => !each.step && !each.news);
+  const isHired = (each: (typeof entries)[number]) => each.item.team?.stage === 'hired';
   const groups = [
     { title: 'Needs you', isYours: true, loose, entries: entries.filter((each) => each.step) },
     {
@@ -126,7 +127,11 @@ export default async function ApplicationsPage({
       isYours: true,
       entries: entries.filter((each) => !each.step && each.news),
     },
-    { title: 'In progress', entries: rest.filter((each) => !ENDED.includes(each.stage)) },
+    { title: 'Hired', entries: rest.filter(isHired) },
+    {
+      title: 'In progress',
+      entries: rest.filter((each) => !ENDED.includes(each.stage) && !isHired(each)),
+    },
     { title: 'Ended', entries: rest.filter((each) => ENDED.includes(each.stage)) },
   ].filter((group) => group.entries.length + (group.loose?.length ?? 0) > 0);
 

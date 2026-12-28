@@ -251,6 +251,7 @@ export async function RoleDetail({
       roleId={role.id}
       roleTitle={role.title}
       pitchId={pitchId}
+      isApplied={(preview?.applicationId ?? null) !== null}
       size="md"
       variant="primary"
     />

@@ -218,7 +218,7 @@ export function ApplyThroughRolishCard({
           <div className={styles.row}>
             <Badge tone="green">Applied</Badge>
             <ButtonLink href={`/tracker/${pitchId}`} size="sm">
-              Open in the tracker
+              Open application
             </ButtonLink>
           </div>
         ) : !isCompanyReviewed ? (

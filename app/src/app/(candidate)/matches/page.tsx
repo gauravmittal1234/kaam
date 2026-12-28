@@ -184,6 +184,7 @@ export default async function MatchesPage({
         roleId={item.roleId}
         roleTitle={item.title}
         pitchId={pitchIds.get(item.roleId) ?? null}
+        isApplied={Boolean(stages.get(pitchIds.get(item.roleId) ?? 0)?.team)}
         size="md"
       />
     ) : null;
@@ -455,7 +456,7 @@ function pitchFlag(item: TrackerItem | undefined) {
   const { stage } = item;
   if (stage === 'drafted') return <Badge tone="indigo">Pitch started</Badge>;
   if (stage === 'approved') return <Badge tone="indigo">Pitch approved</Badge>;
-  if (stage === 'sent') return <Badge tone="indigo">Pitch sent</Badge>;
+  if (stage === 'sent') return <Badge tone="indigo">{item.team ? 'Applied' : 'Pitch sent'}</Badge>;
   return <Badge tone={STAGE_TONE[stage]}>{stageName(item)}</Badge>;
 }
 
