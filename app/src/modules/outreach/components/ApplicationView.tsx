@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import {
   Avatar,
   BackLink,
   ButtonLink,
   Card,
+  CardBody,
   CardHeader,
   CompanyMark,
   DrawerButton,
@@ -655,6 +656,11 @@ export function TrackerDetail({
         </div>
       </TimelineItem>
     ) : null;
+  const isEmpty =
+    Children.toArray(children).length === 0 &&
+    !(sent && view.followUps.length > 0) &&
+    !channels &&
+    events.length === 0;
   const hasDrawer = sent || view.selfSent || aside;
   return (
     <Stack>
@@ -717,7 +723,14 @@ export function TrackerDetail({
       </section>
       <Card data-testid="timeline">
         <CardHeader title="Timeline" />
-        <ol className={own.timeline}>
+        {isEmpty ? (
+          <CardBody>
+            <p className={styles.small}>
+              Nothing yet. What you send, and what comes back, is kept here.
+            </p>
+          </CardBody>
+        ) : null}
+        <ol className={own.timeline} hidden={isEmpty}>
           {children}
           {sent && view.followUps.length > 0 ? (
             <TimelineItem icon="clock" needsYou={needsApproval}>
