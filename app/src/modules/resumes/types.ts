@@ -7,29 +7,33 @@ if (typeof window !== 'undefined') z.config({ jitless: true });
 
 /** Shapes, choices and limits of the resume section. Safe to import from client components. */
 
-export const RESUME_FORMATS = ['classic', 'modern', 'compact', 'impact'] as const;
+export const RESUME_FORMATS = [
+  'classic',
+  'modern',
+  'compact',
+  'impact',
+  'engineer',
+  'metrics',
+  'statement',
+  'studio',
+  'consulting',
+  'leader',
+  'timeline',
+  'skills',
+  'starter',
+  'campus',
+] as const;
 export type ResumeFormat = (typeof RESUME_FORMATS)[number];
 
-export const FORMAT_LABEL: Record<ResumeFormat, string> = {
-  classic: 'Classic',
-  modern: 'Modern',
-  compact: 'Compact',
-  impact: 'Impact',
-};
-export const FORMAT_NOTE: Record<ResumeFormat, string> = {
-  classic: 'One column. The safest for company websites that read resumes by machine.',
-  modern: 'Your name in a band, skills and education at the side.',
-  compact: 'Smaller type and tighter spacing, to fit one page.',
-  impact: 'Your strongest results with a figure come first, then your jobs.',
-};
-
-export const RESUME_ACCENTS = ['ink', 'navy', 'green', 'wine'] as const;
+export const RESUME_ACCENTS = ['ink', 'navy', 'green', 'wine', 'plum', 'teal'] as const;
 export type ResumeAccent = (typeof RESUME_ACCENTS)[number];
 export const ACCENT_LABEL: Record<ResumeAccent, string> = {
   ink: 'Ink',
   navy: 'Navy',
   green: 'Green',
   wine: 'Wine',
+  plum: 'Plum',
+  teal: 'Teal',
 };
 /** Each reads at 7:1 or better on white, and white on it. */
 export const ACCENT_HEX: Record<ResumeAccent, string> = {
@@ -37,6 +41,8 @@ export const ACCENT_HEX: Record<ResumeAccent, string> = {
   navy: '#1c3f77',
   green: '#14573f',
   wine: '#7a2340',
+  plum: '#4b2a7a',
+  teal: '#0d5560',
 };
 
 export const RESUME_SECTIONS = ['summary', 'experience', 'education', 'skills'] as const;
@@ -66,6 +72,13 @@ export function safeLink(value: string): string | null {
   if (url.username || url.password || !/\.[a-z]{2,}$/i.test(url.hostname)) return null;
   return url.toString();
 }
+
+/** Limits of what is typed on the Resume screen beside the profile. */
+export const MAX_PROJECTS = 6;
+export const MAX_PROJECT_LINES = 5;
+export const MAX_EXTRA_LINES = 10;
+const typed = (max: number) => z.string().trim().max(max);
+const extraLines = z.array(typed(300)).max(MAX_EXTRA_LINES);
 
 const itemKey = z.string().regex(/^[a-z0-9:.]{1,60}$/);
 const blankOr = <T extends z.ZodType<string>>(schema: T) => z.union([z.literal(''), schema]);
@@ -104,6 +117,36 @@ export const resumeSettingsSchema = z.object({
       )
       .max(MAX_LINKS),
   }),
+  /**
+   * Parts the profile has no place for, typed here by the person. Left out when empty. Settings
+   * from before these existed have none.
+   */
+  extras: z
+    .object({
+      projects: z
+        .array(
+          z.object({
+            title: typed(160),
+            /** A web address as typed. One that is not real is left out of the resume. */
+            link: typed(200),
+            dates: typed(60),
+            points: z.array(typed(300)).max(MAX_PROJECT_LINES),
+          }),
+        )
+        .max(MAX_PROJECTS),
+      achievements: extraLines,
+      certificates: extraLines,
+      languages: extraLines,
+      /** Marks as the person writes them ("8.4 CGPA"), by the key of the education they belong to. */
+      marks: z.array(z.object({ key: itemKey, text: typed(40) })).max(20),
+    })
+    .default(() => ({
+      projects: [],
+      achievements: [],
+      certificates: [],
+      languages: [],
+      marks: [],
+    })),
 });
 export type ResumeSettings = z.infer<typeof resumeSettingsSchema>;
 
@@ -115,6 +158,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   hiddenLines: [],
   skillOrder: [],
   contact: { email: '', phone: '', city: null, links: [] },
+  extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
 };
 
 /** The only part of a profile a resume is made from. No pay, no preferences, no notice period. */
@@ -158,23 +202,52 @@ const job = z.object({
   location: line.nullable(),
   dates: line.nullable(),
   points: z.array(line),
+  /** Where it can be seen: a project's own address. */
+  link: z.object({ text: line, href: z.string().max(400) }).optional(),
 });
 const section = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('summary'), title: line, paragraphs: z.array(line) }),
   z.object({
     kind: z.literal('results'),
     title: line,
-    items: z.array(z.object({ text: line, from: line })),
+    /** `figure`: the few words of the line that are set in large type, where the template has them. */
+    items: z.array(z.object({ text: line, from: line, figure: line.optional() })),
+  }),
+  /** Skills, each with the lines of work that show it. */
+  z.object({
+    kind: z.literal('proof'),
+    title: line,
+    skills: z.array(
+      z.object({ name: line, points: z.array(z.object({ text: line, from: line })) }),
+    ),
   }),
   z.object({ kind: z.literal('experience'), title: line, jobs: z.array(job) }),
   z.object({
     kind: z.literal('education'),
     title: line,
-    entries: z.array(z.object({ title: line, place: line.nullable(), dates: line.nullable() })),
+    entries: z.array(
+      z.object({
+        title: line,
+        place: line.nullable(),
+        dates: line.nullable(),
+        marks: line.optional(),
+      }),
+    ),
   }),
-  z.object({ kind: z.literal('skills'), title: line, skills: z.array(line) }),
-  /** Lines that fit none of the others: kept as they are, never dropped. */
-  z.object({ kind: z.literal('text'), title: line, lines: z.array(line) }),
+  z.object({
+    kind: z.literal('skills'),
+    title: line,
+    skills: z.array(line),
+    /** The same skills sorted, in a template that groups them. */
+    groups: z.array(z.object({ title: line, skills: z.array(line) })).optional(),
+  }),
+  /** Achievements and the like, and lines that fit none of the others: kept as they are. */
+  z.object({
+    kind: z.literal('text'),
+    title: line,
+    lines: z.array(line),
+    isList: z.boolean().optional(),
+  }),
 ]);
 
 export const resumeDocumentSchema = z.object({

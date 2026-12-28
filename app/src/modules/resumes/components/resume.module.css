@@ -58,27 +58,43 @@
 /* ---- the studio: formats, the page, and the part being changed ---- */
 .studio {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) 340px;
+  grid-template-columns: 224px minmax(0, 1fr) 320px;
   gap: 24px;
   align-items: start;
 }
 .strip {
   position: sticky;
   top: calc(var(--nav-h) + 16px);
-}
-.strip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.tip {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.all {
+  justify-self: start;
+  min-height: 32px;
+  font: var(--t-label);
+  color: var(--ind);
 }
 .formats {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 .format {
+  position: relative;
   display: block;
   min-width: 0;
   text-align: center;
@@ -90,8 +106,8 @@
 .thumb {
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1.05;
-  margin-bottom: 4px;
+  aspect-ratio: 1 / 1.12;
+  margin-bottom: 8px;
   overflow: hidden;
   border-radius: var(--r-md);
   background: var(--surface);
@@ -146,8 +162,12 @@
   box-shadow: 0 0 0 2px var(--ind);
 }
 .strip .accents {
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 40px));
+  gap: 0;
+}
+.strip .accents label {
+  width: auto;
 }
 /* The document's own colours: ACCENT_HEX. */
 .ink {
@@ -162,6 +182,12 @@
 .wine {
   background: #7a2340;
 }
+.plum {
+  background: #4b2a7a;
+}
+.teal {
+  background: #0d5560;
+}
 
 .desk {
   min-width: 0;
@@ -175,8 +201,26 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.deskBar > div {
+  flex: 1;
+  min-width: 0;
+}
+.deskBar b {
+  font: var(--t-label);
+  color: var(--ink);
+}
 .deskBar > span {
   flex: none;
+}
+.fit {
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink2);
+}
+.fit[data-plain] {
+  background: var(--green-soft);
+  color: var(--green);
 }
 .zoom {
   display: none;
@@ -200,7 +244,6 @@
 }
 /* A part of the page is pressed to change it. */
 .paper [data-part] {
-  border-radius: 4px;
   cursor: pointer;
   outline: 2px solid transparent;
   outline-offset: 4px;
@@ -213,7 +256,9 @@
 .paper[data-picked='summary'] [data-part='summary'],
 .paper[data-picked='experience'] [data-part='experience'],
 .paper[data-picked='education'] [data-part='education'],
-.paper[data-picked='skills'] [data-part='skills'] {
+.paper[data-picked='skills'] [data-part='skills'],
+.paper[data-picked='projects'] [data-part='projects'],
+.paper[data-picked='extras'] [data-part='extras'] {
   outline-color: var(--ind);
 }
 
@@ -360,6 +405,27 @@
   min-height: 32px;
   font: var(--t-label);
   color: var(--ind);
+}
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.project legend {
+  padding: 0 0 12px;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.project > button {
+  justify-self: start;
+}
+.partBody > * + * {
+  margin-top: 16px;
 }
 .check {
   display: flex;
@@ -584,7 +650,7 @@
 
 @media (max-width: 1160px) {
   .studio {
-    grid-template-columns: 88px minmax(0, 1fr) 304px;
+    grid-template-columns: 184px minmax(0, 1fr) 288px;
     gap: 16px;
   }
 }
@@ -595,9 +661,29 @@
   .strip {
     position: static;
   }
+  .picker {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: end;
+  }
+  /* A row to swipe, with the next one always half in view. */
   .formats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    grid-column: 1 / -1;
+    min-width: 0;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 128px;
+    gap: 12px;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 4px var(--gutter) 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--gutter);
+  }
+  .format {
+    scroll-snap-align: start;
+  }
+  .all {
+    display: none;
   }
   .setup {
     grid-template-columns: minmax(0, 1fr);
@@ -655,13 +741,12 @@
   }
 }
 @media (max-width: 640px) {
-  /* Large enough to tell one design from another. */
-  .formats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .thumb {
-    aspect-ratio: 16 / 10;
+  .formats {
+    /* Large enough to tell one design from another. */
+    grid-auto-columns: 42%;
   }
   .downloads {
     width: calc(100vw - 24px);
@@ -679,8 +764,12 @@
   .better {
     flex-wrap: wrap;
   }
-  .deskBar > p {
-    display: none;
+  .deskBar {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .deskBar > div {
+    flex-basis: 100%;
   }
   .zoom {
     display: inline-flex;

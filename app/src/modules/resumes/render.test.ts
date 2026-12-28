@@ -33,7 +33,8 @@ describe('the PDF', () => {
       expect(Buffer.from(one).equals(Buffer.from(two))).toBe(true);
       const text = latin(one);
       expect(text).toContain('/FontFile2');
-      expect(text).toMatch(/\/BaseFont \/[A-Z]{6}\+Inter/);
+      const own = format === 'consulting' || format === 'leader' ? 'SourceSerif4' : 'Inter';
+      expect(text).toMatch(new RegExp(`/BaseFont /[A-Z]{6}\\+${own}`));
       expect(text).toMatch(/\/BaseFont \/[A-Z]{6}\+NotoSansDevanagari/);
       expect(text).toContain('/ToUnicode');
       // What the screen says about the length is what the file has, within a page.

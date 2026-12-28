@@ -15,11 +15,17 @@ export function toPlainText(document: ResumeDocument): string {
       case 'results':
         out.push(...section.items.map((item) => `- ${item.text} (${item.from})`));
         break;
+      case 'proof':
+        section.skills.forEach((skill, index) => {
+          if (index > 0) out.push('');
+          out.push(skill.name, ...skill.points.map((item) => `- ${item.text} (${item.from})`));
+        });
+        break;
       case 'experience':
         section.jobs.forEach((job, index) => {
           if (index > 0) out.push('');
           out.push([job.title, job.company].filter(Boolean).join(', '));
-          const about = [job.dates, job.location].filter(Boolean).join(' | ');
+          const about = [job.dates, job.location, job.link?.text].filter(Boolean).join(' | ');
           if (about) out.push(about);
           out.push(...job.points.map((point) => `- ${point}`));
         });
@@ -27,17 +33,21 @@ export function toPlainText(document: ResumeDocument): string {
       case 'education':
         out.push(
           ...section.entries.map((entry) =>
-            [[entry.title, entry.place].filter(Boolean).join(', '), entry.dates]
+            [[entry.title, entry.place].filter(Boolean).join(', '), entry.marks, entry.dates]
               .filter(Boolean)
               .join(' | '),
           ),
         );
         break;
       case 'skills':
-        out.push(section.skills.join(', '));
+        out.push(
+          ...(section.groups?.map((group) => `${group.title}: ${group.skills.join(', ')}`) ?? [
+            section.skills.join(', '),
+          ]),
+        );
         break;
       case 'text':
-        out.push(...section.lines);
+        out.push(...section.lines.map((text) => (section.isList ? `- ${text}` : text)));
     }
   }
   return `${out.join('\n')}\n`;

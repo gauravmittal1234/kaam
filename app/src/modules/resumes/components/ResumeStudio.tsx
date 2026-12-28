@@ -18,23 +18,18 @@ import {
 import { buildResume } from '../build';
 import { estimatePages } from '../estimate';
 import { listImprovements } from '../improve';
-import {
-  FORMAT_LABEL,
-  FORMAT_NOTE,
-  RESUME_FORMATS,
-  RESUME_SECTIONS,
-  SECTION_LABEL,
-  type ResumeSettings,
-  type ResumeSource,
-} from '../types';
+import { TEMPLATE } from '../templates';
+import { RESUME_SECTIONS, SECTION_LABEL, type ResumeSettings, type ResumeSource } from '../types';
 import { ContactFields } from './ContactFields';
 import { EditInProfile, JobChoices, SkillChoices } from './ContentChoices';
 import { Accents } from './Accents';
+import { MarksFields, MoreFields, ProjectFields } from './ExtraFields';
 import { ResumeSheet } from './ResumeSheet';
+import { TemplatePicker } from './TemplatePicker';
 import styles from './resume.module.css';
 import { contactProblems, useResumeSettings } from './use-settings';
 
-const PARTS = ['contact', ...RESUME_SECTIONS] as const;
+const PARTS = ['contact', ...RESUME_SECTIONS, 'projects', 'extras'] as const;
 type Part = (typeof PARTS)[number];
 const PART_ICON: Record<Part, IconName> = {
   contact: 'user',
@@ -42,10 +37,21 @@ const PART_ICON: Record<Part, IconName> = {
   experience: 'briefcase',
   education: 'file',
   skills: 'check',
+  projects: 'flag',
+  extras: 'star',
 };
 /** Where an improvement on this screen is made. */
 const PART_AT: Partial<Record<string, Part>> = { '#contact': 'contact', '#content': 'experience' };
-const labelOf = (part: Part) => (part === 'contact' ? 'Contact' : SECTION_LABEL[part]);
+const PART_LABEL: Record<Part, string> = {
+  contact: 'Contact',
+  ...SECTION_LABEL,
+  projects: 'Projects',
+  extras: 'Achievements and more',
+};
+/** A part of the profile, which can be left out. The others are typed here. */
+type ProfilePart = (typeof RESUME_SECTIONS)[number];
+const isFromProfile = (part: Part): part is ProfilePart =>
+  RESUME_SECTIONS.some((each) => each === part);
 
 export interface WebPageSummary {
   isLive: boolean;
@@ -63,7 +69,7 @@ function fetchFile(href: string) {
   link.click();
 }
 
-/** The Resume screen: pick a format, see it, set it up, take it away. */
+/** The Resume screen: pick a template, see it, set it up, take it away. */
 export function ResumeStudio({
   source,
   initial,
@@ -83,22 +89,20 @@ export function ResumeStudio({
   const list = useRef<HTMLUListElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);
-  const documents = useMemo(
-    () =>
-      Object.fromEntries(
-        RESUME_FORMATS.map((format) => [format, buildResume(source, settings, format)]),
-      ) as Record<ResumeSettings['format'], ReturnType<typeof buildResume>>,
-    [source, settings],
-  );
+  const document = useMemo(() => buildResume(source, settings), [source, settings]);
   const improvements = useMemo(
     () => listImprovements(source, settings, new Date(today)),
     [source, settings, today],
   );
   const problems = contactProblems(settings);
-  const document = documents[settings.format];
   const pages = estimatePages(document, settings.format);
 
-  const has: Record<(typeof RESUME_SECTIONS)[number], boolean> = {
+  const lacksProof =
+    settings.format === 'skills' && !document.sections.some((each) => each.kind === 'proof');
+  const { extras } = settings;
+  const changeExtras = (update: (now: typeof extras) => typeof extras) =>
+    change((now) => ({ ...now, extras: update(now.extras) }));
+  const has: Record<ProfilePart, boolean> = {
     summary: Boolean(source.summary?.trim()),
     experience: source.experience.length > 0,
     education: source.education.length > 0,
@@ -167,36 +171,34 @@ export function ResumeStudio({
       <Improve items={improvements} onPick={pick} />
       <div className={styles.studio}>
         <div className={styles.strip}>
-          <fieldset className={styles.formats}>
-            <legend className="visually-hidden">Format</legend>
-            {RESUME_FORMATS.map((format) => (
-              <label key={format} className={styles.format} title={FORMAT_NOTE[format]}>
-                <input
-                  type="radio"
-                  name="format"
-                  value={format}
-                  className="visually-hidden"
-                  checked={settings.format === format}
-                  onChange={() => change((now) => ({ ...now, format }))}
-                />
-                <span className={styles.thumb} aria-hidden="true">
-                  <ResumeSheet
-                    document={documents[format]}
-                    look={{ format, accent: settings.accent }}
-                  />
-                </span>
-                <span>{FORMAT_LABEL[format]}</span>
-              </label>
-            ))}
-          </fieldset>
           <Accents
             accent={settings.accent}
             onChange={(accent) => change((now) => ({ ...now, accent }))}
           />
+          <TemplatePicker
+            source={source}
+            settings={settings}
+            onChange={(format) => change((now) => ({ ...now, format }))}
+          />
         </div>
         <div className={styles.desk}>
           <div className={styles.deskBar}>
-            <p>{FORMAT_NOTE[settings.format]}</p>
+            <div>
+              <b>{TEMPLATE[settings.format].label}</b>
+              <p>
+                {lacksProof
+                  ? 'Name two or more of your skills in the lines of your work, and they lead here.'
+                  : TEMPLATE[settings.format].note}
+              </p>
+            </div>
+            <span
+              className={styles.fit}
+              data-plain={TEMPLATE[settings.format].isPlain || undefined}
+            >
+              {TEMPLATE[settings.format].isPlain
+                ? 'Safe for online forms'
+                : 'Best sent to a person'}
+            </span>
             <span data-testid="resume-pages">
               About {pages} {pages === 1 ? 'page' : 'pages'}
             </span>
@@ -235,9 +237,9 @@ export function ResumeStudio({
             <h2 id="parts-title">On your resume</h2>
             <p>Press a part here or on the page. Your profile stays as it is.</p>
             <ul ref={list}>
-              {PARTS.filter((each) => each === 'contact' || has[each]).map((each) => {
+              {PARTS.filter((each) => !isFromProfile(each) || has[each]).map((each) => {
                 const isOpen = part === each;
-                const isShown = each === 'contact' || settings.sections[each];
+                const isShown = !isFromProfile(each) || settings.sections[each];
                 return (
                   <li key={each} data-row={each} data-open={isOpen || undefined}>
                     <div className={styles.partRow}>
@@ -247,10 +249,10 @@ export function ResumeStudio({
                         onClick={() => setPart(isOpen ? null : each)}
                       >
                         <Icon name={PART_ICON[each]} />
-                        <span data-off={isShown ? undefined : ''}>{labelOf(each)}</span>
+                        <span data-off={isShown ? undefined : ''}>{PART_LABEL[each]}</span>
                         <Icon name="down" size="sm" />
                       </button>
-                      {each === 'contact' ? null : (
+                      {!isFromProfile(each) ? null : (
                         <label className={styles.switch}>
                           <input
                             type="checkbox"
@@ -264,7 +266,7 @@ export function ResumeStudio({
                             }}
                           />
                           <span aria-hidden="true" />
-                          <span className="visually-hidden">{labelOf(each)}</span>
+                          <span className="visually-hidden">{PART_LABEL[each]}</span>
                         </label>
                       )}
                     </div>
@@ -284,6 +286,15 @@ export function ResumeStudio({
                           <JobChoices source={source} settings={settings} change={change} />
                         ) : each === 'skills' ? (
                           <SkillChoices source={source} settings={settings} change={change} />
+                        ) : each === 'projects' ? (
+                          <ProjectFields extras={extras} onChange={changeExtras} />
+                        ) : each === 'extras' ? (
+                          <MoreFields extras={extras} onChange={changeExtras} />
+                        ) : each === 'education' ? (
+                          <>
+                            <MarksFields extras={extras} onChange={changeExtras} source={source} />
+                            <EditInProfile />
+                          </>
                         ) : (
                           <EditInProfile />
                         )}

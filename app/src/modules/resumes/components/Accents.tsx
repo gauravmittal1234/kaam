@@ -3,7 +3,7 @@
 import { ACCENT_LABEL, RESUME_ACCENTS, type ResumeAccent } from '../types';
 import styles from './resume.module.css';
 
-/** The four colours a resume comes in. */
+/** The colours a resume comes in. */
 export function Accents({
   accent: current,
   onChange,

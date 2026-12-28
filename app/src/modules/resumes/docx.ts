@@ -1,5 +1,5 @@
 import { writeZip } from '@/lib/zip';
-import { ACCENT_HEX, type ResumeDocument, type ResumeLook } from './types';
+import { ACCENT_HEX, type ResumeDocument, type ResumeFormat, type ResumeLook } from './types';
 
 /**
  * A resume as a Word file: real headings, real bullets, dates on a right tab, one column. The
@@ -23,6 +23,14 @@ const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const PACKAGE = 'http://schemas.openxmlformats.org/package/2006';
+/** Half-points, where it is not 44. */
+const NAME_SIZE: Partial<Record<ResumeFormat, number>> = {
+  compact: 34,
+  engineer: 38,
+  impact: 52,
+  leader: 56,
+  statement: 68,
+};
 /** Twentieths of a point: A4. */
 const PAGE = { width: 11906, height: 16838 };
 
@@ -36,7 +44,9 @@ interface Run {
 
 export function toDocx(document: ResumeDocument, look: ResumeLook): Buffer {
   const accent = ACCENT_HEX[look.accent].slice(1);
-  const small = look.format === 'compact';
+  const small = look.format === 'compact' || look.format === 'engineer';
+  const isSerif = look.format === 'consulting' || look.format === 'leader';
+  const isCentred = look.format === 'consulting';
   const margin = small ? 720 : 1000;
   const textWidth = PAGE.width - margin * 2;
   /** Half-points. */
@@ -92,6 +102,19 @@ export function toDocx(document: ResumeDocument, look: ResumeLook): Buffer {
           ),
         );
         break;
+      case 'proof':
+        for (const skill of section.skills) {
+          body.push(paragraph('Heading2', [{ text: skill.name }], { keep: true }));
+          body.push(
+            ...skill.points.map((item) =>
+              paragraph('ListBullet', [
+                { text: item.text },
+                { text: `  ${item.from}`, colour: '5B6072' },
+              ]),
+            ),
+          );
+        }
+        break;
       case 'experience':
         for (const job of section.jobs) {
           const hasMore = job.points.length > 0;
@@ -100,6 +123,10 @@ export function toDocx(document: ResumeDocument, look: ResumeLook): Buffer {
             paragraph('Heading2', [{ text: job.title }], { right: job.dates ?? '', keep: true }),
           );
           if (where) body.push(paragraph('Where', [{ text: where }], { keep: hasMore }));
+          if (job.link) {
+            const { text, href } = job.link;
+            body.push(paragraph('Where', [{ text, link: href }], { keep: hasMore }));
+          }
           body.push(...job.points.map((text) => paragraph('ListBullet', [{ text }])));
         }
         break;
@@ -108,41 +135,55 @@ export function toDocx(document: ResumeDocument, look: ResumeLook): Buffer {
           body.push(
             paragraph('Heading2', [{ text: entry.title }], {
               right: entry.dates ?? '',
-              keep: entry.place !== null,
+              keep: entry.place !== null || entry.marks !== undefined,
             }),
           );
-          if (entry.place) body.push(paragraph('Where', [{ text: entry.place }]));
+          const about = [entry.place, entry.marks].filter(Boolean).join(' · ');
+          if (about) body.push(paragraph('Where', [{ text: about }]));
         }
         break;
       case 'skills':
-        body.push(paragraph(null, [{ text: section.skills.join(', ') }]));
+        body.push(
+          ...(section.groups?.map((group) =>
+            paragraph(null, [
+              { text: `${group.title}: `, bold: true },
+              { text: group.skills.join(', ') },
+            ]),
+          ) ?? [paragraph(null, [{ text: section.skills.join(', ') }])]),
+        );
         break;
       case 'text':
-        body.push(...section.lines.map((text) => paragraph(null, [{ text }])));
+        body.push(
+          ...section.lines.map((text) =>
+            paragraph(section.isList ? 'ListBullet' : null, [{ text }]),
+          ),
+        );
     }
   }
 
-  const nameSize = { classic: 44, modern: 44, compact: 34, impact: 52 }[look.format];
+  const nameSize = NAME_SIZE[look.format] ?? 44;
+  const letters = isSerif ? 'Cambria' : 'Calibri';
+  const centre = isCentred ? '<w:jc w:val="center"/>' : '';
   const style = (id: string, name: string, p: string, r: string, basedOn = 'Normal') =>
     `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="${basedOn}"/><w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`;
   const sized = (half: number) => `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
-  const styles = `${HEAD}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Nirmala UI"/><w:color w:val="1F2433"/>${sized(size)}<w:lang w:val="en-IN" w:bidi="hi-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${small ? 20 : 60}" w:line="${small ? 245 : 264}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${[
+  const styles = `${HEAD}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${letters}" w:hAnsi="${letters}" w:eastAsia="${letters}" w:cs="Nirmala UI"/><w:color w:val="1F2433"/>${sized(size)}<w:lang w:val="en-IN" w:bidi="hi-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${small ? 20 : 60}" w:line="${small ? 245 : 264}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${[
     style(
       'Title',
       'Title',
-      `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>`,
+      `<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>${centre}`,
       `<w:b/><w:bCs/><w:color w:val="${accent}"/>${sized(nameSize)}`,
     ),
     style(
       'Subtitle',
       'Subtitle',
-      `<w:spacing w:after="${small ? 20 : 60}"/>`,
+      `<w:spacing w:after="${small ? 20 : 60}"/>${centre}`,
       `<w:color w:val="3D4256"/>${sized(size + 2)}`,
     ),
     style(
       'Contact',
       'Contact',
-      '<w:spacing w:after="0"/>',
+      `<w:spacing w:after="0"/>${centre}`,
       `<w:color w:val="3D4256"/>${sized(size - 1)}`,
     ),
     style(

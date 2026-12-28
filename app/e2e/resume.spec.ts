@@ -59,6 +59,24 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(preview(page)).toContainText('Key results');
   await page.getByTitle('Green').click();
 
+  // Templates are offered for the person's kind of role first, and all of them can be seen.
+  await expect(page.getByLabel('Templates for')).toHaveValue('product');
+  await page.getByLabel('Templates for').selectOption('all');
+  await expect(page.getByRole('radio', { name: 'Campus' })).toBeAttached();
+
+  // A project and marks are typed here, and are on the page at once.
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a project' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Refund tracker');
+  await page.getByLabel('What you did').fill('Built it in Go\nUsed by 300 people');
+  await expect(preview(page)).toContainText('Used by 300 people');
+  await page.getByRole('button', { name: 'Education', exact: true }).click();
+  await page
+    .getByLabel(/^Marks/)
+    .first()
+    .fill('8.4 CGPA');
+  await expect(preview(page)).toContainText('8.4 CGPA');
+
   // What to improve links to where it is fixed, and goes once it is.
   const improve = page.getByTestId('resume-improve');
   await expect(improve).toContainText('Add an email or phone number');

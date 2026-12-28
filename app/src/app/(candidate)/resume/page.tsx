@@ -27,8 +27,8 @@ export default async function ResumePage() {
               </ButtonLink>
             }
           >
-            A PDF, pasted text or your LinkedIn export. Once you have checked it, you can download
-            it in four formats and put it on the web.
+            A PDF, pasted text or your LinkedIn export. Once you have checked it, you can pick from
+            14 templates, download it and put it on the web.
           </EmptyState>
         </Card>
       </Stack>

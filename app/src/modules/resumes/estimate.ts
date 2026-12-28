@@ -61,6 +61,106 @@ export const MEASURE: Record<ResumeFormat, Measure> = {
     jobGap: 10,
     pointGap: 2.5,
   },
+  engineer: {
+    height: 770,
+    width: 515,
+    size: 9.5,
+    leading: 13.1,
+    head: 58,
+    heading: 30,
+    jobGap: 7,
+    pointGap: 1.6,
+  },
+  metrics: {
+    height: 758,
+    width: 507,
+    size: 10,
+    leading: 14.2,
+    head: 70,
+    heading: 34,
+    jobGap: 10,
+    pointGap: 2.5,
+  },
+  statement: {
+    height: 758,
+    width: 407,
+    size: 10,
+    leading: 14.2,
+    head: 104,
+    heading: 14,
+    jobGap: 10,
+    pointGap: 2.5,
+  },
+  studio: {
+    height: 758,
+    width: 345,
+    size: 9.8,
+    leading: 13.9,
+    head: 0,
+    heading: 38,
+    jobGap: 10,
+    pointGap: 2.5,
+  },
+  consulting: {
+    height: 762,
+    width: 503,
+    size: 10.2,
+    leading: 13.9,
+    head: 62,
+    heading: 30,
+    jobGap: 8,
+    pointGap: 1.8,
+  },
+  leader: {
+    height: 742,
+    width: 483,
+    size: 10.4,
+    leading: 14.8,
+    head: 110,
+    heading: 40,
+    jobGap: 11,
+    pointGap: 2.5,
+  },
+  timeline: {
+    height: 754,
+    width: 404,
+    size: 10,
+    leading: 14.2,
+    head: 66,
+    heading: 38,
+    jobGap: 13,
+    pointGap: 2.5,
+  },
+  skills: {
+    height: 754,
+    width: 503,
+    size: 10,
+    leading: 14.2,
+    head: 66,
+    heading: 42,
+    jobGap: 10,
+    pointGap: 2.5,
+  },
+  starter: {
+    height: 738,
+    width: 487,
+    size: 11,
+    leading: 16,
+    head: 82,
+    heading: 44,
+    jobGap: 12,
+    pointGap: 3.5,
+  },
+  campus: {
+    height: 770,
+    width: 519,
+    size: 9.5,
+    leading: 13.1,
+    head: 58,
+    heading: 32,
+    jobGap: 5,
+    pointGap: 1.5,
+  },
 };
 /** The average width of a letter, as a share of the type size. */
 const LETTER = 0.515;
@@ -78,7 +178,24 @@ function sectionHeight(section: ResumeDocSection, m: Measure, width: number): nu
     case 'summary':
       return m.heading + sum(section.paragraphs, (value) => text(value) + 2);
     case 'results':
+      if (section.items.every((item) => item.figure)) {
+        const count = section.items.length;
+        const across = width / count - 12;
+        const tall = section.items.map((item) => linesOf(item.text, across, 9) * 12.4);
+        return m.heading + 48 + Math.max(...tall);
+      }
       return m.heading + 16 + sum(section.items, (item) => text(item.text, 30) + m.leading + 5);
+    case 'proof':
+      return (
+        m.heading +
+        sum(
+          section.skills,
+          (skill) =>
+            m.leading +
+            7 +
+            sum(skill.points, (item) => text(`${item.text} ${item.from}`, 12) + m.pointGap),
+        )
+      );
     case 'experience':
       return (
         m.heading +
@@ -95,22 +212,31 @@ function sectionHeight(section: ResumeDocSection, m: Measure, width: number): nu
         m.heading + sum(section.entries, () => m.leading * (m.size < 9 ? 1 : 2) + m.jobGap / 2)
       );
     case 'skills':
-      return m.heading + text(section.skills.join(', '));
+      return (
+        m.heading +
+        (section.groups
+          ? sum(section.groups, (group) => text(group.skills.join(', '), 128) + 2)
+          : text(section.skills.join(', ')))
+      );
     case 'text':
       return m.heading + sum(section.lines, (value) => text(value));
   }
 }
 
+/** Templates that put these beside the main column, not in it. */
+const HAS_SIDE = new Set<ResumeFormat>(['modern', 'studio']);
+
 export function estimatePages(document: ResumeDocument, format: ResumeFormat): number {
   const m = MEASURE[format];
+  const hasSide = HAS_SIDE.has(format);
   let main = m.head;
-  let side = m.head + document.contact.length * m.leading;
+  let side = (format === 'studio' ? 110 : m.head) + document.contact.length * m.leading;
   for (const section of document.sections) {
-    if (format === 'modern' && section.kind === 'skills') {
+    if (hasSide && section.kind === 'skills') {
       side += m.heading + section.skills.length * (m.leading + 2);
-    } else if (format === 'modern' && section.kind === 'education') {
+    } else if (hasSide && section.kind === 'education') {
       side += sectionHeight(section, m, SIDE_WIDTH) + section.entries.length * m.leading;
     } else main += sectionHeight(section, m, m.width);
   }
-  return Math.max(1, Math.ceil(Math.max(main, format === 'modern' ? side : 0) / m.height));
+  return Math.max(1, Math.ceil(Math.max(main, hasSide ? side : 0) / m.height));
 }
