@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ConfirmedProfile } from '@/modules/profile';
+import { DESIGN, WEB_DESIGNS, type WebLook } from './web-resume/designs';
 
 // The Resume screens check contact lines in the browser with these schemas. Zod's faster
 // path writes code on the fly, which the security policy blocks and reports, so it is off there.
@@ -83,6 +84,11 @@ const extraLines = z.array(typed(300)).max(MAX_EXTRA_LINES);
 const itemKey = z.string().regex(/^[a-z0-9:.]{1,60}$/);
 const blankOr = <T extends z.ZodType<string>>(schema: T) => z.union([z.literal(''), schema]);
 
+/** The look of the page on the web. A palette belongs to its design. */
+const webLookSchema: z.ZodType<WebLook> = z
+  .object({ design: z.enum(WEB_DESIGNS), palette: z.string().max(20) })
+  .refine(({ design, palette }) => DESIGN[design].palettes.some((item) => item.id === palette));
+
 /** What a person chose for their own resume. Contact lines are typed here and used nowhere else. */
 export const resumeSettingsSchema = z.object({
   format: z.enum(RESUME_FORMATS),
@@ -147,6 +153,8 @@ export const resumeSettingsSchema = z.object({
       languages: [],
       marks: [],
     })),
+  /** Null until a design is chosen. One that no longer exists is no choice, and costs no other. */
+  web: webLookSchema.nullable().default(null).catch(null),
 });
 export type ResumeSettings = z.infer<typeof resumeSettingsSchema>;
 
@@ -159,6 +167,7 @@ export const DEFAULT_SETTINGS: ResumeSettings = {
   skillOrder: [],
   contact: { email: '', phone: '', city: null, links: [] },
   extras: { projects: [], achievements: [], certificates: [], languages: [], marks: [] },
+  web: null,
 };
 
 /** The only part of a profile a resume is made from. No pay, no preferences, no notice period. */
@@ -267,6 +276,8 @@ export const contactLineSchema = z.array(contactItem);
 export const publicContentSchema = z.object({
   document: resumeDocumentSchema,
   accent: z.enum(RESUME_ACCENTS),
+  /** Missing on a page from before there were designs: `lookFromAccent` stands in. */
+  web: webLookSchema.nullable().default(null).catch(null),
 });
 
 /** How a document is drawn. */

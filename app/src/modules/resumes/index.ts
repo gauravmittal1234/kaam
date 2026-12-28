@@ -47,6 +47,7 @@ export {
   contactLineSchema,
   BLOCK_REASON_LABEL,
   BLOCK_REASONS,
+  NO_CONTACT,
   type ContactItem,
   type PageContact,
   type ResumeDocument,

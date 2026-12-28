@@ -329,7 +329,7 @@ function WebCard({ web }: { web: WebPageSummary }) {
             ? 'Rolish took this page down.'
             : web.isLive
               ? web.hasChanged
-                ? 'Your profile has changed since you published.'
+                ? 'Your resume has changed since you published.'
                 : web.shown
               : 'One link to send instead of a file. You choose what it shows.'}
         </p>

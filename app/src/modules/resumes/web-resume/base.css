@@ -1,0 +1,158 @@
+/* What every design of the public web resume stands on. Plain CSS with plain class names, because
+   the page is one document without the app's build. Each design adds its own file. Sizes follow the
+   container and not the window, so the preview in the editor is the page itself. */
+.wr-page {
+  margin: 0;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.wr {
+  /** The height of the screen it is on. The editor gives its own. */
+  --wr-screen: 100vh;
+  container: wr / inline-size;
+  position: relative;
+  min-height: var(--wr-screen);
+  overflow-wrap: anywhere;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+@supports (height: 100svh) {
+  .wr {
+    --wr-screen: 100svh;
+  }
+}
+:where(.wr) *,
+:where(.wr) *::before,
+:where(.wr) *::after {
+  box-sizing: border-box;
+}
+:where(.wr) :is(h1, h2, h3, h4, p, ul, ol, li) {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+  font-size: inherit;
+}
+:where(.wr) :is(ul, ol) {
+  list-style: none;
+}
+:where(.wr) :is(i, small) {
+  font-style: normal;
+  font-size: inherit;
+}
+:where(.wr) strong {
+  font-weight: inherit;
+}
+:where(.wr) svg {
+  display: block;
+}
+:where(.wr) a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.wr a:focus-visible {
+  outline: 3px solid currentcolor;
+  outline-offset: 3px;
+}
+.wr-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.wr-contact a {
+  display: inline-block;
+}
+.wr-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.wr-foot a {
+  display: inline-block;
+  padding: 12px 0;
+}
+
+/* On paper: black on white, in one column, with nothing that only makes sense on a screen. */
+/* On paper: one plain column in the design's own letters. */
+@media print {
+  .wr.wr,
+  .wr.wr * {
+    position: static !important;
+    float: none !important;
+    width: auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    color: #111 !important;
+    background: none !important;
+    border-color: #999 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+    font-size: 11pt !important;
+    text-indent: 0 !important;
+    line-height: 1.45 !important;
+  }
+  .wr.wr {
+    container-type: normal;
+  }
+  .wr.wr *::before,
+  .wr.wr *::after {
+    display: none !important;
+  }
+  .wr.wr *::first-letter {
+    float: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #111 !important;
+    font: inherit !important;
+  }
+  .wr.wr :is(div, section, article, header, main, aside, ul, ol) {
+    display: block !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 0 !important;
+    columns: auto !important;
+  }
+  .wr.wr li {
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .wr.wr :is([class*='skills'], .ed-json) li {
+    display: inline-block !important;
+    margin: 0 14pt 0 0 !important;
+  }
+  .wr.wr :is(section, article, header, aside) {
+    margin: 0 0 12pt !important;
+    border: 0 !important;
+  }
+  .wr.wr h1,
+  .wr.wr h1 * {
+    font-size: 26pt !important;
+    line-height: 1.15 !important;
+  }
+  .wr.wr h2,
+  .wr.wr h2 * {
+    font-size: 14pt !important;
+    line-height: 1.3 !important;
+    margin: 0 0 4pt !important;
+  }
+  .wr.wr h3 {
+    font-weight: 700 !important;
+  }
+  .wr.wr :is(svg, nav, .wr-button, .wr-foot, [aria-hidden='true']) {
+    display: none !important;
+  }
+  .wr.wr article {
+    break-inside: avoid;
+  }
+}
