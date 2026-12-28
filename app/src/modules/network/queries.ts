@@ -1,6 +1,11 @@
 import { first, sqlPool, type Sql } from '@/lib/db/tx';
 import { companyIsReviewedSql } from '@/modules/companies';
-import { CONNECTIONS_PAGE_SIZE, type ImportFormat, type RoleGroup } from './constants';
+import {
+  CONNECTIONS_PAGE_SIZE,
+  type ImportFormat,
+  type KnownFrom,
+  type RoleGroup,
+} from './constants';
 import type { ParsedConnection } from './parse';
 
 /**
@@ -23,6 +28,10 @@ export interface ConnectionRow {
   roleGroupSource: 'rules' | 'ai' | 'candidate';
   isInLatestExport: boolean;
   linkedinOpenedAt: Date | null;
+  /** Set only for somebody added by hand. */
+  knownFrom: KnownFrom | null;
+  /** The candidate's own employer or college it was at. */
+  knownAt: string | null;
 }
 
 const COLUMNS = `id, first_name AS "firstName", last_name AS "lastName", profile_url AS "profileUrl",
@@ -30,7 +39,8 @@ const COLUMNS = `id, first_name AS "firstName", last_name AS "lastName", profile
   company_key AS "companyKey",
   CASE WHEN company_name IS NOT NULL THEN company_source END AS "companySource", position,
   role_group AS "roleGroup", role_group_source AS "roleGroupSource",
-  is_in_latest_export AS "isInLatestExport", linkedin_opened_at AS "linkedinOpenedAt"`;
+  is_in_latest_export AS "isInLatestExport", linkedin_opened_at AS "linkedinOpenedAt",
+  known_from AS "knownFrom", known_at AS "knownAt"`;
 
 /** 'candidate', 'hiring', or null when there is no such user. */
 export async function loadAccountKind(userId: number, tx: Sql = sqlPool()): Promise<string | null> {
@@ -121,12 +131,16 @@ export interface HeldPerson {
   firstName: string;
   lastName: string;
   connectedOn: string | null;
+  companyKey: string | null;
+  /** Added by hand, and in no file since. */
+  isByHand: boolean;
 }
 
 export async function loadHeldPeople(tx: Sql, userId: number): Promise<HeldPerson[]> {
   const { rows } = await tx.query<HeldPerson>(
     `SELECT id, match_key AS "matchKey", first_name AS "firstName", last_name AS "lastName",
-            to_char(connected_on, 'YYYY-MM-DD') AS "connectedOn"
+            to_char(connected_on, 'YYYY-MM-DD') AS "connectedOn", company_key AS "companyKey",
+            (known_from IS NOT NULL AND last_import_id IS NULL AND profile_url IS NULL) AS "isByHand"
      FROM connections WHERE user_id = $1`,
     [userId],
   );
@@ -430,9 +444,13 @@ export async function loadByAddress(
   );
 }
 
-export async function loadOne(userId: number, id: number): Promise<ConnectionRow | null> {
+export async function loadOne(
+  userId: number,
+  id: number,
+  tx: Sql = sqlPool(),
+): Promise<ConnectionRow | null> {
   return first(
-    await sqlPool().query<ConnectionRow>(
+    await tx.query<ConnectionRow>(
       `SELECT ${COLUMNS} FROM connections WHERE user_id = $1 AND id = $2`,
       [userId, id],
     ),
@@ -453,6 +471,54 @@ export async function insertByHand(
     ),
   );
   return (row as { id: number }).id;
+}
+
+/** Add somebody the candidate named, with where they work and how they know them. No address. */
+export async function insertKnown(
+  tx: Sql,
+  userId: number,
+  person: {
+    matchKey: string;
+    firstName: string;
+    lastName: string;
+    company: { name: string; key: string };
+    knownFrom: KnownFrom;
+    knownAt: string | null;
+  },
+): Promise<number> {
+  const row = first(
+    await tx.query<{ id: number }>(
+      `INSERT INTO connections (user_id, match_key, first_name, last_name, company_name,
+         company_key, company_source, known_from, known_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'candidate', $7, $8) RETURNING id`,
+      [
+        userId,
+        person.matchKey,
+        person.firstName,
+        person.lastName,
+        person.company.name,
+        person.company.key,
+        person.knownFrom,
+        person.knownAt,
+      ],
+    ),
+  );
+  return (row as { id: number }).id;
+}
+
+/** Say how the candidate knows somebody who is here already. */
+export async function updateKnown(
+  tx: Sql,
+  userId: number,
+  id: number,
+  knownFrom: KnownFrom,
+  knownAt: string | null,
+): Promise<void> {
+  await tx.query(
+    `UPDATE connections SET known_from = $3, known_at = $4, updated_at = now()
+     WHERE user_id = $1 AND id = $2`,
+    [userId, id, knownFrom, knownAt],
+  );
 }
 
 /** Set or clear a job title by hand. The rules place it again, unless the candidate chose the group. */

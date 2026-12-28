@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
 import {
+  addKnownPerson,
   deleteAllConnections,
   deleteConnection,
   listConnections,
@@ -36,6 +37,14 @@ export async function listConnectionsAction(
   return asCandidate('network.list_failed', async (user) => ({
     list: await listConnections(user.id, filter),
   }));
+}
+
+export async function addKnownPersonAction(input: unknown): Promise<ActionResult> {
+  return asCandidate('network.add_failed', async (user) => {
+    await addKnownPerson(user.id, input);
+    refresh();
+    return {};
+  });
 }
 
 export async function setConnectionCompanyAction(

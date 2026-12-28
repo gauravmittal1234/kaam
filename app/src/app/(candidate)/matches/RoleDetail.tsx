@@ -36,7 +36,6 @@ import {
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
 import { listConnectionsAtCompany } from '@/modules/network';
-import { KnownPeopleCard } from '@/modules/network/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
@@ -46,6 +45,8 @@ import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getConfirmedProfile } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { PhoneFold } from './PhoneFold';
+import { WhoAnswers } from './WhoAnswers';
+import { WordIn } from './WordIn';
 import own from './role.module.css';
 
 /** The strongest come first; the rest are one press away. */
@@ -282,6 +283,7 @@ export async function RoleDetail({
 
   const notices = (
     <>
+      <WhoAnswers companyId={role.companyId} />
       {standing && !standing.isReviewed ? (
         <p className={styles.notice} data-testid="not-reviewed">
           <Icon name="alert" size="sm" />
@@ -519,18 +521,11 @@ export async function RoleDetail({
       ) : null}
     </Card>
   );
-  const people =
-    known.total > 0 ? (
-      <div id="known-people" className={styles.anchor}>
-        <KnownPeopleCard
-          companyId={role.companyId}
-          companyName={role.companyName}
-          total={known.total}
-          people={known.people}
-          role={{ title: role.title, companyName: role.companyName }}
-        />
-      </div>
-    ) : null;
+  const people = (
+    <div id="known-people" className={styles.anchor}>
+      <WordIn userId={userId} role={role} known={known} />
+    </div>
+  );
   if (inPane) {
     return (
       <div className={own.pane}>

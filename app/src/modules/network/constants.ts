@@ -20,6 +20,10 @@ export const KNOWN_PEOPLE_SHOWN = 20;
 export const AI_SORTS_PER_DAY = 5;
 export const AI_SORT_TITLES_MAX = 150;
 
+/** How a candidate knows somebody they added by hand. */
+export const KNOWN_FROM = ['work', 'college', 'friend', 'other'] as const;
+export type KnownFrom = (typeof KNOWN_FROM)[number];
+
 export const FIELD_MAX = { name: 120, company: 200, position: 200, url: 300 } as const;
 
 export const ROLE_GROUPS = [

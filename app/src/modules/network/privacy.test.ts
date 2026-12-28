@@ -38,6 +38,7 @@ const relative = (file: string) => path.relative(SRC, file).split(path.sep).join
 const MAY_IMPORT = [
   'app/(candidate)/network/',
   'app/(candidate)/matches/RoleDetail.tsx',
+  'app/(candidate)/matches/WordIn.tsx',
   'app/(candidate-records)/pitches/[pitchId]/page.tsx',
   'app/actions/network.ts',
   'app/api/network/',

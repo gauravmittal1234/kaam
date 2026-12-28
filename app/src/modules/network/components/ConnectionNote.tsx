@@ -3,8 +3,16 @@
 import { useState } from 'react';
 import { Button, Icon, Segmented, TextAreaField } from '@/components/ui';
 import { safeLinkedInUrl } from '../linkedin';
-import { connectionMessage } from '../message';
+import { connectionMessage, forwardMessage } from '../message';
 import styles from './network.module.css';
+
+/** What a note is about. `forward` is the part to pass on, written by `forwardBlock`. */
+export interface NoteRole {
+  title: string;
+  companyName: string;
+  forward?: string;
+}
+type NoteKind = 'forward' | 'advice' | 'referral';
 
 export interface NoteTarget {
   id: number;
@@ -23,19 +31,25 @@ export function ConnectionNote({
   onOpened,
 }: {
   target: NoteTarget;
-  role?: { title: string; companyName: string } | null;
+  role?: NoteRole | null;
   onOpened?: () => void;
 }) {
-  const [kind, setKind] = useState<'advice' | 'referral'>('advice');
-  const [text, setText] = useState(() =>
-    connectionMessage({ firstName: target.firstName, role, kind: 'advice' }),
-  );
+  const write = (as: NoteKind) =>
+    as === 'forward' && role?.forward
+      ? forwardMessage(target.firstName, role.forward)
+      : connectionMessage({
+          firstName: target.firstName,
+          role,
+          kind: as === 'referral' ? 'referral' : 'advice',
+        });
+  const [kind, setKind] = useState<NoteKind>(role?.forward ? 'forward' : 'advice');
+  const [text, setText] = useState(() => write(kind));
   const [note, setNote] = useState<string | null>(null);
   const url = safeLinkedInUrl(target.profileUrl);
 
-  const choose = (next: 'advice' | 'referral') => {
+  const choose = (next: NoteKind) => {
     setKind(next);
-    setText(connectionMessage({ firstName: target.firstName, role, kind: next }));
+    setText(write(next));
     setNote(null);
   };
 
@@ -63,8 +77,15 @@ export function ConnectionNote({
           : 'Could not copy automatically. Select the message above and copy it.',
         url
           ? 'Their LinkedIn profile opened in a new tab. Paste the message there and send it yourself.'
-          : 'Your file has no LinkedIn address for this person, so nothing was opened. Find them on LinkedIn and paste the message there.',
+          : 'Paste it wherever you talk to them.',
       ].join(' '),
+    );
+  };
+  const openWhatsApp = () => {
+    // No number: WhatsApp asks whom to send it to. The text goes to WhatsApp alone.
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    setNote(
+      'WhatsApp opened with the message filled in. You choose the chat and press send there.',
     );
   };
 
@@ -73,6 +94,7 @@ export function ConnectionNote({
       <Segmented
         label="What the note asks for"
         options={[
+          ...(role?.forward ? [{ value: 'forward' as const, label: 'A note to pass on' }] : []),
           { value: 'advice', label: 'Ask for advice' },
           { value: 'referral', label: 'Ask for a referral' },
         ]}
@@ -82,8 +104,13 @@ export function ConnectionNote({
       <TextAreaField
         name={`note-${target.id}`}
         label={`Your note to ${target.firstName}`}
-        rows={6}
-        maxLength={1500}
+        rows={kind === 'forward' ? 12 : 6}
+        maxLength={2500}
+        hint={
+          kind === 'forward'
+            ? 'The reasons are lines from the posting and from your profile. Change anything you like.'
+            : undefined
+        }
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
@@ -94,10 +121,14 @@ export function ConnectionNote({
           disabled={!text.trim()}
           data-testid="copy-open-linkedin"
         >
-          Copy message and open LinkedIn
+          {url ? 'Copy message and open LinkedIn' : 'Copy message'}
+          <Icon name={url ? 'external' : 'copy'} size="sm" />
+        </Button>
+        <Button onClick={openWhatsApp} disabled={!text.trim()} data-testid="note-whatsapp">
+          Open WhatsApp
           <Icon name="external" size="sm" />
         </Button>
-        <span className={styles.small}>Rolish sends nothing. You paste it and press send.</span>
+        <span className={styles.small}>Rolish sends nothing. You press send.</span>
       </div>
       <p role="status" className={styles.noteDone} hidden={!note}>
         {note}

@@ -1,8 +1,10 @@
+export { AddPerson } from './AddPerson';
+export { WordBoard, type OpenSeat } from './WordBoard';
+export { default as wordStyles } from './word.module.css';
 export { ConnectionsBrowser, type HiringCompany } from './ConnectionsBrowser';
 export { KnownPeopleCard } from './KnownPeople';
 export { PanelPicture } from './PanelPicture';
 export { AiSortButton, DeleteAllConnections } from './NetworkControls';
-export { EmptySeats } from './Reach';
 export {
   ExportGuide,
   FileNote,
