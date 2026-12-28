@@ -332,3 +332,20 @@ footer{border-top:1px solid var(--line);background:var(--ground);padding:clamp(4
 @media print{.nav,footer,.toc,.end,.cta{display:none}section{padding:20px 0}}
 @media (max-width:420px){.tool-out .nums th,.tool-out .nums td,.prose .nums th,.prose .nums td{padding:10px 5px;font-size:14px}}
 @media print{.js-only,.quiet,.kin-s{display:none!important}.letter,.cv,.tool .table,.lines div{break-inside:avoid}.tool{display:block;background:none}.tool-out{position:static}.print-tool .reading,.print-tool .extra:not([open]){display:none}}
+
+/* pages that compare Rolish with others (see marks.py) */
+.cite{font-size:12px;line-height:0;vertical-align:4px;margin-left:3px}.prose .cite a{position:relative;color:var(--mute);text-decoration:none}.prose .cite a::after{content:"";position:absolute;inset:-9px -7px}.prose .cite a:hover{color:var(--ind);text-decoration:underline}
+.prose ol.sources{list-style:decimal;padding-left:26px}ol.sources li{display:list-item;scroll-margin-top:calc(var(--nav) + 20px)}ol.sources li>*{display:block}.prose ol.sources li:target{background:var(--mar-soft);box-shadow:0 0 0 8px var(--mar-soft);border-radius:4px}
+.either{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px}.either>div{padding:22px 24px}.either>div+div{border-left:1px solid var(--line)}
+.prose .either h3{font-size:18px;line-height:25px;margin:0 0 12px}.prose .either ul{padding-left:18px;gap:8px;font-size:16px;line-height:24px}
+.vs table{table-layout:fixed}.vs thead td,.vs thead th:first-child{width:22%}.vs thead td{background:var(--ground)}.vs tbody th,.all tbody th{background:none;color:var(--ink)}
+.wide>*{max-width:680px}.wide>.table{max-width:none}.wide>.kin{max-width:none;margin-bottom:0}.prose.wide{padding-top:clamp(28px,3vw,44px)}.wide h2{scroll-margin-top:calc(var(--nav) + 20px)}
+.all table{table-layout:fixed}.all th:nth-child(1){width:15%}.all th:nth-child(2){width:26%}.all th:nth-child(3){width:23%}.all th:nth-child(5){width:13%}
+@media (max-width:900px){
+  .all,.vs{overflow:visible}.all table,.vs table,.all tbody,.vs tbody{display:block}.all thead,.vs thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .all tr,.vs tr{display:grid;grid-template-columns:1fr 1fr;padding:18px 20px;gap:12px 20px}.all tbody th,.vs tbody th{grid-column:1/-1;padding:0}.all tbody th{font-size:19px;line-height:26px}.all td,.vs td{padding:0;min-width:0;overflow-wrap:break-word}
+  .all tbody th:nth-child(1){width:auto}.all tbody tr:first-child,.vs tbody tr:first-child{border-top:0}
+  .all td::before,.vs td::before{content:attr(data-of);display:block;font-size:14px;line-height:20px;color:var(--mute)}
+}
+@media (max-width:420px){.prose .table:not(.nums,.vs,.all) :is(th,td){padding:10px;font-size:15px}}
+@media (max-width:560px){.either{grid-template-columns:minmax(0,1fr)}.either>div{padding:18px 20px}.either>div+div{border-left:0;border-top:1px solid var(--line)}.all tr,.vs tr{padding:16px;gap:10px 16px}.all td,.vs td{font-size:15px;line-height:22px}}

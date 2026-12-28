@@ -1,0 +1,172 @@
+{
+ "name": "Indeed",
+ "group": "global",
+ "order": 3,
+ "page": true,
+ "site": "https://in.indeed.com/",
+ "sources": {
+  "app": {
+   "name": "Indeed in the App Store, India",
+   "url": "https://apps.apple.com/in/app/indeed-job-search/id309735670",
+   "checked": "2026-12-29"
+  },
+  "apply": {
+   "name": "Indeed Help, India: applying for a job",
+   "url": "https://in.indeed.com/help/job-seekers/articles/204652920-applying-for-a-job-on-indeed",
+   "checked": "2026-12-29"
+  },
+  "privacy": {
+   "name": "Indeed Help, India: your privacy settings",
+   "url": "https://in.indeed.com/help/job-seekers/articles/204524164-profile-settings-menu-managing-your-privacy",
+   "checked": "2026-12-29"
+  },
+  "rules": {
+   "name": "Indeed Help, India: rules for job seekers",
+   "url": "https://in.indeed.com/help/job-seekers/articles/360028540531-indeed-job-seeker-guidelines",
+   "checked": "2026-12-29"
+  },
+  "hire": {
+   "name": "Indeed for employers: how it works",
+   "url": "https://indeed.com/hire/how-indeed-works",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A search engine for jobs. It gathers listings from many places, and employers post on it too",
+   "source": "hire"
+  },
+  "suits": {
+   "say": "Anyone who wants one wide search, with pay and company reviews beside it",
+   "source": "app"
+  },
+  "price": {
+   "say": "Free for job seekers. The iPhone app sells nothing",
+   "source": "app"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "app"
+  },
+  "langs": {
+   "say": "The app works in English, Hindi and 28 other languages",
+   "source": "app"
+  },
+  "filters": {
+   "say": "Filters for remote, part-time, freelance and government work",
+   "source": "app"
+  },
+  "reviews": {
+   "say": "Company reviews and salary figures from other people",
+   "source": "app"
+  },
+  "two": {
+   "say": "Some jobs take the application on Indeed. Others send you to the employer’s site",
+   "source": "apply"
+  },
+  "track": {
+   "say": "An Applied tab. A job you finished on the employer’s site gets no confirmation from Indeed",
+   "source": "apply"
+  },
+  "edit": {
+   "say": "You cannot change an application after you send it",
+   "source": "apply"
+  },
+  "wait": {
+   "say": "Its own advice is to wait 1 to 2 weeks, follow up once at 2 to 3 weeks if you can, and move on after 3 to 4",
+   "source": "apply"
+  },
+  "hidden": {
+   "say": "Your profile is hidden from employers until you change it",
+   "source": "privacy"
+  },
+  "boss": {
+   "say": "You cannot hide your profile from one employer and stay visible to the rest",
+   "source": "privacy"
+  },
+  "bots": {
+   "say": "Its rules forbid bots and other automatic tools for applying",
+   "source": "rules"
+  },
+  "cap": {
+   "say": "It may limit how many applications you send in a day",
+   "source": "rules"
+  },
+  "sponsor": {
+   "say": "Employers can pay to have a job shown higher",
+   "source": "hire"
+  },
+  "resume": {
+   "say": "Upload a resume or build one",
+   "source": "app"
+  },
+  "s1": {
+   "say": "You search, open a job and press Apply with Indeed, or go on to the employer’s site.",
+   "source": "apply"
+  },
+  "s2": {
+   "say": "You add a resume and check what Indeed read from it.",
+   "source": "apply"
+  },
+  "s3": {
+   "say": "You answer the employer’s questions, add a cover letter if you like, and send.",
+   "source": "apply"
+  },
+  "s4": {
+   "say": "You follow it in the Applied tab. The employer may write through Indeed Messages.",
+   "source": "apply"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Jobs",
+   "them": "filters",
+   "us": "jobs"
+  },
+  {
+   "label": "How you apply",
+   "them": "two",
+   "us": "s4"
+  },
+  {
+   "label": "Can employers find you",
+   "them": "hidden",
+   "us": "seen"
+  },
+  {
+   "label": "How many a day",
+   "them": "cap",
+   "us": "pace"
+  },
+  {
+   "label": "Automatic applying",
+   "them": "bots",
+   "us": "approve"
+  },
+  {
+   "label": "Keeping track",
+   "them": "track",
+   "us": "track"
+  },
+  {
+   "label": "If nobody answers",
+   "them": "wait",
+   "us": "follow"
+  },
+  {
+   "label": "Resume",
+   "them": "resume",
+   "us": "resume"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}

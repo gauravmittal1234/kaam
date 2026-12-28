@@ -1,0 +1,167 @@
+{
+ "name": "Internshala",
+ "group": "india",
+ "order": 2,
+ "page": true,
+ "site": "https://internshala.com/",
+ "sources": {
+  "home": {
+   "name": "Internshala: home page",
+   "url": "https://internshala.com/",
+   "checked": "2026-12-29"
+  },
+  "guide": {
+   "name": "Internshala blog: a guide for students and freshers",
+   "url": "https://internshala.com/blog/internshala-for-internships/",
+   "checked": "2026-12-29"
+  },
+  "terms": {
+   "name": "Internshala: terms",
+   "url": "https://internshala.com/terms",
+   "checked": "2026-12-29"
+  },
+  "course": {
+   "name": "Internshala Trainings: data science course",
+   "url": "https://trainings.internshala.com/data-science-launchpad",
+   "checked": "2026-12-29"
+  },
+  "tips": {
+   "name": "Internshala blog: making a good application (2018)",
+   "url": "https://internshala.com/blog/how-to-make-a-successful-internship-application-on-internshala/",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A site for internships and first jobs, which also sells courses",
+   "source": "home"
+  },
+  "suits": {
+   "say": "Students and freshers with little or no work to show yet",
+   "source": "guide"
+  },
+  "price": {
+   "say": "Free to search and apply. Courses are paid and you do not need one to apply",
+   "source": "guide"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "guide"
+  },
+  "jobs": {
+   "say": "Internships and fresher jobs, more than 10,000 openings by its own count",
+   "source": "home"
+  },
+  "both": {
+   "say": "Lists paid and unpaid internships. The stipend, if any, is on the listing",
+   "source": "guide"
+  },
+  "form": {
+   "say": "Many listings ask why you should be hired, or set a few questions of their own",
+   "source": "tips"
+  },
+  "reply": {
+   "say": "You are expected to answer messages about your application within 72 hours",
+   "source": "terms"
+  },
+  "fees": {
+   "say": "Employers may not charge applicants. Test fees, deposits and document fees are all banned",
+   "source": "terms"
+  },
+  "noshow": {
+   "say": "You can be blocked for false details, or for not joining a job you accepted",
+   "source": "terms"
+  },
+  "promise": {
+   "say": "It does not promise a job",
+   "source": "terms"
+  },
+  "track": {
+   "say": "You can save listings, set alerts and follow applications in your account",
+   "source": "guide"
+  },
+  "course": {
+   "say": "One example: a 3-month data science course with placement help, on offer at ₹2,999 until 31 December",
+   "source": "course"
+  },
+  "courserule": {
+   "say": "The course page says it does not promise a job or internship, and gives a full refund only in the first 7 days",
+   "source": "course"
+  },
+  "resume": {
+   "say": "A free AI resume builder",
+   "source": "home"
+  },
+  "employers": {
+   "say": "Employers in India get one free listing and pay for more",
+   "source": "terms"
+  },
+  "open": {
+   "say": "Yes. You register and confirm your email",
+   "source": "guide"
+  },
+  "s1": {
+   "say": "You register, confirm your email and fill in your education and skills.",
+   "source": "guide"
+  },
+  "s2": {
+   "say": "You filter by field, place, length and stipend.",
+   "source": "guide"
+  },
+  "s3": {
+   "say": "You apply, and answer the questions on the listing.",
+   "source": "tips"
+  },
+  "s4": {
+   "say": "You follow it from your dashboard and answer the employer quickly.",
+   "source": "guide"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Who it suits",
+   "them": "suits",
+   "us": "suits"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "What the employer reads",
+   "them": "form",
+   "us": "send"
+  },
+  {
+   "label": "Pay on the listing",
+   "them": "both",
+   "us": "offer"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Keeping track",
+   "them": "track",
+   "us": "track"
+  },
+  {
+   "label": "Resume",
+   "them": "resume",
+   "us": "resume"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

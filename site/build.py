@@ -63,7 +63,12 @@ ADDING A CONTENT PAGE (a guide, a free tool, a gallery). Nothing in this file ch
          </div>
          <h2>How we count</h2> ...
 
-     A hub is `kind: hub`: the cards come first, then whatever the file says.
+     A hub is `kind: hub`: the cards come first, then whatever the file says. "cards: no" leaves the cards
+     out, and "menu: no" keeps it out of the header.
+
+     A page that compares Rolish with another product is `kind: compare`, content/compare/<name>.md. Its
+     facts, prices, sources and dates stand in logic/compare/<name>.json: see the marks in marks.py. The
+     build stops if one has no source or no date.
   3. A script goes beside the page under the same name (content/tools/notice-period.js) and is loaded on
      that page alone. Files to download go in content/files/ and are served from /files/.
      Ready to use: .field, .pair, .tool, .out, .note, .sample (words to copy: give it an id, and a
@@ -159,7 +164,7 @@ def marked(words):
     return '\n'.join(out)
 
 # ------------------------------------------------------------------ the content pages, read first: the menu and footer list them
-KINDS = ('hub', 'guide', 'tool')
+KINDS = ('hub', 'guide', 'tool', 'compare')
 NEEDS = ('kind', 'title', 'description', 'h1', 'name', 'intro', 'card', 'published', 'checked')
 def content_page(path):
     where = os.path.relpath(path, os.path.join(HERE, 'content')).replace(os.sep, '/')
@@ -168,7 +173,7 @@ def content_page(path):
     p = {k.strip(): v.strip() for k, v in (line.split(':', 1) for line in head[1].split('\n') if ':' in line)}
     p['address'] = '/' + where.rsplit('.', 1)[0] + '/'
     body = read('content', where)[head.end():].strip()
-    if where.endswith('.md'): m = marks.Marks(); body = m.finish(marked(m.start(body)))
+    if where.endswith('.md'): m = marks.Marks(where[len('compare/'):-3] if where.startswith('compare/') else None); body = m.finish(marked(m.start(body)))
     p['body'] = body
     script = path.rsplit('.', 1)[0] + '.js'
     p['script'] = script if os.path.exists(script) else None
@@ -228,9 +233,11 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     changed; a page with none is kept out of search engines and out of the sitemap."""
     here = ' aria-current="page"'
     links = ''.join(f'<a href="{a}"{here if a == address else ""}>{l}</a>' for a, l in NAV)
-    if HUBS:
+    # A hub with "menu: no" is left out of the header, and stands in the footer by its own name alone.
+    in_menu = [h for h in HUBS if h.get('menu') != 'no']
+    if in_menu:
         links += (f'<details class="more"><summary>Resources{ic("down")}</summary><div>'
-                  + ''.join(f'<a href="{h["address"]}"{here if h["address"] == address else ""}><b>{esc(h["name"])}</b><span>{esc(h["card"])}</span></a>' for h in HUBS) + '</div></details>')
+                  + ''.join(f'<a href="{h["address"]}"{here if h["address"] == address else ""}><b>{esc(h["name"])}</b><span>{esc(h["card"])}</span></a>' for h in in_menu) + '</div></details>')
     cta, cta_label = (SIGN_IN, 'Invited? Sign in') if IS_PRIVATE else ('/start.html', 'Get early access')
     more = '' if IS_PRIVATE else '<a href="/leave.html">Leave the list</a>'
     if IS_FINAL: more += ''.join(f'<a href="/{name}.html">{label}</a>' for name, label in POLICY_PAGES)
@@ -238,8 +245,8 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     if CONTACT: more += f'<a href="mailto:{esc(CONTACT)}">{esc(CONTACT)}</a>'
     resources = ''
     if HUBS:
-        shown = [p for hub in HUBS for p in [hub, *children(hub)[:4]]]
-        resources = '<div><h2>Resources</h2>' + ''.join(f'<a href="{p["address"]}">{esc(p["name"])}</a>' for p in shown[:10]) + '</div>'
+        shown = [p for hub in in_menu for p in [hub, *children(hub)[:4]]][:10] + [h for h in HUBS if h not in in_menu]
+        resources = '<div><h2>Resources</h2>' + ''.join(f'<a href="{p["address"]}">{esc(p["name"])}</a>' for p in shown) + '</div>'
     if not changed: head += '\n<meta name="robots" content="noindex">'
     if SITE:
         full = esc(SITE + address)
@@ -332,7 +339,9 @@ def content(p):
     more = f'<section class="wrap kin-s"><h2>Read next</h2>{cards([CONTENT[a] for a in p["related"]])}</section>' if p['related'] else ''
     schema = []
     if p['kind'] == 'hub':
-        body = f'{top}<div class="wrap">{cards(children(p))}</div>' + (reading(p['body']) if p['body'] else '') + f'<div class="wrap">{QUIET}</div>'
+        # "cards: no" is for a hub whose own words list its pages, at the full width.
+        body = (f'{top}<div class="wrap prose wide">{with_contents(p["body"])[0]}</div>' if p.get('cards') == 'no'
+                else f'{top}<div class="wrap">{cards(children(p))}</div>' + (reading(p['body']) if p['body'] else '')) + f'<div class="wrap">{QUIET}</div>'
     else:
         # A tool stands before the first heading, at the full width.
         cut = re.search(r'<h2', p['body']) if p['kind'] == 'tool' else None

@@ -1,0 +1,154 @@
+{
+ "name": "Weekday",
+ "group": "india",
+ "order": 6,
+ "page": true,
+ "site": "https://www.weekday.works/",
+ "sources": {
+  "day": {
+   "name": "Weekday: Day, its job agent on WhatsApp",
+   "url": "https://www.weekday.works/post/ai-job-apply",
+   "checked": "2026-12-29"
+  },
+  "home": {
+   "name": "Weekday: home page",
+   "url": "https://www.weekday.works/",
+   "checked": "2026-12-29"
+  },
+  "cand": {
+   "name": "Weekday: for candidates",
+   "url": "https://www.weekday.works/candidates",
+   "checked": "2026-12-29"
+  },
+  "yc": {
+   "name": "Y Combinator: Weekday",
+   "url": "https://www.ycombinator.com/companies/weekday",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A recruiting company whose agent, Day, finds and applies to jobs with you over WhatsApp",
+   "source": "day"
+  },
+  "suits": {
+   "say": "People in tech, product, design and data who want to search without another app",
+   "source": "day"
+  },
+  "price": {
+   "say": "Free for job seekers, with no paid plan",
+   "source": "day"
+  },
+  "runs": {
+   "say": "WhatsApp and a website",
+   "source": "day"
+  },
+  "jobs": {
+   "say": "Day searches Weekday’s own job board and no other",
+   "source": "day"
+  },
+  "ask": {
+   "say": "It applies only after you reply “apply”. Reply “stop” to end it",
+   "source": "day"
+  },
+  "data": {
+   "say": "You can ask Day to delete your data at any time",
+   "source": "day"
+  },
+  "refer": {
+   "say": "You can ask for a referral from people who agreed to give them",
+   "source": "cand"
+  },
+  "outside": {
+   "say": "Its candidates page also offers help with jobs on other sites, through AI Apply",
+   "source": "cand"
+  },
+  "write": {
+   "say": "Weekday may contact you by email, WhatsApp or phone",
+   "source": "cand"
+  },
+  "pays": {
+   "say": "Employers pay 15% of the yearly pay when they hire, or a custom plan",
+   "source": "home"
+  },
+  "who": {
+   "say": "Founded in 2021, based in Bengaluru, and backed by Y Combinator",
+   "source": "yc"
+  },
+  "base": {
+   "say": "It says it holds contact details for more than 250 million people in India and the US, and uses them to write to candidates for employers",
+   "source": "yc"
+  },
+  "tools": {
+   "say": "Free calculators and other small tools",
+   "source": "home"
+  },
+  "open": {
+   "say": "Yes. You send “Hi” on WhatsApp",
+   "source": "day"
+  },
+  "s1": {
+   "say": "You send “Hi” to its number on WhatsApp.",
+   "source": "day"
+  },
+  "s2": {
+   "say": "You give your role, experience, pay and city, or send your resume.",
+   "source": "day"
+  },
+  "s3": {
+   "say": "It sends a short list of matching jobs.",
+   "source": "day"
+  },
+  "s4": {
+   "say": "You reply “apply” to the ones you want, and updates come in the chat.",
+   "source": "day"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Where you use it",
+   "them": "runs",
+   "us": "chat"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "Your say",
+   "them": "ask",
+   "us": "approve"
+  },
+  {
+   "label": "A way in through people",
+   "them": "refer",
+   "us": "known"
+  },
+  {
+   "label": "Who writes to you",
+   "them": "write",
+   "us": "seen"
+  },
+  {
+   "label": "Who pays",
+   "them": "pays",
+   "us": "employers"
+  },
+  {
+   "label": "Price for you",
+   "them": "price",
+   "us": "price"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  }
+ ]
+}

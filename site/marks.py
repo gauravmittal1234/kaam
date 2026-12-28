@@ -10,6 +10,19 @@
   @resume(key)                    a full sample resume from logic/resumes.json, with its files
   @filled(key)                    a table or a mail made by the tools themselves: see logic/filled.mjs
   @pay(12)                        monthly in-hand pay for a CTC of 12 lakh, from the same file
+
+For the pages that compare Rolish with others. What we say about a product stands once, in
+logic/compare/<name>.json, each fact with its source and the day it was checked. On the page of a
+product, content/compare/<name>.md, a fact is called by its name; elsewhere by name.fact:
+
+  @f(price) or @f(naukri.price)   the fact, with the number of its source
+  @steps(s1,s2) @facts(a,b)       facts as a numbered list, and as a plain list
+  @versus                         the table of that product beside Rolish, from "rows"
+  @hub(india)                     the table of every product in a group
+  @open                           who we are, that Rolish is not open, and that we are not connected
+  ```choose                       two lists side by side; a line that is not "- ..." starts a list
+  @sources                        lists these sources too, by number
+The build stops on a fact with no source or no date, and on money written in the page itself.
 """
 import datetime, html, json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +32,32 @@ def load(*path):
 SOURCES = load('logic', 'sources.json')
 RESUMES = load('logic', 'resumes.json')
 FILLED = load('logic', 'filled.json')
+GROUPS = ('india', 'global', 'apply', 'outreach', 'resume', 'ours')
+MONEY = re.compile(r'(₹|US\$|\$|Rs\.?)\s?\d')
+def faults(slug, p):
+    """What is missing in the data of one product. A fact nobody can check does not go on the site."""
+    out = [f'no "{k}"' for k in ('name', 'group', 'order', 'page', 'site', 'sources', 'facts', 'rows') if k not in p]
+    if out: return out
+    if p['group'] not in GROUPS: out.append(f'the group "{p["group"]}"')
+    # A day of room for the dates: a server on UTC is behind India.
+    for key, s in p['sources'].items():
+        if not s.get('name'): out.append(f'source "{key}" has no name')
+        if not str(s.get('url', '')).startswith('/' if slug == 'rolish' else 'https://'): out.append(f'source "{key}" has no address')
+        try:
+            if datetime.date.fromisoformat(s.get('checked', '')) > datetime.date.today() + datetime.timedelta(1): out.append(f'source "{key}" was checked on a day to come')
+        except ValueError: out.append(f'source "{key}" has no date')
+    for key, f in p['facts'].items():
+        if not f.get('say', '').strip(): out.append(f'fact "{key}" is empty')
+        if f.get('source') not in p['sources']: out.append(f'fact "{key}" has no source')
+    out += [f'no fact "{key}", which the big table needs' for key in ('what', 'suits', 'price', 'runs') if key not in p['facts']]
+    for row in p['rows']:
+        if row['them'] not in p['facts']: out.append(f'row "{row["label"]}" asks for the fact "{row["them"]}"')
+        if row['us'] not in COMPARE.get('rolish', p)['facts']: out.append(f'row "{row["label"]}" asks for the Rolish fact "{row["us"]}"')
+    return out
+COMPARE = {name[:-5]: load('logic', 'compare', name) for name in sorted(os.listdir(os.path.join(HERE, 'logic', 'compare'))) if name.endswith('.json')}
+for _slug, _p in COMPARE.items():
+    if faults(_slug, _p): raise SystemExit(f'The site was not built. site/logic/compare/{_slug}.json: ' + '; '.join(faults(_slug, _p)))
+
 def day(iso, short=False):
     d = datetime.date.fromisoformat(iso)
     return f'{d.day} {d:%b %Y}' if short else f'{d.day} {d:%B %Y}'
@@ -57,7 +96,37 @@ def resume(key):
     return f'<div class="cv" role="group" aria-label="Sample resume: {esc(r["label"])}"><p class="cv-n">{esc(r["name"])}</p><p class="cv-c">{esc(r["contact"])}</p>{"".join(section(s) for s in r["sections"])}</div>{files}'
 
 class Marks:
-    def __init__(self): self.kept, self.used = [], []
+    def __init__(self, product=None): self.kept, self.used, self.cited, self.product = [], [], [], product
+    def fact(self, name, dated=True):
+        """A fact as it stands in the data, the number of its source, and the day for a price."""
+        slug, _, key = name.strip().rpartition('.')
+        slug = slug or self.product
+        if key not in COMPARE.get(slug, {'facts': {}})['facts']: raise SystemExit(f'The site was not built. No fact is called "{name}" in site/logic/compare/{slug}.json.')
+        f = COMPARE[slug]['facts'][key]
+        if (slug, f['source']) not in self.cited: self.cited.append((slug, f['source']))
+        n, s = self.cited.index((slug, f['source'])) + 1, COMPARE[slug]['sources'][f['source']]
+        when = f' <small class="src">Checked {day(s["checked"])}.</small>' if dated and MONEY.search(f['say']) else ''
+        end = '' if f['say'][-1] in '.?!' else '.'
+        return f'{esc(f["say"])}{end}<sup class="cite"><a href="#source-{n}" aria-label="Source {n}">{n}</a></sup>{when}'
+    def versus(self):
+        p = COMPARE[self.product]
+        rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{esc(r["label"])}</th><td role="cell" data-of="{esc(p["name"])}">{self.fact(r["them"])}</td><td role="cell" data-of="Rolish">{self.fact("rolish." + r["us"])}</td></tr>' for r in p['rows'])
+        return f'<div class="table vs"><table role="table"><thead role="rowgroup"><tr role="row"><td role="cell"></td><th scope="col" role="columnheader">{esc(p["name"])}</th><th scope="col" role="columnheader">Rolish</th></tr></thead><tbody role="rowgroup">{rows}</tbody></table></div>'
+    def hub(self, group):
+        def name(slug, p): return f'<a href="{f"/compare/{slug}/" if p["page"] else html.escape(p["site"])}">{esc(p["name"])}</a>'
+        ones = sorted(((slug, p) for slug, p in COMPARE.items() if p['group'] == group), key=lambda x: x[1]['order'])
+        cells = lambda slug: ''.join(f'<td role="cell" data-of="{label}">{self.fact(f"{slug}.{key}")}</td>' for label, key in (('What it is', 'what'), ('Who it suits', 'suits'), ('Price', 'price'), ('Where it runs', 'runs')))
+        rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{name(slug, p)}</th>{cells(slug)}</tr>' for slug, p in ones)
+        return f'<div class="table all"><table role="table"><thead role="rowgroup"><tr role="row">{"".join(f"""<th scope="col" role="columnheader">{h}</th>""" for h in ("Name", "What it is", "Who it suits", "Price", "Where it runs"))}</tr></thead><tbody role="rowgroup">{rows}</tbody></table></div>'
+    def open(self):
+        who = f' We are not connected to {esc(COMPARE[self.product]["name"])}.' if self.product else ' We are not connected to any of the others.'
+        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free and no price has been set.{who}</p>'
+    def choose(self, words):
+        lists = []
+        for line in filter(None, (l.strip() for l in words.split('\n'))):
+            if line.startswith('- '): lists[-1][1].append(line[2:])
+            else: lists.append((line, []))
+        return '<div class="either">' + ''.join(f'<div><h3>{esc(h)}</h3><ul>{"".join(f"<li>{esc(l)}</li>" for l in ls)}</ul></div>' for h, ls in lists) + '</div>'
     def keep(self, words, block=True):
         self.kept.append(words)
         return f'<!--m{len(self.kept) - 1}-->' if block else f'@@m{len(self.kept) - 1}@@'
@@ -70,13 +139,22 @@ class Marks:
         def written(m):
             subject, _, body = m[2].partition('\n') if m[2].startswith('Subject:') else ('', '', m[2])
             return self.keep(mail(m[1], subject.removeprefix('Subject:').strip(), body))
+        if (self.product or '@f(' in words or '@hub(' in words) and MONEY.search(words): raise SystemExit(f'The site was not built. A page that compares has a price in its own words: "{MONEY.search(words)[0]}". Put it in site/logic/compare.')
+        words = re.sub(r'^```choose\n(.*?)\n```$', lambda m: self.keep(self.choose(m[1])), words, flags=re.S | re.M)
+        words = re.sub(r'^@open$', lambda m: self.keep(self.open()), words, flags=re.M)
+        words = re.sub(r'^@versus$', lambda m: self.keep(self.versus()), words, flags=re.M)
+        words = re.sub(r'^@hub\((\w+)\)$', lambda m: self.keep(self.hub(m[1])), words, flags=re.M)
+        for mark, tag in (('steps', 'ol'), ('facts', 'ul')):
+            words = re.sub(rf'^@{mark}\(([\w.,\s-]+)\)$', lambda m: self.keep(f'<{tag}>' + ''.join(f'<li>{self.fact(k)}</li>' for k in m[1].split(',')) + f'</{tag}>'), words, flags=re.M)
+        words = re.sub(r'@f\(([\w.-]+)\)', lambda m: self.keep(self.fact(m[1]), False), words)
         words = re.sub(r'^```mail (\S+)\n(.*?)\n```$', written, words, flags=re.S | re.M)
         words = re.sub(r'@src\(([\w-]+)\)', lambda m: self.source(m[1]), words)
         words = re.sub(r'^@resume\(([\w-]+)\)$', lambda m: self.keep(resume(m[1])), words, flags=re.M)
         words = re.sub(r'@filled\(([\w-]+)\)', lambda m: self.keep(filled(m[1])), words)
         words = re.sub(r'@pay\((\d+)\)', lambda m: FILLED['inHand'][m[1]], words)
         return re.sub(r'^@sources$', lambda m: self.keep('<ul class="sources">' + ''.join(
-            f'<li><a href="{html.escape(SOURCES[k]["url"])}">{esc(SOURCES[k]["name"])}</a><span>Checked {day(SOURCES[k]["checked"])}</span></li>' for k in self.used) + '</ul>'), words, flags=re.M)
+            f'<li><a href="{html.escape(SOURCES[k]["url"])}">{esc(SOURCES[k]["name"])}</a><span>Checked {day(SOURCES[k]["checked"])}</span></li>' for k in self.used) + '</ul>' if self.used else '<ol class="sources">' + ''.join(
+            f'<li id="source-{n}"><a href="{html.escape(COMPARE[p]["sources"][k]["url"])}">{esc(COMPARE[p]["sources"][k]["name"])}</a> <span>Checked {day(COMPARE[p]["sources"][k]["checked"])}</span></li>' for n, (p, k) in enumerate(self.cited, 1)) + '</ol>'), words, flags=re.M)
     def finish(self, words): return re.sub(r'<!--m(\d+)-->|@@m(\d+)@@', lambda m: self.kept[int(m[1] or m[2])], words)
 
 def script(words):

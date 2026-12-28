@@ -1,0 +1,157 @@
+{
+ "name": "Naukri",
+ "group": "india",
+ "order": 1,
+ "page": true,
+ "site": "https://www.naukri.com/",
+ "sources": {
+  "app": {
+   "name": "Naukri in the App Store, India",
+   "url": "https://apps.apple.com/in/app/naukri-com-job-search/id482877505",
+   "checked": "2026-12-29"
+  },
+  "call": {
+   "name": "Info Edge, call with investors, 28 May 2026 (PDF)",
+   "url": "https://www.infoedge.in/pdfs/financial_pdfs/f_Earnings/investor-concall-transcript-28May2026.pdf",
+   "checked": "2026-12-29"
+  }
+ },
+ "facts": {
+  "what": {
+   "say": "A large general job site for India",
+   "source": "app"
+  },
+  "suits": {
+   "say": "People looking for work in India, in most fields",
+   "source": "app"
+  },
+  "price": {
+   "say": "Free to use. In the iPhone app, Naukri Pro is ₹1,429 for 1 month, ₹2,899 for 3 and ₹4,299 for 6",
+   "source": "app"
+  },
+  "runs": {
+   "say": "Website and phone app",
+   "source": "app"
+  },
+  "jobs": {
+   "say": "Openings across India",
+   "source": "app"
+  },
+  "size": {
+   "say": "About 115 million resumes, with around 21,000 more each day in early 2026",
+   "source": "call"
+  },
+  "owner": {
+   "say": "Info Edge (India) Ltd",
+   "source": "app"
+  },
+  "found": {
+   "say": "Recruiters search the resumes on it. In 2026 it added a separate search for people on higher pay",
+   "source": "call"
+  },
+  "alerts": {
+   "say": "Job suggestions, and up to 5 job alerts you set yourself",
+   "source": "app"
+  },
+  "track": {
+   "say": "Shows what the recruiter did with your application",
+   "source": "app"
+  },
+  "resume": {
+   "say": "An AI resume maker in the app. Resume writing by a person is sold from ₹4,699 to ₹9,899",
+   "source": "app"
+  },
+  "mock": {
+   "say": "A live AI interviewer, sold at ₹749 in the iPhone app",
+   "source": "app"
+  },
+  "mocks": {
+   "say": "The company says 1.5 million people a month use its AI practice interviews",
+   "source": "call"
+  },
+  "band": {
+   "say": "The head of its parent company told investors that Naukri is reasonably strong for jobs paying ₹20 to ₹50 lakh, and that LinkedIn is stronger for very senior hiring",
+   "source": "call"
+  },
+  "paid": {
+   "say": "Paid services for job seekers brought in about ₹176 crore in the last financial year",
+   "source": "call"
+  },
+  "open": {
+   "say": "Yes. Anyone can make a profile",
+   "source": "app"
+  },
+  "gets": {
+   "say": "Your profile, with the resume you added or built",
+   "source": "app"
+  },
+  "s1": {
+   "say": "You make a profile and add your resume, or build one in the app.",
+   "source": "app"
+  },
+  "s2": {
+   "say": "It suggests openings. You can add up to 5 alerts of your own.",
+   "source": "app"
+  },
+  "s3": {
+   "say": "You apply, and see what the recruiter does with it.",
+   "source": "app"
+  },
+  "s4": {
+   "say": "Recruiters also search the resumes and can come to you.",
+   "source": "call"
+  }
+ },
+ "rows": [
+  {
+   "label": "What it is",
+   "them": "what",
+   "us": "what"
+  },
+  {
+   "label": "Open to you today",
+   "them": "open",
+   "us": "open"
+  },
+  {
+   "label": "Jobs",
+   "them": "jobs",
+   "us": "jobs"
+  },
+  {
+   "label": "What the company gets",
+   "them": "gets",
+   "us": "send"
+  },
+  {
+   "label": "Can recruiters find you",
+   "them": "found",
+   "us": "seen"
+  },
+  {
+   "label": "Alerts and follow-up",
+   "them": "alerts",
+   "us": "follow"
+  },
+  {
+   "label": "After you apply",
+   "them": "track",
+   "us": "track"
+  },
+  {
+   "label": "Resume help",
+   "them": "resume",
+   "us": "resume"
+  },
+  {
+   "label": "Interview practice",
+   "them": "mock",
+   "us": "prep"
+  },
+  {
+   "label": "Price",
+   "them": "price",
+   "us": "price"
+  }
+ ]
+}
