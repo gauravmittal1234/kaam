@@ -131,8 +131,9 @@
   left: 5px;
 }
 .meta > .name {
-  flex: 0 100 auto;
-  min-width: 110px;
+  /* As wide as the name. With little room it and the place give way together. */
+  flex: 0 2 auto;
+  min-width: 3ch;
   color: var(--ink2);
   font-weight: 500;
   overflow: hidden;
@@ -140,7 +141,7 @@
 }
 .meta > .place {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 3ch;
   overflow: hidden;
   text-overflow: ellipsis;
 }

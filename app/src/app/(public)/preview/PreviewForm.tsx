@@ -33,7 +33,8 @@ export function PreviewForm({
   const [picked, setPicked] = useState<{ from: typeof roles; roleId: number } | null>(null);
   const idea = useRef<HTMLHeadingElement>(null);
   const canAddResume = nextAfterIdea !== null && roles !== null && roles.length > 0;
-  const pickedId = picked && picked.from === roles ? picked.roleId : (roles?.[0]?.roleId ?? 0);
+  const isPicked = picked !== null && picked.from === roles;
+  const pickedId = isPicked ? picked.roleId : (roles?.[0]?.roleId ?? 0);
   useEffect(() => {
     if (roles) results.current?.focus();
   }, [roles]);
@@ -167,6 +168,7 @@ export function PreviewForm({
           key={roles.map((role) => role.roleId).join()}
           roles={roles}
           pickedId={pickedId}
+          isPicked={isPicked}
           onPick={(roleId) => setPicked({ from: roles, roleId })}
           title={idea}
           before={next}

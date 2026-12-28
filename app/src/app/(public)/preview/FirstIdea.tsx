@@ -30,6 +30,7 @@ const nameOf = (role: PreviewRole) => `${role.title}, ${role.companyName}`;
 export function FirstIdea({
   roles,
   pickedId,
+  isPicked,
   onPick,
   title,
   before,
@@ -37,6 +38,8 @@ export function FirstIdea({
 }: {
   roles: PreviewRole[];
   pickedId: number;
+  /** They chose this job themselves. If not, the first answer is about the job that fits best. */
+  isPicked: boolean;
   onPick: (roleId: number) => void;
   title: RefObject<HTMLHeadingElement | null>;
   /** The last step, until there is an idea and once there is. */
@@ -87,6 +90,11 @@ export function FirstIdea({
       } | null;
       if (!response.ok || !answer?.ideas) return setError(answer?.error ?? NO_ANSWER);
       setIdeas(answer.ideas);
+      const best = answer.ideas.reduce<RoleIdea | null>(
+        (most, each) => (each.pairs.length > (most?.pairs.length ?? 0) ? each : most),
+        null,
+      );
+      if (!isPicked && best) onPick(best.roleId);
       // It has done its work here too.
       setFile(null);
       setText('');
@@ -236,7 +244,7 @@ export function FirstIdea({
           )}
         </Card>
       </section>
-      {ideas ? after : before}
+      {ideas?.some((idea) => idea.roleId === role.roleId && idea.pairs.length > 0) ? after : before}
     </>
   );
 }
