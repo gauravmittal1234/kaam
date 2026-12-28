@@ -2,6 +2,7 @@ import { getCompany, type CompanyRecord } from '@/modules/companies';
 import { getConfirmedProfile, type ConfirmedProfile } from '@/modules/profile';
 import { getCompanyResearch, getKnownFacts, type CompanyResearch } from '@/modules/research';
 import { getRole, type RoleDetail } from '@/modules/roles';
+import { NO_POSTING_LINE } from './direct';
 import type { PitchRow } from './queries';
 import { resumeCheckLines, resumeCheckUnits } from './resume';
 import type { DocKind } from './schema';
@@ -25,7 +26,7 @@ export async function loadContext(
 ): Promise<PitchContext | null> {
   const [profile, role, company] = await Promise.all([
     getConfirmedProfile(pitch.userId),
-    getRole(pitch.roleId),
+    getRole(pitch.roleId, pitch.userId),
     getCompany(pitch.companyId),
   ]);
   if (!profile || !role) return null;
@@ -63,13 +64,13 @@ export function withGreeting(body: string, greeting: string): string | null {
 
 /**
  * Lines that are never sent to the AI: the greeting, the sign-off with the candidate's name
- * and the line about the attachments, which the program itself writes.
+ * and the lines about the attachments and about no posting, which the program itself writes.
  */
 export function isExemptUnit(text: string, profile: ConfirmedProfile): boolean {
   const folded = fold(text).replace(/[,.]$/, '');
   if (folded === fold(profile.fullName)) return true;
   if (folded === fold(profile.fullName.split(/\s+/)[0] ?? '')) return true;
-  if (text.trim() === ATTACHMENT_LINE) return true;
+  if (text.trim() === ATTACHMENT_LINE || text.trim() === NO_POSTING_LINE) return true;
   return GREETING.test(text.trim());
 }
 

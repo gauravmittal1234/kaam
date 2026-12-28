@@ -143,6 +143,9 @@ export async function listCompaniesOnHold() {
     .limit(500);
 }
 
+/** What one candidate named for themselves is theirs, not something for staff to act on. */
+const NOT_PRIVATE = eq(companies.isPrivate, false);
+
 /** A name typed by a person, as a pattern: what it holds means itself. */
 const contains = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
@@ -153,7 +156,7 @@ export async function findCompaniesByName(text: string) {
   return getDb()
     .select({ name: companies.name, ...standingColumns })
     .from(companies)
-    .where(and(ilike(companies.name, contains(wanted)), isNull(companies.deletedAt)))
+    .where(and(ilike(companies.name, contains(wanted)), isNull(companies.deletedAt), NOT_PRIVATE))
     .orderBy(sql`length(${companies.name})`, asc(companies.id))
     .limit(25);
 }

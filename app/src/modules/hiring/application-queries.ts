@@ -95,6 +95,9 @@ export async function loadPitchesToTakeIn(
         isNotNull(pitches.approvedCandidateName),
         isNull(companies.deletedAt),
         COMPANY_IS_REVIEWED,
+        // A pitch for a job the candidate added, or for none, answers no role of the company's.
+        sql`NOT EXISTS (SELECT 1 FROM roles r
+          WHERE r.id = ${pitches.roleId} AND r.owner_user_id IS NOT NULL)`,
         sql`EXISTS (SELECT 1 FROM users u JOIN hiring_profiles h ON h.user_id = u.id
           WHERE u.company_id = ${pitches.companyId} AND u.kind = 'hiring'
             AND u.is_work_email_verified AND u.deleted_at IS NULL
@@ -168,7 +171,7 @@ export async function companyOwnsRole(companyId: number, roleId: number): Promis
   const [row] = await getDb()
     .select({ id: roles.id })
     .from(roles)
-    .where(and(eq(roles.id, roleId), eq(roles.companyId, companyId)))
+    .where(and(eq(roles.id, roleId), eq(roles.companyId, companyId), isNull(roles.ownerUserId)))
     .limit(1);
   return row !== undefined;
 }

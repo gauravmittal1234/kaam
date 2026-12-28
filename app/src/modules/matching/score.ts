@@ -426,6 +426,9 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       'note',
       'Remote, but the posting does not say from which countries. Check before you apply.',
     );
+  } else if (role.namedPlaces?.length === 0 && !role.isInIndia && !role.isRemoteUnclear) {
+    // Only a job the candidate added can come without a place.
+    add('location', null, 'note', 'The posting does not say where the work is. Check first.');
   } else if (role.isInIndia && role.indiaCities.length === 0 && !role.isRemoteIndia) {
     add('location', 0.5, 'note', 'In India, but the posting names no city we recognise.');
   } else {
@@ -433,7 +436,9 @@ export function scoreRole(input: ScoreInput): ScoreResult {
       ? `In ${list(role.indiaCities)}`
       : role.isRemoteIndia
         ? 'Remote within India'
-        : 'Remote, with no country named';
+        : role.namedPlaces?.length
+          ? `In ${list(role.namedPlaces)}`
+          : 'Remote, with no country named';
     const wanted = [asked, preferences.isOpenToRemote ? '' : 'are not open to remote']
       .filter(Boolean)
       .join(' and ');

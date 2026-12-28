@@ -28,6 +28,8 @@ export interface PitchDocuments {
    * it would also appear for the company's hiring team on Rolish. Only then may it.
    */
   isRolishCopyAgreed: boolean;
+  /** For a job the candidate added, or for none: never an application on Rolish. */
+  isPrivateRole: boolean;
   subject: string;
   body: string;
   caseStudyTitle: string | null;
@@ -88,6 +90,7 @@ export async function getPitchDocuments(
     roleTitle: context.role.title,
     companyName: context.role.companyName,
     isRoleOpen: context.role.isOpen,
+    isPrivateRole: context.role.isPrivate,
     candidateName,
     sentAt: pitch.sentAt,
     isRolishCopyAgreed:

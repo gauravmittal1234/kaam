@@ -2,13 +2,20 @@
  * Roles: open positions read from companies' public job boards. Other modules import
  * from here only.
  */
-import { loadMatchableRoles, loadRole, loadSyncRuns, loadSyncSummary } from './queries';
+import {
+  loadAddedRoles,
+  loadMatchableRoles,
+  loadRole,
+  loadSyncRuns,
+  loadSyncSummary,
+} from './queries';
 import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 
 export { INDIA_CITIES, indiaCityOf, type PlacedLocation } from './location';
 export { INDIA_FITS, type IndiaFit, type RoleProvider } from './schema';
 export { importManualRoles, syncCompanyRoles } from './sync';
-export { lockCompanyRoles } from './queries';
+export { closeAddedRole, findSharedRole, lockCompanyRoles } from './queries';
+export { savePrivateRole } from './private';
 export { ROLISH_PROVIDER, getPostedRoleRef, savePostedRole, setPostedRoleOpen } from './posted';
 export type { MatchableRole, RoleDetail, SyncResult, SyncRun, SyncSummary } from './types';
 
@@ -18,9 +25,20 @@ export const SYNC_COMPANY_JOB = 'roles.sync_company';
 /** Enqueued when a sync changed something a candidate could notice. */
 export const ROLES_CHANGED_JOB = 'roles.changed';
 
-/** One role with its places and any identical postings grouped under it. Null if unknown. */
-export async function getRole(id: number): Promise<RoleDetail | null> {
-  return loadRole(id);
+/**
+ * One role with its places and any identical postings grouped under it. Null if unknown, and
+ * for a private role unless `viewerUserId` says that the candidate who added it is asking.
+ */
+export async function getRole(
+  id: number,
+  viewerUserId: number | null = null,
+): Promise<RoleDetail | null> {
+  return loadRole(id, viewerUserId);
+}
+
+/** The jobs this candidate added themselves. Nobody else is ever matched to them. */
+export async function listAddedRoles(userId: number): Promise<MatchableRole[]> {
+  return loadAddedRoles(userId);
 }
 
 /** Open roles to score, one per group of identical postings, in id order after `afterId`. */

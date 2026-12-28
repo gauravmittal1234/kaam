@@ -54,6 +54,7 @@ import {
   type CheckStatus,
   type PitchStage,
   type PitchStatus,
+  type SizeTier,
 } from './schema';
 import {
   PITCH_GENERATIONS_PER_DAY,
@@ -176,19 +177,19 @@ async function assertUnderDailyLimit(
 
 /**
  * Start a pitch for a role in the caller's matches, or return the one they already have.
- * Drafting happens in the background.
+ * Drafting happens in the background. The one role that needs no match is the caller's own
+ * 'direct' one: the work they would do at a company that has posted nothing.
  */
 export async function startPitch(
   userId: number,
   roleId: number,
-  options: { now?: Date } = {},
+  options: { now?: Date; sizeTier?: SizeTier | null } = {},
 ): Promise<{ pitchId: number; created: boolean }> {
   const existing = await findPitchForRole(userId, roleId);
   if (existing) return { pitchId: existing.id, created: false };
-  // A pitch starts only from a role the caller has a match for.
-  const match = await getMatchForRole(userId, roleId);
-  const role = match ? await getRole(roleId) : null;
-  if (!match || !role) throw errors.notFound('That role is not in your matches.');
+  const role = await getRole(roleId, userId);
+  if (!role || !(role.isDirect || (await getMatchForRole(userId, roleId))))
+    throw errors.notFound('That role is not in your matches.');
   if (!role.isOpen)
     throw errors.conflict('This role is no longer listed, so a pitch cannot be started.');
   if (!(await getConfirmedProfile(userId))) {
@@ -200,13 +201,19 @@ export async function startPitch(
 
   const now = options.now ?? new Date();
   const started = await inTransaction(async (tx) => {
-    if (!(await lockCompanyStanding(tx, role.companyId))?.isReviewed) {
+    if (!(await lockCompanyStanding(tx, role.companyId))?.mayBeWrittenTo) {
       throw errors.conflict(PITCH_ON_HOLD);
     }
     await assertUnderDailyLimit(tx, userId, 'generate', now);
     const again = await findPitchForRole(userId, roleId, tx);
     if (again) return { pitchId: again.id, runId: null };
-    const pitch = await insertPitch(tx, { userId, roleId, companyId: role.companyId });
+    const pitch = await insertPitch(tx, {
+      userId,
+      roleId,
+      companyId: role.companyId,
+      isDirect: role.isDirect,
+      ...(options.sizeTier ? { sizeTier: options.sizeTier, sizeTierSource: 'candidate' } : {}),
+    });
     const runId = await insertRun(tx, {
       pitchId: pitch.id,
       userId,
@@ -332,7 +339,7 @@ export async function setSizeTier(userId: number, pitchId: number, tier: unknown
     }
     if (pitch.sizeTier === parsed.data) return;
     await updatePitch(tx, pitchId, { sizeTier: parsed.data, sizeTierSource: 'candidate' });
-    await regreet(tx, pitchId, parsed.data, now);
+    await regreet(tx, pitchId, { ...pitch, sizeTier: parsed.data }, now);
     await voidApproval(tx, pitch, now);
   });
 }
@@ -398,7 +405,7 @@ export async function addRecipient(
       },
       now,
     );
-    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await regreet(tx, pitchId, pitch, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });
@@ -458,7 +465,7 @@ export async function chooseOtherPerson(
   await inTransaction(async (tx) => {
     const pitch = await lockEditablePitch(tx, userId, pitchId);
     await replaceRecipient(tx, pitchId, foundRecipient(type, choice), now);
-    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await regreet(tx, pitchId, pitch, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });
@@ -477,7 +484,7 @@ export async function removeRecipient(
     if (!(await retireRecipient(tx, pitchId, id.data, now))) {
       throw errors.notFound('That recipient was not found.');
     }
-    await regreet(tx, pitchId, pitch.sizeTier, now);
+    await regreet(tx, pitchId, pitch, now);
     await voidApproval(tx, pitch, now);
     await updatePitch(tx, pitchId, {});
   });

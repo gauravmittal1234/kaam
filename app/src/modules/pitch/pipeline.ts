@@ -12,6 +12,7 @@ import {
   trackedUnits,
   type PitchContext,
 } from './context';
+import { keepWhyNow, NO_POSTING_LINE, claimsAJob, withoutJobClaims, withWhyNow } from './direct';
 import { writeDraft, type PitchDraft } from './generate';
 import { discoverRecipients } from './people';
 import {
@@ -109,9 +110,32 @@ function composeDocs(draft: PitchDraft, context: PitchContext, greeting: string)
 }
 
 /** Titles written here from stored facts when the AI's own title could not be backed. */
-function fallbackTitle(kind: DocKind, roleTitle: string): string {
-  const title = oneLine(roleTitle).slice(0, 110);
+function fallbackTitle(kind: DocKind, role: PitchContext['role']): string {
+  if (role.isDirect) return `An idea for ${oneLine(role.companyName).slice(0, 110)}`;
+  const title = oneLine(role.title).slice(0, 110);
   return kind === 'email' ? `About the ${title} role` : `An idea for the ${title} role`;
+}
+
+/**
+ * For a company with no posting: take out what claims a job exists or calls something news,
+ * and put in "why now" if the company's own page backs it. All before the claims check.
+ */
+function composeDirect(docs: Docs, draft: PitchDraft, context: PitchContext, now: Date): Docs {
+  if (!context.role.isDirect) return docs;
+  const clean = (kind: 'email' | 'case_study') => {
+    const { title, body } = docs[kind];
+    return {
+      title: title && !claimsAJob(title) ? title : fallbackTitle(kind, context.role),
+      body: withoutJobClaims(kind, body),
+    };
+  };
+  const why = keepWhyNow(draft.whyNow ?? null, context.sources, now);
+  const email = clean('email');
+  return {
+    ...docs,
+    email: why ? { ...email, body: withWhyNow(email.body, why) } : email,
+    case_study: clean('case_study'),
+  };
 }
 
 /** The employers and schools in a profile: a sentence that names one is about the record. */
@@ -162,7 +186,7 @@ export async function checkAndFix<T extends Partial<Docs>>(
       if (remove.length === 0 || !document) continue;
       let { title } = document;
       if (title !== null && remove.includes(title)) {
-        title = fallbackTitle(kind, context.role.title);
+        title = fallbackTitle(kind, context.role);
         ourTitles.add(title);
       }
       next[kind] = { title, body: removeSentences(kind, document.body, remove) };
@@ -171,12 +195,19 @@ export async function checkAndFix<T extends Partial<Docs>>(
   }
 }
 
-/** Say what is attached, before the closing ask, unless the email already does. */
-function withAttachmentLine(docs: Docs): Docs {
-  if (/\battached\b/i.test(docs.email.body)) return docs;
+/**
+ * Say what is attached, before the closing ask, unless the email already does, and that it
+ * answers no posting when there is none.
+ */
+function withProgramLines(docs: Docs, { isDirect }: PitchContext['role']): Docs {
+  const lines = [
+    ...(isDirect ? [NO_POSTING_LINE] : []),
+    ...(/\battached\b/i.test(docs.email.body) ? [] : [ATTACHMENT_LINE]),
+  ];
+  if (lines.length === 0) return docs;
   const paragraphs = paragraphsOf(docs.email.body);
   // The last two are the ask and the name.
-  paragraphs.splice(Math.max(1, paragraphs.length - 2), 0, ATTACHMENT_LINE);
+  paragraphs.splice(Math.max(1, paragraphs.length - 2), 0, lines.join(' '));
   return { ...docs, email: { ...docs.email, body: joinParagraphs(paragraphs) } };
 }
 
@@ -205,11 +236,12 @@ async function readResearch(
   }
 }
 
-function greetingFor(tier: SizeTier | null, recipients: NewRecipient[]): string {
+function greetingFor(tier: SizeTier | null, recipients: NewRecipient[], isDirect: boolean): string {
   if (!tier) return 'Hello,';
   const plan = planRecipients(
     tier,
     recipients.map((recipient, index) => ({ ...recipient, id: index })),
+    isDirect,
   );
   return greetingLine(plan.to?.fullName);
 }
@@ -253,19 +285,28 @@ export async function runPitchGeneration(
         : [];
 
     await stage('writing');
-    const draft = await writeDraft(context.profile, context.sources);
-    const docs = composeDocs(
+    const now = options.now ?? new Date();
+    const draft = await writeDraft(
+      context.profile,
+      context.sources,
+      context.role.isDirect ? context.role.title : null,
+    );
+    const docs = composeDirect(
+      composeDocs(
+        draft,
+        context,
+        greetingFor(tier, existing.length > 0 ? existing : discovered, pitch.isDirect),
+      ),
       draft,
       context,
-      greetingFor(tier, existing.length > 0 ? existing : discovered),
+      now,
     );
 
     await stage('checking');
     const result = await checkAndFix(docs, context);
     assertWorthSending(result.docs, context);
-    const checked = { ...result, docs: withAttachmentLine(result.docs) };
+    const checked = { ...result, docs: withProgramLines(result.docs, context.role) };
 
-    const now = options.now ?? new Date();
     await inTransaction(async (tx) => {
       const fresh = await loadPitchById(pitchId, tx);
       if (!fresh || fresh.status !== 'drafting') return;

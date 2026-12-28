@@ -17,10 +17,27 @@ export const companyIsReviewedSql = (alias: string): string =>
 /** The same rule for a query on `companies` itself. */
 export const COMPANY_IS_REVIEWED = sql<boolean>`${sql.raw(companyIsReviewedSql('"companies"'))}`;
 
+/**
+ * May a candidate write to it? A reviewed company, or one they named for themselves (private):
+ * nobody else sees that name, so no review is needed for it. A private one is refused as soon
+ * as the same company, by its website or its exact name, is on hold or still waits for review
+ * here, so that naming it again is no way round either.
+ */
+export const companyMayBeWrittenToSql = (alias: string): string =>
+  `(${companyIsReviewedSql(alias)} OR (${alias}.is_private AND ${alias}.held_at IS NULL AND NOT EXISTS (
+    SELECT 1 FROM companies known WHERE known.deleted_at IS NULL AND NOT known.is_private
+      AND ((known.website_domain = ${alias}.website_domain OR known.email_domain = ${alias}.website_domain)
+        OR (known.held_at IS NOT NULL AND lower(known.name) = lower(${alias}.name)))
+      AND NOT ${companyIsReviewedSql('known')})))`;
+
 export interface CompanyStanding {
   /** The domain its people's work emails sit under. */
   domain: string | null;
   isReviewed: boolean;
+  /** Reviewed, or named by the one candidate who sees it. What every pitch is asked. */
+  mayBeWrittenTo: boolean;
+  /** Named by one candidate for themselves. */
+  isPrivate: boolean;
   /** Put on hold by staff. Never tell the company or a candidate why. */
   isOnHold: boolean;
   /** On hold for good: staff said no to it when it waited for review. */
@@ -31,6 +48,8 @@ export const standingColumns = {
   id: companies.id,
   domain: sql<string | null>`coalesce(${companies.emailDomain}, ${companies.websiteDomain})`,
   isReviewed: COMPANY_IS_REVIEWED,
+  mayBeWrittenTo: sql<boolean>`${sql.raw(companyMayBeWrittenToSql('"companies"'))}`,
+  isPrivate: companies.isPrivate,
   isOnHold: sql<boolean>`${companies.heldAt} IS NOT NULL`,
   isDeclined: sql<boolean>`${companies.holdReason} IS NOT DISTINCT FROM 'declined'`,
 };

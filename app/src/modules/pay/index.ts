@@ -129,7 +129,7 @@ export async function getPayView(
   roleId: number,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<PayView | null> {
-  const role = await getRole(roleId);
+  const role = await getRole(roleId, userId);
   if (!role) return null;
   const kind = workKindOf({ ...role, payInterval: role.pay?.interval ?? null });
   const view: PayView = {
@@ -235,7 +235,7 @@ export async function addPayNote(
   if (!note.success) {
     throw errors.validation(note.error.issues[0]?.message ?? 'Check the figures and try again.');
   }
-  if (!(await getRole(roleId))) throw errors.notFound('That role was not found.');
+  if (!(await getRole(roleId, userId))) throw errors.notFound('That role was not found.');
   const { lowInr, highInr, period, source } = note.data;
   const noteId = await getDb().transaction(async (tx) => {
     await lockPayNotes(tx, userId);

@@ -232,7 +232,11 @@ async function nameCompanies(items: NamedCompany[]) {
     return {
       company: line(companyName, 120),
       company_domain: line(standing?.domain ?? null, 255),
-      company_review: standing?.isReviewed ? null : 'not reviewed by Rolish',
+      company_review: standing?.isReviewed
+        ? null
+        : standing?.isPrivate
+          ? 'named by the person themselves; not checked by Rolish'
+          : 'not reviewed by Rolish',
     };
   };
 }
@@ -372,7 +376,7 @@ export const TOOLS: Tool[] = [
     annotations: READ,
     run: async (input, { userId }) => {
       const match = await getMatchWithoutPay(userId, input.role_id);
-      const role = match ? await getRole(input.role_id) : null;
+      const role = match ? await getRole(input.role_id, userId) : null;
       if (!match || !role) throw errors.notFound('That role is not in your matches.');
       return {
         data: {
@@ -421,7 +425,7 @@ export const TOOLS: Tool[] = [
       const named = await nameCompanies(list.items);
       const roles = await Promise.all(
         list.items.map(async (item) => {
-          const role = await getRole(item.roleId);
+          const role = await getRole(item.roleId, userId);
           return {
             role_id: item.roleId,
             title: line(item.title),

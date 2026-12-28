@@ -53,6 +53,8 @@ export const companies = pgTable('companies', {
   // Set by an admin. NULL: not reviewed, so never shown to candidates as verified.
   reviewedAt: ts('reviewed_at'),
   createdByUserId: integer('created_by_user_id'),
+  // Named by one candidate for themselves: nobody else ever sees it, and it is never reviewed.
+  isPrivate: boolean('is_private').notNull().default(false),
   // A hold overrides everything above it. All three are set, or none is. See `@/modules/companies`.
   heldAt: ts('held_at'),
   holdReason: varchar('hold_reason', { length: 20 }).$type<HoldReason>(),

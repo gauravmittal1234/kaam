@@ -24,7 +24,7 @@ async function takeOutOfPitches(unwanted: Unwanted, now: Date): Promise<number> 
       if (pitch && (pitch.sentAt || pitch.sendLockedAt)) return 0;
       const rows = await eraseFoundRecipients(tx, pitchId, unwanted, now);
       if (pitch && rows > 0) {
-        await regreet(tx, pitchId, pitch.sizeTier, now);
+        await regreet(tx, pitchId, pitch, now);
         await voidApproval(tx, pitch, now);
         await updatePitch(tx, pitchId, {});
       }

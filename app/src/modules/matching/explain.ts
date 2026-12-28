@@ -72,7 +72,7 @@ export async function explainTopMatches(
   const pending = await loadTopFitsWithoutNote(userId, AI_TOP_N);
   for (const match of pending) {
     if (options.signal?.aborted) break;
-    const role = await getRole(match.roleId);
+    const role = await getRole(match.roleId, userId);
     if (!role) continue;
     const claim = await claimNote(userId, match, options.now);
     if (claim === 'used_up') {
