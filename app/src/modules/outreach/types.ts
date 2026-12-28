@@ -184,6 +184,8 @@ export interface TimelineEvent {
 export interface TrackerItem {
   pitchId: number;
   roleTitle: string;
+  /** The company has posted no job: `roleTitle` is the work they would do. */
+  isDirect: boolean;
   companyId: number;
   companyName: string;
   stage: TrackerStage;
@@ -228,6 +230,8 @@ export interface TrackerPitch {
   areRepliesUnseen: boolean;
   pitchId: number;
   roleTitle: string;
+  /** The company has posted no job: `roleTitle` is the work they would do. */
+  isDirect: boolean;
   companyId: number;
   companyName: string;
   stage: TrackerStage;
@@ -290,6 +294,8 @@ export interface Attention {
 export interface PublicPitchPage {
   candidateName: string;
   roleTitle: string;
+  /** It answers no posting, so it is not "for the … role". */
+  isDirect: boolean;
   companyName: string;
   caseStudyTitle: string | null;
   caseStudyBody: string;

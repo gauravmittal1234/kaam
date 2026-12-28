@@ -18,7 +18,7 @@ import {
   savePrivateRole,
 } from '@/modules/roles';
 import { isJobSite, readLink } from './link';
-import { readPay, splitPlaces } from './text';
+import { readPay, splitPlaces, withBullets } from './text';
 import {
   JOB_TYPES,
   MAX_ADDED_JOBS,
@@ -78,7 +78,8 @@ export async function addJob(
   input: unknown,
   options: { now?: Date } = {},
 ): Promise<{ roleId: number; isNew: boolean }> {
-  const job = readInput(jobSchema, input);
+  const typed = readInput(jobSchema, input);
+  const job = { ...typed, description: withBullets(typed.description) };
   const now = options.now ?? new Date();
   const pay = job.pay ? readPay(job.pay) : null;
   if (job.pay && !pay) {

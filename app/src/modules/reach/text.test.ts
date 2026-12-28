@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { moneyInWords } from '@/lib/rupees';
-import { closedLineIn, holds, payIn, readPay, splitPlaces } from './text';
+import { closedLineIn, holds, payIn, readPay, splitPlaces, withBullets } from './text';
 
 describe('readPay', () => {
   it.each([
@@ -66,4 +66,10 @@ it('splits several cities and keeps one place whole', () => {
   expect(splitPlaces('Bengaluru, India')).toEqual(['Bengaluru, India']);
   expect(splitPlaces('Pune, pune')).toEqual(['Pune']);
   expect(splitPlaces('  ')).toEqual([]);
+});
+
+it('withBullets turns typed lists into bullets and leaves the rest', () => {
+  expect(withBullets('Do:\n- Own checkout\n  * Run tests\n✅ SQL\n-5 degrees\n18-25 LPA')).toBe(
+    'Do:\n• Own checkout\n• Run tests\n• SQL\n-5 degrees\n18-25 LPA',
+  );
 });

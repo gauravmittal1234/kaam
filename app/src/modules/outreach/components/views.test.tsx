@@ -40,6 +40,7 @@ const message = (over: Partial<MessageView>): MessageView => ({
 
 const trackerPitch = (over: Partial<TrackerPitch>): TrackerPitch => ({
   pitchId: 12,
+  isDirect: false,
   roleTitle: 'Engineer',
   companyId: 1,
   companyName: 'Tidewater',

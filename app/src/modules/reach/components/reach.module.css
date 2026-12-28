@@ -1,0 +1,197 @@
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.step:focus {
+  outline: none;
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+}
+.needs {
+  composes: notice needs from '../../../components/ui/Notice.module.css';
+}
+.note {
+  composes: notice from '../../../components/ui/Notice.module.css';
+}
+/* Room that says a whole post belongs here. */
+.paste textarea {
+  min-height: 150px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+.paste[data-long] textarea {
+  min-height: 240px;
+}
+/* A long post is read in its box, not by scrolling past the button. */
+.post textarea {
+  max-height: 380px;
+  overflow-y: auto;
+}
+.cautions {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--red-soft);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.cautions h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 14px/20px var(--body);
+}
+.cautions h3 svg {
+  color: var(--red);
+}
+.cautions ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.cautions li {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.cautions q {
+  color: var(--ink2);
+  font-style: italic;
+}
+.how {
+  list-style: none;
+  counter-reset: how;
+  margin: 0;
+  padding: 4px var(--pad) 20px;
+  display: grid;
+  gap: 14px;
+}
+.how li {
+  counter-increment: how;
+  position: relative;
+  padding-left: 36px;
+  min-height: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink2);
+}
+.how li::before {
+  content: counter(how);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font-weight: 600;
+  font-size: 13px;
+}
+.choices,
+.several {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.choices {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.several {
+  max-height: 480px;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+}
+.choices li + li,
+.several li + li {
+  border-top: 1px solid var(--line);
+}
+.choices button,
+.several button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.several button {
+  padding: 10px var(--pad);
+}
+.choices button:hover,
+.several button:hover {
+  background: var(--tint);
+}
+.choices button:focus-visible,
+.several button:focus-visible {
+  outline-offset: -2px;
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.words small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+}
+.choices svg,
+.several svg {
+  flex: none;
+  color: var(--mute);
+}
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+@media (max-width: 560px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -45,20 +45,26 @@ export interface JobDraft {
   link: string;
 }
 
+export interface ReadDraft {
+  kind: 'draft';
+  draft: JobDraft;
+  cautions: Caution[];
+  /** The line in which the posting says it is over. */
+  closedLine: string | null;
+  /** Plain sentences about what could not be done: text cut short, nothing read. */
+  notes: string[];
+}
+
 export type JobRead =
-  | {
-      kind: 'draft';
-      draft: JobDraft;
-      cautions: Caution[];
-      /** The line in which the posting says it is over. */
-      closedLine: string | null;
-      /** Plain sentences about what could not be done: text cut short, nothing read. */
-      notes: string[];
-    }
+  | ReadDraft
   /** The same job is in the candidate's matches already. */
   | { kind: 'known'; roleId: number }
-  /** More than one job. With a link each, one can be picked. */
-  | { kind: 'several'; jobs: { title: string; place: string; link: string | null }[] }
+  /** More than one job. One is read by its link, or its title is put on the text they share. */
+  | {
+      kind: 'several';
+      jobs: { title: string; place: string; link: string | null }[];
+      read: ReadDraft | null;
+    }
   /** The page cannot be read. The candidate pastes the text; the link is kept. */
   | { kind: 'need_text'; message: string; link: string };
 

@@ -140,7 +140,7 @@ export {
   type UnitView,
 } from './types';
 
-export { mayPitchTo } from './queries';
+export { isDirectPitch, mayPitchTo } from './queries';
 
 /** Job kinds. The handlers are registered in ./jobs.ts. */
 export const PITCH_GENERATE_JOB = 'pitch.generate';

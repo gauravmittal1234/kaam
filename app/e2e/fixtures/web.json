@@ -12,5 +12,14 @@
     "title": "Careers at Tidewater Pay",
     "text": "We are hiring in product and engineering. Write to us about any open role.",
     "emails": ["careers@tidewater.example"]
+  },
+  "https://harbourline.example/": {
+    "title": "Harbourline Foods (a made-up company)",
+    "text": "Harbourline Foods delivers fresh fish and vegetables to homes in Pune. We buy from 300 farms and boats. This company is made up for testing.",
+    "links": ["https://harbourline.example/about"]
+  },
+  "https://harbourline.example/about": {
+    "title": "About Harbourline Foods",
+    "text": "Harbourline Foods was started in 2021 by Meera Example, its founder. Orders are packed at night and reach homes by seven in the morning."
   }
 }

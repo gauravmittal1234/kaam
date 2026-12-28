@@ -90,6 +90,11 @@ export async function lockOwnPitch(
   return row ?? null;
 }
 
+/** Whether a pitch answers no posting. */
+export async function isDirectPitch(pitchId: number): Promise<boolean> {
+  return (await loadPitchById(pitchId))?.isDirect ?? false;
+}
+
 /** For background jobs only. */
 export async function loadPitchById(
   pitchId: number,

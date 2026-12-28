@@ -195,6 +195,7 @@ export async function listTracker(
     items.push({
       pitchId: pitch.id,
       roleTitle: pitch.roleTitle,
+      isDirect: pitch.isDirect,
       companyId: pitch.companyId,
       companyName: pitch.companyName,
       stage,
@@ -257,6 +258,7 @@ export async function getTrackerPitch(
   return {
     pitchId,
     roleTitle: pitch.roleTitle,
+    isDirect: pitch.isDirect,
     companyId: pitch.companyId,
     companyName: pitch.companyName,
     stage,
@@ -286,7 +288,7 @@ export async function getTrackerPitch(
             areSourcesShown: sent.areSourcesShown,
           }
         : null,
-    channelText: sent && url ? channelMessage(sent, url) : null,
+    channelText: sent && url ? channelMessage(sent, url, pitch.isDirect) : null,
   };
 }
 

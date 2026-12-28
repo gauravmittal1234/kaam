@@ -138,3 +138,7 @@ export const closedLineIn = (text: string): string | null =>
   linesOf(text)
     .find((line) => CLOSED.test(line))
     ?.slice(0, 160) ?? null;
+
+/** Lists as people type them in a post, with "-", "*" or a tick, as the bullets we show. */
+export const withBullets = (text: string): string =>
+  text.replace(/^[ \t]*(?:[-–*·●▪►➤✓✔✅👉]\uFE0F?)[ \t]+(?=\S)/gmu, '• ');

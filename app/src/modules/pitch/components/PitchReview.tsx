@@ -172,7 +172,7 @@ export function PitchReview({
             key: 'pay' as const,
             icon: 'rupee' as const,
             label: 'Pay',
-            title: 'Pay for this role',
+            title: pitch.role.isDirect ? 'Pay for this work' : 'Pay for this role',
             content: <div className={styles.bareCard}>{aside}</div>,
           },
         ]
@@ -216,6 +216,7 @@ export function PitchReview({
             startedAtMs={pitch.createdAt.getTime()}
             companyName={pitch.company.name}
             roleTitle={pitch.role.title}
+            isDirect={pitch.role.isDirect}
           />
         ) : pitch.status === 'failed' ? (
           <Trouble pitch={pitch} logo={logo} title="The draft did not finish">
@@ -286,7 +287,12 @@ function Head({
             {pitch.role.title}
           </h1>
           <p>
-            {pitch.company.name} · <Link href={`/matches/${pitch.role.id}`}>See the job</Link>
+            {pitch.company.name} ·{' '}
+            {pitch.role.isDirect ? (
+              'No posted job'
+            ) : (
+              <Link href={`/matches/${pitch.role.id}`}>See the job</Link>
+            )}
             {pitch.sentAt ? (
               <>
                 {' '}
@@ -296,7 +302,11 @@ function Head({
           </p>
         </div>
         <div className={styles.headState}>
-          {!pitch.role.isOpen ? <Badge tone="red">Role no longer listed</Badge> : null}
+          {!pitch.role.isOpen ? (
+            <Badge tone="red">
+              {pitch.role.isPrivate ? 'Removed from your jobs' : 'Role no longer listed'}
+            </Badge>
+          ) : null}
           {appliedAt ? <Badge tone="indigo">Applied through Rolish</Badge> : null}
           {pitch.sentAt ? (
             <Badge tone="green">
@@ -356,7 +366,13 @@ function Trouble({
           level={null}
           company={pitch.company.name}
           logo={logo}
-          title={<Link href={`/matches/${pitch.role.id}`}>{pitch.role.title}</Link>}
+          title={
+            pitch.role.isDirect ? (
+              pitch.role.title
+            ) : (
+              <Link href={`/matches/${pitch.role.id}`}>{pitch.role.title}</Link>
+            )
+          }
           status={
             <Badge tone={STATUS_TONE[pitch.status]}>
               <span data-testid="pitch-status">{STATUS_LABEL[pitch.status]}</span>
@@ -365,7 +381,7 @@ function Trouble({
         />
       </div>
       <div className={styles.troubleAct}>
-        {pitch.status === 'approved' ? (
+        {pitch.status === 'approved' && !pitch.role.isDirect ? (
           <ButtonLink href={`/matches/${pitch.role.id}`} variant="primary">
             See the job
           </ButtonLink>
@@ -719,7 +735,11 @@ function PeoplePanel({
             {pitch.contactHelp ? (
               <>
                 {known && known.total > 0 ? (
-                  <PeopleYouKnow known={known} companyName={pitch.company.name} />
+                  <PeopleYouKnow
+                    known={known}
+                    companyName={pitch.company.name}
+                    isDirect={pitch.role.isDirect}
+                  />
                 ) : null}
                 <ContactHelpBox help={pitch.contactHelp} pitch={pitch} />
               </>
@@ -761,7 +781,15 @@ function PeoplePanel({
 }
 
 /** No address yet, but somebody inside: the best way in, so it comes first. */
-function PeopleYouKnow({ known, companyName }: { known: KnownThere; companyName: string }) {
+function PeopleYouKnow({
+  known,
+  companyName,
+  isDirect,
+}: {
+  known: KnownThere;
+  companyName: string;
+  isDirect: boolean;
+}) {
   const shown = known.people.slice(0, KNOWN_SHOWN);
   return (
     <div className={styles.nobody} data-testid="known-there">
@@ -781,7 +809,9 @@ function PeopleYouKnow({ known, companyName }: { known: KnownThere; companyName:
         {known.total > shown.length
           ? `And ${(known.total - shown.length).toLocaleString('en-IN')} more. `
           : ''}
-        Ask who is hiring for this role, or if they can pass your pitch on.
+        {isDirect
+          ? 'Ask who leads this work, or if they can pass your pitch on.'
+          : 'Ask who is hiring for this role, or if they can pass your pitch on.'}
       </p>
       <div>
         <ButtonLink size="sm" href={`#${KNOWN_PEOPLE_ID}`}>

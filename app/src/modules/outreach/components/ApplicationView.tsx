@@ -643,7 +643,10 @@ export function TrackerDetail({
           <CompanyMark name={view.companyName} size="lg" logo={logo} />
           <div className={own.titles}>
             <h1>{view.roleTitle}</h1>
-            <p>{view.companyName}</p>
+            <p>
+              {view.companyName}
+              {view.isDirect ? ' · No posted job' : ''}
+            </p>
           </div>
           <div className={own.actions}>
             {hasDrawer ? (

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { errors } from '@/lib/errors';
+import { isDirectPitch } from '@/modules/pitch';
 import { getVoiceIntro, readVoiceIntro } from '@/modules/profile';
 import {
   findLivePage,
@@ -42,6 +43,7 @@ export async function getPublicPage(token: string): Promise<PublicPitchPage | nu
   return {
     candidateName: page.pageCandidateName,
     roleTitle: page.pageRoleTitle,
+    isDirect: await isDirectPitch(page.pitchId),
     companyName: page.pageCompanyName,
     caseStudyTitle: page.pageCaseStudyTitle,
     caseStudyBody: page.pageCaseStudyBody,
@@ -137,8 +139,10 @@ export async function recordChannelOpened(
 export function channelMessage(
   page: { pageCandidateName: string; pageRoleTitle: string; pageCompanyName: string },
   url: string,
+  isDirect: boolean,
 ): string {
   const role = page.pageRoleTitle.slice(0, 80);
   const company = page.pageCompanyName.slice(0, 60);
-  return `Hi, I'm ${page.pageCandidateName.slice(0, 60)}. I wrote a short case study for the ${role} role at ${company}: ${url}`;
+  const about = isDirect ? `with an idea for ${company}` : `for the ${role} role at ${company}`;
+  return `Hi, I'm ${page.pageCandidateName.slice(0, 60)}. I wrote a short case study ${about}: ${url}`;
 }

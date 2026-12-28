@@ -22,6 +22,7 @@ import {
   type JobDraft,
   type JobRead,
   type JobType,
+  type ReadDraft,
   type WorkMode,
 } from './types';
 
@@ -162,6 +163,7 @@ async function readBoard(
         place: role.locations[0] ?? '',
         link: role.applyUrl,
       })),
+      read: null,
     };
   }
   const role = roles.find((item) => item.externalId === jobId);
@@ -349,16 +351,13 @@ async function readWithAi(
       }),
     ).values(),
   ];
-  if (titles.length > 1) {
-    return { kind: 'several', jobs: titles.map((title) => ({ title, place: '', link: null })) };
-  }
   if (!found.isJob && titles.length === 0) {
     return needText(
       from.link,
       'We found no job in that. Paste the text of one job, with its title and what the work is.',
     );
   }
-  return finish(
+  const read = finish(
     {
       ...base,
       title: titles[0] ?? '',
@@ -373,9 +372,16 @@ async function readWithAi(
     },
     [],
   );
+  if (titles.length <= 1) return read;
+  return {
+    kind: 'several',
+    jobs: titles.map((title) => ({ title, place: '', link: null })),
+    // The pay and the place may be those of another job in the post: they are left to the person.
+    read: { ...read, draft: { ...read.draft, title: '', pay: '', places: '' } },
+  };
 }
 
-function finish(draft: JobDraft, notes: string[]): JobRead {
+function finish(draft: JobDraft, notes: string[]): ReadDraft {
   const isCut = draft.description.length > POSTING_CHARS;
   return {
     kind: 'draft',

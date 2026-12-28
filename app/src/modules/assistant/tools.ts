@@ -56,6 +56,9 @@ import {
  * through functions that take that person's id.
  */
 
+/** Said of a pitch that answers no posting, so that nobody speaks of a job there. */
+const NO_POSTED_JOB = 'none: the person wrote to the company with an idea';
+
 export type RecordType = 'role' | 'pitch' | 'tracker' | 'conversation' | 'session';
 
 export interface ToolContext {
@@ -467,6 +470,7 @@ export const TOOLS: Tool[] = [
             pitch_id: pitch.id,
             role_id: pitch.roleId,
             role: line(pitch.roleTitle),
+            ...(pitch.isDirect ? { posted_job: NO_POSTED_JOB } : {}),
             ...named(pitch),
             status: pitch.sentAt ? 'sent' : pitch.selfSent ? 'sent_by_you' : pitch.status,
             updated_at: time(pitch.updatedAt),
@@ -514,6 +518,7 @@ export const TOOLS: Tool[] = [
           pitch_id: pitch.id,
           role_id: pitch.role.id,
           role: line(pitch.role.title),
+          ...(pitch.role.isDirect ? { posted_job: NO_POSTED_JOB } : {}),
           ...(await nameCompany({
             companyId: pitch.company.id,
             companyName: pitch.company.name,
