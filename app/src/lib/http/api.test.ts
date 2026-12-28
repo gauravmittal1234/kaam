@@ -50,6 +50,19 @@ describe('readUpload', () => {
     expect(file?.size).toBe(100 * 1024);
   });
 
+  it('stops waiting for a body that does not come', async () => {
+    const state = { cancelled: false };
+    const request = new Request('http://localhost:3100/api/upload', {
+      method: 'POST',
+      body: new ReadableStream({ cancel: () => void (state.cancelled = true) }),
+      duplex: 'half',
+    } as RequestInit);
+    await expect(
+      readUpload(request, 'file', { maxBytes: 1024, tooBig: TOO_BIG, maxMs: 20 }),
+    ).rejects.toMatchObject({ code: 'validation', message: expect.stringContaining('too long') });
+    expect(state.cancelled).toBe(true);
+  });
+
   it('stops reading a body with no declared length once it passes the limit', async () => {
     const { request, state } = streamedUpload(64 * 1024 * 1024);
     expect(request.headers.get('content-length')).toBeNull();

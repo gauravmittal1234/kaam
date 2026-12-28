@@ -14,19 +14,21 @@ export interface EvidencePair {
 }
 
 interface Person {
-  skills: { name: string }[];
+  /** `isIn` decides instead of the skill's name whether a line speaks of it. */
+  skills: { name: string; isIn?: (line: string) => boolean }[];
   experience: { title: string; company: string; highlights: { text: string }[] }[];
 }
 
 const LONGEST = 180;
-const names = (text: string, skill: string) => {
+const names = (text: string, { name: skill, isIn }: Person['skills'][number]) => {
+  if (isIn) return isIn(text);
   const lower = text.toLowerCase();
   return [skill, ...namesOf(skill).filter((name) => name.length > 2)].some((name) =>
     mentions(text, lower, name),
   );
 };
 /** The sentence of a paragraph that names the skill; a paragraph whole is too much to quote. */
-const sentences = (text: string) =>
+export const sentences = (text: string) =>
   text.length <= LONGEST ? [text] : text.split(/(?<=[.!?])\s+(?=[A-Z])/);
 
 export function evidencePairs(description: string, person: Person, most = 3): EvidencePair[] {
@@ -36,10 +38,11 @@ export function evidencePairs(description: string, person: Person, most = 3): Ev
   const own = person.experience.flatMap((job) =>
     job.highlights.map(({ text }) => ({ text, where: `${job.title}, ${job.company}` })),
   );
-  const found = person.skills.flatMap(({ name }) => {
-    const need = lines.find((line) => names(line, name));
+  const found = person.skills.flatMap((skill) => {
+    const { name } = skill;
+    const need = lines.find((line) => names(line, skill));
     if (!need) return [];
-    return [{ skill: name, need, yours: own.find(({ text }) => names(text, name)) ?? null }];
+    return [{ skill: name, need, yours: own.find(({ text }) => names(text, skill)) ?? null }];
   });
   // One line of either side is quoted once: the second time it proves nothing more.
   const seen = new Set<string>();

@@ -1,0 +1,300 @@
+/* A visitor's resume beside one job: adding it, waiting, and what matched. */
+
+.idea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.head h2 {
+  font: 600 20px/28px var(--disp);
+  outline: none;
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+.head p {
+  margin-top: 4px;
+  color: var(--ink2);
+  font: var(--t-body);
+  text-wrap: pretty;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: var(--pad);
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.resume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.ways > span {
+  font: var(--t-label);
+}
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 88px;
+  padding: 16px 20px;
+  border: 1px dashed var(--control);
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast);
+}
+.drop:hover {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+}
+.drop:focus-within {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.drop > svg {
+  flex: none;
+  color: var(--ind);
+}
+.drop[data-chosen] {
+  border: 1px solid var(--green);
+  background: var(--green-soft);
+}
+.drop[data-chosen] > svg {
+  color: var(--green);
+}
+.drop > span {
+  min-width: 0;
+}
+.drop b {
+  display: block;
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.drop small {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+.problem {
+  display: flex;
+  gap: 8px;
+  color: var(--red);
+  font: var(--t-body);
+}
+.problem svg {
+  flex: none;
+  margin-top: 2px;
+}
+.notice {
+  display: flex;
+  gap: 12px;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+.notice svg {
+  flex: none;
+  color: var(--green);
+}
+.notice b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.go {
+  justify-self: start;
+}
+
+.reading {
+  display: grid;
+  gap: 24px;
+}
+.reading p {
+  display: grid;
+  gap: 2px;
+}
+.reading b {
+  font: var(--t-row);
+}
+.reading p span {
+  color: var(--mute);
+  font: var(--t-meta);
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.answer h3 {
+  margin-top: 8px;
+  font: var(--t-row);
+}
+/* The page they would write, begun. */
+.sheet {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 24px;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-pop);
+}
+.sheet figcaption {
+  color: var(--mute);
+  font: var(--t-small);
+}
+.sheet blockquote {
+  margin: 0;
+  font: 600 20px/30px var(--disp);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.sheet p {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+.pairs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pairs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
+}
+.pairs li > div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--tint);
+}
+.pairs li > div:last-child {
+  background: var(--green-soft);
+}
+.pairs i {
+  align-self: center;
+  justify-self: center;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+}
+.pairs span {
+  color: var(--mute);
+  font: var(--t-small);
+}
+.pairs li > div:last-child span {
+  color: var(--green);
+}
+.pairs p {
+  flex: 1;
+  margin-top: 2px;
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+.pairs mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ind);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.pairs small {
+  margin-top: 6px;
+  color: var(--ink2);
+  font: var(--t-small);
+}
+.others ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.others li + li {
+  border-top: 1px solid var(--line);
+}
+.others button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  text-align: left;
+}
+.others button > span {
+  flex: 1;
+  min-width: 0;
+}
+.others b {
+  display: block;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.others button:hover b {
+  color: var(--ind);
+}
+.others small,
+.others em {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+.others svg {
+  flex: none;
+  color: var(--mute);
+}
+.again {
+  justify-self: start;
+  /* Its words, not its padding, line up with the card. */
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+@media (max-width: 640px) {
+  .ways > div,
+  .go {
+    width: 100%;
+  }
+  .sheet {
+    padding: 20px 16px;
+  }
+  .sheet blockquote {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .pairs li {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: var(--r-md);
+  }
+  .pairs li > div {
+    border-radius: 0;
+  }
+  .pairs i {
+    display: none;
+  }
+}

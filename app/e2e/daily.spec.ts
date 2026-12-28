@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { makePdf } from '../src/test/pdf';
 import { expectNoSidewaysScroll, signInAsNew, startPitchFromJobs } from './helpers';
 
 /** The small daily things: the morning email, rules for emails, and what stays to be done. */
@@ -163,4 +164,72 @@ test('someone with no account sees open jobs that fit four answers', async ({
   );
   expect(new URL(page.url()).search).toBe('');
   await expectNoSidewaysScroll(page);
+});
+
+test('a visitor sees a first page idea from their resume, and none of it is kept', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await candidate(page, browser, baseURL as string);
+  await page.context().clearCookies();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/preview');
+  const form = page.getByTestId('preview-form');
+  await form.getByLabel('Kind of work').selectOption('product');
+  await form.getByLabel('Years of experience').fill('6');
+  await form.getByLabel('Where').selectOption('anywhere');
+  await form.getByRole('button', { name: 'Show jobs' }).click();
+  await page
+    .getByTestId('preview-job')
+    .filter({ hasText: ROLE })
+    .getByRole('button', { name: /Compare my resume/ })
+    .click();
+  const idea = page.getByTestId('first-idea');
+  await expect(idea).toContainText('We read your resume once and forget it.');
+  const compare = idea.getByRole('button', { name: 'Compare with this job' });
+
+  const upload = (lines: string[]) =>
+    idea.locator('input[type=file]').setInputFiles({
+      name: 'resume.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(makePdf(lines)),
+    });
+  await upload([]);
+  await compare.click();
+  await expect(idea.getByRole('alert')).toContainText('It may be a scan or a photo.');
+
+  const line = 'Cut checkout drop-off from 31% to 22% in two quarters';
+  await upload([
+    'Experience',
+    line,
+    'Trained store managers to read the daily sales report that we built for forty stores',
+  ]);
+  await compare.click();
+  await expect(idea.getByTestId('idea-pairs').getByRole('listitem').first()).toContainText(line);
+  await expect(idea).toContainText('I cut checkout drop-off from 31% to 22% in two quarters.');
+  await expect(page.getByTestId('preview-next')).toContainText('We did not save this idea');
+  await expectNoSidewaysScroll(page);
+  expect(new URL(page.url()).search).toBe('');
+
+  // Looking again starts from nothing: neither the server nor the browser kept it.
+  await page.reload();
+  await expect(page.getByText(line)).toHaveCount(0);
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
+  ).not.toContain('drop-off');
+
+  // With words that fit nothing, it says so.
+  await form.getByLabel('Kind of work').selectOption('product');
+  await form.getByLabel('Years of experience').fill('6');
+  await form.getByLabel('Where').selectOption('anywhere');
+  await form.getByRole('button', { name: 'Show jobs' }).click();
+  await idea.getByText('Paste the text').click();
+  await idea
+    .getByRole('textbox')
+    .fill(
+      'Experience\nLooked after 20 patients on a night ward for three years\nTrained 4 new nurses in the first week of their work, and wrote the rota for the whole ward',
+    );
+  await compare.click();
+  await expect(idea).toContainText('No line in your resume fits');
 });

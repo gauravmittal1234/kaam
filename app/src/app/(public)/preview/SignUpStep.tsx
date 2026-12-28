@@ -3,22 +3,31 @@ import { getConfig } from '@/lib/config';
 import styles from './preview.module.css';
 
 /** The last step: what an account adds, and whether one can be had today. */
-export function SignUpStep() {
+export function SignUpStep({ hasIdea = false }: { hasIdea?: boolean }) {
   const { appName, invitedEmails, waitlist } = getConfig();
   const isOpen = invitedEmails === null;
   const canJoinList = waitlist.isOpen && waitlist.siteOrigin !== null;
+  const account = hasIdea
+    ? 'We did not save this idea or your resume. With an account you add your resume once, and we write the whole page for you to check. Nothing is sent until you press Send.'
+    : 'With an account we compare jobs with your resume, and write a pitch for the ones you pick. Nothing is sent until you press Send.';
+  const wait = canJoinList
+    ? 'Only invited people can sign in today. Join the waitlist and we write to you when your group opens.'
+    : 'Only invited people can sign in today, so there is nothing to join from here.';
+  const title = isOpen
+    ? hasIdea
+      ? 'Write the rest of this page'
+      : `Go further with ${appName}`
+    : `${appName} is not open to everyone yet`;
   return (
     <section className={styles.next} aria-labelledby="next-title" data-testid="preview-next">
       <div>
-        <h2 id="next-title">
-          {isOpen ? `Go further with ${appName}` : `${appName} is not open to everyone yet`}
-        </h2>
+        <h2 id="next-title">{title}</h2>
         <p>
           {isOpen
-            ? 'With an account we compare jobs with your resume, and write a pitch for the ones you pick. Nothing is sent until you press Send.'
-            : canJoinList
-              ? 'Only invited people can sign in today. Join the waitlist and we write to you when your group opens.'
-              : 'Only invited people can sign in today, so there is nothing to join from here.'}
+            ? account
+            : hasIdea
+              ? `We did not save this idea or your resume, so copy the line if you want it. ${wait}`
+              : wait}
         </p>
       </div>
       {isOpen ? (
