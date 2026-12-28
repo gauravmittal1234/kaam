@@ -34,6 +34,7 @@ export const STEP_ORDER = [
   'pitch',
   'matching',
   'pay',
+  'reach', // the jobs they added, once nothing points at them
   'funnel',
   'panel',
   'network',

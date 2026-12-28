@@ -450,6 +450,8 @@ export async function writePrivateRole(
     companyId: number;
     provider: 'added' | 'direct';
     role: PreparedRole;
+    /** The row to bring up to date, when it is known. */
+    sameAs?: number | null;
     now: Date;
   },
 ): Promise<{ id: number; created: boolean }> {
@@ -462,7 +464,7 @@ export async function writePrivateRole(
       and(
         eq(roles.ownerUserId, ownerUserId),
         eq(roles.provider, provider),
-        eq(roles.externalId, role.externalId),
+        input.sameAs ? eq(roles.id, input.sameAs) : eq(roles.externalId, role.externalId),
       ),
     )
     .limit(1)
@@ -490,6 +492,45 @@ export async function writePrivateRole(
   if (!row) throw new Error('Role row was not created.');
   await replaceLocations(tx, row.id, role.placed, now, true);
   return { id: row.id, created: true };
+}
+
+/**
+ * The candidate's own row for this job, removed or not: the same title at the same company,
+ * with the same link or the same words.
+ */
+export async function findAddedRole(
+  tx: DbOrTx,
+  ownerUserId: number,
+  job: { companyId: number; title: string; applyUrl: string; descriptionText: string },
+): Promise<number | null> {
+  const [row] = await tx
+    .select({ id: roles.id })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.ownerUserId, ownerUserId),
+        eq(roles.provider, 'added'),
+        eq(roles.companyId, job.companyId),
+        sql`lower(${roles.title}) = lower(${job.title})`,
+        or(
+          job.applyUrl ? eq(roles.applyUrl, job.applyUrl) : undefined,
+          sql`md5(${roles.descriptionText}) = md5(${job.descriptionText})`,
+        ),
+      ),
+    )
+    .orderBy(asc(roles.id))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+export async function countAddedRoles(tx: DbOrTx, ownerUserId: number): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(roles)
+    .where(
+      and(eq(roles.ownerUserId, ownerUserId), eq(roles.provider, 'added'), isNull(roles.closedAt)),
+    );
+  return row?.n ?? 0;
 }
 
 /** Take a job the candidate added off their lists. False: it is not theirs, or not an added one. */

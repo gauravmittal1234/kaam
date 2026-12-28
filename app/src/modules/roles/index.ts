@@ -2,6 +2,7 @@
  * Roles: open positions read from companies' public job boards. Other modules import
  * from here only.
  */
+import type { DbOrTx } from '@/lib/db';
 import {
   loadAddedRoles,
   loadMatchableRoles,
@@ -14,7 +15,13 @@ import type { MatchableRole, RoleDetail, SyncRun, SyncSummary } from './types';
 export { INDIA_CITIES, indiaCityOf, type PlacedLocation } from './location';
 export { INDIA_FITS, type IndiaFit, type RoleProvider } from './schema';
 export { importManualRoles, syncCompanyRoles } from './sync';
-export { closeAddedRole, findSharedRole, lockCompanyRoles } from './queries';
+export {
+  closeAddedRole,
+  countAddedRoles,
+  findAddedRole,
+  findSharedRole,
+  lockCompanyRoles,
+} from './queries';
 export { savePrivateRole } from './private';
 export { ROLISH_PROVIDER, getPostedRoleRef, savePostedRole, setPostedRoleOpen } from './posted';
 export type { MatchableRole, RoleDetail, SyncResult, SyncRun, SyncSummary } from './types';
@@ -37,8 +44,8 @@ export async function getRole(
 }
 
 /** The jobs this candidate added themselves. Nobody else is ever matched to them. */
-export async function listAddedRoles(userId: number): Promise<MatchableRole[]> {
-  return loadAddedRoles(userId);
+export async function listAddedRoles(userId: number, tx?: DbOrTx): Promise<MatchableRole[]> {
+  return loadAddedRoles(userId, tx);
 }
 
 /** Open roles to score, one per group of identical postings, in id order after `afterId`. */

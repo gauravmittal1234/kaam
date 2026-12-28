@@ -27,6 +27,7 @@ import '@/modules/insiders/account';
 import '@/modules/interviews/account';
 import '@/modules/mailbox/account';
 import '@/modules/matching/account';
+import '@/modules/reach/account';
 import '@/modules/network/account';
 import '@/modules/notetaker/account';
 import '@/modules/offers/account';

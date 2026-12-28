@@ -16,6 +16,8 @@ export async function savePrivateRole(
     ownerUserId: number;
     companyId: number;
     provider: 'added' | 'direct';
+    /** The id of the row this is the same job as, from `findAddedRole`. */
+    sameAs?: number | null;
     /** `externalId` need only be unique for this person. `applyUrl` may be empty. */
     role: FeedRole;
     now: Date;

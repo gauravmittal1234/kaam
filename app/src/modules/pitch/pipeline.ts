@@ -69,6 +69,8 @@ export const FAILURE_MESSAGES = {
   aiOff: 'Drafting is switched off right now.',
   aiLimit: 'Rolish has reached its limit of AI work for today. Try again tomorrow.',
   badDraft: 'The AI’s draft could not be used. Try again.',
+  nothingRead:
+    'We could not read this company’s website, so there is nothing true to build an idea on. Try again later, or write to another company.',
   gone: 'This role or your profile is no longer available, so the pitch could not be drafted.',
   generic: 'Drafting did not work. Try again.',
   recheck: 'The re-check did not finish. Your text is unchanged. Try again.',
@@ -273,6 +275,11 @@ export async function runPitchGeneration(
     const research = await readResearch(pitch.companyId, options.signal);
     const context = await loadContext(pitch, research);
     if (!context) throw new PitchFailure(FAILURE_MESSAGES.gone);
+
+    // Checked before anything is paid for: with no posting, its pages are all there is.
+    if (context.role.isDirect && !context.sources.some((source) => source.kind === 'web_page')) {
+      throw new PitchFailure(FAILURE_MESSAGES.nothingRead);
+    }
 
     const existing = await loadRecipients(pitchId);
     const tier = pitch.sizeTier ?? tierForSizeBand(context.company?.facts.sizeBand.value ?? null);

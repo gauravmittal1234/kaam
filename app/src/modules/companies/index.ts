@@ -47,7 +47,12 @@ export {
   queueCompanyLogo,
   type CompanyLogos,
 } from './logos';
-export { findCompanyToWriteTo, savePrivateCompany } from './private';
+export {
+  findBoardCompany,
+  findCompanyToWriteTo,
+  savePrivateCompany,
+  searchReviewedCompanies,
+} from './private';
 export { FACT_FIELDS, type FactField } from './schema';
 export {
   BOARD_PROVIDERS,

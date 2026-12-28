@@ -1,8 +1,9 @@
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { companyKey } from '@/lib/company-name';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
-import { standingColumns, type CompanyStanding } from './standing';
+import type { JobFeedProvider } from '@/ports/job-feed';
+import { COMPANY_IS_REVIEWED, standingColumns, type CompanyStanding } from './standing';
 
 /**
  * The company a candidate names, when they add a job or write to one: the one on Rolish if it
@@ -98,4 +99,64 @@ export async function savePrivateCompany(
     .returning({ id: companies.id });
   if (!row) throw new Error('Company row was not created.');
   return row.id;
+}
+
+export interface BoardCompany {
+  id: number;
+  name: string;
+  websiteDomain: string | null;
+  boardProvider: string | null;
+  boardToken: string | null;
+}
+
+/** The company on Rolish whose public job board this is, by the board or by its website. */
+export async function findBoardCompany(
+  by: { provider: JobFeedProvider; token: string } | { domain: string },
+): Promise<BoardCompany | null> {
+  const [row] = await getDb()
+    .select({
+      id: companies.id,
+      name: companies.name,
+      websiteDomain: companies.websiteDomain,
+      boardProvider: companies.boardProvider,
+      boardToken: companies.boardToken,
+    })
+    .from(companies)
+    .where(
+      and(
+        isNull(companies.deletedAt),
+        eq(companies.isPrivate, false),
+        'domain' in by
+          ? eq(companies.websiteDomain, by.domain)
+          : and(
+              eq(companies.boardProvider, by.provider),
+              sql`lower(${companies.boardToken}) = ${by.token.toLowerCase()}`,
+            ),
+      ),
+    )
+    .orderBy(asc(companies.id))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Companies a candidate can write to, by a part of the name: reviewed, and not on hold. */
+export async function searchReviewedCompanies(
+  text: string,
+  limit: number,
+): Promise<{ id: number; name: string; websiteDomain: string | null }[]> {
+  const wanted = text.trim().replace(/[\\%_]/g, '\\$&');
+  if (wanted.length < 2) return [];
+  return getDb()
+    .select({ id: companies.id, name: companies.name, websiteDomain: companies.websiteDomain })
+    .from(companies)
+    .where(
+      and(
+        isNull(companies.deletedAt),
+        eq(companies.isPrivate, false),
+        COMPANY_IS_REVIEWED,
+        ilike(companies.name, `%${wanted}%`),
+      ),
+    )
+    .orderBy(sql`${companies.name} NOT ILIKE ${`${wanted}%`}`, asc(companies.name))
+    .limit(limit);
 }
