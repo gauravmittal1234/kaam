@@ -214,7 +214,10 @@ test('a web resume is styled under the production policy, and its PDF is made', 
   await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
   // Its own stylesheet was let through.
   const button = page.getByRole('link', { name: 'Download PDF' });
-  expect(await button.evaluate((link) => getComputedStyle(link).color)).toBe('rgb(255, 255, 255)');
+  // Every design fills this button; without the stylesheet it has no colour behind it.
+  expect(await button.evaluate((link) => getComputedStyle(link).backgroundColor)).not.toBe(
+    'rgba(0, 0, 0, 0)',
+  );
   const file = await page.request.get(`/r/${address}/resume.pdf`);
   expect(file.headers()['content-type']).toBe('application/pdf');
   expect((await file.body()).subarray(0, 5).toString()).toBe('%PDF-');
