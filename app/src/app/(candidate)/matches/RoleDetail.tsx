@@ -17,7 +17,12 @@ import { ENGAGEMENT_LABEL, engagementText } from '@/lib/engagement';
 import { shortRupees } from '@/lib/rupees';
 import { hostOfLink } from '@/lib/web-link';
 import { getCompany, getCompanyLogos, type Fact } from '@/modules/companies';
-import { getApplyPreview, getCompanyStanding, getPostedRoleInfo } from '@/modules/hiring';
+import {
+  getApplyPreview,
+  getCompanyStanding,
+  getPostedRoleInfo,
+  splitPosted,
+} from '@/modules/hiring';
 import { ApplyThroughRolishCard } from '@/modules/hiring/components';
 import {
   evidencePairs,
@@ -51,8 +56,12 @@ import { WhoAnswers } from './WhoAnswers';
 import { WordIn } from './WordIn';
 import own from './role.module.css';
 
+/** Up to about this many letters, a posting is much shorter than the reasons are. */
+const SHORT_POSTING = 900;
 /** The strongest come first; the rest are one press away. */
 const FITS_SHOWN = 3;
+/** What the job is, and what is done in it. */
+const OPEN_SECTIONS = 2;
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
 
 /**
@@ -133,7 +142,18 @@ export async function RoleDetail({
     );
   const profile = await getConfirmedProfile(userId);
   const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
-  const sections = postingSections(role.descriptionText);
+  // What a hiring user typed in fields of their own stands beside the text, once.
+  const typed = role.provider === 'kaam' ? splitPosted(role.descriptionText) : null;
+  const sections = postingSections(typed?.description ?? role.descriptionText);
+  const asked = [
+    { label: 'Experience', value: typed?.experience },
+    { label: 'Skills', value: typed?.skills.join(', ') },
+  ].filter(({ value }) => value);
+  const isShort =
+    sections
+      .filter((section, index) => section.title === null || index < OPEN_SECTIONS)
+      .reduce((sum, { text }) => sum + text.length + 40 * text.split('\n').length, 0) <
+    SHORT_POSTING;
   const now = new Date();
 
   const Title = inPane ? 'h2' : 'h1';
@@ -513,8 +533,7 @@ export async function RoleDetail({
                 <Words text={section.text} />
               </div>
             ) : (
-              // The first two are open: what the job is, and what is done in it.
-              <details key={index} className={own.fold} open={index < 2}>
+              <details key={index} className={own.fold} open={index < OPEN_SECTIONS}>
                 <summary>
                   <h3>{section.title}</h3>
                   <Icon name="down" size="sm" />
@@ -529,6 +548,16 @@ export async function RoleDetail({
       ) : (
         <p className={own.words}>The posting has no description.</p>
       )}
+      {asked.length > 0 ? (
+        <dl className={`${own.line} ${own.asked}`} data-testid="posting-facts">
+          {asked.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {role.otherPostings.length > 0 ? (
         <div className={own.words}>
           <p className={styles.small}>
@@ -583,14 +612,25 @@ export async function RoleDetail({
     <>
       {hero}
       {apply}
-      {/* What they ask for and what the candidate has, side by side. */}
-      <div className={own.two}>
-        <div>
+      {isShort ? (
+        // Too little text to stand beside the reasons: it shares a row with the people instead.
+        <>
           {whyYou}
-          {people}
+          <div className={own.two} data-short>
+            {posting}
+            {people}
+          </div>
+        </>
+      ) : (
+        // What they ask for and what the candidate has, side by side.
+        <div className={own.two}>
+          <div>
+            {whyYou}
+            {people}
+          </div>
+          <div>{posting}</div>
         </div>
-        <div>{posting}</div>
-      </div>
+      )}
       {pitchButton ? <ActionBar isPhoneOnly>{pitchButton}</ActionBar> : null}
     </>
   );

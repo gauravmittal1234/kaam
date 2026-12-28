@@ -350,6 +350,10 @@
 .peopleThere > ul > li + li {
   border-top: 1px solid rgb(18 20 43 / 0.1);
 }
+/* Clear of the bar at the foot of a phone. */
+.knownRow {
+  scroll-margin-bottom: 96px;
+}
 .note {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -168,7 +168,7 @@ const roleColumns = {
   payInterval: roles.payInterval,
   engagement: roles.engagement,
   contractMonths: roles.contractMonths,
-  firstSeenAt: roles.firstSeenAt,
+  postedAt: roles.postedAt,
   closedAt: roles.closedAt,
 };
 
@@ -184,7 +184,11 @@ export async function loadCompanyRoleRows(companyId: number, roleId?: number) {
         roleId ? eq(roles.id, roleId) : undefined,
       ),
     )
-    .orderBy(sql`${roles.closedAt} IS NOT NULL`, desc(roles.firstSeenAt), desc(roles.id))
+    .orderBy(
+      sql`${roles.closedAt} IS NOT NULL`,
+      sql`coalesce(${roles.postedAt}, ${roles.firstSeenAt}) DESC`,
+      desc(roles.id),
+    )
     .limit(roleId ? 1 : 300);
 }
 
