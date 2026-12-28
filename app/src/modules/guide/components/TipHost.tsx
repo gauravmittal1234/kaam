@@ -103,7 +103,9 @@ function Attached({ tip, onClose }: { tip: TipView; onClose: () => void }) {
   useEffect(() => {
     const isUp = () => document.querySelector(`[data-tip-id="${tip.id}"][data-live]`) !== null;
     const onUse = (event: Event) => {
-      if (!isUp() || !(event.target instanceof Element)) return;
+      // Standing is enough here: a quick hand can use the control a moment before the mark is on it.
+      const stands = document.querySelector(`[data-tip-id="${tip.id}"]`) !== null;
+      if (!stands || !(event.target instanceof Element)) return;
       if (event.target.closest(tip.use ?? tip.anchor)) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
