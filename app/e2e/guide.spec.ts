@@ -114,14 +114,14 @@ test('a tip shows once beside its control, never in the way, and comes back only
   await page.getByRole('button', { name: 'Show tips again' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Tips will show again' })).toBeVisible();
   await page.goto(job);
-  await expect(tip).toBeVisible();
+  // Before the page has started, a press reaches nothing.
+  await expect(tip).toHaveAttribute('data-live');
   await page.keyboard.press('Escape');
   await expect(tip).toHaveCount(0);
 
   // Another page has its own. Using the control closes it, and the press does what it always does.
   await page.goto('/progress');
   await expect(tip).toContainText('Set your own pace');
-  // Before the page has started, a press reaches the slider and nothing else.
   await expect(tip).toHaveAttribute('data-live');
   await page.locator('input[type="range"]').first().press('ArrowRight');
   await expect(tip).toHaveCount(0);
