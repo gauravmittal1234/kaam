@@ -158,7 +158,11 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
     page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Asha$/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 2, name: /^(Jobs for you|Your first jobs)$/ }),
+    // The last one: this file run alone, before any company's jobs were read.
+    page.getByRole('heading', {
+      level: 2,
+      name: /^(Jobs for you|Your first jobs|No roles have been read yet)$/,
+    }),
   ).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
@@ -251,7 +255,7 @@ test('a candidate edits their preferences and profile, and the changes stay', as
 
   // Preferences were already saved, so this goes straight to the profile.
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Ravi Example' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Ravi Example' })).toBeVisible();
   const job = page.getByRole('article').filter({ hasText: 'Quillstone Analytics (fictional)' });
   await expect(job.getByRole('heading', { name: 'Data Analyst' })).toBeVisible();
   await expect(job.getByText('2021 to now')).toBeVisible();
