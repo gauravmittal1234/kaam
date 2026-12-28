@@ -52,6 +52,11 @@ export async function setOwnPay(userId: number, pay: OwnPay, tx: DbOrTx = getDb(
     });
 }
 
+/** Whether they said the least they would accept. Never the figure. For the candidate only. */
+export async function hasOwnMinimum(userId: number): Promise<boolean> {
+  return (await getOwnPay(userId)).minimumPayInr !== null;
+}
+
 /** Remove the figures. For account deletion. */
 export async function erasePay(userId: number, tx: DbOrTx = getDb()): Promise<void> {
   await tx.delete(candidatePrivatePay).where(eq(candidatePrivatePay.userId, userId));

@@ -110,11 +110,14 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /^Remove location / })).toHaveCount(1);
   await next.click();
-  // The minimum pay is required, with a plain reason.
+  // The least pay can wait, and is asked for with a plain reason.
   await expect(page.getByText('Hiring teams never see these numbers.')).toBeVisible();
   await expectNoSidewaysScroll(page);
+  await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+  await page.getByLabel(/Minimum fixed pay/).fill('a lot');
   await next.click();
-  await expect(page.getByRole('alert').filter({ hasText: 'least fixed pay' })).toBeVisible();
+  await expect(page.getByLabel(/Minimum fixed pay/)).toBeFocused();
+  await expect(page.getByLabel(/Minimum fixed pay/)).toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel(/Minimum fixed pay/).fill('32');
   // What was answered is still there on the way back.
   await page.getByRole('button', { name: 'Back', exact: true }).click();

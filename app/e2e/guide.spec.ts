@@ -20,7 +20,7 @@ function seedMatches(email: string): void {
   });
 }
 
-/** A tip comes half a second after its page. Long enough to be sure that none does. */
+/** A tip comes with its page. Long enough to be sure that none does. */
 async function expectNoTip(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(1500);
@@ -89,13 +89,14 @@ test('a tip shows once beside its control, never in the way, and comes back only
 
   await page.goto(job);
   await expect(tip).toHaveCount(1);
-  await expect(tip).toContainText('Start here when you like it');
+  await expect(tip).toContainText('Like this job? Write a pitch');
   const start = page.getByRole('button', { name: /^Start pitch/ }).filter({ visible: true });
   const [control, bubble] = [await start.boundingBox(), await tip.boundingBox()];
-  // It stands above or below what it is about, and inside the screen.
+  // It has a line of its own above or below what it is about, and lies over nothing.
   expect(
     bubble!.y >= control!.y + control!.height || bubble!.y + bubble!.height <= control!.y,
   ).toBe(true);
+  expect(await tip.evaluate((node) => getComputedStyle(node).position)).toBe('static');
   expect(bubble!.x).toBeGreaterThanOrEqual(0);
   expect(bubble!.x + bubble!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await expectNoSidewaysScroll(page);

@@ -109,7 +109,7 @@ export function ProgressRing({
   );
 }
 
-/** Steps on the way to an end, as a line in parts. More than eight steps: one unbroken line. */
+/** Steps on the way to an end, as a line in parts. 1.5: the second is half done. More than eight steps: one unbroken line. */
 export function ProgressStrip({
   label,
   value,
@@ -137,9 +137,18 @@ export function ProgressStrip({
             width={`${short(width)}%`}
             height="6"
             rx="3"
-            className={parts > 1 && index < value ? styles.fill : styles.track}
+            className={parts > 1 && index < Math.floor(value) ? styles.fill : styles.track}
           />
         ))}
+        {parts > 1 && value % 1 > 0 ? (
+          <rect
+            x={`${short(Math.floor(value) * (width + gap))}%`}
+            width={`${short(width * (value % 1))}%`}
+            height="6"
+            rx="3"
+            className={styles.fill}
+          />
+        ) : null}
         {parts === 1 && value > 0 ? (
           <rect
             width={`${short(share(value, of) * 100)}%`}

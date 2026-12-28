@@ -5,6 +5,7 @@ import { getOnboardingState } from '@/modules/profile';
 import { getResumeSettings, getResumeSource, getWebPage, pageAddressUrl } from '@/modules/resumes';
 import { ResumeStudio } from '@/modules/resumes/components';
 import { isSpokenOn } from '@/modules/spoken';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Resume' };
 export const dynamic = 'force-dynamic';
@@ -20,13 +21,11 @@ export default async function ResumePage() {
         <Card>
           <EmptyState
             art="resume"
-            title="Bring your resume in first"
+            title="Your resume starts here"
             tall
             action={
               <>
-                <ButtonLink href="/onboarding" variant="primary">
-                  {stage === 'start' ? 'Bring it in' : 'Continue setting up'}
-                </ButtonLink>
+                <SetUpLink userId={user.id} />
                 {isSpokenOn() && stage === 'start' ? (
                   <ButtonLink href="/onboarding/tell">
                     <Icon name="mic" size="sm" />

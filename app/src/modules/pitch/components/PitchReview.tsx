@@ -12,6 +12,7 @@ import {
   Icon,
   Popover,
   Stack,
+  TipSlot,
 } from '@/components/ui';
 import {
   addressSourceText,
@@ -485,6 +486,7 @@ function Documents({
           </span>
         </p>
       ) : null}
+      {isLocked ? null : <TipSlot id="pitch-parts" />}
       <div className={styles.document}>
         <DocumentTabs
           toCheck={{

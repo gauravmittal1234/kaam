@@ -9,7 +9,7 @@ import {
   setPausedAction,
   stopBeingInsiderAction,
 } from '@/app/actions/insiders';
-import { Button, Dialog, Field, Icon, SelectField, TextAreaField } from '@/components/ui';
+import { Button, Dialog, Field, Fieldset, Icon, SelectField, TextAreaField } from '@/components/ui';
 import {
   ABOUT_MAX,
   formatPaise,
@@ -174,7 +174,7 @@ export function LengthFields({ own }: { own: Details | null }) {
 /** One tick each: every statement is read and agreed to on its own. */
 export function TermFields({ own }: { own: Details | null }) {
   return (
-    <fieldset className={styles.group}>
+    <Fieldset className={styles.group} missing="Tick each one to go on.">
       <legend>Please confirm each of these</legend>
       <div className={styles.terms}>
         {TERMS.map(([term, statement]) => (
@@ -189,7 +189,7 @@ export function TermFields({ own }: { own: Details | null }) {
           </label>
         ))}
       </div>
-    </fieldset>
+    </Fieldset>
   );
 }
 

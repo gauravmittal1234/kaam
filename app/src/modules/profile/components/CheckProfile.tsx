@@ -70,7 +70,7 @@ export function CheckProfile({
 
   function confirm() {
     const trouble = draft.findTrouble();
-    setError(trouble?.text ?? null);
+    setError(null);
     if (trouble) {
       goTo(trouble);
       return;
@@ -110,7 +110,7 @@ export function CheckProfile({
     >
       <div className={styles.page} data-paper={isPaperShown || undefined}>
         <div className={styles.top}>
-          {isSetup ? <SetupStep step={1} /> : null}
+          {isSetup ? <SetupStep step="resume" part={0.75} /> : null}
           <PageHeader title="Check your profile" subtitle="Nothing is used until you confirm it." />
           <ul className={styles.found} aria-label="What we found">
             {found.map((text) => (

@@ -1,0 +1,61 @@
+/* A tip: one line in the page, above what it is about. Marigold is the brand speaking. */
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+  color: var(--ink);
+  font: var(--t-body);
+}
+/* Inside a card, across the whole of it. */
+.tip[data-inset] {
+  border-radius: 0;
+  padding-inline: var(--pad) calc(var(--pad) - 12px);
+}
+.tip > svg {
+  flex: none;
+  color: var(--mar-text);
+}
+.tip p {
+  flex: 1;
+  min-width: 0;
+  text-wrap: pretty;
+}
+.tip b {
+  margin-right: 4px;
+  font: var(--t-label);
+}
+.tip button {
+  flex: none;
+  min-height: var(--ctl-sm);
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font: var(--t-label);
+  color: var(--mar-text);
+}
+.tip button:hover {
+  background: color-mix(in srgb, var(--mar) 30%, transparent);
+}
+@media (max-width: 640px) {
+  .tip {
+    align-items: flex-start;
+    padding-left: 12px;
+  }
+  .tip > svg {
+    margin-top: 12px;
+  }
+  .tip p {
+    padding-block: 12px;
+  }
+  .tip b {
+    display: block;
+  }
+}
+@media print {
+  .tip {
+    display: none;
+  }
+}

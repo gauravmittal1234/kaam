@@ -9,6 +9,7 @@ import styles from './StepView.module.css';
 export function StepView({
   step,
   of,
+  progress,
   title,
   help,
   live,
@@ -18,6 +19,8 @@ export function StepView({
 }: {
   step: number;
   of: number;
+  /** In place of "Step 1 of 4", when these questions are one step of something longer. */
+  progress?: ReactNode;
   /** The question itself, as the title of the page. */
   title: string;
   /** One line, only when the question is not enough. */
@@ -33,7 +36,9 @@ export function StepView({
   return (
     <div className={styles.view} data-fill="step">
       <div className={styles.progress}>
-        <ProgressStrip label={`Step ${step} of ${of}`} value={step} of={of} isLabelShown />
+        {progress ?? (
+          <ProgressStrip label={`Step ${step} of ${of}`} value={step} of={of} isLabelShown />
+        )}
       </div>
       {/* A new question comes in; the frame around it stays. */}
       <div key={step} className={styles.question}>

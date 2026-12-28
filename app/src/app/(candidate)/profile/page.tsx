@@ -12,6 +12,7 @@ import {
 import { ProfileView } from '@/modules/profile/components';
 import { getSpokenState, isSpokenOn, isThin } from '@/modules/spoken';
 import { TellMore } from '@/modules/spoken/components';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Profile' };
 export const dynamic = 'force-dynamic';
@@ -37,9 +38,7 @@ export default async function ProfilePage() {
             tall
             action={
               <>
-                <ButtonLink href="/onboarding" variant="primary">
-                  {onboarding.stage === 'start' ? 'Set up your profile' : 'Continue setting up'}
-                </ButtonLink>
+                <SetUpLink userId={user.id} />
                 {isSpokenOn() && onboarding.stage === 'start' ? (
                   <ButtonLink href="/onboarding/tell">
                     <Icon name="mic" size="sm" />
@@ -49,7 +48,7 @@ export default async function ProfilePage() {
               </>
             }
           >
-            Add your resume and check what we read from it. It takes a few minutes.
+            Your resume becomes a profile, and you check every line. It takes a few minutes.
           </EmptyState>
         </Card>
       </Frame>

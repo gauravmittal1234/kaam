@@ -161,7 +161,7 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
   if (problem) throw errors.validation(problem);
 
   const source = await getResumeSource(userId);
-  if (!source) throw errors.conflict('Set up your profile first.');
+  if (!source) throw errors.conflict('Add your resume first.');
   const copy = publicCopyOf(source, await getResumeSettings(userId), contact);
   if (copy.page.sections.length === 0) {
     throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');

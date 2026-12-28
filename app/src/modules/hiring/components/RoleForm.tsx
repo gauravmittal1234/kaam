@@ -24,7 +24,6 @@ import {
 } from '@/components/ui';
 import {
   ENGAGEMENTS,
-  MAX_CONTRACT_MONTHS,
   PAY_PERIODS_FOR,
   type Engagement,
   type PostedPayPeriod,
@@ -32,6 +31,7 @@ import {
 import { lakhOf } from '@/lib/rupees';
 import type { ApplyMethod, WorkMode } from '../constants';
 import { payProblem, payReadBack, readPay } from '../posted-pay';
+import { checkRole, type RolePlace } from '../role-check';
 import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';
 import { RolePreview } from './RolePreview';
@@ -114,8 +114,6 @@ function startFrom(initial: RoleFormValues | undefined) {
   };
 }
 export type TypedRole = ReturnType<typeof startFrom>;
-
-type Place = 'skills' | 'yearsTo' | 'payFrom' | 'payTo';
 
 /** A gap in the sentence to type in. It is as wide as what is in it. */
 function Blank({
@@ -207,6 +205,17 @@ function Choice<Value extends string>({
   );
 }
 
+/** The gaps of the sentence. What is wrong with them is said right under it. */
+const IN_SENTENCE = [
+  'title',
+  'contractMonths',
+  'location',
+  'yearsFrom',
+  'yearsTo',
+  'payFrom',
+  'payTo',
+] as const;
+
 /** Post a role, or edit one, with what candidates will see beside it. `roleId` set means edit. */
 export function RoleForm({
   roleId,
@@ -223,12 +232,10 @@ export function RoleForm({
   const id = useId();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [wrong, setWrong] = useState<Partial<Record<Place, string>>>({});
+  /** The places that stopped the last press. Each says why until it is put right. */
+  const [asked, setAsked] = useState<RolePlace[]>([]);
   const [typed, setTyped] = useState(() => startFrom(initial));
-  const set = (change: Partial<TypedRole>) => {
-    setTyped((now) => ({ ...now, ...change }));
-    setWrong({});
-  };
+  const set = (change: Partial<TypedRole>) => setTyped((now) => ({ ...now, ...change }));
 
   const work = useRef<HTMLElement>(null);
   const starters = STARTERS.filter((starter) => !typed.description.includes(starter.trim()));
@@ -257,31 +264,28 @@ export function RoleForm({
     .map((key) => payReadBack(payPeriod, typed[key]))
     .join(' to ');
 
+  const problemsWith = (skills: string[]) =>
+    checkRole({ ...typed, skills, payFrom: typed[payFromKey], payTo: typed[payToKey] });
+  const now = problemsWith(typed.skills);
+  const wrong = Object.fromEntries(
+    asked.flatMap((place) => (now[place] ? [[place, now[place]]] : [])),
+  ) as typeof now;
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // A skill that was typed and not added yet counts too.
     const unfinished = String(new FormData(event.currentTarget).get('add-skill') ?? '');
     const skills = separate([...typed.skills, unfinished]);
-    const yearsFrom = numberOf(typed.yearsFrom);
-    const yearsTo = numberOf(typed.yearsTo);
-    const found: Partial<Record<Place, string>> = {};
-    if (skills.length > MAX_SKILLS) found.skills = `List at most ${MAX_SKILLS} skills.`;
-    if (yearsFrom !== null && yearsTo !== null && yearsFrom > yearsTo) {
-      found.yearsTo = 'The second number of years is less than the first.';
-    }
-    const from = payProblem(payPeriod, payMinInr);
-    const to = payProblem(payPeriod, payMaxInr);
-    if (from) found.payFrom = from;
-    if (to) found.payTo = to;
-    if (!from && !to && payMinInr !== null && payMaxInr !== null && payMinInr > payMaxInr) {
-      found.payTo = 'The second pay figure is less than the first.';
-    }
+    const found = problemsWith(skills);
     setError(null);
-    setWrong(found);
+    // A skill left in its field is one of them now, so that the count on the screen is right.
+    if (found.skills) set({ skills });
+    setAsked(Object.keys(found) as RolePlace[]);
     const [first] = Object.keys(found);
     if (first) {
       const place = document.getElementById(`${id}-${first}`);
-      (place?.matches('input') ? place : place?.querySelector('input'))?.focus({
+      const field = 'input, textarea';
+      (place?.matches(field) ? place : place?.querySelector<HTMLElement>(field))?.focus({
         preventScroll: true,
       });
       // In the middle, clear of the bars at the top and the bottom.
@@ -294,8 +298,8 @@ export function RoleForm({
       location: typed.location,
       description: typed.description,
       skills,
-      experienceMinYears: yearsFrom,
-      experienceMaxYears: yearsTo,
+      experienceMinYears: numberOf(typed.yearsFrom),
+      experienceMaxYears: numberOf(typed.yearsTo),
       engagement,
       contractMonths: engagement === 'contract' ? numberOf(typed.contractMonths) : null,
       payPeriod,
@@ -319,14 +323,16 @@ export function RoleForm({
   };
 
   const inYears = payPeriod === 'year';
-  const problems = [wrong.yearsTo, wrong.payFrom, wrong.payTo].filter(Boolean);
-  const describe = (place: Place) =>
+  const problems = [
+    ...new Set(IN_SENTENCE.flatMap((place) => (wrong[place] ? [wrong[place]] : []))),
+  ];
+  const describe = (place: RolePlace) =>
     wrong[place]
       ? { 'aria-invalid': true, 'aria-describedby': `${id}-wrong` }
       : { 'aria-describedby': undefined };
 
   return (
-    <form className={styles.form} onSubmit={submit} data-testid="role-form">
+    <form className={styles.form} onSubmit={submit} noValidate data-testid="role-form">
       <Card className={styles.fields}>
         <section aria-labelledby={`${id}-need`}>
           <h2 id={`${id}-need`} className="visually-hidden">
@@ -335,13 +341,15 @@ export function RoleForm({
           <div className={styles.sentence}>
             <span>We need a</span>{' '}
             <LongBlank
+              id={`${id}-title`}
               label="Role title"
               name="title"
               value={typed.title}
               onChange={(title) => set({ title })}
               placeholder="Product Manager, Refunds"
               maxLength={200}
-              required
+              aria-required
+              {...describe('title')}
             />{' '}
             <span className={engagement === 'contract' ? undefined : styles.kept}>
               <Choice
@@ -361,16 +369,18 @@ export function RoleForm({
                 {' '}
                 <span>for</span>{' '}
                 <Blank
+                  id={`${id}-contractMonths`}
                   label="Length of the contract (months)"
                   name="contractMonths"
-                  type="number"
+                  inputMode="numeric"
+                  data-figure=""
                   size={3}
-                  min={1}
-                  max={MAX_CONTRACT_MONTHS}
+                  maxLength={3}
                   value={typed.contractMonths}
                   onChange={(contractMonths) => set({ contractMonths })}
                   placeholder="3"
-                  required
+                  aria-required
+                  {...describe('contractMonths')}
                 />{' '}
                 <span>months,</span>
               </>
@@ -387,6 +397,7 @@ export function RoleForm({
             />{' '}
             <span>in</span>{' '}
             <Blank
+              id={`${id}-location`}
               label="Location"
               name="location"
               size={typed.workMode === 'remote' ? 6 : 10}
@@ -394,29 +405,32 @@ export function RoleForm({
               onChange={(location) => set({ location })}
               placeholder={typed.workMode === 'remote' ? 'India' : 'Bengaluru'}
               maxLength={200}
-              required
+              aria-required
+              {...describe('location')}
             />
             <span>, with</span>{' '}
             <Blank
+              id={`${id}-yearsFrom`}
               label="Experience from"
               name="experienceMinYears"
-              type="number"
+              inputMode="numeric"
+              data-figure=""
               size={3}
-              min={0}
-              max={50}
+              maxLength={3}
               value={typed.yearsFrom}
               onChange={(yearsFrom) => set({ yearsFrom })}
               placeholder="3"
+              {...describe('yearsFrom')}
             />{' '}
             <span>to</span>{' '}
             <Blank
               id={`${id}-yearsTo`}
               label="Experience to"
               name="experienceMaxYears"
-              type="number"
+              inputMode="numeric"
+              data-figure=""
               size={3}
-              min={0}
-              max={50}
+              maxLength={3}
               value={typed.yearsTo}
               onChange={(yearsTo) => set({ yearsTo })}
               placeholder="6"
@@ -487,13 +501,15 @@ export function RoleForm({
             </div>
           ) : null}
           <TextAreaField
+            id={`${id}-description`}
             label="Description"
             name="description"
             value={typed.description}
             onChange={(event) => set({ description: event.target.value })}
             rows={8}
             maxLength={DESCRIPTION_LIMIT}
-            required
+            aria-required
+            error={wrong.description}
             placeholder="What will they make better in the first six months?"
             hint="Candidates see it exactly as typed."
           />
@@ -524,13 +540,15 @@ export function RoleForm({
             </SelectField>
             {applyMethod === 'link' ? (
               <Field
+                id={`${id}-applyLink`}
                 label="Apply link"
                 name="applyLink"
                 type="url"
                 value={typed.applyLink}
                 onChange={(event) => set({ applyLink: event.target.value })}
                 maxLength={1000}
-                required
+                aria-required
+                error={wrong.applyLink}
                 hint="Must start with https://"
               />
             ) : null}

@@ -22,7 +22,7 @@ export function hiringPanels({
   return {
     role: (
       <PathPanel
-        title="Who do you need?"
+        title={facts.foundRoles > 0 ? 'Post your first role here' : 'Who do you need?'}
         actions={
           <ButtonLink href="/hiring/roles/new" variant="primary">
             Post a role
@@ -30,7 +30,9 @@ export function hiringPanels({
         }
         picture={<WantedPicture />}
       >
-        Fill in a few gaps and say what the work is. Candidates it fits see it in their jobs.
+        {facts.foundRoles > 0
+          ? `Rolish already lists ${facts.foundRoles === 1 ? 'one open role' : `${facts.foundRoles} open roles`} from your company. Candidates can apply here only to a role you post.`
+          : 'Fill in a few gaps and say what the work is. Candidates it fits see it in their jobs.'}
       </PathPanel>
     ),
     applicant: (

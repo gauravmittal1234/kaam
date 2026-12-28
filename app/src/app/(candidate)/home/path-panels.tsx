@@ -15,6 +15,7 @@ import {
 import type { MatchListItem } from '@/modules/matching/types';
 import type { NextStep } from '@/modules/next-steps';
 import type { Move } from '@/modules/next-steps/components';
+import { setUpWords } from '../SetUpLink';
 
 type Panels = Partial<Record<string, ReactNode>>;
 
@@ -31,7 +32,7 @@ export function setUpPanels({ hasStarted }: CandidateFacts): Panels {
       <PathPanel
         isPageTitle
         title="Start with your resume"
-        actions={link('/onboarding', hasStarted ? 'Continue' : 'Add your resume')}
+        actions={link('/onboarding', setUpWords(hasStarted))}
         picture={<ExampleJobs />}
       >
         We read it into a profile, and you check every line before it is used.

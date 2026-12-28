@@ -49,7 +49,10 @@ export default async function HiringHomePage() {
       .map((item) => getApplication(actor, item.applicationId, {}, { now })),
   );
   const isLine = home.attention.length > 0;
-  const openRole = home.roles.find((role) => role.isOpen) ?? home.roles[0];
+  const openRole =
+    home.roles.find((role) => role.isOpen && role.isEditable) ??
+    home.roles.find((role) => role.isOpen) ??
+    home.roles[0];
   return (
     <HiringHomeView
       account={account}

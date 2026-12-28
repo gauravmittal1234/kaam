@@ -84,7 +84,7 @@ export function ReadingProgress({
         <b />
       </div>
       <div className={styles.readingWords}>
-        {isSetup ? <SetupStep step={1} /> : null}
+        {isSetup ? <SetupStep step="resume" part={0.5} /> : null}
         <h1>Reading your resume</h1>
         <p role="status">
           {slow

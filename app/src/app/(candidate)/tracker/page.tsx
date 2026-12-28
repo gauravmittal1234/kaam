@@ -35,6 +35,7 @@ import { listPitches, SELF_SENT_TEXT, type PitchStatus } from '@/modules/pitch';
 import { getConfirmedProfile } from '@/modules/profile';
 import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
 import styles from './tracker.module.css';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Applications' };
 export const dynamic = 'force-dynamic';
@@ -154,9 +155,13 @@ export default async function ApplicationsPage({
             title="No applications yet"
             tall
             action={
-              <ButtonLink href={hasProfile ? '/matches' : '/onboarding'} variant="primary">
-                {hasProfile ? 'See jobs that fit you' : 'Add your resume first'}
-              </ButtonLink>
+              hasProfile ? (
+                <ButtonLink href="/matches" variant="primary">
+                  See jobs that fit you
+                </ButtonLink>
+              ) : (
+                <SetUpLink userId={user.id} />
+              )
             }
           >
             Every job you pitch for is followed here, from draft to offer.

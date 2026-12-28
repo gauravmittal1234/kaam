@@ -29,6 +29,7 @@ import {
   type Preferences,
   type PreferencesInput,
 } from '../types';
+import { SetupStep } from './SetupStep';
 import { JobsThatFit, type FitCount } from './JobsThatFit';
 import styles from './preferences.module.css';
 
@@ -137,7 +138,10 @@ export interface PreferencesFormProps {
 const STEPS = [
   { title: 'Which roles do you want?', help: 'We look for these titles and close ones.' },
   { title: 'Where do you want to work?', help: undefined },
-  { title: 'What is the least pay you would accept?', help: undefined },
+  {
+    title: 'What is the least pay you would accept?',
+    help: 'Jobs that pay less are left out. You can add it later.',
+  },
   { title: 'Anything else that matters?', help: 'All of it is optional.' },
 ] as const;
 /** The step each answer is asked in. */
@@ -253,10 +257,17 @@ export function PreferencesForm({
     const found: Wrong = {};
     if (roleTitles.length === 0) found.roles = 'Add at least one role you want.';
     if (locations.length === 0 && !isOpenToRemote) found.places = 'Add a city, or choose remote.';
-    if (minimum === null) found.minimum = 'Enter the least fixed pay you would accept.';
     if (minimum === 'bad') found.minimum = NOT_A_NUMBER;
     if (current === 'bad') found.current = NOT_A_NUMBER;
     return { minimum, current, found };
+  }
+
+  function goToWrong(name: string | undefined) {
+    const place = document.getElementById(`${id}-${name}`);
+    (place?.matches('input') ? place : place?.querySelector('input'))?.focus({
+      preventScroll: true,
+    });
+    place?.scrollIntoView({ block: 'center' });
   }
 
   /** On the first run: on to the next question, once this one is answered. */
@@ -265,23 +276,38 @@ export function PreferencesForm({
       ([place]) => STEP_OF[place as Place] === step,
     );
     setWrong(Object.fromEntries(here));
-    if (here.length > 0) return;
+    if (here.length > 0) {
+      goToWrong(here[0]![0]);
+      return;
+    }
     if (step < STEPS.length - 1) setStep(step + 1);
     else submit();
+  }
+
+  /** Roles and places are enough for a first list of jobs. Nothing is put in place of the pay. */
+  function skipPay() {
+    setMinimumPay('');
+    setCurrentPay('');
+    setWrong({});
+    save({ minimumPayInr: null, currentPayInr: null }, 'Saved. Add your least pay any time.');
   }
 
   function submit() {
     const { minimum, current, found } = check();
     setError(null);
     setWrong(found);
-    if (minimum === null || minimum === 'bad' || current === 'bad' || Object.keys(found).length) {
+    if (minimum === 'bad' || current === 'bad' || Object.keys(found).length) {
       // The first message may be far from the button that was pressed.
       const [first] = Object.keys(found);
       const closed = Object.keys(found).map((place) => PART_OF[place as Place]);
       flushSync(() => setOpened([...new Set([...opened, ...closed])]));
-      document.getElementById(`${id}-${first}`)?.scrollIntoView({ block: 'center' });
+      goToWrong(first);
       return;
     }
+    save({ minimumPayInr: minimum, currentPayInr: current }, 'Preferences saved.');
+  }
+
+  function save(ownPay: OwnPay, done: string) {
     const input: PreferencesInput = {
       roleTitles,
       locations,
@@ -291,9 +317,9 @@ export function PreferencesForm({
       companySizes,
       engagements,
       noticePeriodDays: notice === '' ? null : Number(notice),
-      minimumPayInr: minimum,
-      currentPayInr: current,
+      ...ownPay,
     };
+    setError(null);
     start(async () => {
       const result = await reach(() => savePreferencesAction(input));
       if (!result.ok) {
@@ -302,7 +328,7 @@ export function PreferencesForm({
       }
       setSaved(answers);
       setOpened([]);
-      toast('Preferences saved.');
+      toast(done);
       if (hasProfile) router.push('/matches');
       router.refresh();
     });
@@ -397,7 +423,6 @@ export function PreferencesForm({
             autoComplete="off"
             hint={readBack(minimumPay)}
             error={wrong.minimum}
-            required
           />
           <input
             type="range"
@@ -482,6 +507,7 @@ export function PreferencesForm({
         <StepView
           step={step + 1}
           of={STEPS.length}
+          progress={<SetupStep step="wants" part={(step + 1) / STEPS.length} />}
           title={title}
           help={help}
           back={
@@ -492,15 +518,23 @@ export function PreferencesForm({
             ) : null
           }
           next={
-            <Button type="submit" variant="primary" busy={pending}>
-              {isLast ? 'See my jobs' : 'Next'}
-            </Button>
+            <>
+              {step === STEP_OF.minimum ? (
+                <Button variant="ghost" disabled={pending} onClick={skipPay}>
+                  Skip for now
+                </Button>
+              ) : null}
+              <Button type="submit" variant="primary" busy={pending}>
+                {isLast ? 'See my jobs' : 'Next'}
+              </Button>
+            </>
           }
         >
           <HeadingFocus at={step} />
           {step === 0 ? roles : null}
           {step === 1 ? places : null}
           {step === 2 ? payFields : null}
+          {step === 2 ? problem : null}
           {isLast ? (
             <>
               {kinds}
@@ -527,7 +561,7 @@ export function PreferencesForm({
                 {
                   icon: 'rupee' as const,
                   name: 'Least pay',
-                  says: `₹${minimumPay.trim()} lakh a year`,
+                  says: minimumPay.trim() ? `₹${minimumPay.trim()} lakh a year` : 'Not said',
                 },
               ].slice(0, step)}
               onChange={setStep}
@@ -591,7 +625,7 @@ export function PreferencesForm({
             says={[
               typeof toRupees(minimumPay) === 'number'
                 ? `At least ₹${minimumPay.trim()} lakh a year`
-                : 'No minimum yet',
+                : 'No minimum: every pay is shown',
               'Hidden from hiring teams',
             ]}
             isOpen={opened.includes('pay')}
@@ -628,7 +662,7 @@ export function PreferencesForm({
               ) : isEdited ? (
                 'You have changes that are not saved.'
               ) : (
-                'A role, a place and your minimum pay are enough.'
+                'A role and a place are enough.'
               ))
             }
           >

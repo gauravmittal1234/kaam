@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { clearReminderAction, setReminderAction } from '@/app/actions/reminders';
 import { Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Field, Icon, useToast } from '@/components/ui';
+import { Button, Dialog, Field, Fieldset, Icon, useToast } from '@/components/ui';
 import { NOTE_LIMIT, type RemindChoice } from '../when';
 import styles from './reminders.module.css';
 
@@ -107,7 +107,7 @@ export function RemindMe({
           }}
         >
           <p className={styles.about}>{about}</p>
-          <fieldset className={styles.choices}>
+          <Fieldset className={styles.choices}>
             <legend>When?</legend>
             {options.map((option) => (
               <label key={option.choice}>
@@ -123,7 +123,7 @@ export function RemindMe({
                 {option.day ? <small>{option.day}</small> : null}
               </label>
             ))}
-          </fieldset>
+          </Fieldset>
           {choice === 'date' ? (
             <Field
               name="day"

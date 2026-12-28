@@ -11,6 +11,7 @@ import {
   Popover,
   Skeleton,
   Stack,
+  TipSlot,
 } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
@@ -48,10 +49,17 @@ import { hasTipAt } from '@/modules/guide';
 import { TodaysPicks } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
-import { COMPANY_SIZE_BANDS, FUNDING_STAGES, getPreferences, INDUSTRIES } from '@/modules/profile';
+import {
+  COMPANY_SIZE_BANDS,
+  FUNDING_STAGES,
+  getPreferences,
+  hasOwnMinimum,
+  INDUSTRIES,
+} from '@/modules/profile';
 import { INDIA_CITIES } from '@/modules/roles';
 import { RoleDetail } from './RoleDetail';
 import { widenAction } from './widen';
+import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
@@ -75,11 +83,7 @@ export default async function MatchesPage({
               art="resume"
               title="Your profile isn't confirmed yet"
               tall
-              action={
-                <ButtonLink href="/onboarding" variant="primary">
-                  Set up your profile
-                </ButtonLink>
-              }
+              action={<SetUpLink userId={user.id} />}
             >
               Matches are worked out from a profile you have checked. Add your resume and confirm
               what we read from it.
@@ -95,8 +99,8 @@ export default async function MatchesPage({
                 </ButtonLink>
               }
             >
-              Your profile is confirmed. Add the roles, places and pay you would consider, and
-              matches will be worked out from them.
+              Your profile is confirmed. Add the roles and places you would consider, and matches
+              will be worked out from them.
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
             <EmptyState
@@ -134,10 +138,11 @@ export default async function MatchesPage({
   const raw = await searchParams;
   const filters = parseMatchFilters(raw);
   const now = new Date();
-  const [list, facts, wants] = await Promise.all([
+  const [list, facts, wants, hasMinimum] = await Promise.all([
     listMatches(user.id, raw, { now }),
     listFilterFacts(user.id, filters),
     getPreferences(user.id),
+    hasOwnMinimum(user.id),
   ]);
   const shown = { ...filters, page: list.page };
   const isOn = setFilters(facts, filters, now, ENGAGEMENT_LABEL);
@@ -212,6 +217,14 @@ export default async function MatchesPage({
               <Link href="/preferences" className={matchStyles.change}>
                 Change
               </Link>
+              {hasMinimum ? null : (
+                <>
+                  {' · '}
+                  <Link href="/preferences#pay" className={matchStyles.change}>
+                    Add least pay
+                  </Link>
+                </>
+              )}
             </>
           }
           actions={waysIn}
@@ -260,6 +273,7 @@ export default async function MatchesPage({
               <DismissedJobs items={list.items} logos={logos} />
             ) : (
               <ArrowKeys className={styles.listSide}>
+                <TipSlot id="job-score" />
                 {filters.view === 'outside' ? (
                   <ByMiss
                     items={list.items}

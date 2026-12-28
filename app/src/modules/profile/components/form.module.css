@@ -4,27 +4,6 @@
   display: grid;
   gap: 8px;
 }
-.step {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font: var(--t-small);
-  color: var(--mute);
-}
-.step > span {
-  width: 32px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line2);
-}
-.step > span:nth-child(2) {
-  margin-right: 8px;
-}
-.step > span:first-child,
-.step[data-step='2'] > span {
-  background: var(--ind);
-}
-
 /* ---- fields ---- */
 .grid2 {
   display: grid;

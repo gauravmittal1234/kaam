@@ -63,6 +63,7 @@ interface DateFieldProps {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  error?: string;
 }
 
 export function YearField({ onChange, ...rest }: DateFieldProps & { hideLabel?: boolean }) {

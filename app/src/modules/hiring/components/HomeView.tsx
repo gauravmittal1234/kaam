@@ -108,6 +108,7 @@ export function HiringHomeView({
               roles={busiestFirst(open).slice(0, ROLES_SHOWN)}
               arrivals={arrivals}
               now={now}
+              isPlaceUnder
             />
           ) : (
             <p className={styles.none}>No role is open. Post a new one, or reopen a closed one.</p>

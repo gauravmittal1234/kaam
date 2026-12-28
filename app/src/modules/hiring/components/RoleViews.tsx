@@ -13,6 +13,7 @@ import {
   PageHeader,
   Sparkline,
   Stack,
+  TipSlot,
   type Column,
 } from '@/components/ui';
 import { descriptionBlocks } from '@/lib/description-blocks';
@@ -79,14 +80,29 @@ export function RolesTable({
   arrivals,
   caption,
   now,
+  isPlaceUnder,
 }: {
   roles: CompanyRoleSummary[];
   arrivals: Map<number, number[]>;
   caption: string;
   now: Date;
+  /** With no room for a column of its own, the place stands under the title. */
+  isPlaceUnder?: boolean;
 }) {
   const columns: Column<CompanyRoleSummary>[] = [
-    { key: 'role', header: 'Role', cell: (role) => role.title, onPhone: 'title' },
+    {
+      key: 'role',
+      header: 'Role',
+      cell: (role) => (
+        <>
+          {role.title}
+          {isPlaceUnder ? (
+            <span className={styles.placeUnder}> {role.places.join(', ') || 'No place given'}</span>
+          ) : null}
+        </>
+      ),
+      onPhone: 'title',
+    },
     {
       key: 'place',
       header: 'Place',
@@ -372,6 +388,7 @@ export function RoleDetailView({
           ) : undefined
         }
       />
+      {role.isEditable && role.isOpen ? <TipSlot id="role-found" /> : null}
       <WaitingIdeas applicants={applicants} />
       <section className={styles.part} data-testid="role-applications">
         <header className={styles.partHead}>

@@ -67,6 +67,7 @@ const NOT_VERIFIED: HiringFacts = {
   isVerified: false,
   isReviewed: false,
   hasRole: false,
+  foundRoles: 0,
   applicants: 0,
   answered: 0,
   teammates: 0,
@@ -86,7 +87,8 @@ const hiringFacts = cache(async (actor: HiringActor | null): Promise<HiringFacts
     kind: 'hiring',
     isVerified: true,
     isReviewed: standing?.isReviewed ?? false,
-    hasRole: roles.length > 0,
+    hasRole: roles.some((role) => role.isEditable),
+    foundRoles: roles.filter((role) => role.isOpen && !role.isEditable).length,
     applicants,
     // A candidate can only write once the team has, so a conversation is an answer.
     answered: Math.max(moved, conversations.length),

@@ -11,7 +11,7 @@ import { useTestPorts } from '@/test/ports';
 import { createTestUser } from '@/test/users';
 import * as profileModule from './index';
 import { getPreferences, savePreferences } from './preferences';
-import { getOwnPay } from './private-pay';
+import { compareWithOwnMinimum, getOwnPay, hasOwnMinimum } from './private-pay';
 import { getConfirmedProfile, saveProfile } from './profile';
 import type { PreferencesInput } from './types';
 
@@ -106,7 +106,6 @@ describe('preferences', () => {
     [{ minimumPayInr: -5 }, 'Minimum pay cannot be negative.'],
     [{ fundingStages: ['Series Z'] }, undefined],
     [{ engagements: ['gig'] }, undefined],
-    [{ minimumPayInr: null }, undefined],
     [{ roleTitles: Array.from({ length: 11 }, (_, i) => `Role ${i}`) }, 'Roles: at most 10.'],
   ])('refuses %j', async (change, message) => {
     const attempt = savePreferences(userId, { ...valid, ...change } as PreferencesInput);
@@ -116,6 +115,19 @@ describe('preferences', () => {
     });
     expect((await getPreferences(userId)).isSaved).toBe(false);
     expect(await getOwnPay(userId)).toEqual({ minimumPayInr: null, currentPayInr: null });
+  });
+
+  it('can be saved without the least pay: nothing is made up in its place', async () => {
+    await savePreferences(userId, { ...valid, minimumPayInr: null, currentPayInr: null });
+    expect((await getPreferences(userId)).isSaved).toBe(true);
+    expect(await getOwnPay(userId)).toEqual({ minimumPayInr: null, currentPayInr: null });
+    expect(await hasOwnMinimum(userId)).toBe(false);
+    expect(await compareWithOwnMinimum(userId, 3_000_000)).toBeNull();
+    // Added later, and taken away again.
+    await savePreferences(userId, valid);
+    expect(await hasOwnMinimum(userId)).toBe(true);
+    await savePreferences(userId, { ...valid, minimumPayInr: null });
+    expect(await hasOwnMinimum(userId)).toBe(false);
   });
 
   it('belong to one person: another candidate sees nothing of them', async () => {

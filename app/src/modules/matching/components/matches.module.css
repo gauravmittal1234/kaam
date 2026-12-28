@@ -118,6 +118,7 @@
 
 .change {
   color: var(--ind);
+  white-space: nowrap;
   font-weight: 600;
 }
 /* The same width as PANE_FROM in PickLink.tsx. */
