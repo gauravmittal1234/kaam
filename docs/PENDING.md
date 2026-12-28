@@ -2,13 +2,18 @@
 
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
-## Start here (28 December 2026)
-1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/14-panel.md`.
-2. Privacy page: none is on the live site, though testers can connect Gmail. It needs the name of who runs Rolish and a contact address that may be shown publicly.
-3. Reply to the test pitch from the rolish.in mailbox, so that a reply is seen arriving in Messages (`docs/GMAIL_TEST.md`).
-4. Say yes to one test alert email from the server.
-5. Before real payments: live Razorpay keys limited to the server's address (13.205.97.227), a webhook secret, and some money in the Razorpay balance for refunds (`docs/PAYMENTS.md`).
-6. Before public sign-up: a lawyer, a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend.
+## Start here (29 December 2026)
+1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/15-panel.md`.
+2. **The name of who runs Rolish and a contact address that may be shown publicly.** The website, the privacy page, the resume comparison and both assistant listings all wait for these.
+3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
+4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
+5. Google Search Console: one DNS record at GoDaddy, so that Google can be asked to read the site.
+6. An accountant's look at the in-hand salary calculator before it is trusted by many.
+7. Decision 552: a candidate may write to a company that only they named, before anybody here has reviewed that company. Say if you want a review first.
+8. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
+9. Reply to the test pitch from the rolish.in mailbox, so that a reply is seen arriving in Messages (`docs/GMAIL_TEST.md`), and say yes to one test alert email from the server.
+10. Before real payments: live Razorpay keys limited to the server's address (13.205.97.227), a webhook secret, and some money in the Razorpay balance for refunds (`docs/PAYMENTS.md`).
+11. Before public sign-up: a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend. Then the listings in `docs/AI_LISTING.md`.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
