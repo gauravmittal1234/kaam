@@ -63,10 +63,10 @@ Not every line needs one. A page where each line has a figure is tiring to read,
 
 ## What to check yourself
 
-These are fixed rules written by people, with no AI. They read English only, and they can miss a line or ask about the wrong one. Skip those. They do not check spelling, layout, or whether the resume fits the job.
+The checker uses fixed rules. No AI reads your resume, and it never leaves your browser. The rules read English only, and they can miss a line or ask about the wrong one. Skip those. They do not check spelling, layout, or whether the resume fits the job.
 
 Pasting from a PDF can break lines or mix two columns. If a question shows a jumbled line, paste that part again from the Word file.
 
 Starting from nothing? See the [sample resumes for freshers](/guides/resume-format-for-freshers/) or [a resume with a career gap](/guides/resume-with-career-gap/). Once the page is ready, see [the question you are likely to be asked](/tools/interview-questions/).
 
-This page is our own view, written with the help of AI.
+The rules and the advice on this page are our own view. We wrote both with the help of AI.

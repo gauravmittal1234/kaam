@@ -160,7 +160,8 @@
    "qa engineer",
    "test engineer",
    "software",
-   "architect"
+   "software architect",
+   "solution architect"
   ],
   "questions": [
    {
@@ -634,7 +635,8 @@
    "relationship manager",
    "area sales",
    "inside sales",
-   "territory"
+   "territory",
+   "medical representative"
   ],
   "questions": [
    {
@@ -1563,6 +1565,354 @@
   ]
  },
  {
+  "kind": "teaching",
+  "name": "Teaching",
+  "titles": [
+   "teacher",
+   "teaching",
+   "lecturer",
+   "professor",
+   "tutor",
+   "faculty",
+   "pgt",
+   "tgt",
+   "prt",
+   "ntt",
+   "montessori",
+   "educator",
+   "school principal",
+   "vice principal",
+   "teaching assistant",
+   "academic coordinator"
+  ],
+  "questions": [
+   {
+    "q": "Half the class did not understand the lesson. How do you find out, and what do you do the next day?",
+    "why": "They want to know if you check, or only finish the chapter.",
+    "needs": [
+     "How you check: a quick question, a slip of paper, a walk round the desks",
+     "What you teach again, and in what different way",
+     "What the other half does meanwhile"
+    ],
+    "words": [
+     "lesson*",
+     "lesson plan*",
+     "assess*",
+     "class*",
+     "syllabus",
+     "remedial"
+    ]
+   },
+   {
+    "q": "Teach us one small topic now, in five minutes.",
+    "why": "Many schools ask for a demo. They look at how you begin and whether you check.",
+    "needs": [
+     "A topic you know cold, for a class you name",
+     "One example from daily life before the rule",
+     "A question to them in the middle, and one at the end"
+    ],
+    "words": [
+     "demo*",
+     "subject knowledge",
+     "mathematics",
+     "maths",
+     "science",
+     "physics",
+     "chemistry",
+     "biology",
+     "english",
+     "hindi"
+    ]
+   },
+   {
+    "q": "One student disturbs every lesson. What have you tried?",
+    "why": "They listen for a calm plan and not for a punishment.",
+    "needs": [
+     "What you did in the lesson without stopping it",
+     "The talk with the student alone, and what you learnt",
+     "When you called the parents or the coordinator"
+    ],
+    "words": [
+     "discipline",
+     "classroom management",
+     "behaviour",
+     "student*",
+     "counsel*"
+    ]
+   },
+   {
+    "q": "A parent says their child got low marks because of you. What do you say?",
+    "why": "Parents talk to the school every week. The school needs to know you can hold that talk.",
+    "needs": [
+     "You let them finish before you answer",
+     "The child’s own work, shown on paper",
+     "One thing school does and one thing home does, with a day to meet again"
+    ],
+    "words": [
+     "parent*",
+     "ptm",
+     "parent-teacher",
+     "communication"
+    ]
+   },
+   {
+    "q": "How do you teach one class where some are far ahead and some cannot read the page?",
+    "why": "Most classes in India are mixed, and large.",
+    "needs": [
+     "The one thing everyone must learn that day",
+     "An easier and a harder task on the same topic",
+     "How you move among them, with the size of your class"
+    ],
+    "words": [
+     "inclusive",
+     "differentiat*",
+     "special needs",
+     "mixed",
+     "activity-based",
+     "nep",
+     "foundational"
+    ]
+   },
+   {
+    "q": "The syllabus is late and exams are three weeks away. What do you leave out?",
+    "why": "It happens each year. They want a decision and not only longer hours.",
+    "needs": [
+     "What carries the most marks, and what later chapters need",
+     "What you teach fast, and what they read alone",
+     "That you told the coordinator early"
+    ],
+    "words": [
+     "cbse",
+     "icse",
+     "igcse",
+     "state board",
+     "exam*",
+     "board exam*",
+     "syllabus",
+     "curriculum"
+    ]
+   },
+   {
+    "q": "Tell me about a student who improved because of something you changed.",
+    "why": "It shows whether you look at one child or only at the average.",
+    "needs": [
+     "Where the student was, in marks or in habit",
+     "The one thing you changed",
+     "Where they were some months later, honestly"
+    ],
+    "words": [
+     "result*",
+     "mentor*",
+     "performance",
+     "progress",
+     "academic*"
+    ]
+   },
+   {
+    "q": "What do you use a phone, a smart board or an online class for, and when do you not?",
+    "why": "Schools have bought the tools and want them used with sense.",
+    "needs": [
+     "One lesson where it helped, and how",
+     "One where chalk was better",
+     "What you do when the power or the network goes"
+    ],
+    "words": [
+     "smart board",
+     "smartboard",
+     "online",
+     "digital",
+     "google classroom",
+     "edtech",
+     "zoom",
+     "technology"
+    ]
+   }
+  ]
+ },
+ {
+  "kind": "healthcare",
+  "name": "Healthcare and nursing",
+  "titles": [
+   "nurse",
+   "staff nurse",
+   "nursing",
+   "anm",
+   "gnm",
+   "doctor",
+   "physician",
+   "surgeon",
+   "medical officer",
+   "resident doctor",
+   "pharmacist",
+   "physiotherapist",
+   "lab technician",
+   "laboratory technician",
+   "radiographer",
+   "dentist",
+   "ward",
+   "caregiver",
+   "patient care",
+   "healthcare assistant",
+   "paramedic",
+   "ot technician",
+   "dietitian"
+  ],
+  "questions": [
+   {
+    "q": "Three patients need you at once. Whom do you go to first, and how do you decide?",
+    "why": "It is the real shape of a shift. They listen for safety before order.",
+    "needs": [
+     "The signs you check first, such as breathing and awareness",
+     "Whom you call, and what you hand to someone else",
+     "What you tell the ones who wait"
+    ],
+    "words": [
+     "triage",
+     "emergency",
+     "icu",
+     "casualty",
+     "critical care",
+     "ward*",
+     "shift*",
+     "patient care"
+    ]
+   },
+   {
+    "q": "You notice a mistake in a medicine or a dose. What do you do in the next ten minutes?",
+    "why": "They need people who speak up, whoever made the mistake.",
+    "needs": [
+     "The patient first: stop it, check them",
+     "Whom you tell at once, in what words",
+     "The written report, and what changed after"
+    ],
+    "words": [
+     "medication*",
+     "medicine*",
+     "drug*",
+     "dose*",
+     "dispens*",
+     "pharmacy",
+     "prescription*",
+     "patient safety"
+    ]
+   },
+   {
+    "q": "A family is angry about the wait and the bill. What do you say?",
+    "why": "Families speak to you before they speak to the management.",
+    "needs": [
+     "You take them aside and let them finish",
+     "What you know, what you do not, and who can answer",
+     "When you came back to them, as you said you would"
+    ],
+    "words": [
+     "attendant*",
+     "relatives",
+     "famil*",
+     "communication",
+     "counsel*",
+     "patient relation*",
+     "opd"
+    ]
+   },
+   {
+    "q": "Take us through how you hand over at the end of a shift.",
+    "why": "Much is lost between two shifts. They want to hear a fixed order.",
+    "needs": [
+     "The same order each time: who, what happened, what is pending",
+     "The one thing the next person must not miss",
+     "What you write, and where"
+    ],
+    "words": [
+     "handover",
+     "hand over",
+     "night shift",
+     "rotational",
+     "shift*",
+     "documentation",
+     "records",
+     "nursing notes"
+    ]
+   },
+   {
+    "q": "How do you keep infection down on a full day?",
+    "why": "A hospital is inspected on it, and a busy day is when it slips.",
+    "needs": [
+     "Hands, gloves and waste, at the moments you do each",
+     "The step people skip when rushed, and how you do not",
+     "What you do when a senior skips it"
+    ],
+    "words": [
+     "infection*",
+     "nabh",
+     "hygiene",
+     "steril*",
+     "bio-medical waste",
+     "biomedical waste",
+     "icu",
+     "ot",
+     "quality"
+    ]
+   },
+   {
+    "q": "A patient refuses the treatment. What do you do?",
+    "why": "It is their choice, and they still need you to explain.",
+    "needs": [
+     "You ask why before you explain again",
+     "Plain words in their own language, and the risk said clearly",
+     "Whom you tell, and how it is written down"
+    ],
+    "words": [
+     "consent",
+     "counsel*",
+     "patient education",
+     "treatment",
+     "ethic*"
+    ]
+   },
+   {
+    "q": "Tell me about a shift that stayed with you. What did you do afterwards?",
+    "why": "The work is heavy. They want to know how you carry it.",
+    "needs": [
+     "What happened, without any name or detail that points to the patient",
+     "What you did in that shift",
+     "Whom you spoke to, and what helps you return"
+    ],
+    "words": [
+     "compassion*",
+     "empathy",
+     "palliative",
+     "oncology",
+     "emergency",
+     "trauma"
+    ]
+   },
+   {
+    "q": "Which machines and procedures have you done on your own, and which only with someone beside you?",
+    "why": "They will put you on a shift by this answer, so it must be exact.",
+    "needs": [
+     "Each one, and roughly how often",
+     "The ones you have only watched",
+     "Your registration, and when you must renew it"
+    ],
+    "words": [
+     "ventilator*",
+     "ecg",
+     "iv",
+     "cannula*",
+     "phlebotom*",
+     "equipment",
+     "registration",
+     "registered",
+     "nursing council",
+     "bls",
+     "acls",
+     "mri",
+     "x-ray"
+    ]
+   }
+  ]
+ },
+ {
   "kind": "fresher",
   "name": "Freshers and interns",
   "titles": [
@@ -1711,6 +2061,93 @@
      "work from office",
      "travel"
     ]
+   }
+  ]
+ },
+ {
+  "kind": "general",
+  "name": "General questions, for any work",
+  "titles": [],
+  "questions": [
+   {
+    "q": "Tell me about yourself.",
+    "why": "It opens most interviews. They want the part that fits this job.",
+    "needs": [
+     "What you do now, in one line",
+     "One result close to this job",
+     "Why this job is the next step. Then stop"
+    ],
+    "words": []
+   },
+   {
+    "q": "Why do you want to leave your present job?",
+    "why": "They listen for whether you will leave them for the same reason.",
+    "needs": [
+     "The true reason, said calmly, with no complaint about a person",
+     "What you want more of",
+     "How this job has it, from something you read in the post"
+    ],
+    "words": []
+   },
+   {
+    "q": "What do you know about us, and what would you change?",
+    "why": "Few people look beyond the first page of the website.",
+    "needs": [
+     "One thing you saw or used yourself",
+     "One small change, with the reason",
+     "That they may know why it is so, and you would ask first"
+    ],
+    "words": []
+   },
+   {
+    "q": "Tell me about a mistake you made at work.",
+    "why": "Everyone has one. They want to see if you own it.",
+    "needs": [
+     "A real one, with what it cost",
+     "What you did the same day, and whom you told",
+     "What you do differently now"
+    ],
+    "words": []
+   },
+   {
+    "q": "Your manager and you disagree. What did you do the last time?",
+    "why": "They want someone who speaks and can also follow.",
+    "needs": [
+     "What the matter was, fairly told from both sides",
+     "How you said it, and when",
+     "What was decided, and that you then did it"
+    ],
+    "words": []
+   },
+   {
+    "q": "What would the person who worked beside you say you should improve?",
+    "why": "It is harder to answer than “your weakness”, and harder to rehearse.",
+    "needs": [
+     "Something true that they have really said",
+     "What you have done about it",
+     "How far it has got, without calling it a strength"
+    ],
+    "words": []
+   },
+   {
+    "q": "There is a gap here on your resume. What happened?",
+    "why": "A gap is common. A nervous answer worries them more than the gap.",
+    "needs": [
+     "The reason in one line, as much as you wish to share",
+     "Anything you did in that time, however small",
+     "That you are ready now, and from which date"
+    ],
+    "words": []
+   },
+   {
+    "q": "What pay do you expect?",
+    "why": "They want to know if it is worth going on.",
+    "needs": [
+     "A range you have checked for this work and city",
+     "The lowest number in it is one you would accept",
+     "A question back: what is the range for this job?"
+    ],
+    "words": []
    }
   ]
  }

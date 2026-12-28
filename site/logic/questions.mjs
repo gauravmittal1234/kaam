@@ -20,16 +20,36 @@ export function around(post, word, side = 28) {
   return null;
 }
 
-/** The kind of work a post is about, or null. A title near the top counts for most. */
+/** Questions that suit any work. They are shown when the kind is not known, and say that they are general. */
+export const GENERAL = 'general';
+/** Work we have no questions for. A post with one of these for a title is not read as something near it. */
+const OTHERS = ['driver', 'chef', 'cook', 'lawyer', 'advocate', 'legal', 'electrician', 'plumber', 'security guard', 'pilot', 'cabin crew', 'civil engineer', 'mechanical engineer', 'electrical engineer', 'site engineer', 'interior designer', 'fashion designer', 'journalist', 'receptionist', 'housekeeping', 'trainer', 'translator', 'architect'];
+
+const says = (title, name) => seek(name).test(title) || seek(`${name}s`).test(title);
+
+/** The kind of work a post is about, or null when we cannot tell. The title, in the first two lines, counts for most. */
 export function kindOf(post, bank) {
-  const text = flat(post).toLowerCase(), top = text.slice(0, 160);
-  const scored = bank.map((k) => {
-    let points = 0;
-    for (const title of k.titles) { if (seek(title).test(top)) points += 6 + title.length / 10; else if (seek(title).test(text)) points += 1.5; }
-    for (const { words } of k.questions) for (const word of words) if (seek(word).test(text)) points += 0.4;
-    return { kind: k.kind, points };
-  }).sort((a, b) => b.points - a.points);
-  return scored[0].points >= 1.5 ? scored[0].kind : null;
+  const kinds = bank.filter((k) => k.kind !== GENERAL), text = flat(post);
+  // A title is short: up to the first full stop, and the second line only when it is a short one.
+  const [first = '', second = ''] = post.split('\n').map(flat).filter(Boolean).map((l) => l.split(/(?<=\w{4})[.;|] /)[0].slice(0, 90));
+  for (const title of [first, second.length <= 60 ? second : '']) {
+    const named = kinds.map((k) => ({ kind: k.kind, size: Math.max(0, ...k.titles.filter((name) => says(title, name)).map((name) => name.length)) })).sort((a, b) => b.size - a.size);
+    if (named[0].size) return named[0].size > named[1].size || points(named[0].kind) >= points(named[1].kind) ? named[0].kind : named[1].kind;
+    if (OTHERS.some((name) => says(title, name))) return null;
+  }
+  // No title we know: only many words of one kind, and clearly more than of the next, are enough.
+  const [best, next] = kinds.map((k) => ({ kind: k.kind, has: points(k.kind) })).sort((a, b) => b.has - a.has);
+  return best.has >= 8 && best.has - next.has >= 3 ? best.kind : null;
+  function points(kind) {
+    const k = kinds.find((one) => one.kind === kind);
+    return [...new Set([...k.titles, ...k.questions.flatMap((q) => q.words)])].filter((word) => seek(word).test(text)).length;
+  }
+}
+
+/** Whether something reads like a job post: a few different words, and some that every English post has. */
+export function isPost(text) {
+  const words = new Set(text.toLowerCase().match(/[a-z]{2,}/g) ?? []);
+  return words.size >= 6 && ['the', 'and', 'to', 'of', 'for', 'in', 'with', 'you', 'we', 'our', 'will', 'or', 'at'].some((w) => words.has(w));
 }
 
 /**

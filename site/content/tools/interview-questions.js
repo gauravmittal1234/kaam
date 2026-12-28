@@ -1,4 +1,4 @@
-import { kindOf, rank } from '../../logic/questions.mjs';
+import { GENERAL, isPost, kindOf, rank } from '../../logic/questions.mjs';
 import { copyWords, el } from '../../logic/dom.mjs';
 import { byId } from '../../logic/form.mjs';
 
@@ -14,21 +14,31 @@ const inLine = (name) => name === 'HR' ? name : name[0].toLowerCase() + name.sli
 
 function paint() {
   const item = list[at];
-  byId('nth').textContent = `A likely question for ${inLine(nameOf(select.value))}, ${at + 1} of ${list.length}`;
+  const isGeneral = select.value === GENERAL;
+  byId('help').hidden = false;
+  byId('nth').textContent = `${isGeneral ? 'A general question, for any work' : `A likely question for ${inLine(nameOf(select.value))}`}, ${at + 1} of ${list.length}`;
   byId('q').textContent = item.q;
   byId('why').textContent = item.why;
   byId('needs').replaceChildren(...item.needs.map((n) => el('li', {}, n)));
   const because = byId('because');
-  because.hidden = !post.value.trim();
+  because.hidden = isGeneral || !post.value.trim();
   if (item.because) because.replaceChildren('Your post says “', item.because.before, el('mark', {}, item.because.word), item.because.after, '”');
   else because.textContent = 'Not from a word in your post. It suits most interviews for this work.';
   byId('another').textContent = at + 1 < list.length ? 'Another question' : 'Back to the first';
 }
+/** What was pasted is no job post, and no kind of work was chosen: ask for one, and show no question. */
+function ask() {
+  list = [];
+  byId('nth').textContent = 'No question yet';
+  byId('q').textContent = 'Paste a job post, or choose a kind of work.';
+  byId('help').hidden = true;
+}
 function choose() {
   const text = post.value.trim(), read = text ? kindOf(text, bank) : null, hint = byId('kindH');
   if (!text) isChosen = false;
-  if (read && !isChosen) select.value = read;
-  hint.textContent = !text || isChosen ? '' : read ? `We read this post as ${inLine(nameOf(read))}. Change it if that is wrong.` : text.length > 30 ? 'We could not tell the kind of work from this. Choose it here.' : '';
+  if (!isChosen) select.value = read ?? GENERAL;
+  hint.textContent = !text || isChosen ? '' : read ? `We read this post as ${inLine(nameOf(read))}. Change it if that is wrong.` : isPost(text) ? 'We could not tell the kind of work, so these are general questions. Choose yours here if you see it.' : 'This does not read like a job post. Paste the whole post, in English, or choose here.';
+  if (text && !read && !isChosen && !isPost(text)) return ask();
   const before = list[0]?.q, was = select.dataset.now;
   list = rank(text, select.value, bank);
   if (list[0].q !== before || was !== select.value) at = 0;

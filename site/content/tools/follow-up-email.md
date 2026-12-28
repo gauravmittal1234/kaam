@@ -1,7 +1,7 @@
 <!--
 kind: tool
 title: Follow-Up Email After Interview: Free Writer | Rolish
-description: Answer a few short questions and get a polite follow-up email after an interview, an application or a missed date. No AI, no login, nothing is sent.
+description: Answer a few short questions and get a polite follow-up email after an interview, an application or a missed date. No login, and nothing is sent.
 h1: Write a follow-up email
 name: Follow-up email writer
 intro: Answer a few questions and copy a short, polite mail. It also tells you which day to send it.

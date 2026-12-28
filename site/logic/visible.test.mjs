@@ -34,11 +34,11 @@ const matches = (rule, line) => { if (!fits(rule.at(-1), line.at(-1))) return fa
 
 /** The words of <main> and its headings, and which of them a phone hides. */
 export function read(html, rules) {
-  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>') + 7), line = [], found = { all: 0, seen: 0, lost: [] };
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>') + 7), line = [], found = { all: 0, seen: 0, lost: [] }, shown = new Set();
   for (const [, tag, words] of main.matchAll(/(<[^>]+>)|([^<]+)/g)) {
     if (words) {
       const n = words.split(/\s+/).filter(Boolean).length, isHidden = line.some((e) => e.isHidden);
-      found.all += n; if (!isHidden) found.seen += n;
+      found.all += n; if (!isHidden) { found.seen += n; shown.add(words.trim()); }
       if (n && isHidden && line.some((e) => ['h1', 'h2', 'table'].includes(e.tag))) found.lost.push(words.trim());
     } else if (tag.startsWith('</')) { const at = line.findLastIndex((e) => e.tag === tag.slice(2, -1).trim()); if (at >= 0) line.length = at; }
     else if (!tag.startsWith('<!')) {
@@ -47,6 +47,8 @@ export function read(html, rules) {
       line.push(e); e.isHidden = /\shidden[\s>]/.test(tag) || rules.some((r) => matches(r, line));
     }
   }
+  // A cell a phone hides may stand again in a part of the row that opens.
+  found.lost = found.lost.filter((words) => !shown.has(words) && !shown.has(`Runs on: ${words}`));
   return found;
 }
 

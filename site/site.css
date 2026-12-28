@@ -97,7 +97,7 @@ figcaption{font-size:15px;line-height:22px;color:var(--mute);margin-top:12px}
 .say p:first-child{margin-top:4px}.split>div>h3{margin-top:28px}.split>div>h3+p{margin-top:6px}
 .shot picture{display:block;background:var(--ground);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,28px)}
 .shot img{border-radius:14px;box-shadow:var(--lift);width:100%}
-.shot.full{margin-top:36px}.shot.full picture{padding:0;border:0;background:none}
+.shot.full{margin-top:36px}.shot+.facts{margin-top:36px}.shot.full picture{padding:0;border:0;background:none}
 .shot.slim img{max-width:366px;margin:0 auto}
 @media (min-width:901px){.split>.head:first-child{position:sticky;top:calc(var(--nav) + 32px)}}
 .rows>div{padding:20px 0;border-top:1px solid var(--line)}.rows>div:first-child{border-top:0;padding-top:2px}.rows>div:last-child{padding-bottom:0}
@@ -195,10 +195,7 @@ html:not(.js) .mail-f{padding:14px 22px}
 
 /* hiring */
 .desk.hire{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);align-items:start}.shot-l img{border-radius:14px;box-shadow:var(--lift);width:100%}.shot-l .fine{margin-top:12px}.notes.under{margin-top:14px;padding:0 14px}.under .fine{margin-top:8px!important}
-.later{padding:24px 28px;background:var(--ground)}.later h2{font-size:20px;line-height:28px;letter-spacing:-.014em}.later p{color:var(--ink2);margin-top:6px;max-width:44em}.later a{color:var(--ind);text-decoration:underline;text-underline-offset:3px}#sessions{padding:clamp(32px,4vw,56px) 0}
 .first-v .steps{margin-top:32px}
-.pairs{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:20px 24px}.pairs>div{background:var(--ground);border:1px solid var(--line);border-radius:20px;padding:clamp(22px,3vw,40px) clamp(22px,3vw,40px) 0;overflow:hidden;display:grid;grid-row:1;grid-template-rows:auto 1fr auto;scroll-margin-top:88px}
-.pairs h2{font-size:clamp(22px,2vw,28px)}.pairs div>p{color:var(--ink2);margin-top:12px}.pairs picture{margin-top:28px;max-height:520px;overflow:hidden}.pairs img{width:100%;max-width:380px;margin:0 auto;border-radius:14px 14px 0 0;box-shadow:var(--lift)}.pairs>.fine{grid-column:1/-1}
 .say-role{font-size:clamp(20px,1.9vw,25px)!important;line-height:2!important;letter-spacing:-.014em;color:var(--ink)!important}
 .say-role select{appearance:none;border:0;border-bottom:2px solid var(--ind);background:var(--ind-soft);border-radius:8px 8px 0 0;padding:3px 10px;max-width:100%;line-height:1.5;font-weight:600;color:var(--ind-press);cursor:pointer;field-sizing:content}
 .card-job{display:flex;gap:18px;margin-top:28px;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--lift);padding:24px}.card-job p{color:var(--ink2)}.card-job .pay{font-weight:600;color:var(--ink);margin:8px 0 4px}
@@ -341,7 +338,7 @@ footer{border-top:1px solid var(--line);background:var(--ground);padding:clamp(4
   .cta .btn{flex:1 1 auto}
   .desk{margin-left:-8px;margin-right:-8px;padding:12px 12px 24px}.notes{padding:0 14px}
   .hero .wrap{grid-template-columns:minmax(0,1fr);gap:36px}
-  .pairs,.caps,.cards.bits{grid-template-columns:minmax(0,1fr)}.pairs>div{padding:22px 18px 0;grid-row:auto}.pairs{gap:20px;grid-template-rows:none}.pairs picture{max-height:400px}.caps li{padding:18px 0}.caps li+li{border-left:0;border-top:1px solid var(--line2)}.plan-p{height:170px;margin:-24px -24px 20px}.plan-p>i{width:170px}.plan-p>i:first-child{left:-6px}.plan-p>i:nth-child(2){left:auto;right:-6px}.plan-p .way-s{width:186px;padding:18px 18px 0}.plan-p .way-s b{font-size:18px;line-height:22px}
+  .caps,.cards.bits{grid-template-columns:minmax(0,1fr)}.caps li{padding:18px 0}.caps li+li{border-left:0;border-top:1px solid var(--line2)}.plan-p{height:170px;margin:-24px -24px 20px}.plan-p>i{width:170px}.plan-p>i:first-child{left:-6px}.plan-p>i:nth-child(2){left:auto;right:-6px}.plan-p .way-s{width:186px;padding:18px 18px 0}.plan-p .way-s b{font-size:18px;line-height:22px}
   .cards.bits{gap:26px;margin-top:26px}.cards.bits li:first-child{grid-column:auto}.bit-f,.cards.bits li:first-child .bit-f{height:176px}.cards.bits h2{margin-top:12px}
   #ways .head p,#ways~section .shot figcaption,.foot-b{display:none}.ways{gap:12px;margin-top:20px}.way{height:210px;padding:12px 12px 0;border-radius:14px}.way-t{font-size:15px;line-height:21px}.way-t span,.pile em{display:none}.pile{margin-top:6px}.pile li{height:32px;gap:8px;white-space:nowrap;font-size:14px}.pile i{width:16px;height:16px}.pile span:empty{width:60%}.pile li:nth-child(even) span:empty{width:44%}
   .way-s{top:46px;width:82%;padding:14px 14px 0}.way-s b{font-size:16px;line-height:20px}.way-s svg{margin-top:12px}
@@ -397,15 +394,16 @@ footer{border-top:1px solid var(--line);background:var(--ground);padding:clamp(4
 .prose .either h3{font-size:18px;line-height:25px;margin:0 0 12px}.prose .either ul{padding-left:18px;gap:8px;font-size:16px;line-height:24px}
 .vs table{table-layout:fixed}.vs thead td,.vs thead th:first-child{width:22%}.vs thead td{background:var(--ground)}.vs tbody th,.all tbody th{background:none;color:var(--ink)}
 .wide>*{max-width:680px}.wide>.table{max-width:none}.wide>.kin{max-width:none;margin-bottom:0}.prose.wide{padding-top:clamp(28px,3vw,44px)}.wide h2{scroll-margin-top:calc(var(--nav) + 20px)}
-.all table{table-layout:fixed}.all th:nth-child(1){width:15%}.all th:nth-child(2){width:26%}.all th:nth-child(3){width:23%}.all th:nth-child(5){width:13%}
+.all table{table-layout:fixed}@media (min-width:901px){.all .near{display:none}}.all th:nth-child(1){width:15%}.all th:nth-child(2){width:26%}.all th:nth-child(3){width:23%}.all th:nth-child(5){width:13%}
 @media (max-width:900px){
   .all,.vs{overflow:visible}.all table,.vs table,.all tbody,.vs tbody{display:block}.all thead,.vs thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .all tr,.vs tr{display:grid;grid-template-columns:1fr 1fr;padding:18px 20px;gap:12px 20px}.all tbody th,.vs tbody th{grid-column:1/-1;padding:0}.all tbody th{font-size:19px;line-height:26px}.all td,.vs td{padding:0;min-width:0;overflow-wrap:break-word}
   .all tbody th:nth-child(1){width:auto}.all tbody tr:first-child,.vs tbody tr:first-child{border-top:0}
-  .all td::before,.vs td::before{content:attr(data-of);display:block;font-size:14px;line-height:20px;color:var(--mute)}
+  .all .far{display:none}.all tr{gap:4px 0}.all td{grid-column:1/-1}.all td::before{display:inline;content:attr(data-of) ": ";color:var(--mute)}.all tbody th,.all .near{grid-row:1}.all tbody th{justify-self:start;z-index:1;padding:9px 0}.all .near::before{content:none}.near summary{display:flex;width:fit-content;margin-left:auto;align-items:center;gap:10px;min-height:44px;color:var(--ind);font-weight:600;cursor:pointer;list-style:none}.near summary::-webkit-details-marker{display:none}.near summary::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.near [open] summary::after{transform:rotate(225deg);margin-top:4px}.near p{margin-bottom:8px}
+  .vs td::before{content:attr(data-of);display:block;font-size:14px;line-height:20px;color:var(--mute)}
 }
 @media (max-width:420px){.prose .table:not(.nums,.vs,.all) :is(th,td){padding:10px;font-size:15px}}
-@media (max-width:560px){.either{grid-template-columns:minmax(0,1fr)}.either>div{padding:18px 20px}.either>div+div{border-left:0;border-top:1px solid var(--line)}.all tr,.vs tr{padding:16px;gap:10px 16px}.all td,.vs td{font-size:15px;line-height:22px}}
+@media (max-width:560px){.either{grid-template-columns:minmax(0,1fr)}.either>div{padding:18px 20px}.either>div+div{border-left:0;border-top:1px solid var(--line)}.all tr,.vs tr{padding:16px;gap:10px 16px}.all td,.vs td{font-size:15px;line-height:22px}.all tr{gap:4px 0}}
 
 /* the four newer tools and the tools hub. Nothing above this line was changed for them */
 .tool textarea{display:block;resize:vertical;line-height:25px}.tall-in{min-height:340px!important}.mid-in{min-height:230px!important}.field.bad textarea{border-color:var(--red)}

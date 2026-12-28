@@ -48,7 +48,7 @@
    "source": "start"
   },
   "jobs": {
-   "say": "Open jobs from the public job boards of a few dozen companies, most of them in technology. A far shorter list than a job site",
+   "say": "Open jobs from the public job boards of a few dozen companies, most of them in technology. A far shorter list than a job site, and you can add a job you found yourself",
    "source": "how"
   },
   "reach": {
@@ -104,7 +104,7 @@
    "source": "how"
   },
   "norole": {
-   "say": "Starts from an open job. It does not write to a company that has not posted one",
+   "say": "You name a company and the work you would do. It reads the company’s website, drafts a page and an email, and the email says that no job was posted",
    "source": "how"
   },
   "send": {
@@ -140,8 +140,8 @@
    "source": "how"
   },
   "leave": {
-   "say": "You can delete your account. Your data is erased within about a day, and from backups within 15 days more",
-   "source": "home"
+   "say": "You can delete your account. Your data is erased within about a day, and from backups within 15 days more. Your name and email address stay sealed for 180 days, because Indian law asks for it",
+   "source": "how"
   },
   "check": {
    "say": "Hiring teams on Rolish prove their work email with a code, and a person reviews the company",

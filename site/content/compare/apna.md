@@ -21,7 +21,7 @@ Choose Apna if
 - You need a certain shift, a weekly off, or work in a language you know.
 - You finished 10th, 12th or college and this is an early job.
 Choose Rolish if you were invited and
-- You want an office job at a company with a public job board, most often in technology.
+- You want an office job and know which companies you want. The jobs Rolish finds are mostly in technology.
 - You have a few years of work to describe.
 - The job is won by how you think, such as product, marketing, design or engineering.
 ```

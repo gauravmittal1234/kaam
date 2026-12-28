@@ -70,7 +70,7 @@ Search and apply on Wellfound. For the two or three startups you like most, send
 
 - **Startups in India that invite you:** [Cutshort](/compare/cutshort/).
 - **Startups funded by Y Combinator:** [Work at a Startup](https://www.ycombinator.com/jobs), also with one profile.
-- **Founders who have not posted a job:** [Backdoor](/compare/backdoor/).
+- **Young startups that have not posted a job, found for you:** [Backdoor](/compare/backdoor/).
 - **An agent that talks with you first:** [Jack & Jill](/compare/jack-and-jill/).
 - **Larger tech companies in India:** [Hirist](/compare/hirist/).
 

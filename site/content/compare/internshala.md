@@ -22,7 +22,7 @@ Choose Internshala if
 - You want something open today.
 Choose Rolish if you were invited and
 - You have done real work, paid or not, that you can describe with a result.
-- You want a full-time job at a company that posts on a public job board.
+- You want a full-time job and know which companies you want.
 - You are ready to write a page about how you would do the job.
 ```
 

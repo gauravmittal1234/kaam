@@ -118,3 +118,7 @@ $$('form[data-post]').forEach(f => {
   $('#other').addEventListener('click', () => { sent.hidden = true; f.hidden = false; f.closest('.join').classList.remove('is-sent'); if ($('#joinH')) { $('#joinH').hidden = false; $('#joinL').hidden = false; } f.email.value = ''; f.email.focus(); });
   $$('[required]', f).forEach(i => i.addEventListener('input', () => bad(i, false)));
 });
+
+// A link to a source opens the part it stands in. Newer browsers do this by themselves.
+const reveal = () => { const to = location.hash.length > 1 && document.getElementById(location.hash.slice(1)), part = to && to.closest('details:not([open])'); if (part) { part.open = true; to.scrollIntoView({ block: 'center' }); } };
+addEventListener('hashchange', reveal); reveal();

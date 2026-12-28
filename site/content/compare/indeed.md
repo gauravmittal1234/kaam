@@ -21,7 +21,7 @@ Choose Indeed if
 - You want to read pay figures and company reviews before you apply.
 - You would like the app in Hindi.
 Choose Rolish if you were invited and
-- You know the kind of company you want, and it is one of the few dozen Rolish reads.
+- You know which company you want, and have something to say about its work.
 - You would rather send three strong letters than thirty forms.
 - You want follow-ups drafted for you.
 ```

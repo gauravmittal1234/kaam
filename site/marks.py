@@ -120,7 +120,12 @@ class Marks:
     def hub(self, group):
         def name(slug, p): return f'<a href="{f"/compare/{slug}/" if p["page"] else html.escape(p["site"])}">{esc(p["name"])}</a>'
         ones = sorted(((slug, p) for slug, p in COMPARE.items() if p['group'] == group), key=lambda x: x[1]['order'])
-        cells = lambda slug: ''.join(f'<td role="cell" data-of="{label}">{self.fact(f"{slug}.{key}")}</td>' for label, key in (('What it is', 'what'), ('Who it suits', 'suits'), ('Price', 'price'), ('Where it runs', 'runs')))
+        # A phone shows the name, whom it suits and the price; the other two stand again in a part that opens, with no script.
+        def cells(slug):
+            say = {key: self.fact(f'{slug}.{key}') for key in ('what', 'suits', 'price', 'runs')}
+            cell = lambda label, key, c='': f'<td role="cell"{c} data-of="{label}">{say[key]}</td>'
+            fold = f'<td role="cell" class="near"><details><summary>What it is<span class="sr">: {esc(COMPARE[slug]["name"])}</span></summary><p>{say["what"]}</p><p>Runs on: {say["runs"]}</p></details></td>'
+            return fold + cell('What it is', 'what', ' class="far"') + cell('Who it suits', 'suits') + cell('Price', 'price') + cell('Where it runs', 'runs', ' class="far"')
         rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{name(slug, p)}</th>{cells(slug)}</tr>' for slug, p in ones)
         return f'<div class="table all"><table role="table"><thead role="rowgroup"><tr role="row">{"".join(f"""<th scope="col" role="columnheader">{h}</th>""" for h in ("Name", "What it is", "Who it suits", "Price", "Where it runs"))}</tr></thead><tbody role="rowgroup">{rows}</tbody></table></div>'
     def open(self):
@@ -141,6 +146,7 @@ class Marks:
         s = SOURCES[key]
         return self.keep(f'<small class="src">(<a href="{html.escape(s["url"])}">{esc(s["short"])}</a>, checked {day(s["checked"], True)})</small>', False)
     def start(self, words):
+        asked = words
         def written(m):
             subject, _, body = m[2].partition('\n') if m[2].startswith('Subject:') else ('', '', m[2])
             return self.keep(mail(m[1], subject.removeprefix('Subject:').strip(), body))
@@ -158,9 +164,11 @@ class Marks:
         words = re.sub(r'@filled\(([\w-]+)\)', lambda m: self.keep(filled(m[1])), words)
         words = re.sub(r'^@questions$', lambda m: self.keep(questions()), words, flags=re.M)
         words = re.sub(r'@pay\((\d+)\)', lambda m: FILLED['inHand'][m[1]], words)
-        return re.sub(r'^@sources$', lambda m: self.keep('<ul class="sources">' + ''.join(
+        # The hub has so many that they stand in a part that opens. A link to one of them opens it: see site.js.
+        def folded(html): return f'<details class="bank all-src"><summary>All {len(self.cited)} sources <span>with dates</span></summary>{html}</details>' if '@hub(' in asked else html
+        return re.sub(r'^@sources$', lambda m: self.keep(folded('<ul class="sources">' + ''.join(
             f'<li><a href="{html.escape(SOURCES[k]["url"])}">{esc(SOURCES[k]["name"])}</a><span>Checked {day(SOURCES[k]["checked"])}</span></li>' for k in self.used) + '</ul>' if self.used else '<ol class="sources">' + ''.join(
-            f'<li id="source-{n}"><a href="{html.escape(COMPARE[p]["sources"][k]["url"])}">{esc(COMPARE[p]["sources"][k]["name"])}</a> <span>Checked {day(COMPARE[p]["sources"][k]["checked"])}</span></li>' for n, (p, k) in enumerate(self.cited, 1)) + '</ol>'), words, flags=re.M)
+            f'<li id="source-{n}"><a href="{html.escape(COMPARE[p]["sources"][k]["url"])}">{esc(COMPARE[p]["sources"][k]["name"])}</a> <span>Checked {day(COMPARE[p]["sources"][k]["checked"])}</span></li>' for n, (p, k) in enumerate(self.cited, 1)) + '</ol>')), words, flags=re.M)
     def finish(self, words): return re.sub(r'<!--m(\d+)-->|@@m(\d+)@@', lambda m: self.kept[int(m[1] or m[2])], words)
 
 def script(words):

@@ -4,7 +4,7 @@ title: Backdoor AI alternatives: Backdoor and Rolish compared
 description: Backdoor and Rolish both send job mails from your Gmail. How they differ on price, approval, follow-ups and jobs, from Backdoor’s own pages.
 h1: Backdoor and Rolish compared, and other ways to reach founders
 name: Backdoor
-intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and writes to startups before they post a job. Rolish starts from a posted job and sends one page of ideas, attached and as a link.
+intro: Both help you write to the people who hire, from your own Gmail. Backdoor is open today, works in chat and finds startups for you, with or without a posted job. Rolish starts from a posted job, or a company you name, and sends one page of ideas with the email.
 card: The closest to Rolish: how the two differ
 published: 2026-12-29
 checked: 2026-12-29
@@ -17,11 +17,11 @@ related: /guides/direct-outreach-tools/, /guides/email-hiring-manager/, /compare
 ```choose
 Choose Backdoor if
 - You want to start now. It is open, and Rolish is not.
-- You want an early startup, and do not mind that no job is posted.
+- You want it to find young startups for you, before they post a job.
 - You like working in WhatsApp or iMessage.
 - You want to reach many founders, up to 10 a day.
 Choose Rolish if you were invited and
-- You want a job that exists and is open.
+- You know the job or the company you want.
 - You want to send a one-page idea and a resume made for that job.
 - You want to read each follow-up before it goes.
 - You look at larger companies too.
@@ -41,7 +41,9 @@ Choose Rolish if you were invited and
 
 ## Where the two differ most
 
-**Before or after the job is posted.** Backdoor reads the news. A startup that raised money last week may need people it has not advertised for. Rolish starts from a post, so you know there is a job, and so does everyone else.
+**Who finds the company.** Backdoor reads the news. A startup that raised money last week may need people it has not advertised for, and Backdoor brings it to you. Rolish brings you posted jobs. For a company with nothing posted, you name the company yourself.
+
+**Writing with no job posted.** Both can do it. Rolish has three limits here. It goes by email only. The company needs a website that Rolish can read, or no draft is started. And the email always says that you are not answering a job post, so nobody is misled. As with every email, you read it, choose who gets it and press Send.
 
 **A note or a page.** Backdoor sends a short note. Rolish sends a short note too, with one page on how you would do the work. The page takes longer to write and to read. It helps when the work is about judgement, and adds little when a founder only wants to know if you can start on Monday.
 
@@ -66,7 +68,7 @@ The same advice holds for Rolish.
 
 ## Using both
 
-It can work: Backdoor for young startups with nothing posted, Rolish for open jobs. Never write to the same person from both. Two mails from one sender in a week look careless.
+It can work: Backdoor to find young startups you had not heard of, Rolish for the few jobs and companies you already want. Never write to the same person from both. Two mails from one sender in a week look careless.
 
 ## Other ways to reach people
 
@@ -85,6 +87,10 @@ In part. You can see matches, chat and get a one-page resume. Sending emails nee
 ### Does Backdoor work in India?
 
 Yes. It has its own prices in rupees, lower than in the US.
+
+### Can Rolish write to a company that has posted no job?
+
+Yes, if you were invited to test it. You give the company and the work you would do there. It does not search for such companies for you.
 
 ### Does either of them guess email addresses?
 

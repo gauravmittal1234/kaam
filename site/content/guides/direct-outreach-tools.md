@@ -57,7 +57,7 @@ You write inside the site and need no address. It is the easiest way to reach a 
 
 ## 6. Rolish, which is ours
 
-@facts(rolish.what,rolish.reach,rolish.approve,rolish.jobs,rolish.price)
+@facts(rolish.what,rolish.reach,rolish.approve,rolish.jobs,rolish.norole,rolish.price)
 
 It suits a few careful applications. It is of no use for a wide search, and closed to you today unless you were invited.
 

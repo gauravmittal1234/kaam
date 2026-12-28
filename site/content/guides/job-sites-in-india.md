@@ -64,7 +64,7 @@ Seeing the pay first saves everyone a call. [More on Wellfound](/compare/wellfou
 
 ## Senior jobs
 
-There are fewer of these on any site, and many are filled through people. Naukri belongs to Info Edge. @f(naukri.band) For these, a complete LinkedIn page and ten good conversations do more than any job board.
+There are fewer of these on any site, and many are filled through people. @f(naukri.band) For these, a complete LinkedIn page and ten good conversations do more than any job board.
 
 ## How to use two sites well
 

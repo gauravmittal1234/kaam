@@ -70,7 +70,7 @@ Let Cutshort bring you companies you had not heard of. When one looks good, spen
 - **Startups in India and abroad, with pay shown on most jobs:** [Wellfound](/compare/wellfound/).
 - **Technology jobs at larger companies:** [Hirist](/compare/hirist/) and [Naukri](/compare/naukri/).
 - **An agent on WhatsApp:** [Weekday](/compare/weekday/).
-- **Founders with no job posted yet:** [Backdoor](/compare/backdoor/).
+- **Young startups with no job posted yet, found for you:** [Backdoor](/compare/backdoor/).
 
 ## Questions
 
