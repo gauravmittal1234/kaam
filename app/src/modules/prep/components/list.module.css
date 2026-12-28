@@ -275,11 +275,17 @@
   }
 }
 @media (max-width: 640px) {
+  /* Two to a line. An odd last one takes the line. */
   .picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .picks a {
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 8px;
+  }
+  .picks a:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   /* One line for each interview: the company and when. */
   .picks small:nth-of-type(1):not(:last-child) {

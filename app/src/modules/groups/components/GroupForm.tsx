@@ -4,7 +4,16 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { createGroupAction, updateGroupAction } from '@/app/actions/groups';
 import { reach } from '@/components/forms';
-import { Avatar, Button, Field, Icon, ProgressStrip, TextAreaField } from '@/components/ui';
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Field,
+  Icon,
+  ProgressStrip,
+  TextAreaField,
+} from '@/components/ui';
 import {
   GROUP_DESCRIPTION_MAX,
   GROUP_NAME_MAX,
@@ -15,7 +24,7 @@ import {
   type GroupTopic,
   type JoinMode,
 } from '../constants';
-import { GroupCover, TOPIC_ICON } from './Look';
+import { GroupSketch, TOPIC_ICON } from './Look';
 import styles from './groups.module.css';
 
 interface Values {
@@ -118,8 +127,18 @@ function JoinPart({ values, set }: PartProps) {
   );
 }
 
-/** What the owner of a group can change about it. */
-export function GroupForm({ groupId, initial }: { groupId: number; initial: Values }) {
+/** What the owner of a group can change about it, and what the group looks like with it. */
+export function GroupForm({
+  groupId,
+  initial,
+  memberCount,
+  you,
+}: {
+  groupId: number;
+  initial: Values;
+  memberCount: number;
+  you: string;
+}) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -137,35 +156,46 @@ export function GroupForm({ groupId, initial }: { groupId: number; initial: Valu
       if (result.ok) router.refresh();
     });
   return (
-    <form
-      className={styles.form}
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
-      <NamePart values={values} set={set} />
-      <TopicPart values={values} set={set} />
-      <JoinPart values={values} set={set} />
-      <div className={styles.row}>
-        <Button type="submit" variant="primary" busy={pending} disabled={!values.name.trim()}>
-          Save changes
-        </Button>
-        <span role="status" className={styles.small}>
-          {saved ? 'Saved.' : ''}
-        </span>
+    <div className={styles.manage}>
+      <Card>
+        <CardHeader title="Group details" />
+        <CardBody>
+          <form
+            className={styles.form}
+            onSubmit={(event) => {
+              event.preventDefault();
+              save();
+            }}
+          >
+            <NamePart values={values} set={set} />
+            <TopicPart values={values} set={set} />
+            <JoinPart values={values} set={set} />
+            <div className={styles.row}>
+              <Button type="submit" variant="primary" busy={pending} disabled={!values.name.trim()}>
+                Save changes
+              </Button>
+              <span role="status" className={styles.small}>
+                {saved ? 'Saved.' : ''}
+              </span>
+            </div>
+            <p role="alert" className={styles.formError} hidden={!error}>
+              {error}
+            </p>
+          </form>
+        </CardBody>
+      </Card>
+      <div className={styles.manageSide}>
+        <h2>How it looks</h2>
+        <GroupSketch group={{ ...values, memberCount }} you={you} />
       </div>
-      <p role="alert" className={styles.formError} hidden={!error}>
-        {error}
-      </p>
-    </form>
+    </div>
   );
 }
 
 const STEPS = ['What is it called?', 'What do you talk about?', 'Who can join?'] as const;
 const LAST = STEPS.length;
 
-/** Three short steps, with the group taking shape beside them. */
+/** Three short steps, with the page of the group taking shape beside them. */
 export function StartGroup({ you, topic }: { you: string; topic: GroupTopic | null }) {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -233,24 +263,8 @@ export function StartGroup({ you, topic }: { you: string; topic: GroupTopic | nu
           </Button>
         </div>
       </form>
-      <div className={styles.startSide} aria-hidden="true">
-        <div className={styles.sketch}>
-          <GroupCover name={values.name || 'New'} topics={values.topics} />
-          <div>
-            <strong>{values.name.trim() || 'Your group'}</strong>
-            <span>
-              {values.joinMode === 'open' ? 'Open group' : 'Invite only'}
-              {values.topics.length > 0
-                ? ` · ${values.topics.map((value) => TOPIC_LABEL[value]).join(', ')}`
-                : ''}
-            </span>
-            {values.description.trim() ? <p>{values.description.trim()}</p> : null}
-          </div>
-          <footer>
-            <Avatar name={you} size="sm" />
-            <span>Your first post goes here</span>
-          </footer>
-        </div>
+      <div className={styles.startSide}>
+        <GroupSketch group={{ ...values, memberCount: 1 }} you={you} />
       </div>
     </div>
   );

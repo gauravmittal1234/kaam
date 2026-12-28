@@ -141,7 +141,8 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await expect(report).toContainText('Spam or selling');
     await expect(report).toContainText('Buy followers cheap at my shop');
     await report.getByRole('button', { name: 'Remove it' }).click();
-    await expect(page.getByText('No open reports')).toBeVisible();
+    await expect(report).toHaveCount(0);
+    await expect(page.getByText('Reported by members')).toHaveCount(0);
     await ben.page.goto(postPath);
     await expect(ben.page.getByTestId('group-comment')).toHaveCount(1);
     await expect(ben.page.locator('body')).not.toContainText('Buy followers');

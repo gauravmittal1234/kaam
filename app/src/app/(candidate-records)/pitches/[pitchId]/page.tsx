@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { indiaDate } from '@/lib/india-time';
@@ -15,18 +16,30 @@ import { PayCard } from '@/modules/pay/components';
 import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
 import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
 
-export const metadata: Metadata = { title: 'Pitch' };
 export const dynamic = 'force-dynamic';
+
+/** Only the caller's own is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string) => {
+  const user = await requirePageUser('candidate');
+  const id = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
+  return id && id <= 2_147_483_647 ? getPitch(user.id, id) : null;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ pitchId: string }>;
+}): Promise<Metadata> {
+  const own = await loadOwn((await params).pitchId);
+  return { title: own ? 'Pitch' : 'Pitch not found' };
+}
 
 /** From here on the first email is with the mailbox: the pitch cannot be changed. */
 const SENDING = ['queued', 'sending', 'sent'];
 
 export default async function PitchPage({ params }: { params: Promise<{ pitchId: string }> }) {
   const user = await requirePageUser('candidate');
-  const { pitchId: rawId } = await params;
-  const pitchId = /^[1-9]\d{0,9}$/.test(rawId) ? Number(rawId) : null;
-  // Only the caller's own pitch is ever loaded. Anyone else's is the same as none.
-  const pitch = pitchId && pitchId <= 2_147_483_647 ? await getPitch(user.id, pitchId) : null;
+  const pitch = await loadOwn((await params).pitchId);
   if (!pitch) notFound();
   // Sending follows approval, and belongs to outreach: it is handed in as a slot.
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;

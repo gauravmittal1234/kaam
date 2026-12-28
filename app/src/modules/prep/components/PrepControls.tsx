@@ -107,7 +107,7 @@ export function StartPrepForm({
   return (
     <form className={own.startForm} onSubmit={submit} data-testid="prep-form">
       {interview ? null : (
-        <div className={styles.pair}>
+        <div className={own.which}>
           <Field label="Company" name="companyName" required maxLength={LIMITS.companyName} />
           <Field label="Job title" name="roleTitle" required maxLength={LIMITS.roleTitle} />
         </div>

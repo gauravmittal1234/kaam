@@ -1,14 +1,18 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Avatar, Badge, CompanyMark, Icon, TabRow, type BadgeTone } from '@/components/ui';
+import type { InsiderCard } from '../browse';
 import {
+  formatPaise,
+  LANGUAGE_LABEL,
   PAYMENTS_NOTE,
+  SESSION_KINDS,
   TOPIC_LABEL,
   type PaymentsMode,
   type SessionStatus,
   type Topic,
 } from '../constants';
-import { formatDate, formatTime, indiaDateOf } from '../schedule';
+import { formatDate, formatTime, formatWhen, indiaDateOf } from '../schedule';
 import type { SessionView } from '../sessions';
 import { InsiderFace } from './Face';
 import styles from './insiders.module.css';
@@ -123,6 +127,65 @@ export function PersonCard({
       ) : null}
       <div className={styles.personFoot}>{foot}</div>
     </article>
+  );
+}
+
+/** The price of the shortest session a person offers. */
+const cheapest = (minutes: number[]) =>
+  Math.min(
+    ...SESSION_KINDS.filter((kind) => minutes.includes(kind.minutes)).map(
+      (kind) => kind.pricePaise,
+    ),
+  );
+
+/** People to talk to, as cards: a row each on a phone. */
+export function InsiderGrid({
+  people,
+  logos,
+  isBookingOn,
+  label,
+}: {
+  people: InsiderCard[];
+  logos: ReadonlyMap<number, string>;
+  isBookingOn: boolean;
+  label?: string;
+}) {
+  return (
+    <ul className={styles.grid} aria-label={label}>
+      {people.map((insider) => (
+        <li key={insider.insiderId}>
+          <PersonCard
+            data-testid="insider-row"
+            insiderId={insider.insiderId}
+            firstName={insider.firstName}
+            roleTitle={insider.roleTitle}
+            companyName={insider.companyName}
+            logo={logos.get(insider.companyId) ?? null}
+            about={insider.about}
+            topics={insider.topics}
+            href={`/insiders/${insider.insiderId}`}
+            linkLabel={`${isBookingOn ? 'See times for' : 'See the profile of'} ${insider.firstName}, ${insider.companyName}`}
+            foot={
+              isBookingOn && insider.nextFree ? (
+                <>
+                  <span>
+                    <strong>{formatWhen(insider.nextFree)}</strong> <span>Next free, IST</span>
+                  </span>
+                  <span>
+                    <strong>{formatPaise(cheapest(insider.sessionMinutes))}</strong>{' '}
+                    <span>and up</span>
+                  </span>
+                </>
+              ) : (
+                <span>
+                  Speaks {insider.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}
+                </span>
+              )
+            }
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 

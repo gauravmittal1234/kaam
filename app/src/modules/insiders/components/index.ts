@@ -3,6 +3,7 @@ export { BecomeInsider } from './BecomeInsider';
 export { HoursForm, PauseAndStop, ProfileForm, WorkEmailForm } from './OfferForms';
 export {
   DateStub,
+  InsiderGrid,
   NetworkTabs,
   NotOpenYet,
   OtherFace,

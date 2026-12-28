@@ -193,6 +193,12 @@ export function PitchReview({
         ) : null}
         {documents ? (
           <Desk panels={panels} first={isLocked || isApproved ? null : 'people'}>
+            {isLocked || isApproved ? null : (
+              <p className={styles.approveNote}>
+                <Icon name="lock" size="sm" />
+                <span>{approvalText(pitch)}</span>
+              </p>
+            )}
             <Documents
               pitch={pitch}
               documents={documents}
@@ -1011,9 +1017,13 @@ function ClaimRow({ claim, isShown }: { claim: ClaimView; isShown: boolean }) {
 // Approving and sending
 // ---------------------------------------------------------------------------
 
+/** What a press on Approve means. Beside the button; on a phone, above the words. */
+const approvalText = ({ voice }: PitchView) =>
+  `You approve the words${voice.isIncluded ? ' and your voice intro' : ''} exactly as written. Nothing is sent until you press Send.`;
+
 /** Always in reach: what goes to whom, what is still in its way, and the one thing to do. */
 function ApprovalBar({ pitch }: { pitch: PitchView }) {
-  const { approval, counts, plan, voice } = pitch;
+  const { approval, counts, plan } = pitch;
   const asksSize = !pitch.sizeTier && approval.blockers.includes(SIZE_BLOCKER);
   const blockers = approval.blockers.filter((blocker) => blocker !== SIZE_BLOCKER);
   const isChecking = pitch.checkStatus === 'running';
@@ -1039,13 +1049,19 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
         ) : (
           <>
             <h2>
-              {plan?.to
-                ? `To ${recipientName(plan.to)}${plan.cc ? `, CC ${recipientName(plan.cc)}` : ''}${
-                    plan.followUps.length > 0
+              {plan?.to ? (
+                <>
+                  To {recipientName(plan.to)}
+                  <span className={styles.barMore}>
+                    {plan.cc ? `, CC ${recipientName(plan.cc)}` : ''}
+                    {plan.followUps.length > 0
                       ? `, then ${plan.followUps.length} planned follow-up${plan.followUps.length === 1 ? '' : 's'}`
-                      : ''
-                  }`
-                : 'Ready to approve'}
+                      : ''}
+                  </span>
+                </>
+              ) : (
+                'Ready to approve'
+              )}
             </h2>
             {isOpen ? (
               <p className={styles.barWarning} data-testid="approval-warning">
@@ -1055,13 +1071,11 @@ function ApprovalBar({ pitch }: { pitch: PitchView }) {
                 {counts.flagged > 0
                   ? `${counts.flagged} ${counts.flagged === 1 ? 'claim' : 'claims'} not backed. `
                   : ''}
-                Read them once more before you approve.
+                <span className={styles.barMore}>Read them once more before you approve.</span>
               </p>
             ) : null}
-            <p>
-              You approve the words{voice.isIncluded ? ' and your voice intro' : ''} exactly as
-              written. Nothing is sent until you press Send.
-            </p>
+            <p className={styles.barMore}>{approvalText(pitch)}</p>
+            {isOpen ? null : <p className={styles.barShort}>Nothing is sent yet</p>}
           </>
         )}
       </div>

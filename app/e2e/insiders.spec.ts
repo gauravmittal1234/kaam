@@ -274,7 +274,7 @@ test.describe('Insider sessions', () => {
     await expectNoSidewaysScroll(page);
     await page.goto('/insiders/sessions');
     await expect(page.getByText('Nothing coming up')).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Over' })).toContainText('Leela');
+    await expect(page.getByRole('list', { name: 'Past sessions' })).toContainText('Leela');
     await expectNoSidewaysScroll(page);
   });
 

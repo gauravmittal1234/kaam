@@ -191,7 +191,7 @@ test('"my voice only", deleting for good, someone else’s notes, and removing a
   const other = await context.newPage();
   await signInAsNew(other, browser, baseURL as string, 'stranger');
   expect((await other.goto(`/notetaker/${id}`))?.status()).toBe(404);
-  await expect(other.getByText('These notes are not here')).toBeVisible();
+  await expect(other.getByText('These interview notes were not found')).toBeVisible();
   const theirs = await connectBrowser(other, baseURL as string);
   expect((await theirs.send('DELETE', `/api/notetaker/v1/sessions/ses_${id}`)).status).toBe(404);
   await context.close();

@@ -258,15 +258,79 @@ export function Points({
   );
 }
 
+const MOVES_SHOWN = 3;
+
+/** What was agreed or promised on the call and still has to be done, as far as it leads the page. */
+export const promisedOf = (notes: NotesView): PointInput[] =>
+  [
+    ...notes.points.filter((point) => point.kind === 'next_step'),
+    ...notes.points.filter((point) => point.kind === 'follow_up'),
+  ].slice(0, notes.thankYouText ? MOVES_SHOWN - 1 : MOVES_SHOWN);
+
+/** The first thing on a note: up to three things to do, taken from the call. */
+export function DoNext({ notes }: { notes: NotesView }) {
+  const promised = promisedOf(notes);
+  const hasRoom = promised.length + (notes.thankYouText ? 1 : 0) < MOVES_SHOWN;
+  return (
+    <section className={styles.doNext} aria-labelledby="do-next">
+      <header>
+        <h2 id="do-next">Do next</h2>
+        <p>Picked by an AI from the call</p>
+      </header>
+      <ul>
+        {notes.thankYouText ? (
+          <li>
+            <Icon name="send" />
+            <div>
+              <h3>Say thank you</h3>
+              <p>A short note is written, ready for you to change.</p>
+            </div>
+            <a href="#thank-you" className={styles.doLink}>
+              Read the note
+            </a>
+          </li>
+        ) : null}
+        {promised.map((point, index) => (
+          <li key={index} data-testid="point" data-kind={point.kind}>
+            <Icon name={point.kind === 'next_step' ? 'calendar' : 'check'} />
+            <div>
+              <h3>{point.text}</h3>
+              <q>{point.quote}</q>
+            </div>
+            <a href={placeOf(point.quoteAtMs, notes.transcript)} className={styles.doLink}>
+              Said at {formatClock(point.quoteAtMs)}
+            </a>
+          </li>
+        ))}
+        {hasRoom ? (
+          <li>
+            <Icon name="idea" />
+            <div>
+              <h3>Get ready for the next round</h3>
+              <p>The questions they are likely to ask, with your own answers.</p>
+            </div>
+            <Link href="/prep" className={styles.doLink}>
+              Prepare
+            </Link>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  );
+}
+
+/** Everything else that was said. What `DoNext` shows is not said twice. */
 export function Summary({ notes }: { notes: NotesView }) {
-  const of = (kind: PointKind) => notes.points.filter((point) => point.kind === kind);
+  const promised = promisedOf(notes);
+  const of = (kind: PointKind) =>
+    notes.points.filter((point) => point.kind === kind && !promised.includes(point));
   const practice = of('practice');
   const sections = SECTIONS.map((section) => ({ ...section, points: of(section.kind) })).filter(
     (section) => section.points.length > 0,
   );
   return (
     <>
-      {sections.length === 0 ? (
+      {sections.length === 0 && promised.length === 0 ? (
         <div className={styles.section}>
           <p>Nothing here could be tied to words in the transcript. Read the transcript itself.</p>
         </div>

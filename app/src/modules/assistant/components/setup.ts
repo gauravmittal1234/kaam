@@ -12,6 +12,8 @@ export interface Setup {
   command?: (address: string) => string;
   /** The step after the command. */
   then?: string[];
+  /** Who can use it, in a few words. `plan` says the rest. */
+  needs: string;
   plan: string;
 }
 
@@ -27,6 +29,7 @@ export const SETUPS: Setup[] = [
       'Press Connect. Claude opens a Rolish page where you approve what it may do.',
       'In a conversation, press + and switch Rolish on under Connectors.',
     ],
+    needs: 'Works on every Claude plan',
     plan: 'Works on every Claude plan. The Free plan allows one custom connector. On Team and Enterprise plans, an owner adds it first.',
   },
   {
@@ -39,6 +42,7 @@ export const SETUPS: Setup[] = [
       'Confirm that you understand, then press Create as a plugin and install it. ChatGPT opens a Rolish page where you approve what it may do.',
       'In a chat, type @ and pick Rolish.',
     ],
+    needs: 'Needs a ChatGPT Business, Enterprise or Edu plan',
     plan: 'Needs a paid work plan: ChatGPT’s documentation describes this for Business (admins and owners), Enterprise and Edu. We could not confirm it for Free, Go, Plus or Pro.',
   },
   {
@@ -50,6 +54,7 @@ export const SETUPS: Setup[] = [
     then: [
       'Start Claude Code, type /mcp, choose rolish and sign in. Your browser opens a Rolish page where you approve what it may do.',
     ],
+    needs: 'Needs Claude Code on your computer',
     plan: 'Needs Claude Code on your computer.',
   },
   {
@@ -62,6 +67,7 @@ export const SETUPS: Setup[] = [
       'Then run “codex mcp login rolish”. Your browser opens a Rolish page where you approve what it may do.',
       'Start Codex and type /mcp to see that Rolish is connected.',
     ],
+    needs: 'Needs the Codex command-line tool',
     plan: 'Needs the Codex command-line tool on your computer.',
   },
 ];

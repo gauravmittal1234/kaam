@@ -316,9 +316,11 @@ export interface ListFilter {
   year?: number;
   q?: string;
   page: number;
+  /** Companies whose people come before everyone else, in this order. */
+  firstKeys?: string[];
 }
 
-/** One page of the caller's connections in name order, and how many fit the filter. */
+/** One page of the caller's connections by company, and how many fit the filter. */
 export async function loadConnections(
   userId: number,
   filter: ListFilter,
@@ -347,9 +349,10 @@ export async function loadConnections(
   );
   const { rows } = await sqlPool().query<ConnectionRow>(
     `SELECT ${COLUMNS} FROM connections WHERE ${condition}
-     ORDER BY company_key NULLS LAST, last_name, first_name, id
+     ORDER BY array_position($${params.length + 2}::text[], company_key::text) NULLS LAST,
+       company_key NULLS LAST, last_name, first_name, id
      LIMIT ${CONNECTIONS_PAGE_SIZE} OFFSET $${params.length + 1}`,
-    [...params, (filter.page - 1) * CONNECTIONS_PAGE_SIZE],
+    [...params, (filter.page - 1) * CONNECTIONS_PAGE_SIZE, filter.firstKeys ?? []],
   );
   return { items: rows, total: count?.n ?? 0 };
 }

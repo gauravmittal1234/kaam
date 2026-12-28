@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Avatar, Button, ButtonLink, Card, CardHeader } from '@/components/ui';
+import type { RoleGroup } from '../constants';
 import { ConnectionNote } from './ConnectionNote';
 import styles from './network.module.css';
 
@@ -12,7 +13,11 @@ export interface KnownPerson {
   position: string | null;
   profileUrl: string | null;
   isInLatestExport: boolean;
+  roleGroup?: RoleGroup;
 }
+
+/** Not worth a press for one more. */
+const FIRST = 3;
 
 /**
  * "You know N people at this company": the candidate's own connections whose company
@@ -33,7 +38,13 @@ export function KnownPeopleCard({
   role?: { title: string; companyName: string } | null;
 }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [isAll, setAll] = useState(false);
   if (total === 0) return null;
+  // Someone in hiring knows how to pass a resume on, so they come first.
+  const sorted = people.toSorted(
+    (a, b) => Number(b.roleGroup === 'recruiting') - Number(a.roleGroup === 'recruiting'),
+  );
+  const shown = isAll || people.length <= FIRST + 1 ? sorted : sorted.slice(0, FIRST);
   return (
     <Card data-testid="known-people">
       <CardHeader
@@ -41,7 +52,7 @@ export function KnownPeopleCard({
         subtitle="From your own connections. Only you can see this."
       />
       <ul className={styles.list} aria-label={`People you know at ${companyName}`}>
-        {people.map((person) => (
+        {shown.map((person) => (
           <li key={person.id} data-testid="known-person">
             <div className={styles.known}>
               <Avatar name={person.name} />
@@ -65,7 +76,14 @@ export function KnownPeopleCard({
           </li>
         ))}
       </ul>
-      {total > people.length ? (
+      {shown.length < people.length ? (
+        <div className={styles.rest}>
+          <Button size="sm" onClick={() => setAll(true)}>
+            Show {people.length - shown.length} more
+          </Button>
+        </div>
+      ) : null}
+      {total > people.length && shown.length === people.length ? (
         <div className={styles.pager}>
           <span className={styles.small}>
             Showing {people.length} of {total.toLocaleString('en-IN')}.

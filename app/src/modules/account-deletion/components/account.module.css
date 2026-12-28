@@ -184,17 +184,45 @@
   margin: 12px 0 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
+  font: var(--t-body);
+}
+.stays > ul > li {
+  position: relative;
+  padding-left: 16px;
+}
+.stays > ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--control);
+}
+.stays details li {
   font: var(--t-meta);
 }
 .stays summary {
   display: flex;
   align-items: center;
-  min-height: 40px;
+  gap: 4px;
+  min-height: var(--ctl);
+  margin-top: 4px;
   font: var(--t-label);
-  font-size: 13px;
   color: var(--ind);
+  list-style: none;
   cursor: pointer;
+}
+.stays summary::-webkit-details-marker {
+  display: none;
+}
+.stays summary svg {
+  transition: transform var(--menu) var(--ease);
+}
+.stays details[open] summary svg {
+  transform: rotate(180deg);
 }
 .stays details ul {
   margin-top: 4px;
@@ -254,6 +282,24 @@
 @media (max-width: 760px) {
   .fates {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .goes ul {
+    margin-top: 12px;
+    gap: 16px;
+  }
+  .goes li {
+    gap: 12px;
+  }
+  .goes p {
+    font: var(--t-meta);
+  }
+  .gone {
+    width: 32px;
+    height: 32px;
+  }
+  .stays {
+    padding: 16px 16px 4px;
   }
   .ask {
     flex-wrap: wrap;

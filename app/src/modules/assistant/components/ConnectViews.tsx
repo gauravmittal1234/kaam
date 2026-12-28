@@ -59,7 +59,7 @@ const LEVELS: { icon: IconName; title: string; text: string; items?: readonly st
   {
     icon: 'edit',
     title: 'Prepare',
-    text: 'Writes drafts that wait for you.',
+    text: 'Drafts that wait for you.',
     items: CAN_DRAFT,
   },
   { icon: 'lock', title: 'Never send', text: 'Sending, booking and paying need your press here.' },

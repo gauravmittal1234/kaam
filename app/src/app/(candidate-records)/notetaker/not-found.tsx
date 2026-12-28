@@ -4,7 +4,7 @@ import { ButtonLink, StatusPage } from '@/components/ui';
 export default function NotesNotFound() {
   return (
     <StatusPage
-      title="These notes are not here"
+      title="These interview notes were not found"
       art="lost"
       action={
         <ButtonLink href="/notetaker" variant="primary">
@@ -12,7 +12,7 @@ export default function NotesNotFound() {
         </ButtonLink>
       }
     >
-      The link may be wrong, or the recording was deleted.
+      The link may be wrong, or you deleted the recording.
     </StatusPage>
   );
 }

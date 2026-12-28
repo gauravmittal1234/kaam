@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
 import { getOwnThread, listOwnApplications } from '@/modules/hiring';
@@ -7,7 +8,6 @@ import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
 
-export const metadata: Metadata = { title: 'Messages' };
 export const dynamic = 'force-dynamic';
 
 const idOf = (raw: string): number | null => {
@@ -15,20 +15,30 @@ const idOf = (raw: string): number | null => {
   return id && id <= 2_147_483_647 ? id : null;
 };
 
-export default async function HiringThreadPage({
-  params,
-  searchParams,
-}: {
+/** Only the caller's own application is ever loaded. Anyone else's is the same as none. */
+const loadOwn = cache(async (rawId: string, rawBefore: string) => {
+  const user = await requirePageUser('candidate');
+  const applicationId = idOf(rawId);
+  return applicationId
+    ? getOwnThread(user.id, applicationId, { messagesBefore: idOf(rawBefore) ?? undefined })
+    : null;
+});
+
+interface Props {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ messagesBefore?: string | string[] }>;
-}) {
+}
+
+const loadFrom = async ({ params, searchParams }: Props) =>
+  loadOwn((await params).id, String((await searchParams).messagesBefore));
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  return { title: (await loadFrom(props)) ? 'Messages' : 'Conversation not found' };
+}
+
+export default async function HiringThreadPage(props: Props) {
   const user = await requirePageUser('candidate');
-  const applicationId = idOf((await params).id);
-  const messagesBefore = idOf(String((await searchParams).messagesBefore)) ?? undefined;
-  // Only the caller's own application is ever loaded. Anyone else's is the same as none.
-  const thread = applicationId
-    ? await getOwnThread(user.id, applicationId, { messagesBefore })
-    : null;
+  const thread = await loadFrom(props);
   if (!thread) notFound();
   const [conversations, applications] = await Promise.all([
     listConversations(user.id),

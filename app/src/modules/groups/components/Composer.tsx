@@ -51,12 +51,15 @@ export function PostingReminder() {
 export function Composer({
   target,
   name,
+  onText,
   onDone,
   onCancel,
 }: {
   target: Target;
   /** The writer's name in groups, for the picture beside the box. */
   name?: string;
+  /** Every change of the words, for a preview beside the box. */
+  onText?: (text: string) => void;
   onDone?: (postId: number | null) => void;
   onCancel?: () => void;
 }) {
@@ -124,12 +127,13 @@ export function Composer({
           name={`${target.kind}-text`}
           label={label}
           hideLabel={!canBeEmpty}
-          placeholder={PLACEHOLDER[target.kind]}
+          placeholder={canBeEmpty ? 'Why it may suit someone here' : PLACEHOLDER[target.kind]}
           rows={1}
           maxLength={max}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
+            onText?.(event.target.value);
             setWarnings([]);
           }}
         />

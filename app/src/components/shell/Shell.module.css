@@ -256,6 +256,20 @@
   background: var(--tint);
   color: var(--ink);
 }
+.group[data-tiles] a {
+  justify-content: flex-start;
+  font: var(--t-label);
+}
+.group[data-tiles] small {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.group[data-tiles] small[data-live] {
+  color: var(--ind-press);
+  font-weight: 600;
+}
 .group[data-tiles] a svg {
   color: var(--ind);
 }

@@ -45,6 +45,7 @@ import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getConfirmedProfile } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
+import { PhoneFold } from './PhoneFold';
 import own from './role.module.css';
 
 /** The strongest come first; the rest are one press away. */
@@ -153,7 +154,7 @@ export async function RoleDetail({
   const unknown = companyFacts.filter((fact) => fact.value === null);
   // One line under the job: the company in a few facts, and where each comes from.
   const facts = (
-    <div className={own.about} data-testid="role-facts">
+    <div className={own.about} data-testid="role-facts" data-rest>
       <dl className={own.line}>
         {companyFacts
           .filter((fact) => fact.value !== null)
@@ -367,7 +368,9 @@ export async function RoleDetail({
               <dd>{when}</dd>
             </div>
           </dl>
-          {facts}
+          <PhoneFold label="About the company" openLabel="Hide the company">
+            {facts}
+          </PhoneFold>
           {flags}
           {notices}
         </>
@@ -389,25 +392,17 @@ export async function RoleDetail({
       ) : null}
     </>
   );
-  const whyYou = (
-    <Card>
-      <CardHeader
-        title="Why you"
-        actions={
-          <Popover isIconOnly label="How this is worked out">
-            Worked out from your profile and preferences on {formatDay(match.computedAt)}. The lines
-            are quoted from the posting and from your resume, unchanged.
-          </Popover>
-        }
-      />
-      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
-      <div className={own.reasons}>
+  // On a phone the pairs say it. What is missing or outside is never folded away.
+  const isCalm = pairs.length > 0 && gaps.length === 0;
+  const tail = (
+    <>
+      <div className={own.reasons} data-rest={(isCalm && outside.length === 0) || undefined}>
         {outside.length > 0 ? (
           <Reasons id="why-outside" title="Outside your preferences">
             <ReasonList reasons={outside} />
           </Reasons>
         ) : null}
-        <Reasons id="why-fits" title="Why it matches">
+        <Reasons id="why-fits" title="Why it matches" isRest={pairs.length > 0}>
           {fits.length > 0 ? (
             <>
               <ReasonList reasons={fits.slice(0, FITS_SHOWN)} />
@@ -422,7 +417,7 @@ export async function RoleDetail({
             <p className={styles.small}>Nothing we compared lines up with this role.</p>
           )}
         </Reasons>
-        <Reasons id="why-missing" title="What’s missing">
+        <Reasons id="why-missing" title="What’s missing" isRest={isCalm}>
           {gaps.length > 0 ? (
             <ReasonList reasons={gaps} />
           ) : (
@@ -437,7 +432,7 @@ export async function RoleDetail({
         </Reasons>
       </div>
       {match.aiNote ? (
-        <div className={own.ai}>
+        <div className={own.ai} data-rest={pairs.length > 0 || undefined}>
           <div className={styles.aiNote} data-testid="ai-note">
             <p>{match.aiNote}</p>
             <small>
@@ -450,6 +445,27 @@ export async function RoleDetail({
           </div>
         </div>
       ) : null}
+    </>
+  );
+  const whyYou = (
+    <Card>
+      <CardHeader
+        title="Why you"
+        actions={
+          <Popover isIconOnly label="How this is worked out">
+            Worked out from your profile and preferences on {formatDay(match.computedAt)}. The lines
+            are quoted from the posting and from your resume, unchanged.
+          </Popover>
+        }
+      />
+      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
+      {pairs.length > 0 ? (
+        <PhoneFold label="See all the reasons" openLabel="Show fewer reasons">
+          {tail}
+        </PhoneFold>
+      ) : (
+        tail
+      )}
     </Card>
   );
   const posting = (
@@ -550,9 +566,20 @@ export async function RoleDetail({
   );
 }
 
-function Reasons({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Reasons({
+  id,
+  title,
+  isRest,
+  children,
+}: {
+  id: string;
+  title: string;
+  /** Behind the press on a phone. */
+  isRest?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} data-rest={isRest || undefined}>
       <h3 id={id}>{title}</h3>
       {children}
     </section>

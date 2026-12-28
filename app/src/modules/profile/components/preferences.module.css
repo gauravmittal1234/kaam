@@ -245,6 +245,44 @@
   padding-bottom: 8px;
 }
 
+/* ---- the first time: what is answered already ---- */
+.soFar {
+  margin-top: 8px;
+  padding: 16px 20px 8px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
+.soFar h2 {
+  font: var(--t-label);
+  color: var(--ind-press);
+}
+.soFar ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.soFar li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.soFar li > svg {
+  flex: none;
+  color: var(--ind);
+}
+.soFar li > span {
+  flex: 1;
+  min-width: 0;
+  font: var(--t-label);
+  overflow-wrap: anywhere;
+}
+.soFar small {
+  display: block;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+
 /* ---- what it adds up to ---- */
 .fit {
   display: grid;

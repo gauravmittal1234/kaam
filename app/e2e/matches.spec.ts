@@ -184,6 +184,12 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await openRole(page, CHECKOUT);
   // The company's line beside the candidate's own.
   await expect(page.getByTestId('evidence')).toContainText('They need');
+  // On a phone the rest of the reasons and the company wait for a press each.
+  const isPhone = (page.viewportSize()?.width ?? 0) <= 640;
+  if (isPhone) {
+    await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeHidden();
+    await page.getByRole('button', { name: 'See all the reasons' }).click();
+  }
   await expect(page.getByRole('heading', { name: 'Why it matches' })).toBeVisible();
   await expect(page.getByText('Senior level, the same as a role you asked for.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What’s missing' })).toBeVisible();
@@ -196,6 +202,7 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(page.getByTestId('pay-card')).toBeHidden();
   // The facts of the job and the company together, with each source named once.
   const facts = page.getByTestId('role-facts');
+  if (isPhone) await page.getByRole('button', { name: 'About the company' }).click();
   await expect(facts).toContainText('Fintech');
   await facts.getByRole('button', { name: 'Where this comes from' }).click();
   await expect(facts.getByText('Sample data. This company is made up.')).toHaveCount(1);
@@ -283,7 +290,7 @@ test('a candidate without a confirmed profile is told why there are no matches',
   for (const address of ['/matches/100', '/matches/abc', '/matches/99999999999']) {
     await page.goto(address);
     await expect(
-      page.getByRole('heading', { name: "This role isn't in your matches" }),
+      page.getByRole('heading', { level: 1, name: 'This job was not found' }),
     ).toBeVisible();
   }
 });

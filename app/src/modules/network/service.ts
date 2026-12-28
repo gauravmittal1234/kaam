@@ -219,6 +219,7 @@ const filterSchema = z.object({
   year: z.number().int().min(1990).max(2100).optional(),
   q: z.string().trim().max(80).optional(),
   page: z.number().int().min(1).max(1000).optional(),
+  firstKeys: z.array(z.string().min(1).max(200)).max(50).optional(),
 });
 export type ConnectionFilter = z.input<typeof filterSchema>;
 

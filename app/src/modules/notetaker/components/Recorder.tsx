@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from '@/components/ui';
+import { Card, Icon } from '@/components/ui';
 import { formatDay, formatDayTime } from '@/modules/outreach/format';
 import styles from './notetaker.module.css';
 
@@ -50,26 +50,65 @@ export function RecorderScenes() {
   );
 }
 
-/** For someone who has been given the extension: one quiet line with the code. */
-export function HaveIt({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * The page of an extension that is not in the store: it says so, points to what works today,
+ * and then serves the people who were given the files.
+ */
+export function TesterSetUp({
+  instead,
+  add,
+  use,
+  code,
+  children,
+}: {
+  /** What somebody without the files can do now. */
+  instead: ReactNode;
+  /** How to add it by hand. */
+  add: ReactNode;
+  /** What to do with the code. */
+  use: string;
+  code: ReactNode;
+  /** What it does, in pictures. */
+  children: ReactNode;
+}) {
   return (
-    <section className={styles.haveIt}>
-      <h2>{title}</h2>
+    <>
+      <div className={styles.notYet}>
+        <Icon name="lock" />
+        <p>
+          <strong>For testers only.</strong> It is not in the Chrome Web Store yet.
+        </p>
+        {instead}
+      </div>
+      <Card className={styles.setUp}>
+        <ol className={styles.setUpSteps}>
+          <li>
+            <h2>Add it to Chrome</h2>
+            <p>On a computer, from the files we gave you.</p>
+            <details className={styles.testers}>
+              <summary>
+                Show me how
+                <Icon name="down" size="sm" />
+              </summary>
+              {add}
+            </details>
+          </li>
+          <li>
+            <h2>Get a code</h2>
+            <p>It works once, for ten minutes, for one browser.</p>
+          </li>
+          <li>
+            <h2>Type it in</h2>
+            <p>{use}</p>
+          </li>
+        </ol>
+        <div className={styles.setUpCode}>
+          <h2>Your code</h2>
+          {code}
+        </div>
+      </Card>
       {children}
-    </section>
-  );
-}
-
-/** How to add it by hand. Folded: it is no use to anyone without the files. */
-export function ForTesters({ children }: { children: ReactNode }) {
-  return (
-    <details className={styles.testers}>
-      <summary>
-        For testers
-        <Icon name="down" size="sm" />
-      </summary>
-      <div>{children}</div>
-    </details>
+    </>
   );
 }
 
@@ -88,24 +127,28 @@ export function BrowserList({
   remove: (browserId: number) => ReactNode;
 }) {
   return (
-    <ul className={styles.list} aria-label="Connected browsers">
-      {browsers.map((browser) => (
-        <li key={browser.id} data-testid="browser-row">
-          <span className={styles.noMark} aria-hidden="true">
-            <Icon name="plug" />
-          </span>
-          <div className={styles.who}>
-            <strong>{browser.deviceLabel}</strong>
-            <p className={styles.small}>
-              {browser.lastUsedAt
-                ? `Last used ${formatDayTime(browser.lastUsedAt)}`
-                : `Connected ${formatDay(browser.pairedAt)}, not used yet`}
-              . Works until {formatDay(browser.expiresAt)}.
-            </p>
-          </div>
-          {remove(browser.id)}
-        </li>
-      ))}
-    </ul>
+    <Card className={styles.browsers}>
+      <h2>Connected browsers</h2>
+      {browsers.length === 0 ? <p className={styles.noBrowser}>None yet.</p> : null}
+      <ul className={styles.list} aria-label="Connected browsers">
+        {browsers.map((browser) => (
+          <li key={browser.id} data-testid="browser-row">
+            <span className={styles.noMark} aria-hidden="true">
+              <Icon name="plug" />
+            </span>
+            <div className={styles.who}>
+              <strong>{browser.deviceLabel}</strong>
+              <p className={styles.small}>
+                {browser.lastUsedAt
+                  ? `Last used ${formatDayTime(browser.lastUsedAt)}`
+                  : `Connected ${formatDay(browser.pairedAt)}, not used yet`}
+                . Works until {formatDay(browser.expiresAt)}.
+              </p>
+            </div>
+            {remove(browser.id)}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

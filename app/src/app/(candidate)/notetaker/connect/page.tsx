@@ -1,20 +1,19 @@
 import type { Metadata } from 'next';
-import { Badge, ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
+import { ButtonLink, Card, EmptyState, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { isNotetakerOn, listBrowsers, NOTETAKER_OFF } from '@/modules/notetaker';
 import {
   BrowserList,
-  ForTesters,
-  HaveIt,
   HowItWorks,
   notetakerStyles as styles,
   PairingCode,
   RecorderScenes,
   RemoveBrowserButton,
+  TesterSetUp,
 } from '@/modules/notetaker/components';
 
 export const metadata: Metadata = {
-  title: 'The interview recorder',
+  title: 'Connect the recorder',
   robots: { index: false, follow: false },
 };
 export const dynamic = 'force-dynamic';
@@ -23,52 +22,22 @@ export default async function ConnectPage() {
   const user = await requirePageUser('candidate');
   const browsers = await listBrowsers(user.id);
   const isOn = isNotetakerOn();
+  const list = (
+    <BrowserList browsers={browsers} remove={(id) => <RemoveBrowserButton browserId={id} />} />
+  );
   return (
     <Stack>
       <PageHeader
         back={{ href: '/notetaker', label: 'Interview notes' }}
-        title="The interview recorder"
+        title="Connect the recorder"
         actions={isOn ? <HowItWorks /> : undefined}
       />
       {isOn ? (
-        <Card className={styles.soon}>
-          <div className={styles.soonTop}>
-            <Badge>Not open to everyone yet</Badge>
-            <h2>Listen to them, not to your notes</h2>
-            <p>
-              It is not in the Chrome Web Store yet, so you cannot add it today. Until then, get
-              ready for the questions they are likely to ask.
-            </p>
-            <ButtonLink href="/prep" variant="primary">
-              Prepare for an interview
-            </ButtonLink>
-          </div>
-          <RecorderScenes />
-        </Card>
-      ) : (
-        <Card>
-          <EmptyState
-            title="Interview notes are switched off"
-            icon="mic"
-            action={<ButtonLink href="/prep">Prepare for an interview</ButtonLink>}
-          >
-            {NOTETAKER_OFF}
-          </EmptyState>
-        </Card>
-      )}
-      {browsers.length > 0 ? (
-        <Card className={styles.browsers}>
-          <h2>Connected browsers</h2>
-          <BrowserList
-            browsers={browsers}
-            remove={(id) => <RemoveBrowserButton browserId={id} />}
-          />
-        </Card>
-      ) : null}
-      {isOn ? (
-        <HaveIt title="Were you given the recorder to test?">
-          <PairingCode newestBrowserId={browsers[0]?.id ?? 0} />
-          <ForTesters>
+        <TesterSetUp
+          instead={<ButtonLink href="/prep">Prepare for an interview</ButtonLink>}
+          use="Click the Rolish icon beside the address bar, and type the code there."
+          code={<PairingCode newestBrowserId={browsers[0]?.id ?? 0} />}
+          add={
             <ol>
               <li>
                 In a terminal, in the project’s <code>extension</code> folder, run{' '}
@@ -81,11 +50,29 @@ export default async function ConnectPage() {
               <li>
                 Press “Load unpacked” and choose the <code>extension/dist</code> folder.
               </li>
-              <li>Pin the Rolish icon to the toolbar, click it, and type in a code from above.</li>
+              <li>Pin the Rolish icon to the toolbar.</li>
             </ol>
-          </ForTesters>
-        </HaveIt>
-      ) : null}
+          }
+        >
+          {list}
+          <Card className={styles.scenesCard}>
+            <RecorderScenes />
+          </Card>
+        </TesterSetUp>
+      ) : (
+        <>
+          <Card>
+            <EmptyState
+              title="Interview notes are switched off"
+              icon="mic"
+              action={<ButtonLink href="/prep">Prepare for an interview</ButtonLink>}
+            >
+              {NOTETAKER_OFF}
+            </EmptyState>
+          </Card>
+          {browsers.length > 0 ? list : null}
+        </>
+      )}
     </Stack>
   );
 }

@@ -1172,23 +1172,16 @@ a.chip:hover {
 .people li + li {
   border-top: 1px solid var(--line);
 }
-.slot {
-  font: var(--t-small);
-  color: var(--mute);
-}
 .person {
-  font-weight: 600;
-}
-.person span {
-  font-weight: 400;
-  color: var(--ink2);
+  font: var(--t-row);
 }
 .address {
+  font: var(--t-body);
   color: var(--ink2);
 }
 .people .slot {
-  display: inline-block;
-  font: var(--t-small);
+  display: block;
+  font: var(--t-body);
   color: var(--mute);
 }
 .personActs {
@@ -1317,6 +1310,10 @@ a.chip:hover {
   font: var(--t-row);
   color: var(--ink);
 }
+.barShort,
+.approveNote {
+  display: none;
+}
 .barText ul {
   margin: 0;
   padding-left: 18px;
@@ -1422,18 +1419,39 @@ a.chip:hover {
     height: 9px;
     border: 0;
   }
+  /* One line: who it goes to, and the button. What approving means stands above the words. */
   .bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    font: var(--t-small);
-  }
-  .barText {
-    flex: none;
-    font: 400 12px/16px var(--body);
+    gap: 12px;
+    padding-block: 8px;
   }
   .barText :is(h2, b) {
     font: var(--t-label);
+  }
+  .barText h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .barMore {
+    display: none;
+  }
+  .barShort {
+    display: block;
+  }
+  .approveNote {
+    display: flex;
+    gap: 8px;
+    padding: 0 4px;
+    color: var(--ink2);
+  }
+  .approveNote svg {
+    flex: none;
+    margin-top: 2px;
+  }
+  /* What is in the way needs its whole width. */
+  .bar:has(.barText ul) {
+    flex-direction: column;
+    align-items: stretch;
   }
   .approve {
     max-width: none;
