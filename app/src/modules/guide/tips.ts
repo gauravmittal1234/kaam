@@ -64,15 +64,6 @@ export const TIPS: readonly Tip[] = [
     isUsed: () => false,
   },
   {
-    id: 'resume-review',
-    who: 'candidate',
-    path: '/resume',
-    anchor: 'main a[href="/resume/review"]',
-    title: 'See what to make stronger',
-    text: 'Review goes through your resume and shows what to improve.',
-    isUsed: () => false,
-  },
-  {
     id: 'plan-goal',
     who: 'candidate',
     path: '/progress',
