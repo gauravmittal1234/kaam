@@ -59,7 +59,16 @@ export function CompanyFrame({
  * Shown on every hiring screen until the person's work email is checked: the one thing to do,
  * beside what it leads to. With the account it is done right here, else a button leads to it.
  */
-export function VerifyFirst({ title, account }: { title: string; account?: HiringAccount }) {
+export function VerifyFirst({
+  title,
+  account,
+  children,
+}: {
+  title: string;
+  account?: HiringAccount;
+  /** Under it: what comes after. */
+  children?: ReactNode;
+}) {
   const held = account?.held;
   return (
     <Stack>
@@ -84,10 +93,13 @@ export function VerifyFirst({ title, account }: { title: string; account?: Hirin
               </ButtonLink>
             )}
             <ul className={styles.after}>
-              <li>
-                <Icon name="briefcase" size="sm" />
-                Then post a role. Candidates it fits see it in their jobs.
-              </li>
+              {/* Where the steps are shown, they say it. */}
+              {children ? null : (
+                <li>
+                  <Icon name="briefcase" size="sm" />
+                  Then post a role. Candidates it fits see it in their jobs.
+                </li>
+              )}
               <li>
                 <Popover label="What “verified” means" icon="shield">
                   <p>Only this: the address was checked.</p>
@@ -133,6 +145,7 @@ export function VerifyFirst({ title, account }: { title: string; account?: Hirin
           </figure>
         </div>
       </Card>
+      {children}
     </Stack>
   );
 }

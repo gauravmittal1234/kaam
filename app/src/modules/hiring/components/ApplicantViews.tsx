@@ -27,8 +27,11 @@ import { Thread, type ThreadEvent } from './parts';
 export function MessagesView({
   conversations,
   open,
+  hasRole = true,
 }: {
   conversations: Conversation[];
+  /** Without one there are no applicants to open. */
+  hasRole?: boolean;
   /** The conversation being read, if one was chosen. */
   open: ApplicationDetail | null;
 }) {
@@ -42,13 +45,17 @@ export function MessagesView({
             title="No conversations yet"
             tall
             action={
-              <ButtonLink href="/hiring/applicants" variant="primary">
-                See applicants
+              <ButtonLink
+                href={hasRole ? '/hiring/applicants' : '/hiring/roles/new'}
+                variant="primary"
+              >
+                {hasRole ? 'See applicants' : 'Post a role'}
               </ButtonLink>
             }
           >
-            Open an applicant and write to them. They read it in Rolish, and their answers come back
-            here.
+            {hasRole
+              ? 'Open an applicant and write to them. They read it in Rolish, and their answers come back here.'
+              : 'Post a role first. When people apply you write to them here, and their answers come back here.'}
           </EmptyState>
         </Card>
       </Stack>

@@ -5,6 +5,7 @@
 export const APPLICATION_TABLES = [
   'closed_accounts',
   'funnel_goals',
+  'guide_marks',
   'resume_page_addresses',
   'resume_pages',
   'resume_settings',

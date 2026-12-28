@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ButtonLink, Card, Frame, Icon, PageHeader } from '@/components/ui';
+import { ButtonLink, Card, Frame, Icon, PageHeader, Stack } from '@/components/ui';
 import type { ApplicationDetail } from '../applications';
 import { APPLICATION_STAGES } from '../constants';
 import { formatDay, plural } from '../format';
@@ -43,6 +43,7 @@ export function HiringHomeView({
   arrivals,
   now,
   aside,
+  guide,
 }: {
   account: HiringAccount;
   home: HiringHome;
@@ -52,30 +53,29 @@ export function HiringHomeView({
   now: Date;
   /** Cards for the side from other modules: coming interviews. */
   aside?: ReactNode;
+  /**
+   * The way to the first answer, for a team that is new. Open, it is the one thing to do. As a
+   * line it stands under the applicants who wait. Done, it is said once, above everything.
+   */
+  guide?: { content: ReactNode; place: 'open' | 'line' | 'done' };
 }) {
   const { company, recheck } = account;
-  if (home.roles.length === 0) return <FirstRole account={account} />;
+  if (home.roles.length === 0) return <FirstRole account={account} guide={guide?.content} />;
   const open = home.roles.filter((role) => role.isOpen);
   const isWaiting = company !== null && !company.isReviewed;
-  return (
-    <Frame
-      kind="rail"
-      right={
-        <>
-          {aside}
-          <Pipeline roles={home.roles} />
-        </>
+  const header = (
+    <PageHeader
+      title={company?.name ?? 'Hiring'}
+      actions={
+        <ButtonLink href="/hiring/roles/new">
+          <Icon name="plus" size="sm" />
+          Post a role
+        </ButtonLink>
       }
-    >
-      <PageHeader
-        title={company?.name ?? 'Hiring'}
-        actions={
-          <ButtonLink href="/hiring/roles/new">
-            <Icon name="plus" size="sm" />
-            Post a role
-          </ButtonLink>
-        }
-      />
+    />
+  );
+  const content = (
+    <>
       {company && recheck?.isDueSoon ? (
         <div className={styles.strip} data-needs data-testid="recheck-due">
           <Icon name="shield" />
@@ -90,9 +90,10 @@ export function HiringHomeView({
       ) : null}
       {isWaiting ? <InReview openRoles={open.length} /> : null}
       {/* A company in review has no applicants yet: the strip above says why. */}
-      {home.attention.length > 0 || !isWaiting ? (
+      {home.attention.length > 0 || (!isWaiting && guide?.place !== 'open') ? (
         <Triage waiting={home.attention} reads={applications.map(toRead)} />
       ) : null}
+      {guide?.place === 'line' ? guide.content : null}
       <section className={styles.roles} data-testid="home-roles">
         <header>
           <h2>Open roles</h2>
@@ -113,6 +114,32 @@ export function HiringHomeView({
           )}
         </Card>
       </section>
+    </>
+  );
+  // Nobody has applied, so there is nothing for the side.
+  if (guide?.place === 'open') {
+    return (
+      <Stack>
+        {header}
+        {guide.content}
+        {aside}
+        {content}
+      </Stack>
+    );
+  }
+  return (
+    <Frame
+      kind="rail"
+      right={
+        <>
+          {aside}
+          <Pipeline roles={home.roles} />
+        </>
+      }
+    >
+      {header}
+      {guide?.place === 'done' ? guide.content : null}
+      {content}
     </Frame>
   );
 }
@@ -120,7 +147,7 @@ export function HiringHomeView({
 /** Rolish has not looked at the company yet: what that means, and nothing to do. */
 function InReview({ openRoles }: { openRoles: number }) {
   return (
-    <div className={styles.strip} data-testid="waiting-for-review">
+    <div className={styles.strip} data-review data-testid="waiting-for-review">
       <Icon name="clock" />
       <p>
         <b>
@@ -138,8 +165,17 @@ function InReview({ openRoles }: { openRoles: number }) {
 }
 
 /** Verified, and nothing posted yet: one sentence to fill in is all that is left. */
-function FirstRole({ account }: { account: HiringAccount }) {
+function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNode }) {
   const { company } = account;
+  if (guide) {
+    return (
+      <Stack>
+        <PageHeader title={company?.name ?? 'Hiring'} />
+        {guide}
+        {company && !company.isReviewed ? <InReview openRoles={0} /> : null}
+      </Stack>
+    );
+  }
   return (
     <Frame kind="single">
       <PageHeader title={company?.name ?? 'Hiring'} />

@@ -1,0 +1,296 @@
+/* The pictures beside a step: small, still, and about what the step leads to. */
+.caption {
+  font: var(--t-row);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.jobs {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.jobs > :nth-child(2) {
+  justify-self: center;
+  background: var(--surface);
+}
+.after {
+  height: 40px;
+  overflow: hidden;
+  opacity: 0.5;
+}
+
+/* ---- one job, three papers ---- */
+.pitch {
+  width: 100%;
+}
+.pitch > :first-child {
+  background: var(--surface);
+}
+.fan {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+.fan path {
+  fill: none;
+  stroke: var(--ind);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.papers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.papers li {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font: var(--t-small);
+  color: var(--ink);
+}
+.papers svg {
+  color: var(--ind);
+}
+.papers li > span,
+.lines {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  margin-top: 4px;
+}
+.papers i,
+.lines i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sunken);
+}
+.papers i:last-child,
+.lines i:last-child {
+  width: 60%;
+}
+
+/* ---- the email ---- */
+.letter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.letter dl {
+  margin: 0;
+}
+.letter dl > div {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.letter dt {
+  width: 40px;
+  flex: none;
+  color: var(--mute);
+}
+.letter dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.letter .lines i {
+  height: 6px;
+}
+.letter ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.letter li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.letter li[data-done] {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* ---- three looks ---- */
+.looks {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 220px;
+  padding-top: 12px;
+}
+.looks > div {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  width: 150px;
+  height: 200px;
+  padding: 16px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+}
+.looks > :first-child {
+  margin-right: -44px;
+  transform: rotate(-6deg) translateY(10px);
+}
+.looks > :last-child {
+  margin-left: -44px;
+  transform: rotate(6deg) translateY(10px);
+}
+.looks > :nth-child(2) {
+  z-index: 1;
+}
+.looks b {
+  overflow: hidden;
+  font: var(--t-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.looks small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 400 11px/14px var(--body);
+  color: var(--mute);
+}
+.looks i {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--sunken);
+}
+.looks i:nth-of-type(1) {
+  width: 40%;
+  margin-top: 6px;
+  background: var(--ind);
+}
+.looks i:nth-of-type(4) {
+  width: 70%;
+}
+.looks [data-look='modern'] {
+  border-top: 28px solid var(--ink);
+}
+.looks [data-look='compact'] {
+  border-left: 6px solid var(--mar);
+}
+
+/* ---- a role ---- */
+.wanted {
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font: 400 20px/40px var(--body);
+  color: var(--ink2);
+}
+.wanted span {
+  padding: 2px 12px;
+  border-bottom: 2px solid var(--ind);
+  border-radius: 6px 6px 0 0;
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+
+/* ---- an applicant ---- */
+.applicant {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.applicant > div {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.idea {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  background: var(--mar);
+  color: var(--ink);
+}
+.applicant strong {
+  font: var(--t-section);
+  color: var(--ink);
+}
+.applicant ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.applicant li {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  font: var(--t-small);
+}
+
+/* ---- a team ---- */
+.team {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.you {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.seat {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-top: 8px;
+  border: 2px dashed var(--control);
+  border-radius: var(--r-full);
+  color: var(--ink2);
+}
+
+/* On a screen of one column the picture keeps the size it was drawn for. */
+.jobs,
+.pitch,
+.letter,
+.applicant {
+  max-width: 440px;
+}

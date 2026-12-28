@@ -123,7 +123,12 @@ export function StageMover({
   const endsInterviews = chosen !== null && CLOSED_STAGES.includes(chosen);
   return (
     <>
-      <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        aria-haspopup="dialog"
+        data-tip="applicant-stage"
+        onClick={() => setOpen(true)}
+      >
         Change stage
       </Button>
       <Dialog

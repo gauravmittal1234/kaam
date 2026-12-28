@@ -55,6 +55,7 @@ export function ApplicantsView({
   place,
   open,
   isOpen,
+  hasRole,
   isReviewed,
   interviews,
 }: {
@@ -64,6 +65,8 @@ export function ApplicantsView({
   open: ApplicationDetail | null;
   /** The address names them. On a phone the list shows until it does. */
   isOpen: boolean;
+  /** The company has a role, open or closed. */
+  hasRole: boolean;
   isReviewed: boolean;
   /** Coming interviews, from their own module. Null when there are none. */
   interviews: ReactNode;
@@ -79,14 +82,16 @@ export function ApplicantsView({
             title="Nobody has applied yet"
             tall
             action={
-              <ButtonLink href="/hiring/roles" variant="primary">
-                See your roles
+              <ButtonLink href={hasRole ? '/hiring/roles' : '/hiring/roles/new'} variant="primary">
+                {hasRole ? 'See your roles' : 'Post a role'}
               </ButtonLink>
             }
           >
-            {isReviewed
-              ? 'When a candidate applies to one of your roles, they appear here with what they chose to send.'
-              : 'Applications start once Rolish has reviewed your company. Candidates can already see your roles.'}
+            {!hasRole
+              ? 'Post a role first. Whoever applies appears here with one idea for your team.'
+              : isReviewed
+                ? 'When a candidate applies to one of your roles, they appear here with what they chose to send.'
+                : 'Applications start once Rolish has reviewed your company. Candidates can already see your roles.'}
           </EmptyState>
         </Card>
       </Stack>
@@ -342,7 +347,7 @@ function ApplicantPane({
           <p className={styles.next} data-yours={move.isYours || undefined}>
             {move.text}
           </p>
-          <div className={styles.actions}>
+          <div className={styles.actions} data-tip="applicant-answer">
             {move.action ? (
               <PaneAction applicationId={applicationId} action={move.action} full={full} />
             ) : null}

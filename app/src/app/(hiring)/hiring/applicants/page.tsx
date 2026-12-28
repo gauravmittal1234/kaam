@@ -5,6 +5,7 @@ import {
   getHiringAccount,
   getHiringPageActor,
   listApplicants,
+  listCompanyRoles,
   type ApplicationStage,
 } from '@/modules/hiring';
 import {
@@ -50,6 +51,7 @@ export default async function ApplicantsPage({
     }),
     listUpcomingForCompany(actor),
   ]);
+  const hasRole = list.roles.length > 0 || (await listCompanyRoles(actor)).length > 0;
   const asked = idOf(one(query.open));
   // Somebody who has left this list, by a move to another stage, makes room for the next one.
   const isListed = list.items.some((item) => item.applicationId === asked);
@@ -61,6 +63,7 @@ export default async function ApplicantsPage({
       place={place}
       open={open}
       isOpen={isListed}
+      hasRole={hasRole}
       isReviewed={account.company?.isReviewed ?? false}
       interviews={interviews.length > 0 ? <UpcomingInterviewsList interviews={interviews} /> : null}
     />
