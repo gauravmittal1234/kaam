@@ -62,7 +62,7 @@ async function hiringWhereKnown(
       logo: logos.get(companyId) ?? null,
       jobs: await Promise.all(
         roles.slice(0, JOBS_SHOWN).map(async ({ roleId, title }) => {
-          const role = await getRole(roleId);
+          const role = await getRole(roleId, userId);
           return {
             roleId,
             title,

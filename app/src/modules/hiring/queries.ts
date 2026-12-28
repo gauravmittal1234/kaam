@@ -48,6 +48,9 @@ const companyIdentity = {
   isDeclined: sql<boolean>`${companies.holdReason} IS NOT DISTINCT FROM 'declined'`,
 };
 
+/** Not a company one candidate named for themselves: that is no company's account here. */
+const SHARED = eq(companies.isPrivate, false);
+
 export async function loadCompanyIdentity(
   id: number,
   tx: DbOrTx = getDb(),
@@ -80,6 +83,7 @@ export async function findCompanyByDomains(
     .where(
       and(
         isNull(companies.deletedAt),
+        SHARED,
         or(inArray(companies.emailDomain, domains), inArray(companies.websiteDomain, domains)),
       ),
     )
@@ -104,7 +108,7 @@ export async function loadCompanyNames(tx: DbOrTx): Promise<{ id: number; name: 
   return tx
     .select({ id: companies.id, name: companies.name })
     .from(companies)
-    .where(isNull(companies.deletedAt))
+    .where(and(isNull(companies.deletedAt), SHARED))
     .orderBy(asc(companies.id));
 }
 
@@ -141,7 +145,7 @@ export async function lockCompany(tx: DbOrTx, id: number) {
       heldAt: companies.heldAt,
     })
     .from(companies)
-    .where(and(eq(companies.id, id), isNull(companies.deletedAt)))
+    .where(and(eq(companies.id, id), isNull(companies.deletedAt), SHARED))
     .limit(1)
     .for('update');
   return row ?? null;
@@ -182,11 +186,16 @@ export async function loadUnreviewedCompanies() {
         WHERE u.company_id = "companies"."id" AND u.is_work_email_verified
           AND u.deleted_at IS NULL)`,
       openRoles: sql<number>`(SELECT count(*)::int FROM roles r
-        WHERE r.company_id = "companies"."id" AND r.closed_at IS NULL)`,
+        WHERE r.company_id = "companies"."id" AND r.closed_at IS NULL AND r.owner_user_id IS NULL)`,
     })
     .from(companies)
     .where(
-      and(isNull(companies.deletedAt), isNull(companies.heldAt), sql`NOT ${COMPANY_IS_REVIEWED}`),
+      and(
+        isNull(companies.deletedAt),
+        isNull(companies.heldAt),
+        SHARED,
+        sql`NOT ${COMPANY_IS_REVIEWED}`,
+      ),
     )
     .orderBy(asc(companies.id))
     .limit(500);
@@ -202,7 +211,7 @@ export async function loadStoredDomains() {
       websiteDomain: companies.websiteDomain,
     })
     .from(companies)
-    .where(isNull(companies.deletedAt))
+    .where(and(isNull(companies.deletedAt), SHARED))
     .orderBy(asc(companies.id));
 }
 

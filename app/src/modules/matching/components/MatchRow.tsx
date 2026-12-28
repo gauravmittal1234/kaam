@@ -65,7 +65,9 @@ export function MatchRow({
       }
       detail={
         <>
-          {postedShort(item.postedAt, now) ?? 'No date given'}
+          {item.isAddedByYou
+            ? 'Added by you'
+            : (postedShort(item.postedAt, now) ?? 'No date given')}
           {isOld ? ', may be filled' : ''}
           {misses.map((reason) => (
             <span key={reason.text} className="visually-hidden">

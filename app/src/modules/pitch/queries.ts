@@ -63,8 +63,8 @@ export async function loadOwnPitch(
 }
 
 /**
- * May anything be written to the company of this pitch? Not while Rolish has not reviewed it or
- * has it on hold. A hold that starts now waits until the caller's transaction has ended.
+ * May anything be written to the company of this pitch? Not while Rolish has it on hold, nor
+ * before a review, unless the candidate named the company themselves. A hold that starts now waits until the caller's transaction has ended.
  */
 export async function mayPitchTo(tx: DbOrTx, pitchId: number): Promise<boolean> {
   const [row] = await tx
@@ -72,7 +72,7 @@ export async function mayPitchTo(tx: DbOrTx, pitchId: number): Promise<boolean> 
     .from(pitches)
     .where(eq(pitches.id, pitchId))
     .limit(1);
-  return row ? ((await lockCompanyStanding(tx, row.companyId))?.isReviewed ?? false) : false;
+  return row ? ((await lockCompanyStanding(tx, row.companyId))?.mayBeWrittenTo ?? false) : false;
 }
 
 /** Row lock for a change to one of the caller's own pitches. */
@@ -88,6 +88,11 @@ export async function lockOwnPitch(
     .limit(1)
     .for('update');
   return row ?? null;
+}
+
+/** Whether a pitch answers no posting. */
+export async function isDirectPitch(pitchId: number): Promise<boolean> {
+  return (await loadPitchById(pitchId))?.isDirect ?? false;
 }
 
 /** For background jobs only. */
@@ -118,7 +123,8 @@ export async function findPitchForRole(
 
 export async function insertPitch(
   tx: DbOrTx,
-  values: { userId: number; roleId: number; companyId: number },
+  values: Pick<typeof pitches.$inferInsert, 'userId' | 'roleId' | 'companyId'> &
+    Partial<Pick<typeof pitches.$inferInsert, 'isDirect' | 'sizeTier' | 'sizeTierSource'>>,
 ): Promise<PitchRow> {
   const [row] = await tx.insert(pitches).values(values).returning();
   return row as PitchRow;
@@ -127,7 +133,9 @@ export async function insertPitch(
 export async function updatePitch(
   tx: DbOrTx,
   pitchId: number,
-  patch: Partial<Omit<PitchRow, 'id' | 'userId' | 'roleId' | 'companyId' | 'createdAt'>>,
+  patch: Partial<
+    Omit<PitchRow, 'id' | 'userId' | 'roleId' | 'companyId' | 'isDirect' | 'createdAt'>
+  >,
 ): Promise<void> {
   await tx
     .update(pitches)
@@ -142,6 +150,7 @@ export async function listOwnPitches(
   const rows = await getDb()
     .select({
       id: pitches.id,
+      isDirect: pitches.isDirect,
       roleId: pitches.roleId,
       roleTitle: roles.title,
       companyId: pitches.companyId,

@@ -63,7 +63,7 @@ export async function createApplicationForSentPitch(
   options: { now?: Date } = {},
 ): Promise<number | null> {
   const docs = await getPitchDocuments(userId, pitchId);
-  if (!docs?.sentAt || !docs.isRolishCopyAgreed) return null;
+  if (!docs?.sentAt || !docs.isRolishCopyAgreed || docs.isPrivateRole) return null;
   if (!(await hadVerifiedUserAt(docs.companyId, docs.sentAt))) return null;
   const made = await inTransaction(async (tx) => {
     if (!(await lockCompanyStanding(tx, docs.companyId))?.isReviewed) return null;

@@ -44,6 +44,8 @@ import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getConfirmedProfile } from '@/modules/profile';
+import { lookOver } from '@/modules/reach';
+import { Cautions, RemoveJobButton } from '@/modules/reach/components';
 import { getRole } from '@/modules/roles';
 import { PhoneFold } from './PhoneFold';
 import own from './role.module.css';
@@ -67,8 +69,11 @@ export async function RoleDetail({
 }) {
   // A role is shown only alongside the caller's own match for it.
   const match = await getMatchForRole(userId, roleId);
-  const role = match ? await getRole(roleId) : null;
+  const role = match ? await getRole(roleId, userId) : null;
   if (!role || !match) return null;
+  // Found by the candidate and seen by nobody else: there is no board to speak of.
+  const isAdded = role.isPrivate;
+  const seen = isAdded ? lookOver(role.descriptionText) : null;
   const company = await getCompany(role.companyId);
   const logo = (await getCompanyLogos([role.companyId])).get(role.companyId);
   const pitchId = (await getPitchIdsForRoles(userId, [role.id])).get(role.id) ?? null;
@@ -102,28 +107,29 @@ export async function RoleDetail({
       ])
     : [];
   const canPitch =
-    pitchId !== null || (role.isOpen && Boolean(standing?.isReviewed) && isPitchDraftingOn());
+    pitchId !== null || (role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
   const applyHost = hostOfLink(role.applyUrl);
-  const applyLink = appliesHere ? null : (
-    <div className={styles.apply}>
-      <ButtonLink
-        href={role.applyUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant={canPitch ? 'ghost' : 'outline'}
-        prefetch={false}
-      >
-        {canPitch ? null : <Icon name="external" size="sm" />}
-        {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
-        <span className="visually-hidden"> (opens in a new tab)</span>
-      </ButtonLink>
-      {applyHost ? (
-        <p className={styles.small} data-testid="apply-host">
-          Opens {applyHost}
-        </p>
-      ) : null}
-    </div>
-  );
+  const applyLink =
+    appliesHere || !role.applyUrl ? null : (
+      <div className={styles.apply}>
+        <ButtonLink
+          href={role.applyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant={canPitch ? 'ghost' : 'outline'}
+          prefetch={false}
+        >
+          {canPitch ? null : <Icon name="external" size="sm" />}
+          {role.provider === 'kaam' ? 'Open the apply link' : 'View original posting'}
+          <span className="visually-hidden"> (opens in a new tab)</span>
+        </ButtonLink>
+        {applyHost ? (
+          <p className={styles.small} data-testid="apply-host">
+            Opens {applyHost}
+          </p>
+        ) : null}
+      </div>
+    );
   const profile = await getConfirmedProfile(userId);
   const pairs = profile ? evidencePairs(role.descriptionText, profile) : [];
   const sections = postingSections(role.descriptionText);
@@ -174,11 +180,13 @@ export async function RoleDetail({
       <Popover label="Where this comes from">
         <ul className={styles.factSources} data-testid="fact-sources">
           <li>
-            {role.provider === 'manual'
-              ? 'A sample role. It is not read from a job board.'
-              : role.provider === 'kaam'
-                ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
-                : 'Dates: the company’s job board, each time we read it.'}
+            {isAdded
+              ? 'You added this job. Nobody else on Rolish sees it.'
+              : role.provider === 'manual'
+                ? 'A sample role. It is not read from a job board.'
+                : role.provider === 'kaam'
+                  ? `Posted on Rolish by someone whose work email at ${standing?.domain ?? 'the company’s domain'} was checked.`
+                  : 'Dates: the company’s job board, each time we read it.'}
           </li>
           {factSources.map((source) => (
             <li key={`${source.url} ${source.text} ${source.checkedOn}`}>
@@ -186,8 +194,9 @@ export async function RoleDetail({
             </li>
           ))}
           <li>
-            First seen by us {formatDay(role.firstSeenAt)} · Last checked{' '}
-            {formatDay(role.lastSeenAt)}
+            {isAdded
+              ? `Added ${formatDay(role.firstSeenAt)}. We do not check it again.`
+              : `First seen by us ${formatDay(role.firstSeenAt)} · Last checked ${formatDay(role.lastSeenAt)}`}
           </li>
           {unknown.length > 0 ? (
             <li>Not known: {unknown.map((fact) => fact.label.toLowerCase()).join(', ')}.</li>
@@ -244,9 +253,14 @@ export async function RoleDetail({
             size="md"
           />
         ) : null}
-        <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
-          Share in a group
-        </ButtonLink>
+        {isAdded ? null : (
+          <ButtonLink href={`/groups/share?roleId=${role.id}`} variant="ghost">
+            Share in a group
+          </ButtonLink>
+        )}
+        {isAdded && role.isOpen && pitchId === null ? (
+          <RemoveJobButton roleId={role.id} title={role.title} />
+        ) : null}
         {match.state === 'dismissed' ? null : (
           <NotForMeButton roleId={role.id} title={role.title} />
         )}
@@ -255,17 +269,21 @@ export async function RoleDetail({
   );
   const flags =
     !role.isOpen ||
+    isAdded ||
     role.provider === 'kaam' ||
     match.isOutsidePreferences ||
     match.state === 'dismissed' ? (
       <div className={styles.roleBadges}>
-        {!role.isOpen ? <Badge tone="red">No longer listed</Badge> : null}
+        {!role.isOpen ? <Badge tone="red">{isAdded ? 'Removed' : 'No longer listed'}</Badge> : null}
+        {isAdded ? <Badge tone="indigo">Added by you</Badge> : null}
         {role.provider === 'kaam' ? <Badge tone="indigo">Posted on Rolish</Badge> : null}
         {match.isOutsidePreferences ? <Badge tone="amber">Outside your preferences</Badge> : null}
         {match.state === 'dismissed' ? <Badge>Not for me</Badge> : null}
       </div>
     ) : null;
-  const when = `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
+  const when = isAdded
+    ? formatDay(role.firstSeenAt)
+    : `${postedWhen(role.postedAt, now)}${isOldPosting(role.postedAt, now) ? ', may be filled' : ''}`;
   // On a scale only where there is something to hold it against: similar roles, in the same terms.
   const scale =
     pay?.posted?.currency === 'INR' &&
@@ -282,7 +300,7 @@ export async function RoleDetail({
 
   const notices = (
     <>
-      {standing && !standing.isReviewed ? (
+      {standing && !standing.mayBeWrittenTo ? (
         <p className={styles.notice} data-testid="not-reviewed">
           <Icon name="alert" size="sm" />
           <span>
@@ -304,12 +322,21 @@ export async function RoleDetail({
         <p className={styles.notice}>
           <Icon name="alert" size="sm" />
           <span>
-            {role.provider === 'kaam'
-              ? 'The company closed this role.'
-              : `This role was not on the company’s job board the last two times we looked. It was last seen on ${formatDay(role.lastSeenAt)}.`}
+            {isAdded
+              ? 'You took this job off your list.'
+              : role.provider === 'kaam'
+                ? 'The company closed this role.'
+                : `This role was not on the company’s job board the last two times we looked. It was last seen on ${formatDay(role.lastSeenAt)}.`}
           </span>
         </p>
       ) : null}
+      {seen?.closedLine && role.isOpen ? (
+        <p className={styles.notice} data-testid="posting-closed">
+          <Icon name="alert" size="sm" />
+          <span>The post says it may be closed: “{seen.closedLine}”</span>
+        </p>
+      ) : null}
+      {seen ? <Cautions cautions={seen.cautions} /> : null}
       {/* With no pitch to start, the posting itself is the next step. */}
       {canPitch ? null : applyLink}
     </>
@@ -368,7 +395,7 @@ export async function RoleDetail({
               </div>
             ) : null}
             <div>
-              <dt>Posted</dt>
+              <dt>{isAdded ? 'Added' : 'Posted'}</dt>
               <dd>{when}</dd>
             </div>
           </dl>
@@ -537,7 +564,11 @@ export async function RoleDetail({
         {hero}
         <div className={own.paneBody}>
           <p className={own.paneLine}>
-            {[where, kindOfWork, `Posted ${when.charAt(0).toLowerCase()}${when.slice(1)}`]
+            {[
+              where,
+              kindOfWork,
+              `${isAdded ? 'Added' : 'Posted'} ${when.charAt(0).toLowerCase()}${when.slice(1)}`,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>

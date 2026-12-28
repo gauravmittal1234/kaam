@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const user = await requirePageUser('candidate');
   const roleId = await idFrom(params);
   const isTheirs = roleId !== null && (await getMatchForRole(user.id, roleId)) !== null;
-  const role = isTheirs ? await getRole(roleId) : null;
+  const role = isTheirs ? await getRole(roleId, user.id) : null;
   return { title: role ? role.title : 'Job not found' };
 }
 

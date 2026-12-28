@@ -214,6 +214,8 @@ export const SELF_SENT_TEXT: Record<SelfSentWay, string> = {
 };
 
 export interface PitchSummary {
+  /** To a company with no posted job: `roleTitle` is the work they would do. */
+  isDirect: boolean;
   id: number;
   roleId: number;
   roleTitle: string;
@@ -242,7 +244,15 @@ export interface PitchView {
   /** When the first email went out. A sent pitch can no longer be changed. */
   sentAt: Date | null;
   selfSent: SelfSent | null;
-  role: { id: number; title: string; isOpen: boolean };
+  role: {
+    id: number;
+    title: string;
+    isOpen: boolean;
+    /** A job the candidate added, or none at all: nobody else sees it. */
+    isPrivate: boolean;
+    /** No job is posted: `title` is the work they would do. */
+    isDirect: boolean;
+  };
   company: {
     id: number;
     name: string;

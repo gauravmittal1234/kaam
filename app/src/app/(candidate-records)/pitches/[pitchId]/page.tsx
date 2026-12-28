@@ -45,7 +45,10 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const outreach = pitch.status === 'approved' ? await getTrackerPitch(user.id, pitch.id) : null;
   // Said before Send: a sent pitch also appears for the company's verified hiring team on Rolish.
   const alsoOnRolish =
-    outreach && !pitch.sentAt ? await canReceiveOnRolish(pitch.company.id) : false;
+    // Never for a job only the candidate sees: the company has no such role here.
+    outreach && !pitch.sentAt && !pitch.role.isPrivate
+      ? await canReceiveOnRolish(pitch.company.id)
+      : false;
   const appliedAt = (await mapAppliedPitches(user.id)).get(pitch.id)?.at ?? null;
   // The caller's own connections at this company, for a note they send on LinkedIn themselves.
   const mail = await mailState(user.id);
@@ -101,7 +104,14 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
           />
         )
       }
-      aside={pay ? <PayCard view={pay} title="Pay for this role" /> : null}
+      aside={
+        pay ? (
+          <PayCard
+            view={pay}
+            title={pitch.role.isDirect ? 'Pay for this work' : 'Pay for this role'}
+          />
+        ) : null
+      }
       known={known}
       below={
         known.total > 0 ? (

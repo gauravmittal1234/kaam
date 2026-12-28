@@ -91,6 +91,7 @@ export const APPLICATION_TABLES = [
   'pitch_runs',
   'pitches',
   'match_note_usage',
+  'job_read_usage',
   'candidate_match_summaries',
   'role_matches',
   'role_sync_runs',

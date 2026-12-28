@@ -2,10 +2,18 @@ import { createHash } from 'node:crypto';
 import { getDb } from '@/lib/db';
 import { getLogger } from '@/lib/logger';
 import { getCompany } from '@/modules/companies';
+import type { DbOrTx } from '@/lib/db';
+import { errors } from '@/lib/errors';
 import { getConfirmedProfile, getOwnPay, getPreferences } from '@/modules/profile';
-import { listMatchableRoles } from '@/modules/roles';
+import { listAddedRoles, listMatchableRoles, type MatchableRole } from '@/modules/roles';
 import { explainTopMatches } from './explain';
-import { loadSummary, lockCandidateMatches, writeMatches, type ComputedMatch } from './queries';
+import {
+  loadSummary,
+  lockCandidateMatches,
+  writeAddedMatch,
+  writeMatches,
+  type ComputedMatch,
+} from './queries';
 import { scoreRole, type ScoreInput } from './score';
 
 /**
@@ -26,6 +34,68 @@ export interface RecomputeResult {
 
 const PAGE = 500;
 
+/** Scores roles for one candidate. Null: their profile or preferences are not there yet. */
+async function scorerFor(
+  userId: number,
+): Promise<((role: MatchableRole) => Promise<ComputedMatch>) | null> {
+  const [profile, preferences] = await Promise.all([
+    getConfirmedProfile(userId),
+    getPreferences(userId),
+  ]);
+  if (!profile || !preferences.isSaved) return null;
+  const { minimumPayInr } = await getOwnPay(userId);
+  const skills = profile.skills.map((skill) => skill.name);
+
+  const companies = new Map<number, ScoreInput['company']>();
+  const companyFacts = async (companyId: number) => {
+    let facts = companies.get(companyId);
+    if (!facts) {
+      const company = await getCompany(companyId);
+      facts = {
+        industry: company?.facts.industry.value ?? null,
+        fundingStage: company?.facts.fundingStage.value ?? null,
+        sizeBand: company?.facts.sizeBand.value ?? null,
+      };
+      companies.set(companyId, facts);
+    }
+    return facts;
+  };
+  return async (role) => {
+    const scored = scoreRole({
+      profile: { skills },
+      preferences,
+      minimumPayInr,
+      role,
+      company: await companyFacts(role.companyId),
+    });
+    return {
+      roleId: role.id,
+      ...scored,
+      // Not the skills: the ones that matter to this role are named in the reasons, so a
+      // note survives a change of skills that the posting does not mention.
+      aiKey: createHash('sha256')
+        .update(JSON.stringify([role.contentHash, scored.reasons, profile.headline]))
+        .digest('hex'),
+    };
+  };
+}
+
+/**
+ * Match one job the candidate has just added, now, so that its page is there when they save it.
+ * Takes the same lock as a recompute, and must run in the transaction that stored the job.
+ */
+export async function matchAddedRole(
+  tx: DbOrTx,
+  userId: number,
+  role: MatchableRole,
+  now: Date,
+): Promise<void> {
+  const score = await scorerFor(userId);
+  if (!score)
+    throw errors.validation('Confirm your profile and say what you are looking for first.');
+  await writeAddedMatch(tx, userId, await score(role), now);
+}
+
 export async function recomputeMatchesForUser(
   userId: number,
   /** `explain: false` leaves out the optional AI notes (the job plans them, sample data has none). */
@@ -36,50 +106,15 @@ export async function recomputeMatchesForUser(
   // is held, so of two that overlap, the one that writes last read the newer profile.
   const done = await getDb().transaction(async (tx) => {
     await lockCandidateMatches(tx, userId);
-    const [profile, preferences] = await Promise.all([
-      getConfirmedProfile(userId),
-      getPreferences(userId),
-    ]);
-    if (!profile || !preferences.isSaved) return null;
-    const { minimumPayInr } = await getOwnPay(userId);
-    const skills = profile.skills.map((skill) => skill.name);
-
-    const companies = new Map<number, ScoreInput['company']>();
-    const companyFacts = async (companyId: number) => {
-      let facts = companies.get(companyId);
-      if (!facts) {
-        const company = await getCompany(companyId);
-        facts = {
-          industry: company?.facts.industry.value ?? null,
-          fundingStage: company?.facts.fundingStage.value ?? null,
-          sizeBand: company?.facts.sizeBand.value ?? null,
-        };
-        companies.set(companyId, facts);
-      }
-      return facts;
-    };
+    const score = await scorerFor(userId);
+    if (!score) return null;
 
     const matches: ComputedMatch[] = [];
+    // The jobs they added themselves come with every recompute, wherever the work is.
+    for (const role of await listAddedRoles(userId)) matches.push(await score(role));
     for (let afterId = 0; ;) {
       const roles = await listMatchableRoles(afterId, PAGE);
-      for (const role of roles) {
-        const scored = scoreRole({
-          profile: { skills },
-          preferences,
-          minimumPayInr,
-          role,
-          company: await companyFacts(role.companyId),
-        });
-        matches.push({
-          roleId: role.id,
-          ...scored,
-          // Not the skills: the ones that matter to this role are named in the reasons, so a
-          // note survives a change of skills that the posting does not mention.
-          aiKey: createHash('sha256')
-            .update(JSON.stringify([role.contentHash, scored.reasons, profile.headline]))
-            .digest('hex'),
-        });
-      }
+      for (const role of roles) matches.push(await score(role));
       const last = roles.at(-1);
       if (roles.length < PAGE || !last) break;
       afterId = last.id;

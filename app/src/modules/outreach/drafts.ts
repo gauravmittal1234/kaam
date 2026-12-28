@@ -131,13 +131,22 @@ export function earlierParagraphs(body: string, candidateName: string, pageToken
     .join('\n\n');
 }
 
-const FOLLOW_UP_PROMPT = [
-  'Write the middle of a short follow-up email from the candidate about the role in the sources.',
-  'An earlier email about the same role went to someone else at the company a few days ago; it is given as data.',
-  'This one goes to a different person there, so it must stand on its own and must not repeat the earlier email.',
-  'Two to four sentences, under 80 words in all: who the candidate is in one line, one fact from their profile that matters for this role, and one clear, small ask.',
-  'Do not write a greeting, a sign-off, a name or a link: those are added afterwards.',
-].join(' ');
+const followUpPrompt = (about: string, same: string, fits: string) =>
+  [
+    `Write the middle of a short follow-up email from the candidate about ${about}.`,
+    `An earlier email about ${same} went to someone else at the company a few days ago; it is given as data.`,
+    'This one goes to a different person there, so it must stand on its own and must not repeat the earlier email.',
+    `Two to four sentences, under 80 words in all: who the candidate is in one line, one fact from their profile that matters for ${fits}, and one clear, small ask.`,
+    'Do not write a greeting, a sign-off, a name or a link: those are added afterwards.',
+  ].join(' ');
+
+const FOLLOW_UP_PROMPT = followUpPrompt('the role in the sources', 'the same role', 'this role');
+/** The company has posted no job, so nothing may say or suggest that there is one. */
+const DIRECT_FOLLOW_UP_PROMPT = `${followUpPrompt(
+  'the idea in the earlier email',
+  'the same idea',
+  'this idea',
+)} The company has not posted a job: never say or suggest that a role, job or opening exists or that the candidate is applying for one.`;
 
 const REPLY_PROMPT = [
   'Write the middle of a short, polite reply from the candidate to the message given as data under "their_reply_untrusted".',
@@ -311,6 +320,7 @@ export async function runDraft(
       written = await writeCheckedParagraphs(message.userId, message.pitchId, {
         task: 'outreach.follow_up',
         prompt: FOLLOW_UP_PROMPT,
+        directPrompt: DIRECT_FOLLOW_UP_PROMPT,
         context: [
           {
             label: 'earlier_email',

@@ -61,11 +61,12 @@ export default async function MatchesPage({
 }) {
   const user = await requirePageUser('candidate');
   const readiness = await getMatchReadiness(user.id);
+  const waysIn = readiness.status === 'no_profile' ? null : <WaysIn />;
 
   if (readiness.status !== 'ready') {
     return (
       <Stack>
-        <PageHeader title="Jobs" />
+        <PageHeader title="Jobs" actions={readiness.status === 'no_sync' ? null : waysIn} />
         <Card>
           {readiness.status === 'no_profile' ? (
             <EmptyState
@@ -96,9 +97,14 @@ export default async function MatchesPage({
               matches will be worked out from them.
             </EmptyState>
           ) : readiness.status === 'no_sync' ? (
-            <EmptyState art="jobs" title="No roles have been read yet" tall>
-              Roles come from companies’ public job boards. None has been read so far, so there is
-              nothing to match yet. Nothing is wrong with your profile.
+            <EmptyState
+              art="jobs"
+              title="No roles have been read yet"
+              tall
+              action={<div className={styles.offs}>{waysIn}</div>}
+            >
+              Roles come from companies’ public job boards. None has been read so far. You can add a
+              job you found yourself, or write to a company you like.
             </EmptyState>
           ) : (
             <>
@@ -205,6 +211,7 @@ export default async function MatchesPage({
               </Link>
             </>
           }
+          actions={waysIn}
         />
         <JobsToolbar
           filters={filters}
@@ -307,6 +314,22 @@ export default async function MatchesPage({
         </div>
       </Stack>
     </MatchActionsProvider>
+  );
+}
+
+/** Jobs that no board gave us: one they found themselves, or a company that posted none. */
+function WaysIn() {
+  return (
+    <>
+      <ButtonLink href="/matches/add">
+        <Icon name="plus" size="sm" />
+        Add a job
+      </ButtonLink>
+      <ButtonLink href="/matches/write">
+        <Icon name="edit" size="sm" />
+        Write to a company
+      </ButtonLink>
+    </>
   );
 }
 
@@ -481,7 +504,7 @@ function NothingToShow({
   if (view === 'saved') {
     return (
       <EmptyState art="nothing" title="Nothing saved yet">
-        Save a role from your matches to keep it here.
+        Save a role from your matches to keep it here. A job you add yourself is kept here too.
       </EmptyState>
     );
   }
@@ -504,9 +527,14 @@ function NothingToShow({
       art="jobs"
       title="No open role fits your preferences right now"
       action={
-        <ButtonLink href="/preferences" variant="quiet">
-          Edit preferences
-        </ButtonLink>
+        <div className={styles.offs}>
+          <ButtonLink href="/matches/add" variant="primary">
+            Add a job you found
+          </ButtonLink>
+          <ButtonLink href="/preferences" variant="ghost">
+            Edit preferences
+          </ButtonLink>
+        </div>
       }
     >
       {list.counts.outside > 0 ? (

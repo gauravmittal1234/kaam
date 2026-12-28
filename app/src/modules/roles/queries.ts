@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies } from '@/lib/db/schema';
 import type { Engagement } from '@/lib/engagement';
 import type { FeedPay, FeedRole } from '@/ports/job-feed';
-import type { PlacedLocation } from './location';
+import { detectIndiaFit, type PlacedLocation } from './location';
 import {
   roleLocations,
   roleSyncRuns,
@@ -102,7 +102,7 @@ export async function loadSyncSummary(): Promise<SyncSummary> {
       (count(*) FILTER (WHERE india_fit IN ('india', 'remote_india')))::int AS india_roles,
       count(DISTINCT company_id)::int AS companies_with_roles
     FROM roles
-    WHERE closed_at IS NULL`);
+    WHERE closed_at IS NULL AND owner_user_id IS NULL`);
   const row = result.rows[0];
   return {
     lastSucceededAt: row?.last_succeeded_at ? new Date(row.last_succeeded_at) : null,
@@ -282,7 +282,7 @@ async function regroupDuplicates(tx: DbOrTx, companyId: number, now: Date): Prom
         coalesce(engagement, 'full_time'),
         CASE WHEN provider = 'kaam' THEN id ELSE 0 END) AS keep
       FROM roles
-      WHERE company_id = ${companyId} AND closed_at IS NULL
+      WHERE company_id = ${companyId} AND closed_at IS NULL AND owner_user_id IS NULL
     )
     UPDATE roles
     SET duplicate_of_role_id = NULLIF(grouped.keep, roles.id), updated_at = ${now}::timestamptz
@@ -305,10 +305,13 @@ function payOf(row: {
   return { min: row.payMin, max: row.payMax, currency: row.payCurrency, interval: row.payInterval };
 }
 
-async function loadLocations(roleIds: number[]): Promise<Map<number, PlacedLocation[]>> {
+async function loadLocations(
+  roleIds: number[],
+  tx: DbOrTx = getDb(),
+): Promise<Map<number, PlacedLocation[]>> {
   const byRole = new Map<number, PlacedLocation[]>();
   if (roleIds.length === 0) return byRole;
-  const rows = await getDb()
+  const rows = await tx
     .select({
       roleId: roleLocations.roleId,
       name: roleLocations.name,
@@ -324,13 +327,18 @@ async function loadLocations(roleIds: number[]): Promise<Map<number, PlacedLocat
   return byRole;
 }
 
-export async function loadRole(id: number): Promise<RoleDetail | null> {
+/** A private role is found only when `viewerUserId` is the candidate it belongs to. */
+export async function loadRole(
+  id: number,
+  viewerUserId: number | null,
+): Promise<RoleDetail | null> {
   const [row] = await getDb()
     .select({
       id: roles.id,
       companyId: roles.companyId,
       companyName: companies.name,
       provider: roles.provider,
+      ownerUserId: roles.ownerUserId,
       title: roles.title,
       department: roles.department,
       employmentType: roles.employmentType,
@@ -352,7 +360,15 @@ export async function loadRole(id: number): Promise<RoleDetail | null> {
     })
     .from(roles)
     .innerJoin(companies, eq(companies.id, roles.companyId))
-    .where(and(eq(roles.id, id), isNull(companies.deletedAt)))
+    .where(
+      and(
+        eq(roles.id, id),
+        isNull(companies.deletedAt),
+        viewerUserId === null
+          ? isNull(roles.ownerUserId)
+          : or(isNull(roles.ownerUserId), eq(roles.ownerUserId, viewerUserId)),
+      ),
+    )
     .limit(1);
   if (!row) return null;
   const others = await getDb()
@@ -362,9 +378,13 @@ export async function loadRole(id: number): Promise<RoleDetail | null> {
     .orderBy(asc(roles.id))
     .limit(50);
   const places = await loadLocations([id, ...others.map((other) => other.id)]);
-  const { payMin, payMax, payCurrency, payInterval, ...rest } = row;
+  const { payMin, payMax, payCurrency, payInterval, ownerUserId, ...rest } = row;
+  const isPrivate = ownerUserId !== null;
   return {
     ...rest,
+    isPrivate,
+    isDirect: row.provider === 'direct',
+    indiaFit: isPrivate ? fitOf(places.get(id) ?? [], row.isRemote) : row.indiaFit,
     pay: payOf({ payMin, payMax, payCurrency, payInterval }),
     isOpen: row.closedAt === null,
     locations: places.get(id) ?? [],
@@ -374,6 +394,191 @@ export async function loadRole(id: number): Promise<RoleDetail | null> {
       applyUrl: other.applyUrl,
     })),
   };
+}
+
+/** What `india_fit` would say of a private role, whose stored value only keeps it out of matching. */
+const fitOf = (places: PlacedLocation[], isRemote: boolean | null): IndiaFit =>
+  detectIndiaFit({ locations: places.map((place) => place.name), countryCode: null, isRemote })
+    .indiaFit;
+
+/** The jobs this candidate added and has not removed, as matching needs them. */
+export async function loadAddedRoles(
+  ownerUserId: number,
+  tx: DbOrTx = getDb(),
+): Promise<MatchableRole[]> {
+  const rows = await tx
+    .select()
+    .from(roles)
+    .where(
+      and(eq(roles.ownerUserId, ownerUserId), eq(roles.provider, 'added'), isNull(roles.closedAt)),
+    )
+    .orderBy(asc(roles.id))
+    .limit(1000);
+  const places = await loadLocations(
+    rows.map((row) => row.id),
+    tx,
+  );
+  return rows.map((row) => {
+    const own = places.get(row.id) ?? [];
+    const fit = fitOf(own, row.isRemote);
+    return {
+      id: row.id,
+      companyId: row.companyId,
+      title: row.title,
+      department: row.department,
+      employmentType: row.employmentType,
+      engagement: row.engagement,
+      contractMonths: row.contractMonths,
+      descriptionText: row.descriptionText,
+      contentHash: row.contentHash,
+      postedAt: row.postedAt,
+      pay: payOf(row),
+      indiaCities: [...new Set(own.flatMap((place) => place.indiaCity ?? []))].sort(),
+      isInIndia: fit === 'india' || fit === 'remote_india',
+      isRemoteIndia: fit === 'remote_india',
+      isRemoteUnclear: fit === 'remote_unclear',
+      namedPlaces: own.map((place) => place.name),
+    };
+  });
+}
+
+/** Keep a candidate's own role, or bring the one with the same `externalId` up to date and open it. */
+export async function writePrivateRole(
+  tx: DbOrTx,
+  input: {
+    ownerUserId: number;
+    companyId: number;
+    provider: 'added' | 'direct';
+    role: PreparedRole;
+    /** The row to bring up to date, when it is known. */
+    sameAs?: number | null;
+    now: Date;
+  },
+): Promise<{ id: number; created: boolean }> {
+  const { ownerUserId, companyId, provider, role, now } = input;
+  const values = { ...columns(role), indiaFit: 'elsewhere' as const };
+  const [before] = await tx
+    .select({ id: roles.id })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.ownerUserId, ownerUserId),
+        eq(roles.provider, provider),
+        input.sameAs ? eq(roles.id, input.sameAs) : eq(roles.externalId, role.externalId),
+      ),
+    )
+    .limit(1)
+    .for('update');
+  if (before) {
+    await tx
+      .update(roles)
+      .set({ ...values, companyId, lastSeenAt: now, closedAt: null, updatedAt: now })
+      .where(eq(roles.id, before.id));
+    await replaceLocations(tx, before.id, role.placed, now, false);
+    return { id: before.id, created: false };
+  }
+  const [row] = await tx
+    .insert(roles)
+    .values({
+      ownerUserId,
+      companyId,
+      provider,
+      externalId: role.externalId,
+      ...values,
+      firstSeenAt: now,
+      lastSeenAt: now,
+    })
+    .returning({ id: roles.id });
+  if (!row) throw new Error('Role row was not created.');
+  await replaceLocations(tx, row.id, role.placed, now, true);
+  return { id: row.id, created: true };
+}
+
+/**
+ * The candidate's own row for this job, removed or not: the same title at the same company,
+ * with the same link or the same words.
+ */
+export async function findAddedRole(
+  tx: DbOrTx,
+  ownerUserId: number,
+  job: { companyId: number; title: string; applyUrl: string; descriptionText: string },
+): Promise<number | null> {
+  const [row] = await tx
+    .select({ id: roles.id })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.ownerUserId, ownerUserId),
+        eq(roles.provider, 'added'),
+        eq(roles.companyId, job.companyId),
+        sql`lower(${roles.title}) = lower(${job.title})`,
+        or(
+          job.applyUrl ? eq(roles.applyUrl, job.applyUrl) : undefined,
+          sql`md5(${roles.descriptionText}) = md5(${job.descriptionText})`,
+        ),
+      ),
+    )
+    .orderBy(asc(roles.id))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+export async function countAddedRoles(tx: DbOrTx, ownerUserId: number): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(roles)
+    .where(
+      and(eq(roles.ownerUserId, ownerUserId), eq(roles.provider, 'added'), isNull(roles.closedAt)),
+    );
+  return row?.n ?? 0;
+}
+
+/** Take a job the candidate added off their lists. False: it is not theirs, or not an added one. */
+export async function closeAddedRole(
+  ownerUserId: number,
+  roleId: number,
+  now: Date,
+): Promise<boolean> {
+  const rows = await getDb()
+    .update(roles)
+    .set({ closedAt: now, updatedAt: now })
+    .where(
+      and(eq(roles.id, roleId), eq(roles.ownerUserId, ownerUserId), eq(roles.provider, 'added')),
+    )
+    .returning({ id: roles.id });
+  return rows.length > 0;
+}
+
+/** The shared open role a link leads to, by its board's id or by the link itself. */
+export async function findSharedRole(by: {
+  board?: { provider: RoleProvider; token: string; externalId: string };
+  applyUrl?: string;
+}): Promise<number | null> {
+  const { board, applyUrl } = by;
+  const [row] = await getDb()
+    .select({ id: roles.id, duplicateOf: roles.duplicateOfRoleId })
+    .from(roles)
+    .innerJoin(companies, eq(companies.id, roles.companyId))
+    .where(
+      and(
+        isNull(roles.ownerUserId),
+        isNull(roles.closedAt),
+        isNull(companies.deletedAt),
+        or(
+          board
+            ? and(
+                eq(roles.provider, board.provider),
+                eq(roles.externalId, board.externalId),
+                sql`lower(${companies.boardToken}) = ${board.token.toLowerCase()}`,
+              )
+            : undefined,
+          applyUrl ? eq(roles.applyUrl, applyUrl) : undefined,
+        ),
+      ),
+    )
+    .orderBy(asc(roles.id))
+    .limit(1);
+  return row ? (row.duplicateOf ?? row.id) : null;
 }
 
 /**
@@ -423,6 +628,7 @@ export async function loadMatchableRoles(afterId: number, limit: number): Promis
       WHERE (m.id = r.id OR m.duplicate_of_role_id = r.id) AND m.closed_at IS NULL
     ) g
     WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL AND r.id > ${afterId}
+      AND r.owner_user_id IS NULL
       AND (g.is_in_india OR g.is_remote_unclear)
     ORDER BY r.id
     LIMIT ${limit}`);

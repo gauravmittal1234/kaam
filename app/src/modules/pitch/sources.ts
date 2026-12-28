@@ -35,6 +35,22 @@ export function buildSources(input: {
   facts?: KnownFact[];
 }): EvidenceSource[] {
   const { profile, role, company, research, facts = [] } = input;
+  // Writing to a company with no posting: there is no job post to quote from.
+  const posting: EvidenceSource[] = role.isDirect
+    ? []
+    : [
+        {
+          id: 'job_post',
+          kind: 'job_post',
+          label: `Job post: ${role.title}`.slice(0, 200),
+          url: httpsOnly(role.applyUrl),
+          fetchedAt: role.lastSeenAt,
+          text: `Title: ${role.title}\nCompany: ${role.companyName}\n\n${role.descriptionText}`.slice(
+            0,
+            POSTING_CHARS,
+          ),
+        },
+      ];
   const sources: EvidenceSource[] = [
     {
       id: 'profile',
@@ -44,17 +60,7 @@ export function buildSources(input: {
       fetchedAt: null,
       text: profileSourceText(profile),
     },
-    {
-      id: 'job_post',
-      kind: 'job_post',
-      label: `Job post: ${role.title}`.slice(0, 200),
-      url: httpsOnly(role.applyUrl),
-      fetchedAt: role.lastSeenAt,
-      text: `Title: ${role.title}\nCompany: ${role.companyName}\n\n${role.descriptionText}`.slice(
-        0,
-        POSTING_CHARS,
-      ),
-    },
+    ...posting,
   ];
 
   if (company) {

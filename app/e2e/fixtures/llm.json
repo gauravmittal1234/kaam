@@ -123,7 +123,8 @@
       "summary": "Product manager with 6 years in payments and checkout for small businesses.",
       "experience": [],
       "skills": ["Payments", "Pricing", "Experiment design", "SQL"]
-    }
+    },
+    "whyNow": null
   },
   "pitch.claims": {
     "$responder": "pitch.claims",
@@ -792,5 +793,14 @@
         "pushback": ["What if a rival gets there first?"]
       }
     ]
+  },
+  "jobs.read_posting": {
+    "isJob": true,
+    "titles": ["Growth Product Manager", "Operations Lead"],
+    "company": "Harbourline Foods",
+    "places": ["Pune"],
+    "workMode": "unstated",
+    "jobType": "unstated",
+    "pay": ""
   }
 }

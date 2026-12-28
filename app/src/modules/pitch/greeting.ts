@@ -11,14 +11,14 @@ import type { SizeTier } from './schema';
 export async function regreet(
   tx: DbOrTx,
   pitchId: number,
-  tier: SizeTier | null,
+  { sizeTier, isDirect }: { sizeTier: SizeTier | null; isDirect: boolean },
   now: Date,
 ): Promise<void> {
   const email = currentVersions(await loadVersions(pitchId, tx)).email;
   if (!email) return;
   const recipients = await loadRecipients(pitchId, tx);
-  const size = tier ?? sizeThatDoesNotMatter(recipients);
-  const to = size ? planRecipients(size, recipients).to : null;
+  const size = sizeTier ?? sizeThatDoesNotMatter(recipients, isDirect);
+  const to = size ? planRecipients(size, recipients, isDirect).to : null;
   const body = withGreeting(email.body, greetingLine(to?.fullName));
   if (body !== null && body !== email.body) await updateVersionBody(tx, email.id, body, now);
 }

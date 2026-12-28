@@ -337,7 +337,7 @@ function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: C
                       <span className="visually-hidden">, {item.roleTitle}</span>
                     </Link>
                   }
-                  detail={item.roleTitle}
+                  detail={item.isDirect ? `${item.roleTitle} · No posted job` : item.roleTitle}
                   foot={
                     <div className={styles.foot} data-yours={step ? '' : undefined}>
                       <span>{step ? step.title : nowText(entry)}</span>
@@ -433,7 +433,10 @@ function Row({
         <h3>
           <Link href={hrefOf(item, stage)}>{item.roleTitle}</Link>
         </h3>
-        <p>{item.companyName}</p>
+        <p>
+          {item.companyName}
+          {item.isDirect ? ' · No posted job' : ''}
+        </p>
         {facts.length > 0 ? <p>{facts.join(' · ')}</p> : null}
       </div>
       <div className={styles.status}>

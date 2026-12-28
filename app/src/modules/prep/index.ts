@@ -125,7 +125,7 @@ async function targetForRole(userId: number, roleId: number): Promise<Target> {
   const isTheirs =
     (await getMatchForRole(userId, roleId)) !== null ||
     (await getPitchIdsForRoles(userId, [roleId])).has(roleId);
-  const role = isTheirs ? await getRole(roleId) : null;
+  const role = isTheirs ? await getRole(roleId, userId) : null;
   if (!role) throw errors.notFound('That role is not in your matches.');
   const company = await getCompany(role.companyId);
   return {

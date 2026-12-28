@@ -68,6 +68,8 @@ export const pitches = pgTable('pitches', {
   userId: integer('user_id').notNull(),
   roleId: integer('role_id').notNull(),
   companyId: integer('company_id').notNull(),
+  /** To a company that has posted no job. The role holds the work they would do. */
+  isDirect: boolean('is_direct').notNull().default(false),
   status: varchar('status', { length: 12 }).$type<PitchStatus>().notNull().default('drafting'),
   stage: varchar('stage', { length: 10 }).$type<PitchStage>().notNull().default('queued'),
   failure: varchar('failure', { length: 300 }),

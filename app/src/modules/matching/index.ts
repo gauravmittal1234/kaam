@@ -43,7 +43,8 @@ import {
 export { LEVEL_NAMES, levelOf, roleFamilyOf } from './score';
 export { evidencePairs, postingSections, type EvidencePair } from './evidence';
 export { countFacets, setFilters, withoutFacet, type FacetCounts, type SetFilter } from './facets';
-export { recomputeMatchesForUser, type RecomputeResult } from './recompute';
+export { matchAddedRole, recomputeMatchesForUser, type RecomputeResult } from './recompute';
+export { lockCandidateMatches } from './queries';
 export {
   DEFAULT_FILTERS,
   MATCH_SORTS,

@@ -47,7 +47,9 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
   });
 
   const { appName, waitlist } = getConfig();
-  const title = page.caseStudyTitle ?? `For the ${page.roleTitle} role`;
+  const title =
+    page.caseStudyTitle ??
+    (page.isDirect ? `An idea for ${page.companyName}` : `For the ${page.roleTitle} role`);
   const firstName = page.candidateName.trim().split(/\s+/)[0] ?? page.candidateName;
   const sections = sectionsOf(page.caseStudyBody);
   const notes = numbered(await getPageSources(token), sections);
@@ -63,7 +65,9 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
               </span>
               <p>
                 <strong>{page.candidateName}</strong>
-                for {page.roleTitle} at {page.companyName}
+                {page.isDirect
+                  ? `with an idea for ${page.companyName}`
+                  : `for ${page.roleTitle} at ${page.companyName}`}
               </p>
               {page.hasVoiceIntro ? (
                 <VoicePlayer src={`/p/${token}/voice`} name={firstName} />

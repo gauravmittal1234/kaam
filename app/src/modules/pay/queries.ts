@@ -74,6 +74,7 @@ export async function loadPaidPostings(input: {
       JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL
        AND ${sql.raw(companyIsReviewedSql('c'))}
      WHERE r.closed_at IS NULL AND r.duplicate_of_role_id IS NULL AND r.provider <> 'manual'
+       AND r.owner_user_id IS NULL
        AND r.pay_currency = 'INR' AND (r.pay_min IS NOT NULL OR r.pay_max IS NOT NULL)
        AND r.id NOT IN (SELECT ${input.exceptRoleId}::int UNION
              SELECT t.duplicate_of_role_id FROM roles t

@@ -68,6 +68,7 @@ describe('the public pitch page', () => {
     expect(page).toEqual({
       candidateName: 'Asha Sample',
       roleTitle: expect.any(String),
+      isDirect: false,
       companyName: expect.stringContaining('Tidewater Pay'),
       caseStudyTitle: S.title,
       caseStudyBody: expect.stringContaining(S.merchants),
