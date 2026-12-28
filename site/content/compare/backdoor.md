@@ -90,10 +90,6 @@ Yes. It has its own prices in rupees, lower than in the US.
 
 Backdoor says it uses published addresses. Rolish uses the job post, the company's website, or a lookup by Hunter, and shows you which.
 
-### Is Rolish a copy of Backdoor?
-
-No, though the idea of writing to a person instead of a form is the same. We looked closely at Backdoor while building ours, and you should know that when you read this page.
-
 ## Sources
 
 Each of these was opened on the day shown. Prices change, so look again before you pay. Written with the help of AI. What we say about whom each one suits is our own view.
