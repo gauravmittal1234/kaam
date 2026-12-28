@@ -130,6 +130,8 @@ export interface ApplyPreview {
   /** Why applying is not possible right now, in plain words. */
   blockers: string[];
   canApply: boolean;
+  /** This role takes applications here right now, whatever is still in the way in the pitch itself. */
+  isRouteOpen: boolean;
   /** Set when this pitch has already reached the company on Rolish. */
   applicationId: number | null;
 }
@@ -152,14 +154,15 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
     loadApplyMethod(docs.roleId),
     loadCompanyIdentity(docs.companyId),
   ]);
-  const blockers = [...docs.blockers];
+  const closed: string[] = [];
   if (posted?.applyMethod !== 'kaam' || posted.companyId !== docs.companyId) {
-    blockers.unshift(NOT_HERE);
+    closed.unshift(NOT_HERE);
   } else {
-    if (!docs.isRoleOpen) blockers.unshift(CLOSED);
-    if (!company?.isReviewed) blockers.unshift(company?.isOnHold ? ON_HOLD : NOT_REVIEWED);
-    else if ((await countVerifiedUsers(docs.companyId)) === 0) blockers.unshift(NOBODY);
+    if (!docs.isRoleOpen) closed.unshift(CLOSED);
+    if (!company?.isReviewed) closed.unshift(company?.isOnHold ? ON_HOLD : NOT_REVIEWED);
+    else if ((await countVerifiedUsers(docs.companyId)) === 0) closed.unshift(NOBODY);
   }
+  const blockers = [...closed, ...docs.blockers];
   return {
     pitchId,
     roleId: docs.roleId,
@@ -177,6 +180,7 @@ async function gatherPreview(userId: number, pitchId: number): Promise<ApplyPrev
     fingerprint: docs.fingerprint,
     blockers,
     canApply: blockers.length === 0 && !existing,
+    isRouteOpen: closed.length === 0 && !existing,
     applicationId: existing?.applicationId ?? null,
   };
 }

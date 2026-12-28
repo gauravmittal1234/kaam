@@ -272,8 +272,10 @@ describe('drafting a pitch', () => {
     const { rows } = await getPool().query('SELECT 1 FROM pitch_document_versions');
     expect(rows).toHaveLength(0);
 
-    await retryPitch(world.asha, pitchId);
-    expect((await view(pitchId)).status).toBe('drafting');
+    // Written again long after the first try: the wait is counted from now, not from then.
+    const again = new Date(pitch.createdAt.getTime() + 31 * 60_000);
+    await retryPitch(world.asha, pitchId, { now: again });
+    expect(await view(pitchId)).toMatchObject({ status: 'drafting', draftingSince: again });
     world.llm.script(world.draft(), claimsFrom(), verdictsFrom());
     await run(pitchId);
     pitch = await view(pitchId);

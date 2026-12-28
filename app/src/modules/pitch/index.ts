@@ -16,7 +16,7 @@ import { getConfirmedProfile, getVoiceIntro } from '@/modules/profile';
 import { getRole } from '@/modules/roles';
 import { approvalHash, type ApprovalContent } from './approval';
 import { loadContext } from './context';
-import { lockEditablePitch, SELF_SENT_LOCKED, voidApproval } from './documents';
+import { APPLIED_LOCKED, lockEditablePitch, SELF_SENT_LOCKED, voidApproval } from './documents';
 import { regreet } from './greeting';
 import { findWorkEmail, foundRecipient, recipientInputSchema } from './people';
 import { storedChoices } from './company-people';
@@ -29,6 +29,7 @@ import {
   insertPitch,
   insertRun,
   inTransaction,
+  isAppliedWith,
   lastSentThreadTo,
   listOwnPitches,
   listOwnSentPitches,
@@ -72,7 +73,13 @@ import { approvalState, buildPitchView, plannedFollowUps, type Loaded } from './
 export { approvalHash, type ApprovalContent, type ApprovalRecipient } from './approval';
 export { greetingLine, withGreeting } from './context';
 export { getPitchDocuments, type PitchDocuments } from './application';
-export { restoreDocumentVersion, saveDocument, SELF_SENT_LOCKED } from './documents';
+export {
+  APPLIED_LOCKED,
+  restoreDocumentVersion,
+  saveDocument,
+  SELF_SENT_LOCKED,
+} from './documents';
+export { isAppliedWith } from './queries';
 export {
   clearSelfSent,
   lockSelfSentStage,
@@ -545,6 +552,7 @@ export async function approvePitch(
     const pitch = await lockOwnPitch(tx, userId, pitchId);
     if (!pitch) throw errors.notFound(NOT_FOUND);
     if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
+    if (await isAppliedWith(pitchId, tx)) throw errors.conflict(APPLIED_LOCKED);
     if (pitch.status === 'approved' && pitch.approvedAt && pitch.approvedHash) {
       return { approvedAt: pitch.approvedAt, hash: pitch.approvedHash };
     }
@@ -640,6 +648,7 @@ export async function lockPitchForSend(
   if (!pitch) throw errors.notFound(NOT_FOUND);
   if (pitch.sentAt || pitch.sendLockedAt) return;
   if (pitch.selfSentOn) throw errors.conflict(SELF_SENT_LOCKED);
+  if (await isAppliedWith(pitchId, tx)) throw errors.conflict(APPLIED_LOCKED);
   if (pitch.status !== 'approved') throw errors.conflict('Only an approved pitch can be sent.');
   await updatePitch(tx, pitchId, { sendLockedAt: at });
 }

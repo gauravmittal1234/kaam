@@ -1084,3 +1084,14 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - **Against the real services, once, with made-up people:** five recordings in one request, 26 seconds to write down and 15 to draft. The Hindi was right and no number was invented. The last two words of one recording were lost; why is not known.
 - Decisions 544 to 581.
 - Not done: spoken answers with real voices or on a phone, Safari and Firefox, a real assistant, and post formats from real job boards for `/check`.
+
+## 29 December 2026: one status everywhere, and a pitch page that knows about applying
+
+- An application's stage now has one source. The row, the board, the stage line, the application's own page, Messages and the assistant all use the hiring team's word for it. Good news leads Home and the badge until it is opened; a no stays quiet.
+- Scheduled follow-ups to an emailed pitch stop once the hiring team answers on Rolish.
+- The pitch page is read-only after applying, offers "Review and apply" first for roles that take applications here, and says the weekly limit before anything is pressed.
+- The waiting clock starts again when a pitch is written again.
+- One migration: which stage news a candidate has seen (`20261229_1000`).
+- Checked with unit tests, and by moving a made-up application through shortlisted, interview, offer, hired and not moving forward from the hiring side, at 1440, 390 and 360.
+- Decisions 582 to 586.
+- Not done: the browser tests were not run with this change.

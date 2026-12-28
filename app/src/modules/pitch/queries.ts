@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
-import { companies, roles } from '@/lib/db/schema';
+import { applications, companies, roles } from '@/lib/db/schema';
 import { lockCompanyStanding } from '@/modules/companies';
 import type { AddressProvenance } from '@/ports/email-finder';
 import {
@@ -73,6 +73,27 @@ export async function mayPitchTo(tx: DbOrTx, pitchId: number): Promise<boolean> 
     .where(eq(pitches.id, pitchId))
     .limit(1);
   return row ? ((await lockCompanyStanding(tx, row.companyId))?.mayBeWrittenTo ?? false) : false;
+}
+
+/** Whether the candidate applied with this pitch through Rolish: the hiring team has its words. */
+export async function isAppliedWith(pitchId: number, tx: DbOrTx = getDb()): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(and(eq(applications.pitchId, pitchId), eq(applications.source, 'kaam_apply')))
+    .limit(1);
+  return row !== undefined;
+}
+
+/** When a draft of the pitch was last asked for. Null: nothing is on record. */
+export async function lastDraftAskedAt(pitchId: number): Promise<Date | null> {
+  const [row] = await getDb()
+    .select({ at: pitchRuns.createdAt })
+    .from(pitchRuns)
+    .where(and(eq(pitchRuns.pitchId, pitchId), eq(pitchRuns.kind, 'generate')))
+    .orderBy(desc(pitchRuns.id))
+    .limit(1);
+  return row?.at ?? null;
 }
 
 /** Row lock for a change to one of the caller's own pitches. */

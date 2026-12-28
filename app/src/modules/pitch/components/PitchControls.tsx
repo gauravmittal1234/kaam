@@ -835,18 +835,27 @@ export function VoiceIntroToggle({
   );
 }
 
-export function ApproveButton({ pitchId, disabled }: { pitchId: number; disabled: boolean }) {
+export function ApproveButton({
+  pitchId,
+  disabled,
+  isSecond = false,
+}: {
+  pitchId: number;
+  disabled: boolean;
+  /** Email is the other way to send this one: applying through Rolish is the main button. */
+  isSecond?: boolean;
+}) {
   const { pending, error, run } = useRun();
   const isEditing = useWorkspace().editing.length > 0;
   return (
     <div className={styles.approve}>
       <Button
-        variant="primary"
+        variant={isSecond ? 'outline' : 'primary'}
         busy={pending}
         disabled={disabled || isEditing}
         onClick={() => run(() => approvePitchAction(pitchId))}
       >
-        Approve this pitch
+        {isSecond ? 'Approve for email' : 'Approve this pitch'}
       </Button>
       {isEditing ? <p className={styles.small}>Save or cancel your edit first.</p> : null}
       <Problem error={error} />

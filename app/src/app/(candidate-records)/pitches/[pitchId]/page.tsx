@@ -5,11 +5,11 @@ import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { indiaDate } from '@/lib/india-time';
 import { getCompanyLogos } from '@/modules/companies';
-import { canReceiveOnRolish, mapAppliedPitches } from '@/modules/hiring';
+import { canReceiveOnRolish, getApplyPreview, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
-import { getTrackerPitch, mailState } from '@/modules/outreach';
+import { getTrackerPitch, mailState, tooSoonFor } from '@/modules/outreach';
 import { OwnWayCard, SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
@@ -59,6 +59,18 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const isSending = first ? first.isInDoubt || SENDING.includes(first.status) : false;
   const hasGone = pitch.sentAt !== null || pitch.selfSent !== null || appliedAt !== null;
   const now = new Date();
+  // A role posted here takes the pitch on Rolish itself: that way comes first.
+  const isWaiting = !hasGone && !isSending && pitch.documents !== null;
+  const route = isWaiting && !pitch.role.isDirect ? await getApplyPreview(user.id, pitch.id) : null;
+  const apply = route?.isRouteOpen ? { blockers: route.blockers } : null;
+  const tooSoon =
+    isWaiting && !pitch.company.isOnHold
+      ? await tooSoonFor(
+          pitch.id,
+          [pitch.plan?.to?.email, pitch.plan?.cc?.email].filter((email) => !!email) as string[],
+          { now },
+        )
+      : null;
   return (
     <PitchReview
       pitch={pitch}
@@ -66,6 +78,8 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       fromEmail={mail.state === 'not_connected' ? null : (mail.address ?? user.email)}
       now={now}
       appliedAt={appliedAt}
+      apply={apply}
+      tooSoon={tooSoon}
       isSending={isSending}
       // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
       areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
@@ -86,7 +100,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               sentAt={pitch.sentAt}
               hasVoiceIntro={pitch.voice.isIncluded}
               rolishNoticeShown={alsoOnRolish}
-              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : null}
+              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : tooSoon}
               since={outreach}
               now={now}
             />
