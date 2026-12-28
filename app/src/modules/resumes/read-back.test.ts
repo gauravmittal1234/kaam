@@ -1,5 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { listZip } from '@/lib/zip';
 import { buildResume, educationKey } from './build';
 import { toDocx } from './docx';
@@ -68,10 +71,14 @@ describe('a machine reads the file back', () => {
   // Needs poppler (`brew install poppler`), which the checks on GitHub do not have.
   it.skipIf(!hasReader).each(RESUME_FORMATS)('PDF, in %s', async (format) => {
     const settings = settingsFor(format);
-    const input = Buffer.from(await resumePdf(buildResume(ASHA, settings), settings));
+    // From a file: given through a pipe, the reader sometimes never finishes.
+    const folder = mkdtempSync(join(tmpdir(), 'rolish-read-back-'));
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+    const file = join(folder, 'resume.pdf');
+    writeFileSync(file, await resumePdf(buildResume(ASHA, settings), settings));
     for (const mode of [[], ['-layout']]) {
-      const read = spawnSync('pdftotext', [...mode, '-', '-'], {
-        input,
+      const read = spawnSync('pdftotext', [...mode, file, '-'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
         encoding: 'utf8',
         // A reader that gets stuck fails its test, and does not hold up all the others.
         timeout: 10_000,
