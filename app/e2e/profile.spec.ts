@@ -137,7 +137,7 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await page.getByRole('button', { name: 'Your menu' }).click();
   await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Asha Sample' })).toBeVisible();
   await expect(page.getByText('Senior Product Manager, payments', { exact: true })).toBeVisible();
   await expect(page.getByText('Roadmapping')).toBeVisible();
   await expect(page.getByText('Pricing', { exact: true })).toHaveCount(0);

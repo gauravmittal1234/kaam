@@ -108,8 +108,8 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   expect(listZip(word.bytes)?.map((file) => file.name)).toContain('word/document.xml');
 
   // On the web: what will be public is shown first, with no contact line that was not chosen.
-  await page.getByRole('link', { name: 'Set it up' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Web resume' })).toBeVisible();
+  await page.getByRole('link', { name: 'Web resume' }).click();
+  await expect(page).toHaveURL(/\/resume\/web$/);
   const web = page.getByTestId('web-preview');
   await expect(web).toContainText('Asha Sample');
   await expect(web).not.toContainText('asha.reach@example.test');

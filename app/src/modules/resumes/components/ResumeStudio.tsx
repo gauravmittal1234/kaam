@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { ResumeTabs } from '@/components/ResumeTabs';
 import {
   Badge,
   Button,
@@ -162,6 +163,7 @@ export function ResumeStudio({
           </div>
         }
       />
+      <ResumeTabs current="design" toImprove={improvements.length} />
       <Improve items={improvements} onPick={pick} />
       <div className={styles.studio}>
         <div className={styles.strip}>

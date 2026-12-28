@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { publishWebPageAction, takeDownWebPageAction } from '@/app/actions/resume';
+import { ResumeTabs } from '@/components/ResumeTabs';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import {
   Badge,
@@ -201,8 +202,7 @@ export function WebPageManager({
   return (
     <Stack>
       <PageHeader
-        title="Web resume"
-        back={{ href: '/resume', label: 'Resume' }}
+        title="Resume"
         subtitle="What people see: this and the PDF. Nothing else from Rolish."
         actions={
           state.isLive && url && !state.blocked ? (
@@ -221,6 +221,7 @@ export function WebPageManager({
           ) : undefined
         }
       />
+      <ResumeTabs current="web" />
       {state.blocked ? (
         <Card>
           <CardHeader title="Taken down" actions={<Badge tone="red">Not public</Badge>} />

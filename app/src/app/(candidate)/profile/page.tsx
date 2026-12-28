@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { ButtonLink, Card, EmptyState, Frame, PageHeader } from '@/components/ui';
+import { ResumeTabs } from '@/components/ResumeTabs';
+import { ButtonLink, Card, EmptyState, Frame, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import {
   getConfirmedProfile,
@@ -44,13 +45,17 @@ export default async function ProfilePage() {
     );
   }
   return (
-    <ProfileView
-      profile={profile}
-      preferences={preferences}
-      voiceIntro={voiceIntro}
-      hasPendingResume={onboarding.stage !== 'start'}
-      form={profileToForm(profile)}
-      now={new Date()}
-    />
+    <Stack>
+      <PageHeader title="Resume" />
+      <ResumeTabs current="profile" />
+      <ProfileView
+        profile={profile}
+        preferences={preferences}
+        voiceIntro={voiceIntro}
+        hasPendingResume={onboarding.stage !== 'start'}
+        form={profileToForm(profile)}
+        now={new Date()}
+      />
+    </Stack>
   );
 }
