@@ -24,6 +24,7 @@ import {
   type AimJob,
   type Edit,
   type Finding,
+  type Group,
   type Review,
   type Target,
 } from '../../review/types';
@@ -36,6 +37,28 @@ import styles from './review.module.css';
 interface Saved {
   source: ResumeSource;
   settings: ResumeSettings;
+}
+
+/** What a group says once there is nothing left in it. */
+const GROUP_DONE: Record<Group, string> = {
+  results: 'Results shown',
+  wording: 'Wording clear',
+  missing: 'Nothing missing',
+  layout: 'Layout fits',
+};
+
+/** What was just done, in the words that are on the resume now where there are any. */
+function saidOf(edits: Edit[]): string {
+  const [edit] = edits;
+  if (edit?.kind === 'lines') {
+    const text = edit.to.find(
+      (line) => line.was === null || edit.from[line.was] !== line.text,
+    )?.text;
+    return text ? `Now it reads: ${text}` : 'That line is off your resume.';
+  }
+  if (edit?.kind === 'headline' || edit?.kind === 'summary') return `Now it reads: ${edit.to}`;
+  if (edit?.kind === 'hide') return 'Those lines are off your resume.';
+  return 'It is on your resume.';
 }
 
 /** The review: the resume with what needs work marked, and one thing at a time to do about it. */
@@ -65,6 +88,7 @@ export function ResumeReview({
   const [isSheetOpen, setSheetOpen] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const end = useRef<HTMLHeadingElement>(null);
+  const side = useRef<HTMLDivElement>(null);
 
   const { target } = saved.settings.review;
   const job =
@@ -138,14 +162,17 @@ export function ResumeReview({
     const later = open.slice(at + 1).find((item) => after.open.some((one) => one.id === item.id));
     return (same ?? later ?? after.open[0])?.id ?? null;
   }
-  const focusNext = () =>
-    (title.current ?? end.current)?.focus({ preventScroll: window.innerWidth > 960 });
+  /** On a small screen the next one also fills the screen, as the card before it did. */
+  function focusNext() {
+    (title.current ?? end.current)?.focus({ preventScroll: true });
+    if (window.innerWidth <= 960) side.current?.scrollIntoView({ block: 'start' });
+  }
 
   async function apply(finding: Finding, edits: Edit[]) {
     const { edits: all } = settle(input, finding, edits);
     await send(all, (after) => ({
       next: following(finding, after),
-      done: { said: 'It is on your resume.', undo: [], back: finding.id },
+      done: { said: saidOf(edits), undo: [], back: finding.id },
     }));
     focusNext();
   }
@@ -232,6 +259,7 @@ export function ResumeReview({
           {GROUPS.map((group) => {
             const mine = open.filter((finding) => finding.group === group);
             const isNow = view === 'improve' && current?.group === group;
+            const short = GROUP_LABEL[group].split(' ')[0] as string;
             return (
               <li key={group}>
                 <button
@@ -244,15 +272,14 @@ export function ResumeReview({
                   }}
                 >
                   {mine.length === 0 ? <Icon name="check" size="sm" /> : <b>{mine.length}</b>}
-                  <span>
-                    {GROUP_LABEL[group].split(' ')[0]}
-                    <span className={styles.more}>
-                      {GROUP_LABEL[group].slice(GROUP_LABEL[group].split(' ')[0]?.length)}
-                    </span>
-                  </span>
                   {mine.length === 0 ? (
-                    <span className="visually-hidden">: nothing to improve</span>
-                  ) : null}
+                    <span>{GROUP_DONE[group]}</span>
+                  ) : (
+                    <span>
+                      {short}
+                      <span className={styles.more}>{GROUP_LABEL[group].slice(short.length)}</span>
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -261,7 +288,7 @@ export function ResumeReview({
       </section>
 
       <div className={styles.desk}>
-        <div className={styles.side}>
+        <div ref={side} className={styles.side}>
           {job ? (
             <Segmented
               label="What to look at"
@@ -337,12 +364,14 @@ export function ResumeReview({
                   </li>
                 ))}
               </ul>
-              <ButtonLink variant="primary" href="/resume">
-                See your resume
-              </ButtonLink>
-              <ButtonLink variant="quiet" href="/matches">
-                Find jobs for it
-              </ButtonLink>
+              <div className={styles.ways}>
+                <ButtonLink variant="primary" href="/resume">
+                  See your resume
+                </ButtonLink>
+                <ButtonLink variant="quiet" href="/matches">
+                  Find jobs for it
+                </ButtonLink>
+              </div>
             </section>
           )}
           <Button className={styles.see} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">

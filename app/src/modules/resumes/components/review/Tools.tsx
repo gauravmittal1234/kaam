@@ -98,11 +98,7 @@ export function SkillsTool({ tool, input, problem, onDraft }: ToolProps<'skills'
     <div className={styles.tool}>
       {names.length > 0 ? (
         <fieldset className={styles.chips}>
-          <legend>
-            {isTaking
-              ? 'Press the ones to take off'
-              : 'Your lines name these. Press the ones you know'}
-          </legend>
+          <legend>{isTaking ? 'Press the ones to take off' : 'Press the ones you know'}</legend>
           {names.map((name) => (
             <label key={name}>
               <input
@@ -315,11 +311,12 @@ const MOST_SHOWN = 6;
 export function HideTool({ tool, problem, onDraft }: ToolProps<'hide'>) {
   const [picked, setPicked] = useState<string[]>([]);
   const [isAll, setAll] = useState(false);
+  const isOneJob = tool.lines.every((line) => line.from === tool.lines[0]?.from);
   const shown = isAll ? tool.lines : tool.lines.slice(0, MOST_SHOWN);
   return (
     <div className={styles.tool}>
       <fieldset className={styles.hide}>
-        <legend>They stay on your profile. The ones with no number come first</legend>
+        <legend>What you hide stays on your profile</legend>
         {shown.map((line) => (
           <label key={line.key} className={styles.tick}>
             <input
@@ -337,7 +334,7 @@ export function HideTool({ tool, problem, onDraft }: ToolProps<'hide'>) {
             />
             <span>
               {line.text}
-              <small>{line.from}</small>
+              {isOneJob ? null : <small>{line.from}</small>}
             </span>
           </label>
         ))}

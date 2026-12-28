@@ -55,7 +55,7 @@
 
 /* ---- how it stands ---- */
 .aimButton {
-  max-width: 100%;
+  max-width: min(420px, calc(100vw - 2 * var(--gutter)));
 }
 .aimButton > span {
   overflow: hidden;
@@ -193,7 +193,8 @@
   gap: 16px;
   min-width: 0;
 }
-.see {
+.see,
+.thumb {
   display: none;
 }
 
@@ -251,6 +252,16 @@
 .ask p {
   font: var(--t-body);
   color: var(--ink2);
+}
+.where {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font: var(--t-label);
+}
+.where svg {
+  flex: none;
+  color: var(--mar-text);
 }
 .quote {
   padding-left: 14px;
@@ -356,7 +367,7 @@
   width: auto;
   max-width: 100%;
   min-height: 32px;
-  margin: 0 3px;
+  margin: 0 1px 0 3px;
   padding: 2px 8px;
   border: 0;
   border-bottom: 2px solid var(--ind);
@@ -481,6 +492,14 @@
 .status:empty {
   display: none;
 }
+.status p > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status p > :not(span) {
+  flex: none;
+}
 .status p {
   display: flex;
   align-items: center;
@@ -577,6 +596,13 @@
 }
 .finished ul {
   text-align: left;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
 }
 
 /* ---- aiming at a job ---- */
@@ -689,6 +715,18 @@ section.card {
   }
 }
 @media (max-width: 960px) {
+  .sentence {
+    line-height: 48px;
+  }
+  .sentence input {
+    min-height: 44px;
+  }
+  .new {
+    padding: 8px 16px;
+  }
+  .side {
+    scroll-margin-top: calc(var(--nav-h) + 12px);
+  }
   .desk {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -769,5 +807,19 @@ section.card {
   }
   .others {
     margin-top: -4px;
+  }
+  .cardTop .arrow {
+    display: none;
+  }
+  .cardTop {
+    min-height: 32px;
+    margin-right: 0;
+  }
+  .actions > .thumb {
+    display: block;
+    flex: none;
+  }
+  .chips label > span {
+    padding: 4px 12px;
   }
 }

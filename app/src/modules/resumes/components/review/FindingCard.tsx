@@ -139,6 +139,19 @@ export function FindingCard({
         ? option.label
         : 'Put it on my resume';
   const alert = problem?.text ?? error;
+  const arrow = (by: 1 | -1) => (
+    <Button
+      variant="ghost"
+      iconOnly
+      className={styles.arrow}
+      aria-label={by === 1 ? 'Next' : 'Previous'}
+      title={by === 1 ? 'Next' : 'Previous'}
+      disabled={count < 2}
+      onClick={() => onStep(by)}
+    >
+      <Icon name={by === 1 ? 'next' : 'back'} />
+    </Button>
+  );
 
   return (
     <form
@@ -153,29 +166,11 @@ export function FindingCard({
       <div className={styles.cardTop}>
         <span className={styles.group}>{GROUP_LABEL[finding.group]}</span>
         <div className={styles.steps}>
-          <Button
-            variant="ghost"
-            iconOnly
-            aria-label="Previous"
-            title="Previous"
-            disabled={count < 2}
-            onClick={() => onStep(-1)}
-          >
-            <Icon name="back" />
-          </Button>
+          {arrow(-1)}
           <span data-testid="review-position">
             {position} of {count}
           </span>
-          <Button
-            variant="ghost"
-            iconOnly
-            aria-label="Next"
-            title="Next"
-            disabled={count < 2}
-            onClick={() => onStep(1)}
-          >
-            <Icon name="next" />
-          </Button>
+          {arrow(1)}
         </div>
       </div>
 
@@ -185,6 +180,14 @@ export function FindingCard({
         </h2>
         <p>{finding.why}</p>
       </div>
+
+      {/* A job or a gap is named: "this job" says nothing on a phone, where the resume is away. */}
+      {!finding.quote && (finding.place.kind === 'job' || finding.place.kind === 'gap') ? (
+        <p className={styles.where}>
+          <Icon name={finding.place.kind === 'gap' ? 'calendar' : 'briefcase'} size="sm" />
+          {finding.where}
+        </p>
+      ) : null}
 
       {finding.quote && !isWriting ? (
         <figure className={styles.quote}>
@@ -289,6 +292,8 @@ export function FindingCard({
       )}
 
       <div className={styles.actions}>
+        {/* On a phone the arrows are down here, under the thumb. Only one pair is ever shown. */}
+        <span className={styles.thumb}>{arrow(-1)}</span>
         {tool?.kind === 'go' ? (
           <ButtonLink variant="primary" href={tool.href}>
             {tool.label}
@@ -302,6 +307,7 @@ export function FindingCard({
             Edit it myself
           </Button>
         )}
+        <span className={styles.thumb}>{arrow(1)}</span>
       </div>
       <div className={styles.others}>
         {isWriting && (options.length > 0 || isForm) ? (

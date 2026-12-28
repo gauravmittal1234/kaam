@@ -1013,6 +1013,35 @@ const TOPICS: { title: string; read: (line: Line, family: Family | null) => Opti
   { title: 'How many people did you ask?', read: research },
 ];
 
+/** "Various projects": the number goes where the vague word is. */
+function vagueCount(line: Line): Missing | null {
+  const match =
+    /\b(?:various|several|multiple|many|numerous|a number of|lots of)\s+((?:[a-z-]+\s+)?(projects|clients|customers|vendors|teams|reports|campaigns|events|stores|branches|products|features|sites|workshops|sessions|stakeholders|websites|apps|audits|suppliers|dealers))\b/i.exec(
+      line.body,
+    );
+  if (!match) return null;
+  const things = (match[2] as string).toLowerCase();
+  const label = `How many ${things}`;
+  const option = (id: string, name: string, before: string): Option => ({
+    id,
+    label: name,
+    parts: tidy([
+      line.body.slice(0, match.index) + before,
+      n(label),
+      ` ${match[1]}`,
+      line.body.slice(match.index + match[0].length) + line.dot,
+    ]),
+  });
+  return {
+    title: `${label}?`,
+    options: [
+      option('count', 'The number', ''),
+      // For the one who is sure of a part of them only.
+      option('over', 'More than', 'more than '),
+    ],
+  };
+}
+
 /** What number would make this line stronger, or null when it needs none or we cannot tell. */
 export function missingNumber(text: string, family: Family | null): Missing | null {
   if (hasFigure(text)) return null;
@@ -1021,6 +1050,8 @@ export function missingNumber(text: string, family: Family | null): Missing | nu
   if (line.body.split(/\s+/).length < 2 || line.body.length > 260) return null;
   // What came of it is said already: "..., which ended late fees".
   if (/,\s+(?:which|so that|so)\s+\w/i.test(line.body)) return null;
+  const vague = vagueCount(line);
+  if (vague) return vague;
   for (const { title, read } of TOPICS) {
     const options = read(line, family);
     if (options?.length) return { title, options: options.slice(0, 4) };

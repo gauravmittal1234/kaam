@@ -28,6 +28,7 @@ const NEEDS_WORK: Row[] = [
   ['Backend Developer', 'Optimised SQL queries for the reports page', 'no-number'],
   ['Backend Developer', 'Reduced API response time by caching product pages in Redis', 'no-number'],
   ['QA Engineer', 'Involved in testing of the mobile app', 'weak-opening'],
+  ['Software Engineer', 'Successfully completed various projects within deadlines', 'no-number'],
   ['QA Engineer', 'Automated regression test cases using Selenium', 'no-number'],
   ['Data Analyst', 'Built a dashboard to track daily sales', 'no-number'],
   // Product
@@ -300,4 +301,21 @@ describe('the kind of work', () => {
     ['Marketing Intern', 'first'],
     ['Poet', null],
   ])('%s is %s', (title, family) => expect(familyOf(title)).toBe(family));
+});
+
+it('keeps a line that is over in the past, whatever the job is', () => {
+  const [now] = ASHA.experience;
+  if (!now) throw new Error('no job');
+  const source: ResumeSource = {
+    ...ASHA,
+    experience: [{ ...now, highlights: ['Worked on migrating the monolith to microservices'] }],
+  };
+  const finding = reviewResume({
+    source,
+    settings: DEFAULT_SETTINGS,
+    today: new Date('2026-12-01'),
+  }).open.find((item) => item.check === 'weak-opening');
+  expect(finding?.options[0]?.parts).toEqual([
+    'Migrated the monolith to microservices with the team',
+  ]);
 });

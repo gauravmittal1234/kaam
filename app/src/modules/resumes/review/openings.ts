@@ -150,7 +150,7 @@ function byVerbs(bases: string[], rest: string, dot: string, tense: Tense, kind:
   ];
 }
 
-export function weakOpening(text: string, tense: Tense): Rewording | null {
+export function weakOpening(text: string, around: Tense): Rewording | null {
   for (const { pattern, kind, only } of WEAK) {
     const match = pattern.exec(text);
     if (!match) continue;
@@ -158,6 +158,13 @@ export function weakOpening(text: string, tense: Tense): Rewording | null {
     if (!rest) continue;
     const mark: [number, number] = [0, match[0].trimEnd().length];
 
+    // "Worked on" and "Helped" say it is over, whatever the other lines of the job do.
+    const tense: Tense =
+      /\b(?:was|were|been|had|got|did|worked|helped|assisted|aided|participated|contributed|took|looked)\b/i.test(
+        match[0],
+      )
+        ? 'past'
+        : around;
     const verb = openingVerb(rest) ?? gerundOf(rest);
     if (verb && verb.form !== 's') {
       const after = inStep(verb.rest, tense);

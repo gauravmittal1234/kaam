@@ -412,7 +412,7 @@ export function reviewResume({ source, settings, job: aim, today }: ReviewInput)
       place,
       where,
       missing.title,
-      'A number is what a reader remembers. An honest estimate is fine.',
+      'Readers remember numbers. Estimate honestly.',
       { quote: text, options: missing.options, withoutNumber: withoutNumber(base), canEdit: 600 },
     );
     return true;

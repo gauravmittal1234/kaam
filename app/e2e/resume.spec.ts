@@ -59,16 +59,14 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(preview(page)).toContainText('Key results');
   await page.getByTitle('Green').click();
 
-  // What to improve links to where it is fixed, and goes once it is.
-  const improve = page.getByTestId('resume-improve');
-  await expect(improve).toContainText('Add an email or phone number');
-  await improve.getByRole('link', { name: /Add it/ }).click();
+  // What to improve is one press away, and a way to be reached is looked for there.
+  await expect(page.getByTestId('review-entry')).toContainText('to improve');
+  await page.getByRole('button', { name: 'Contact', exact: true }).click();
   await page.getByLabel('Email').fill('not an address');
   await expect(page.getByText('Check the email address.')).toBeVisible();
   await expect(page.getByTestId('resume-status')).toContainText('Not saved');
   await page.getByLabel('Email').fill('asha.reach@example.test');
   await expect(preview(page)).toContainText('asha.reach@example.test');
-  await expect(improve).toHaveCount(0);
 
   // A line is left out of the resume, not of the profile.
   await page.getByRole('button', { name: 'Experience', exact: true }).click();
