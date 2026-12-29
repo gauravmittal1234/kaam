@@ -19,22 +19,22 @@ export interface Move {
 }
 
 /** More than this is a list to work through on its own page. */
-const SHOWN = 5;
+export const MOVES_SHOWN = 5;
 
 /**
  * What waits for the person, most pressing first, one line and one button each. Nothing is
  * marked as done here: a row goes away once it is really done.
  */
 export function TodayList({ moves }: { moves: Move[] }) {
-  const more = moves.length - SHOWN;
+  const more = moves.length - MOVES_SHOWN;
   return (
     <section className={styles.today} data-testid="next-steps" aria-labelledby="next-title">
       <header>
-        <h2 id="next-title">Today</h2>
+        <h2 id="next-title">Next for you</h2>
         {more > 0 ? <Link href="/tracker">{more.toLocaleString('en-IN')} more</Link> : null}
       </header>
       <ol>
-        {moves.slice(0, SHOWN).map((move) => (
+        {moves.slice(0, MOVES_SHOWN).map((move) => (
           <li key={move.key} data-key={move.key} data-urgent={move.isUrgent || undefined}>
             {move.company ? (
               <CompanyMark name={move.company.name} logo={move.company.logo} />

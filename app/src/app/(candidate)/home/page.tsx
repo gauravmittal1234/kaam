@@ -16,7 +16,7 @@ import { daysFrom } from '@/modules/interviews/week';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
-import { TodayList, type Move } from '@/modules/next-steps/components';
+import { MOVES_SHOWN, TodayList, type Move } from '@/modules/next-steps/components';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
 import { listTracker, mailState, type TrackerItem } from '@/modules/outreach';
@@ -25,6 +25,7 @@ import { canStartToday } from '@/modules/pitch-routes';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
+import { CLOSE_JOBS_HREF, CloseJobs } from '../CloseJobs';
 import { freshMatches } from '../fresh-matches';
 import { marksOf } from '../offers/marks';
 import { candidatePanels, linkOfStep, setUpPanels } from './path-panels';
@@ -77,12 +78,14 @@ export default async function CandidateHomePage() {
     ...(matches?.fresh.map((item) => item.companyId) ?? []),
     ...tracker.items.map((item) => item.companyId),
   ]);
+  const isNoneFitting = matches !== null && matches.counts.fits === 0 && matches.counts.outside > 0;
   const suggested = suggestion({
     match: best,
     logo: best ? (logos.get(best.companyId) ?? null) : null,
     isFirst: steps.length === 0 && prepare === null,
     isOpen: best !== null && canStartToday(matches?.routes.get(best.roleId)),
     hasMatches: matches !== null && matches.counts.fits > 0,
+    hasClose: isNoneFitting,
     isReady: matches !== null,
   });
   // The first pitch is a step of the path: it is not said a second time as something that waits.
@@ -128,6 +131,10 @@ export default async function CandidateHomePage() {
   const next = ahead
     .filter((item) => item.status === 'booked' && item.startsAt !== null)
     .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime())[0];
+  // Said once: the list above says when it is, unless there was no room for it.
+  const isNextListed = moves
+    .slice(0, MOVES_SHOWN)
+    .some((move) => next !== undefined && move.key === `interview-${next.id}`);
   const isNew = tracker.items.length === 0 && steps.length === 0;
 
   return (
@@ -168,7 +175,7 @@ export default async function CandidateHomePage() {
       <HomeStrip
         view={funnel}
         next={
-          next
+          next && !isNextListed
             ? {
                 when: writeMoment(next.startsAt as Date),
                 company: next.companyName,
@@ -215,6 +222,9 @@ export default async function CandidateHomePage() {
               />
             ))}
           </JobsRail>
+        ) : isNoneFitting ? (
+          // What is suggested above leads to the same place: that button is the main one.
+          <CloseJobs userId={user.id} now={now} isMain={false} />
         ) : isSuggested && best && !isPathOpen ? null : (
           <NoJobs counts={matches?.counts ?? null} />
         )}
@@ -241,9 +251,9 @@ function NoJobs({ counts }: { counts: MatchList['counts'] | null }) {
         }
       : {
           title: 'No open role fits your preferences right now',
-          text: `${counts.outside.toLocaleString('en-IN')} open roles miss something you asked for.`,
-          href: '/matches?view=outside',
-          action: 'See what they miss',
+          text: 'New roles are read from company job boards through the day.',
+          href: '/preferences',
+          action: 'Edit preferences',
         };
   return (
     <Card>
@@ -351,6 +361,7 @@ function suggestion({
   isFirst,
   isOpen,
   hasMatches,
+  hasClose,
   isReady,
 }: {
   match: MatchList['items'][number] | null;
@@ -359,6 +370,8 @@ function suggestion({
   /** A pitch for it can be used today. */
   isOpen: boolean;
   hasMatches: boolean;
+  /** Nothing fits, and there are jobs that miss only something. */
+  hasClose: boolean;
   isReady: boolean;
 }): Move {
   const move = {
@@ -405,6 +418,19 @@ function suggestion({
       action: (
         <ButtonLink href={isReady ? '/matches' : '/profile'} variant={variant}>
           {isReady ? 'Open Jobs' : 'See your profile'}
+        </ButtonLink>
+      ),
+    };
+  }
+  if (hasClose) {
+    return {
+      ...move,
+      icon: 'briefcase',
+      title: 'See the jobs that come close',
+      about: 'None has everything you asked for. Adding one place can bring some in.',
+      action: (
+        <ButtonLink href={CLOSE_JOBS_HREF} variant={variant}>
+          See what they miss
         </ButtonLink>
       ),
     };

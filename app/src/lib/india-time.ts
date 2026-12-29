@@ -46,3 +46,12 @@ export function writeTime(at: Date): string {
 
 /** "Mon 28 Dec 2026, 10:30 am". Say "India time" next to it. */
 export const writeMoment = (at: Date): string => `${writeDay(indiaDate(at))}, ${writeTime(at)}`;
+
+/** "today", "tomorrow" or "in 10 days", by the days on a calendar in India. For a later moment. */
+export function daysAway(at: Date, now: Date): string {
+  const days = Math.round(
+    (Date.parse(`${indiaDate(at)}T00:00:00Z`) - Date.parse(`${indiaDate(now)}T00:00:00Z`)) /
+      86_400_000,
+  );
+  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+}
