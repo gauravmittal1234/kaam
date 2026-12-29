@@ -10,7 +10,7 @@ peek: You led a team. How many people? | Led the support team of ___ people
 order: 1
 published: 2026-12-29
 checked: 2026-12-29
-related: /tools/interview-questions/, /guides/resume-format-for-freshers/, /guides/resume-with-career-gap/
+related: /tools/interview-questions/, /resume-templates/, /guides/resume-format-for-freshers/, /guides/resume-with-career-gap/
 -->
 <div class="tool" id="missing">
 <form class="tool-in" data-tool novalidate>
@@ -67,6 +67,6 @@ The checker uses fixed rules. No AI reads your resume, and it never leaves your 
 
 Pasting from a PDF can break lines or mix two columns. If a question shows a jumbled line, paste that part again from the Word file.
 
-Starting from nothing? See the [sample resumes for freshers](/guides/resume-format-for-freshers/) or [a resume with a career gap](/guides/resume-with-career-gap/). Once the page is ready, see [the question you are likely to be asked](/tools/interview-questions/).
+Starting from nothing? Take one of the [fourteen resume templates](/resume-templates/), in Word and PDF. There are full samples [for freshers](/guides/resume-format-for-freshers/), [with a career gap](/guides/resume-with-career-gap/), and for [product managers](/resume/product-manager/), [sales executives](/resume/sales-executive/) and [customer support](/resume/customer-support-executive/). Once the page is ready, see [the question you are likely to be asked](/tools/interview-questions/).
 
 The rules and the advice on this page are our own view. We wrote both with the help of AI.

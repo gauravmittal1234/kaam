@@ -10,7 +10,7 @@ published: 2026-12-29
 order: 6
 piece: words gap-care gap-health gap-exams
 checked: 2026-12-29
-related: /tools/resume-checker/, /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/
+related: /tools/resume-checker/, /resume-templates/, /guides/mail-to-hr-for-job/, /guides/current-and-expected-ctc/
 -->
 ## Lines to copy
 

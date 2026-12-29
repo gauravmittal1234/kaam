@@ -10,7 +10,7 @@ published: 2026-12-29
 order: 3
 piece: cv
 checked: 2026-12-29
-related: /tools/resume-checker/, /guides/resume-with-career-gap/, /guides/current-and-expected-ctc/
+related: /resume-templates/, /tools/resume-checker/, /guides/resume-with-career-gap/, /guides/current-and-expected-ctc/
 -->
 ## Pick your sample
 
@@ -20,7 +20,7 @@ related: /tools/resume-checker/, /guides/resume-with-career-gap/, /guides/curren
 | A B.Com, BBA or arts graduate looking for an office job | [Sample 2](#sample-2) |
 | A graduate with no internship and no project | [Sample 3](#sample-3) |
 
-No login, no email, no watermark. The Word files use normal headings and text, so you can type over them.
+No login, no email, no watermark. The Word files use normal headings and text, so you can type over them. Want a different look? Two of the [fourteen resume templates](/resume-templates/#for-first), First job and Campus, are made for freshers.
 
 <h2 id="sample-1">Sample 1: engineering, with projects</h2>
 

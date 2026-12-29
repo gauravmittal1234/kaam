@@ -1,0 +1,1098 @@
+{
+ "people": {
+  "asha": {
+   "name": "Asha Sample",
+   "headline": "Product manager, payments and checkout",
+   "city": "Bengaluru",
+   "email": "asha@example.com",
+   "phone": "98XXX XXXXX",
+   "link": "example.com/asha",
+   "summary": "Product manager with six years in payments and online shopping. I find the step where people give up, and fix that step first.",
+   "jobs": [
+    {
+     "title": "Senior Product Manager",
+     "company": "Example Pay",
+     "location": "Bengaluru",
+     "start": "2023-04",
+     "end": null,
+     "lines": [
+      "Cut checkout drop-off from 31% to 22% in two quarters by rebuilding the UPI step",
+      "Raised repeat payments to 4.1 lakh a month, up from 2.6 lakh, with saved bank accounts",
+      "Stopped a loyalty feature after a test with 8,000 users showed no change in repeat orders",
+      "Set the quarterly plan for a team of 9 engineers, designers and analysts"
+     ]
+    },
+    {
+     "title": "Product Manager",
+     "company": "Sample Stores Online",
+     "location": "Pune",
+     "start": "2020-06",
+     "end": "2023-03",
+     "lines": [
+      "Cut refund tickets from 1,900 to 950 a month by sending refunds to the original payment method",
+      "Moved 14,000 sellers to a new payout report in 6 weeks, without one late payout",
+      "Interviewed 40 small sellers and rewrote the price page in the words they used"
+     ]
+    },
+    {
+     "title": "Business Analyst",
+     "company": "Example Retail",
+     "location": "Pune",
+     "start": "2018-07",
+     "end": "2020-05",
+     "lines": [
+      "Built the first daily sales dashboard in SQL, used by 40 store managers",
+      "Traced 1 in 6 returns to a wrong size chart, and got the chart corrected"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.E.",
+     "field": "Computer Engineering",
+     "place": "Sample College of Engineering, Pune",
+     "start": 2014,
+     "end": 2018
+    }
+   ],
+   "skills": [
+    "Product discovery",
+    "A/B testing",
+    "SQL",
+    "Product requirement documents",
+    "Roadmaps",
+    "UPI and payments",
+    "Figma"
+   ]
+  },
+  "imran": {
+   "name": "Imran Sample",
+   "headline": "Sales executive, packaged food",
+   "city": "Indore",
+   "email": "imran@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Sales executive with five years in field sales to shops. I plan the week by route, collect on a fixed day, and know which shops can order more.",
+   "jobs": [
+    {
+     "title": "Sales Executive",
+     "company": "Sample Foods",
+     "location": "Indore",
+     "start": "2023-07",
+     "end": null,
+     "lines": [
+      "Reached 108% of a yearly target of ₹96 lakh in 2025-26, first of 14 executives in the region",
+      "Opened 62 new shops in 12 months; 51 of them still order every month",
+      "Cut overdue payments from ₹7.2 lakh to ₹2.9 lakh by agreeing one collection day with each shop",
+      "Cover 140 shops on 6 weekly routes across west Indore"
+     ]
+    },
+    {
+     "title": "Field Sales Executive",
+     "company": "Example Beverages",
+     "location": "Indore",
+     "start": "2021-08",
+     "end": "2023-06",
+     "lines": [
+      "Met the monthly target in 19 of 23 months, with an average order of ₹4,200",
+      "Won back 18 shops that had stopped buying, by fixing late delivery with the distributor",
+      "Trained 3 new joiners on the route in their first month"
+     ]
+    },
+    {
+     "title": "Sales Associate",
+     "company": "Sample Electronics",
+     "location": "Ujjain",
+     "start": "2020-06",
+     "end": "2021-07",
+     "lines": [
+      "Sold phones and accessories worth about ₹3 lakh a month at the counter",
+      "Kept the daily cash and stock sheet for a store with 5 staff"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Com",
+     "field": null,
+     "place": "Sample College of Commerce, Ujjain",
+     "start": 2017,
+     "end": 2020
+    }
+   ],
+   "skills": [
+    "Route planning",
+    "Opening new shops",
+    "Collections",
+    "Working with distributors",
+    "Excel and daily reports",
+    "Two-wheeler and licence"
+   ],
+   "languages": [
+    "Hindi, first language",
+    "English, spoken and written"
+   ]
+  },
+  "kavya": {
+   "name": "Kavya Sample",
+   "headline": "Customer support executive, chat and calls",
+   "city": "Kochi",
+   "email": "kavya@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Support executive with four years on calls, chat and email, in English, Malayalam and Hindi. Good with refunds and upset customers.",
+   "jobs": [
+    {
+     "title": "Customer Support Executive",
+     "company": "Example Travel",
+     "location": "Kochi",
+     "start": "2024-09",
+     "end": null,
+     "lines": [
+      "Handle about 45 chats and 20 calls a day on bookings, date changes and refunds",
+      "Solve 82% of cases on the first contact, against a team average of 74%",
+      "Cut first reply on chat from 6 minutes to 2 minutes by writing 30 saved replies the whole team now uses",
+      "Take the 12 to 15 hardest refund cases each week and stay with each one until it is closed"
+     ]
+    },
+    {
+     "title": "Customer Care Associate",
+     "company": "Sample Telecom Services",
+     "location": "Kochi",
+     "start": "2022-06",
+     "end": "2024-08",
+     "lines": [
+      "Answered 70 to 80 calls a day in three languages, on rotating shifts",
+      "Kept average call time at 4 min 40 sec against a limit of 5 minutes, with a rating of 4.6 out of 5",
+      "Noticed that about 200 calls a week came from one billing error and reported it; it was fixed in 3 weeks",
+      "Coached 8 new joiners on angry calls"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.A.",
+     "field": "English",
+     "place": "Sample Arts College, Kochi",
+     "start": 2019,
+     "end": 2022
+    }
+   ],
+   "skills": [
+    "Chat and email support",
+    "Voice support",
+    "Refunds and disputes",
+    "Ticket tools (CRM)",
+    "Excel",
+    "Typing (42 words a minute)"
+   ],
+   "languages": [
+    "English, fluent",
+    "Malayalam, first language",
+    "Hindi, spoken"
+   ]
+  },
+  "rohan": {
+   "name": "Rohan Sample",
+   "headline": "Backend engineer",
+   "city": "Hyderabad",
+   "email": "rohan@example.com",
+   "phone": "98XXX XXXXX",
+   "link": "example.com/rohan",
+   "summary": "Backend engineer with five years in order and billing systems. I like slow queries, clear logs and small releases.",
+   "jobs": [
+    {
+     "title": "Senior Software Engineer",
+     "company": "Example Logistics",
+     "location": "Hyderabad",
+     "start": "2023-02",
+     "end": null,
+     "lines": [
+      "Cut the time to load an order page from 2.4 seconds to 0.6 seconds by rewriting three PostgreSQL queries",
+      "Split the billing code out of a large Java service; releases went from one a month to one a week",
+      "Run the on-call rota for 6 engineers and wrote the guide they follow at night",
+      "Moved 11 services to Kubernetes with no planned downtime"
+     ]
+    },
+    {
+     "title": "Software Engineer",
+     "company": "Sample Softworks",
+     "location": "Pune",
+     "start": "2021-07",
+     "end": "2023-01",
+     "lines": [
+      "Built the invoice service in Go; it sends 90,000 invoices a month",
+      "Raised test cover on the payment code from 35% to 80%",
+      "Fixed a retry fault that had charged 214 customers twice, and wrote the report on it"
+     ]
+    },
+    {
+     "title": "Software Intern",
+     "company": "Example Maps",
+     "location": "Hyderabad",
+     "start": "2020-12",
+     "end": "2021-05",
+     "lines": [
+      "Wrote the nightly job that checks 5 lakh addresses for spelling",
+      "Added 60 tests to a service that had none"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Tech",
+     "field": "Computer Science",
+     "place": "Sample Institute of Technology, Warangal",
+     "start": 2017,
+     "end": 2021
+    }
+   ],
+   "skills": [
+    "Java",
+    "Go",
+    "SQL",
+    "Python",
+    "Spring Boot",
+    "PostgreSQL",
+    "Redis",
+    "Kafka",
+    "Docker",
+    "Kubernetes",
+    "AWS",
+    "Git"
+   ],
+   "projects": [
+    {
+     "title": "Query notebook (own project)",
+     "link": "example.com/query-notebook",
+     "dates": "2025",
+     "lines": [
+      "A small tool that keeps slow queries with their fixes. 60 people have starred it."
+     ]
+    },
+    {
+     "title": "Bus timing board for the hostel (college project)",
+     "link": "",
+     "dates": "2020",
+     "lines": [
+      "Showed the next three buses on an old screen, from public timetables."
+     ]
+    }
+   ],
+   "achievements": [
+    "Spoke on slow queries at a city meet-up of 80 engineers, 2025"
+   ],
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ]
+  },
+  "zoya": {
+   "name": "Zoya Sample",
+   "headline": "Marketing manager, online brands",
+   "city": "Mumbai",
+   "email": "zoya@example.com",
+   "phone": "98XXX XXXXX",
+   "link": "example.com/zoya",
+   "summary": "Marketing manager with six years in online brands, most of it in home and kitchen. I start from what a customer costs to win.",
+   "jobs": [
+    {
+     "title": "Marketing Manager",
+     "company": "Example Kitchenware",
+     "location": "Mumbai",
+     "start": "2023-01",
+     "end": null,
+     "lines": [
+      "Brought the cost of a new customer down from ₹410 to ₹265 in a year by moving money from search ads to video",
+      "Plan and report on a budget of ₹18 lakh a month across four channels",
+      "Grew the email list to 1.2 lakh people; it now brings 21% of orders",
+      "Lead 2 writers, a designer and an outside agency"
+     ]
+    },
+    {
+     "title": "Marketing Executive",
+     "company": "Sample Home Store",
+     "location": "Mumbai",
+     "start": "2020-08",
+     "end": "2022-12",
+     "lines": [
+      "Wrote and tested 48 product pages; orders per visit rose from 1.8% to 2.5%",
+      "Ran 3 festival sales, the largest with ₹62 lakh of orders in 5 days"
+     ]
+    },
+    {
+     "title": "Content Writer",
+     "company": "Example Travel Guides",
+     "location": "Pune",
+     "start": "2020-01",
+     "end": "2020-07",
+     "lines": [
+      "Wrote 90 city guides; 14 of them still bring readers from search each day"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "BMS",
+     "field": "Marketing",
+     "place": "Sample College of Management, Mumbai",
+     "start": 2016,
+     "end": 2019
+    }
+   ],
+   "skills": [
+    "Paid ads",
+    "Email marketing",
+    "Copywriting",
+    "Google Analytics",
+    "Budget planning",
+    "Canva"
+   ],
+   "projects": [
+    {
+     "title": "Kitchen repair column (own newsletter)",
+     "link": "example.com/repair",
+     "dates": "2024 to 2026",
+     "lines": [
+      "Write one short piece a month on fixing old cookware. 3,100 readers."
+     ]
+    }
+   ],
+   "achievements": [
+    "Judge, student advertising contest, Mumbai, 2025"
+   ],
+   "languages": [
+    "English",
+    "Hindi",
+    "Marathi"
+   ]
+  },
+  "tara": {
+   "name": "Tara Sample",
+   "headline": "Product designer",
+   "city": "Bengaluru",
+   "email": "tara@example.com",
+   "phone": "98XXX XXXXX",
+   "link": "example.com/tara",
+   "summary": "Product designer with five years in health and learning apps. I test early, with paper if I must, and I write the words too.",
+   "jobs": [
+    {
+     "title": "Product Designer",
+     "company": "Example Health",
+     "location": "Bengaluru",
+     "start": "2023-05",
+     "end": null,
+     "lines": [
+      "Redesigned clinic booking; people who finished it rose from 54% to 71%",
+      "Tested every main screen with 6 to 8 patients, half of them over 55",
+      "Built a set of 40 shared parts that three app teams now use"
+     ]
+    },
+    {
+     "title": "UI Designer",
+     "company": "Sample Learning",
+     "location": "Chennai",
+     "start": "2021-06",
+     "end": "2023-04",
+     "lines": [
+      "Drew the first Tamil and Hindi versions of the lesson app",
+      "Cut the steps to join a class from 7 to 3",
+      "Made the icon set, 120 icons on one grid"
+     ]
+    },
+    {
+     "title": "Design Intern",
+     "company": "Example Press",
+     "location": "Chennai",
+     "start": "2020-12",
+     "end": "2021-04",
+     "lines": [
+      "Laid out 3 school workbooks, 64 pages each",
+      "Redrew 80 diagrams so that they print clearly in one colour"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Des",
+     "field": "Communication Design",
+     "place": "Sample School of Design, Chennai",
+     "start": 2017,
+     "end": 2021
+    }
+   ],
+   "skills": [
+    "Figma",
+    "User interviews",
+    "Prototypes",
+    "Design systems",
+    "Writing for screens",
+    "Accessibility"
+   ],
+   "projects": [
+    {
+     "title": "Bus stop signs for one ward",
+     "link": "example.com/bus-signs",
+     "dates": "2024",
+     "lines": [
+      "Redrew the signs at 5 stops with the people who wait there. Shown at a city open day."
+     ]
+    },
+    {
+     "title": "Medicine strip labels",
+     "link": "example.com/labels",
+     "dates": "2023",
+     "lines": [
+      "Larger names and a mark for day and night doses. Tested with 12 older people."
+     ]
+    }
+   ],
+   "achievements": [
+    "Taught a two-day course on paper prototypes to 30 students, 2025"
+   ]
+  },
+  "harish": {
+   "name": "Harish Sample",
+   "headline": "Operations manager, warehouses",
+   "city": "Pune",
+   "email": "harish@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Operations manager with nine years in warehouses, from the packing line to running a site with 120 people.",
+   "jobs": [
+    {
+     "title": "Operations Manager",
+     "company": "Example Fulfilment",
+     "location": "Pune",
+     "start": "2022-04",
+     "end": null,
+     "lines": [
+      "Run a site with 120 people on 3 shifts that sends 18,000 parcels a day",
+      "Brought wrong parcels down from 1.9% to 0.6% by scanning at the packing table",
+      "Cut overtime by ₹3.4 lakh a month with a new shift plan"
+     ]
+    },
+    {
+     "title": "Shift Supervisor",
+     "company": "Example Fulfilment",
+     "location": "Pune",
+     "start": "2019-05",
+     "end": "2022-03",
+     "lines": [
+      "Led 35 packers and loaders; injuries fell from 9 to 2 a year",
+      "Trained 14 people who now lead lines of their own"
+     ]
+    },
+    {
+     "title": "Warehouse Executive",
+     "company": "Sample Spares",
+     "location": "Nashik",
+     "start": "2017-07",
+     "end": "2019-04",
+     "lines": [
+      "Counted and matched 6,000 stock items every quarter",
+      "Set up shelf labels that cut the time to pick an order from 14 to 9 minutes"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "Diploma",
+     "field": "Mechanical Engineering",
+     "place": "Sample Polytechnic, Nashik",
+     "start": 2014,
+     "end": 2017
+    }
+   ],
+   "skills": [
+    "Shift planning",
+    "Stock control",
+    "Safety",
+    "Excel",
+    "Warehouse software",
+    "Vendor contracts"
+   ],
+   "languages": [
+    "Marathi",
+    "Hindi",
+    "English"
+   ]
+  },
+  "dev": {
+   "name": "Dev Sample",
+   "headline": "Associate consultant",
+   "city": "New Delhi",
+   "email": "dev@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Consultant with three years on cost and growth projects for consumer goods and health clients.",
+   "jobs": [
+    {
+     "title": "Associate Consultant",
+     "company": "Example Advisory",
+     "location": "New Delhi",
+     "start": "2023-07",
+     "end": null,
+     "lines": [
+      "Found ₹14 crore of yearly savings in packing and freight for a food company; ₹9 crore was in place within a year",
+      "Built the price model for a chain of 60 clinics, used in its yearly plan",
+      "Led a client team of 5 through 30 interviews with distributors in four states",
+      "Presented the final plan to the client’s board"
+     ]
+    },
+    {
+     "title": "Summer Associate",
+     "company": "Sample Capital",
+     "location": "Mumbai",
+     "start": "2022-04",
+     "end": "2022-06",
+     "lines": [
+      "Compared 12 packaged food companies on growth and margin for an investment note",
+      "Checked three years of accounts and found a double count of ₹1.1 crore"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "MBA",
+     "field": "Finance",
+     "place": "Sample School of Business, Lucknow",
+     "start": 2021,
+     "end": 2023,
+     "marks": "8.1 / 10, rank 12 of 180"
+    },
+    {
+     "degree": "B.Com (Hons)",
+     "field": null,
+     "place": "Sample College, New Delhi",
+     "start": 2016,
+     "end": 2019,
+     "marks": "86.2%"
+    }
+   ],
+   "skills": [
+    "Financial models",
+    "Interviews",
+    "Excel",
+    "PowerPoint",
+    "SQL",
+    "Market sizing"
+   ],
+   "achievements": [
+    "Won the school case contest, first of 42 teams, 2022",
+    "Treasurer of the finance club, budget of ₹4 lakh, 2022"
+   ]
+  },
+  "farah": {
+   "name": "Farah Sample",
+   "headline": "Head of operations, home services",
+   "city": "Gurugram",
+   "email": "farah@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Operations leader with sixteen years in retail and home services. I have opened cities, closed two that did not work, and built the teams that ran the rest.",
+   "jobs": [
+    {
+     "title": "Head of Operations",
+     "company": "Example Home Services",
+     "location": "Gurugram",
+     "start": "2020-02",
+     "end": null,
+     "lines": [
+      "Took the service from 4 cities to 19, with 2,300 trained workers",
+      "Brought repeat visits for the same fault down from 12% to 5%",
+      "Turned a loss of ₹38 on each visit into a surplus of ₹54 in three years",
+      "Lead 6 city heads and a central team of 45"
+     ]
+    },
+    {
+     "title": "Regional Manager",
+     "company": "Sample Superstores",
+     "location": "New Delhi",
+     "start": "2014-06",
+     "end": "2020-01",
+     "lines": [
+      "Ran 22 stores with yearly sales of ₹310 crore",
+      "Cut staff turnover from 61% to 38% by fixing rosters two weeks ahead",
+      "Closed 3 stores and moved 140 of the 165 staff to others nearby"
+     ]
+    },
+    {
+     "title": "Store Manager",
+     "company": "Sample Superstores",
+     "location": "Jaipur",
+     "start": "2010-05",
+     "end": "2014-05",
+     "lines": [
+      "Took a new store to the highest sales in the state in its second year"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "MBA",
+     "field": "Operations",
+     "place": "Sample Institute of Management, Jaipur",
+     "start": 2008,
+     "end": 2010
+    },
+    {
+     "degree": "B.Sc",
+     "field": "Mathematics",
+     "place": "Sample College, Ajmer",
+     "start": 2005,
+     "end": 2008
+    }
+   ],
+   "skills": [
+    "City launches",
+    "Budgets",
+    "Hiring and training",
+    "Vendor contracts",
+    "Service quality"
+   ]
+  },
+  "meera": {
+   "name": "Meera Sample",
+   "headline": "Moving from hotel front desk to customer success",
+   "city": "Jaipur",
+   "email": "meera@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "Seven years at hotel front desks, now looking for a customer success role. I am used to people who are tired, late and upset, and to putting things right the same evening.",
+   "jobs": [
+    {
+     "title": "Front Office Supervisor",
+     "company": "Sample Heritage Hotel",
+     "location": "Jaipur",
+     "start": "2021-10",
+     "end": null,
+     "lines": [
+      "Handled complaints for 84 rooms and settled most of them before check-out",
+      "Used training notes and role play to bring 9 new staff up to speed in two weeks each",
+      "Raised repeat bookings from 18% to 27% with a call to each guest a week after the stay",
+      "Kept guest records in the booking software and showed the night team how to use it"
+     ]
+    },
+    {
+     "title": "Front Desk Executive",
+     "company": "Example Suites",
+     "location": "Udaipur",
+     "start": "2019-06",
+     "end": "2021-09",
+     "lines": [
+      "Checked in up to 60 guests a day and answered the phone in Hindi and English",
+      "Wrote a one-page reply guide for complaints about late rooms",
+      "Did the month-end report in Excel for the hotel manager"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "Bachelor of Hotel Management",
+     "field": null,
+     "place": "Sample Institute of Hotel Management, Jaipur",
+     "start": 2015,
+     "end": 2019
+    }
+   ],
+   "skills": [
+    "Complaints",
+    "Training",
+    "Repeat bookings",
+    "Excel",
+    "Booking software",
+    "Hindi and English"
+   ],
+   "certificates": [
+    "Customer success basics, Example Online Academy, 2026"
+   ]
+  },
+  "nikhil": {
+   "name": "Nikhil Sample",
+   "headline": "Commerce graduate looking for a first accounts role",
+   "city": "Nagpur",
+   "email": "nikhil@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "B.Com graduate, 2026, with practice in Tally and GST returns. Looking for a junior accounts job in Nagpur or Pune.",
+   "jobs": [
+    {
+     "title": "Accounts Intern",
+     "company": "Example & Co.",
+     "location": "Nagpur",
+     "start": "2026-01",
+     "end": "2026-04",
+     "lines": [
+      "Entered about 50 bills a day in Tally for 7 small shops",
+      "Matched bank statements every week and listed what did not agree"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Com",
+     "field": null,
+     "place": "Sample College of Commerce, Nagpur",
+     "start": 2023,
+     "end": 2026,
+     "marks": "74.2%"
+    },
+    {
+     "degree": "Class 12, Commerce",
+     "field": null,
+     "place": "Sample Junior College, Nagpur",
+     "start": 2021,
+     "end": 2023,
+     "marks": "81.5%"
+    }
+   ],
+   "skills": [
+    "Tally",
+    "GST returns",
+    "Excel",
+    "Bank matching",
+    "Typing (35 words a minute)"
+   ],
+   "projects": [
+    {
+     "title": "Accounts for the college canteen (final year project)",
+     "dates": "2025",
+     "lines": [
+      "Kept the books for 4 months with two classmates.",
+      "Showed that snacks lost money on three days a week; the canteen changed the menu."
+     ]
+    },
+    {
+     "title": "Cash flow of two listed companies (coursework)",
+     "dates": "2025",
+     "lines": [
+      "Compared three years of public accounts in Excel and explained the gap in a 10-page report."
+     ]
+    }
+   ],
+   "achievements": [
+    "Treasurer, commerce week 2026: budget of ₹60,000, with a bill for every expense"
+   ],
+   "languages": [
+    "Marathi, first language",
+    "Hindi, fluent",
+    "English, good"
+   ]
+  },
+  "pooja": {
+   "name": "Pooja Sample",
+   "headline": "Final-year student, Electronics and Communication",
+   "city": "Bhopal",
+   "email": "pooja@example.com",
+   "phone": "98XXX XXXXX",
+   "summary": "",
+   "jobs": [
+    {
+     "title": "Summer Intern",
+     "company": "Example Instruments",
+     "location": "Bhopal",
+     "start": "2026-05",
+     "end": "2026-07",
+     "lines": [
+      "Tested 300 sensor boards and logged each fault in a shared sheet",
+      "Wrote a Python script that cut the time to read a test log from 20 minutes to 2 minutes"
+     ]
+    }
+   ],
+   "education": [
+    {
+     "degree": "B.Tech",
+     "field": "Electronics and Communication",
+     "place": "Sample Institute of Technology, Bhopal",
+     "start": 2023,
+     "end": 2027,
+     "marks": "8.37 / 10"
+    },
+    {
+     "degree": "Class 12, CBSE",
+     "field": null,
+     "place": "Sample Senior Secondary School, Bhopal",
+     "start": 2021,
+     "end": 2023,
+     "marks": "91.4%"
+    },
+    {
+     "degree": "Class 10, CBSE",
+     "field": null,
+     "place": "Sample Senior Secondary School, Bhopal",
+     "start": 2020,
+     "end": 2021,
+     "marks": "93.0%"
+    }
+   ],
+   "skills": [
+    "C",
+    "Python",
+    "MATLAB",
+    "Embedded C",
+    "PCB design",
+    "Git"
+   ],
+   "projects": [
+    {
+     "title": "Water tank level alarm (self project)",
+     "dates": "2025",
+     "lines": [
+      "Built it for the hostel with a ₹900 budget. It has run for 8 months."
+     ]
+    },
+    {
+     "title": "Line-following robot (course project, team of 3)",
+     "dates": "2024",
+     "lines": [
+      "Wrote the motor control code; came 4th of 31 teams in the department."
+     ]
+    }
+   ],
+   "achievements": [
+    "2nd of 64 teams, college hardware contest, 2025",
+    "Coordinator, electronics club, 2025-26: 5 workshops, about 40 students each"
+   ],
+   "languages": [
+    "Hindi, first language",
+    "English, fluent"
+   ]
+  }
+ },
+ "templates": [
+  {
+   "id": "classic",
+   "person": "kavya",
+   "accent": "ink",
+   "suits": "Almost anyone, and any form on a company website",
+   "skip": "You want the page itself to show some style",
+   "shows": "One column, black on white, with a thin line under each heading."
+  },
+  {
+   "id": "starter",
+   "person": "nikhil",
+   "accent": "green",
+   "suits": "A first job, with studies and projects in place of work",
+   "skip": "You already have two or more jobs to show",
+   "shows": "A large name, green headings, and education and projects above the internship."
+  },
+  {
+   "id": "campus",
+   "person": "pooja",
+   "accent": "navy",
+   "suits": "Campus hiring, when your college gives no format of its own",
+   "skip": "Your placement cell has its own format. Use that one",
+   "shows": "Marks for each year in rows at the top, and headings on pale bands."
+  },
+  {
+   "id": "engineer",
+   "person": "rohan",
+   "accent": "navy",
+   "suits": "Software, data and other jobs that ask for tools by name",
+   "skip": "Tools are not what gets you hired",
+   "shows": "Skills in four named rows near the top, then jobs, then projects."
+  },
+  {
+   "id": "metrics",
+   "person": "asha",
+   "accent": "ink",
+   "suits": "Product, growth and marketing, with three results in numbers",
+   "skip": "You have fewer than two results with a number",
+   "shows": "Three large figures in a row under the name, then the jobs."
+  },
+  {
+   "id": "impact",
+   "person": "asha",
+   "accent": "plum",
+   "suits": "People whose best results are spread over several jobs",
+   "skip": "Most of your lines have no number",
+   "shows": "Four results in bold beside a purple line, above the jobs."
+  },
+  {
+   "id": "statement",
+   "person": "imran",
+   "accent": "wine",
+   "suits": "Sales and marketing, when a person will read it",
+   "skip": "You are filling in a company’s online form",
+   "shows": "A very large red name, headings at the left, and two large figures."
+  },
+  {
+   "id": "studio",
+   "person": "tara",
+   "accent": "teal",
+   "suits": "Design work, sent together with a portfolio",
+   "skip": "You are filling in a company’s online form",
+   "shows": "A dark green side with the name, contact and skills, and the work beside it."
+  },
+  {
+   "id": "modern",
+   "person": "zoya",
+   "accent": "plum",
+   "suits": "Marketing, product and design, sent by email",
+   "skip": "You have long lists of skills or many jobs",
+   "shows": "The name on a purple band, and contact, skills and education in a side column."
+  },
+  {
+   "id": "consulting",
+   "person": "dev",
+   "accent": "ink",
+   "suits": "Consulting, finance and business school graduates",
+   "skip": "Your studies are not a strong point",
+   "shows": "A centred name in book letters, education first, and the employer in bold."
+  },
+  {
+   "id": "timeline",
+   "person": "harish",
+   "accent": "green",
+   "suits": "Steady growth: promotions, or long years in one field",
+   "skip": "You have gaps you do not want to show first",
+   "shows": "Dates down the left, with a dot for each job on a green line."
+  },
+  {
+   "id": "leader",
+   "person": "farah",
+   "accent": "navy",
+   "suits": "Heads of teams, cities or departments",
+   "skip": "You are in your first few years of work",
+   "shows": "A large name in book letters, an opening statement, then four results."
+  },
+  {
+   "id": "skills",
+   "person": "meera",
+   "accent": "teal",
+   "suits": "A new field, or a return to work",
+   "skip": "Your last job is the same as the one you want",
+   "shows": "Four skills, each with a line of work under it, above a short job list."
+  },
+  {
+   "id": "compact",
+   "person": "rohan",
+   "accent": "ink",
+   "suits": "Many jobs or projects that must fit on one page",
+   "skip": "You have little to show. Small type looks empty",
+   "shows": "Small type and tight lines, with three jobs and two projects in half a page."
+  }
+ ],
+ "choices": [
+  {
+   "id": "first",
+   "label": "First job",
+   "best": [
+    "starter",
+    "campus",
+    "compact",
+    "classic"
+   ]
+  },
+  {
+   "id": "switch",
+   "label": "New field",
+   "best": [
+    "skills",
+    "classic"
+   ]
+  },
+  {
+   "id": "form",
+   "label": "Online form",
+   "best": [
+    "classic",
+    "engineer",
+    "compact",
+    "impact",
+    "consulting",
+    "leader",
+    "skills",
+    "starter",
+    "campus"
+   ]
+  },
+  {
+   "id": "sales",
+   "label": "Sales, marketing",
+   "best": [
+    "statement",
+    "metrics",
+    "studio",
+    "modern",
+    "classic"
+   ]
+  },
+  {
+   "id": "business",
+   "label": "Support, operations",
+   "best": [
+    "consulting",
+    "timeline",
+    "impact",
+    "compact",
+    "classic"
+   ]
+  },
+  {
+   "id": "product",
+   "label": "Product",
+   "best": [
+    "metrics",
+    "impact",
+    "modern",
+    "leader",
+    "classic"
+   ]
+  },
+  {
+   "id": "tech",
+   "label": "Tech",
+   "best": [
+    "engineer",
+    "compact",
+    "metrics",
+    "classic",
+    "skills"
+   ]
+  },
+  {
+   "id": "design",
+   "label": "Design",
+   "best": [
+    "studio",
+    "statement",
+    "modern",
+    "timeline",
+    "classic"
+   ]
+  },
+  {
+   "id": "lead",
+   "label": "Team lead",
+   "best": [
+    "leader",
+    "consulting",
+    "timeline",
+    "impact",
+    "classic"
+   ]
+  }
+ ],
+ "roles": {
+  "product-manager": {
+   "person": "asha",
+   "label": "product manager",
+   "files": [
+    "metrics",
+    "classic"
+   ]
+  },
+  "sales-executive": {
+   "person": "imran",
+   "label": "sales executive",
+   "files": [
+    "statement",
+    "classic"
+   ]
+  },
+  "customer-support-executive": {
+   "person": "kavya",
+   "label": "customer support executive",
+   "files": [
+    "classic",
+    "timeline"
+   ]
+  }
+ }
+}
