@@ -581,3 +581,14 @@
 | 595 | "First role" is ticked only for a role the team posted on Rolish. Roles found elsewhere are named as listed, with what they cannot do | A tick for something nobody did here hides the step that brings applicants | Yes |
 | 596 | "Add your resume" is the one name for the way in on every empty page, and "Continue setting up" once it was begun | Four names for one action read as four actions | Yes |
 | 597 | A form says what is wrong in Rolish's own words beside the field and puts the cursor in the first one. The browser's own bubbles are never shown | The bubbles look foreign, vanish, and show one fault at a time | Yes |
+| 598 | The Resume page has one panel beside a large page: Template or Content. On a phone both stay in one column | Three narrow columns made the resume itself the smallest thing on the screen | Yes |
+| 599 | Network shows search and filters only from three people on | Controls before people look like an empty office | Yes |
+| 600 | The website offers the fourteen templates as Word and PDF without an account, and says that the Word files are always one plain column | It is useful on its own and brings people by search; the limit is true of our Word files | Yes |
+| 601 | The server refuses unchecked draft lines of a profile unless the person chooses to leave them out | "Every claim checked" must be true | Yes |
+| 602 | Only the name cannot be left out of a profile. A job left out takes its lines with it | A profile needs a name, and lines without a job mean nothing | Yes |
+| 603 | Profiles confirmed before this change are not asked again | They must keep working as they are | Yes |
+| 604 | Words found in the resume are not doubted; facts about the person count only in its first five lines | The city of an old job is not where somebody lives | Yes |
+| 605 | A Word resume is stored as given and only its words go to the AI. Word headers and footers are not read | The same safe reader as the preview | Yes |
+| 606 | Publishing a web resume needs an email, a phone number or a link, or a tick on "Nobody can contact me from this page". A city does not count. Nothing is ticked on a new page | No page goes live without a way to answer by accident, and nothing personal is shown by accident | Yes |
+| 607 | Ticking your own email for the web page also puts it on the resume, and the form says so | The web page is a copy of the resume | Yes |
+| 608 | The number on the Review tab is the same on all four resume tabs | One number everywhere | Yes |
