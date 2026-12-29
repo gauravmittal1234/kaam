@@ -24,6 +24,7 @@ import {
   type ClaimedChunk,
 } from './queries';
 import { hasSound, isTiedToSpeech, listen } from './sound';
+import { onServer, type SpeechToText } from './speech-to-text';
 import { cleanSegments } from './transcript';
 
 /**
@@ -43,6 +44,8 @@ export interface TranscribeOptions {
   now?: Date;
   atOnce?: number;
   signal?: AbortSignal;
+  /** Who turns sound into words. */
+  speechToText?: SpeechToText;
 }
 
 /** Delete a file. If that fails now, its row still names it and the upkeep run tries again. */
@@ -102,10 +105,11 @@ async function writeUp(
   { chunk, usageId }: Taken,
   now: Date,
   stop: (error: unknown) => void,
+  speechToText: SpeechToText,
 ): Promise<void> {
   const key = chunk.storageKey as string;
   if (usageId === null) return dropFile(chunk.id, key);
-  const { llm, storage } = getPorts();
+  const { storage } = getPorts();
   let bytes: Uint8Array | null;
   try {
     bytes = await storage.get(key);
@@ -128,12 +132,7 @@ async function writeUp(
         await returnUsage(usageId);
         return dropFile(chunk.id, key);
       }
-      const heard = await llm.transcribeAudio({
-        task: 'notetaker.transcribe',
-        audio: bytes,
-        mimeType: 'audio/webm',
-        languageHint: 'en-IN',
-      });
+      const heard = await speechToText.write(bytes, listened);
       segments = cleanSegments(
         { startMs: chunk.startMs ?? 0, durationMs: chunk.durationMs ?? 0 },
         heard,
@@ -224,6 +223,7 @@ export async function runTranscription(
         taken,
         options.now ?? new Date(),
         (error) => void failures.push(error),
+        options.speechToText ?? onServer,
       );
     }
   };

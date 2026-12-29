@@ -31,7 +31,12 @@ export function securityHeaders({ isDev }: { isDev: boolean }): [string, string]
     ['X-Content-Type-Options', 'nosniff'],
     ['Referrer-Policy', 'strict-origin-when-cross-origin'],
     ['X-Frame-Options', 'DENY'],
-    ['Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)'],
+    [
+      'Permissions-Policy',
+      // Microphone, the browser's own sharing window and the awake screen: interview notes, for
+      // Rolish's own pages only.
+      'camera=(), geolocation=(), payment=(), usb=(), microphone=(self), display-capture=(self), screen-wake-lock=(self)',
+    ],
     ['Cross-Origin-Opener-Policy', 'same-origin'],
   ];
   if (!isDev) headers.push(['Strict-Transport-Security', 'max-age=31536000; includeSubDomains']);

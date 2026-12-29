@@ -20,7 +20,7 @@ export const isNotetakerOn = (): boolean => getConfig().adapters.llm !== 'off';
 /** Where anybody can add the recorder to their browser. Null until it is in the store. */
 export const recorderStoreUrl = (): string | null => getConfig().recorderStoreUrl;
 
-/** Somebody new could record an interview today. Until then nothing leads to it (decision 528). */
+/** The extension can be added by anybody. A Rolish page records without it. */
 export const isRecorderOut = (): boolean => isNotetakerOn() && recorderStoreUrl() !== null;
 
 export const NOTETAKER_OFF =

@@ -5,10 +5,11 @@ import type { ChunkRow, SegmentRow } from './queries';
 /**
  * Two sides of a call, each in pieces, made into one transcript. There are two speakers
  * only, known from which side the sound came from: "You" (the microphone) and "Others"
- * (the call). Nobody is told apart by voice, and no name is guessed.
+ * (the call). In a room one microphone hears everybody, so a line there is "Someone" until the
+ * candidate says who it was. Nobody is told apart by voice, and no name is guessed.
  */
 
-export type Speaker = 'You' | 'Others';
+export type Speaker = 'You' | 'Others' | 'Someone';
 export type GapReason = 'missing' | 'unreadable' | 'expired' | 'limit' | 'paused';
 
 /**
@@ -18,18 +19,37 @@ export type GapReason = 'missing' | 'unreadable' | 'expired' | 'limit' | 'paused
 export type Mark = 'uncertain' | 'echo';
 
 export type TranscriptEntry =
-  | { type: 'turn'; speaker: Speaker; atMs: number; text: string; mark: Mark | null }
-  | { type: 'gap'; whose: Speaker | 'everyone'; reason: GapReason; atMs: number; endMs: number };
+  | {
+      type: 'turn';
+      speaker: Speaker;
+      atMs: number;
+      text: string;
+      mark: Mark | null;
+      /** A name the candidate typed for this line. */
+      name?: string | null;
+      /** Its sentences, so that one can be put right. */
+      parts?: { id: number; atMs: number; text: string; isCorrected: boolean }[];
+    }
+  | { type: 'gap'; whose: 'You' | 'Others' | 'everyone'; reason: GapReason; atMs: number; endMs: number };
 
 const PAUSE_MS = 5000;
 /** A new paragraph after this much quiet, or this much text, from one speaker. */
 const TURN_QUIET_MS = 20_000;
 const TURN_CHARS = 700;
+const SOMEONE_QUIET_MS = 700;
 const ECHO_WINDOW_MS = 2000;
 const ECHO_MIN_WORDS = 5;
 const ECHO_SHARE = 0.85;
 
-export const speakerOf = (track: 'tab' | 'mic'): Speaker => (track === 'mic' ? 'You' : 'Others');
+const sideOf = (track: 'tab' | 'mic'): 'You' | 'Others' => (track === 'mic' ? 'You' : 'Others');
+export const speakerOf = (segment: Pick<SegmentRow, 'track' | 'side' | 'isRoom'>): Speaker =>
+  segment.side === 'you'
+    ? 'You'
+    : segment.side === 'others'
+      ? 'Others'
+      : segment.isRoom
+        ? 'Someone'
+        : sideOf(segment.track);
 
 export function formatClock(ms: number): string {
   const total = Math.floor(ms / 1000);
@@ -133,7 +153,10 @@ function allTurns(segments: SegmentRow[], breaks: number[]): Turn[] {
     const isSame =
       turn &&
       last &&
-      turn.speaker === speakerOf(segment.track) &&
+      turn.speaker === speakerOf(segment) &&
+      (last.speakerName ?? null) === (segment.speakerName ?? null) &&
+      // In a room a pause is the only sign that somebody else may have begun.
+      (turn.speaker !== 'Someone' || segment.startMs - last.endMs <= SOMEONE_QUIET_MS) &&
       turn.mark === mark &&
       segment.startMs - last.endMs <= TURN_QUIET_MS &&
       turn.segments.reduce((sum, item) => sum + item.text.length, 0) < TURN_CHARS &&
@@ -141,7 +164,7 @@ function allTurns(segments: SegmentRow[], breaks: number[]): Turn[] {
     if (isSame) turn.segments.push(segment);
     else {
       turns.push({
-        speaker: speakerOf(segment.track),
+        speaker: speakerOf(segment),
         atMs: segment.startMs,
         mark,
         segments: [segment],
@@ -170,7 +193,7 @@ function gapsOf(track: 'tab' | 'mic', all: ChunkRow[], chunkMs: number): Gap[] {
   const add = (reason: GapReason, atMs: number, endMs: number) => {
     const last = gaps.at(-1);
     if (last?.reason === reason && atMs - last.endMs <= PAUSE_MS) last.endMs = endMs;
-    else gaps.push({ type: 'gap', whose: speakerOf(track), reason, atMs, endMs });
+    else gaps.push({ type: 'gap', whose: sideOf(track), reason, atMs, endMs });
   };
   // Where the last piece ended, and how many pieces since then never arrived.
   let endMs = 0;
@@ -196,6 +219,8 @@ export function buildTranscript(
   segments: SegmentRow[],
   chunks: ChunkRow[],
   chunkSeconds: number,
+  /** One microphone for everybody: its gaps are nobody's side. */
+  isOneTrack = false,
 ): TranscriptEntry[] {
   const others = gapsOf('tab', chunks, chunkSeconds * 1000);
   const gaps = gapsOf('mic', chunks, chunkSeconds * 1000).map((gap): Gap => {
@@ -206,7 +231,7 @@ export function buildTranscript(
         Math.abs(other.atMs - gap.atMs) <= 2000 &&
         Math.abs(other.endMs - gap.endMs) <= 2000,
     );
-    if (twin < 0) return gap;
+    if (twin < 0) return isOneTrack ? { ...gap, whose: 'everyone' } : gap;
     others.splice(twin, 1);
     return { ...gap, whose: 'everyone' };
   });
@@ -220,6 +245,13 @@ export function buildTranscript(
     atMs: turn.atMs,
     text: textOf(turn),
     mark: turn.mark,
+    name: turn.segments[0]?.speakerName ?? null,
+    parts: turn.segments.map((segment) => ({
+      id: segment.id,
+      atMs: segment.startMs,
+      text: segment.text,
+      isCorrected: segment.isCorrected ?? false,
+    })),
   }));
   return [...gaps, ...turns].sort((a, b) => a.atMs - b.atMs);
 }
