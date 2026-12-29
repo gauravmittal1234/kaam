@@ -26,6 +26,30 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.quoted {
+  margin-top: 8px;
+  white-space: normal;
+}
+.quoted summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+  list-style: none;
+  font: var(--t-label);
+  font-size: 13px;
+  color: var(--ind);
+}
+.quoted summary::-webkit-details-marker {
+  display: none;
+}
+.quoted > div {
+  padding-top: 8px;
+  border-top: 1px solid var(--line2);
+  font: 400 14px/20px var(--body);
+  color: var(--ink2);
+  white-space: pre-wrap;
+}
 .mine > .bubble {
   border-radius: 16px 4px 16px 16px;
   background: var(--ind-soft);

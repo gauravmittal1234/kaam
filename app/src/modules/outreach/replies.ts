@@ -52,6 +52,7 @@ import {
   TRACKER_STAGES,
   type ManualStage,
 } from './types';
+import { splitQuoted } from './quoted';
 
 /**
  * Replies. Rolish looks only at threads it started. What comes back is text from outside:
@@ -99,7 +100,9 @@ async function classify(
       task: 'outreach.classify_reply',
       system: CLASSIFY_SYSTEM,
       prompt: CLASSIFY_PROMPT,
-      data: [{ label: 'reply_untrusted', text: body.slice(0, MAX_REPLY_CHARS_FOR_AI) }],
+      data: [
+        { label: 'reply_untrusted', text: splitQuoted(body).own.slice(0, MAX_REPLY_CHARS_FOR_AI) },
+      ],
       schema: classifySchema,
       maxOutputTokens: 200,
     });

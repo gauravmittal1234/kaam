@@ -60,6 +60,7 @@ import {
   SEND_ATTEMPTS,
   type EvidenceItem,
 } from './types';
+import { splitQuoted } from './quoted';
 
 /**
  * Follow-ups and replies before they are sent. The system may draft one; it never sends
@@ -365,7 +366,7 @@ export async function runDraft(
         context: [
           {
             label: 'their_reply_untrusted',
-            text: (theirs?.body ?? '').slice(0, MAX_REPLY_CHARS_FOR_AI),
+            text: splitQuoted(theirs?.body ?? '').own.slice(0, MAX_REPLY_CHARS_FOR_AI),
           },
         ],
       });

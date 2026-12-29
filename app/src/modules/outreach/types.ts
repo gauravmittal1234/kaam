@@ -227,6 +227,8 @@ export interface ReplyView {
   receivedAt: Date;
   /** Untrusted text from outside. Render as text only. */
   body: string;
+  /** The earlier email their mail program put under it. Untrusted as well. */
+  quoted: string | null;
   category: ReplyCategory;
   categorySource: CategorySource;
   isUnread: boolean;

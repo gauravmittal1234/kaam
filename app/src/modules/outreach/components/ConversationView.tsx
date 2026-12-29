@@ -217,6 +217,12 @@ export function ConversationView({
               {/* Text from outside: rendered as text, never as markup. */}
               <div className={own.bubble} data-testid="reply-body">
                 {entry.reply.body}
+                {entry.reply.quoted ? (
+                  <details className={own.quoted}>
+                    <summary>Show the earlier email</summary>
+                    <div>{entry.reply.quoted.replace(/^[ \t]*(> ?)+/gm, '')}</div>
+                  </details>
+                ) : null}
               </div>
               {proposals[entry.reply.id]}
               <details className={own.sorted}>

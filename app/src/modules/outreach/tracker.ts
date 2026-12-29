@@ -59,6 +59,7 @@ import {
   UNREADABLE_REPLY,
   STAGE_LABEL,
 } from './types';
+import { splitQuoted } from './quoted';
 
 /** What the tracker, the funnel and the messages screens read. Everything is the caller's own. */
 
@@ -168,7 +169,11 @@ function messageView(
 
 /** What the candidate is shown as the text of a reply. */
 const readable = (row: ReplyRow) =>
-  row.bodyDeletedAt ? DELETED_REPLY : row.body.trim() === '' ? UNREADABLE_REPLY : row.body;
+  row.bodyDeletedAt
+    ? DELETED_REPLY
+    : row.body.trim() === ''
+      ? UNREADABLE_REPLY
+      : splitQuoted(row.body).own;
 
 const replyView = (row: ReplyRow, emails: MessageRow[]): ReplyView => ({
   id: row.id,
@@ -176,6 +181,7 @@ const replyView = (row: ReplyRow, emails: MessageRow[]): ReplyView => ({
   fromName: knownName(row.fromAddress, row.fromName, emails),
   receivedAt: row.receivedAt,
   body: readable(row),
+  quoted: row.bodyDeletedAt ? null : splitQuoted(row.body).quoted,
   category: row.category,
   categorySource: row.categorySource,
   isUnread: row.seenAt === null && isRealReply(row.category),
