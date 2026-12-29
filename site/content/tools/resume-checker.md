@@ -15,7 +15,7 @@ related: /tools/interview-questions/, /resume-templates/, /guides/resume-format-
 <div class="tool" id="missing">
 <form class="tool-in" data-tool novalidate>
 <div class="field"><label for="resume">Your resume, or a few lines of it</label><textarea id="resume" class="tall-in" rows="13" autocomplete="off" spellcheck="false" aria-describedby="resumeH resumeE" placeholder="Led the support team for the Pune centre&#10;Handled customer queries on call and chat"></textarea><p class="err" id="resumeE"></p><p class="hint" id="resumeH">Open your Word file or PDF, select all, copy, and paste here. It stays in this browser and is not sent or saved.</p></div>
-<div class="acts js-only"><button class="btn" type="submit" id="read">Find the missing lines</button><button class="btn line" type="button" id="sample">Try a sample</button></div>
+<div class="acts js-only"><button class="btn" type="submit" id="read">Find the missing lines</button><button class="btn line" type="button" id="try-sample">Try a sample</button></div>
 </form>
 <div class="tool-out" id="ask">
 <p class="out-l">An example</p>
