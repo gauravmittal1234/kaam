@@ -1,4 +1,4 @@
-import { listMatches, type MatchList } from '@/modules/matching';
+import { getMatchReadiness, listMatches, type MatchList } from '@/modules/matching';
 import { listOwnOffers } from '@/modules/offers';
 import { listAppliedRoleIds } from '@/modules/outreach';
 import { getPitchIdsForRoles } from '@/modules/pitch';
@@ -68,4 +68,11 @@ export async function nextPitchHref(userId: number, now: Date): Promise<string> 
   return best && canStartToday(routes.get(best.roleId))
     ? `/pitches/new?role=${best.roleId}`
     : '/matches';
+}
+
+/** The job the guided tour shows: the one Home suggests, or else the first there is. */
+export async function bestJobId(userId: number, now = new Date()): Promise<number | null> {
+  if ((await getMatchReadiness(userId)).status !== 'ready') return null;
+  const { best, fresh } = await freshMatches(userId, now);
+  return (best ?? fresh[0])?.roleId ?? null;
 }

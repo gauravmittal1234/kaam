@@ -34,7 +34,11 @@ const SOURCE: Record<Source, { from: string; text: string }> = {
   you: { from: 'Yours', text: 'You wrote this line. Rolish leaves it as it is.' },
 };
 
-export function TryCandidate() {
+export function TryCandidate({
+  end = { href: '/matches', label: 'See your own jobs' },
+}: {
+  end?: { href: string; label: string };
+}) {
   const [at, setAt] = useState(0);
   const [skills, setSkills] = useState<Skill[]>(['SQL', 'Pricing']);
   const [city, setCity] = useState<City>('Bengaluru');
@@ -53,7 +57,7 @@ export function TryCandidate() {
     <Try
       at={at}
       onGo={setAt}
-      end={{ href: '/matches', label: 'See your own jobs' }}
+      end={end}
       steps={[
         {
           title: 'Jobs that fit come to you',

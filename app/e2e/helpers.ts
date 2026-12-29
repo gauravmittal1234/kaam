@@ -61,7 +61,21 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-/** Sign in as a brand-new fictional person and wait for their home screen. */
+/**
+ * The guided tour is offered to everybody new. Tests about something else answer "Not now", as a
+ * person would, and go on once the server knows.
+ */
+export async function closeTour(page: Page): Promise<void> {
+  const tour = page.getByTestId('tour');
+  const notNow = tour.getByRole('button', { name: 'Not now' });
+  await expect(notNow).toBeVisible();
+  const kept = page.waitForResponse((response) => response.request().method() === 'POST');
+  await notNow.click();
+  await kept;
+  await expect(tour).toHaveCount(0);
+}
+
+/** Sign in as a brand-new fictional person, close the tour and wait for their home screen. */
 export async function signInAsNew(
   page: Page,
   browser: Browser,
@@ -74,6 +88,7 @@ export async function signInAsNew(
   await page.getByLabel('Code').fill(await readSignInCode(browser, baseURL, email));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(kind === 'candidate' ? /\/home$/ : /\/hiring$/);
+  await closeTour(page);
   return email;
 }
 

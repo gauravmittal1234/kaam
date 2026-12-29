@@ -108,6 +108,9 @@ export default async function SignInPage({ searchParams }: Props) {
         <main id="main" tabIndex={-1} className={styles.main}>
           {form}
           {ask}
+          <p className={styles.ask}>
+            New here? <Link href="/see-how-it-works">See how it works</Link>
+          </p>
         </main>
         {/* Both sides are here, and SignIn.module.css shows the one that is chosen. */}
         <aside className={styles.panel} aria-label={`About ${config.appName}`}>

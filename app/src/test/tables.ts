@@ -25,6 +25,7 @@ export const APPLICATION_TABLES = [
   'company_follows',
   'funnel_goals',
   'guide_marks',
+  'guide_tours',
   'spoken_answers',
   'spoken_sets',
   'resume_page_addresses',

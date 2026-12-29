@@ -44,6 +44,7 @@ export function WebStage({
     <section
       ref={table}
       id="stage"
+      data-tour="web-resume"
       className={styles.stage}
       aria-label={`Your page in ${info.label}`}
     >

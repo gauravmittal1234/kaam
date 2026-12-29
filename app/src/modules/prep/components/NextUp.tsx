@@ -30,6 +30,7 @@ export function NextUp({
   const practice = `/prep/${it.id}/practice`;
   return (
     <section
+      data-tour="next-prep"
       className={styles.next}
       data-testid={prep ? 'prep-item' : 'prep-upcoming'}
       aria-labelledby="next-up"

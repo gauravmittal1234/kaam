@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import { bestJobId } from '@/app/(candidate)/fresh-matches';
 import { findJobsAction } from '@/app/actions/matches';
 import { UnsavedOwner } from '@/components/forms/unsaved';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
-import { candidateFactsOf, listTips } from '@/modules/guide';
-import { TipHost } from '@/modules/guide/components';
+import { candidateFactsOf, getTour, listTips, tourHref } from '@/modules/guide';
+import { TourHost } from '@/modules/guide/components';
 import { countSteps, listNextSteps } from '@/modules/next-steps';
 import { arePlansOn } from '@/modules/plans';
 import { Shell } from './Shell';
@@ -13,9 +14,10 @@ import { TopBar } from './TopBar';
 /** Every candidate screen: signed in, and a candidate, inside the candidate's navigation. */
 export async function CandidateFrame({ children }: { children: ReactNode }) {
   const user = await requirePageUser('candidate');
-  const [steps, tips] = await Promise.all([
+  const [steps, tips, tour] = await Promise.all([
     listNextSteps(user.id),
     listTips(user, candidateFactsOf(user.id)),
+    getTour(user, { facts: candidateFactsOf(user.id), findJob: () => bestJobId(user.id) }),
   ]);
   const waiting = countSteps(steps);
   const interview = steps.find((step) => step.key.startsWith('interview-') && step.when);
@@ -84,16 +86,17 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
               ? [{ href: '/plans', label: 'Plans and passes', icon: 'rupee' as const }]
               : []),
             { href: '/account', label: 'Account', icon: 'gear' },
-            { href: '/how-it-works', label: 'How Rolish works', icon: 'info' },
+            { href: tourHref('candidate'), label: 'Take the tour', icon: 'flag', words: 'help guide' },
+            { href: '/how-it-works', label: 'How Rolish works', icon: 'info', words: 'help' },
           ],
         ]}
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Candidate' }}
       />
-      <TipHost tips={tips}>
+      <TourHost tour={tour} tips={tips}>
         <Shell tabs>
           <UnsavedOwner id={user.id}>{children}</UnsavedOwner>
         </Shell>
-      </TipHost>
+      </TourHost>
     </>
   );
 }
