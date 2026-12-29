@@ -68,6 +68,10 @@ test('a candidate sees ranked matches with reasons, filters, saves, dismisses wi
   await expect(
     page.getByRole('list', { name: 'Your best matches' }).getByRole('link').first(),
   ).toHaveText(RANKED[0] as string);
+  // The same jobs in the same order as on Jobs.
+  await expect(
+    page.getByRole('list', { name: 'Your best matches' }).getByRole('heading'),
+  ).toHaveText(RANKED.slice(0, 4) as string[]);
   await expectNoSidewaysScroll(page);
   await page.getByRole('link', { name: 'See all', exact: true }).first().click();
   await expect(page).toHaveURL(/\/matches$/);

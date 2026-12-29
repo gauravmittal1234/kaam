@@ -36,6 +36,10 @@ test('a candidate pastes a resume, checks what was read, confirms, and sets pref
   await page.getByLabel('Resume text').fill('Just a line.');
   await page.getByRole('button', { name: 'Read this text' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'too short' })).toBeVisible();
+  // It was about those words: with the full text in the box nothing is wrong any more.
+  await page.getByLabel('Resume text').fill(RESUME_TEXT);
+  await expect(page.getByRole('alert').filter({ hasText: 'too short' })).toHaveCount(0);
+  await expect(page.getByLabel('Resume text')).not.toHaveAttribute('aria-invalid', 'true');
 
   await pasteResumeAndWait(page);
   expect(new URL(page.url()).search).toBe('');
@@ -328,7 +332,11 @@ test('only what was not found is asked, one at a time, and what is left out stay
   );
   await expect(check).toContainText('We read your headline as');
   await expect(check).toContainText('1 of 6');
+  await expect(page.getByText(/Look first at the 6 we could not find/)).toBeVisible();
   await press('Right');
+  // The line at the top says what is left now.
+  await expect(page.getByText(/5 of 6 are still to be looked at/)).toBeVisible();
+  await expect(page.getByText(/Look first at/)).toHaveCount(0);
   await expect(check).toContainText('2 of 6');
   await expect(check.getByRole('heading')).toBeFocused();
   await kept;

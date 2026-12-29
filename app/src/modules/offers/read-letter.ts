@@ -1,4 +1,4 @@
-import { isDay, writeDay } from '@/lib/india-time';
+import { isDay } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 
 /**
@@ -214,23 +214,25 @@ const NAMES: Record<LetterFact, string> = {
 };
 
 /** What to say about it: what was filled in, what was not and why, and what is still to ask. */
-export function sayLetter(facts: LetterFacts, filled: LetterFact[]): string {
+export function sayLetter(facts: LetterFacts, filled: LetterFact[]): string[] {
   const { ctcYearly, fixedYearly, unclear = [] } = facts;
-  const write = (fact: LetterFact) => {
-    const value = facts[fact] as string | number;
-    if (typeof value === 'number') return shortRupees(value);
-    return fact === 'startDate' || fact === 'answerBy' ? writeDay(value) : value;
-  };
+  const names = (list: LetterFact[]) =>
+    list
+      .map((fact) => NAMES[fact])
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' and $1');
   const parts = [
     filled.length > 0
-      ? `Filled in ${filled.map((fact) => `${NAMES[fact]} ${write(fact)}`).join(', ')}. Check it below.`
+      ? `Filled in ${names(filled)}. Check ${filled.length > 1 ? 'them' : 'it'} below.`
       : null,
     ctcYearly && !fixedYearly
       ? `The CTC is ${shortRupees(ctcYearly)}, and the text does not say how much of it is fixed. How does it split into fixed and variable?`
       : null,
     unclear.length > 0
-      ? `The text gives more than one answer for ${unclear.map((fact) => NAMES[fact]).join(' and ')}, so that is left to you.`
+      ? `The text gives more than one answer for ${names(unclear)}, so that is left to you.`
       : null,
-  ].filter(Boolean);
-  return parts.join(' ') || 'Nothing in it says for certain what it is. Fill it in below.';
+  ].filter((part) => part !== null);
+  return parts.length > 0
+    ? parts
+    : ['Nothing in it says for certain what it is. Fill it in below.'];
 }

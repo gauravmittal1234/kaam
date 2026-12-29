@@ -59,7 +59,7 @@ describe('the figures', () => {
   it('leaves out what is said in two ways, and says so', () => {
     const facts = readLetter('Fixed pay: ₹40 lakh\nFixed pay: ₹42 lakh');
     expect(facts).toEqual({ unclear: ['fixedYearly'] });
-    expect(sayLetter(facts, [])).toContain('more than one answer for fixed pay');
+    expect(sayLetter(facts, []).join()).toContain('more than one answer for fixed pay');
   });
 });
 
@@ -118,12 +118,15 @@ describe('the names and the days', () => {
 describe('what is said about it', () => {
   it('names what was filled in, and asks how a CTC splits', () => {
     const facts = readLetter('Company: Lantern Labs\nCTC: Rs 48,00,000\nValid till 5 Jan 2027');
-    expect(sayLetter(facts, ['company', 'answerBy'])).toBe(
-      'Filled in company Lantern Labs, answer by Tue 5 Jan 2027. Check it below. The CTC is ₹48 lakh, and the text does not say how much of it is fixed. How does it split into fixed and variable?',
-    );
+    expect(sayLetter(facts, ['company', 'answerBy'])).toEqual([
+      'Filled in company and answer by. Check them below.',
+      'The CTC is ₹48 lakh, and the text does not say how much of it is fixed. How does it split into fixed and variable?',
+    ]);
   });
 
   it('says so when nothing was certain', () => {
-    expect(sayLetter({}, [])).toBe('Nothing in it says for certain what it is. Fill it in below.');
+    expect(sayLetter({}, [])).toEqual([
+      'Nothing in it says for certain what it is. Fill it in below.',
+    ]);
   });
 });

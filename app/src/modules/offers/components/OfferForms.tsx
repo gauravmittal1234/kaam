@@ -668,7 +668,7 @@ function OutsideFields({
     facts: LetterFacts;
     values: Partial<Filled>;
   }>({ times: 0, facts: {}, values: {} });
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<string[]>([]);
   const paste = (text: string, form: HTMLFormElement | null) => {
     const facts = readLetter(text, indiaDate(new Date()));
     // What was typed by hand stays; what an earlier paste filled in gives way.
@@ -694,7 +694,7 @@ function OutsideFields({
       if (facts[fact]) filled.push(fact);
       if (values[fact] !== was) hasChanged = true;
     }
-    setSaid(text.trim() ? sayLetter(facts, filled) : null);
+    setSaid(text.trim() ? sayLetter(facts, filled) : []);
     setRead({ times: read.times + (hasChanged ? 1 : 0), facts, values });
     if (text.trim()) onOpen();
   };
@@ -710,9 +710,13 @@ function OutsideFields({
             placeholder="The email or letter. We pick out the company, the role, the pay and the dates."
             onChange={(event) => paste(event.target.value, event.target.form)}
           />
-          <p role="status" className={styles.found} hidden={!said}>
+          <p role="status" className={styles.found} hidden={said.length === 0}>
             <Icon name="idea" size="sm" />
-            {said}
+            <span>
+              {said.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </span>
           </p>
         </div>
       )}
