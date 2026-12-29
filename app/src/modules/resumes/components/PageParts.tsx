@@ -105,7 +105,6 @@ export function PageParts({
                 <label>
                   <input
                     type="checkbox"
-                    className="visually-hidden"
                     checked={!isHidden}
                     aria-label={`Show ${label}`}
                     onChange={() => toggle(part)}

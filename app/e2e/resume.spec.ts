@@ -31,17 +31,6 @@ const preview = (page: Page) => page.getByTestId('resume-preview');
 /** Beside the page, or under it on a phone, is one panel: the template, or what it says. */
 const showContent = (page: Page) =>
   page.getByRole('button', { name: 'Content', exact: true }).click();
-/** On a phone the web page's designs and its settings take turns. */
-async function showWeb(page: Page, part: 'Design' | 'Address and contact'): Promise<void> {
-  if ((page.viewportSize()?.width ?? 0) > 900) return;
-  const tab = page.getByRole('button', { name: part, exact: true });
-  // A press before the page is ready does nothing.
-  await expect(async () => {
-    await tab.click();
-    await expect(tab).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
-  }).toPass();
-}
-
 async function downloaded(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer }> {
   const waiting = page.waitForEvent('download');
   await button.click();
@@ -143,8 +132,6 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   const web = page.getByTestId('web-preview');
   await expect(web).toContainText('Asha Sample');
   await expect(web).not.toContainText('asha.reach@example.test');
-  // The page itself is first, and what changes it is under it.
-  await showWeb(page, 'Address and contact');
   await page.getByLabel('Address').fill('admin');
   await expect(page.getByText('That address is kept for Rolish.')).toBeVisible();
   const address = `asha-${Date.now()}`;
@@ -158,10 +145,16 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(web).toContainText('Asha Sample');
   await expectNoSidewaysScroll(page);
   // Another design is one press, and it is the one that goes on the web.
-  await showWeb(page, 'Design');
-  await page.getByText('Metro line', { exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Metro line', exact: true })).toBeChecked();
-  await expect(web.locator('.wr-metro')).toBeVisible();
+  await page.getByText('Timeline', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Timeline', exact: true })).toBeChecked();
+  await expect(web.locator('.wr-timeline')).toBeVisible();
+  // What they look for, and a part that is moved and one that is left off.
+  await page.getByRole('button', { name: 'Words', exact: true }).click();
+  await page.getByLabel('Looking for').fill('Product roles in Pune, from March');
+  await expect(web).toContainText('Product roles in Pune, from March');
+  await page.getByRole('button', { name: 'Move Skills up' }).click();
+  await page.getByRole('checkbox', { name: 'Show Education' }).uncheck();
+  await expect(web.getByRole('heading', { name: 'Education' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toHaveAttribute('href', `${baseURL}/r/${address}`);
   // They are brought to it, wherever they pressed.
@@ -178,11 +171,18 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   expect(response?.headers()['x-robots-tag']).toContain('noindex');
   expect(response?.headers()['referrer-policy']).toBe('no-referrer');
   await expect(outside.getByRole('heading', { level: 1, name: 'Asha Sample' })).toBeVisible();
-  await expect(outside.getByRole('link', { name: 'asha.reach@example.test' })).toBeVisible();
+  // At the top and again at the end, where they have read enough to write.
+  const write = outside.getByRole('link', { name: 'asha.reach@example.test' });
+  await expect(write.first()).toBeVisible();
+  await expect(write).toHaveCount(2);
   await expect(outside.locator('body')).not.toContainText('98765');
   await expect(outside.locator('body')).not.toContainText('Led a team of 6');
-  expect(await outside.locator('script').count()).toBe(0);
-  await expect(outside.locator('.wr-metro')).toBeVisible();
+  expect(await outside.locator('script').count()).toBe(1);
+  // Its own script ran, under the same rules as every other page.
+  await expect(outside.locator('.wr.is-live')).toBeVisible();
+  await expect(outside.locator('.wr-timeline')).toBeVisible();
+  await expect(outside.locator('body')).toContainText('Product roles in Pune, from March');
+  await expect(outside.getByRole('heading', { name: 'Education' })).toHaveCount(0);
   expect(await visitor.cookies()).toEqual([]);
   await expectNoSidewaysScroll(outside);
   const file = await downloaded(outside, outside.getByRole('link', { name: 'Download PDF' }));
@@ -201,7 +201,6 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(page.getByText('Your resume has changed: update the page.')).toBeVisible();
   await page.getByRole('button', { name: 'Update the page' }).click();
   await expect(page.getByText('Your resume has changed: update the page.')).toBeHidden();
-  await showWeb(page, 'Address and contact');
   await expect(page.getByRole('button', { name: 'Up to date' })).toBeDisabled();
   await outside.reload();
   await expect(outside.getByRole('heading', { name: 'Summary' })).toHaveCount(0);
@@ -228,7 +227,6 @@ test('staff take a page down, and its owner is told and cannot put it back', asy
   runScript('scripts/e2e-seed-matches.ts', email);
   await page.goto('/resume/web');
   const address = `asha-s${Date.now()}`;
-  await showWeb(page, 'Address and contact');
   await page.getByLabel('Address').fill(address);
   // Nothing goes live until it is said how people can reach them, or that nobody can.
   await page.getByRole('button', { name: 'Publish' }).click();

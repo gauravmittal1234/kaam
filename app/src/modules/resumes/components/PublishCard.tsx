@@ -132,7 +132,6 @@ export function PublishCard({
                 <label key={key} className={styles.line}>
                   <input
                     type="checkbox"
-                    className="visually-hidden"
                     checked={contact[key] && values[key] !== ''}
                     disabled={value === ''}
                     onChange={(event) => {
@@ -179,7 +178,6 @@ export function PublishCard({
         <label className={styles.line}>
           <input
             type="checkbox"
-            className="visually-hidden"
             checked={isListed}
             onChange={(event) => onDraft({ isListed: event.target.checked })}
           />
