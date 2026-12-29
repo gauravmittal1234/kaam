@@ -9,7 +9,7 @@ import {
 import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
 import { listForApplication, openInterviewText } from '@/modules/interviews';
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
-import { listOffersForApplication } from '@/modules/offers';
+import { listOffersForApplication, postedTerms } from '@/modules/offers';
 import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
 
 export const metadata: Metadata = { title: 'Application' };
@@ -48,15 +48,12 @@ export default async function ApplicationPage({
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   const { action: mainAction } = nextMove(application.state);
-  const pay = role?.pay;
   const terms = {
     applicationId: application.applicationId,
     candidateName: application.candidateName,
     openInterview: openInterviewText(interviews),
     startWith: role?.engagement ?? undefined,
-    // Only a yearly figure in rupees says anything about fixed pay for a year.
-    posted:
-      pay?.interval === 'year' && pay.currency === 'INR' ? { low: pay.min, high: pay.max } : null,
+    posted: postedTerms({ engagement: role?.engagement ?? null, pay: role?.pay ?? null }),
   };
   const hasLiveOffer = offers.some(({ status }) => status === 'open' || status === 'accepted');
   return (

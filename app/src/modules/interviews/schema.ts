@@ -1,4 +1,4 @@
-import { integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, smallint, timestamp, varchar } from 'drizzle-orm/pg-core';
 import type { InterviewFormat, InterviewSource, InterviewStatus } from './types';
 
 /** Drizzle definitions for interviews. The SQL in `drizzle/` is the source of truth. */
@@ -27,6 +27,8 @@ export const interviews = pgTable('interviews', {
   startsAt: ts('starts_at'),
   endsAt: ts('ends_at'),
   bookedAt: ts('booked_at'),
+  /** Someone else takes it: it may stand beside another of the same organiser. */
+  mayOverlap: boolean('may_overlap').notNull().default(false),
   givenUpStartsAt: ts('given_up_starts_at'),
   givenUpEndsAt: ts('given_up_ends_at'),
   changeNote: varchar('change_note', { length: 500 }).notNull().default(''),
@@ -43,5 +45,6 @@ export const interviewSlots = pgTable('interview_slots', {
   interviewId: integer('interview_id').notNull(),
   round: smallint('round').notNull(),
   startsAt: ts('starts_at').notNull(),
+  mayOverlap: boolean('may_overlap').notNull().default(false),
   createdAt: ts('created_at').notNull().defaultNow(),
 });

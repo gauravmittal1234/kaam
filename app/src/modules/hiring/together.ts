@@ -2,10 +2,10 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
 import { companies, roles, users } from '@/lib/db/schema';
+import type { Engagement } from '@/lib/engagement';
 import { errors } from '@/lib/errors';
 import { COMPANY_IS_REVIEWED, lockCompanyStanding } from '@/modules/companies';
 import type { HiringActor } from './access';
-import type { PostedYearly } from '@/lib/pay-figures';
 import { cancelInterviewsOf, insertStageEvent, updateStage } from './application-queries';
 import { inTransaction } from './queries';
 import { applications, type ApplicationStage } from './schema';
@@ -25,8 +25,14 @@ export interface SharedApplication {
   roleTitle: string;
   candidateUserId: number;
   pitchId: number;
-  /** What the role's own posting pays for a year, in rupees. Null: not posted that way. */
-  postedYearly: PostedYearly | null;
+  /** What the role's own posting says. Null for whatever it does not say. */
+  engagement: Engagement | null;
+  pay: {
+    min: number | null;
+    max: number | null;
+    currency: string | null;
+    interval: string | null;
+  };
   /** False while Rolish has not reviewed the company, or has it on hold. */
   isCompanyReviewed: boolean;
 }
@@ -50,6 +56,7 @@ async function lockApplication(
       roleTitle: roles.title,
       candidateUserId: applications.candidateUserId,
       pitchId: applications.pitchId,
+      engagement: roles.engagement,
       payMin: roles.payMin,
       payMax: roles.payMax,
       payCurrency: roles.payCurrency,
@@ -71,11 +78,9 @@ async function lockApplication(
   if (!row) throw errors.notFound(NOT_FOUND);
   const standing = await lockCompanyStanding(tx, row.companyId);
   const { payMin, payMax, payCurrency, payInterval, ...application } = row;
-  const isYearly = payInterval === 'year' && payCurrency === 'INR';
   return {
     ...application,
-    postedYearly:
-      isYearly && (payMin !== null || payMax !== null) ? { low: payMin, high: payMax } : null,
+    pay: { min: payMin, max: payMax, currency: payCurrency, interval: payInterval },
     isCompanyReviewed: standing?.isReviewed ?? false,
   };
 }

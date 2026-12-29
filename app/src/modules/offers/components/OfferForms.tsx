@@ -29,12 +29,23 @@ import {
   type Engagement,
   type RatePeriod,
 } from '@/lib/engagement';
-import { outsidePosted } from '@/lib/pay-figures';
-import { moneyInWords, parseLakh, parseRupees, shortRupees } from '@/lib/rupees';
+import { indiaDate } from '@/lib/india-time';
+import { parseLakh, parseRupees, shortRupees } from '@/lib/rupees';
+import { doubtsOf, postedForAYear, type PostedTerms } from '../doubts';
 import { readLetter, type LetterFacts } from '../read-letter';
-import { amountsProblem, ESOP_LIMIT, NOTE_LIMIT, partProblem, type OfferTerms } from '../types';
+import {
+  answerByProblem,
+  ESOP_LIMIT,
+  isSameOffer,
+  NOTE_LIMIT,
+  partProblem,
+  sharesProblem,
+  startProblem,
+  teamOfferProblem,
+  type OfferTerms,
+} from '../types';
 import { OfferSheet } from './OfferSheet';
-import { PayBar, type PostedPay } from './PayBar';
+import { PayBar } from './PayBar';
 import styles from './sheet.module.css';
 
 export interface OfferFormValues extends OfferTerms {
@@ -48,6 +59,35 @@ const PERIODS: Record<Exclude<Engagement, 'full_time'>, RatePeriod[]> = {
   project: ['project', 'day', 'month'],
 };
 
+/** A day that is checked once it has been left. */
+function DayField({
+  value,
+  onDay,
+  check,
+  ...rest
+}: {
+  label: string;
+  name: string;
+  value: string;
+  onDay: (day: string) => void;
+  check: (day: string | null) => string | null;
+}) {
+  const [isLeft, setLeft] = useState(false);
+  return (
+    <Field
+      {...rest}
+      type="date"
+      value={value}
+      error={isLeft ? check(value || null) : null}
+      onBlur={() => setLeft(true)}
+      onChange={(event) => {
+        onDay(event.target.value);
+        setLeft(false);
+      }}
+    />
+  );
+}
+
 function TermFields({
   initial,
   startWith,
@@ -58,9 +98,26 @@ function TermFields({
   startWith: Engagement;
   side: 'hiring' | 'candidate';
   /** What the role was posted with. The hiring team only. */
-  posted?: PostedPay | null;
+  posted?: PostedTerms | null;
 }) {
   const [engagement, setEngagement] = useState(initial?.engagement ?? startWith);
+  const [fixed, setFixed] = useState(initial?.fixedYearly ?? null);
+  const [period, setPeriod] = useState(initial?.ratePeriod ?? null);
+  const [start, setStart] = useState(initial?.startDate ?? '');
+  const [answer, setAnswer] = useState(initial?.answerBy ?? '');
+  const [today] = useState(() => indiaDate(new Date()));
+  const isTeam = side === 'hiring';
+  /** A part beside the fixed pay: a figure of its own, and in proportion to it. */
+  const checkPart = (part: 'variableYearly' | 'joiningBonus') => (rupees: number | null) =>
+    partProblem(part === 'joiningBonus' ? 'joining bonus' : 'variable pay', rupees) ??
+    (isTeam
+      ? sharesProblem({
+          fixedYearly: fixed,
+          variableYearly: null,
+          joiningBonus: null,
+          [part]: rupees,
+        })
+      : null);
   const esop = (
     <TextAreaField
       label="ESOP, if any"
@@ -76,15 +133,22 @@ function TermFields({
     />
   );
   const startDate = (
-    <Field
+    <DayField
       label="Start date"
       name="startDate"
-      type="date"
-      defaultValue={initial?.startDate ?? ''}
+      value={start}
+      onDay={setStart}
+      check={(day) => (isTeam ? startProblem(day, today) : null)}
     />
   );
   const answerBy = (
-    <Field label="Answer by" name="answerBy" type="date" defaultValue={initial?.answerBy ?? ''} />
+    <DayField
+      label="Answer by"
+      name="answerBy"
+      value={answer}
+      onDay={setAnswer}
+      check={(day) => (isTeam ? answerByProblem(day, start || null, today) : null)}
+    />
   );
   const note = (
     <TextAreaField
@@ -95,6 +159,8 @@ function TermFields({
       defaultValue={initial?.note}
     />
   );
+  const periods = engagement === 'full_time' ? [] : PERIODS[engagement];
+  const ratePeriod = period && periods.includes(period) ? period : (periods[0] ?? 'month');
   return (
     <>
       <Segmented
@@ -112,7 +178,11 @@ function TermFields({
       {engagement === 'full_time' ? (
         <>
           {side === 'hiring' ? (
-            <PayBar posted={posted} defaultValue={initial?.fixedYearly ?? null} />
+            <PayBar
+              posted={posted ? postedForAYear(posted) : null}
+              defaultValue={fixed}
+              onAmount={setFixed}
+            />
           ) : (
             <LakhField
               label="Fixed pay for a year"
@@ -127,7 +197,7 @@ function TermFields({
               label="Variable for a year"
               name="variableYearly"
               hint="In lakh, if all targets are met"
-              check={(rupees) => partProblem('variable pay', rupees)}
+              check={checkPart('variableYearly')}
               rupees={initial?.variableYearly}
             />
             <LakhField
@@ -135,7 +205,7 @@ function TermFields({
               name="joiningBonus"
               hint="In lakh, paid once"
               period="once"
-              check={(rupees) => partProblem('joining bonus', rupees)}
+              check={checkPart('joiningBonus')}
               rupees={initial?.joiningBonus}
             />
           </div>
@@ -143,14 +213,21 @@ function TermFields({
       ) : (
         <>
           <div className={styles.pair}>
-            <RupeeField label="Rate (₹)" name="rate" required defaultValue={initial?.rate ?? ''} />
+            <RupeeField
+              label="Rate (₹)"
+              name="rate"
+              required
+              missing="Enter the rate, in rupees."
+              period={ratePeriod}
+              defaultValue={initial?.rate ?? ''}
+            />
             <SelectField
               label="The rate is"
               name="ratePeriod"
-              key={engagement}
-              defaultValue={initial?.ratePeriod ?? PERIODS[engagement][0]}
+              value={ratePeriod}
+              onChange={(event) => setPeriod(event.target.value as RatePeriod)}
             >
-              {PERIODS[engagement].map((each) => (
+              {periods.map((each) => (
                 <option key={each} value={each}>
                   {RATE_PERIOD_TEXT[each]}
                 </option>
@@ -221,6 +298,7 @@ function termsFrom(form: FormData) {
 }
 
 type Typed = ReturnType<typeof termsFrom>;
+const NOTHING_POSTED: PostedTerms = { engagement: null, pay: null };
 
 /**
  * The hiring team records an offer, or changes the terms of the open one. Two steps: the terms,
@@ -231,7 +309,7 @@ export function OfferForm({
   candidateName,
   current,
   startWith = 'full_time',
-  posted = null,
+  posted = NOTHING_POSTED,
   openInterview = null,
   isMain,
 }: {
@@ -241,8 +319,8 @@ export function OfferForm({
   current?: OfferFormValues & { id: number };
   /** What the role was posted as. */
   startWith?: Engagement;
-  /** The pay on the role's own posting, marked under the bar. */
-  posted?: PostedPay | null;
+  /** What the role's own posting says. Its pay is marked under the bar. */
+  posted?: PostedTerms;
   /** An interview still to come, in a sentence: "Interview times are waiting for their answer." */
   openInterview?: string | null;
   /** The one filled button of its page. */
@@ -260,7 +338,7 @@ export function OfferForm({
     setChecked(null);
     setError(null);
   };
-  const side = checked ? outsidePosted(checked.fixedYearly, posted) : null;
+  const doubts = checked ? doubtsOf(checked, { posted, current }) : [];
 
   useEffect(() => {
     // The other step takes the place of this one: the keyboard goes with it.
@@ -318,10 +396,16 @@ export function OfferForm({
           aria-label={label}
           // Kept on the page while the offer is checked, so that going back loses nothing.
           hidden={checked !== null}
+          // What was wrong may be right now. It is asked again on the way on.
+          onChange={() => setError(null)}
           onSubmit={(event) => {
             event.preventDefault();
             const typed = termsFrom(new FormData(event.currentTarget));
-            const problem = amountsProblem(typed);
+            const problem =
+              teamOfferProblem(typed, indiaDate(new Date())) ??
+              (current && isSameOffer(current, typed)
+                ? 'These are the terms they already have. Change something first.'
+                : null);
             setError(problem);
             if (!problem) setChecked(typed);
           }}
@@ -340,7 +424,7 @@ export function OfferForm({
               run(
                 () =>
                   makeOfferAction(applicationId, checked, current?.id ?? null, {
-                    isOutsidePostedMeant: chosen.get('isMeant') === 'on',
+                    meant: chosen.getAll('meant').map(String),
                     ...(interviews === null ? {} : { interviews }),
                   }),
                 close,
@@ -350,22 +434,22 @@ export function OfferForm({
             <div ref={top} tabIndex={-1} className={styles.checked} data-testid="offer-check">
               <OfferSheet offer={{ ...checked, source: 'rolish' }} side="candidate" />
             </div>
-            {side && posted ? (
-              <div className={styles.outside}>
+            {doubts.map((doubt) => (
+              <Fieldset
+                key={doubt.key}
+                className={styles.outside}
+                missing="Tick this if you mean it, or go back and change it."
+              >
                 <p>
                   <Icon name="info" size="sm" />
-                  <span>
-                    {shortRupees(checked.fixedYearly ?? 0)} fixed is {side} than the{' '}
-                    {moneyInWords({ min: posted.low, max: posted.high, interval: 'year' })} you
-                    posted on the role.
-                  </span>
+                  <span>{doubt.text}</span>
                 </p>
                 <label className={styles.tick}>
-                  <input type="checkbox" name="isMeant" required />
-                  Yes, I mean to offer {side} than we posted
+                  <input type="checkbox" name="meant" value={doubt.key} required />
+                  {doubt.meant}
                 </label>
-              </div>
-            ) : null}
+              </Fieldset>
+            ))}
             {openInterview ? (
               <Fieldset className={styles.keep} missing="Choose what happens to the interview.">
                 <legend>{openInterview}</legend>

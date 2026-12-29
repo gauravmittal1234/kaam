@@ -26,12 +26,20 @@ export function payScale(posted: PostedPay | null, current: number | null) {
 export function PayBar({
   posted,
   defaultValue,
+  onAmount,
 }: {
   posted: PostedPay | null;
   defaultValue: number | null;
+  /** Told of every change, in whole rupees. */
+  onAmount?: (rupees: number | null) => void;
 }) {
-  const [typed, setTyped] = useState(defaultValue ? lakhOf(defaultValue) : '');
-  const { from, to, step } = payScale(posted, defaultValue);
+  const [typed, setOwn] = useState(defaultValue ? lakhOf(defaultValue) : '');
+  const setTyped = (next: string) => {
+    setOwn(next);
+    onAmount?.(parseLakh(next) || null);
+  };
+  // Set once: a scale that moved under the thumb could not be aimed at.
+  const [{ from, to, step }] = useState(() => payScale(posted, defaultValue));
   const parsed = parseLakh(typed);
   const amount = parsed === null || Number.isNaN(parsed) ? null : parsed;
   const at = (figure: number) =>

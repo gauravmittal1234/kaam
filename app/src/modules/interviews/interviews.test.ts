@@ -22,6 +22,7 @@ import {
   listBookedInterviews,
   listForApplication,
   listOwnInterviews,
+  listTeamBusy,
   listUpcomingForCompany,
   proposeInterview,
   proposeNewTimes,
@@ -288,7 +289,7 @@ describe('times under concurrency', () => {
     const { interviewId: forBela } = await proposeInterview(
       world.priya.actor,
       applicationId,
-      { ...PROPOSAL, slots: ['2026-12-28T11:00'] },
+      { ...PROPOSAL, slots: ['2026-12-28T11:00'], isOverlapMeant: true },
       now,
     );
     const belas = (await listOwnInterviews(bela, now))[0]!;
@@ -301,6 +302,62 @@ describe('times under concurrency', () => {
       (results.find((each) => each.status === 'rejected') as PromiseRejectedResult).reason,
     ).toMatchObject({ code: 'conflict', message: expect.stringMatching(/taken/) });
     expect(await listUpcomingForCompany(world.priya.actor, now)).toHaveLength(1);
+  });
+
+  it('says what a time runs into, and offers it only when that is meant', async () => {
+    const { bela, applicationId } = await secondApplication();
+    await propose({ slots: ['2026-12-28T10:30'] });
+    const offer = (slots: string[], isOverlapMeant = false, actor = world.priya.actor) =>
+      proposeInterview(actor, applicationId, { ...PROPOSAL, slots, isOverlapMeant }, now);
+    expect(await listTeamBusy(world.ravi.actor, now)).toMatchObject([
+      { kind: 'offered', from: '2026-12-28T10:30', to: '2026-12-28T11:15', isYours: false },
+    ]);
+    // A teammate is told as well.
+    for (const actor of [world.priya.actor, world.ravi.actor]) {
+      await expect(offer(['2026-12-28T11:00'], false, actor)).rejects.toMatchObject({
+        code: 'conflict',
+        message: expect.stringMatching(/on offer to Asha/),
+      });
+    }
+    expect(await listOwnInterviews(bela, now)).toEqual([]);
+    const { interviewId } = await offer(['2026-12-28T11:15']);
+    await expect(
+      proposeNewTimes(
+        world.priya.actor,
+        interviewId,
+        { ...PROPOSAL, slots: ['2026-12-28T10:45'] },
+        now,
+      ),
+    ).rejects.toMatchObject({ code: 'conflict' });
+    // Its own earlier times are not in its way.
+    await proposeNewTimes(
+      world.priya.actor,
+      interviewId,
+      { ...PROPOSAL, slots: ['2026-12-28T11:30'] },
+      now,
+    );
+  });
+
+  it('books two at one time when somebody else takes the second', async () => {
+    const { bela, applicationId } = await secondApplication();
+    await book(await propose({ slots: ['2026-12-28T10:30'] }));
+    const input = { ...PROPOSAL, slots: ['2026-12-28T10:30'] };
+    await expect(
+      proposeInterview(world.priya.actor, applicationId, input, now),
+    ).rejects.toMatchObject({ message: expect.stringMatching(/booked with Asha/) });
+    const { interviewId } = await proposeInterview(
+      world.priya.actor,
+      applicationId,
+      { ...input, isOverlapMeant: true },
+      now,
+    );
+    const slot = (await listOwnInterviews(bela, now))[0]!.slots[0]!;
+    await acceptSlot(bela, interviewId, slot.id, now);
+    expect(await listUpcomingForCompany(world.priya.actor, now)).toHaveLength(2);
+    expect((await listTeamBusy(world.priya.actor, now)).map((each) => each.kind)).toEqual([
+      'booked',
+      'booked',
+    ]);
   });
 
   it('lets two teammates each hold one at the same time, and back-to-back ones', async () => {

@@ -93,11 +93,12 @@ describe('making an offer', () => {
   });
 
   it('takes contract and project terms', async () => {
-    const id = await make(CONTRACT);
+    const isMeant = { choices: { meant: ['kind'] } };
+    const id = await make(CONTRACT, isMeant);
     expect(await getOwnOffer(world.asha, id, now)).toMatchObject(CONTRACT);
     const next = await make(
       { ...CONTRACT, engagement: 'project', ratePeriod: 'project', lengthMonths: null },
-      { replaces: id },
+      { replaces: id, ...isMeant },
     );
     expect(await getOwnOffer(world.asha, next, now)).toMatchObject({ engagement: 'project' });
   });
@@ -122,6 +123,14 @@ describe('making an offer', () => {
     [{ ...CONTRACT, ratePeriod: 'project' }, /per month or per day/i],
     [{ startDate: '2027-02-30' }, /start date/i],
     [{ answerBy: '2026-12-25' }, /answer-by/i],
+    // 48 fixed, 100 variable, 50 on joining, from 1 January 2020, once went out as ₹1.98 crore.
+    [{ variableYearly: 10_000_000 }, /variable pay.*twice the fixed pay/i],
+    [{ joiningBonus: 5_000_000 }, /joining bonus.*whole year/i],
+    [{ joiningBonus: 50_000_000 }, /joining bonus/i],
+    [{ startDate: '2020-01-01' }, /start date has passed/i],
+    [{ startDate: '2072-02-01' }, /more than a year away/i],
+    [{ answerBy: '2027-02-02' }, /after the start date/i],
+    [{ ...CONTRACT, startDate: '2026-12-25' }, /start date has passed/i],
     [{ note: 'x'.repeat(2001) }, /2000/],
     [{ extra: 1 }, /check the offer/i],
   ])('refuses %j', async (input, message) => {
@@ -169,18 +178,45 @@ describe('pay outside the posted range', () => {
     await expect(make()).rejects.toMatchObject({
       code: 'validation',
       message:
-        'The fixed pay is more than the ₹25 to 35 lakh a year on the role. Confirm that you mean it.',
+        'The fixed pay, ₹48 lakh, is more than the ₹25 to 35 lakh a year on the role. Confirm that you mean it.',
     });
     await expect(make({ fixedYearly: 2_000_000 })).rejects.toMatchObject({ code: 'validation' });
     expect(await listOwnOffers(world.asha, now)).toEqual([]);
     expect(world.notices).toEqual([]);
-    const id = await make({}, { choices: { isOutsidePostedMeant: true } });
+    const id = await make({}, { choices: { meant: ['posted'] } });
     expect((await getOwnOffer(world.asha, id, now))?.fixedYearly).toBe(4_800_000);
   });
 
   it('asks nothing inside the range', async () => {
-    await post(4_500_000, 5_000_000);
+    await post(4_500_000, 6_000_000);
     expect(await make()).toBeGreaterThan(0);
+  });
+
+  it('asks about each thing that looks like a slip, also when an offer is changed', async () => {
+    await post(4_500_000, 6_000_000);
+    const large = { variableYearly: 3_000_000, joiningBonus: 2_500_000 };
+    await expect(make(large)).rejects.toMatchObject({
+      message: expect.stringMatching(/variable pay, ₹30 lakh, is more than half/),
+    });
+    await expect(make(large, { choices: { meant: ['variable'] } })).rejects.toMatchObject({
+      message: expect.stringMatching(/joining bonus, ₹25 lakh, is more than half/),
+    });
+    await expect(
+      make(large, { choices: { meant: ['variable', 'joining'] } }),
+    ).rejects.toMatchObject({ message: expect.stringMatching(/comes to ₹1\.03 crore/) });
+    const id = await make(large, { choices: { meant: ['variable', 'joining', 'total'] } });
+
+    await expect(make({}, { replaces: id })).rejects.toMatchObject({
+      message: expect.stringMatching(/less than the offer they have now/),
+    });
+    await expect(
+      make({ ...large, startDate: '2026-12-01' }, { replaces: id }),
+    ).rejects.toMatchObject({ message: expect.stringMatching(/start date has passed/) });
+    await expect(make(large, { replaces: id })).rejects.toMatchObject({
+      message: expect.stringMatching(/terms they already have/),
+    });
+    expect((await getOwnOffer(world.asha, id, now))?.status).toBe('open');
+    expect(await make({}, { replaces: id, choices: { meant: ['lower'] } })).toBeGreaterThan(id);
   });
 });
 
@@ -251,7 +287,7 @@ describe('answering', () => {
 
   it('refuses terms that were just replaced or withdrawn', async () => {
     const first = await make();
-    const second = await make({ fixedYearly: 4_000_000 }, { replaces: first });
+    const second = await make({ fixedYearly: 5_000_000 }, { replaces: first });
     await expect(answerOffer(world.asha, first, 'accepted', now)).rejects.toMatchObject({
       code: 'conflict',
       message: expect.stringMatching(/newer/),

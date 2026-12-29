@@ -37,6 +37,25 @@ export interface InterviewSlot {
   isPast: boolean;
 }
 
+/** A time the team has given away, or has on offer to somebody. India's clock, to the minute. */
+export interface TeamBusy {
+  interviewId: number;
+  applicationId: number;
+  kind: 'booked' | 'offered';
+  /** "2026-12-28T10:30". */
+  from: string;
+  to: string;
+  candidateName: string;
+  roleTitle: string;
+  organiserName: string | null;
+  /** Arranged by whoever is asking. */
+  isYours: boolean;
+}
+
+/** What of the team's a time runs into. Clock texts of one length, so they sort as time does. */
+export const clashesWith = (from: string, to: string, busy: TeamBusy[]): TeamBusy[] =>
+  busy.filter((each) => each.from < to && each.to > from);
+
 /** What both sides see. Text fields are typed by people: show as text only. */
 export interface Interview {
   id: number;
