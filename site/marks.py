@@ -174,7 +174,7 @@ def resume(key):
             rows.append(head + (f'<ul>{"".join(f"<li>{esc(l)}</li>" for l in item["lines"])}</ul>' if item.get('lines') else ''))
         inner = ''.join(rows)
         return f'<h4>{esc(s["title"])}</h4>' + (f'<ul>{inner}</ul>' if isinstance(s['items'][0], str) and len(s['items']) > 1 else f'<p>{esc(s["items"][0])}</p>' if isinstance(s['items'][0], str) else inner)
-    files = f'<p class="files"><a class="btn line" href="/files/{key}.docx" download>Word file</a><a class="btn line" href="/files/{key}.pdf" download>PDF</a><span>A sample of an invented person. Replace every line with your own.</span></p>'
+    files = f'<p class="files"><a class="btn line" href="/files/{key}.docx" download>Word file</a><a class="btn line" href="/files/{key}.pdf" download>PDF</a><span>An example. Replace every line with your own.</span></p>'
     return f'<div class="cv" role="group" aria-label="Sample resume: {esc(r["label"])}"><p class="cv-n">{esc(r["name"])}</p><p class="cv-c">{esc(r["contact"])}</p>{"".join(section(s) for s in r["sections"])}</div>{files}'
 
 def webp(name):
@@ -226,7 +226,7 @@ def sample(key):
     def shot(f):
         w, h = webp(f'{key}-{f}'); shows = next(t for t in TEMPLATES['templates'] if t['id'] == f)
         return f'<li><a class="g-p" data-large="{NAMES[f]}" href="/files/roles/{key}-{f}.pdf"><img src="/img/templates/{key}-{f}.webp" width="{w}" height="{h}" alt="Open the {esc(role["label"])} resume in the {NAMES[f]} template, large" decoding="async"><span class="g-o" aria-hidden="true">See it large</span></a><h3 class="g-n">{NAMES[f]}</h3>{template_files(f"roles/{key}-{f}", role["label"].capitalize() + " resume, " + NAMES[f])}</li>'
-    return (f'<ul class="g-two">{"".join(map(shot, role["files"]))}</ul><p class="g-note">No login. {esc(p["name"])} and every company here are invented. Replace every line with your own.</p>'
+    return (f'<ul class="g-two">{"".join(map(shot, role["files"]))}</ul><p class="g-note">No login. {esc(p["name"])} is an example. Replace every line with your own.</p>'
             f'<details class="bank as-text"><summary>Read it as text <span>to copy a line</span></summary><div class="cv" role="group" aria-label="Sample resume: {esc(role["label"])}"><p class="cv-n">{esc(p["name"])}</p><p class="cv-c">{esc(p["headline"])}</p><p class="cv-c">{esc(contact)}</p>{"".join(f"<h4>{h}</h4>{words}" for h, words in parts)}</div></details>')
 SAID = {line for p in TEMPLATES['people'].values() for j in p['jobs'] for line in j['lines']}
 def fixes(words):

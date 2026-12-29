@@ -179,6 +179,6 @@ Wait about seven working days, then send one short reminder in the same thread. 
 
 ## Sources
 
-Written with the help of AI and checked against these sources. The people and companies in the samples are invented.
+Written with the help of AI and checked against these sources. The people and companies are examples.
 
 @sources

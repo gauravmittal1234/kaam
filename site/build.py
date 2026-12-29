@@ -4,7 +4,7 @@ Look at it with: cd site && python3 -m http.server 3105   (links start at the ro
 
 The first pages (home, hiring, how it works, pricing, start, insiders) each have their own styles and script in
 logic/pages/<name>.css and .js, written out to /parts/. The words of home and hiring are in logic/pages/<name>.html,
-and the made-up people in pitches.json and people.json. What everybody shares is site.css and site.js.
+and the examples in pitches.json (real jobs, example people) and people.json. What everybody shares is site.css and site.js.
 
 By default the site is the one for PRIVATE TESTING: it has no form, collects nothing, and its
 action is to sign in. Set these for a place other than a developer's machine:
@@ -383,7 +383,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
       <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
       {resources}<div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">{'Private testing' if IS_PRIVATE else 'Early access'}</a>{more}<a href="mailto:{esc(SUPPORT)}">{esc(SUPPORT)}</a></div>
     </div>
-    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up.</span></p>
+    <p class="legal"><span>© 2026 Rolish. Built in India.</span></p>
   </div>
 </footer>
 </body>
@@ -535,13 +535,13 @@ DATA = {
  'linkedin': ('Your LinkedIn', 'Rolish never signs in to it. It writes a message, and you send it. If you upload your connections file, the email addresses in it are dropped.'),
 }
 # Google's permission is wider than what Rolish does with it. The picture shows the difference.
-INBOX = '''<figure class="inbox"><div role="img" aria-label="An inbox of six emails. Google’s permission covers all six. Rolish opens one: the reply from Priya Nair to an idea it sent for you."><p>Your inbox</p><ul><li><i></i><i></i></li><li><i></i><i></i></li><li class="open"><b>Priya Nair</b><span>Re: An idea for your failed autopay</span></li><li><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
+INBOX = '''<figure class="inbox"><div role="img" aria-label="An inbox of six emails. Google’s permission covers all six. Rolish opens one: the reply from a hiring manager to an idea it sent for you."><p>Your inbox</p><ul><li><i></i><i></i></li><li><i></i><i></i></li><li class="open"><b>Hiring manager</b><span>Re: One idea for the role</span></li><li><i></i><i></i></li><li><i></i><i></i></li><li><i></i><i></i></li></ul></div>
   <figcaption><span class="k all">Google’s permission</span><span class="k one">Rolish opens</span></figcaption></figure>'''
 def who_part():
     return f'''<section id="who"><div class="wrap split">
   {head('Who is behind Rolish')}
   <div class="say"><p>Rolish is independent and built in India. It is in {STAGE} with {'invited people' if IS_PRIVATE else 'small groups of people'}.</p>
-  <p>Every person and company in the product examples is made up.</p><p>Write to us at {MAIL}.</p></div>
+  <p>Write to us at {MAIL}.</p></div>
 </div></section>'''
 
 FAQ = [
@@ -639,9 +639,9 @@ ALSO = [
  ('After the interview', 'Note what they asked and what you promised. A thank-you mail is put together from your own notes.'),
 ]
 def home():
-    sample = pages.facts('product', 'pay')
+    sample = pages.facts('product', 'razorpay')
     words = pages.fill('home.html', {
-      'door': door(), 'opens': OPENS, 'board': board(), 'proofs': proofs('Five things you can check yourself', CHECKED),
+      'seen': day(pages.PITCHES['seen']), 'door': door(), 'opens': OPENS, 'board': board(), 'proofs': proofs('Five things you can check yourself', CHECKED),
       'works': radios('work', [(k, p['label']) for k, p in pages.PITCHES['people'].items()]), 'companies': radios('company', [(k, c['label']) for k, c in pages.PITCHES['companies'].items()]),
       'ways': ''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="way-{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('email', 'Email'), ('linkedin', 'LinkedIn'), ('whatsapp', 'WhatsApp'), ('letter', 'Cover letter')])),
       'pr_q': PRACTICE[0]['q'], 'pr_len': PRACTICE[0]['say'], 'pr_needs': ''.join(f'<li><label><input type="checkbox" class="js-only"><span>{n}</span></label></li>' for n in PRACTICE[0]['needs']), 'also': rows(ALSO),
@@ -692,10 +692,11 @@ page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
      hiring(), changed=CHANGED['hiring'], trail=[('/hiring.html', 'Hiring teams')], own='hiring')
 
 # ------------------------------------------------------------------ insiders. Its talks are not open, so search engines are not sent here.
-KNOW_JOBS = [('t', 'Tidewater Pay', 'Senior product manager, Checkout', ''), ('n', 'Northlight Clinics', 'Product manager, Bookings', ' mk-2'), ('b', 'Basket Lane', 'Product manager, Subscriptions', ' mk-5')]
-KNOW = [('t', 'Farah Qureshi', 'Designer at Tidewater Pay'), ('n', 'Joel D’Souza', 'Data at Northlight Clinics'), ('t', 'Kabir Anand', 'Engineer at Tidewater Pay'), ('x', 'Sana Pillai', 'Finance at Harbour Foods'), ('x', 'Imran Ali', 'Sales at Medley Supplies'), ('t', 'Ritu Das', 'Support at Tidewater Pay')]
+# The jobs are real, from pitches.json. Nobody is named beside a real company: these are kinds of people a reader may know.
+KNOW_JOBS = [(k, pages.PITCHES['companies'][k]['name'], pages.PITCHES['pitches'][f'product.{k}']['role'], c) for k, c in (('razorpay', ''), ('sarvam', ' mk-2'), ('paytm', ' mk-5'))]
+KNOW = [('razorpay', 'A friend from college', 'Works at Razorpay'), ('sarvam', 'Someone you met at an event', 'Works at Sarvam AI'), ('razorpay', 'An old teammate', 'Works at Razorpay'), ('x', 'Your first manager', 'Works somewhere else'), ('x', 'A neighbour', 'Works somewhere else'), ('razorpay', 'A cousin’s friend', 'Works at Razorpay')]
 # The file LinkedIn gives you, and what is taken from it.
-FILE = '<figure class="file"><div role="img" aria-label="A sample connections file with four columns. First name, company and position are read. The column of email addresses is struck out."><table aria-hidden="true"><thead><tr><th>Name</th><th class="x">Email address</th><th>Company</th><th>Position</th></tr></thead><tbody>' + ''.join(f'<tr><td>{n}</td><td class="x"><i></i></td><td>{c}</td><td>{p}</td></tr>' for n, c, p in [('Farah Qureshi', 'Tidewater Pay', 'Designer'), ('Kabir Anand', 'Tidewater Pay', 'Engineer'), ('Joel D’Souza', 'Northlight Clinics', 'Data analyst'), ('Imran Ali', 'Medley Supplies', 'Sales')]) + '</tbody></table></div><figcaption>A made-up file. The email column is dropped.</figcaption></figure>'
+FILE = '<figure class="file"><div role="img" aria-label="A sample connections file with four columns. First name, company and position are read. The column of email addresses is struck out."><table aria-hidden="true"><thead><tr><th>Name</th><th class="x">Email address</th><th>Company</th><th>Position</th></tr></thead><tbody>' + ''.join(f'<tr><td>{n}</td><td class="x"><i></i></td><td>{c}</td><td>{p}</td></tr>' for n, c, p in [('Farah Qureshi', 'A payments company', 'Designer'), ('Kabir Anand', 'A payments company', 'Engineer'), ('Joel D’Souza', 'A group of clinics', 'Data analyst'), ('Imran Ali', 'A food supplier', 'Sales')]) + '</tbody></table></div><figcaption><span class="eg">Example</span>The email column is dropped.</figcaption></figure>'
 def steps(items): return '<ol class="file-s">' + ''.join(f'<li><h3>{h}</h3><p>{p}</p></li>' for h, p in items) + '</ol>'
 page('/insiders.html', 'People you know at companies that are hiring | Rolish',
      'See which of your own connections work at a company with an open job, and talk to other candidates in small groups.',
@@ -705,18 +706,18 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
  + f'''<section class="know" id="connections"><div class="wrap"><div class="know-g" id="know"><svg aria-hidden="true"></svg>
   <div><h2>Open jobs that fit you</h2><div class="jobs-k">{''.join(f'<button type="button" data-at="{k}" aria-pressed="false"><i class="mk{c}" aria-hidden="true">{n[0]}</i><span><b>{j}</b><small>{n}</small></span></button>' for k, n, j, c in KNOW_JOBS)}</div></div>
   <div><h2>People you already know</h2><ul class="folk">{''.join(f'<li data-at="{k}"><b>{n}</b><span>{w}</span></li>' for k, n, w in KNOW)}</ul></div></div>
-  <p class="know-n"><span id="knowSay" role="status">Each person stands beside the job at their company.</span> <span class="fine">A sample. The people and companies are made up.</span></p></div></section>
+  <p class="know-n"><span id="knowSay" role="status">Each person stands beside the job at their company.</span> <span class="fine"><span class="eg">Example</span>Real jobs, open on {day(pages.PITCHES['seen'])}. Rolish has no tie to these companies.</span></p></div></section>
 <section><div class="wrap"><div class="bighead"><h2>Your own connections, beside the job</h2><p>A person inside can tell you how the team works. First you need to see that you know them.</p></div>
   <div class="file-w">{FILE}{steps([('Ask LinkedIn for your file', 'LinkedIn lets you download a list of your connections. It can take up to two days to arrive. Rolish never signs in to LinkedIn.'), ('Upload it', 'It is read once and not kept. Email addresses in it are dropped.'), ('See who you know', 'They stand beside each open job at their company. Only you see them, and you can delete them all.')])}</div>
 </div></section>
 <section class="tint" id="note"><div class="wrap split">
   <div>{head('A note that you send yourself')}<p>Pick a person, and Rolish fills in a short note. Ask for advice, or ask if they would refer you.</p><p>Change any word, copy it and send it on LinkedIn. Rolish does not write to your connections.</p></div>
-  <div class="mail" role="group" aria-label="A sample note"><p class="mail-t">Your note to Farah</p><div class="mail-b"><p>Hi Farah, hope you are well. I am looking at the Senior Product Manager, Checkout role at Tidewater Pay. Could I ask you two or three questions about the team and how it works? Ten minutes is plenty.</p></div><div class="mail-f"><span>Rolish sends nothing. You paste it and press send.</span></div></div>
+  <div class="mail" role="group" aria-label="A sample note"><p class="mail-t"><span class="eg">Example</span>Your note to a friend</p><div class="mail-b"><p>Hi, hope you are well. I am looking at a job at Razorpay: Product Manager II - Payment Methods. Could I ask you two or three questions about the team and how it works? Ten minutes is plenty.</p></div><div class="mail-f"><span>Rolish sends nothing. You paste it and press send.</span></div></div>
 </div></section>
 <section id="groups"><div class="wrap split">
   <div>{head('Groups for people who are also looking')}
   {rows([('Share a job', 'One that is not right for you may be right for someone else.'), ('Ask what you would not ask in public', 'How others explained a gap, or what a second round was like.'), ('Choose your name', 'Members see the name you pick, and nothing else about you.'), ('Open, or by invitation', 'Start a group for anyone looking, or only for people you send a link.'), ('No hiring teams', 'A hiring account cannot open a group. Anyone looking for work can join an open one, so leave out what must stay private.')])}</div>
-  {shown(picture('s-circle', 'A group. One member shares a job, and another asks how to explain a six month gap', '', small='s-group'), 'From the app. The people and companies are made up.')}
+  {shown(picture('s-circle', 'A group. One member shares a job, and another asks how to explain a six month gap', '', small='s-group'), '<span class="eg">Example</span>From the app.')}
 </div></section>
 <section class="tint" id="sessions"><div class="wrap">{head('Later: a paid talk with someone who works there', 'Not open yet. Today nobody can be booked, and nobody is paid.')}
   <div class="ask-w"><div><h3>Fine to ask</h3><ul><li>How does the team decide what to work on?</li><li>What is the role like on an ordinary day?</li><li>How do your interviews run?</li></ul></div><div class="no"><h3>Not for sale</h3><ul><li><s>Will you refer me if I pay?</s></li><li><s>Can you get me an interview?</s></li><li><s>Which questions will they ask me?</s></li></ul></div></div><p class="ask-n">A talk is 20 or 45 minutes, and you pay for the time only. An insider is someone with a checked work email, whose employer allows it. No company secrets, and no recording.</p>{'' if IS_PRIVATE else '<p class="more-l"><a href="/start.html?as=insider">Become an insider</a></p>'}</div></section>
@@ -727,7 +728,7 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
 
 # ------------------------------------------------------------------ how it works, and what happens to data
 # Everything that leaves passes this screen, so the page about trust shows it.
-APPROVE = lambda: shown(picture('s-approve', 'A pitch in the app, before it is sent. It says who gets it, then the email to read and edit, with the case study and the resume beside it, and a button to send it.', '', small='s-approve-m'), 'From the app, with a made-up job.')
+APPROVE = lambda: shown(picture('s-approve', 'A pitch in the app, before it is sent. It says who gets it, then the email to read and edit, with the case study and the resume beside it, and a button to send it.', '', small='s-approve-m'), '<span class="eg">Example</span>From the app.')
 DOES = [
  ('fits', 'Finds roles', 'From the public job boards of a few dozen companies, mostly in technology. A job site lists far more. Roles that do not suit you are set aside, where you can still see them.'),
  ('paste', 'Works on what you found', 'Paste any job. Or name a company that has posted nothing, and the work you would do there. That pitch goes by email only, and says that no job was posted. Rolish must be able to read the company’s website.'),
@@ -739,9 +740,9 @@ DOES = [
 DRAWN = {
  'fits': '<p class="d-r"><span>They need</span><mark>Retry failed payments</mark></p><p class="d-r"><span>You did</span><mark>Cut failures to 12%</mark></p>',
  'paste': '<p class="d-in">Paste a job, or name a company<i></i></p>',
- 'draft': '<p class="d-p">I cut failed payments from 18% to 12%.<sup>1</sup></p><p class="d-c"><sup>1</sup> Your resume, Kite Lending</p>',
+ 'draft': '<p class="d-p">I cut failed payments from 18% to 12%.<sup>1</sup></p><p class="d-c"><sup>1</sup> Your resume, line 1</p>',
  'ask': '<p class="d-q">Which change did most of it?</p><p class="d-c">From line 1 of your resume</p>',
- 'reply': '<p class="d-l on">Priya replied</p><p class="d-l"><s>Follow-up on Friday</s></p>',
+ 'reply': '<p class="d-l on">They replied</p><p class="d-l"><s>Follow-up on Friday</s></p>',
  'pay': '<p class="d-pay"><b>₹</b><i></i><i></i><i></i></p><p class="d-c">Locked, away from your profile</p>',
  'resume': '<p class="d-doc"><i></i><i></i><i></i><i></i></p><p class="d-c">Read for you. Not for training</p>',
  'linkedin': '<p class="d-row">Farah Qureshi<i></i></p><p class="d-row">Kabir Anand<i></i></p><p class="d-row">Ritu Das<i></i></p>',
