@@ -189,8 +189,9 @@ const work = () => {
   shown = n;
   const day = sayFullDay(n.lastDay);
   byId('last').textContent = day;
-  byId('weekend').textContent = n.weekend ? `This is a ${day.split(',')[0]}. If your office is shut, ask HR if the letter will say ${sayFullDay(n.fridayBefore)} or ${sayFullDay(n.mondayAfter)}.` : '';
-  byId('weekend').hidden = !n.weekend;
+  const isOver = +n.lastDay < +todayHere();
+  byId('weekend').textContent = isOver ? 'This day has passed. Check the date you resigned.' : n.weekend ? `This is a ${day.split(',')[0]}. If your office is shut, ask HR if the letter will say ${sayFullDay(n.fridayBefore)} or ${sayFullDay(n.mondayAfter)}.` : '';
+  byId('weekend').hidden = !isOver && !n.weekend;
   byId('otherL').textContent = countsFirstDay ? 'If the next day is day 1' : 'If the day you resigned is day 1';
   byId('other').textContent = +n.otherWay === +n.lastDay ? 'The same date' : sayFullDay(n.otherWay);
   byId('joinDay').textContent = sayFullDay(n.joinFrom);
