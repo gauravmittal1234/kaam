@@ -571,7 +571,10 @@ function LetterFiles({ pitchId, flush }: { pitchId: number; flush: () => Promise
     setBusy(true);
     await flush();
     setBusy(false);
-    window.location.assign(`/api/pitches/${pitchId}/letter/${kind}`);
+    const link = document.createElement('a');
+    link.href = `/api/pitches/${pitchId}/letter/${kind}`;
+    link.download = '';
+    link.click();
   };
   return (
     <>

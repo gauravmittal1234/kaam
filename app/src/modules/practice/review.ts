@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hasOnlyNumbersOf } from '@/lib/same-numbers';
 import { statesFactByRule } from '@/modules/pitch/screen';
 import { containsQuote } from '@/modules/pitch/text';
 import { KnownFigures } from '@/modules/prep/figures';
@@ -78,6 +79,7 @@ function cleanStronger(parts: StrongerPart[], answer: string, resume: string): S
   const known = `${answer}\n${resume}`.toLowerCase();
   const kept = parts.filter((part) => {
     if (!part.text || !figures.hasAll(part.text) || !namesKnown(part.text, known)) return false;
+    if (!hasOnlyNumbersOf(part.text, known)) return false;
     if (part.from === 'link') return !statesFactByRule(part.text);
     return containsQuote(part.from === 'answer' ? answer : resume, part.quote);
   });

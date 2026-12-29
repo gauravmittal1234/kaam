@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hasOnlyNumbersOf } from '@/lib/same-numbers';
 import { statesFactByRule } from '@/modules/pitch/screen';
 import { KnownFigures } from '@/modules/prep/figures';
 import type { Basis } from './build';
@@ -50,7 +51,7 @@ const SHARED = 0.6;
 function isBacked(text: string, from: number[], basis: Basis): boolean {
   const source = from.flatMap((number) => basis.said[number - 1]?.text ?? []).join(' ');
   if (!source || /[\u2014!]/.test(text)) return false;
-  if (!new KnownFigures(source).hasAll(text)) return false;
+  if (!new KnownFigures(source).hasAll(text) || !hasOnlyNumbersOf(text, source)) return false;
   const known = source.toLowerCase();
   const hasNames = [...text.matchAll(NAME)].every(([name]) =>
     known.includes(name.toLowerCase().replace(/[.,]+$/, '')),

@@ -27,7 +27,7 @@ export function linesFor(question: string, profile: ConfirmedProfile | null, cou
   return profile.experience
     .flatMap((job, at) =>
       job.highlights.map(({ text }) => ({
-        text: `${text.replace(/\s+/g, ' ').trim()} (${job.company})`,
+        text: `${job.company}: ${text.replace(/\s+/g, ' ').trim()}`,
         score:
           [...words(text)].filter((word) => wanted.has(word)).length * 2 +
           (/\d/.test(text) ? 1 : 0) -

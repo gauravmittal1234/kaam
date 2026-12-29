@@ -1,4 +1,4 @@
-import { thankYouBody, thankYouEmail } from '@/modules/notetaker/thank-you';
+import { thankYouBody, thankYouEmail } from '@/lib/thank-you';
 
 /**
  * A thank-you mail put together from the candidate's own notes. No AI: every sentence is ours
