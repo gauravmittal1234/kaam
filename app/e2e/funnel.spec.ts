@@ -35,6 +35,14 @@ test('the funnel starts empty, fills with what was sent, and moves with the pace
   await expect(card.getByRole('link', { name: 'See your plan' })).toBeVisible();
   await expectNoSidewaysScroll(page);
 
+  // Nothing is booked, so the calendar is the real fortnight with nothing on it.
+  await page.goto('/offers');
+  const calendar = page.getByRole('region', { name: 'Your calendar' });
+  await expect(calendar.getByRole('listitem')).toHaveCount(14);
+  await expect(calendar).not.toContainText(/Example|A company|10:30 am/);
+  await expect(page.getByText('Nothing booked or offered yet')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+
   run('e2e-seed-funnel.ts', email, '24', '3', '1', '0');
   await page.goto('/home');
   // Home has one line of it: this week, and the way to the plan. The rest is on Applications.

@@ -33,16 +33,7 @@ const MOST_WEEKS = 6;
 export const SHOWN_DAYS = MOST_WEEKS * 7;
 
 /** The next weeks with every interview and answer-by date on its day. */
-export function MonthStrip({
-  today,
-  marks,
-  isSample,
-}: {
-  today: string;
-  marks: DayMark[];
-  /** Nothing is booked: the marks are made up, and say so. */
-  isSample?: boolean;
-}) {
+export function MonthStrip({ today, marks }: { today: string; marks: DayMark[] }) {
   // From today, not from Monday: late in a week most of the first row would be gone by.
   const from = today;
   const last = marks.reduce((far, mark) => (mark.day > far ? mark.day : far), today);
@@ -52,23 +43,14 @@ export function MonthStrip({
   );
   const days = daysFrom(from, weeks * 7);
   return (
-    <section
-      className={styles.month}
-      data-sample={isSample || undefined}
-      aria-label={isSample ? 'An example of your calendar' : 'Your calendar'}
-      data-testid="month-strip"
-    >
+    <section className={styles.month} aria-label="Your calendar" data-testid="month-strip">
       <header className={styles.head}>
         <h2>{spanOfDays(from, addDays(from, weeks * 7 - 1))}</h2>
-        {isSample ? (
-          <span className={styles.sample}>Example</span>
-        ) : (
-          <p className={styles.keys}>
-            <span data-kind="booked">Interview</span>
-            <span data-kind="offered">Times to choose</span>
-            <span data-kind="answer">Answer by</span>
-          </p>
-        )}
+        <p className={styles.keys}>
+          <span data-kind="booked">Interview</span>
+          <span data-kind="offered">Times to choose</span>
+          <span data-kind="answer">Answer by</span>
+        </p>
       </header>
       <ol className={styles.names} aria-hidden="true">
         {days.slice(0, 7).map((day) => (
@@ -100,13 +82,6 @@ export function MonthStrip({
                     <span>{mark.name}</span>
                   </>
                 );
-                if (isSample) {
-                  return (
-                    <span key={mark.key} className={styles.mark} data-kind={mark.kind}>
-                      {words}
-                    </span>
-                  );
-                }
                 return mark.opens ? (
                   <OpenMark
                     key={mark.key}
