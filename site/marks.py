@@ -38,6 +38,7 @@ The build stops on a company with a missing link, date or job. It does NOT stop 
 since that would hold up every other page: the page says that it is old instead.
 """
 import collections, datetime, html, json, os, re
+import plans
 HERE = os.path.dirname(os.path.abspath(__file__))
 esc = lambda words: html.escape(words, quote=False)
 def load(*path):
@@ -69,6 +70,10 @@ def faults(slug, p):
         if row['us'] not in COMPARE.get('rolish', p)['facts']: out.append(f'row "{row["label"]}" asks for the Rolish fact "{row["us"]}"')
     return out
 COMPARE = {name[:-5]: load('logic', 'compare', name) for name in sorted(os.listdir(os.path.join(HERE, 'logic', 'compare'))) if name.endswith('.json')}
+# Our own prices show only when they are open: a fact may have other words for then. See plans.py.
+for _fact in COMPARE['rolish']['facts'].values():
+    _words = _fact.pop('open', '')
+    if _words and plans.PRICES_OPEN: _fact['say'] = re.sub(r'\{([\w-]+)\}', lambda m: plans.rupees(next(p['price'] for p in plans.PLANS if p['key'] == m[1])), _words)
 for _slug, _p in COMPARE.items():
     if faults(_slug, _p): raise SystemExit(f'The site was not built. site/logic/compare/{_slug}.json: ' + '; '.join(faults(_slug, _p)))
 
@@ -289,7 +294,7 @@ class Marks:
         return '<dl class="pick-u">' + ''.join(f'<div><dt>{esc(l.split("|")[0].strip())}</dt><dd>{link(l.split("|")[1])}</dd></div>' for l in words.split('\n') if l.strip()) + '</dl>'
     def open(self):
         who = f' We are not connected to {esc(COMPARE[self.product]["name"])}.' if self.product else ' We are not connected to any of the others.'
-        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free today. <a href="/pricing.html">What a pass will cost later</a> is on our pricing page.{who}</p>'
+        return f'<p class="note"><b>Rolish is ours, and it is not open yet.</b> It is in private testing, by invitation, with no sign-up today. It is free today. <a href="/pricing.html">What a pass will add later</a> is on our pricing page.{who}</p>'
     def choose(self, words):
         lists = []
         for line in filter(None, (l.strip() for l in words.split('\n'))):

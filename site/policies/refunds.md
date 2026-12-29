@@ -1,6 +1,16 @@
 # Refund and cancellation policy
 
-**Nothing is sold on Rolish today, and nobody is charged.** This page is about insider sessions, which are not open yet. These are the rules that will apply when they are. All prices will be in Indian rupees.
+**Nothing is sold on Rolish today, and nobody is charged.** This page covers passes and insider sessions. Neither is on sale yet. These are the rules that will apply when they are. All prices will be in Indian rupees.
+
+## If you bought a pass
+
+> Not used, and within 7 days: all of your money back.
+
+- **You ask within 7 days of paying, and nothing from the pass was used:** full refund.
+- **You ask later, or you used some of it:** ask anyway. A person at Rolish reads it and answers.
+- **The pass ends:** it does not renew, and nothing more is charged.
+
+Write to us from the address you signed in with. This holds for job seekers and for hiring teams.
 
 ## If you booked a session
 
@@ -36,6 +46,6 @@ If a candidate cancels less than 24 hours before the start, you get half of your
 
 ## Delivery
 
-> It is a video call. There is nothing to post to you.
+> Nothing is posted to you.
 
-A session is a video call at the time you booked. Nothing is shipped.
+A pass works in your account as soon as it is paid for. A session is a video call at the time you booked. Nothing is shipped.

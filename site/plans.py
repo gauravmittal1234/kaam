@@ -1,11 +1,14 @@
 """The price page. What is free, what a pass adds and what it costs are read from the app's own list,
 app/src/modules/plans/plans.ts, so the page cannot say something else. The prices of others are in
-logic/prices.json, and come from docs/research/17-pricing.md."""
+logic/prices.json, each from a page of the seller. Our own prices show unless ROLISH_PRICES_OPEN=0, and
+the founding offer only with ROLISH_FOUNDING_OFFER=1: nobody has agreed to it."""
 import json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _read(*parts):
     with open(os.path.join(HERE, *parts), encoding='utf-8') as f: return f.read()
 _TS = _read('..', 'app', 'src', 'modules', 'plans', 'plans.ts')
+PRICES_OPEN = os.environ.get('ROLISH_PRICES_OPEN') != '0'
+HAS_OFFER = os.environ.get('ROLISH_FOUNDING_OFFER') == '1'
 OTHERS = json.loads(_read('logic', 'prices.json'))
 
 def _list(name):
@@ -32,26 +35,39 @@ def side(audience):
     plans = sorted((p for p in PLANS if p['audience'] == audience), key=lambda p: p['days'])
     if [p['days'] for p in plans] != [30, 90]: raise SystemExit('The price page draws a 30-day and a 90-day pass. plans.ts has others: change site/plans.py.')
     return features, plans
-def count(f, n, more=''): return f'<b>{n}</b> {more}{f["one"] if n == 1 else f["many"]}'
-def data(): return json.dumps({a: dict(zip(('features', 'plans'), side(a))) for a in ('candidate', 'hiring')}, ensure_ascii=False, separators=(',', ':'))
+def data(): return json.dumps({a: dict(zip(('features', 'plans'), side(a))) for a in ('candidate', 'hiring')}, ensure_ascii=False, separators=(',', ':')) if PRICES_OPEN else 'null'
 
-def _row(name, price, when, months, first, words, note, c):
-    marks = ''.join('<div>' + '<i class="p-fr"></i>' * first + '<i class="p-pa"></i>' * n + '</div>' for n in months)
-    return f'''<li class="p-plan {c}"><div class="p-plan-n"><h3>{name}</h3><p class="p-price">{rupees(price)}</p><p>{when}</p></div>
-      <div class="p-plan-b"><div class="p-months" aria-hidden="true">{marks}</div><ul class="p-adds">{''.join(f"<li>{w}</li>" for w in words)}</ul><p class="p-plan-s">{note}</p></div></li>'''
+# The plain name of each thing on a card: one, and many.
+WORDS = {'prep': ('interview preparation', 'interview preparations'), 'scorecard_role': ('role with a shared scorecard', 'roles with a shared scorecard'), 'people_invite': ('invitation to a candidate', 'invitations to candidates'), 'role_post': ('new role', 'new roles')}
+def name(f, n): return WORDS.get(f['key'], (f['one'], f['many']))[0 if n == 1 else 1]
+FOR = {'candidate': ('For a few good applications a month', 'For one month of serious searching', 'For a whole job search'),
+       'hiring': ('For a team that hires now and then', 'For one busy month', 'For a steady stream of roles')}
+ALSO = {'candidate': 'Every resume template, your web resume, replies and offers', 'hiring': 'Every applicant, message, interview and offer, for your whole team'}
+WHAT = {'candidate': 'A pitch is a case study, an email and a resume, made for one job.', 'hiring': 'Everybody who applies sends an idea for the work, an email and a resume.'}
+TODAY = {'candidate': ['Jobs matched to your profile, and a search of all of them', 'A case study, an email and a resume for each pitch', 'Sending from your own Gmail, and replies in one place', 'Thirty types of resume, a review, and a web resume', 'Interview preparation, practice, and help with an offer'],
+         'hiring': ['Posting roles, matched to people they fit', 'Each candidate’s idea, email and resume', 'People side by side, with your team’s marks', 'Messages, interviews and offers', 'Your whole team, with no price for each person']}
+LATER = {'candidate': ['More pitches', 'More interview preparations', 'More practice answers', 'More LinkedIn rewrites'], 'hiring': ['More new roles', 'More invitations to candidates', 'More roles with a shared scorecard']}
 
-def chart(audience):
-    """Three months of each plan, one mark for each pitch or role."""
-    features, (short, long) = side(audience); main = features[0]
-    each = lambda p: f'{rupees(round(p["price"] / p["extras"][main["key"]]))} for each {main["one"]} it adds, if you use all {p["extras"][main["key"]]}. The rest comes with it.'
-    adds = lambda p: [count(f, p['extras'][f['key']], 'more ') for f in features if p['extras'].get(f['key'])]
-    n, extra = main['free'], long['extras'][main['key']]
-    spread = [extra // 3 + (i < extra % 3) for i in range(3)]
-    return (f'<div class="p-chart {audience}"><div class="p-chart-h" aria-hidden="true"><span>Month 1</span><span>Month 2</span><span>Month 3</span></div><ul>'
-        + _row('Free', 0, 'With no end date', [0, 0, 0], n, [count(f, f['free']) for f in features], 'Every month, and it starts again on the first.', 'p0')
-        + _row(short['name'], short['price'], 'Paid once', [short['extras'][main['key']], 0, 0], n, adds(short), each(short), 'p1')
-        + _row(long['name'], long['price'], 'Paid once', spread, n, adds(long), each(long), 'p2')
-        + f'</ul><p class="p-chart-k"><span><i class="p-fr"></i>Free {main["many"]}, each month</span><span><i class="p-pa"></i>Added by the pass, to use on any of its days</span></p></div>')
+def _card(c, title, who, price, term, note, lead, items, unit, button):
+    return f'''<li class="pc {c}"><div class="pc-h"><h2>{title}</h2>{note}</div><p class="pc-w">{who}</p><p class="pc-p">{price}</p><p class="pc-t">{term}</p>
+      <div class="pc-b">{button}</div><p class="pc-l">{lead}</p><ul>{"".join(f"<li>{TICK}<span>{x}</span></li>" for x in items)}</ul>{f'<p class="pc-u">{unit}</p>' if unit else ""}</li>'''
+TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+
+def cards(audience, free_button, pass_button):
+    """The plans side by side. With the prices closed: what is free today, and what a pass will add."""
+    if not PRICES_OPEN:
+        return ('<ul class="pcs two">' + _card('p-best', 'Free today', 'Everything Rolish does, while it is being tested', '₹0', 'No card is asked for', '', 'You get', TODAY[audience], '', pass_button)
+            + _card('p-later', 'A pass, later', {'candidate': 'For a month when you apply a lot', 'hiring': 'For a month when you hire a lot'}[audience], 'Not for sale yet', 'Prices come before anybody is asked to pay', '', 'A free plan stays, and a pass adds', LATER[audience] + ['One payment, which never renews by itself'], '', free_button) + '</ul>')
+    features, (short, long) = side(audience); main = features[0]; k = main['key']
+    b = lambda n, f, more='': f'<b>{n}</b> {more}{name(f, n)}'
+    adds = lambda p: [b(p['extras'][f['key']], f, 'more ') for f in features if p['extras'].get(f['key'])]
+    each = lambda p: rupees(round(p['price'] / p['extras'][k]))
+    unit = lambda p, less='': f'<b>{each(p)}</b> for each added {main["one"]}{less}'
+    return ('<ul class="pcs">'
+        + _card('', 'Free', FOR[audience][0], rupees(0), 'Every month, with no end date', '', 'Each month', [b(f['free'], f) for f in features] + [ALSO[audience]], '', free_button)
+        + _card('', short['name'], FOR[audience][1], rupees(short['price']), f'Paid once, {short["days"]} days', '', 'Everything in Free, and', adds(short), unit(short), pass_button)
+        + _card('p-best', long['name'], FOR[audience][2], rupees(long['price']), f'Paid once, {long["days"]} days', f'<p class="pc-s">{rupees(3 * short["price"] - long["price"])} less than three single passes</p>', 'Everything in Free, and', adds(long), unit(long, f', not {each(short)}'), pass_button)
+        + '</ul>')
 
 ASKS = {  # what the bars ask: the most in one week, and where each starts
  'pitch': ('Pitches in a week', 12, 1), 'prep': ('Interviews to prepare for', 5, 0), 'practice_answer': ('Practice answers', 30, 3),
@@ -60,7 +76,7 @@ ASKS = {  # what the bars ask: the most in one week, and where each starts
 def need(audience, title, words):
     features, _ = side(audience)
     bars = ''.join(f'<li><label for="n-{f["key"]}">{ASKS[f["key"]][0]}</label><output id="o-{f["key"]}" for="n-{f["key"]}">{ASKS[f["key"]][2]}</output><input id="n-{f["key"]}" data-need="{f["key"]}" type="range" min="0" max="{ASKS[f["key"]][1]}" value="{ASKS[f["key"]][2]}"></li>' for f in features if f['key'] in ASKS)
-    free = ', '.join(count(f, f['free']).replace('<b>', '').replace('</b>', '') for f in features)
+    free = ', '.join(f'{f["free"]} {f["one"] if f["free"] == 1 else f["many"]}' for f in features)
     return f'''<section class="p-need" data-side="{audience}"><div class="wrap p-need-w"><div><h2>{title}</h2><p>{words}</p>
       <ul class="p-bars js-only">{bars}<li class="p-bar-w"><label for="w-{audience}">For how many weeks</label><output id="ow-{audience}" for="w-{audience}">4</output><input id="w-{audience}" data-weeks type="range" min="1" max="12" value="4"></li></ul></div>
       <div class="p-ans"><div role="status"><p class="p-ans-t">Free is enough</p><p class="p-ans-p">If a month holds no more than {free}.</p></div>
@@ -68,14 +84,9 @@ def need(audience, title, words):
 
 def always(audience): return ''.join(f'<li><h3>{t}</h3><p>{x}</p></li>' for t, x in _always(audience))
 
-def _source(names): return ', '.join(f'<a href="{OTHERS["sources"][n]["url"]}" rel="noopener">{OTHERS["sources"][n]["name"]}</a>' if OTHERS['sources'][n].get('url') else OTHERS['sources'][n]['name'] for n in names)
+def refund(): return re.search(r"REFUND_LINE =\s*'(.*?)';", _TS, re.S)[1]
 def beside(day):
-    """What a month costs elsewhere. A bar is an SVG, since a style in the page is not allowed."""
+    """What the others ask for, each from a page of the seller."""
     _, (short, _) = side('candidate')
-    rows = sorted(OTHERS['seekers'] + [{'name': 'Rolish', 'from': short['price'], 'to': short['price'], 'what': 'The 30-day pass, paid once', 'us': True}], key=lambda r: (r['to'], r['name'] != 'Rolish'))
-    most = max(r['to'] for r in rows)
-    return '<ul class="p-beside">' + ''.join(f'''<li{' class="p-us"' if r.get('us') else ''}><h3>{r['name']}</h3><p>{r['what']}</p><svg aria-hidden="true"><rect width="{100 * r['to'] / most:.1f}%" height="100%" rx="4"/><rect width="{100 * r['from'] / most:.1f}%" height="100%" rx="4"/></svg><b>{rupees(r['from'])}{f" to {rupees(r['to'])}" if r['to'] != r['from'] else ''}</b></li>''' for r in rows) + f'</ul><p class="p-from">Read on {day(OTHERS["read"])}. Backdoor’s price is from {_source(["backdoor"])}. The others are from {_source(["gravity"])}, which sells a job tool too.</p>'
-def beside_hiring(day):
-    features, (short, _) = side('hiring')
-    rows = OTHERS['hiring'][:-1] + [{'name': 'Rolish', 'price': rupees(short['price']), 'what': f'{short["extras"]["role_post"]} roles over 30 days, on top of {features[0]["free"]} free each month', 'us': True}] + OTHERS['hiring'][-1:]
-    return '<ul class="p-beside p-two">' + ''.join(f'''<li{' class="p-us"' if r.get('us') else ''}><h3>{r['name']}</h3><p>{r['what']}</p><b>{r['price']}</b></li>''' for r in rows) + f'</ul><p class="p-from">Read on {day(OTHERS["read"])}, on {_source(["flexiple", "productgrowth", "betterteam"])}, not on the sellers’ own pages. Ask them for today’s price.</p>'
+    rows = OTHERS['seekers'] + [{'name': 'Rolish', 'price': rupees(short['price']), 'for': f'{short["days"]} days', 'what': 'Pitches, interview preparation and practice', 'us': True}]
+    return '<ul class="beside">' + ''.join(f'''<li{' class="p-mine"' if r.get('us') else ''}><h3>{r['name']}</h3><p>{r['what']}{f' <a href="{r["url"]}" rel="noopener">{r["page"]}</a>' if r.get('url') else ''}</p><b>{r['price']}</b><span>{r['for']}</span></li>''' for r in rows) + f'</ul><p class="from">Read on the sellers’ own pages on {day(OTHERS["read"])}. Prices change, so look again before you pay.</p>'
