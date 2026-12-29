@@ -6,6 +6,8 @@ import {
   mayPitchTo,
   withGreeting,
 } from '@/modules/pitch';
+import { isSecondEmail } from './second-email';
+import { PENDING_STATUSES } from './types';
 import {
   hasBouncedFor,
   insertEvent,
@@ -94,6 +96,16 @@ export async function applyBounce(
       !onlyCopyFailed(message, reply.body),
   );
   await updateMessage(tx, messageId, { bouncedAt: isBounced ? now : null });
+  // A second email to the same address has nowhere to go: it waits only while the first arrived.
+  const second = messages.find((row) => isSecondEmail(row, message));
+  if (second && isBounced && [...PENDING_STATUSES, 'queued'].includes(second.status)) {
+    // With no reason stored: the screen says it from the email that came back.
+    const stopped = { status: 'cancelled', cancelReason: null } as const;
+    await updateMessage(tx, second.id, { ...UNWRITTEN, ...stopped });
+    second.status = 'cancelled';
+  } else if (second && !isBounced && second.status === 'cancelled' && !second.cancelReason) {
+    await updateMessage(tx, second.id, UNWRITTEN);
+  }
   if (!isBounced) {
     // It had arrived after all. What was made ready and not touched since is taken back.
     for (const row of messages) {

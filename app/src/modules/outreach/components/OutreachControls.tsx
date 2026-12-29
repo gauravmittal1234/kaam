@@ -236,11 +236,14 @@ export function SettleButtons({ messageId }: { messageId: number }) {
 export function DraftEditor({
   messageId,
   subject,
+  isSubjectFixed = false,
   body,
   label,
 }: {
   messageId: number;
   subject: string;
+  /** It belongs to a thread that has one already. */
+  isSubjectFixed?: boolean;
   body: string;
   label: string;
 }) {
@@ -322,6 +325,10 @@ export function DraftEditor({
           label="Subject"
           value={values.subject}
           maxLength={200}
+          readOnly={isSubjectFixed}
+          hint={
+            isSubjectFixed ? 'It stays the same, so the email lands in the same thread.' : undefined
+          }
           onChange={(event) => change({ ...values, subject: event.target.value })}
         />
         <TextAreaField

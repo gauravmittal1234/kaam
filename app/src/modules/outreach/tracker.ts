@@ -30,6 +30,7 @@ import { withoutSlips } from './slips';
 import { staleName } from './bounce';
 import { openReplyDraft } from './drafts';
 import { messageHash } from './hash';
+import { inThread, isSecondEmail } from './second-email';
 import { pageUrl } from './send';
 import { stageToGoBackTo } from './stage-back';
 import {
@@ -119,6 +120,7 @@ function messageView(
   rules: string[] = [],
   others: MessageRow[] = [],
 ): MessageView {
+  const first = others.find((other) => other.kind === 'first');
   const lost = others.find((other) => other.id === row.replacesMessageId);
   return {
     id: row.id,
@@ -149,6 +151,7 @@ function messageView(
           },
         }
       : {}),
+    ...(isSecondEmail(row, first) ? { again: { subject: inThread(first?.subject ?? null) } } : {}),
     draftFailure: row.draftFailure,
     approvedAt: row.approvedAt,
     sentAt: row.sentAt,

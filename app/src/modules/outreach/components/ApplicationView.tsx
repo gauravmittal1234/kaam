@@ -626,11 +626,16 @@ const followUpNote = (item: MessageView) =>
       : `follow-up ${item.step}${item.dueAt ? `, ${formatDay(item.dueAt)}` : ''}`;
 
 function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
+  const again = view.followUps.find((item) => item.again);
+  const others = view.followUps.filter((item) => item !== again);
   return (
     <section className={own.part}>
       <h3>Who it went to</h3>
       <ul className={own.people}>
-        <Person message={first} note="first email" />
+        <Person
+          message={first}
+          note={again ? `first email, ${followUpNote(again)}` : 'first email'}
+        />
         {first.ccEmail ? (
           <li>
             <Avatar name={first.ccEmail} />
@@ -640,7 +645,7 @@ function People({ view, first }: { view: TrackerPitch; first: MessageView }) {
             </div>
           </li>
         ) : null}
-        {view.followUps.map((item) => (
+        {others.map((item) => (
           <Person key={item.id} message={item} note={followUpNote(item)} />
         ))}
       </ul>

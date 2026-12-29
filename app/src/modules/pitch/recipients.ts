@@ -120,6 +120,19 @@ export function planRecipients<T extends PlanRecipient>(
   };
 }
 
+/**
+ * Who hears again when nobody answers. The other people planned, as they are. When there are
+ * none, the one who had the email, once: a person, never an inbox that many people read.
+ */
+export function followUpsFor<T extends PlanRecipient>(
+  plan: Pick<RecipientPlan<T>, 'to' | 'followUps'>,
+): RecipientPlan<T>['followUps'] {
+  if (plan.followUps.length > 0) return plan.followUps;
+  const { to } = plan;
+  if (!to?.email || to.type === 'careers_inbox' || isCareersAddress(to.email)) return [];
+  return [{ recipient: to, afterDays: FOLLOW_UP_GAP_DAYS }];
+}
+
 const EMAIL =
   /[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}/gi;
 

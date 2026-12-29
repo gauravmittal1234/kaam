@@ -1,4 +1,4 @@
-import { RECIPIENT_LABELS } from './recipients';
+import { followUpsFor, RECIPIENT_LABELS } from './recipients';
 import type { PitchStage, PitchStatus } from './schema';
 import type { ClaimView, ContactHelp, ContactOption, PlanView, RecipientView } from './types';
 
@@ -145,9 +145,10 @@ export function planSteps(plan: PlanView, from: Date): PlanStep[] {
 }
 
 const followUpsOf = (plan: PlanView | null, from: Date): string[] =>
-  (plan ? planSteps(plan, from) : [])
-    .filter((step) => step.slot === 'follow_up')
-    .map((step) => `${recipientName(step.recipient)} about ${formatDay(step.plannedFor)}`);
+  (plan ? followUpsFor(plan) : []).map(
+    ({ recipient, afterDays }) =>
+      `${recipientName(recipient)} about ${formatDay(new Date(from.getTime() + afterDays * DAY_MS))}`,
+  );
 
 /**
  * What follows if nobody answers, for exactly the people on the pitch: read from the same plan
@@ -155,7 +156,7 @@ const followUpsOf = (plan: PlanView | null, from: Date): string[] =>
  */
 export function followUpText(plan: PlanView | null, from: Date): string {
   const each = followUpsOf(plan, from);
-  if (each.length === 0) return 'No follow-up is planned: everyone on this pitch gets this email.';
+  if (each.length === 0) return 'No follow-up is planned: a shared inbox is written to once.';
   return `If nobody answers, a follow-up is drafted for ${each.join(', then ')}. ${
     each.length === 1 ? 'It goes' : 'Each goes'
   } only if you approve it.`;

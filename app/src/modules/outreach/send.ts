@@ -67,7 +67,9 @@ import {
   upsertOutreach,
   type MessageRow,
   type OutreachRow,
+  loadStepMessage,
 } from './queries';
+import { isSecondEmail } from './second-email';
 import { checkReplies } from './replies';
 import {
   CONNECTION_ENDED,
@@ -517,6 +519,17 @@ async function replyThread(message: MessageRow): Promise<{ threadId: string; inR
   };
 }
 
+/** Where a message goes: a reply and a second email to the same person stay in their thread. */
+async function threadFor(message: MessageRow): Promise<{ threadId?: string; inReplyTo?: string }> {
+  if (message.kind === 'reply') return replyThread(message);
+  const first = await loadStepMessage(message.pitchId, 0);
+  if (!isSecondEmail(message, first) || !first?.providerThreadId) return {};
+  return {
+    threadId: first.providerThreadId,
+    ...(first.rfcMessageId ? { inReplyTo: first.rfcMessageId } : {}),
+  };
+}
+
 const keyBase = (message: MessageRow) =>
   (message.step !== null
     ? `pitch-${message.pitchId}-step-${message.step}`
@@ -604,7 +617,7 @@ async function commitToSend(
     }
     content = mailFor(message, outreach, {
       attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
-      ...(message.kind === 'reply' ? await replyThread(message) : {}),
+      ...(await threadFor(message)),
     });
   }
   await assertMaySend(tx, message, now);
@@ -655,7 +668,7 @@ async function rebuildMail(
     try {
       content = mailFor(message, outreach, {
         attachments: message.carriesFiles ? await storedFiles(message, outreach) : [],
-        ...(message.kind === 'reply' ? await replyThread(message) : {}),
+        ...(await threadFor(message)),
       });
     } catch {
       return null;

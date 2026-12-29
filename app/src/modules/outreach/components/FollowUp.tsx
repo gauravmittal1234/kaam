@@ -62,7 +62,11 @@ export function FollowUp({
           {message.toName ?? message.toEmail}
           <span>
             <span className="visually-hidden">, </span>
-            {message.replaces ? `Instead of ${message.replaces.name}` : `Follow-up ${message.step}`}
+            {message.replaces
+              ? `Instead of ${message.replaces.name}`
+              : message.again
+                ? 'A second email, in the same thread'
+                : `Follow-up ${message.step}`}
             {message.recipientType ? ` · ${RECIPIENT_LABEL[message.recipientType]}` : ''}
           </span>
         </h3>
@@ -91,7 +95,13 @@ export function FollowUp({
               Skip this follow-up
             </ActionButton>
           </div>
-          <DraftEditor messageId={message.id} subject="" body="" label="Write it yourself" />
+          <DraftEditor
+            messageId={message.id}
+            subject={message.again?.subject ?? ''}
+            isSubjectFixed={message.again !== undefined}
+            body=""
+            label="Write it yourself"
+          />
         </>
       ) : null}
 
@@ -179,6 +189,7 @@ export function FollowUp({
           <DraftEditor
             messageId={message.id}
             subject={message.subject ?? ''}
+            isSubjectFixed={message.again !== undefined}
             body={message.body ?? ''}
             label="Edit the text"
           />
@@ -208,7 +219,11 @@ export function FollowUp({
       {status === 'skipped' ? <p className={styles.small}>You skipped this one.</p> : null}
       {status === 'cancelled' ? (
         <p className={styles.small}>
-          {message.cancelReason ? CANCEL_REASON_TEXT[message.cancelReason] : 'Cancelled.'}
+          {message.cancelReason
+            ? CANCEL_REASON_TEXT[message.cancelReason]
+            : message.again
+              ? 'Cancelled because the address did not work.'
+              : 'Cancelled.'}
         </p>
       ) : null}
     </li>

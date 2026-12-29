@@ -205,6 +205,8 @@ export interface MessageView {
     staleName: string | null;
     carriesFiles: boolean;
   };
+  /** Set when it goes to the person who had the first email, in the same thread. */
+  again?: { subject: string };
   draftFailure: string | null;
   approvedAt: Date | null;
   sentAt: Date | null;
