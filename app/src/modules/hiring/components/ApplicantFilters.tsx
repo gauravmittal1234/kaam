@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { searchApplicantsAction } from '@/app/actions/hiring';
 import { Button, Drawer, Field, Icon, SelectField } from '@/components/ui';
 import { isNarrowed, NOT_NARROWED, type NarrowChoices, type Narrowing } from '../narrow';
 import { applicantsHref, type ApplicantsPlace } from './applicants-place';
@@ -40,9 +40,13 @@ export function ApplicantFilters({
   const [chosen, setChosen] = useOptimistic(place.narrowing);
   const go = (change: Partial<Narrowing>) => {
     const narrowing = { ...chosen, ...change };
-    start(() => {
+    start(async () => {
       setChosen(narrowing);
-      router.replace(applicantsHref({ ...place, narrowing }), { scroll: false });
+      if (narrowing.words !== chosen.words) await searchApplicantsAction(narrowing.words);
+      start(() => {
+        router.replace(applicantsHref({ ...place, narrowing }), { scroll: false });
+        router.refresh();
+      });
     });
   };
 
@@ -107,13 +111,9 @@ export function ApplicantFilters({
               <b>{shown}</b> of {everyone} people
               {isLeftOut ? '. City and notice period find only people who shared them.' : ''}
             </span>
-            <Link
-              href={applicantsHref({ ...place, narrowing: { ...NOT_NARROWED, sort } })}
-              replace
-              scroll={false}
-            >
+            <button type="button" onClick={() => go({ ...NOT_NARROWED, sort })}>
               Clear
-            </Link>
+            </button>
           </>
         ) : null}
       </p>
@@ -142,11 +142,33 @@ export function ApplicantFilters({
   );
 }
 
+/** Everybody again, from a list nobody fits. */
+export function ShowEveryone({ place }: { place: ApplicantsPlace }) {
+  const router = useRouter();
+  const [isPending, start] = useTransition();
+  return (
+    <Button
+      busy={isPending}
+      onClick={() =>
+        start(async () => {
+          await searchApplicantsAction('');
+          start(() => {
+            router.replace(applicantsHref({ ...place, narrowing: NOT_NARROWED }));
+            router.refresh();
+          });
+        })
+      }
+    >
+      Clear search and filters
+    </Button>
+  );
+}
+
 /** Follows the typing after a pause. Enter does not wait. */
 function Search({ words, onSearch }: { words: string; onSearch: (words: string) => void }) {
   const [typed, setTyped] = useState(words);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // What was last asked for: when the address says otherwise, it was changed elsewhere ("Clear").
+  // What was last asked for: when the page says otherwise, it was changed elsewhere ("Clear").
   const [asked, setAsked] = useState(words);
   if (words !== asked && typed.trim() === asked) {
     setAsked(words);
@@ -173,7 +195,7 @@ function Search({ words, onSearch }: { words: string; onSearch: (words: string) 
       <Field
         label="Search applicants"
         hideLabel
-        name="q"
+        name="applicant-words"
         type="search"
         placeholder="Name, idea, skill"
         enterKeyHint="search"

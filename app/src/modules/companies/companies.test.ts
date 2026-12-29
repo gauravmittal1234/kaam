@@ -215,6 +215,16 @@ describe('what the company’s own people say about it', () => {
     expect(company?.facts.hqLocation.source?.text).toBe('Company website');
   });
 
+  it('keeps what they changed when our list is read in again', async () => {
+    const { id } = await upsertBoardCompany(INPUT);
+    await saveOwnFacts(id, { ...theirs, industry: 'Health', sizeBand: '11-50' });
+    await upsertBoardCompany(INPUT);
+    const facts = (await getCompany(id))?.facts;
+    expect(facts?.industry).toEqual({ value: 'Health', source: OURS });
+    expect(facts?.sizeBand).toEqual({ value: '11-50', source: OURS });
+    expect(facts?.hqLocation.source?.text).toBe('Company website');
+  });
+
   it('takes a fact they clear away together with its source', async () => {
     const { id } = await upsertBoardCompany(INPUT);
     await saveOwnFacts(id, { ...theirs, industry: '' });

@@ -27,11 +27,11 @@ import { APPLICATION_STAGES, type ApplicationStage } from '../constants';
 import { formatDay, SOURCE_TEXT } from '../format';
 import { backgroundOf, backgroundText } from '../background';
 import type { Applicant, ApplicantList } from '../inbox';
-import { isNarrowed, NARROW_FROM, NOT_NARROWED } from '../narrow';
+import { isNarrowed, NARROW_FROM } from '../narrow';
 import { nextMove, type NextMove } from '../next-move';
 import { headlineOf, ideaOf } from '../sent-text';
 import { APPLICANTS_SHOWN, IN_REVIEW, STAGE_LABEL, toldBy } from '../types';
-import { ApplicantFilters } from './ApplicantFilters';
+import { ApplicantFilters, ShowEveryone } from './ApplicantFilters';
 import { applicantsHref, type ApplicantsPlace } from './applicants-place';
 import styles from './applicants.module.css';
 import { BackgroundLine } from './BackgroundLine';
@@ -224,13 +224,13 @@ function ApplicantRows({
         title="Nobody fits"
         headingLevel={3}
         action={
-          <ButtonLink
-            href={applicantsHref(
-              isElsewhere ? { ...place, stage: null } : { ...place, narrowing: NOT_NARROWED },
-            )}
-          >
-            {isElsewhere ? 'Look in every stage' : 'Clear search and filters'}
-          </ButtonLink>
+          isElsewhere ? (
+            <ButtonLink href={applicantsHref({ ...place, stage: null })}>
+              Look in every stage
+            </ButtonLink>
+          ) : (
+            <ShowEveryone place={place} />
+          )
         }
       >
         {isElsewhere

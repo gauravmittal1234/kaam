@@ -65,7 +65,13 @@ async function writeCompany(
   return getDb().transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const [existing] = await tx
-      .select({ id: companies.id, websiteDomain: companies.websiteDomain })
+      .select({
+        id: companies.id,
+        websiteDomain: companies.websiteDomain,
+        industry: companies.industry,
+        fundingStage: companies.fundingStage,
+        sizeBand: companies.sizeBand,
+      })
       .from(companies)
       .where(and(same, isNull(companies.deletedAt)))
       .limit(1);
@@ -81,8 +87,28 @@ async function writeCompany(
       boardToken: input.board?.token ?? null,
     };
     let id: number;
+    const sources = { ...input.sources };
     if (existing) {
       id = existing.id;
+      // What the company's own people corrected stays: they know it better than our list.
+      const own = await tx
+        .select({ field: companyFactSources.field })
+        .from(companyFactSources)
+        .where(
+          and(
+            eq(companyFactSources.companyId, id),
+            eq(companyFactSources.sourceText, OWN_TEAM_SOURCE),
+          ),
+        );
+      for (const { field } of own) {
+        if (field === 'industry') values.industry = existing.industry as typeof values.industry;
+        else if (field === 'funding_stage')
+          values.fundingStage = existing.fundingStage as typeof values.fundingStage;
+        else if (field === 'size_band')
+          values.sizeBand = existing.sizeBand as typeof values.sizeBand;
+        else continue;
+        sources[field] = { text: OWN_TEAM_SOURCE, url: null, checkedOn: null };
+      }
       await tx
         .update(companies)
         .set({ ...values, updatedAt: new Date() })
@@ -93,7 +119,7 @@ async function writeCompany(
       id = row.id;
     }
 
-    const kept = Object.entries(input.sources).filter(
+    const kept = Object.entries(sources).filter(
       (entry): entry is [FactField, FactSource] => entry[1] !== undefined,
     );
     // A source belongs to a known fact. This is a lookup table with no history, so a

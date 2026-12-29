@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { clientAddress } from '@/lib/auth';
+import { clientAddress, setApplicantSearch } from '@/lib/auth';
 import { errors } from '@/lib/errors';
 import {
   addCompanyWebsite,
@@ -17,6 +17,7 @@ import {
   requestWorkEmailCode,
   saveCompanyFacts,
   saveHiringProfile,
+  searchWords,
   sendHiringMessage,
   setRoleOpen,
   undoStageMove,
@@ -131,6 +132,14 @@ export async function leaveCompanyAction(): Promise<ActionResult> {
   return asVerifiedHiring('hiring.leave_failed', async (actor) => {
     await leaveCompany(actor);
     refresh(['/hiring/verify']);
+    return {};
+  });
+}
+
+/** Kept for half an hour in this browser. What was typed is never put in an address. */
+export async function searchApplicantsAction(typed: unknown): Promise<ActionResult> {
+  return asVerifiedHiring('hiring.search_failed', async () => {
+    await setApplicantSearch(searchWords(parse(z.string().max(200), typed, 'Type a name.')));
     return {};
   });
 }

@@ -83,7 +83,7 @@
 .found b {
   color: var(--ink);
 }
-.found a {
+.found button {
   padding: 4px 0;
   font-weight: 600;
   color: var(--ind);
@@ -104,7 +104,7 @@
   }
 }
 @media (max-width: 640px) {
-  .found a {
+  .found button {
     min-height: 44px;
     display: inline-flex;
     align-items: center;

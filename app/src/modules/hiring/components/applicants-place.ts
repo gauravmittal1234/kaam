@@ -1,7 +1,7 @@
 import type { ApplicationStage } from '../constants';
 import { narrowingQuery, type Narrowing } from '../narrow';
 
-/** What the applicants page shows. All of it is in the address. */
+/** What the applicants page shows. All but the words of a search is in the address. */
 export interface ApplicantsPlace {
   roleId: number | null;
   stage: ApplicationStage | null;

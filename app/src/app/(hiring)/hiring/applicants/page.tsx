@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { readApplicantSearch } from '@/lib/auth';
 import {
   APPLICATION_STAGES,
   getApplication,
@@ -43,6 +44,7 @@ export default async function ApplicantsPage({
     view: one(query.view) === 'board' ? 'board' : 'list',
     narrowing: narrowingFrom(
       Object.fromEntries(Object.entries(query).map(([name, value]) => [name, one(value)])),
+      await readApplicantSearch(),
     ),
   };
   // Only people who applied to the caller's own company, whatever the address says.

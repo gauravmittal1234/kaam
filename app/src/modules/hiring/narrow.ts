@@ -2,7 +2,8 @@ import { noticeText, type SharedFacts } from '@/lib/shared-facts';
 
 /**
  * Narrowing and ordering the people who applied to one company. It works on what each of them
- * sent and nothing else. Every choice is in the address, so a list can be kept or passed on.
+ * sent and nothing else. The choices are in the address, so a list can be kept or passed on. The
+ * words of a search are not: they can be somebody's name.
  * Safe to import from client components.
  */
 
@@ -38,23 +39,25 @@ const NOTICE = [0, 15, 30, 45, 60, 90];
 const whole = (raw: string | undefined, max: number) =>
   raw && /^\d{1,3}$/.test(raw) && Number(raw) <= max ? Number(raw) : null;
 
-export function narrowingFrom(query: Record<string, string | undefined>): Narrowing {
+export const searchWords = (typed: string) =>
+  typed
+    .replace(/[\s\u0000-\u001f]+/g, ' ')
+    .trim()
+    .slice(0, WORDS_LIMIT);
+
+export function narrowingFrom(query: Record<string, string | undefined>, words = ''): Narrowing {
   return {
     sort: APPLICANT_SORTS.find((sort) => sort === query.sort) ?? 'waiting',
-    words: (query.q ?? '')
-      .replace(/[\s\u0000-\u001f]+/g, ' ')
-      .trim()
-      .slice(0, WORDS_LIMIT),
+    words: searchWords(words),
     minYears: whole(query.years, 60) || null,
     city: query.city?.trim().toLowerCase().slice(0, 80) || null,
     maxNotice: whole(query.notice, 365),
   };
 }
 
-/** The part of the address that holds it. Nothing for what is as usual. */
-export function narrowingQuery({ sort, words, minYears, city, maxNotice }: Narrowing) {
+/** The part of the address that holds it: never the words, and nothing for what is as usual. */
+export function narrowingQuery({ sort, minYears, city, maxNotice }: Narrowing) {
   return Object.entries({
-    q: words,
     years: minYears === null ? '' : String(minYears),
     city: city ?? '',
     notice: maxNotice === null ? '' : String(maxNotice),

@@ -116,7 +116,7 @@ export {
   type HiringHome,
   type Need,
 } from './inbox';
-export { narrowingFrom } from './narrow';
+export { narrowingFrom, searchWords } from './narrow';
 export { nextMove } from './next-move';
 export {
   dismissHiringAnswer,
