@@ -301,6 +301,7 @@ test('an approved pitch is sent, a reply arrives, the tracker shows it and follo
   );
 
   // The candidate sets a later stage by hand.
+  await page.goto(`/tracker/${pitchId}`);
   await page.getByRole('button', { name: 'Move to Interview' }).click();
   await expect(page.getByTestId('tracker-stage')).toHaveText('Interview');
   // A slip is taken back, to the stage the reply had set, and it can be moved again.

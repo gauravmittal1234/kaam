@@ -276,7 +276,7 @@ export function AddOutsideInterview({
 
 function OutsideFields({
   current,
-  known = {},
+  known,
   isNamed,
   isOpened,
   onOpen,
@@ -292,12 +292,12 @@ function OutsideFields({
   /** What the paste filled in. The fields start again from it. */
   const [read, setRead] = useState<{ times: number; facts: InviteFacts }>({
     times: 0,
-    facts: known,
+    facts: known ?? {},
   });
   const { startsAt, ...details } = read.facts;
   return (
     <>
-      {current ? null : (
+      {current || known ? null : (
         <PasteInvite
           isAlone={!isOpened}
           onText={onText}

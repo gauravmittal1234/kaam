@@ -409,6 +409,9 @@
 .earlier summary {
   padding: 0 var(--pad);
 }
+.past {
+  padding: 0 var(--pad) 16px;
+}
 .nothing {
   padding: 0 var(--pad) var(--pad);
   color: var(--ink2);

@@ -496,6 +496,8 @@ const TURNING_POINTS: EventKind[] = [
 /** How much of what happened is in view before "Earlier". */
 const RECENT = 6;
 
+const PAST: MessageView['status'][] = ['sent', 'skipped', 'cancelled'];
+
 /** One thing that is on now: what it is, and all there is to do about it. */
 export function TimelineItem({
   icon,
@@ -801,8 +803,14 @@ export function TrackerDetail({
         </div>
       </TimelineItem>
     ) : null;
+  const followUps =
+    sent && view.followUps.length > 0 ? (
+      <FollowUps view={view} mail={mail} assistantDrafts={assistantDrafts} open={openFollowUps} />
+    ) : null;
+  // Sent, skipped or cancelled, every one: they are part of what has happened.
+  const isPast = view.followUps.every((item) => PAST.includes(item.status) && !item.isInDoubt);
   const hasNow =
-    Children.toArray(children).length > 0 || (sent && view.followUps.length > 0) || channels;
+    Children.toArray(children).length > 0 || (followUps !== null && !isPast) || channels;
   // The drawer is called what is in it: "People, files and pay", or only "Pay".
   const inDrawer = [
     sent && view.first ? 'people' : null,
@@ -897,14 +905,9 @@ export function TrackerDetail({
           <CardHeader title="Now and next" />
           <ul className={`${own.timeline} ${own.now}`}>
             {children}
-            {sent && view.followUps.length > 0 ? (
+            {followUps && !isPast ? (
               <TimelineItem icon="clock" needsYou={needsApproval}>
-                <FollowUps
-                  view={view}
-                  mail={mail}
-                  assistantDrafts={assistantDrafts}
-                  open={openFollowUps}
-                />
+                {followUps}
               </TimelineItem>
             ) : null}
             {channels}
@@ -925,6 +928,14 @@ export function TrackerDetail({
             <Event key={event.id} event={event} />
           ))}
         </ol>
+        {followUps && isPast ? (
+          <details className={own.earlier}>
+            <summary>{plural(view.followUps.length, 'follow-up')}</summary>
+            <div className={own.past}>
+              <div className={own.content}>{followUps}</div>
+            </div>
+          </details>
+        ) : null}
         {earlier.length > 0 ? (
           <details className={own.earlier}>
             <summary>{plural(earlier.length, 'earlier event')}</summary>
