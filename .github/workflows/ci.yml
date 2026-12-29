@@ -71,15 +71,15 @@ jobs:
   # One job per screen width, side by side. Each job has its own Postgres service, so the
   # two never share a database.
   e2e:
-    name: End-to-end (${{ matrix.project }}, ${{ matrix.half }} of 2)
+    name: End-to-end (${{ matrix.project }}, ${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         project: [desktop-1440, phone-375]
-        # Each half has its own database and finishes well inside the 20-minute limit.
-        half: [1, 2]
+        # Each part has its own database. In two parts the slowest ran past the 20-minute limit.
+        part: [1, 2, 3]
     defaults:
       run:
         working-directory: app
@@ -113,9 +113,9 @@ jobs:
         # Above Playwright's own 20-minute limit and below the job's, so a stuck run still
         # leaves its report and traces.
         timeout-minutes: 25
-        run: npm run test:e2e:dev -- --project=${{ matrix.project }} --shard=${{ matrix.half }}/2
+        run: npm run test:e2e:dev -- --project=${{ matrix.project }} --shard=${{ matrix.part }}/3
       - name: Browser tests for Connect Gmail, against a stand-in for Google
-        if: ${{ matrix.half == 1 }}
+        if: ${{ matrix.part == 1 }}
         timeout-minutes: 10
         run: npm run test:e2e:gmail -- --project=${{ matrix.project }}
       # Also when the step above ran out of time or the run was cancelled. test-results holds
@@ -123,7 +123,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !success() }}
         with:
-          name: playwright-${{ matrix.project }}-${{ matrix.half }}
+          name: playwright-${{ matrix.project }}-${{ matrix.part }}
           path: |
             app/playwright-report
             app/test-results
