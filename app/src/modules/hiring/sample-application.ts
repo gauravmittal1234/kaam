@@ -15,7 +15,7 @@ export const SAMPLE_APPLICATION: Pick<
   | 'resumeBody'
   | 'shared'
 > & { roleTitle: string } = {
-  candidateName: 'Asha Sample',
+  candidateName: 'Ishita Rao',
   roleTitle: 'Senior Product Manager, Checkout',
   shared: { noticeDays: 30, city: 'Bengaluru', isOpenToMove: false },
   emailSubject: 'One idea for your checkout',
@@ -27,7 +27,7 @@ At Lantern Labs I cut checkout drop-off from 31% to 22% in two quarters. I would
 
 The case study says what I would do first.
 
-Asha Sample`,
+Ishita Rao`,
   caseStudyTitle: 'Let a returning customer pay in one tap',
   caseStudyBody: `For: Your company, Senior Product Manager
 
@@ -143,7 +143,7 @@ Question: Which shops would you least like to see in a first test?
 
 ## If it works: A shop keeps the customers it has already won
 A regular customer would pay for this week’s order as easily as they send a message. A shop owner would chase fewer payments and see more orders arrive. The team would gain a way to test changes for returning customers that it can use for every payment method after this one.`,
-  resumeBody: `Asha Sample
+  resumeBody: `Ishita Rao
 Senior Product Manager, payments and checkout · Bengaluru
 
 Summary

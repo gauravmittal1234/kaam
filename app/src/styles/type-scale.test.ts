@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** The sizes in tokens.css, plus the two large ones used once on a screen. */
-const SIZES = new Set([11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36]);
+/** The sizes in tokens.css, plus the large ones used once on a screen. 44 is the first screen's line. */
+const SIZES = new Set([11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 44]);
 /** Pages people outside Rolish read as a document. They have a reading scale of their own. */
 const OWN_SCALE = ['/p/[token]/', 'web-resume'];
 

@@ -1,0 +1,312 @@
+/* The picture beside the form. Three things on a stage of 560 by 560: the job, the work, the answer. */
+.scene {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.stage {
+  position: relative;
+  height: 560px;
+}
+.scene figcaption {
+  margin-top: 16px;
+  font: var(--t-meta);
+  color: #fff;
+}
+.scene[data-for='candidate'] figcaption {
+  max-width: 300px;
+}
+/* Always at the end away from the marigold piece. */
+.scene[data-for='hiring'] figcaption {
+  text-align: right;
+}
+.card {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-over);
+}
+.card > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.card b {
+  font: var(--t-label);
+}
+.card span {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.card em,
+.idea em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  margin-top: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--r-full);
+  background: var(--green-soft);
+  color: var(--green);
+  font: var(--t-small);
+  font-weight: 600;
+}
+.job {
+  top: 0;
+  left: 0;
+  width: 296px;
+  animation: come 480ms var(--ease) 80ms backwards;
+}
+.reply {
+  right: 0;
+  bottom: 0;
+  width: 336px;
+  border-bottom-right-radius: 4px;
+  animation: pop 420ms var(--spring) 1350ms backwards;
+}
+.reply b {
+  font: 600 16px/22px var(--body);
+}
+/* ---- the case study ---- */
+.sheet {
+  position: absolute;
+  top: 68px;
+  left: 64px;
+  width: 416px;
+  height: 424px;
+  padding: 72px 32px 32px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-over);
+  animation: come 560ms var(--ease) 260ms backwards;
+}
+.by {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.by b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.title {
+  margin-top: 4px;
+  font: 600 24px/30px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 8px;
+  height: 96px;
+  margin-top: 20px;
+}
+.steps span {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+.steps i {
+  grid-column: 1 / -1;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background: var(--ind-band);
+  transform-origin: bottom;
+  animation: grow 520ms var(--ease) 560ms backwards;
+}
+.steps span:nth-child(2) i {
+  height: 52px;
+  animation-delay: 640ms;
+}
+.steps [data-low] i {
+  height: 30px;
+  background: var(--ind);
+  animation-delay: 720ms;
+}
+.steps small {
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.steps b {
+  font: 600 13px/18px var(--body);
+}
+.words {
+  margin-top: 20px;
+  font: 400 16px/26px var(--body);
+}
+.words mark {
+  margin: 0 -2px;
+  padding: 2px;
+  border-radius: 4px;
+  background: linear-gradient(var(--mar), var(--mar)) no-repeat 0 0 / 100% 100%;
+  color: var(--ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: mark 420ms var(--ease) 1000ms backwards;
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 12px 4px 8px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+  color: var(--ink2);
+  font: var(--t-small);
+  font-weight: 600;
+  animation: pop 360ms var(--spring) 1150ms backwards;
+}
+/* ---- the ideas a team gets ---- */
+.ideas {
+  position: absolute;
+  top: 68px;
+  left: 64px;
+  width: 416px;
+  display: grid;
+  gap: 8px;
+}
+.idea {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--ind));
+  color: var(--ink);
+  animation: come 480ms var(--ease) 460ms backwards;
+}
+.idea:nth-child(3) {
+  animation-delay: 560ms;
+}
+.idea[data-first] {
+  gap: 16px;
+  padding: 72px 24px 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow-over);
+  animation-delay: 260ms;
+}
+.idea p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.idea p > :first-child {
+  flex: none;
+}
+.idea p > span + span {
+  display: grid;
+  flex: 1;
+}
+.idea p b {
+  font: var(--t-label);
+}
+.idea small {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.idea em {
+  margin: 0;
+}
+.idea strong {
+  font: 500 14px/20px var(--body);
+  text-wrap: pretty;
+}
+.idea[data-first] strong {
+  font: 600 20px/28px var(--disp);
+  letter-spacing: -0.01em;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes mark {
+  from {
+    background-size: 0 100%;
+  }
+}
+/* A short window: the same picture, smaller. */
+@media (min-width: 801px) and (max-height: 820px) {
+  .scene {
+    zoom: 0.84;
+  }
+}
+@media (max-width: 1200px) {
+  .scene {
+    zoom: 0.8;
+  }
+}
+@media (max-width: 960px) {
+  .scene {
+    zoom: 0.66;
+  }
+}
+/* A phone: under the form, as wide as the screen. */
+@media (max-width: 800px) {
+  .scene {
+    zoom: 1;
+    max-width: 440px;
+  }
+  .stage {
+    height: 584px;
+  }
+  .job {
+    width: 264px;
+  }
+  .sheet {
+    left: 16px;
+    right: 0;
+    width: auto;
+    height: 456px;
+    padding: 68px 20px 24px;
+  }
+  .title {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .reply {
+    left: 0;
+    right: 24px;
+    width: auto;
+    border-radius: 16px 16px 16px 4px;
+  }
+  .ideas {
+    left: 16px;
+    right: 0;
+    width: auto;
+  }
+  .idea:nth-child(3) {
+    display: none;
+  }
+  .scene[data-for='hiring'] .stage {
+    height: 480px;
+  }
+  .idea[data-first] {
+    padding: 68px 20px 20px;
+  }
+  .idea[data-first] strong {
+    font: 600 18px/24px var(--disp);
+  }
+}

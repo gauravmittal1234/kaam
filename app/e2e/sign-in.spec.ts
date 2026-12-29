@@ -86,22 +86,39 @@ test('a code only works in the browser that asked for it', async ({ page, browse
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test('the link for hiring teams chooses Hiring, and the panel follows the choice', async ({
+test('the link for hiring teams chooses Hiring, and the whole page follows the choice', async ({
   page,
 }) => {
   await page.goto('/sign-in?as=hiring');
-  const panel = page.getByRole('complementary');
-  await expect(page.getByRole('radio', { name: /Hiring/ })).toBeChecked();
-  await expect(panel.getByText('Read the idea before the resume.')).toBeVisible();
-  await expect(panel.getByText('Send one pitch, written for the job.')).toBeHidden();
-  await page.getByText('Looking for work', { exact: true }).click();
-  await expect(panel.getByText('Send one pitch, written for the job.')).toBeVisible();
-  await expect(panel.getByText('Read the idea before the resume.')).toBeHidden();
-  await page.getByText('Hiring', { exact: true }).click();
+  const toHiring = page.getByRole('heading', { level: 1, name: 'See how they would do the job' });
+  const toCandidates = page.getByRole('heading', {
+    level: 1,
+    name: 'Show them how you would do the job',
+  });
+  const example = page.getByRole('complementary');
+  await expect(page.getByRole('radio', { name: 'Hiring' })).toBeChecked();
+  await expect(toHiring).toBeVisible();
+  await expect(toCandidates).toHaveCount(0);
+  await expect(example.getByText('Shortlisted')).toBeVisible();
+
+  await page.getByText('Job hunting', { exact: true }).click();
+  await expect(toCandidates).toBeVisible();
+  await expect(toHiring).toHaveCount(0);
+  await expect(example.getByText('Shortlisted')).toBeHidden();
+  // The example takes the name being typed, and falls back when there is none.
+  await expect(example.getByText('Case study by Asha')).toBeVisible();
+  await page.getByLabel('Email').fill('kabir.sample@example.test');
+  await expect(example.getByText('Case study by Kabir')).toBeVisible();
+
+  // With the keyboard, as with any choice of two.
+  await page.getByRole('radio', { name: 'Job hunting' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Hiring' })).toBeChecked();
   await page.getByLabel('Email').fill(fictionalEmail('panel'));
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByLabel('Code')).toBeVisible();
-  await expect(panel.getByText('Read the idea before the resume.')).toBeVisible();
+  // The side that was chosen stays beside the code.
+  await expect(example.getByText('Shortlisted')).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 

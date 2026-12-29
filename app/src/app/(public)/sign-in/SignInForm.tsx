@@ -8,22 +8,51 @@ import { Button, Field, Icon, type IconName } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
 import { CodeField } from '@/modules/accounts/components';
 import styles from './SignIn.module.css';
+import { useTyped } from './Typed';
 
-const KINDS: { value: AccountKind; name: string; text: string; icon: IconName }[] = [
-  { value: 'candidate', name: 'Looking for work', text: 'Find jobs and pitch', icon: 'briefcase' },
-  { value: 'hiring', name: 'Hiring', text: 'Post roles, meet people', icon: 'people' },
+const KINDS: {
+  value: AccountKind;
+  name: string;
+  icon: IconName;
+  /** What the page says once this side is chosen. */
+  title: string;
+  text: string;
+}[] = [
+  {
+    value: 'candidate',
+    name: 'Job hunting',
+    icon: 'briefcase',
+    title: 'Show them how you would do the job',
+    text: 'Pick a job that fits. We write a case study for it from your own work, and you send it.',
+  },
+  {
+    value: 'hiring',
+    name: 'Hiring',
+    icon: 'people',
+    title: 'See how they would do the job',
+    text: 'Post a role. Each person answers with a case study for your team, before the resume.',
+  },
+];
+
+/** Where the code is waiting, for the two kinds of mail most people have. */
+const INBOXES: [RegExp, string, string][] = [
+  [/@(gmail|googlemail)\.com$/i, 'Open Gmail', 'https://mail.google.com/'],
+  [/@(outlook|hotmail|live)\.[a-z.]+$/i, 'Open Outlook', 'https://outlook.live.com/mail/'],
 ];
 
 /** Email, then the code sent to it. */
 export function SignInForm({
-  heading,
+  jobHeading,
+  note,
   showDevMailboxLink,
   returnTo,
   job,
   startAs = 'candidate',
 }: {
-  /** The page's title, when the form carries it. It changes with the step. */
-  heading?: { title: string; text: string; /** Under the title of a job. */ isSecond?: boolean };
+  /** Beside a job, whose title is the title of the page. */
+  jobHeading?: { title: string; text: string };
+  /** Under the button: how signing in works here, or who may. */
+  note?: string;
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
@@ -43,40 +72,26 @@ export function SignInForm({
   const [changed, setChanged] = useState<SignInState | null>(null);
   const error = changed === state ? undefined : state.error;
   const onInput = () => setChanged(state);
-
-  const Title = heading?.isSecond ? 'h2' : 'h1';
+  const { setEmail } = useTyped();
+  /** Connecting an app and applying for a job are for candidates: there is nothing to choose. */
+  const hasChoice = !returnTo && !job;
+  const Title = jobHeading ? 'h2' : 'h1';
 
   if (state.step === 'email') {
     return (
       <div className={styles.whole}>
-        {heading ? (
+        {jobHeading ? (
           <div className={styles.head}>
-            <Title>{heading.title}</Title>
-            <p>{heading.text}</p>
+            <Title>{jobHeading.title}</Title>
+            <p>{jobHeading.text}</p>
           </div>
         ) : null}
         <form action={action} onInput={onInput} className={styles.form} noValidate>
           <input type="hidden" name="intent" value="request" />
-          <Field
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            defaultValue={state.email}
-            error={error}
-            required
-            // Beside a job, the job is read first. On a phone the form stands under it.
-            autoFocus={!job}
-          />
-          {returnTo || job ? (
-            <input type="hidden" name="accountKind" value="candidate" />
-          ) : (
-            <fieldset className={styles.kinds}>
-              <legend>First time here? Choose one</legend>
-              <div className={styles.cards}>
+          {hasChoice ? (
+            <div className={styles.top}>
+              <fieldset className={styles.switch}>
+                <legend className="visually-hidden">What brings you here?</legend>
                 {KINDS.map((kind) => (
                   <label key={kind.value}>
                     <input
@@ -86,25 +101,58 @@ export function SignInForm({
                       defaultChecked={state.accountKind === kind.value}
                     />
                     <Icon name={kind.icon} />
-                    <span className={styles.kindName}>{kind.name}</span>
-                    <span className={styles.kindText}>{kind.text}</span>
+                    <span>{kind.name}</span>
                   </label>
                 ))}
+              </fieldset>
+              <div className={styles.say}>
+                <h1>
+                  {KINDS.map((kind) => (
+                    <span key={kind.value} data-for={kind.value}>
+                      {kind.title}
+                    </span>
+                  ))}
+                </h1>
+                {KINDS.map((kind) => (
+                  <p key={kind.value} data-for={kind.value}>
+                    {kind.text}
+                  </p>
+                ))}
               </div>
-            </fieldset>
+            </div>
+          ) : (
+            <input type="hidden" name="accountKind" value="candidate" />
           )}
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="you@example.com"
+            defaultValue={state.email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+            error={error}
+            required
+            // Beside a job, the job is read first. On a phone the form stands under it.
+            autoFocus={!job}
+          />
           <Button type="submit" variant="primary" block busy={pending}>
             Send code
           </Button>
+          {note && hasChoice ? <p className={styles.note}>{note}</p> : null}
         </form>
       </div>
     );
   }
 
+  const inbox = INBOXES.find(([address]) => address.test(state.email));
   return (
     <div className={styles.whole} data-step="code">
       <div className={styles.head}>
-        {heading ? <Title>Check your email</Title> : null}
+        {returnTo ? null : <Title>Check your email</Title>}
         <p>
           Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
         </p>
@@ -126,6 +174,12 @@ export function SignInForm({
         </Button>
       </form>
       <div className={styles.links}>
+        {inbox ? (
+          <a href={inbox[2]} target="_blank" rel="noreferrer" className={styles.inbox}>
+            {inbox[1]}
+            <Icon name="external" size="sm" />
+          </a>
+        ) : null}
         <form action={action}>
           <input type="hidden" name="intent" value="request" />
           <input type="hidden" name="email" value={state.email} />

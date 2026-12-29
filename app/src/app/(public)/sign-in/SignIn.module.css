@@ -1,9 +1,9 @@
-/* ---- the page: the form at one side, what Rolish is for at the other ---- */
+/* ---- the page: the way in at one side, what comes of it at the other ---- */
 .split {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 11fr) minmax(0, 13fr);
   grid-template-areas:
     'brand panel'
     'main panel';
@@ -11,7 +11,7 @@
 }
 .brand {
   grid-area: brand;
-  padding: 24px 40px;
+  padding: 32px 48px 0;
   justify-self: start;
 }
 .main {
@@ -19,52 +19,117 @@
   align-self: center;
   justify-self: center;
   width: 100%;
-  max-width: 480px;
-  padding: 24px 40px 120px;
+  max-width: 536px;
+  padding: 32px 48px 72px;
 }
 .main:focus {
   outline: 0;
 }
-.panel {
-  grid-area: panel;
-  background: var(--ind-deep);
-  color: #fff;
-  display: grid;
-  align-content: center;
-  padding: 48px 40px;
-  overflow: hidden;
-}
-/* The panel speaks to the side that is chosen in the form, and to the one that was, at the code. */
-.side {
-  display: grid;
-  justify-items: center;
-  gap: 40px;
-  min-width: 0;
-}
-.side[data-for='hiring'],
+/* The page speaks to the side that is chosen in the form, and to the one that was, at the code. */
+.split [data-for='hiring'],
 .split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring'])
-  .side[data-for='candidate'] {
+  [data-for='candidate'] {
   display: none;
 }
-.split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring'])
-  .side[data-for='hiring'] {
+.split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) [data-for='hiring'] {
+  display: revert;
+}
+/* The two pieces of the logo, grown to the size of the page. They move over when the side changes. */
+.panel {
+  grid-area: panel;
+  position: relative;
+  isolation: isolate;
   display: grid;
+  align-content: center;
+  gap: 32px;
+  margin: 16px 16px 16px 0;
+  padding: 40px;
+  border-radius: 28px;
+  background: var(--ind);
+  color: #fff;
+  overflow: hidden;
+  transition: background-color 500ms var(--ease);
 }
-.say {
+.panel::before,
+.panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  transition:
+    transform 700ms var(--ease),
+    background-color 500ms var(--ease);
+}
+.panel::before {
+  top: -120px;
+  left: -120px;
+  width: 78%;
+  aspect-ratio: 1.15;
+  border-radius: 0 999px 999px 0;
+  background: var(--ind-deep);
+}
+.panel::after {
+  right: 0;
+  bottom: 0;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 0 100% 0 0;
+  background: var(--mar);
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+.split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) .panel {
+  background: var(--ink);
+}
+.split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) .panel::before {
+  background: var(--ind);
+  transform: translate(48%, 6%);
+}
+.split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) .panel::after {
+  transform: translateX(-164%);
+}
+/* ---- today's jobs ---- */
+.open {
+  position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
+  margin: 0 auto;
 }
-/* The one line in the app larger than a page title. */
-.line {
-  font: 600 36px/42px var(--disp);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
+.split .open:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--ink);
 }
-.under {
-  margin-top: 12px;
-  font: var(--t-read);
+.split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) .open {
+  display: none;
+}
+.open p {
+  display: grid;
+  gap: 2px;
+}
+.open b {
+  font: var(--t-row);
+}
+.open p span {
+  font: var(--t-meta);
   color: var(--ind-band);
-  text-wrap: pretty;
+}
+.open ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.open li + li {
+  margin-left: -4px;
+}
+.open li {
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--ink);
 }
 .jobBrand {
   display: flex;
@@ -114,67 +179,115 @@
 .main .whole {
   max-width: none;
 }
-.kinds {
-  border: 0;
-  padding: 0;
-  min-width: 0;
+.main .head :is(h1, h2) {
+  font: 600 36px/42px var(--disp);
+  letter-spacing: -0.03em;
 }
-.kinds legend {
-  font: var(--t-label);
-  margin-bottom: 8px;
-  padding: 0;
+.main .head p {
+  margin-top: 12px;
+  font: var(--t-read);
+  color: var(--ink2);
 }
-.cards {
+/* ---- which side: one switch, and the whole page turns with it ---- */
+.top {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 32px;
+  margin-bottom: 8px;
 }
-.cards label {
+.switch {
   position: relative;
   display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 12px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--control);
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  max-width: 320px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--sunken);
+}
+/* The part that slides. */
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: var(--r-full);
+  background: var(--ink);
+  transition: transform var(--move) var(--ease);
+}
+.switch:has(input[value='hiring']:checked)::before {
+  transform: translateX(100%);
+}
+.switch label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  color: var(--ink2);
+  font: var(--t-label);
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--fast),
-    border-color var(--fast);
+  transition: color var(--menu);
 }
-.cards label > svg {
-  margin-bottom: 6px;
-  color: var(--mute);
+.switch label:hover {
+  color: var(--ink);
 }
-.cards label:hover {
-  border-color: var(--ink2);
-  background: var(--tint);
+.switch label:has(input:checked) {
+  color: #fff;
 }
-/* The whole card is the label: a press on any of it reaches the choice. */
-.cards input {
+.switch label:has(input:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.switch input {
   position: absolute;
   inset: 0;
   opacity: 0;
   pointer-events: none;
 }
-.cards label:has(input:checked) {
-  background: var(--ind-soft);
-  border-color: var(--ind);
-  box-shadow: inset 0 0 0 1px var(--ind);
+.say h1 {
+  font: 600 44px/48px var(--disp);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
-.cards label:has(input:checked) > svg {
-  color: var(--ind);
-}
-.cards label:has(input:focus-visible) {
-  outline: 2px solid var(--ind);
-  outline-offset: 2px;
-}
-.kindName {
-  font: var(--t-label);
-}
-.kindText {
-  font: var(--t-meta);
+.say p {
+  margin-top: 16px;
+  font: var(--t-read);
   color: var(--ink2);
+  text-wrap: pretty;
+}
+.say [data-for] {
+  animation: turn var(--move) var(--ease);
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* The one field and the one button of this page are larger than in the app. */
+.main .form input[type='email'] {
+  height: 52px;
+  padding-inline: 16px;
+  border-radius: var(--r-lg);
+  font-size: 16px;
+}
+.main .form button[type='submit'] {
+  height: 52px;
+  border-radius: var(--r-lg);
+  font-size: 16px;
+}
+.note {
+  font: var(--t-meta);
+  color: var(--mute);
+  text-wrap: pretty;
 }
 .notice {
   color: var(--green);
@@ -186,6 +299,19 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   margin: -8px -12px 0;
+}
+.inbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--ind);
+  font: var(--t-label);
+}
+.inbox:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .dev {
   padding: 12px;
@@ -200,51 +326,111 @@
   text-underline-offset: 3px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .brand {
-    padding: 24px 32px;
+    padding: 24px 32px 0;
   }
   .main {
-    padding-left: 32px;
-    padding-right: 32px;
+    padding: 24px 32px 48px;
   }
   .panel {
-    padding: 40px 32px;
+    padding: 24px;
   }
-  .line {
-    font-size: 28px;
-    line-height: 36px;
+  .say h1 {
+    font-size: 36px;
+    line-height: 42px;
   }
 }
-/* A phone or a narrow tablet: the panel is a band between the brand and the form. */
+/* A phone or a narrow tablet: the brand, the switch and the line stand on the colour. */
 @media (max-width: 800px) {
   .split {
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
     grid-template-areas:
       'brand'
-      'panel'
-      'main';
+      'main'
+      'panel';
+  }
+  .split:has([data-step='code']) .brand {
+    padding-bottom: 16px;
   }
   .brand {
-    padding: 12px 16px;
-  }
-  .panel {
-    align-content: start;
-    padding: 16px;
-  }
-  .side {
-    gap: 12px;
-  }
-  .line {
-    font-size: 20px;
-    line-height: 26px;
-    letter-spacing: -0.01em;
-  }
-  .under {
-    display: none;
+    justify-self: stretch;
+    padding: 16px 20px 0;
+    background: var(--ind);
+    color: #fff;
+    --logo: #fff;
+    transition: background-color 500ms var(--ease);
   }
   .main {
     align-self: start;
-    padding: 24px 16px 48px;
+    max-width: none;
+    padding: 0 20px 40px;
+  }
+  .main .whole[data-step='code'] {
+    padding-top: 32px;
+  }
+  .top {
+    position: relative;
+    isolation: isolate;
+    gap: 24px;
+    margin: 0 -20px 4px;
+    padding: 24px 20px 32px;
+    border-radius: 0 0 28px 28px;
+    background: var(--ind);
+    color: #fff;
+    overflow: hidden;
+    transition: background-color 500ms var(--ease);
+  }
+  .top::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: 0;
+    bottom: 0;
+    width: 132px;
+    aspect-ratio: 1;
+    border-radius: 100% 0 0 0;
+    background: var(--mar);
+    transform: translate(36%, 36%);
+    transition: transform 700ms var(--ease);
+  }
+  .split:has([name='accountKind']:is(:checked, [type='hidden'])[value='hiring']) :is(.brand, .top) {
+    background: var(--ink);
+  }
+  .switch {
+    max-width: none;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .switch::before {
+    background: #fff;
+  }
+  .switch label,
+  .switch label:hover {
+    color: #fff;
+  }
+  .switch label:has(input:checked) {
+    color: var(--ink);
+  }
+  .switch label:has(input:focus-visible) {
+    outline-color: #fff;
+  }
+  .say h1 {
+    font-size: 32px;
+    line-height: 36px;
+  }
+  .say p {
+    margin-top: 12px;
+    padding-right: 24px;
+    font: 400 16px/24px var(--body);
+    color: var(--ind-soft);
+  }
+  .panel {
+    align-content: start;
+    gap: 24px;
+    margin: 0 8px 8px;
+    padding: 24px 12px;
+  }
+  .panel::after {
+    display: none;
   }
 }

@@ -3,16 +3,18 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { Brand } from '@/components/shell/TopBar';
+import { CompanyMark } from '@/components/ui';
 import { getCurrentUser, homePathFor, sharedJobId, sharedJobPath } from '@/lib/auth';
 import { getCurrentStaff } from '@/lib/auth/staff-request';
 import { getConfig } from '@/lib/config';
 import { getCompanyLogos } from '@/modules/companies';
 import { getSharedRole } from '@/modules/hiring';
-import { HiringPanel } from './HiringPanel';
-import { LivePitch } from './LivePitch';
+import { readOpenJobs } from './open-jobs';
+import { CandidateScene, HiringScene } from './Scene';
 import { SharedJob } from './SharedJob';
 import { SignInForm } from './SignInForm';
 import styles from './SignIn.module.css';
+import { TypedProvider } from './Typed';
 
 type Props = PageProps<'/sign-in'>;
 
@@ -49,19 +51,24 @@ export default async function SignInPage({ searchParams }: Props) {
   const config = getConfig();
   // Nothing on the page tells a job that cannot be shown from a number with none.
   const shared = await sharedRole(jobId);
+  const privately = `${config.appName} is private for now. Codes go only to invited email addresses.`;
   const form = (
     <SignInForm
-      heading={{
-        title: shared ? 'Apply for this job' : 'Sign in or join',
-        isSecond: shared !== null,
-        text: config.invitedEmails
-          ? shared
-            ? `${config.appName} is private for now, so for the moment codes go only to invited email addresses.`
-            : `${config.appName} is private for now. Codes go only to invited email addresses.`
-          : shared
-            ? 'Start with your email. We send a one-time code, and there is no password.'
-            : 'We email you a one-time code. There is no password.',
-      }}
+      jobHeading={
+        shared
+          ? {
+              title: 'Apply for this job',
+              text: config.invitedEmails
+                ? `${config.appName} is private for now, so for the moment codes go only to invited email addresses.`
+                : 'Start with your email. We send a one-time code, and there is no password.',
+            }
+          : undefined
+      }
+      note={
+        config.invitedEmails
+          ? privately
+          : 'New or returning, it is the same button. We email you a code, and there is no password.'
+      }
       job={jobId ?? undefined}
       startAs={as === 'hiring' ? 'hiring' : 'candidate'}
       showDevMailboxLink={config.devToolsEnabled}
@@ -91,31 +98,39 @@ export default async function SignInPage({ searchParams }: Props) {
       </div>
     );
   }
+  const openJobs = await readOpenJobs();
   return (
-    <div id="sign-in" className={styles.split}>
-      <header className={styles.brand}>
-        <Brand appName={config.appName} href="/sign-in" />
-      </header>
-      <main id="main" tabIndex={-1} className={styles.main}>
-        {form}
-        {ask}
-      </main>
-      <aside className={styles.panel} aria-label={`About ${config.appName}`}>
-        {/* Both are here, and SignIn.module.css shows the one for the side that is chosen. */}
-        <div className={styles.side} data-for="candidate">
-          <div className={styles.say}>
-            <p className={styles.line}>Send one pitch, written for the job.</p>
-            <p className={styles.under}>
-              Find open roles that fit you, and write to each with facts from your own profile.
-              Nothing goes out until you approve it.
-            </p>
-          </div>
-          <LivePitch />
-        </div>
-        <div className={styles.side} data-for="hiring">
-          <HiringPanel />
-        </div>
-      </aside>
-    </div>
+    <TypedProvider>
+      <div id="sign-in" className={styles.split}>
+        <header className={styles.brand}>
+          <Brand appName={config.appName} href="/sign-in" />
+        </header>
+        <main id="main" tabIndex={-1} className={styles.main}>
+          {form}
+          {ask}
+        </main>
+        {/* Both sides are here, and SignIn.module.css shows the one that is chosen. */}
+        <aside className={styles.panel} aria-label={`About ${config.appName}`}>
+          <CandidateScene />
+          <HiringScene />
+          {openJobs ? (
+            <div className={styles.open} data-for="candidate">
+              <p>
+                <b>{openJobs.jobs.toLocaleString('en-IN')} open jobs in India today</b>
+                <span>Read from the job boards of {openJobs.companies} companies</span>
+              </p>
+              <ul aria-label="Some of the companies">
+                {openJobs.most.map((company) => (
+                  <li key={company.name} title={company.name}>
+                    <CompanyMark name={company.name} logo={company.logo} />
+                    <span className="visually-hidden">{company.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </aside>
+      </div>
+    </TypedProvider>
   );
 }
