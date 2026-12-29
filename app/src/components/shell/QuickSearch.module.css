@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 248px;
+  width: 264px;
   height: 36px;
   padding: 0 12px;
   border-radius: var(--r-md);
@@ -93,6 +93,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.results li small {
+  flex: 0 1 auto;
+  min-width: 64px;
+  max-width: 50%;
+  margin-left: auto;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-meta);
+  color: var(--mute);
 }
 .results li svg {
   flex: none;

@@ -14,7 +14,6 @@ import {
   type IconName,
 } from '@/components/ui';
 import { formatDay, plural } from '../format';
-import type { CompanyRoleSummary } from '../roles';
 import type { HiringAccount, TeamMember } from '../verify';
 import { EditName, Invite, LeaveButton, VerifyForm } from './CompanyControls';
 import styles from './settings.module.css';
@@ -194,7 +193,7 @@ export function CompanyView({
   account,
   facts,
   logo,
-  roles,
+  answers,
   team,
   signInEmail,
   deletion,
@@ -203,8 +202,8 @@ export function CompanyView({
   /** What Rolish has on file about the company, as candidates read it. */
   facts: { label: string; value: string }[];
   logo?: string | null;
-  /** Its open roles, the newest first. Empty while it may not act. */
-  roles: CompanyRoleSummary[];
+  /** How often it answers candidates, from its own module. Null while it may not act. */
+  answers: ReactNode;
   team: TeamMember[];
   /** Where their sign-in codes go. */
   signInEmail: string;
@@ -283,7 +282,7 @@ export function CompanyView({
             </ol>
           ) : null}
         </Card>
-        {company.isOnHold || company.isDeclined ? null : <OpenRoles roles={roles} />}
+        {answers}
         <Card>
           <div className={styles.you} id="account">
             <Avatar name={account.displayName ?? account.workEmail ?? '?'} size="lg" />
@@ -334,45 +333,6 @@ export function CompanyView({
   );
 }
 
-const ROLES_SHOWN = 4;
-
-/** What candidates can find there now, and who came for it. */
-function OpenRoles({ roles }: { roles: CompanyRoleSummary[] }) {
-  const open = roles.filter((role) => role.isOpen);
-  return (
-    <Card>
-      <div className={styles.rolesHead}>
-        <h2>Open roles{open.length > ROLES_SHOWN ? null : <span> {open.length}</span>}</h2>
-        <ButtonLink href={open.length > 0 ? '/hiring/roles' : '/hiring/roles/new'} size="sm">
-          {open.length > ROLES_SHOWN
-            ? `See all ${open.length}`
-            : open.length > 0
-              ? 'All roles'
-              : 'Post a role'}
-        </ButtonLink>
-      </div>
-      {open.length > 0 ? (
-        <ul className={styles.roles}>
-          {open.slice(0, ROLES_SHOWN).map((role) => (
-            <li key={role.roleId}>
-              <div>
-                <Link href={`/hiring/roles/${role.roleId}`}>{role.title}</Link>
-                <small>{role.places.join(', ') || 'No place given'}</small>
-              </div>
-              <span>{role.total > 0 ? plural(role.total, 'applicant') : 'Nobody yet'}</span>
-              <Icon name="next" size="sm" />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.noRoles}>
-          None now. Candidates find a role in their jobs once you post it.
-        </p>
-      )}
-    </Card>
-  );
-}
-
 // --- team -----------------------------------------------------------------------------
 
 export function TeamView({
@@ -380,28 +340,24 @@ export function TeamView({
   domain,
   team,
   joinUrl,
-  after,
 }: {
   companyName: string;
   domain: string | null;
   team: TeamMember[];
   /** Where a colleague signs up. */
   joinUrl: string;
-  /** Under the list: what the whole team shares. */
-  after?: ReactNode;
 }) {
+  const isAlone = team.length === 1;
+  const invite = (
+    <Invite companyName={companyName} domain={domain} joinUrl={joinUrl} isAlone={isAlone} />
+  );
   return (
     <CompanyFrame current="/hiring/team">
       <PageHeader
         title="Team"
         subtitle={`Everyone here can post roles and see applications for ${companyName}.`}
       />
-      <Invite
-        companyName={companyName}
-        domain={domain}
-        joinUrl={joinUrl}
-        isAlone={team.length === 1}
-      />
+      {isAlone ? invite : null}
       <Card>
         <table className={styles.team} data-testid="team-list">
           <caption className="visually-hidden">People who act for {companyName}</caption>
@@ -436,7 +392,7 @@ export function TeamView({
           </tbody>
         </table>
       </Card>
-      {after}
+      {isAlone ? null : invite}
     </CompanyFrame>
   );
 }

@@ -9,7 +9,7 @@ import {
   saveHiringProfileAction,
 } from '@/app/actions/hiring';
 import { ConfirmButton, useRun, reach } from '@/components/forms';
-import { Button, Dialog, Field, Icon, useToast } from '@/components/ui';
+import { Button, Card, Dialog, Field, Icon, useToast } from '@/components/ui';
 import styles from './settings.module.css';
 
 function Problem({ error }: { error: string | null }) {
@@ -276,44 +276,46 @@ export function Invite({
     setSaid('Your email app has the message. Read it, then send it there.');
   };
   return (
-    <section className={styles.invite} aria-labelledby="invite-title">
-      <div>
-        <h2 id="invite-title">
-          {isAlone ? 'Read applications with a colleague' : 'Bring in a colleague'}
-        </h2>
-        <p>
-          They sign in as “Hiring” and check their work email{domain ? ` at ${domain}` : ''}. Then
-          they are on the team.
-        </p>
-      </div>
-      <form onSubmit={write}>
-        <Field
-          label="Colleague’s work email"
-          name="colleague"
-          type="email"
-          autoComplete="off"
-          maxLength={320}
-          placeholder={domain ? `name@${domain}` : undefined}
-          required
-        />
-        <div className={styles.row}>
-          <Button type="submit" variant="primary">
-            Write the email
-          </Button>
-          <Button
-            onClick={() => {
-              void navigator.clipboard.writeText(joinUrl).then(
-                () => setSaid('Link copied.'),
-                () => setSaid(`Copy it from here: ${joinUrl}`),
-              );
-            }}
-          >
-            <Icon name="copy" size="sm" />
-            Copy the link
-          </Button>
+    <Card>
+      <section className={styles.invite} aria-labelledby="invite-title">
+        <div>
+          <h2 id="invite-title">
+            {isAlone ? 'Read applications with a colleague' : 'Bring in a colleague'}
+          </h2>
+          <p>
+            They sign in as “Hiring” and check their work email{domain ? ` at ${domain}` : ''}. Then
+            they are on the team.
+          </p>
         </div>
-        <p role="status">{said ?? 'It opens in your own email. Rolish sends nothing.'}</p>
-      </form>
-    </section>
+        <form onSubmit={write}>
+          <Field
+            label="Colleague’s work email"
+            name="colleague"
+            type="email"
+            autoComplete="off"
+            maxLength={320}
+            placeholder={domain ? `name@${domain}` : undefined}
+            required
+          />
+          <div className={styles.row}>
+            <Button type="submit" variant="primary">
+              Write the email
+            </Button>
+            <Button
+              onClick={() => {
+                void navigator.clipboard.writeText(joinUrl).then(
+                  () => setSaid('Link copied.'),
+                  () => setSaid(`Copy it from here: ${joinUrl}`),
+                );
+              }}
+            >
+              <Icon name="copy" size="sm" />
+              Copy the link
+            </Button>
+          </div>
+          <p role="status">{said ?? 'It opens in your own email. Rolish sends nothing.'}</p>
+        </form>
+      </section>
+    </Card>
   );
 }

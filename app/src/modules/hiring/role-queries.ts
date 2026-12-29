@@ -10,6 +10,7 @@ import {
   type ApplyMethod,
   type WorkMode,
 } from './schema';
+import { hasWordStarting } from './word-start';
 
 /**
  * Database access for a company's roles as the hiring side sees them. Every read takes
@@ -190,6 +191,28 @@ export async function loadCompanyRoleRows(companyId: number, roleId?: number) {
       desc(roles.id),
     )
     .limit(roleId ? 1 : 300);
+}
+
+/** Roles of one company whose title has a word starting with each of these, open ones first. */
+export async function findRolesByTitle(companyId: number, words: string[], limit: number) {
+  const isOpen = sql<boolean>`${roles.closedAt} IS NULL`;
+  return getDb()
+    .select({ roleId: roles.id, title: roles.title, isOpen })
+    .from(roles)
+    .where(
+      and(
+        eq(roles.companyId, companyId),
+        // A job a candidate added is theirs alone.
+        isNull(roles.ownerUserId),
+        ...words.map((word) => hasWordStarting(roles.title, word)),
+      ),
+    )
+    .orderBy(
+      desc(isOpen),
+      sql`coalesce(${roles.postedAt}, ${roles.firstSeenAt}) DESC`,
+      desc(roles.id),
+    )
+    .limit(limit);
 }
 
 export async function loadRolePlaces(roleIds: number[]): Promise<Map<number, string[]>> {

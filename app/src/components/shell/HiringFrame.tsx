@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { findInHiringAction } from '@/app/actions/hiring';
 import { getConfig } from '@/lib/config';
 import { hiringFactsOf, listTips } from '@/modules/guide';
 import { TipHost } from '@/modules/guide/components';
@@ -40,11 +41,14 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
         ]}
         menu={[
           [
-            { href: '/hiring/team', label: 'Team', icon: 'people' },
+            { href: '/hiring/team', label: 'Team', icon: 'people', also: ['/hiring/verify'] },
             { href: '/hiring/account', label: 'Account', icon: 'gear' },
             { href: '/hiring/how-it-works', label: 'How Rolish works', icon: 'info' },
           ],
         ]}
+        search={
+          actor && !isOnHold ? { label: 'people, roles', find: findInHiringAction } : undefined
+        }
         user={{ displayName: user.displayName, email: user.email, roleLabel: 'Hiring' }}
       />
       <TipHost tips={tips}>

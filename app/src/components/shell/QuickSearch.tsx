@@ -4,21 +4,31 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import { Icon, type IconName } from '@/components/ui';
 import { Overlay } from '@/components/ui/Overlay';
-import { findPlaces, type Place } from './find-places';
+import { reach } from '@/components/forms';
+import { findPlaces, type FindItems, type FoundItem, type Place } from './find-places';
 import styles from './QuickSearch.module.css';
 
-/** One box to go anywhere: a page by its name or, for a candidate, jobs by any word. */
+const PAUSE_MS = 180;
+
+/**
+ * One box to go anywhere: a page by its name and, before those, what the person searches for:
+ * jobs by any word for a candidate, applicants and roles for a hiring team.
+ */
 export function QuickSearch({
   places,
   wordsHref,
   wordsLabel,
+  find,
 }: {
   places: Place[];
   /** Where a search for the typed words leads; the words are added to it. */
   wordsHref?: string;
   /** What is searched there: "jobs". */
   wordsLabel?: string;
+  /** Looks among the person's own things while they type. */
+  find?: FindItems;
 }) {
+  const label = wordsLabel ? `Search ${wordsLabel} or pages` : 'Go to a page';
   const id = useId();
   const router = useRouter();
   const pathname = usePathname();
@@ -26,6 +36,24 @@ export function QuickSearch({
   const [typed, setTyped] = useState('');
   const [at, setAt] = useState(0);
   const words = typed.trim();
+  /** The last answer, and the words it was for. An answer to older words is not shown. */
+  const [answer, setAnswer] = useState<{ words: string; found: FoundItem[] | null } | null>(null);
+  const isLooking = Boolean(find && isOpen && words && answer?.words !== words);
+  const own = answer?.words === words ? answer : null;
+  useEffect(() => {
+    if (!find || !isLooking) return;
+    let isCurrent = true;
+    const timer = setTimeout(async () => {
+      const result = await reach(() => find(words));
+      if (!isCurrent) return;
+      setAnswer({ words, found: result.ok ? result.found : null });
+      setAt(0);
+    }, PAUSE_MS);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer);
+    };
+  }, [find, isLooking, words]);
 
   const results: { href: string; label: string; icon: IconName; hint?: string }[] = [
     ...(words && wordsHref
@@ -37,8 +65,20 @@ export function QuickSearch({
           },
         ]
       : []),
+    ...(words ? (own?.found ?? []) : []),
     ...findPlaces(places, words).filter((place) => words || place.href !== pathname),
   ];
+
+  const said =
+    words && own?.found === null
+      ? 'Your applicants and roles could not be searched just now. Try again.'
+      : results.length > 0
+        ? null
+        : isLooking
+          ? 'Looking…'
+          : find
+            ? 'No applicant, role or page has that name.'
+            : 'No page has that name.';
 
   const open = () => {
     setTyped('');
@@ -74,26 +114,21 @@ export function QuickSearch({
         onClick={open}
       >
         <Icon name="search" />
-        <span>{wordsLabel ? `Search ${wordsLabel} or pages` : 'Go to a page'}</span>
+        <span>{label}</span>
       </button>
-      <Overlay
-        isOpen={isOpen}
-        onClose={() => setOpen(false)}
-        label={wordsLabel ? `Search ${wordsLabel} or pages` : 'Go to a page'}
-        className={styles.box}
-      >
+      <Overlay isOpen={isOpen} onClose={() => setOpen(false)} label={label} className={styles.box}>
         <div className={styles.field}>
           <Icon name="search" />
           <input
             type="text"
             role="combobox"
-            aria-label={wordsLabel ? `Search ${wordsLabel} or pages` : 'Page'}
+            aria-label={wordsLabel ? label : 'Page'}
             aria-expanded={results.length > 0}
             aria-controls={`${id}list`}
             aria-activedescendant={results[at] ? `${id}${at}` : undefined}
             aria-autocomplete="list"
             autoComplete="off"
-            placeholder={wordsLabel ? `Search ${wordsLabel} or pages` : 'Go to a page'}
+            placeholder={label}
             maxLength={100}
             value={typed}
             onChange={(event) => {
@@ -129,14 +164,13 @@ export function QuickSearch({
             >
               <Icon name={result.icon} />
               <span>{result.label}</span>
+              {result.hint ? <small>{result.hint}</small> : null}
             </li>
           ))}
         </ul>
-        {results.length === 0 ? (
-          <p className={styles.none} role="status">
-            No page has that name.
-          </p>
-        ) : null}
+        <p className={styles.none} role="status" hidden={!said}>
+          {said}
+        </p>
       </Overlay>
     </>
   );

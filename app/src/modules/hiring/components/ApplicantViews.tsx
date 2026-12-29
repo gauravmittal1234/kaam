@@ -61,33 +61,45 @@ export function MessagesView({
       </Stack>
     );
   }
+  // Somebody nobody has written to yet is open: they are in the list too, on top.
+  const isNew =
+    open !== null && !conversations.some((item) => item.applicationId === open.applicationId);
   return (
     <Inbox
       href="/hiring/messages"
       isOpen={open !== null}
       list={
-        conversations.length === 0 ? (
-          <p className={styles.pad}>No conversations yet.</p>
-        ) : (
-          <InboxList title="Conversations" hideTitle data-testid="conversations">
-            {conversations.map((item) => (
-              <InboxRow
-                key={item.applicationId}
-                testId="conversation-row"
-                href={`/hiring/messages?application=${item.applicationId}`}
-                mark={<Avatar name={item.candidateName} size="lg" />}
-                name={item.candidateName}
-                about={item.roleTitle}
-                at={item.lastAt}
-                last={item.lastBody}
-                isLastMine={item.lastSide === 'hiring'}
-                unread={item.unread}
-                needsAnswer={item.needsAnswer}
-                isCurrent={open?.applicationId === item.applicationId}
-              />
-            ))}
-          </InboxList>
-        )
+        <InboxList title="Conversations" hideTitle data-testid="conversations">
+          {isNew ? (
+            <InboxRow
+              testId="conversation-row"
+              href={`/hiring/messages?application=${open.applicationId}`}
+              mark={<Avatar name={open.candidateName} size="lg" />}
+              name={open.candidateName}
+              about={open.roleTitle}
+              at={null}
+              last="New message"
+              unread={0}
+              isCurrent
+            />
+          ) : null}
+          {conversations.map((item) => (
+            <InboxRow
+              key={item.applicationId}
+              testId="conversation-row"
+              href={`/hiring/messages?application=${item.applicationId}`}
+              mark={<Avatar name={item.candidateName} size="lg" />}
+              name={item.candidateName}
+              about={item.roleTitle}
+              at={item.lastAt}
+              last={item.lastBody}
+              isLastMine={item.lastSide === 'hiring'}
+              unread={item.unread}
+              needsAnswer={item.needsAnswer}
+              isCurrent={open?.applicationId === item.applicationId}
+            />
+          ))}
+        </InboxList>
       }
     >
       {open ? (
@@ -150,19 +162,15 @@ function OpenConversation({ application }: { application: ApplicationDetail }) {
           </span>
         </Link>
       )}
-      {messages.length > 0 || isOlder ? (
-        <Thread
-          messages={messages}
-          events={eventsOf(application)}
-          mine="hiring"
-          path="/hiring/messages"
-          query={`application=${applicationId}`}
-          hasOlder={application.hasOlderMessages}
-          isOlder={isOlder}
-        />
-      ) : (
-        <p className={styles.pad}>Nobody has written yet.</p>
-      )}
+      <Thread
+        messages={messages}
+        events={eventsOf(application)}
+        mine="hiring"
+        path="/hiring/messages"
+        query={`application=${applicationId}`}
+        hasOlder={application.hasOlderMessages}
+        isOlder={isOlder}
+      />
     </InboxThread>
   );
 }

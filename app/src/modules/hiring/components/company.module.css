@@ -79,14 +79,14 @@
   margin: 24px 24px 0;
   padding: 20px 24px;
   border-radius: 14px;
-  background: var(--ink);
-  color: var(--ind-band);
+  background: var(--ind-soft);
+  color: var(--ink2);
   overflow-wrap: anywhere;
 }
 .idea strong {
   font: 600 20px/28px var(--disp);
   letter-spacing: -0.01em;
-  color: var(--surface);
+  color: var(--ink);
   text-wrap: balance;
 }
 .idea span:last-child {
@@ -94,7 +94,7 @@
   align-items: center;
   gap: 4px;
   font: var(--t-label);
-  color: var(--mar);
+  color: var(--ind);
 }
 .idea svg {
   transition: transform var(--fast);

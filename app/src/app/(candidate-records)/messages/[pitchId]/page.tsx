@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { listAssistantDrafts } from '@/modules/assistant';
 import { getCompanyLogos } from '@/modules/companies';
-import { listOwnApplications } from '@/modules/hiring';
+import { listOwnApplications, threadsOf } from '@/modules/hiring';
 import { getConversation, listConversations, mailState } from '@/modules/outreach';
 import { ConversationView, MessagesFrame } from '@/modules/outreach/components';
 import { isPitchDraftingOn } from '@/modules/pitch';
@@ -42,7 +42,7 @@ export default async function ConversationPage({
     listConversations(user.id),
     listOwnApplications(user.id),
   ]);
-  const threads = applications.filter((item) => item.messageCount > 0);
+  const threads = threadsOf(applications);
   const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   return (
     <MessagesFrame

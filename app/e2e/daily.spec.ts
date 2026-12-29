@@ -144,6 +144,13 @@ test('someone with no account sees open jobs that fit four answers', async ({
   await page.goto('/preview');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('See open jobs that fit you');
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  // A way in for those who have an account, and one made-up result that says so.
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute(
+    'href',
+    '/sign-in',
+  );
+  const example = page.getByTestId('preview-example');
+  await expect(example).toContainText('The company and the job are made up.');
   const form = page.getByTestId('preview-form');
   await form.getByLabel('Kind of work').selectOption('product');
   await form.getByLabel('Years of experience').fill('6');
@@ -157,6 +164,7 @@ test('someone with no account sees open jobs that fit four answers', async ({
   await form.getByLabel('Minimum pay').fill('');
   await form.getByRole('button', { name: 'Show jobs' }).click();
   const jobs = page.getByTestId('preview-job');
+  await expect(example).toHaveCount(0);
   await expect(jobs.filter({ hasText: ROLE })).toBeVisible();
   await expect(jobs.first().getByRole('list', { name: 'Why it fits' })).toContainText(
     'A senior role',

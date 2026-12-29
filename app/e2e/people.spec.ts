@@ -95,6 +95,10 @@ test('a search party: join by link, a number shown only by choice, a page shared
   await page.getByRole('button', { name: 'Start the party' }).click();
   await expect(page).toHaveURL(/\/groups\/\d+$/);
   const party = new URL(page.url()).pathname;
+  // One member: no week, no pages and no box to write in yet.
+  await expect(page.getByTestId('only-you')).toBeVisible();
+  await expect(page.getByTestId('party-week')).toHaveCount(0);
+  await expect(page.getByTestId('composer-post')).toHaveCount(0);
   await page.getByTestId('party-invite').click();
   await page.getByTestId('make-party-link').click();
   const link = (await page.getByTestId('invite-link').innerText()).trim();

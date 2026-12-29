@@ -12,9 +12,8 @@ export interface HiringThreadItem {
   companyName: string;
   unreadMessages: number;
   needsAnswer: boolean;
-  /** The start of the last message, and whether the candidate wrote it. */
-  lastMessage: { side: 'hiring' | 'candidate'; text: string } | null;
-  lastMessageAt: Date | null;
+  /** The last message or the last step of the hiring team, whichever came later. */
+  latest: { text: string; at: Date; isMine: boolean };
 }
 
 /** The candidate's Messages: threads with hiring teams on Rolish, then those by email. */
@@ -64,9 +63,9 @@ export function MessagesFrame({
                   name={thread.companyName}
                   about={thread.roleTitle}
                   isAboutShown={isTwice(thread.companyName)}
-                  at={thread.lastMessageAt}
-                  last={thread.lastMessage?.text ?? 'No messages yet'}
-                  isLastMine={thread.lastMessage?.side === 'candidate'}
+                  at={thread.latest.at}
+                  last={thread.latest.text}
+                  isLastMine={thread.latest.isMine}
                   needsAnswer={thread.needsAnswer}
                   unread={thread.unreadMessages}
                   isCurrent={current === `/messages/hiring/${thread.applicationId}`}

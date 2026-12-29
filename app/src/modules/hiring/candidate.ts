@@ -32,6 +32,8 @@ export interface OwnApplicationEvent {
   id: number;
   /** A sentence of ours. Never text written by the hiring team. */
   text: string;
+  /** The same, short and with the company's name: a line in Messages. */
+  line: string;
   occurredAt: Date;
 }
 
@@ -71,6 +73,19 @@ const RECEIVED: Record<ApplicationSource, string> = {
   kaam_apply: 'You applied through Rolish. The hiring team has your pitch.',
 };
 
+/** The company's own steps, as a line in Messages. As neutral as `STAGE_NOTICE`. */
+const STAGE_LINE: Record<ToldStage, (company: string) => string> = {
+  shortlisted: (company) => `${company} shortlisted you`,
+  interview: (company) => `${company} moved you to the interview stage`,
+  offer: (company) => `${company} moved you to the offer stage`,
+  hired: (company) => `${company} marked you as hired`,
+  not_moving_forward: (company) => `${company} is not moving forward with this application`,
+};
+const RECEIVED_LINE: Record<ApplicationSource, (company: string) => string> = {
+  pitch_email: (company) => `Your pitch reached ${company} on Rolish`,
+  kaam_apply: (company) => `You applied to ${company}`,
+};
+
 async function own(
   userId: number,
   filter: { pitchId?: number; applicationId?: number } = {},
@@ -106,6 +121,10 @@ async function own(
           event.kind === 'stage_changed' && event.stage && event.stage !== 'new'
             ? STAGE_NOTICE[event.stage]
             : RECEIVED[row.source],
+        line:
+          event.kind === 'stage_changed' && event.stage && event.stage !== 'new'
+            ? STAGE_LINE[event.stage](row.companyName)
+            : RECEIVED_LINE[row.source](row.companyName),
         occurredAt: event.occurredAt,
       })),
       messageCount: messages?.total ?? 0,
@@ -122,6 +141,48 @@ async function own(
 /** Every application of the caller, newest first. */
 export async function listOwnApplications(userId: number): Promise<OwnApplication[]> {
   return own(userId);
+}
+
+/** One application in the candidate's Messages: what happened last, whoever did it. */
+export interface OwnThreadItem extends OwnApplication {
+  /** The last message or the last step of the team, whichever came later. */
+  latest: { text: string; at: Date; isMine: boolean };
+}
+
+/**
+ * The caller's applications that have a place in Messages, the last thing that happened first.
+ * One made on Rolish always has one: no email stands for it. A pitch sent by email has its
+ * conversation there already, so it gets a second place only once the team did something here.
+ * `openId` is always kept: the one being read.
+ */
+export function threadsOf(applications: OwnApplication[], openId?: number): OwnThreadItem[] {
+  return applications
+    .filter(
+      (item) =>
+        item.source === 'kaam_apply' ||
+        item.messageCount > 0 ||
+        item.stage !== null ||
+        item.canReply ||
+        item.applicationId === openId,
+    )
+    .map((item) => {
+      const event = item.timeline.at(-1);
+      const step = {
+        text: event?.line ?? RECEIVED_LINE[item.source](item.companyName),
+        at: event?.occurredAt ?? item.receivedAt,
+        isMine: false,
+      };
+      const { lastMessage, lastMessageAt } = item;
+      const isMessageLast =
+        lastMessage !== null && lastMessageAt !== null && lastMessageAt >= step.at;
+      return {
+        ...item,
+        latest: isMessageLast
+          ? { text: lastMessage.text, at: lastMessageAt, isMine: lastMessage.side === 'candidate' }
+          : step,
+      };
+    })
+    .sort((a, b) => b.latest.at.getTime() - a.latest.at.getTime());
 }
 
 /** A pitch the candidate applied with through Rolish. No email went out for it. */

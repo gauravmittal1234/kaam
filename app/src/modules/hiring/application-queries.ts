@@ -11,6 +11,7 @@ import {
   type ApplicationStage,
   type MessageSide,
 } from './schema';
+import { hasWordStarting } from './word-start';
 import { ALL_STATES, needsOf, stateKey, type ApplicationState } from './next-move';
 import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
 
@@ -530,6 +531,28 @@ export async function loadApplicants(
     )
     .orderBy(desc(isWaiting), desc(applications.createdAt), desc(applications.id))
     .limit(filter.limit);
+}
+
+/** Applicants of one company whose name has a word starting with each of these. */
+export async function findApplicantsByName(companyId: number, words: string[], limit: number) {
+  return getDb()
+    .select({
+      applicationId: applications.id,
+      name: applications.candidateName,
+      roleTitle: roles.title,
+    })
+    .from(applications)
+    .innerJoin(roles, eq(roles.id, applications.roleId))
+    .innerJoin(companies, eq(companies.id, applications.companyId))
+    .where(
+      and(
+        eq(applications.companyId, companyId),
+        COMPANY_IS_REVIEWED,
+        ...words.map((word) => hasWordStarting(applications.candidateName, word)),
+      ),
+    )
+    .orderBy(desc(applications.createdAt), desc(applications.id))
+    .limit(limit);
 }
 
 /** Every thread of a company with at least one message, the ones with something unread first. */

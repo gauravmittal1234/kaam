@@ -193,6 +193,12 @@ export function Triage({ waiting, reads }: { waiting: AttentionItem[]; reads: To
                   }
                   value={need.short}
                   valueTone={item.kind === 'new_application' ? 'quiet' : 'needs'}
+                  action={
+                    <ButtonLink size="sm" href={need.href(item.applicationId)}>
+                      {need.action}
+                      <span className="visually-hidden">: {item.candidateName}</span>
+                    </ButtonLink>
+                  }
                 />
               );
             })}

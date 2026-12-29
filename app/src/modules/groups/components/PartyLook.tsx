@@ -3,7 +3,11 @@ import { PARTY_MAX_MEMBERS } from '../constants';
 import styles from './party.module.css';
 
 /** The way in, from the groups page. */
-export function PartyCard() {
+export function PartyCard({
+  isQuiet,
+}: {
+  /** Something else is the main step on the page. */ isQuiet?: boolean;
+}) {
   return (
     <section className={styles.card} data-testid="party-card">
       <div>
@@ -13,7 +17,7 @@ export function PartyCard() {
           of you sent this week, and read each other’s pages.
         </p>
       </div>
-      <ButtonLink href="/groups/party" variant="primary">
+      <ButtonLink href="/groups/party" variant={isQuiet ? 'outline' : 'primary'}>
         Start a search party
       </ButtonLink>
     </section>

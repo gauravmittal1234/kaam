@@ -447,12 +447,15 @@ export function TeamInterviewsCard({
   applicationId,
   interviews,
   isClosed,
+  isDoorShown = false,
   now,
 }: {
   applicationId: number;
   interviews: TeamInterview[];
   /** Hired or not moving forward: nothing new is proposed. */
   isClosed: boolean;
+  /** `InterviewDoor` is on the page already: the same button is not shown twice. */
+  isDoorShown?: boolean;
   now: Date;
 }) {
   const earliest = indiaClock(new Date(now.getTime() + MIN_NOTICE_MINUTES * 60_000));
@@ -465,7 +468,9 @@ export function TeamInterviewsCard({
         <p className={own.none}>
           {isClosed
             ? 'No interview was planned here.'
-            : 'Offer a few times. The candidate accepts one or asks for others.'}
+            : isDoorShown
+              ? 'Nothing planned yet. With “Plan interview” you offer a few times, and the candidate accepts one or asks for others.'
+              : 'Offer a few times. The candidate accepts one or asks for others.'}
         </p>
       ) : null}
       {interviews.map((interview) => {
@@ -527,7 +532,7 @@ export function TeamInterviewsCard({
           </section>
         );
       })}
-      {hasOpen || isClosed ? null : (
+      {hasOpen || isClosed || isDoorShown ? null : (
         <div className={styles.section}>
           <ProposeTimes
             target={{ applicationId }}

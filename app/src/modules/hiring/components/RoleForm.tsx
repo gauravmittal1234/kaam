@@ -323,13 +323,19 @@ export function RoleForm({
   };
 
   const inYears = payPeriod === 'year';
-  const problems = [
-    ...new Set(IN_SENTENCE.flatMap((place) => (wrong[place] ? [wrong[place]] : []))),
-  ];
-  const describe = (place: RolePlace) =>
-    wrong[place]
-      ? { 'aria-invalid': true, 'aria-describedby': `${id}-wrong` }
+  /** Each reason once, under the first place it is about. Two places can share one. */
+  const reasonAt = new Map<string, RolePlace>();
+  for (const place of IN_SENTENCE) {
+    const reason = wrong[place];
+    if (reason && !reasonAt.has(reason)) reasonAt.set(reason, place);
+  }
+  const problems = [...reasonAt];
+  const describe = (place: RolePlace) => {
+    const reason = wrong[place];
+    return reason
+      ? { 'aria-invalid': true, 'aria-describedby': `${id}-wrong-${reasonAt.get(reason) ?? place}` }
       : { 'aria-describedby': undefined };
+  };
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate data-testid="role-form">
@@ -481,9 +487,15 @@ export function RoleForm({
             <span>.</span>
           </div>
           <div className={styles.under}>
-            <p id={`${id}-wrong`} role="alert" hidden={problems.length === 0}>
-              {problems.join(' ')}
-            </p>
+            <div role="alert" hidden={problems.length === 0}>
+              <ul>
+                {problems.map(([problem, place]) => (
+                  <li key={problem} id={`${id}-wrong-${place}`}>
+                    {problem}
+                  </li>
+                ))}
+              </ul>
+            </div>
             {payText ? <p>Pay reads as {payText}.</p> : null}
             <p>Years and pay may stay empty. Pay you fill in is shown to candidates.</p>
           </div>
