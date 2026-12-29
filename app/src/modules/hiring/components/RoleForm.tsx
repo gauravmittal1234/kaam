@@ -35,7 +35,13 @@ import { useKeptDraft } from '@/lib/kept-draft';
 import { payProblem, payReadBack, PER_PERIOD, readPay, widePay } from '@/lib/pay-figures';
 import { lakhOf, shortRupees } from '@/lib/rupees';
 import type { ApplyMethod, WorkMode } from '../constants';
-import { readTypedRole, startFrom, type RoleFormValues, type TypedRole } from '../role-draft';
+import {
+  readTypedRole,
+  startFrom,
+  wrongAsTyped,
+  type RoleFormValues,
+  type TypedRole,
+} from '../role-draft';
 import { checkRole, type RolePlace } from '../role-check';
 import { DESCRIPTION_LIMIT, MAX_SKILLS, WORK_MODE_LABEL } from '../types';
 import styles from './role-form.module.css';
@@ -211,7 +217,11 @@ export function RoleForm({
     value: typed,
     start: begun,
     read: readTypedRole,
-    restore: setTyped,
+    restore: (found) => {
+      setTyped(found);
+      // What was typed wrong still is: it says so without being asked again.
+      setAsked(wrongAsTyped(found));
+    },
   });
   const startOver = () => {
     const before = typed;

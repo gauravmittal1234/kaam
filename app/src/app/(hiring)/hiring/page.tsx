@@ -57,6 +57,7 @@ export default async function HiringHomePage() {
   return (
     <HiringHomeView
       account={account}
+      person={user.id}
       home={home}
       applications={applications.filter((item) => item !== null)}
       arrivals={arrivals}

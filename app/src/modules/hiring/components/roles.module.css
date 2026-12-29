@@ -40,6 +40,47 @@
   font-weight: 400;
   color: var(--mute);
 }
+/* Begun and not posted: one line each, with the way on. */
+.drafts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.drafts li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 12px 12px var(--pad);
+}
+.drafts li + li {
+  border-top: 1px solid var(--line);
+}
+.drafts li > svg {
+  color: var(--mute);
+}
+.drafts h3 {
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.drafts p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.drafts li > :last-child {
+  display: flex;
+  gap: 4px;
+}
+@media (max-width: 640px) {
+  .drafts li {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 16px;
+  }
+  .drafts li > :last-child {
+    grid-column: 2;
+    margin-top: 8px;
+  }
+}
 .partHead {
   display: flex;
   flex-wrap: wrap;

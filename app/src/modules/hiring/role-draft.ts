@@ -9,6 +9,7 @@ import { payProblem } from '@/lib/pay-figures';
 import { lakhOf } from '@/lib/rupees';
 import { APPLY_METHODS, type ApplyMethod, type WorkMode } from './constants';
 import type { CompanyRoleDetail } from './roles';
+import { checkRole, type RolePlace } from './role-check';
 import { DESCRIPTION_LIMIT } from './types';
 
 /** The role form as it is typed: from nothing, from a role, or from what this browser kept. */
@@ -76,6 +77,28 @@ export function readTypedRole(value: unknown): TypedRole | null {
     APPLY_METHODS.includes(typed.applyMethod) &&
     PAY_PERIODS_FOR[typed.engagement].includes(typed.payPeriod);
   return isKnown ? typed : null;
+}
+
+/** Each new role is one draft, and so is each one begun from the job board. */
+export const roleDraftName = (fromRoleId?: number) =>
+  fromRoleId ? `role-from-${fromRoleId}` : 'role';
+export const isRoleDraft = (name: string) => /^role(-from-\d+)?$/.test(name);
+/** Where a draft with this name is gone on with. */
+export const roleDraftHref = (name: string) =>
+  `/hiring/roles/new${name === 'role' ? '' : `?from=${name.slice('role-from-'.length)}`}`;
+
+/**
+ * What is wrong in a draft that comes back: only what was typed. A gap nobody has come to yet is
+ * not a mistake, and neither is a description that has only begun.
+ */
+export function wrongAsTyped(typed: TypedRole): RolePlace[] {
+  const inYears = typed.payPeriod === 'year';
+  const payFrom = inYears ? typed.lakhFrom : typed.rupeesFrom;
+  const payTo = inYears ? typed.lakhTo : typed.rupeesTo;
+  const words = { ...typed, payFrom, payTo };
+  return (Object.keys(checkRole(words)) as RolePlace[]).filter(
+    (place) => place !== 'description' && place !== 'title' && words[place].length > 0,
+  );
 }
 
 /**

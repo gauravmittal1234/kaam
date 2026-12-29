@@ -27,6 +27,7 @@ import { Clamp } from './Clamp';
 import { BackgroundLine } from './BackgroundLine';
 import { CopyLink, RoleOpenButton, StageMover } from './HiringControls';
 import { NEED } from './needs';
+import { RoleDrafts } from './RoleDrafts';
 import { OnlyNewest } from './parts';
 import styles from './roles.module.css';
 
@@ -245,11 +246,14 @@ export function RolesView({
   arrivals,
   now,
   isInReview,
+  person,
 }: {
   roles: CompanyRoleSummary[];
   arrivals: Map<number, number[]>;
   now: Date;
   isInReview: boolean;
+  /** Whose drafts this browser may show. */
+  person: number;
 }) {
   const open = roles.filter((role) => role.isOpen);
   const closed = roles.filter((role) => !role.isOpen);
@@ -257,6 +261,7 @@ export function RolesView({
     return (
       <Stack>
         <PageHeader title="Roles" />
+        <RoleDrafts person={person} />
         <Card>
           <EmptyState art="hiring" icon="briefcase" title="No roles yet" tall action={postRole}>
             Say what you need. Candidates it fits see it in their jobs.
@@ -290,6 +295,7 @@ export function RolesView({
       <PageHeader title="Roles" actions={postRole} />
       {isInReview ? <ReviewNote /> : null}
       <div className={styles.parts} data-testid="roles-list">
+        <RoleDrafts person={person} />
         {part(
           'Open',
           busiestFirst(open),

@@ -11,6 +11,7 @@ import { backedClaims, figureOf, headlineOf, ideaOf, openingOf } from '../sent-t
 import { IN_REVIEW, STAGE_LABEL } from '../types';
 import type { HiringAccount } from '../verify';
 import styles from './home.module.css';
+import { RoleDrafts } from './RoleDrafts';
 import { busiestFirst, RolesTable } from './RoleViews';
 import { Triage, type ToRead } from './Triage';
 
@@ -40,6 +41,7 @@ function toRead(application: ApplicationDetail): ToRead {
 
 export function HiringHomeView({
   account,
+  person,
   home,
   applications,
   arrivals,
@@ -48,6 +50,8 @@ export function HiringHomeView({
   guide,
 }: {
   account: HiringAccount;
+  /** Whose drafts this browser may show. */
+  person: number;
   home: HiringHome;
   /** The new applications at the front of the line, in full. */
   applications: ApplicationDetail[];
@@ -62,7 +66,9 @@ export function HiringHomeView({
   guide?: { content: ReactNode; place: 'open' | 'line' | 'done' };
 }) {
   const { company, recheck } = account;
-  if (home.roles.length === 0) return <FirstRole account={account} guide={guide?.content} />;
+  if (home.roles.length === 0) {
+    return <FirstRole account={account} person={person} guide={guide?.content} />;
+  }
   const open = home.roles.filter((role) => role.isOpen);
   const isWaiting = company !== null && !company.isReviewed;
   const header = (
@@ -96,6 +102,7 @@ export function HiringHomeView({
         <Triage waiting={home.attention} reads={applications.map(toRead)} />
       ) : null}
       {guide?.place === 'line' ? guide.content : null}
+      <RoleDrafts person={person} />
       <section className={styles.roles} data-testid="home-roles">
         <header>
           <h2>Open roles</h2>
@@ -161,12 +168,21 @@ function InReview() {
 }
 
 /** Verified, and nothing posted yet: one sentence to fill in is all that is left. */
-function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNode }) {
+function FirstRole({
+  account,
+  person,
+  guide,
+}: {
+  account: HiringAccount;
+  person: number;
+  guide?: ReactNode;
+}) {
   const { company } = account;
   if (guide) {
     return (
       <Stack>
         <PageHeader title={company?.name ?? 'Hiring'} />
+        <RoleDrafts person={person} />
         {guide}
         {company && !company.isReviewed ? <InReview /> : null}
       </Stack>
@@ -175,6 +191,7 @@ function FirstRole({ account, guide }: { account: HiringAccount; guide?: ReactNo
   return (
     <Frame kind="single">
       <PageHeader title={company?.name ?? 'Hiring'} />
+      <RoleDrafts person={person} />
       <Card data-testid="home-roles">
         <div className={styles.first}>
           <p className={styles.done}>
