@@ -525,7 +525,7 @@ describe('apply through Rolish', () => {
     await sendHiringMessage(priya.actor, applicationId, 'Could we talk this week?');
     const item = (await listTracker(world.asha)).items.find((each) => each.pitchId === pitchId)!;
     expect(item.stage).toBe('replied');
-    expect(stageName(item)).toBe('Replied');
+    expect(stageName(item)).toBe('Heard back');
   });
 
   it('keeps a pitch they stepped back from as withdrawn, whatever the team does', async () => {

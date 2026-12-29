@@ -108,7 +108,7 @@ export default async function ApplicationsPage({
         .filter((entry) => entry.stage === at)
         .map((entry) => stageName({ ...entry.item, stage: at })),
     );
-    return names.size === 1 ? [...names][0] : STAGE_LABEL[at];
+    return names.size === 1 ? ([...names][0] as string) : STAGE_LABEL[at];
   };
   const entries = stage ? all.filter((entry) => entry.stage === stage) : all;
   // What waits but belongs to no pitch: an interview or an offer they added themselves.
@@ -202,7 +202,7 @@ export default async function ApplicationsPage({
             </p>
           ) : null}
           {isBoard ? (
-            <Stages entries={entries} now={now} logos={logos} />
+            <Stages nameOf={nameOf} entries={entries} now={now} logos={logos} />
           ) : groups.length === 0 ? (
             <Card>
               <EmptyState
@@ -326,7 +326,17 @@ function nowText({ item, step, stage, isBeingWritten }: Entry): string {
 }
 
 /** The stages side by side, for how far each has got. What has not gone or has ended is in the list. */
-function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: CompanyLogos }) {
+function Stages({
+  entries,
+  nameOf,
+  now,
+  logos,
+}: {
+  entries: Entry[];
+  nameOf: (stage: TrackerStage) => string;
+  now: Date;
+  logos: CompanyLogos;
+}) {
   const notSent = entries.filter(({ stage }) => stage === 'drafted' || stage === 'approved').length;
   const ended = entries.filter(({ stage }) => ENDED.includes(stage)).length;
   const others = [
@@ -342,7 +352,7 @@ function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: C
           const here = entries.filter(({ stage }) => stage === key);
           return {
             key,
-            title: STAGE_LABEL[key],
+            title: nameOf(key),
             count: here.length,
             isYours: here.some(({ step }) => step !== null),
             children: here.map((entry) => {

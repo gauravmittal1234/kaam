@@ -6,7 +6,7 @@ export const STEPS = ['applied', 'replied', 'interview', 'offer'] as const;
 export type Step = (typeof STEPS)[number];
 export const STEP_LABEL: Record<Step, string> = {
   applied: 'Sent',
-  replied: 'Replied',
+  replied: 'Heard back',
   interview: 'Interview',
   offer: 'Offer',
 };

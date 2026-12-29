@@ -161,7 +161,7 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
   await expect(page.locator('body')).not.toContainText('Could we talk on Tuesday?');
   await expectNoSidewaysScroll(page);
   await page.goto(`/tracker/${pitchId}`);
-  await expect(page.getByTestId('tracker-stage')).toHaveText('Replied');
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Heard back');
   await expect(page.getByTestId('timeline')).toContainText('Reply received');
 });
 

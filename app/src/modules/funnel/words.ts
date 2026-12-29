@@ -30,7 +30,7 @@ export function describeStep(
       };
     case 'replied':
       return {
-        title: value === 0 ? 'No reply yet' : `${count(value, 'application')} got a reply`,
+        title: value === 0 ? 'No answer yet' : `${count(value, 'application')} heard back`,
         about:
           counts.interview > value
             ? 'No published figure, so no target. An interview set up elsewhere counts under Interview only.'

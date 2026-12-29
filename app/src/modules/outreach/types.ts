@@ -62,13 +62,17 @@ export const STAGE_LABEL: Record<TrackerStage, string> = {
   drafted: 'Needs your review',
   approved: 'Approved',
   sent: 'Sent',
-  replied: 'Replied',
+  replied: 'Heard back',
   interview: 'Interview',
   offer: 'Offer',
   closed: 'Closed',
   not_a_fit: 'Not a fit',
   withdrawn: 'Withdrawn',
 };
+
+/** A stage as it was written in the history. The second stage had another word before. */
+export const stageNamed = (label: string | null): TrackerStage | undefined =>
+  label === 'Replied' ? 'replied' : TRACKER_STAGES.find((stage) => STAGE_LABEL[stage] === label);
 
 /** What a hiring team on Rolish has done with an application, as its candidate was told. */
 export interface TeamSide {

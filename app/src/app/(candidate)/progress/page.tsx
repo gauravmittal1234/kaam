@@ -10,7 +10,7 @@ import { STEPS, type Step } from '@/modules/funnel/targets';
 import { calendarWeeks, streakOf } from '@/modules/funnel/weeks';
 import { stepActions } from '@/modules/funnel/words';
 import { listNextSteps } from '@/modules/next-steps';
-import { listTracker } from '@/modules/outreach';
+import { listTracker, stageNames } from '@/modules/outreach';
 import { isPrepOn } from '@/modules/prep';
 
 export const metadata: Metadata = { title: 'Your plan' };
@@ -34,6 +34,9 @@ export default async function ProgressPage() {
   ) as Record<Step, typeof view.applications>;
   const shown = new Set(Object.values(lists).flatMap((list) => list.map((item) => item.pitchId)));
   const applications = tracker.items.filter((item) => shown.has(item.pitchId));
+  const names = Object.fromEntries(
+    applications.map((item) => [item.pitchId, stageNames(item).replied]),
+  );
   const byCompany = await getCompanyLogos(applications.map((item) => item.companyId));
   const logos = Object.fromEntries(
     applications.flatMap((item) => {
@@ -68,6 +71,7 @@ export default async function ProgressPage() {
         actions={stepActions(waiting, view.counts, { canPrepare: isPrepOn() })}
         lists={lists}
         unlinked={view.unlinked}
+        stageNames={names}
         logos={logos}
       />
     </Stack>

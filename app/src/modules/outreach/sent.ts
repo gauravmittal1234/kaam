@@ -2,7 +2,7 @@ import { indiaDate } from '@/lib/india-time';
 import { mapAppliedPitches } from '@/modules/hiring';
 import { listSentPitches } from '@/modules/pitch';
 import { listOwnOutreach, listOwnRepliedPitchIds, listOwnStageEvents } from './queries';
-import { STAGE_LABEL, TRACKER_STAGES, type TrackerStage } from './types';
+import { stageNamed, type TrackerStage } from './types';
 
 /** An application that went out, however it went, and every stage it has been at. */
 export interface SentApplication {
@@ -16,9 +16,6 @@ export interface SentApplication {
   /** A person wrote back, and Rolish has the reply. */
   hasReply: boolean;
 }
-
-const stageNamed = (label: string | null) =>
-  TRACKER_STAGES.find((stage) => STAGE_LABEL[stage] === label);
 
 /** Every application of the caller that went out, newest first. Drafts are not on it. */
 export async function listSentApplications(userId: number): Promise<SentApplication[]> {

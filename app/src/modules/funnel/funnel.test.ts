@@ -47,6 +47,17 @@ describe('the funnel of one person', () => {
     expect(await counts()).toMatchObject({ applied: 0 });
   });
 
+  it('still counts an answer stored under the word the stage had before', async () => {
+    await markSent();
+    await setStage(world.asha, world.pitchId, 'replied');
+    await setStage(world.asha, world.pitchId, 'not_a_fit');
+    await getPool().query(
+      `UPDATE outreach_events SET detail = 'Replied' WHERE user_id = $1 AND detail = 'Heard back'`,
+      [world.asha],
+    );
+    expect(await counts()).toMatchObject({ applied: 1, replied: 1 });
+  });
+
   it('says when an interview belongs to no application', async () => {
     await addOutsideInterview(world.asha, {
       companyName: 'Elsewhere (fictional)',

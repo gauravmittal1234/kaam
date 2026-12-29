@@ -33,13 +33,13 @@ const SAVE_AFTER_MS = 500;
 
 const LIST_TITLE: Record<Step, string> = {
   applied: 'Newest applications',
-  replied: 'Companies that replied',
+  replied: 'Heard back',
   interview: 'Reached an interview',
   offer: 'Reached an offer',
 };
 const LIST_EMPTY: Record<Step, string> = {
   applied: 'What you send shows here.',
-  replied: 'Replies show here as they come.',
+  replied: 'Any answer from a company shows here.',
   interview: 'An application shows here once a company wants to talk.',
   offer: 'Offers show here.',
 };
@@ -58,6 +58,8 @@ export interface PlanProps {
   /** The newest few that reached each step. */
   lists: Record<Step, Reached[]>;
   unlinked: { interviews: number; offers: number };
+  /** What the stage of an application that heard back is called, where it is not that. */
+  stageNames: Record<number, string>;
   /** The logo of the company each application went to, by pitch, where there is one. */
   logos: Record<number, string>;
 }
@@ -113,6 +115,11 @@ export function Plan(props: PlanProps) {
     timer.current = setTimeout(() => flushNow.current(), SAVE_AFTER_MS);
   };
 
+  // The word its own page uses: a team that shortlisted them did more than answer.
+  const nameOf = (item: Reached) => {
+    const last = item.steps.at(-1) as Step;
+    return (last === 'replied' && props.stageNames[item.pitchId]) || STEP_LABEL[last];
+  };
   const outside = unlinked.interviews + unlinked.offers;
   const list = lists[step];
   return (
@@ -234,7 +241,7 @@ export function Plan(props: PlanProps) {
                   detail={`Sent ${writeDay(item.day)}`}
                   status={
                     item.steps.length > 1 ? (
-                      <p className={styles.reached}>{STEP_LABEL[item.steps.at(-1) as Step]}</p>
+                      <p className={styles.reached}>{nameOf(item)}</p>
                     ) : null
                   }
                 />
