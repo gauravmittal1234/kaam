@@ -113,7 +113,7 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
   await agree(page, address);
 
   // Back on the same pitch, which now says where the email goes from.
-  await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}#send$`));
+  await expect(page).toHaveURL(new RegExp(`/pitches/${pitchId}(#send)?$`));
   // The sheet is open again, and nothing has gone.
   await expect(page.getByTestId('send-envelope')).toContainText(address);
   await noTokens(page);

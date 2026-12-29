@@ -53,8 +53,11 @@ export function SendButton(props: SendButtonProps) {
   // Back from connecting Gmail: on where they were.
   useEffect(() => {
     if (window.location.hash !== '#send') return;
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    const timer = setTimeout(() => setIsOpen(true));
+    const timer = setTimeout(() => {
+      // Once only: a reload later must not open it again.
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setIsOpen(true);
+    });
     return () => clearTimeout(timer);
   }, []);
   const isChanged = seen !== fingerprint;
