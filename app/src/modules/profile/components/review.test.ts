@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lengthOf, listChecks, period, type FormState } from './review';
+import { lengthOf, listMissing, period, type FormState } from './review';
 
 const full: FormState = {
   fullName: 'Asha Sample',
@@ -8,69 +8,38 @@ const full: FormState = {
   experience: [
     {
       uid: 'e0',
-      ref: 'exp-0',
       company: 'Lantern Labs',
       title: 'Product Manager',
       startYear: '2022',
       endYear: '',
       isCurrent: true,
-      highlights: [{ ref: 'hl-0-0', text: 'Cut drop-off.' }],
     },
   ],
-  education: [{ uid: 'd0', ref: 'edu-0', institution: 'Example Institute' }],
-  skills: [{ ref: 'skill-0', name: 'SQL' }],
+  education: [{ uid: 'd0' }],
+  skills: [{ name: 'SQL' }],
 };
-const found = {
-  fullName: 'Asha Sample',
-  headline: 'Product Manager',
-  location: 'Pune',
-  'exp-0': 'Lantern Labs, 2022',
-  'hl-0-0': 'Cut drop-off.',
-  'edu-0': 'Example Institute',
-  'skill-0': 'SQL',
-};
-const none = new Set<string>();
-
-describe('listChecks', () => {
-  it('has nothing to say when every line is there and was found in the resume', () => {
-    expect(listChecks(full, found, none)).toEqual([]);
+describe('listMissing', () => {
+  it('has nothing to say when everything is there', () => {
+    expect(listMissing(full)).toEqual([]);
   });
 
-  it('puts what is missing before what was not found', () => {
-    const checks = listChecks(
-      { ...full, headline: '', education: [] },
-      { ...found, 'exp-0': null },
-      none,
-    );
-    expect(checks.map((check) => check.kind)).toEqual(['missing', 'missing', 'unsure']);
-    expect(checks[0]?.text).toContain('headline');
-    expect(checks[2]?.text).toContain('Lantern Labs');
+  it('names what the resume did not say, in the order of the profile', () => {
+    expect(
+      listMissing({ ...full, headline: '', education: [], skills: [] }).map((each) => each.key),
+    ).toEqual(['headline', 'education', 'skills']);
   });
 
   it('asks for the dates a job lacks, and opens that job', () => {
     const [job] = full.experience;
-    const past = { ...job!, startYear: '', isCurrent: false };
-    const checks = listChecks({ ...full, experience: [past] }, found, none);
-    expect(checks.map((check) => check.text)).toEqual([
+    const missing = listMissing({
+      ...full,
+      experience: [{ ...job!, startYear: '', isCurrent: false }],
+    });
+    expect(missing.map((each) => each.text)).toEqual([
       'Lantern Labs has no start year',
       'Lantern Labs has no end year',
     ]);
-    expect(checks.every((check) => check.entry === 'e0')).toBe(true);
-  });
-
-  it('drops a line once the person says it is right, and never one that is missing', () => {
-    const sources = { ...found, 'hl-0-0': null, 'skill-0': null };
-    expect(listChecks(full, sources, none)).toHaveLength(2);
-    expect(listChecks(full, sources, new Set(['hl-0-0', 'skill-0']))).toEqual([]);
-    expect(listChecks({ ...full, headline: '' }, found, new Set(['headline']))).toHaveLength(1);
-  });
-
-  it('says nothing about lines the person added', () => {
-    const own = { ref: null, text: 'Typed by hand.' };
-    const [job] = full.experience;
-    expect(
-      listChecks({ ...full, experience: [{ ...job!, highlights: [own] }] }, found, none),
-    ).toEqual([]);
+    expect(missing.every((each) => each.entry === 'e0')).toBe(true);
   });
 });
 

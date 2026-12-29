@@ -27,6 +27,38 @@ const PROBLEMS: Record<RecordProblem, string> = {
 const hasAnswer = (answer: Answer | undefined) =>
   answer !== undefined && (answer.kind === 'sound' || answer.text.trim() !== '');
 
+/** How loud the example is. Drawn, never played. */
+const EXAMPLE_LEVELS = [2, 4, 7, 5, 9, 6, 3, 5, 8, 10, 7, 4, 6, 9, 5, 3, 6, 8, 4, 2, 5, 7, 9, 6, 3];
+
+/** What it does, shown once: loose words go in, a line for a profile comes out. */
+function Example() {
+  return (
+    <figure className={styles.example}>
+      <figcaption>An example</figcaption>
+      <div className={styles.said}>
+        <span>You say</span>
+        <svg viewBox="0 0 150 24" aria-hidden="true">
+          {EXAMPLE_LEVELS.map((level, at) => (
+            <rect key={at} x={at * 6} y={12 - level} width="3" height={level * 2} rx="1.5" />
+          ))}
+        </svg>
+        <p lang="hi-Latn">
+          “Pehle refund mein nine days lagte the. Maine process change kiya, ab two days.”
+        </p>
+      </div>
+      <Icon name="down" />
+      <div className={styles.became}>
+        <span>Your profile says</span>
+        <p>Cut refund time from nine days to two by changing the process.</p>
+        <span className={styles.checked}>
+          <Icon name="check" size="sm" />
+          You check it first
+        </span>
+      </div>
+    </figure>
+  );
+}
+
 /** Where the answers go and when they are gone. One sentence, before anything is sent. */
 function Privacy({ isTypedOnly = false }: { isTypedOnly?: boolean }) {
   return (
@@ -129,7 +161,7 @@ export function TellIt({ setsLeft, back }: { setsLeft: number; back: string }) {
 
   if (step === 'intro') {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} ${styles.wide}`}>
         <div className={styles.intro}>
           <span className={styles.badge} aria-hidden="true">
             <Icon name="mic" />
@@ -144,11 +176,6 @@ export function TellIt({ setsLeft, back }: { setsLeft: number; back: string }) {
           <p className={styles.languages}>
             Speak English, Hindi or a mix. Your profile is written in English.
           </p>
-          <ol className={styles.five}>
-            {QUESTIONS.map(({ id, ask }) => (
-              <li key={id}>{ask}</li>
-            ))}
-          </ol>
           {setsLeft > 0 ? (
             <>
               <div className={styles.go}>
@@ -172,6 +199,15 @@ export function TellIt({ setsLeft, back }: { setsLeft: number; back: string }) {
             </div>
           )}
         </div>
+        <Example />
+        <section className={styles.asked} aria-labelledby="asked">
+          <h2 id="asked">The five questions</h2>
+          <ol className={styles.five}>
+            {QUESTIONS.map(({ id, ask }) => (
+              <li key={id}>{ask}</li>
+            ))}
+          </ol>
+        </section>
       </div>
     );
   }

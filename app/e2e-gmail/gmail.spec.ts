@@ -74,7 +74,7 @@ async function approvedPitch(page: Page, browser: Browser, baseURL: string, labe
   const to = `priya.${id}@tidewater.example`;
   await openPanel(page, 'People');
   const recipients = page.getByTestId('recipients');
-  // All three, so that the shared careers inbox is not used: it may have one pitch a week.
+  // All three, so that the shared careers inbox is not used: it may have ten pitches a day.
   for (const [type, name, address] of [
     ['hiring_manager', 'Priya Example', to],
     ['recruiter', 'Ravi Example', `ravi.${id}@tidewater.example`],
@@ -161,7 +161,7 @@ test('connect from a pitch, send, read the reply, disconnect', async ({
   await expect(page.locator('body')).not.toContainText('Could we talk on Tuesday?');
   await expectNoSidewaysScroll(page);
   await page.goto(`/tracker/${pitchId}`);
-  await expect(page.getByTestId('tracker-stage')).toHaveText('Replied');
+  await expect(page.getByTestId('tracker-stage')).toHaveText('Heard back');
   await expect(page.getByTestId('timeline')).toContainText('Reply received');
 });
 

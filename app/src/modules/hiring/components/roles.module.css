@@ -1,6 +1,11 @@
 /* The roles of a company, and one role with its people. */
-.quiet,
-.zero {
+/* What to do about a role nobody came for, beside the word that says so. */
+.step {
+  margin-left: 12px;
+  font-weight: 600;
+  color: var(--ind);
+}
+.quiet {
   color: var(--mute);
 }
 .none {
@@ -303,7 +308,9 @@
   .phoneOnly {
     display: inline;
   }
-  .placeUnder {
+  /* Only new people get a number there: a bare 0 says nothing. */
+  .placeUnder,
+  .quiet {
     display: none;
   }
   .new {
@@ -316,6 +323,16 @@
   .table table tbody tr > :nth-child(n) {
     overflow: visible;
     white-space: normal;
+  }
+  /* A line of its own that a thumb can hit, over the link of the whole row. */
+  .phoneOnly .step {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin: 0 0 -12px;
   }
   .phoneOnly .stageBar {
     max-width: 180px;

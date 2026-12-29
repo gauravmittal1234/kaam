@@ -141,7 +141,7 @@ export function ApplicantsView({
       <div className={styles.boardPage}>
         {toolbar}
         <TipSlot id="applicant-board" />
-        <ApplicantsBoard list={list} />
+        <ApplicantsBoard list={list} place={place} />
         <OnlyNewest count={list.items.length} limit={APPLICANTS_SHOWN} what="applicants" />
       </div>
     );
@@ -237,8 +237,9 @@ function ApplicantRows({
         href={hrefOf(place, applicant.applicationId)}
         picture={<Avatar name={applicant.candidateName} />}
         title={applicant.candidateName}
-        hiddenTitle={`for ${applicant.roleTitle}`}
-        detail={applicant.idea}
+        // In a list of one role its name is over the list already: only heard, not seen again.
+        hiddenTitle={place.roleId ? `for ${applicant.roleTitle}` : undefined}
+        detail={place.roleId ? applicant.idea : `${applicant.roleTitle} · ${applicant.idea}`}
         value={need ? NEED[need.kind].short : STAGE_LABEL[applicant.stage]}
         valueTone={need ? 'needs' : 'quiet'}
         isCurrent={applicant.applicationId === openId}
@@ -265,7 +266,7 @@ function ApplicantRows({
   );
 }
 
-function ApplicantsBoard({ list }: { list: ApplicantList }) {
+function ApplicantsBoard({ list, place }: { list: ApplicantList; place: ApplicantsPlace }) {
   return (
     <Board
       label="Applicants by stage"
@@ -289,7 +290,7 @@ function ApplicantsBoard({ list }: { list: ApplicantList }) {
                     {item.candidateName}
                   </Link>
                 }
-                detail={item.idea}
+                detail={place.roleId ? item.idea : `${item.roleTitle} · ${item.idea}`}
                 foot={
                   <>
                     {need ? <strong>{NEED[need.kind].short}</strong> : <span />}

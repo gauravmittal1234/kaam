@@ -56,9 +56,20 @@
   cursor: default;
 }
 .choices small {
+  flex: none;
   margin-left: auto;
+  padding: 2px 10px;
+  border-radius: var(--r-full);
+  background: var(--sunken);
   font: var(--t-meta);
-  color: var(--mute);
+  white-space: nowrap;
+  color: var(--ink2);
+}
+/* Two columns break a stage's name on a phone: there each stage is a full row. */
+@media (max-width: 640px) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .told {
   padding: 12px 16px;

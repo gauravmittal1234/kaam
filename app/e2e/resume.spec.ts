@@ -28,6 +28,11 @@ function runScript(...args: string[]): void {
 
 const saved = (page: Page) => expect(page.getByTestId('resume-status')).toHaveText('Saved');
 const preview = (page: Page) => page.getByTestId('resume-preview');
+/** On a wide screen the page has one panel beside it: the template, or what it says. */
+async function showContent(page: Page): Promise<void> {
+  const content = page.getByRole('button', { name: 'Content', exact: true });
+  if (await content.isVisible()) await content.click();
+}
 
 async function downloaded(page: Page, button: Locator): Promise<{ name: string; bytes: Buffer }> {
   const waiting = page.waitForEvent('download');
@@ -65,6 +70,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(page.getByRole('radio', { name: 'Campus' })).toBeAttached();
 
   // A project and marks are typed here, and are on the page at once.
+  await showContent(page);
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Add a project' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Refund tracker');
@@ -102,7 +108,7 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
   await expect(preview(page)).not.toContainText('Led a team of 6');
   await expect(preview(page)).toContainText('Experiment design, SQL');
 
-  // A part pressed on the page opens beside it.
+  // A part pressed on the page opens beside it, whatever stood there.
   await preview(page).getByText('asha.reach@example.test').click();
   await expect(page.getByRole('button', { name: 'Contact', exact: true })).toHaveAttribute(
     'aria-expanded',
@@ -168,6 +174,9 @@ test('a resume is set up, downloaded, and put on the web and taken down', async 
 
   // A later change waits until the page is updated.
   await page.getByRole('link', { name: 'Resume', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/resume$/);
+  await expect(preview(page)).toBeVisible();
+  await showContent(page);
   await page.getByRole('checkbox', { name: 'Summary' }).uncheck();
   await saved(page);
   await outside.reload();
@@ -202,6 +211,11 @@ test('staff take a page down, and its owner is told and cannot put it back', asy
   await page.goto('/resume/web');
   const address = `asha-s${Date.now()}`;
   await page.getByLabel('Address').fill(address);
+  // Nothing goes live until it is said how people can reach them, or that nobody can.
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'how people can reach' })).toBeVisible();
+  await expect(page.getByTestId('web-link')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Nobody can contact me from this page' }).check();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toBeVisible();
 

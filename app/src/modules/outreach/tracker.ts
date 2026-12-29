@@ -51,6 +51,7 @@ import {
   type TrackerStage,
   stageName,
   UNREADABLE_REPLY,
+  STAGE_LABEL,
 } from './types';
 
 /** What the tracker, the funnel and the messages screens read. Everything is the caller's own. */
@@ -336,7 +337,7 @@ export async function getTrackerPitch(
     timeline: events.map((event) => ({
       id: event.id,
       kind: event.kind,
-      detail: event.detail,
+      detail: event.detail === 'Replied' ? STAGE_LABEL.replied : event.detail,
       occurredAt: event.occurredAt,
     })),
     first: first ? messageView(first, options.now) : null,

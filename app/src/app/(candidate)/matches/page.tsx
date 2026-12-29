@@ -40,15 +40,18 @@ import {
   MatchesComputing,
   MatchRow,
   matchStyles,
+  MoreMenu,
   WidenButton,
 } from '@/modules/matching/components';
 import { filtersToQuery, formatDay } from '@/modules/matching/format';
-import { listTracker, stageName, type TrackerItem } from '@/modules/outreach';
+import { listAppliedRoleIds, listTracker, stageName, type TrackerItem } from '@/modules/outreach';
 import { STAGE_TONE } from '@/modules/outreach/format';
 import { hasTipAt } from '@/modules/guide';
-import { TodaysPicks } from '@/modules/picks/components';
+import { getPicksChoice, getTodaysPicks } from '@/modules/picks';
+import { MorningAsk } from '@/modules/picks/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
+import { listPitchRoutes } from '@/modules/pitch-routes';
 import {
   COMPANY_SIZE_BANDS,
   FUNDING_STAGES,
@@ -63,6 +66,9 @@ import { SetUpLink } from '../SetUpLink';
 
 export const metadata: Metadata = { title: 'Jobs' };
 export const dynamic = 'force-dynamic';
+
+/** The question about the morning email comes after this many jobs: the jobs come first. */
+const ASK_AFTER = 3;
 
 export default async function MatchesPage({
   searchParams,
@@ -138,9 +144,12 @@ export default async function MatchesPage({
   const raw = await searchParams;
   const filters = parseMatchFilters(raw);
   const now = new Date();
+  // A job with an application has its place on Applications. It is not offered here again; a
+  // search still finds it, marked with how far it has got.
+  const leaveOut = await listAppliedRoleIds(user.id);
   const [list, facts, wants, hasMinimum] = await Promise.all([
-    listMatches(user.id, raw, { now }),
-    listFilterFacts(user.id, filters),
+    listMatches(user.id, raw, { now, leaveOut }),
+    listFilterFacts(user.id, filters, { leaveOut }),
     getPreferences(user.id),
     hasOwnMinimum(user.id),
   ]);
@@ -150,9 +159,21 @@ export default async function MatchesPage({
   // Nothing fits the filters: the best few without them are shown in their place.
   const closest =
     list.items.length === 0 && isFiltered
-      ? (await listMatches(user.id, { view: filters.view }, { now })).items.slice(0, 3)
+      ? (await listMatches(user.id, { view: filters.view }, { now, leaveOut })).items.slice(0, 3)
       : [];
-  const items = [...list.items, ...closest];
+  // This morning's picks, on the plain list only: a search or a filter asks for something else.
+  const isPlain =
+    filters.view === 'fits' && !isFiltered && filters.sort === 'best' && list.page === 1;
+  const picksChoice = isPlain ? await getPicksChoice(user.id) : null;
+  const picks = picksChoice?.isOn
+    ? (await getTodaysPicks(user.id, { now })).map((p) => p.item)
+    : [];
+  const isPick = (item: MatchListItem) => picks.some((pick) => pick.roleId === item.roleId);
+  // One question at a time: while a tip is about to open here, this one waits for another visit.
+  const isAsked = picksChoice?.isAnswered === false && !(await hasTipAt(user, '/matches'));
+  // They come first in the list they belong to, once.
+  const jobs = [...picks, ...list.items.filter((item) => !isPick(item))];
+  const items = [...jobs, ...closest];
   const pitchIds = await getPitchIdsForRoles(
     user.id,
     items.map((item) => item.roleId),
@@ -161,6 +182,11 @@ export default async function MatchesPage({
     pitchIds.size > 0
       ? new Map((await listTracker(user.id)).items.map((item) => [item.pitchId, item]))
       : new Map<number, TrackerItem>();
+  const routes = await listPitchRoutes(
+    user.id,
+    items.filter((item) => !pitchIds.has(item.roleId)).map((item) => item.roleId),
+    { now },
+  );
   const logos = await getCompanyLogos(items.map((item) => item.companyId));
   const canDraft = isPitchDraftingOn();
   const places = [...wants.locations, wants.isOpenToRemote ? 'Remote' : null].filter(Boolean);
@@ -175,7 +201,7 @@ export default async function MatchesPage({
       ? closest
       : filters.view === 'outside'
         ? groupsOf(list.items).flatMap((group) => group.items)
-        : list.items;
+        : jobs;
   const picked = hasPane
     ? (ordered.find((item) => item.roleId === asked) ?? ordered[0])?.roleId
     : undefined;
@@ -200,6 +226,8 @@ export default async function MatchesPage({
       now={now}
       logo={logos.get(item.companyId)}
       flag={pitchFlag(stages.get(pitchIds.get(item.roleId) ?? 0))}
+      isNew={isPick(item)}
+      route={routes.get(item.roleId)}
       pane={hasPane ? { href: paneHref(item.roleId), isPicked: item.roleId === picked } : undefined}
       isMissNamed={isMissNamed}
       action={actionFor(item)}
@@ -212,29 +240,22 @@ export default async function MatchesPage({
         <PageHeader
           title="Jobs"
           subtitle={
-            <>
-              {wants.roleTitles.join(', ') || 'Any role'} in {places.join(', ') || 'India'}.{' '}
+            <span className={styles.wants}>
+              <span>
+                {wants.roleTitles.join(', ') || 'Any role'} in {places.join(', ') || 'India'}
+              </span>
               <Link href="/preferences" className={matchStyles.change}>
                 Change
               </Link>
               {hasMinimum ? null : (
-                <>
-                  {' · '}
-                  <Link href="/preferences#pay" className={matchStyles.change}>
-                    Add least pay
-                  </Link>
-                </>
+                <Link href="/preferences#pay" className={matchStyles.change}>
+                  Add least pay
+                </Link>
               )}
-            </>
+            </span>
           }
           actions={waysIn}
         />
-        {/* This morning's email, on the plain list only: a search or a filter asks for something else. */}
-        {filters.view === 'fits' && !isFiltered && list.page === 1 ? (
-          <Suspense fallback={null}>
-            <TodaysPicks userId={user.id} isHintUp={() => hasTipAt(user, '/matches')} />
-          </Suspense>
-        ) : null}
         <JobsToolbar
           filters={filters}
           viewCounts={list.counts}
@@ -283,7 +304,13 @@ export default async function MatchesPage({
                   />
                 ) : (
                   <ol className={matchStyles.cards} aria-label={`Jobs: ${list.total}`}>
-                    {list.items.map((item) => row(item))}
+                    {jobs.slice(0, ASK_AFTER).map((item) => row(item))}
+                    {isAsked ? (
+                      <li>
+                        <MorningAsk />
+                      </li>
+                    ) : null}
+                    {jobs.slice(ASK_AFTER).map((item) => row(item))}
                   </ol>
                 )}
               </ArrowKeys>
@@ -313,6 +340,11 @@ export default async function MatchesPage({
                 </div>
               </nav>
             ) : null}
+            {leaveOut.length > 0 && (filters.view === 'fits' || filters.view === 'outside') ? (
+              <p className={styles.elsewhere}>
+                Jobs you applied to are in <Link href="/tracker">Applications</Link>.
+              </p>
+            ) : null}
             <div className={styles.foot}>
               <p>
                 {readiness.lastSyncAt
@@ -340,9 +372,12 @@ export default async function MatchesPage({
   );
 }
 
-/** Jobs that no board gave us: one they found themselves, or a company that posted none. */
+/**
+ * Jobs that no board gave us: one they found themselves, or a company that posted none. Two
+ * buttons where there is room, and one "+" with both behind it on a phone.
+ */
 function WaysIn() {
-  return (
+  const ways = (
     <>
       <ButtonLink href="/matches/add">
         <Icon name="plus" size="sm" />
@@ -352,6 +387,16 @@ function WaysIn() {
         <Icon name="edit" size="sm" />
         Write to a company
       </ButtonLink>
+    </>
+  );
+  return (
+    <>
+      <div className={styles.waysWide}>{ways}</div>
+      <div className={styles.waysPhone}>
+        <MoreMenu icon="plus" label="Add a job or write to a company">
+          {ways}
+        </MoreMenu>
+      </div>
     </>
   );
 }
@@ -468,8 +513,8 @@ function Widen({ miss, items }: { miss: Miss; items: MatchListItem[] }) {
 function pitchFlag(item: TrackerItem | undefined) {
   if (!item) return null;
   const { stage } = item;
-  if (stage === 'drafted') return <Badge tone="indigo">Pitch started</Badge>;
-  if (stage === 'approved') return <Badge tone="indigo">Pitch approved</Badge>;
+  if (stage === 'drafted') return <Badge tone="indigo">Finish your pitch</Badge>;
+  if (stage === 'approved') return <Badge tone="indigo">Ready to send</Badge>;
   if (stage === 'sent') return <Badge tone="indigo">{item.team ? 'Applied' : 'Pitch sent'}</Badge>;
   return <Badge tone={STAGE_TONE[stage]}>{stageName(item)}</Badge>;
 }

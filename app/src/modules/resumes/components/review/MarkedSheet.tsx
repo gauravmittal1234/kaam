@@ -2,81 +2,11 @@
 
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { buildResume } from '../../build';
+import { spotOf } from '../../review/spot';
 import type { Finding, Place } from '../../review/types';
 import type { ResumeSettings, ResumeSource } from '../../types';
 import { ResumeSheet } from '../ResumeSheet';
 import styles from './review.module.css';
-
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
-
-/** Which words on the sheet a place stands for: a selector and the text to look for in it. */
-function targetOf(
-  place: Place,
-  source: ResumeSource,
-  { extras }: ResumeSettings,
-): { within: string; text: string | null; nth: number } | null {
-  switch (place.kind) {
-    case 'line': {
-      const lines = source.experience.flatMap((job, at) =>
-        job.highlights.map((text, line) => ({ at, line, text: oneLine(text) })),
-      );
-      const index = lines.findIndex((one) => one.at === place.job && one.line === place.line);
-      const text = lines[index]?.text;
-      if (!text) return null;
-      const nth = lines.slice(0, index).filter((one) => one.text === text).length;
-      return { within: '[data-part] li, [data-part] p', text, nth };
-    }
-    case 'job': {
-      const job = source.experience[place.job];
-      return job
-        ? {
-            within: '[data-part="experience"] p',
-            text: oneLine(job.title),
-            nth: source.experience
-              .slice(0, place.job)
-              .filter((one) => oneLine(one.title) === oneLine(job.title)).length,
-          }
-        : null;
-    }
-    case 'headline':
-      return source.headline
-        ? { within: '[data-part="contact"] p', text: oneLine(source.headline), nth: 0 }
-        : { within: '[data-part="contact"]', text: null, nth: 0 };
-    case 'contact':
-      // The line of contact details, and not the name above it.
-      return {
-        within:
-          '[data-part="contact"]:last-of-type > :last-child, [data-part="contact"] > :last-child',
-        text: null,
-        nth: 0,
-      };
-    case 'summary':
-    case 'skills':
-      return { within: `[data-part="${place.kind}"]`, text: null, nth: 0 };
-    case 'extra': {
-      const isProject = place.list === 'project';
-      // Every line of the part, in the order it is drawn, and which of them this is.
-      const lines =
-        place.list === 'project'
-          ? extras.projects.flatMap((one) => one.points)
-          : extras[place.list];
-      const index = isProject
-        ? extras.projects.slice(0, place.at).flatMap((one) => one.points).length + place.line
-        : place.line;
-      const text = oneLine(lines[index] ?? '');
-      if (!text) return null;
-      return {
-        within: isProject
-          ? '[data-part="projects"] li, [data-part="projects"] p'
-          : '[data-part="extras"] li, [data-part="extras"] p',
-        text,
-        nth: lines.slice(0, index).filter((one) => oneLine(one) === text).length,
-      };
-    }
-    default:
-      return null;
-  }
-}
 
 /**
  * The resume itself, with what needs work marked on it. The marks are put on after it is drawn,
@@ -107,14 +37,18 @@ export function MarkedSheet({
       old.removeAttribute('data-mark');
       old.removeAttribute('data-finding');
     }
-    const find = (finding: Finding) => {
-      const target = targetOf(finding.place, source, settings);
-      if (!target) return null;
-      const all = [...root.querySelectorAll<HTMLElement>(target.within)];
-      return target.text === null
-        ? (all[0] ?? null)
-        : (all.filter((one) => one.textContent === target.text)[target.nth] ?? null);
+    const at = (place: Place): HTMLElement | null => {
+      const spot = spotOf(place, source, settings);
+      for (const within of spot?.within ?? []) {
+        const all = [...root.querySelectorAll<HTMLElement>(within)];
+        const same = spot?.text ? all.filter((one) => one.textContent === spot.text) : all;
+        const element = same[spot?.nth ?? 0];
+        if (element) return element;
+      }
+      // A template can leave a line out. Then its job is as near as it gets.
+      return place.kind === 'line' ? at({ ...place, kind: 'job' }) : null;
     };
+    const find = (finding: Finding) => at(finding.place);
     for (const finding of [...open].reverse()) {
       if (finding.id === currentId) continue;
       const element = find(finding);
@@ -159,7 +93,7 @@ export function MarkedSheet({
         if (id) onPick(id);
       }}
     >
-      <ResumeSheet document={document} look={settings} />
+      <ResumeSheet document={document} look={settings} contactNote="Your email and phone go here" />
     </div>
   );
 }

@@ -44,7 +44,13 @@ export async function CandidateFrame({ children }: { children: ReactNode }) {
         search={{ href: '/matches?q=', label: 'jobs' }}
         menu={[
           [
-            { href: '/network', label: 'Network', icon: 'link', note: 'People you know' },
+            {
+              href: '/network',
+              label: 'Network',
+              icon: 'link',
+              note: 'People you know',
+              also: ['/insiders'],
+            },
             { href: '/groups', label: 'Groups', icon: 'people', note: 'Jobs and advice' },
             {
               href: '/prep',

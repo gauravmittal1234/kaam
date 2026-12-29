@@ -29,3 +29,10 @@ export const publicDocument = (
   chosen: PageContact,
 ): ResumeDocument =>
   buildResume(source, publicSettings(settings, chosen, source.location), 'classic');
+
+/** Whether someone who reads the page can write or call. A city alone is no way to do that. */
+export const canBeReached = ({ contact }: Pick<ResumeDocument, 'contact'>): boolean =>
+  contact.some((item) => item.kind !== 'city');
+
+export const NOBODY_CAN_REACH =
+  'Choose how people can reach you, or tick that nobody can contact you from this page.';

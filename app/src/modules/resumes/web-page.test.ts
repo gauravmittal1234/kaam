@@ -40,6 +40,7 @@ const CONTACT = {
 const form = (change: object = {}) => ({
   address: 'asha-sample',
   contact: NO_CONTACT,
+  isUnreachable: true,
   isListed: false,
   ...change,
 });
@@ -126,6 +127,24 @@ describe('publishing', () => {
         detail: { isListed: false, isNewAddress: false, shows: ['email', 'city'] },
       },
     ]);
+  });
+
+  it('asks how people can reach them, and shows nothing nobody ticked', async () => {
+    const ask = /how people can reach you/;
+    const unasked = (contact: object = {}) =>
+      publishWebPage(asha, form({ isUnreachable: false, contact: { ...NO_CONTACT, ...contact } }));
+    await expect(unasked()).rejects.toThrow(ask);
+    // A city is no way to reach anybody, and neither is a phone number that is not there.
+    await expect(unasked({ city: true })).rejects.toThrow(ask);
+    await saveResumeSettings(asha, {
+      ...DEFAULT_SETTINGS,
+      contact: { ...CONTACT, phone: '' },
+    });
+    await expect(unasked({ phone: true })).rejects.toThrow(ask);
+    expect((await getWebPage(asha)).isLive).toBe(false);
+
+    await unasked({ email: true });
+    expect((await getWebPage(asha)).contact).toEqual({ ...NO_CONTACT, email: true });
   });
 
   it('keeps the copy as it was when the profile changes, and says so to its owner', async () => {

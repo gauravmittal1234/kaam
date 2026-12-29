@@ -6,7 +6,7 @@ import { MatchesComputing } from './MatchesComputing';
 import styles from './rail.module.css';
 
 /**
- * Jobs side by side, to push along with a finger, a wheel or the arrows. While they are being
+ * A few jobs, side by side to push along with a finger, a wheel or the arrows, or as a list. While they are being
  * looked for it holds their places and asks again; what then comes in, comes in one by one.
  */
 export function JobsRail({
@@ -15,6 +15,7 @@ export function JobsRail({
   link,
   label,
   isWaiting = false,
+  isList = false,
   children,
 }: {
   title: string;
@@ -23,6 +24,8 @@ export function JobsRail({
   /** The name of the list. */
   label: string;
   isWaiting?: boolean;
+  /** One under the other in a card, for `brief` rows: nothing to push along. */
+  isList?: boolean;
   /** One `li` for each. */
   children: ReactNode;
 }) {
@@ -62,7 +65,7 @@ export function JobsRail({
   const canMove = !(ends.isStart && ends.isEnd);
 
   return (
-    <section className={styles.rail} aria-label={title}>
+    <section className={styles.rail} data-list={isList || undefined} aria-label={title}>
       <header>
         <div>
           <h2>{title}</h2>

@@ -3,28 +3,29 @@ import Link from 'next/link';
 import { JobCardSkeleton } from '@/components/job-card';
 import { ButtonLink, Card, EmptyState, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
-import { indiaClock, indiaDate, writeDay } from '@/lib/india-time';
+import { indiaClock, indiaDate, writeMoment } from '@/lib/india-time';
 import { shortRupees } from '@/lib/rupees';
 import { getCompanyLogos } from '@/modules/companies';
 import { getFunnelView } from '@/modules/funnel';
-import { FunnelCard } from '@/modules/funnel/components';
+import { HomeStrip } from '@/modules/funnel/components';
 import { getCandidateGuide, isFinished } from '@/modules/guide';
 import { PathFinished, PathLine, PathView } from '@/modules/guide/components';
 import { listOwnInterviews, type OwnInterview } from '@/modules/interviews';
 import { WeekAhead } from '@/modules/interviews/components';
-import { clockWords } from '@/modules/interviews/week';
+import { daysFrom } from '@/modules/interviews/week';
 import { getMatchReadiness, type MatchList } from '@/modules/matching';
 import { JobsRail, MatchActionsProvider, MatchRow } from '@/modules/matching/components';
 import { listNextSteps, type NextStep } from '@/modules/next-steps';
-import { MoveStack, type Move } from '@/modules/next-steps/components';
+import { TodayList, type Move } from '@/modules/next-steps/components';
 import { listOwnOffers, type OwnOffer } from '@/modules/offers';
 import { breakdownOf } from '@/modules/offers/types';
 import { listTracker, mailState, type TrackerItem } from '@/modules/outreach';
 import { isPitchDraftingOn, listPitches } from '@/modules/pitch';
+import { canStartToday } from '@/modules/pitch-routes';
 import { StartPitchButton } from '@/modules/pitch/components';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { getConfirmedProfile, getPreferences } from '@/modules/profile';
-import { freshMatches, ROLES_SHOWN } from '../fresh-matches';
+import { freshMatches } from '../fresh-matches';
 import { marksOf } from '../offers/marks';
 import { candidatePanels, linkOfStep, setUpPanels } from './path-panels';
 import styles from './home.module.css';
@@ -34,6 +35,7 @@ export const dynamic = 'force-dynamic';
 
 /** With fewer than this waiting, one is suggested. */
 const MOVES_WANTED = 3;
+const JOBS_ON_HOME = 4;
 
 const greeting = (now: Date) => {
   const hour = Number(indiaClock(now).slice(11, 13));
@@ -59,19 +61,24 @@ export default async function CandidateHomePage() {
   const readiness = await getMatchReadiness(user.id);
   const [matches, steps, tracker, interviews, offers, funnel, mail] = await Promise.all([
     readiness.status === 'ready' ? freshMatches(user.id, now) : null,
-    listNextSteps(user.id, { now }),
+    listNextSteps(user.id, { now, withStanding: true }),
     listTracker(user.id),
     listOwnInterviews(user.id, { now }),
     listOwnOffers(user.id, { now }),
     getFunnelView(user.id, { now }),
     mailState(user.id),
   ]);
-  const shown = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
-  const logos = await getCompanyLogos(shown.map((item) => item.companyId));
   const prepare = isPrepOn() ? await toPrepare(user.id, tracker.items, steps) : null;
   const best = matches?.fresh.find((item) => item.isCompanyReviewed) ?? null;
+  const logos = await getCompanyLogos([
+    ...(matches?.fresh.map((item) => item.companyId) ?? []),
+    ...tracker.items.map((item) => item.companyId),
+  ]);
   const suggested = suggestion({
     match: best,
+    logo: best ? (logos.get(best.companyId) ?? null) : null,
+    isFirst: steps.length === 0 && prepare === null,
+    isOpen: best !== null && canStartToday(matches?.routes.get(best.roleId)),
     hasMatches: matches !== null && matches.counts.fits > 0,
     isReady: matches !== null,
   });
@@ -81,21 +88,44 @@ export default async function CandidateHomePage() {
   const pressing = steps.filter((step) => !isOnPath(step));
   const isPathOpen = guide !== null && !isFinished(guide.path) && pressing.length === 0 && !prepare;
   const moves: Move[] = [
-    ...steps.map((step) => ({ ...moveOf(step), figure: figureOf(step, offers, interviews) })),
-    ...(prepare === null ? [] : [prepareMove(prepare, interviews)]),
+    ...steps.map((step, place) => {
+      const item = tracker.items.find((each) => each.pitchId === step.pitchId);
+      // One that is on no application here says "role · company" itself.
+      const name = item?.companyName ?? step.about.split(' · ').at(-1);
+      const company =
+        step.section === 'account' || !name
+          ? null
+          : { name, logo: item ? (logos.get(item.companyId) ?? null) : null };
+      return moveOf(step, { company, figure: figureOf(step, offers), isFirst: place === 0 });
+    }),
+    ...(prepare === null
+      ? []
+      : [
+          prepareMove(prepare, {
+            interviews,
+            logo: logos.get(prepare.companyId) ?? null,
+            isFirst: steps.length === 0,
+          }),
+        ]),
   ];
-  // Never an empty stack: with room left, the best job to pitch for is a move too.
-  if (moves.length < MOVES_WANTED) {
-    moves.push(suggested);
-  }
+  // Never an empty list: with room left, the best job to pitch for is on it too.
+  const isSuggested = moves.length < MOVES_WANTED;
+  if (isSuggested) moves.push(suggested);
+  // A job is offered once on the page: the one on the list is not among those below.
+  const shown = (matches?.fresh ?? [])
+    .filter((item) => isPathOpen || !isSuggested || item !== best)
+    .slice(0, JOBS_ON_HOME);
   const today = indiaDate(now);
   const ahead = interviews.filter((item) => item.status !== 'cancelled' && !item.hasStarted);
   const marks = marksOf(ahead, offers, today, (item) =>
     item.pitchId ? `/tracker/${item.pitchId}` : '/offers',
   );
+  const week = daysFrom(today, 7);
+  const isWeekShown = marks.some((mark) => week.includes(mark.day));
+  const next = ahead
+    .filter((item) => item.status === 'booked' && item.startsAt !== null)
+    .sort((a, b) => (a.startsAt as Date).getTime() - (b.startsAt as Date).getTime())[0];
   const isNew = tracker.items.length === 0 && steps.length === 0;
-  // Before anything is sent there is no week to show: the jobs come up in its place.
-  const isQuiet = isNew && marks.length === 0;
 
   return (
     <Stack>
@@ -123,15 +153,27 @@ export default async function CandidateHomePage() {
           {guide && isFinished(guide.path) ? (
             <PathFinished>From now on, what waits for you shows up here first.</PathFinished>
           ) : null}
-          <div className={styles.top} data-alone={isQuiet || undefined}>
-            <MoveStack moves={moves} />
-            {isQuiet ? null : <WeekAhead today={today} marks={marks} />}
+          <div className={styles.top} data-alone={!isWeekShown || undefined}>
+            <TodayList moves={moves} />
+            {isWeekShown ? <WeekAhead today={today} marks={marks} /> : null}
           </div>
           {guide && !isFinished(guide.path) ? (
             <PathLine path={guide.path} next={linkOfStep(guide.path)} />
           ) : null}
         </>
       )}
+      <HomeStrip
+        view={funnel}
+        next={
+          next
+            ? {
+                when: writeMoment(next.startsAt as Date),
+                company: next.companyName,
+                href: next.pitchId ? `/tracker/${next.pitchId}` : '/offers',
+              }
+            : null
+        }
+      />
       <MatchActionsProvider>
         {readiness.status === 'computing' ? (
           <JobsRail
@@ -139,6 +181,7 @@ export default async function CandidateHomePage() {
             about="Open roles are being compared with your profile. This usually takes under a minute."
             label="Jobs on their way"
             isWaiting
+            isList
           >
             {[0, 1, 2].map((place) => (
               <li key={place}>
@@ -148,6 +191,7 @@ export default async function CandidateHomePage() {
           </JobsRail>
         ) : matches && shown.length > 0 ? (
           <JobsRail
+            isList
             title={isNew ? 'Your first jobs' : 'Jobs for you'}
             about={`${matches.counts.fits.toLocaleString('en-IN')} open ${matches.counts.fits === 1 ? 'role fits' : 'roles fit'} your preferences`}
             label="Your best matches"
@@ -158,14 +202,20 @@ export default async function CandidateHomePage() {
             }
           >
             {shown.map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} logo={logos.get(item.companyId)} />
+              <MatchRow
+                key={item.roleId}
+                brief
+                item={item}
+                now={now}
+                logo={logos.get(item.companyId)}
+                route={matches.routes.get(item.roleId)}
+              />
             ))}
           </JobsRail>
-        ) : (
+        ) : isSuggested && best && !isPathOpen ? null : (
           <NoJobs counts={matches?.counts ?? null} />
         )}
       </MatchActionsProvider>
-      <FunnelCard view={funnel} />
     </Stack>
   );
 }
@@ -226,100 +276,119 @@ async function toPrepare(
   return null;
 }
 
-const moveOf = (step: NextStep): Move => ({
+const moveOf = (
+  step: NextStep,
+  extra: {
+    company: Move['company'];
+    figure: string | null;
+    /** The first one on the list is the main thing to press on the page. */
+    isFirst: boolean;
+  },
+): Move => ({
   key: step.key,
   icon: step.icon,
   title: step.title,
   about: step.about,
-  who: step.about.split(' · ').at(-1) ?? null,
-  when: step.when,
+  company: extra.company,
+  when: [extra.figure, step.when].filter(Boolean).join(' · ') || null,
   isUrgent: step.isUrgent,
   action: (
-    <ButtonLink href={step.href} variant="primary">
+    <ButtonLink href={step.href} variant={extra.isFirst ? 'primary' : 'outline'}>
       {step.action}
       <span className="visually-hidden">: {step.about}</span>
     </ButtonLink>
   ),
 });
 
-/** What a step is about, as a figure: the money offered, or the hour that is booked. */
-function figureOf(step: NextStep, offers: OwnOffer[], interviews: OwnInterview[]): Move['figure'] {
-  const [, kind, id] = /^(offer|interview)-(\d+)$/.exec(step.key) ?? [];
-  if (kind === 'offer') {
-    const offer = offers.find((item) => item.id === Number(id));
-    const total = offer ? breakdownOf(offer).total : null;
-    if (offer && total) {
-      const isYear = offer.engagement === 'full_time';
-      return {
-        value: shortRupees(total.amount),
-        label: isYear ? 'First year on paper' : total.label,
-      };
-    }
-  }
-  const startsAt =
-    kind === 'interview' ? interviews.find((item) => item.id === Number(id))?.startsAt : null;
-  if (!startsAt) return undefined;
-  const clock = indiaClock(startsAt);
-  return { value: clockWords(clock.slice(11, 16)), label: writeDay(clock.slice(0, 10)) };
+/** The money an offer is about. */
+function figureOf(step: NextStep, offers: OwnOffer[]): string | null {
+  const id = /^offer-(\d+)$/.exec(step.key)?.[1];
+  const offer = id ? offers.find((item) => item.id === Number(id)) : undefined;
+  const total = offer ? breakdownOf(offer).total : null;
+  if (!offer || !total) return null;
+  const what = offer.engagement === 'full_time' ? 'first year on paper' : total.label.toLowerCase();
+  return `${shortRupees(total.amount)}, ${what}`;
 }
 
-function prepareMove(item: TrackerItem, interviews: OwnInterview[]): Move {
+function prepareMove(
+  item: TrackerItem,
+  {
+    interviews,
+    logo,
+    isFirst,
+  }: { interviews: OwnInterview[]; logo: string | null; isFirst: boolean },
+): Move {
   const booked = interviews.find(
     (interview) => interview.pitchId === item.pitchId && interview.status === 'booked',
   );
+  const about = `${item.roleTitle} · ${item.companyName}`;
   return {
     key: `prepare-${item.pitchId}`,
     icon: 'mic',
     title: 'Prepare for your interview',
-    about: `${item.roleTitle} · ${item.companyName}`,
-    who: item.companyName,
+    about,
+    company: { name: item.companyName, logo },
     when: null,
     isUrgent: false,
     action: (
       <ButtonLink
-        href={booked ? `/prep/new?interview=${booked.id}` : `/tracker/${item.pitchId}`}
-        variant="primary"
+        href={booked ? `/prep/new?interview=${booked.id}` : `/tracker/${item.pitchId}#prep`}
+        variant={isFirst ? 'primary' : 'outline'}
       >
-        Prepare
+        Prepare<span className="visually-hidden">: {about}</span>
       </ButtonLink>
     ),
   };
 }
 
-/** With room in the stack: the best job they have not pitched for, or the way to one. */
+/** With room on the list: the best job they have not pitched for, or the way to one. */
 function suggestion({
   match,
+  logo,
+  isFirst,
+  isOpen,
   hasMatches,
   isReady,
 }: {
   match: MatchList['items'][number] | null;
+  logo: string | null;
+  isFirst: boolean;
+  /** A pitch for it can be used today. */
+  isOpen: boolean;
   hasMatches: boolean;
   isReady: boolean;
 }): Move {
-  const move = { key: 'suggestion', who: match?.companyName ?? null, when: null, isUrgent: false };
+  const move = {
+    key: 'suggestion',
+    company: match ? { name: match.companyName, logo } : null,
+    when: null,
+    isUrgent: false,
+  };
+  const variant = isFirst ? 'primary' : 'outline';
   if (match) {
     return {
       ...move,
       icon: 'star',
-      title: 'Pitch your best match',
+      title: isOpen ? 'Pitch your best match' : 'Look at your best match',
       about: (
         <>
           <Link href={`/matches/${match.roleId}`}>{match.title}</Link> · {match.companyName}
         </>
       ),
-      action: isPitchDraftingOn() ? (
-        <StartPitchButton
-          roleId={match.roleId}
-          roleTitle={match.title}
-          pitchId={null}
-          size="md"
-          variant="primary"
-        />
-      ) : (
-        <ButtonLink href={`/matches/${match.roleId}`} variant="primary">
-          See the job
-        </ButtonLink>
-      ),
+      action:
+        isOpen && isPitchDraftingOn() ? (
+          <StartPitchButton
+            roleId={match.roleId}
+            roleTitle={match.title}
+            pitchId={null}
+            size="md"
+            variant={variant}
+          />
+        ) : (
+          <ButtonLink href={`/matches/${match.roleId}`} variant={variant}>
+            See the job
+          </ButtonLink>
+        ),
     };
   }
   if (!isReady || hasMatches) {
@@ -331,7 +400,7 @@ function suggestion({
         ? 'You have pitched for the best ones you can pitch for now.'
         : 'Until they are here, see how your resume reads.',
       action: (
-        <ButtonLink href={isReady ? '/matches' : '/profile'} variant="primary">
+        <ButtonLink href={isReady ? '/matches' : '/profile'} variant={variant}>
           {isReady ? 'Open Jobs' : 'See your profile'}
         </ButtonLink>
       ),
@@ -343,7 +412,7 @@ function suggestion({
     title: 'Widen what you want',
     about: 'More places or titles bring more jobs.',
     action: (
-      <ButtonLink href="/preferences" variant="primary">
+      <ButtonLink href="/preferences" variant={variant}>
         Change your preferences
       </ButtonLink>
     ),

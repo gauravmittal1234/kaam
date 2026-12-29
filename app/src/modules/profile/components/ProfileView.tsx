@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   Avatar,
   Badge,
@@ -90,6 +91,14 @@ export function ProfileView({
             <Card>
               <CardHeader title="Resume" />
               <CardBody className={styles.resume}>
+                <Link className={styles.file} href="/resume">
+                  <Icon name="text" />
+                  <span>
+                    <b>Your resume on Rolish</b>
+                    <span className={styles.quiet}>Made from this profile</span>
+                  </span>
+                  <Icon name="next" size="sm" />
+                </Link>
                 {profile.resumeFileId ? (
                   <a
                     className={styles.file}
@@ -98,19 +107,19 @@ export function ProfileView({
                   >
                     <Icon name="file" />
                     <span>
-                      <b>Your resume</b>
-                      <span className={styles.quiet}>The file this profile was read from</span>
+                      <b>The resume you gave us</b>
+                      <span className={styles.quiet}>This profile was read from it</span>
                     </span>
                     <Icon name="download" size="sm" />
                   </a>
                 ) : (
                   <p className={styles.quiet}>
-                    You typed this profile in. There is no resume on file.
+                    You have not uploaded a resume of your own. You do not need to.
                   </p>
                 )}
                 <ButtonLink href="/onboarding" size="sm">
                   <Icon name="upload" size="sm" />
-                  {profile.resumeFileId ? 'Replace resume' : 'Add a resume'}
+                  {profile.resumeFileId ? 'Upload a newer one' : 'Upload a resume'}
                 </ButtonLink>
               </CardBody>
             </Card>

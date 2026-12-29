@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { Button, ButtonLink, Icon } from '@/components/ui';
+import { Button, ButtonLink, Card, Icon } from '@/components/ui';
 import { MAX_CONNECTIONS_FILE_BYTES, type ImportFormat } from '../constants';
 import styles from './network.module.css';
 
@@ -65,6 +65,31 @@ export function FirstStep() {
         <Icon name="external" size="sm" />
       </ButtonLink>
     </div>
+  );
+}
+
+/** The same first step as one row, for somebody who has people here already. */
+export function BringRow() {
+  return (
+    <Card className={styles.bringRow} data-testid="export-guide">
+      <div>
+        <h2>Bring everyone from LinkedIn</h2>
+        <p>
+          On a computer, choose <strong>Download larger data archive, including connections</strong>
+          . They email you a link in up to two days.
+        </p>
+      </div>
+      <ButtonLink
+        href={LINKEDIN_DATA}
+        variant="outline"
+        target="_blank"
+        rel="noopener noreferrer"
+        prefetch={false}
+      >
+        Ask LinkedIn for the file
+        <Icon name="external" size="sm" />
+      </ButtonLink>
+    </Card>
   );
 }
 

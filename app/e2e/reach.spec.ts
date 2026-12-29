@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoSidewaysScroll, signInAsNew } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
@@ -26,6 +26,16 @@ Salary: 24-32 LPA
 - SQL and experiment design
 Pay a refundable registration fee of Rs. 999 to book your interview slot.`;
 
+/** On a phone both ways in are behind one button. */
+async function openWayIn(page: Page, name: string): Promise<void> {
+  const link = page.getByRole('link', { name, exact: true });
+  if ((page.viewportSize()?.width ?? 0) <= 640) {
+    await expect(link).toHaveCount(0);
+    await page.getByRole('button', { name: 'Add a job or write to a company' }).click();
+  }
+  await link.click();
+}
+
 test('a candidate adds a job they found, sees the warning and the fit, and takes it off again', async ({
   page,
   browser,
@@ -38,7 +48,7 @@ test('a candidate adds a job they found, sees the warning and the fit, and takes
   seedMatchesFor(email);
 
   await page.goto('/matches');
-  await page.getByRole('link', { name: 'Add a job' }).click();
+  await openWayIn(page, 'Add a job');
   // A site that refuses to be read is never opened: the text is asked for.
   await page.getByLabel('Link to the job, or its whole text').fill('linkedin.com/jobs/view/123');
   await page.getByRole('button', { name: 'Read the job' }).click();
@@ -63,7 +73,7 @@ test('a candidate adds a job they found, sees the warning and the fit, and takes
   ).toBeVisible();
   await expect(page.getByText('Added by you')).toBeVisible();
   await expect(page.getByTestId('cautions')).toContainText('registration fee');
-  await expect(page.getByRole('button', { name: /Start pitch/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start pitch/ }).first()).toBeVisible();
   const address = page.url();
 
   // Nobody else can open it.
@@ -91,7 +101,7 @@ test('a candidate writes to a company that has posted no job', async ({
   const email = await signInAsNew(page, browser, baseURL as string, 'writeto');
   seedMatchesFor(email);
   await page.goto('/matches');
-  await page.getByRole('link', { name: 'Write to a company' }).click();
+  await openWayIn(page, 'Write to a company');
   // The website is asked for only when the company is not one of ours.
   await page.getByLabel('Company', { exact: true }).fill('Harbourline Foods');
   await page.getByRole('button', { name: 'Write the pitch' }).click();

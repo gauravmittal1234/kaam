@@ -7,6 +7,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
+  startPitchHere,
 } from './helpers';
 import { closeSheet, openPanel } from './pitch-panels';
 
@@ -147,6 +148,10 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   const title = `Senior Product Manager, Ledger ${unique()}`;
   await hiring.page.getByRole('link', { name: 'Post a role' }).first().click();
   const form = hiring.page.getByTestId('role-form');
+  // Two things missing are two sentences, each named by the box it is about.
+  await form.getByRole('button', { name: 'Post role' }).click();
+  await expect(form.getByRole('alert').first().getByRole('listitem')).toHaveCount(2);
+  await expect(form.getByLabel('Location')).toHaveAccessibleDescription(/Say where the role is/);
   await form.getByLabel('Role title').fill(title);
   await form.getByLabel('Where the work happens').selectOption('onsite');
   await form.getByLabel('Location').fill('Bengaluru');
@@ -187,7 +192,8 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expectNoSidewaysScroll(page);
 
   // Draft a pitch, read exactly what would go, approve it, and apply. No email is sent.
-  await page.getByRole('button', { name: `Start pitch for ${title}` }).click();
+  await expect(page.getByTestId('pitch-route').first()).toHaveText('Apply on Rolish');
+  await startPitchHere(page, title);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   const pitchId = new URL(page.url()).pathname.split('/').pop() as string;
   await expect(page.getByTestId('pitch-status')).toHaveText('Needs your review', {
@@ -207,6 +213,11 @@ test('a hiring user checks their work email, posts a role, and a candidate finds
   await expect(
     page.getByRole('heading', { level: 1, name: 'You applied through Rolish' }),
   ).toBeVisible();
+  // The way on is the application, and the next pitch; what was sent is folded away.
+  await expect(page.getByRole('link', { name: 'See your application' })).toHaveAttribute(
+    'href',
+    `/tracker/${pitchId}`,
+  );
   // Every list says it went, though no email did.
   await page.goto('/tracker');
   const tracked = page.getByTestId('tracker-row').filter({ hasText: title });
@@ -329,8 +340,15 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(attention).toContainText('New application');
   await expect(attention).toContainText(SAMPLE_ROLE);
   await expectNoSidewaysScroll(hiring.page);
-  await attention.getByRole('link', { name: 'Asha Sample' }).click();
+  await attention.getByRole('link', { name: /^Asha Sample/ }).click();
   await expect(hiring.page).toHaveURL(new RegExp(`/hiring/applications/${applicationId}$`));
+
+  // The search in the bar finds them by name, before any page.
+  await hiring.page.keyboard.press('ControlOrMeta+k');
+  await hiring.page.keyboard.type('asha sam');
+  const found = hiring.page.getByRole('option').first();
+  await expect(found).toContainText('Asha Sample');
+  await hiring.page.keyboard.press('Escape');
 
   // What the candidate sent is there. Their pay is not, on the screen or in the page's data.
   await expect(hiring.page.getByTestId('candidate-name')).toHaveText('Asha Sample');
@@ -434,7 +452,9 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
     hiring.page
       .getByTestId('attention-item')
       .filter({ hasText: 'Message to answer' })
-      .locator(`a[href="/hiring/messages?application=${applicationId}"]`),
+      .filter({
+        has: hiring.page.locator(`a[href="/hiring/messages?application=${applicationId}"]`),
+      }),
   ).toHaveCount(1);
   // Messages lists it as unread; opening it shows the thread and clears the mark.
   await hiring.page.goto('/hiring/messages');

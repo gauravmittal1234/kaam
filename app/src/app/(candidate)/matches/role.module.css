@@ -88,7 +88,7 @@
 .hero[data-pane] .amount > p {
   font: 600 20px/28px var(--disp);
 }
-.pane > :not(.hero, .paneBody) {
+.pane > :not(.hero, .hero + .paneBody) {
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
@@ -224,11 +224,19 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
+.paneBody > .about {
+  padding-top: 0;
+  border: 0;
+}
 .amount {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+}
+/* At the end of its line, so what it opens stays inside the column. */
+.about > :last-child {
+  margin-left: auto;
 }
 .payMore {
   margin-left: -8px;
@@ -248,56 +256,64 @@
 .two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
   gap: 16px 24px;
   align-items: start;
 }
 .two > * {
   min-width: 0;
 }
-.two:not([data-short]) {
-  align-items: stretch;
+.two > :nth-child(2) {
+  grid-row: 1 / 3;
+  grid-column: 2;
 }
-.two:not([data-short]) > div {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* Room under a short posting: the people have it. */
+.two[data-short] > :nth-child(1) {
+  grid-row: 1 / 3;
 }
-/* Nobody to name, and no place to add them: the posting has the row. */
-.two[data-short]:has(> :empty) {
-  grid-template-columns: minmax(0, 1fr);
+.two[data-short] > :nth-child(2) {
+  grid-row: 1;
 }
-.two > :empty,
-.two > div > :empty {
+.two[data-short] > :nth-child(3) {
+  grid-column: 2;
+}
+.two > :empty {
   display: none;
 }
-/* The shorter side stays in view beside the longer one. A note being written is not held: it may
-   be taller than the window. */
-@media (min-width: 961px) {
-  .two[data-short] > :first-child,
-  .two:not([data-short]) > :first-child > :last-child:not(:first-child, :has(textarea)) {
-    position: sticky;
-    top: calc(var(--nav-h) + 16px);
-  }
-}
-.moreFits summary::-webkit-details-marker {
-  display: none;
-}
-.moreFits summary {
-  list-style: none;
-  width: max-content;
-  padding: 6px 0;
-  color: var(--ind);
-  font: var(--t-label);
-  cursor: pointer;
-}
-
 .phoneFold > button {
   display: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  font: var(--t-label);
+  color: var(--ind);
+}
+.phoneFold > button svg {
+  transition: transform var(--menu);
+}
+.phoneFold[data-open] > button svg {
+  transform: rotate(180deg);
+}
+.phoneFold[data-everywhere]:not([data-open]) [data-rest] {
+  display: none;
+}
+.phoneFold[data-everywhere] > button {
+  display: flex;
+}
+.phoneFold[data-everywhere] > button {
+  margin: 0;
+}
+.phoneFold[data-everywhere] > button {
+  padding: 0 var(--pad);
 }
 
 @media (max-width: 960px) {
-  .two.two {
-    grid-template-columns: minmax(0, 1fr);
+  .two {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
   /* The bar at the foot has it. */
   .hero:not([data-pane]) .pitch {
@@ -353,25 +369,9 @@
   }
   .phoneFold > button {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    min-height: 48px;
-    border-top: 1px solid var(--line);
-    font: var(--t-label);
-    color: var(--ind);
-  }
-  .phoneFold > button svg {
-    transition: transform var(--menu);
-  }
-  .phoneFold[data-open] > button svg {
-    transform: rotate(180deg);
   }
   .hero .phoneFold > button {
     margin-bottom: -10px;
-  }
-  .pairs + .phoneFold > button {
-    padding: 0 var(--pad);
   }
 }
 @media (prefers-reduced-motion: reduce) {

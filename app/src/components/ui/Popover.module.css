@@ -56,6 +56,9 @@
     overlay var(--menu) allow-discrete,
     display var(--menu) allow-discrete;
 }
+.pop[data-at-end] {
+  position-area: block-end span-inline-start;
+}
 .pop:popover-open {
   opacity: 1;
   transform: none;
@@ -95,7 +98,8 @@
   }
 }
 @media (max-width: 640px) {
-  .pop {
+  .pop,
+  .pop[data-at-end] {
     position-area: none;
     inset: auto 12px calc(12px + env(safe-area-inset-bottom));
     margin: 0;

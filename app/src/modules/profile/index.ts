@@ -13,6 +13,7 @@ export {
   getConfirmedResumeText,
   listConfirmedCandidateIds,
   profileToForm,
+  saveCheckProgress,
   saveProfile,
 } from './profile';
 export { MAX_LINKEDIN_BYTES, MAX_LINKEDIN_FILES } from './linkedin';
@@ -21,9 +22,10 @@ export {
   discardPendingResume,
   getOnboardingState,
   isResumeReadingOn,
+  readPendingResumeText,
   readResumeFile,
   submitLinkedInExport,
-  submitResumePdf,
+  submitResumeFile,
   submitResumeText,
   type OnboardingState,
 } from './resume';

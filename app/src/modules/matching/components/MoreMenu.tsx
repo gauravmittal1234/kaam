@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Button, Icon } from '@/components/ui';
+import { Button, Icon, type IconName } from '@/components/ui';
 import styles from './matches.module.css';
 
 /** A form one of the items opened. The menu waits under it, to take the focus back. */
@@ -16,10 +16,14 @@ const isInDialog = (target: EventTarget | null) =>
 export function MoreMenu({
   about,
   label = 'More',
+  icon,
   children,
 }: {
-  about: string;
+  /** Read out after the label. Not with an icon, whose label says it all. */
+  about?: string;
   label?: string;
+  /** The button is this icon alone; the label is its name. */
+  icon?: IconName;
   children: ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -61,11 +65,19 @@ export function MoreMenu({
         <Button
           aria-expanded={isOpen}
           aria-controls={panelId}
+          iconOnly={Boolean(icon)}
+          aria-label={icon ? label : undefined}
           onClick={() => setIsOpen((open) => !open)}
         >
-          {label}
-          <span className="visually-hidden"> for {about}</span>
-          <Icon name="down" size="sm" />
+          {icon ? (
+            <Icon name={icon} />
+          ) : (
+            <>
+              {label}
+              <span className="visually-hidden"> for {about}</span>
+              <Icon name="down" size="sm" />
+            </>
+          )}
         </Button>
       </div>
       <div id={panelId} className={styles.morePanel} hidden={!isOpen}>

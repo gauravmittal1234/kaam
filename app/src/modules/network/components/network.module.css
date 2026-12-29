@@ -26,6 +26,9 @@
   color: var(--green);
   font-weight: 500;
 }
+.few:not(:has(> :not([hidden]))) {
+  display: none;
+}
 .line {
   padding: 12px var(--pad);
   border-bottom: 1px solid var(--line);
@@ -62,6 +65,25 @@
 }
 .bring > p {
   margin-bottom: 8px;
+  color: var(--ink2);
+}
+/* One of several ways, and not the first: a row, with its press at the end. */
+.bringRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 20px var(--pad);
+}
+.bringRow > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.bringRow h2 {
+  font: var(--t-label);
+}
+.bringRow p {
+  margin-top: 2px;
   color: var(--ink2);
 }
 .guide {
@@ -382,6 +404,24 @@
   background: var(--green-soft);
   color: var(--green);
   font: var(--t-meta);
+}
+
+.notePin {
+  display: none;
+}
+@media (max-width: 960px) {
+  .noteWide {
+    display: none;
+  }
+  .notePin {
+    position: fixed;
+    inset: auto 0 var(--foot-h);
+    z-index: 6;
+    display: grid;
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
 }
 
 /* ---- search and filters ---- */

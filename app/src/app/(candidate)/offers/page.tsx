@@ -20,7 +20,6 @@ import {
   OwnInterviewList,
   SHOWN_DAYS,
   WhileWaiting,
-  type DayMark,
 } from '@/modules/interviews/components';
 import { listOwnOffers } from '@/modules/offers';
 import {
@@ -109,7 +108,7 @@ export default async function OffersPage() {
           </>
         }
       />
-      <MonthStrip today={today} marks={isEmpty ? sampleMarks(today) : marks} isSample={isEmpty} />
+      <MonthStrip today={today} marks={marks} />
       {isEmpty ? (
         <Card>
           <EmptyState
@@ -122,7 +121,8 @@ export default async function OffersPage() {
               </ButtonLink>
             }
           >
-            Times to choose, booked interviews and answer-by dates land on this calendar.
+            Times to choose, booked interviews and answer-by dates land on this calendar. One
+            arranged by email or phone you can add yourself.
           </EmptyState>
         </Card>
       ) : null}
@@ -178,24 +178,4 @@ export default async function OffersPage() {
       ) : null}
     </Stack>
   );
-}
-
-/** What a busy fortnight looks like. Marked as an example, and linked to nothing. */
-function sampleMarks(today: string): DayMark[] {
-  const day = (count: number) =>
-    indiaDate(new Date(Date.parse(`${today}T06:00:00Z`) + count * 86_400_000));
-  const mark = (count: number, kind: DayMark['kind'], short: string): DayMark => ({
-    key: kind,
-    day: day(count),
-    kind,
-    short,
-    name: 'A company',
-    text: '',
-    href: '',
-  });
-  return [
-    mark(1, 'offered', '10:30 am'),
-    mark(3, 'booked', '4:00 pm'),
-    mark(6, 'answer', 'Answer'),
-  ];
 }

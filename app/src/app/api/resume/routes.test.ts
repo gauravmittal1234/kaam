@@ -136,6 +136,7 @@ describe('the page on the web', () => {
     publishWebPage(world.asha, {
       address: 'asha-sample',
       contact: NO_CONTACT,
+      isUnreachable: true,
       isListed: false,
       ...change,
     });

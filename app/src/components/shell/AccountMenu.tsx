@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Avatar, Icon, type IconName } from '@/components/ui';
+import { isCurrentLink, type NavLink } from './NavTabs';
 import styles from './Shell.module.css';
 
 export interface MenuLink {
   href: string;
   label: string;
   icon: IconName;
+  /** Another part of the same section, at an address of its own. */
+  also?: string[];
   /** What waits there, or what it is for. Shown on the tiles only. */
   note?: string;
   /** The note is a thing that is really coming up, not a description. */
@@ -20,7 +23,15 @@ export interface AccountMenuProps {
   user: { displayName: string | null; email: string; roleLabel: string };
   /** Groups of links, with a line between them. */
   groups?: MenuLink[][];
+  /** The main sections. A page under one of them is marked there and not here. */
+  tabs?: NavLink[];
   signOut: () => Promise<void>;
+}
+
+/** The page of the menu the person is on, when no main section stands for it. */
+export function menuPlace(groups: MenuLink[][], tabs: NavLink[], pathname: string) {
+  if (tabs.some((tab) => isCurrentLink(tab, pathname))) return undefined;
+  return groups.flat().find((link) => isCurrentLink(link, pathname));
 }
 
 /** An address breaks before its @ and after a dot, never inside a word that fits a line. */
@@ -37,7 +48,7 @@ function EmailText({ email }: { email: string }) {
  * Everything that is not a main section, under the person's picture. Plain links in a panel
  * that opens and closes, so Tab moves through them the way it does on the rest of the page.
  */
-export function AccountMenu({ user, groups = [], signOut }: AccountMenuProps) {
+export function AccountMenu({ user, groups = [], tabs = [], signOut }: AccountMenuProps) {
   const [openOn, setOpenOn] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -45,6 +56,7 @@ export function AccountMenu({ user, groups = [], signOut }: AccountMenuProps) {
   // Following a link closes it: it is only open on the page it was opened on.
   const isOpen = openOn === pathname;
   const name = user.displayName ?? user.email;
+  const place = menuPlace(groups, tabs, pathname);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -80,13 +92,16 @@ export function AccountMenu({ user, groups = [], signOut }: AccountMenuProps) {
         className={styles.menuButton}
         aria-expanded={isOpen}
         aria-controls="account-menu"
+        data-current={place ? true : undefined}
         onClick={() => setOpenOn(isOpen ? null : pathname)}
       >
         <Avatar name={name} size="sm" />
         <span className={styles.menuWord}>
           Me <Icon name="down" size="sm" />
         </span>
-        <span className="visually-hidden">Your menu</span>
+        <span className="visually-hidden">
+          Your menu{place ? `, you are in ${place.label}` : ''}
+        </span>
       </button>
       <div id="account-menu" className={styles.panel} hidden={!isOpen}>
         <div className={styles.person}>
@@ -109,7 +124,7 @@ export function AccountMenu({ user, groups = [], signOut }: AccountMenuProps) {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  aria-current={pathname === link.href ? 'page' : undefined}
+                  aria-current={link === place || pathname === link.href ? 'page' : undefined}
                   onClick={() => setOpenOn(null)}
                 >
                   <Icon name={link.icon} />

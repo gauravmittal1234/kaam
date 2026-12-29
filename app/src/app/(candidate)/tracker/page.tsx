@@ -108,7 +108,7 @@ export default async function ApplicationsPage({
         .filter((entry) => entry.stage === at)
         .map((entry) => stageName({ ...entry.item, stage: at })),
     );
-    return names.size === 1 ? [...names][0] : STAGE_LABEL[at];
+    return names.size === 1 ? ([...names][0] as string) : STAGE_LABEL[at];
   };
   const entries = stage ? all.filter((entry) => entry.stage === stage) : all;
   // What waits but belongs to no pitch: an interview or an offer they added themselves.
@@ -202,7 +202,7 @@ export default async function ApplicationsPage({
             </p>
           ) : null}
           {isBoard ? (
-            <Stages entries={entries} now={now} logos={logos} />
+            <Stages nameOf={nameOf} entries={entries} now={now} logos={logos} />
           ) : groups.length === 0 ? (
             <Card>
               <EmptyState
@@ -260,10 +260,8 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
     getFunnelView(userId, { now }),
     getMatchReadiness(userId),
   ]);
-  const fresh =
-    readiness.status === 'ready'
-      ? (await freshMatches(userId, now)).fresh.slice(0, ROLES_SHOWN)
-      : [];
+  const matches = readiness.status === 'ready' ? await freshMatches(userId, now) : null;
+  const fresh = matches?.fresh.slice(0, ROLES_SHOWN) ?? [];
   const logos = await getCompanyLogos(fresh.map((item) => item.companyId));
   return (
     <>
@@ -280,7 +278,13 @@ async function WhatNext({ userId, now, isNew }: { userId: number; now: Date; isN
             }
           >
             {fresh.map((item) => (
-              <MatchRow key={item.roleId} item={item} now={now} logo={logos.get(item.companyId)} />
+              <MatchRow
+                key={item.roleId}
+                item={item}
+                now={now}
+                logo={logos.get(item.companyId)}
+                route={matches?.routes.get(item.roleId)}
+              />
             ))}
           </JobsRail>
         </MatchActionsProvider>
@@ -326,7 +330,17 @@ function nowText({ item, step, stage, isBeingWritten }: Entry): string {
 }
 
 /** The stages side by side, for how far each has got. What has not gone or has ended is in the list. */
-function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: CompanyLogos }) {
+function Stages({
+  entries,
+  nameOf,
+  now,
+  logos,
+}: {
+  entries: Entry[];
+  nameOf: (stage: TrackerStage) => string;
+  now: Date;
+  logos: CompanyLogos;
+}) {
   const notSent = entries.filter(({ stage }) => stage === 'drafted' || stage === 'approved').length;
   const ended = entries.filter(({ stage }) => ENDED.includes(stage)).length;
   const others = [
@@ -342,7 +356,7 @@ function Stages({ entries, now, logos }: { entries: Entry[]; now: Date; logos: C
           const here = entries.filter(({ stage }) => stage === key);
           return {
             key,
-            title: STAGE_LABEL[key],
+            title: nameOf(key),
             count: here.length,
             isYours: here.some(({ step }) => step !== null),
             children: here.map((entry) => {
@@ -479,7 +493,7 @@ function Row({
           </>
         ) : (
           <strong data-quiet={ENDED.includes(stage) || undefined}>
-            {isBeingWritten ? 'Being written' : name}
+            {isBeingWritten ? 'Being written' : (step?.state ?? name)}
           </strong>
         )}
         {text && stage !== 'drafted' ? <p>{text}</p> : null}

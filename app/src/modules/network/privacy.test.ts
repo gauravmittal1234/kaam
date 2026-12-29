@@ -39,6 +39,8 @@ const MAY_IMPORT = [
   'app/(candidate)/network/',
   'app/(candidate)/matches/RoleDetail.tsx',
   'app/(candidate)/matches/WordIn.tsx',
+  // Who a pitch can go to, before it is written: only how many people they know there.
+  'app/(candidate)/pitches/new/page.tsx',
   'app/(candidate-records)/pitches/[pitchId]/page.tsx',
   'app/actions/network.ts',
   'app/api/network/',

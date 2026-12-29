@@ -438,15 +438,29 @@ function InviteLinks({
 }
 
 /** The way to bring people in, from any page of the group. */
-export function InviteButton(props: { groupId: number; invites: InviteItem[]; appUrl: string }) {
+export function InviteButton({
+  isMain,
+  ...props
+}: {
+  groupId: number;
+  invites: InviteItem[];
+  appUrl: string;
+  /** The one thing to do on the page: nobody has joined yet. */
+  isMain?: boolean;
+}) {
   const [isOpen, setOpen] = useState(false);
+  const label = isMain ? 'Invite friends' : 'Invite people';
   return (
     <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        variant={isMain ? 'primary' : 'outline'}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <Icon name="plus" size="sm" />
-        Invite people
+        {label}
       </Button>
-      <Dialog title="Invite people" isOpen={isOpen} onClose={() => setOpen(false)}>
+      <Dialog title={label} isOpen={isOpen} onClose={() => setOpen(false)}>
         <InviteLinks {...props} />
       </Dialog>
     </>

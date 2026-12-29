@@ -1097,3 +1097,11 @@ maestro -p web test --headless --screen-size 1440x900 -e APP=http://localhost:31
 - Not done: the browser tests were not run with this change.
 - The strict judge scored the joined app 7.7 for candidates, 7.9 for hiring and 7 for being new; its 15 faults were then fixed (582 to 597, `docs/reviews/15-panel.md`) and have not been scored again.
 - Checked on the joined version: 4,471 unit tests, 93 desktop and 91 phone browser tests (one more, about tips, failed on the phone, was fixed and then passed ten times over), the Gmail suite, the production build, the extension, and 65 website tests.
+
+## 29 December 2026: the faults of the strict review 16
+
+- The review scored the released version about 6.8. Its 13 points were fixed in five parts and joined (`docs/reviews/16-panel.md`, decisions 598 to 629). Not scored again yet.
+- Main changes: one list for today on Home; how a pitch can go out is known before it is written; a three-step review; a fairer rule for careers inboxes; threads for applications on Rolish; hiring search finds people; Resume, Network and "Tell it out loud" rebuilt; Word resumes at sign-up; resume template pages on the website.
+- One migration: Word files as a resume source (`20261229_1300`).
+- Checked on the joined version: 4,617 unit tests, 98 browser tests on a computer size and 97 on a phone size, where one is skipped (one outdated expectation about "Start pitch", corrected and run again), 6 Gmail, 11 on the production build, 3 for the extension, 74 for the website.
+- Not done: Safari and Firefox, real voices, a real assistant, hiring sign-in on the live server.

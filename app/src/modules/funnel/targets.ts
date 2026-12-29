@@ -6,7 +6,7 @@ export const STEPS = ['applied', 'replied', 'interview', 'offer'] as const;
 export type Step = (typeof STEPS)[number];
 export const STEP_LABEL: Record<Step, string> = {
   applied: 'Sent',
-  replied: 'Replied',
+  replied: 'Heard back',
   interview: 'Interview',
   offer: 'Offer',
 };
@@ -138,8 +138,8 @@ export function paceLabels(
 
 /** What this week still asks for, against the goal in hand. */
 export function weekHeadline(sent: number, goal: number): string {
-  if (sent === 0) return `Send ${goal} this week`;
-  return sent < goal ? `Send ${goal - sent} more this week` : 'Goal reached this week';
+  if (sent === 0) return `Nothing sent yet, ${goal} to go`;
+  return sent < goal ? `${sent} sent, ${goal - sent} to go` : `${sent} sent, goal reached`;
 }
 
 /** Where they would usually be after `months` at this pace. Replies have no published rate. */

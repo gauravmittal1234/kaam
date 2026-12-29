@@ -10,11 +10,13 @@ import { AlsoOnRolishNotice } from '@/modules/hiring/components';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { KnownPeopleCard } from '@/modules/network/components';
 import { getTrackerPitch, mailState, tooSoonFor } from '@/modules/outreach';
-import { OwnWayCard, SendCard } from '@/modules/outreach/components';
+import { ApplyOnTheirPage, OwnWayCard, SendCard } from '@/modules/outreach/components';
 import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
-import { getPitch, PITCH_ON_HOLD } from '@/modules/pitch';
+import { getPitch, PITCH_ON_HOLD, SIZE_BLOCKER } from '@/modules/pitch';
 import { KNOWN_PEOPLE_ID, PitchReview } from '@/modules/pitch/components';
+import { getPitchRoute } from '@/modules/pitch-routes';
+import { nextPitchHref } from '@/app/(candidate)/fresh-matches';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,11 +68,22 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const tooSoon =
     isWaiting && !pitch.company.isOnHold
       ? await tooSoonFor(
-          pitch.id,
+          { userId: user.id, pitchId: pitch.id },
           [pitch.plan?.to?.email, pitch.plan?.cc?.email].filter((email) => !!email) as string[],
           { now },
         )
       : null;
+  // With nobody to write to today, the way on is the page the company gives for this job.
+  const email = pitch.documents?.email;
+  const isStuck =
+    isWaiting &&
+    !apply &&
+    !pitch.company.isOnHold &&
+    pitch.status === 'needs_review' &&
+    (tooSoon !== null || (!pitch.plan?.to && !pitch.approval.blockers.includes(SIZE_BLOCKER)));
+  const applyUrl = isStuck
+    ? ((await getPitchRoute(user.id, pitch.role.id, { now }))?.applyUrl ?? null)
+    : null;
   return (
     <PitchReview
       pitch={pitch}
@@ -80,6 +93,19 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
       appliedAt={appliedAt}
       apply={apply}
       tooSoon={tooSoon}
+      applyOnPage={
+        applyUrl && email ? (
+          <ApplyOnTheirPage
+            pitchId={pitch.id}
+            companyName={pitch.company.name}
+            url={applyUrl}
+            text={[email.title, email.body].filter(Boolean).join('\n\n')}
+            today={indiaDate(now)}
+            notChecked={pitch.counts.notChecked}
+            flagged={pitch.counts.flagged}
+          />
+        ) : null
+      }
       isSending={isSending}
       // Before it goes, the page as it will be. Once it has gone, what its sender was told then.
       areSourcesShown={hasGone || isSending ? (outreach?.page?.areSourcesShown ?? false) : true}
@@ -100,8 +126,9 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               sentAt={pitch.sentAt}
               hasVoiceIntro={pitch.voice.isIncluded}
               rolishNoticeShown={alsoOnRolish}
-              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : tooSoon}
+              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : (tooSoon?.text ?? null)}
               since={outreach}
+              nextHref={pitch.sentAt ? await nextPitchHref(user.id, now) : null}
               now={now}
             />
           </>

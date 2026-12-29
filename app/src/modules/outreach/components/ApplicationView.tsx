@@ -718,7 +718,16 @@ export function TrackerDetail({
     !(sent && view.followUps.length > 0) &&
     !channels &&
     events.length === 0;
-  const hasDrawer = sent || view.selfSent || aside;
+  // The drawer is called what is in it: "People, files and pay", or only "Pay".
+  const inDrawer = [
+    sent && view.first ? 'people' : null,
+    sent || view.selfSent ? 'files' : null,
+    aside ? 'pay' : null,
+  ].filter((part) => part !== null);
+  const drawerName = inDrawer
+    .join(', ')
+    .replace(/, (?=[^,]*$)/, ' and ')
+    .replace(/^./, (letter) => letter.toUpperCase());
   return (
     <Stack>
       <div className={own.headRow}>
@@ -733,13 +742,22 @@ export function TrackerDetail({
             </p>
           </div>
           <div className={own.actions}>
-            {hasDrawer ? (
+            {inDrawer.length > 0 ? (
               <DrawerButton
-                title="People and files"
+                title={drawerName}
                 label={
                   <>
-                    <Icon name="people" size="sm" />
-                    People and files
+                    <Icon
+                      name={
+                        inDrawer[0] === 'pay'
+                          ? 'rupee'
+                          : inDrawer[0] === 'files'
+                            ? 'file'
+                            : 'people'
+                      }
+                      size="sm"
+                    />
+                    {drawerName}
                   </>
                 }
               >

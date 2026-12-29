@@ -39,7 +39,7 @@ const NOTICE: Record<
   },
   declined: {
     subject: 'we did not accept your company',
-    body: 'We looked at your company and did not accept it. You cannot see applications, write to candidates or post roles, and your open roles are closed. If you work somewhere else, leave this company on the Team page and check your address there.',
+    body: 'We looked at your company and did not accept it. You cannot see applications, write to candidates or post roles, and your open roles are closed. If you work somewhere else, leave this company on the Company page and check your address there.',
     path: '/hiring',
   },
   attached: {

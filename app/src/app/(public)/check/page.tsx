@@ -26,7 +26,7 @@ export default function CheckPage() {
   if (!isCheckOn()) notFound();
   return (
     <>
-      <TopBar appName={getConfig().appName} homeHref="/check" />
+      <TopBar appName={getConfig().appName} homeHref="/check" hasSignIn />
       <Shell>
         <CheckForm whatToDo={<WhatToDo />} addStep={<AddStep />} />
       </Shell>

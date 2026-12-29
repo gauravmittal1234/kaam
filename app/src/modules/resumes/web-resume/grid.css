@@ -265,7 +265,7 @@
     grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-template-rows: auto 1fr auto;
     gap: 0 var(--gap);
-    min-height: calc(var(--wr-screen) - 48px);
+    min-height: min(680px, var(--wr-screen) - 48px);
   }
   .gr-name {
     position: relative;
@@ -295,7 +295,7 @@
     grid-column: 6 / -1;
     justify-self: end;
     align-self: end;
-    width: min(100%, var(--wr-screen) * 0.62);
+    width: min(100%, 440px, var(--wr-screen) * 0.56);
     margin: 28px 0 0;
   }
   .no-rings .gr-headline {
@@ -320,7 +320,7 @@
   }
   .gr-row,
   .gr-part {
-    padding-top: 120px;
+    padding-top: 72px;
   }
   .gr-title {
     grid-column: span 3;
@@ -345,7 +345,7 @@
     font-size: 20px;
   }
   .gr-job {
-    padding: 18px 0 88px;
+    padding: 18px 0 48px;
   }
   .gr-year {
     position: sticky;
@@ -410,7 +410,7 @@
     font-size: 19px;
   }
   .wr-grid .wr-foot {
-    margin-top: 120px;
+    margin-top: 56px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

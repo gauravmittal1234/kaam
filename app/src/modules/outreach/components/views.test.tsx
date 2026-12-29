@@ -186,12 +186,12 @@ describe('what happens next on an application', () => {
     const html = application(own);
     expect(html).toContain('You sent this yourself');
     expect(html).toContain('Rolish did not send it');
-    expect(html).toContain('aria-label="Move to Replied"');
+    expect(html).toContain('aria-label="Move to Heard back"');
     expect(html).toContain('I have not sent it');
     expect(html).not.toContain('Review your pitch');
     expect(application({ ...own, stage: 'interview' })).not.toContain('I have not sent it');
     // A pitch Rolish sent has its replies counted, not typed.
-    expect(application({})).not.toContain('aria-label="Move to Replied"');
+    expect(application({})).not.toContain('aria-label="Move to Heard back"');
   });
 });
 
@@ -221,7 +221,7 @@ describe('what a hiring team on Rolish did with it', () => {
     });
     expect(out).toMatch(/data-testid="tracker-stage"[^>]*>Shortlisted/);
     expect(out).toContain('You are shortlisted');
-    expect(out).not.toMatch(/Waiting for a reply|>Replied/);
+    expect(out).not.toMatch(/Waiting for a reply|>Heard back/);
   });
 
   it('says each later stage in the team’s own word', () => {

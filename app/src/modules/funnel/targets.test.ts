@@ -143,9 +143,9 @@ describe('the plan', () => {
     });
   });
   it('says what this week still asks for', () => {
-    expect(weekHeadline(0, 10)).toBe('Send 10 this week');
-    expect(weekHeadline(4, 10)).toBe('Send 6 more this week');
-    expect(weekHeadline(12, 10)).toBe('Goal reached this week');
+    expect(weekHeadline(0, 10)).toBe('Nothing sent yet, 10 to go');
+    expect(weekHeadline(4, 10)).toBe('4 sent, 6 to go');
+    expect(weekHeadline(12, 10)).toBe('12 sent, goal reached');
   });
 
   const now = new Date('2027-01-05T06:00:00Z');

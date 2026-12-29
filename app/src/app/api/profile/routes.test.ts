@@ -3,7 +3,7 @@ import type { FakeLlm } from '@/adapters/fakes/fake-llm';
 import { closeDb } from '@/lib/db';
 import type { User } from '@/lib/db/schema';
 import { errors } from '@/lib/errors';
-import { parseResumeFile, submitResumeText } from '@/modules/profile/resume';
+import { getOnboardingState, parseResumeFile, submitResumeText } from '@/modules/profile/resume';
 import { saveVoiceIntro } from '@/modules/profile/voice';
 import { resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
@@ -28,6 +28,7 @@ vi.mock('@/lib/auth', () => ({
 }));
 
 const { GET: getResume } = await import('./resume/[id]/route');
+const { POST: postCheck } = await import('./resume/[id]/check/route');
 const { POST: postResume } = await import('./resume/route');
 const { GET: getStatus } = await import('./resume-status/route');
 const { GET: getVoice } = await import('./voice-intro/[id]/route');
@@ -90,6 +91,37 @@ describe('GET /api/profile/resume/[id]', () => {
   });
 });
 
+describe('POST /api/profile/resume/[id]/check', () => {
+  const input = { fullName: 'Asha', experience: [], education: [], skills: [] };
+  const progress = JSON.stringify({ answers: { headline: 'right' }, input });
+  const send = (body: string, origin: string | null = ORIGIN) =>
+    new Request(`${ORIGIN}/x`, {
+      method: 'POST',
+      body,
+      headers: { host: 'localhost:3100', ...(origin ? { origin } : {}) },
+    });
+
+  it('keeps the answers of the owner only, from this site only', async () => {
+    llm.script(FICTIONAL_AI_RESUME);
+    const { resumeFileId } = await submitResumeText(asha, FICTIONAL_RESUME_TEXT);
+    await parseResumeFile(resumeFileId);
+    const id = params(resumeFileId);
+    expect((await postCheck(send(progress, 'https://elsewhere.example'), id)).status).toBe(403);
+    expect((await postCheck(send('{'), id)).status).toBe(400);
+    signedIn = { id: ravi, kind: 'candidate' };
+    expect((await postCheck(send(progress), id)).status).toBe(404);
+    signedIn = null;
+    expect((await postCheck(send(progress), id)).status).toBe(401);
+    expect(await getOnboardingState(asha)).toMatchObject({ stage: 'review', progress: null });
+
+    signedIn = { id: asha, kind: 'candidate' };
+    expect((await postCheck(send(progress), id)).status).toBe(200);
+    expect(await getOnboardingState(asha)).toMatchObject({
+      progress: { answers: { headline: 'right' } },
+    });
+  });
+});
+
 describe('POST /api/profile/resume', () => {
   it('accepts a PDF from the signed-in candidate', async () => {
     const form = new FormData();
@@ -101,13 +133,13 @@ describe('POST /api/profile/resume', () => {
     });
   });
 
-  it('refuses a file that is not a PDF, a missing file, and an oversized upload', async () => {
+  it('refuses a file that is neither PDF nor Word, a missing file, and an oversized upload', async () => {
     const form = new FormData();
     form.set('file', file(new TextEncoder().encode('hello'), 'text/plain'));
     const wrongType = await postResume(post('/api/profile/resume', form));
     expect(wrongType.status).toBe(400);
     expect(await wrongType.json()).toEqual({
-      error: 'Upload your resume as a PDF file, or paste its text instead.',
+      error: 'Add your resume as a PDF or a Word file (.docx), or paste the text.',
     });
 
     expect((await postResume(post('/api/profile/resume', new FormData()))).status).toBe(400);

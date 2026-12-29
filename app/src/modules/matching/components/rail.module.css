@@ -45,6 +45,10 @@
 .rail > ol > li {
   scroll-snap-align: start;
 }
+/* Two lines for every title, so that what follows lines up from one card to the next. */
+.rail > ol > li[data-look='card'] h2 {
+  min-height: 48px;
+}
 .rail > ol[data-arrived] > li {
   animation: arrive 420ms var(--ease) backwards;
 }
@@ -56,6 +60,26 @@
 }
 .rail > ol[data-arrived] > li:nth-child(n + 4) {
   animation-delay: 440ms;
+}
+/* One under the other, in a card of their own. */
+.rail[data-list] {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.rail[data-list] header {
+  margin: 0;
+  padding: 12px var(--pad);
+}
+.rail[data-list] header > a {
+  margin-right: -12px;
+}
+.rail[data-list] > ol {
+  display: block;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
 }
 @keyframes arrive {
   from {
@@ -71,6 +95,9 @@
   }
   .arrows {
     display: none;
+  }
+  .rail[data-list] header {
+    padding: 8px 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

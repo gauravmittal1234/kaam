@@ -187,6 +187,16 @@
 .paper [data-mark='now'] {
   box-shadow: 0 0 0 2px var(--mar);
 }
+/* White letters on a dark band: a line round them, and nothing behind them. */
+.paper [data-dark] [data-mark],
+.paper [data-dark][data-mark] {
+  background: none;
+  box-shadow: 0 0 0 1px var(--mar);
+}
+.paper [data-dark] [data-mark='open']:hover,
+.paper [data-dark] [data-mark='now'] {
+  box-shadow: 0 0 0 2px var(--mar);
+}
 .side {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

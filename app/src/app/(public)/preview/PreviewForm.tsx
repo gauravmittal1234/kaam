@@ -147,22 +147,15 @@ export function PreviewForm({
                       </Button>
                     ) : undefined
                   }
-                  foot={
-                    <ul className={styles.why} aria-label="Why it fits">
-                      {role.reasons.map((reason) => (
-                        <li key={reason.text} data-fits={reason.isFit}>
-                          <Icon name={reason.isFit ? 'check' : 'info'} size="sm" />
-                          {reason.text}
-                        </li>
-                      ))}
-                    </ul>
-                  }
+                  foot={<WhyItFits reasons={role.reasons} />}
                 />
               ))}
             </ul>
           )}
         </section>
-      ) : null}
+      ) : (
+        <ExampleResult />
+      )}
       {canAddResume ? (
         <FirstIdea
           key={roles.map((role) => role.roleId).join()}
@@ -178,5 +171,50 @@ export function PreviewForm({
         next
       ) : null}
     </div>
+  );
+}
+
+function WhyItFits({ reasons }: { reasons: { text: string; isFit: boolean }[] }) {
+  return (
+    <ul className={styles.why} aria-label="Why it fits">
+      {reasons.map((reason) => (
+        <li key={reason.text} data-fits={reason.isFit}>
+          <Icon name={reason.isFit ? 'check' : 'info'} size="sm" />
+          {reason.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Before the first search: what one result looks like. It says that it is made up. */
+function ExampleResult() {
+  return (
+    <section
+      className={styles.example}
+      aria-labelledby="example-title"
+      data-testid="preview-example"
+    >
+      <h2 id="example-title">What you will see</h2>
+      <p>An example. The company and the job are made up.</p>
+      <ul className={styles.jobs}>
+        <JobCard
+          company="Example Pay"
+          title="Product Manager, Checkout"
+          level={3}
+          place="Bengaluru"
+          pay={{ min: 2_400_000, max: 3_200_000, interval: 'year' }}
+          foot={
+            <WhyItFits
+              reasons={[
+                { text: 'Asks for 4 to 7 years. You have 5 years.', isFit: true },
+                { text: 'In Bengaluru.', isFit: true },
+                { text: 'The posted pay reaches your minimum.', isFit: true },
+              ]}
+            />
+          }
+        />
+      </ul>
+    </section>
   );
 }

@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getApplication, getCompanyRole, requireVerifiedHiringPage } from '@/modules/hiring';
+import {
+  getApplication,
+  getCompanyRole,
+  nextMove,
+  requireVerifiedHiringPage,
+} from '@/modules/hiring';
 import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
 import { listForApplication } from '@/modules/interviews';
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
@@ -42,6 +47,7 @@ export default async function ApplicationPage({
     getCompanyRole(actor, application.roleId),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
+  const { action: mainAction } = nextMove(application.state);
   const pay = role?.pay;
   const terms = {
     applicationId: application.applicationId,
@@ -69,6 +75,9 @@ export default async function ApplicationPage({
           applicationId={application.applicationId}
           interviews={interviews}
           isClosed={isClosed}
+          isDoorShown={
+            mainAction !== undefined && 'href' in mainAction && mainAction.href === '#interviews'
+          }
           now={now}
         />
       }

@@ -203,6 +203,7 @@ test('a web resume is styled under the production policy, and its PDF is made', 
   const address = `prod-${Date.now()}`;
   await page.goto('/resume/web');
   await page.getByLabel('Address').fill(address);
+  await page.getByRole('checkbox', { name: 'Nobody can contact me from this page' }).check();
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByTestId('web-link')).toBeVisible();
 

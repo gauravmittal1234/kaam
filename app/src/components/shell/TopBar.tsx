@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { signOutAction } from '@/app/actions/auth';
 import { AccountMenu, type MenuLink } from './AccountMenu';
+import type { FindItems } from './find-places';
 import { NavTabs, type NavLink } from './NavTabs';
 import { QuickSearch } from './QuickSearch';
 import styles from './Shell.module.css';
@@ -23,8 +24,13 @@ export interface TopBarProps {
   user?: { displayName: string | null; email: string; roleLabel: string };
   /** Everything else, in the menu under the person's picture. */
   menu?: MenuLink[][];
-  /** Search the bar offers besides its own pages: the address the words are added to. */
-  search?: { href: string; label: string };
+  /**
+   * What the bar searches besides its own pages: an address the words are added to, or a look
+   * among the person's own things.
+   */
+  search?: { label: string; href?: string; find?: FindItems };
+  /** A page open to anyone that has a way in for those who have an account. */
+  hasSignIn?: boolean;
   /** For someone whose session is not an ordinary one (the staff desk). */
   signOut?: () => Promise<void>;
 }
@@ -37,6 +43,7 @@ export function TopBar({
   user,
   menu,
   search,
+  hasSignIn,
   signOut = signOutAction,
 }: TopBarProps) {
   return (
@@ -53,10 +60,16 @@ export function TopBar({
             }))}
             wordsHref={search?.href}
             wordsLabel={search?.label}
+            find={search?.find}
           />
         ) : null}
         {links?.length ? <NavTabs links={links} /> : null}
-        {user ? <AccountMenu user={user} groups={menu} signOut={signOut} /> : null}
+        {user ? <AccountMenu user={user} groups={menu} tabs={links} signOut={signOut} /> : null}
+        {!user && hasSignIn ? (
+          <Link className={styles.signIn} href="/sign-in">
+            Sign in
+          </Link>
+        ) : null}
       </div>
     </header>
   );

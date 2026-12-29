@@ -34,7 +34,7 @@ import {
   ProfileForm,
   SharedJobs,
 } from '@/modules/groups/components';
-import { GroupTop } from '../GroupTop';
+import { GroupInvite, GroupTop } from '../GroupTop';
 import { idFrom } from '../ids';
 
 export const metadata: Metadata = { title: 'Group', robots: { index: false, follow: false } };
@@ -106,12 +106,14 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
     group.isParty ? listPagesToShare(user.id, group.groupId) : [],
   ]);
   await markGroupRead(user.id, group.groupId);
+  // Nobody would read a post, see a number or read a page yet: first somebody has to join.
+  const isAlone = group.memberCount === 1;
   const moderates = group.role !== null && canModerate(group.role);
   return (
     <Stack>
       <BackLink href="/groups" label="Groups" />
-      <GroupTop userId={user.id} group={group} current="posts" />
-      {party ? (
+      <GroupTop userId={user.id} group={group} current="posts" hasInvite={!isAlone} />
+      {party && !isAlone ? (
         <div className={partyStyles.top}>
           <PartyWeek groupId={group.groupId} members={party.members} />
           <PartyPages groupId={group.groupId} pages={party.pages} own={own} />
@@ -126,20 +128,38 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
           </>
         }
       >
-        <Card>
-          <CardBody>
-            <Composer
-              target={{ kind: 'post', groupId: group.groupId }}
-              name={profile?.displayName}
-            />
-          </CardBody>
-        </Card>
-        {feed.posts.length === 0 ? (
-          <Card>
-            <EmptyState art="groups" icon="chat" title="Nobody has written yet" tall>
-              A role you spotted is a good first post.
+        {isAlone ? (
+          <Card data-testid="only-you">
+            <EmptyState
+              art="groups"
+              icon="people"
+              title="Only you are here so far"
+              tall
+              action={<GroupInvite userId={user.id} group={group} isMain />}
+            >
+              {group.isParty
+                ? 'Send your friends one link. When one of them joins, you see each other’s week and read each other’s pages here.'
+                : 'Send your friends one link. When one of them joins, you can write to each other here.'}
             </EmptyState>
           </Card>
+        ) : (
+          <Card>
+            <CardBody>
+              <Composer
+                target={{ kind: 'post', groupId: group.groupId }}
+                name={profile?.displayName}
+              />
+            </CardBody>
+          </Card>
+        )}
+        {feed.posts.length === 0 ? (
+          isAlone ? null : (
+            <Card>
+              <EmptyState art="groups" icon="chat" title="Nobody has written yet" tall>
+                A role you spotted is a good first post.
+              </EmptyState>
+            </Card>
+          )
         ) : (
           <Feed groupId={group.groupId} first={feed} canModerate={moderates} />
         )}

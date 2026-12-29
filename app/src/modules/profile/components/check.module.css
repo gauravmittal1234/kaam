@@ -15,31 +15,20 @@
   display: grid;
   gap: 12px;
 }
-.found {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-}
-.found li {
-  padding: 6px 12px;
-  border-radius: var(--r-full);
-  background: var(--green-soft);
-  color: var(--green);
-  font: var(--t-label);
-}
 .facts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.pad {
-  padding: 0 var(--pad) var(--pad);
+.left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
 }
-.quotes:has(details) {
-  margin-top: 12px;
+.left button {
+  margin-block: -8px;
 }
 .error {
   font-weight: 500;
@@ -53,17 +42,25 @@
   display: grid;
   gap: 8px;
 }
-.paperName {
-  font: var(--t-small);
-  color: var(--mute);
+.paperTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font: var(--t-meta);
+}
+.paperTop h2 {
+  font: var(--t-label);
+}
+.paperTop a {
+  color: var(--ind);
+  font-weight: 600;
+}
+.paperTop a:hover {
+  text-decoration: underline;
 }
 .sheet {
   position: relative;
-  display: grid;
-  align-content: start;
-  gap: 20px;
-  max-height: calc(100dvh - var(--nav-h) - 88px);
-  min-height: 420px;
+  max-height: calc(100dvh - var(--nav-h) - 96px);
   padding: 32px 28px;
   border-radius: 4px;
   background: var(--surface);
@@ -71,13 +68,6 @@
     0 0 0 1px var(--line),
     var(--shadow-pop);
   overflow-y: auto;
-}
-.sheet b {
-  display: block;
-  margin-bottom: 8px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--line2);
-  font: var(--t-label);
 }
 .sheet p {
   padding: 3px 0;
@@ -87,7 +77,7 @@
 }
 .sheet p span {
   padding: 2px 0;
-  background: linear-gradient(var(--mar-soft), var(--mar-soft)) no-repeat 0 0 / 0 100%;
+  background: linear-gradient(var(--ind-soft), var(--ind-soft)) no-repeat 0 0 / 0 100%;
   box-decoration-break: clone;
   transition: background-size var(--move) var(--ease);
 }
@@ -96,62 +86,200 @@
   color: var(--ink);
 }
 
-/* ---- only what is doubtful asks ---- */
-.checks {
-  padding: 16px var(--pad) 8px;
-  border-radius: var(--r-lg);
-  background: var(--mar-soft);
+.sheet p[data-on='near'] span {
+  background-image: linear-gradient(var(--mar-soft), var(--mar-soft));
 }
-.checks h2 {
-  font: var(--t-row);
-  color: var(--mar-text);
+
+/* ---- one doubtful line at a time ---- */
+.step {
+  display: grid;
+  gap: 16px;
+  padding: 20px var(--pad) var(--pad);
 }
-.checks ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.checks li {
+.stepTop {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--ctl-sm);
 }
-.checks li + li {
-  border-top: 1px solid var(--mar);
+.stepTop h2 {
+  min-width: 0;
+  font: var(--t-label);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
 }
-.checks li > svg {
+.moves {
   flex: none;
-  color: var(--mar-text);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -8px;
+  color: var(--mute);
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.checks li > div:nth-child(2) {
-  flex: 1;
+.moves button:disabled {
+  background: none;
+}
+.read {
+  display: grid;
+  gap: 4px;
+  padding-left: 16px;
+  border-left: 3px solid var(--mar);
+}
+.said {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.said[data-long] {
+  font: var(--t-read);
+}
+.more {
+  color: var(--mute);
+}
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: var(--ink2);
+}
+.proof p {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.checks li b {
-  font: var(--t-label);
+.proof q {
+  color: var(--ink);
+  font-weight: 500;
 }
-.checks li p {
-  font: var(--t-meta);
-  color: var(--mar-text);
+.proof svg {
+  margin-right: 8px;
+  vertical-align: -3px;
+  color: var(--green);
+}
+.onPhone {
+  display: none;
 }
 .answers {
-  flex: none;
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.allFound {
+.answers > button {
+  min-width: 96px;
+}
+.aside {
+  margin-top: -4px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.fix {
+  display: grid;
+  gap: 16px;
+}
+.pick {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pick legend {
+  margin-bottom: 8px;
+  font: var(--t-label);
+}
+.pick label {
   display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  min-height: 32px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.done {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px var(--pad);
   border-radius: var(--r-lg);
   background: var(--green-soft);
   color: var(--green);
 }
-.allFound svg {
+.done > svg {
   flex: none;
   margin-top: 2px;
+}
+.done > div {
+  flex: 1;
+  min-width: 0;
+}
+.done h2 {
+  font: var(--t-row);
+}
+.done > button {
+  flex: none;
+  margin: -4px -12px -4px 0;
+  color: inherit;
+}
+.leaving {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.leaving span {
+  color: var(--mute);
+}
+
+/* ---- the rest, as a summary ---- */
+.part {
+  padding: 16px var(--pad);
+}
+.part + .part {
+  border-top: 1px solid var(--line);
+}
+.partTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--ctl-sm);
+}
+.partTop h3 {
+  font: var(--t-label);
+}
+.partTop h3 span {
+  margin-left: 4px;
+  color: var(--mute);
+  font-weight: 400;
+}
+.partTop button {
+  margin-right: -12px;
+}
+.partTop + * {
+  margin-top: 8px;
+}
+.missing {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.missing li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.missing button {
+  flex: none;
+  margin-right: -12px;
 }
 
 /* ---- one job or school ---- */
@@ -161,13 +289,8 @@
   gap: 16px;
   min-width: 0;
   margin: 0;
-  padding: 16px var(--pad);
+  padding: 8px 0;
   border: 0;
-  border-top: 1px solid var(--line);
-  transition: background-color var(--fast);
-}
-.entry:hover {
-  background: var(--tint);
 }
 .entry > button {
   flex: none;
@@ -179,7 +302,7 @@
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-.says h3 {
+.says h4 {
   font: var(--t-row);
   color: var(--ink);
 }
@@ -188,10 +311,16 @@
   font: var(--t-meta);
   color: var(--mute);
 }
-.lines {
+.lines summary {
+  width: fit-content;
+  color: var(--ind);
+  font: 600 13px/24px var(--body);
+  cursor: pointer;
+}
+.lines ul {
   display: grid;
   gap: 6px;
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   padding-left: 18px;
 }
 .lines li::marker {
@@ -213,10 +342,6 @@
   font: 500 13px/20px var(--body);
   overflow-wrap: anywhere;
 }
-.skills li[data-unsure] {
-  background: var(--mar-soft);
-  color: var(--mar-text);
-}
 
 @media (max-width: 960px) {
   .page,
@@ -224,20 +349,31 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  /* Each card has its own lines of the resume, one press away. */
+  /* One press away instead, in a drawer. */
   .paper {
     display: none;
   }
+  .onPhone {
+    display: inline-flex;
+    margin-left: -12px;
+  }
+  .lines summary {
+    line-height: 44px;
+  }
+  .pick label {
+    min-height: 44px;
+  }
+  .left button {
+    margin-right: -12px;
+  }
 }
 @media (max-width: 640px) {
-  .checks li {
-    flex-wrap: wrap;
-  }
-  .answers {
-    flex: 1 0 100%;
-    padding-left: 28px;
-  }
   .entry {
     gap: 12px;
+  }
+  .answers > button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
   }
 }

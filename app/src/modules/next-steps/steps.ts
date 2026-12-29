@@ -6,6 +6,7 @@ import type { OwnOffer } from '@/modules/offers';
 import type { ConversationSummary, TrackerItem } from '@/modules/outreach';
 import { isEnded, RECONNECT_PATH } from '@/modules/outreach/types';
 import type { PitchSummary } from '@/modules/pitch';
+import { shortDay, type PitchRoute } from '@/modules/pitch-routes/types';
 import type { PrepSummary } from '@/modules/prep';
 import type { Reminder } from '@/modules/reminders';
 
@@ -22,6 +23,8 @@ export interface NextStep {
   pitchId: number | null;
   icon: IconName;
   title: string;
+  /** Where the application stands, in a few words, when "Needs your review" would mislead. */
+  state?: string;
   /** The role and the company. Untrusted text: shown as text only. */
   about: string;
   /** A deadline or a time, when there is one. */
@@ -38,6 +41,8 @@ export interface Facts {
   applications: OwnApplication[];
   tracked: TrackerItem[];
   pitches: PitchSummary[];
+  /** How each pitch that has not gone can go, by role. Left out: nothing is known of it. */
+  routes?: ReadonlyMap<number, PitchRoute>;
   preps: PrepSummary[];
   /** Those whose day has come. */
   reminders: Reminder[];
@@ -57,6 +62,13 @@ const NEWS: Partial<Record<NonNullable<OwnApplication['stage']>, string>> = {
 /** News is to be seen, not done: it is gone once the application has been opened. */
 export const isNews = (step: Pick<NextStep, 'key'>): boolean => step.key.startsWith('news-');
 
+/**
+ * A shortlist that has been seen. Home keeps it until the stage changes; it is no news any
+ * more and nothing waits on it, so no badge counts it.
+ */
+export const isStanding = (step: Pick<NextStep, 'key'>): boolean =>
+  step.key.startsWith('shortlist-');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long before an interview Rolish says "prepare". */
 const PREPARE_WITHIN_MS = 14 * DAY_MS;
@@ -67,7 +79,8 @@ const aboutOf = (item: { roleTitle: string; companyName: string }) =>
 /**
  * What waits for the candidate, most pressing first: a lost mailbox, since nothing goes out
  * and no reply shows without it, an offer to answer, a time to choose,
- * news from a hiring team, an interview to prepare for, someone who wrote back, and then their own drafts. Facts
+ * news from a hiring team, an interview to prepare for, a shortlist to prepare for, someone who
+ * wrote back, and then their own drafts. Facts
  * only: nothing is on the list because it would be good for them.
  */
 export function nextSteps(facts: Facts, now: Date): NextStep[] {
@@ -127,6 +140,10 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
     });
   }
 
+  const prepared = (item: OwnApplication): Pick<NextStep, 'action' | 'href'> =>
+    facts.canPrepare
+      ? { action: 'Prepare', href: `/tracker/${item.pitchId}#prep` }
+      : { action: 'See your application', href: `/tracker/${item.pitchId}` };
   for (const item of facts.applications) {
     const stage = item.unseenStage?.stage;
     const title = stage && NEWS[stage];
@@ -147,8 +164,9 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
       about: aboutOf(item),
       when: null,
       isUrgent: false,
-      action: 'See your application',
-      href: `/tracker/${item.pitchId}`,
+      ...(stage === 'shortlisted'
+        ? prepared(item)
+        : { action: 'See your application', href: `/tracker/${item.pitchId}` }),
     });
   }
 
@@ -181,6 +199,28 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
         : canStart
           ? `/prep/new?interview=${interview.id}`
           : own(interview),
+    });
+  }
+
+  for (const item of facts.applications) {
+    const isOver = facts.tracked.some(
+      (each) => each.pitchId === item.pitchId && isEnded(each.stage),
+    );
+    const isMeeting = facts.interviews.some(
+      (each) => each.pitchId === item.pitchId && each.status !== 'cancelled',
+    );
+    if (item.stage !== 'shortlisted' || item.unseenStage || item.isOnHold) continue;
+    if (isOver || isMeeting) continue;
+    steps.push({
+      key: `shortlist-${item.applicationId}`,
+      section: 'applications',
+      pitchId: item.pitchId,
+      icon: 'star',
+      title: 'You are shortlisted',
+      about: aboutOf(item),
+      when: null,
+      isUrgent: false,
+      ...prepared(item),
     });
   }
 
@@ -299,19 +339,36 @@ export function nextSteps(facts: Facts, now: Date): NextStep[] {
   const waiting = facts.pitches
     .filter((pitch) => !went.has(pitch.id))
     .map((pitch) => ({ ...pitch, pitchId: pitch.id }));
+  // Never "send it" for one that cannot go today: from when, or where they can send it.
+  const inTheWay = (
+    pitch: PitchSummary,
+  ): { title: string; state: string; action: string } | null => {
+    const route = facts.routes?.get(pitch.roleId);
+    if (route?.opensOn)
+      return {
+        title: `Your pitch can go from ${shortDay(route.opensOn)}`,
+        state: `Can go from ${shortDay(route.opensOn)}`,
+        action: 'Read it',
+      };
+    return route?.kind === 'none' && route.applyUrl
+      ? {
+          title: 'Your pitch is ready to apply with on their page',
+          state: 'Apply on their page',
+          action: 'Open it',
+        }
+      : null;
+  };
   for (const pitch of waiting.filter((item) => item.status === 'approved')) {
     pitchStep(pitch, 'send', {
       icon: 'send',
-      title: 'Send the pitch you approved',
-      action: 'Open and send',
+      ...(inTheWay(pitch) ?? { title: 'Send the pitch you approved', action: 'Open and send' }),
       href: `/pitches/${pitch.id}`,
     });
   }
   for (const pitch of waiting.filter((item) => item.status === 'needs_review')) {
     pitchStep(pitch, 'review', {
       icon: 'text',
-      title: 'Review your pitch',
-      action: 'Review',
+      ...(inTheWay(pitch) ?? { title: 'Review your pitch', action: 'Review' }),
       href: `/pitches/${pitch.id}`,
     });
   }

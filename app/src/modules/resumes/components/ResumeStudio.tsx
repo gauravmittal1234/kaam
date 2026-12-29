@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ResumeTabs } from '@/components/ResumeTabs';
+import { ResumeHeader } from '@/components/ResumeHeader';
 import {
   Badge,
   Button,
@@ -11,13 +11,14 @@ import {
   CardBody,
   CardHeader,
   Icon,
-  PageHeader,
+  Segmented,
   Stack,
   type IconName,
 } from '@/components/ui';
 import { buildResume } from '../build';
 import { estimatePages } from '../estimate';
 import { reviewResume } from '../review/engine';
+import type { AimJob } from '../review/types';
 import { TEMPLATE } from '../templates';
 import { RESUME_SECTIONS, SECTION_LABEL, type ResumeSettings, type ResumeSource } from '../types';
 import { ContactFields } from './ContactFields';
@@ -75,6 +76,7 @@ export function ResumeStudio({
   web,
   today,
   ownEmail,
+  aim,
 }: {
   source: ResumeSource;
   initial: ResumeSettings;
@@ -82,16 +84,20 @@ export function ResumeStudio({
   /** Milliseconds, from the server, so both sides count the same months. */
   today: number;
   ownEmail: string;
+  /** The job the resume is aimed at, so that the review counts the same here as on its own page. */
+  aim: AimJob | null;
 }) {
   const { settings, change, flush, status, error } = useResumeSettings(initial);
   const [part, setPart] = useState<Part | null>(null);
+  // Beside the page there is room for one thing at a time. On a phone both are under each other.
+  const [side, setSide] = useState<'look' | 'content'>('look');
   const list = useRef<HTMLUListElement>(null);
   const [isLarge, setIsLarge] = useState(false);
   const [isFetching, setIsFetching] = useState<string | null>(null);
   const document = useMemo(() => buildResume(source, settings), [source, settings]);
   const toImprove = useMemo(
-    () => reviewResume({ source, settings, today: new Date(today) }).open,
-    [source, settings, today],
+    () => reviewResume({ source, settings, job: aim, today: new Date(today) }).open,
+    [source, settings, aim, today],
   );
   const problems = contactProblems(settings);
   const pages = estimatePages(document, settings.format);
@@ -110,7 +116,10 @@ export function ResumeStudio({
 
   /** Open a part's choices, and bring them into view where they are under the page. */
   function pick(id: Part) {
-    flushSync(() => setPart(id));
+    flushSync(() => {
+      setSide('content');
+      setPart(id);
+    });
     list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -119,6 +128,7 @@ export function ResumeStudio({
     const open = () => {
       const id = window.location.hash.slice(1);
       if (!Object.hasOwn(PART_LABEL, id)) return;
+      setSide('content');
       setPart(id as Part);
       requestAnimationFrame(() =>
         list.current?.querySelector(`[data-row="${id}"]`)?.scrollIntoView({ block: 'center' }),
@@ -148,8 +158,9 @@ export function ResumeStudio({
 
   return (
     <Stack>
-      <PageHeader
-        title="Resume"
+      <ResumeHeader
+        current="design"
+        toImprove={toImprove.length}
         subtitle={
           <>
             Made from <Link href="/profile">your profile</Link>.{' '}
@@ -181,9 +192,20 @@ export function ResumeStudio({
           </div>
         }
       />
-      <ResumeTabs current="design" toImprove={toImprove.length} />
       <ReviewEntry open={toImprove} />
-      <div className={styles.studio}>
+      <div className={styles.studio} data-side={side}>
+        <div className={styles.sides}>
+          <Segmented
+            label="Change"
+            isBlock
+            current={side}
+            onChange={setSide}
+            options={[
+              { value: 'look', label: 'Template' },
+              { value: 'content', label: 'Content' },
+            ]}
+          />
+        </div>
         <div className={styles.strip}>
           <Accents
             accent={settings.accent}
@@ -319,6 +341,8 @@ export function ResumeStudio({
               })}
             </ul>
           </section>
+        </div>
+        <div className={styles.webCard}>
           <WebCard web={web} />
         </div>
       </div>

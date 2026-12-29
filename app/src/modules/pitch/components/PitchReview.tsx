@@ -34,6 +34,7 @@ import {
 } from '../format';
 import { BrokenRules } from '@/modules/email-rules/components';
 import { writeDay } from '@/lib/india-time';
+import { freeDay } from '../limits';
 import { RECIPIENT_LABELS, SIZE_BLOCKER, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
 import { DOC_LABELS, SELF_SENT_TEXT } from '../types';
@@ -66,14 +67,12 @@ import {
   ApplyLink,
   ApprovalRegion,
   BringToSending,
-  Desk,
-  DocumentTabs,
   GoToQuestion,
-  OpenDocument,
+  MoreAbout,
   PitchWorkspace,
   SendBar,
   SENDING_ID,
-  WithDocument,
+  Steps,
   type SidePanel,
 } from './Workspace';
 import { isShownOnPage } from '../shown-sources';
@@ -108,6 +107,7 @@ export function PitchReview({
   areSourcesShown = false,
   apply = null,
   tooSoon = null,
+  applyOnPage = null,
 }: {
   pitch: PitchView;
   logo?: string | null;
@@ -115,8 +115,13 @@ export function PitchReview({
   areSourcesShown?: boolean;
   /** The role takes applications through Rolish: that is the way, and email is the other one. */
   apply?: ApplyRoute | null;
-  /** Somebody it would go to had a pitch this week: why, and from when they can be written to. */
-  tooSoon?: string | null;
+  /** Somebody it would go to has had all the pitches one address may for now: why, and until when. */
+  tooSoon?: { from: Date; text: string } | null;
+  /**
+   * "Apply on their page with this pitch": the way on while there is nobody to write to. Owned by
+   * outreach. Null where the company gives no page to apply on.
+   */
+  applyOnPage?: ReactNode;
   /** When the candidate applied with this pitch through Rolish, if they did. */
   appliedAt?: Date | null;
   /** The address it goes from. Null while no mailbox is connected: it is not known yet. */
@@ -145,43 +150,9 @@ export function PitchReview({
   // While it is being written, or did not finish, there is nothing to read or approve yet.
   const documents = ['drafting', 'failed'].includes(pitch.status) ? null : pitch.documents;
   const hasWords = documents !== null;
-  const waitsForPerson =
-    !isLocked &&
-    ((tooSoon !== null && (isApproved || !apply)) ||
-      (!isApproved &&
-        !apply &&
-        (!pitch.plan?.to || pitch.approval.blockers.includes(SIZE_BLOCKER))));
+  // It is written, and the one thing left is a day to come.
+  const goesFrom = !isLocked && !apply ? (tooSoon?.from ?? null) : null;
   const panels: SidePanel[] = [
-    // Who Rolish would have written to says nothing about one that went another way.
-    ...(isSelfSent || isApplied
-      ? []
-      : [
-          {
-            key: 'people' as const,
-            icon: 'people' as const,
-            label: 'People',
-            title: apply && !isApproved ? 'Send it by email instead' : 'Who it goes to',
-            count: isLocked ? undefined : pitch.recipients.length,
-            isYours: waitsForPerson,
-            content: (
-              <>
-                {apply && tooSoon && !isLocked && !isApproved ? (
-                  <p className={styles.section}>{tooSoon}</p>
-                ) : null}
-                <PeoplePanel
-                  pitch={pitch}
-                  now={now}
-                  isLocked={isLocked}
-                  known={known}
-                  isOnRolish={apply !== null}
-                />
-                {apply && !tooSoon && !isLocked && !isApproved ? (
-                  <EmailInstead pitch={pitch} />
-                ) : null}
-              </>
-            ),
-          },
-        ]),
     {
       key: 'proof',
       icon: 'shield',
@@ -209,6 +180,9 @@ export function PitchReview({
         ]
       : []),
   ];
+  const sending = (
+    <SendPanel pitch={pitch} sendSlot={sendSlot} canApply={apply !== null && !isLocked} />
+  );
   return (
     <PitchWorkspace>
       <BringToSending stage={isSent ? 'sent' : isApproved ? 'approved' : 'review'} />
@@ -218,37 +192,79 @@ export function PitchReview({
           appliedAt={appliedAt}
           logo={logo}
           isBare={!hasWords && pitch.status !== 'drafting'}
+          goesFrom={goesFrom}
         />
-        {hasWords && (isApproved || isSent) ? (
-          <SendPanel pitch={pitch} sendSlot={sendSlot} canApply={apply !== null && !isLocked} />
-        ) : null}
+        {hasWords && isSent ? sending : null}
         {documents ? (
-          <Desk panels={panels} first={isLocked || isApproved || apply ? null : 'people'}>
-            {isLocked || isApproved ? null : (
+          <Steps>
+            {/* Who Rolish would have written to says nothing about one that went another way. */}
+            {isSelfSent || isApplied ? null : (
+              <Step no={isLocked ? null : 1} title="To" label="Who it goes to">
+                {apply && !isApproved && !isLocked ? (
+                  <>
+                    <p className={styles.onRolish}>
+                      <Icon name="check" size="sm" />
+                      <span>
+                        <b>The hiring team at {pitch.company.name}, on Rolish.</b> They take
+                        applications here, so no address is needed.
+                      </span>
+                    </p>
+                    <details className={styles.instead} data-testid="by-email">
+                      <summary>Send it by email instead</summary>
+                      {tooSoon ? <p className={styles.section}>{tooSoon.text}</p> : null}
+                      <PeoplePanel
+                        pitch={pitch}
+                        now={now}
+                        isLocked={false}
+                        known={known}
+                        isOnRolish
+                      />
+                      {tooSoon ? null : <EmailInstead pitch={pitch} />}
+                    </details>
+                  </>
+                ) : (
+                  <PeoplePanel
+                    pitch={pitch}
+                    now={now}
+                    isLocked={isLocked}
+                    known={known}
+                    isOnRolish={apply !== null}
+                    hasPageButton={applyOnPage !== null}
+                  />
+                )}
+              </Step>
+            )}
+            <Step no={isLocked ? null : 2} title="Read" label="Your pitch">
+              <Documents
+                pitch={pitch}
+                documents={documents}
+                fromEmail={fromEmail}
+                canChange={canChange}
+                isLocked={isLocked}
+                areSourcesShown={areSourcesShown}
+                isOnRolish={isApplied || (apply !== null && !isApproved)}
+              />
+              <MoreAbout panels={panels}>{ownWay}</MoreAbout>
+            </Step>
+            {isLocked || isApproved || applyOnPage ? null : (
               <p className={styles.approveNote}>
                 <Icon name="lock" size="sm" />
                 <span>{apply ? APPLY_TEXT : approvalText(pitch)}</span>
               </p>
             )}
-            <Documents
-              pitch={pitch}
-              documents={documents}
-              fromEmail={fromEmail}
-              canChange={canChange}
-              isLocked={isLocked}
-              areSourcesShown={areSourcesShown}
-              isOnRolish={isApplied || (apply !== null && !isApproved)}
-            />
             {isApplied ? (
               <AppliedBar pitch={pitch} appliedAt={appliedAt} />
-            ) : isLocked ? null : isApproved ? (
-              <SendBar />
-            ) : apply ? (
+            ) : isLocked && !isSending ? null : isApproved ? (
+              <>
+                {isLocked ? null : <SendBar />}
+                {sending}
+              </>
+            ) : isLocked ? null : apply ? (
               <ApplyBar pitch={pitch} apply={apply} />
             ) : (
-              <ApprovalBar pitch={pitch} tooSoon={tooSoon} />
+              <ApprovalBar pitch={pitch} tooSoon={tooSoon} applyOnPage={applyOnPage} />
             )}
-          </Desk>
+          </Steps>
         ) : pitch.status === 'drafting' ? (
           <PitchProgress
             pitchId={pitch.id}
@@ -288,12 +304,32 @@ export function PitchReview({
               </Card>
             ))
           : null}
-        <div className={styles.after}>
-          {hasWords ? below : null}
-          {ownWay}
-        </div>
+        <div className={styles.after}>{hasWords ? below : ownWay}</div>
       </Stack>
     </PitchWorkspace>
+  );
+}
+
+/** One of the three steps. `no` is null once it has gone: there is nothing left to do then. */
+function Step({
+  no,
+  title,
+  label,
+  children,
+}: {
+  no: number | null;
+  title: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.step} aria-label={label}>
+      <h2 className={styles.stepHead}>
+        {no === null ? null : <span aria-hidden="true">{no}</span>}
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 
@@ -302,12 +338,15 @@ function Head({
   appliedAt,
   logo,
   isBare,
+  goesFrom,
 }: {
   pitch: PitchView;
   appliedAt: Date | null;
   logo?: string | null;
   /** The job stands on a card of its own below. */
   isBare: boolean;
+  /** Nobody it goes to can be written to before this day. */
+  goesFrom: Date | null;
 }) {
   if (isBare)
     return (
@@ -357,7 +396,11 @@ function Head({
               <span data-testid="pitch-status">Sent by you</span>
             </Badge>
           ) : // A review is no longer waited for once the pitch has gone to the hiring team.
-          appliedAt ? null : (
+          appliedAt ? null : goesFrom ? (
+            <Badge tone="amber">
+              <span data-testid="pitch-status">Can go from {freeDay(goesFrom)}</span>
+            </Badge>
+          ) : (
             <Badge tone={STATUS_TONE[pitch.status]}>
               <span data-testid="pitch-status">{STATUS_LABEL[pitch.status]}</span>
             </Badge>
@@ -471,6 +514,7 @@ function Documents({
     title: doc.title,
     body: doc.body,
     subtitle: docSubtitle(doc),
+    toCheck: toCheck(doc),
     versions: versionLines(doc.versions),
     canEdit: canChange,
   });
@@ -488,13 +532,6 @@ function Documents({
       ) : null}
       {isLocked ? null : <TipSlot id="pitch-parts" />}
       <div className={styles.document}>
-        <DocumentTabs
-          toCheck={{
-            email: toCheck(email),
-            case_study: toCheck(caseStudy),
-            resume: toCheck(resume),
-          }}
-        />
         <DocumentPanel {...common(email)}>
           {isLocked || pitch.brokenRules.length === 0 ? null : (
             <div className={styles.onSheet}>
@@ -551,16 +588,6 @@ function Documents({
                     ]
             }
           >
-            <div className={styles.attachments} role="group" aria-label="Attached to this email">
-              <OpenDocument kind="case_study">
-                <Icon name="file" size="sm" />
-                Case study
-              </OpenDocument>
-              <OpenDocument kind="resume">
-                <Icon name="file" size="sm" />
-                Resume
-              </OpenDocument>
-            </div>
             {voice.isIncluded ? (
               <p className={styles.withVoice}>
                 <Icon name="mic" size="sm" />
@@ -570,28 +597,30 @@ function Documents({
             ) : null}
           </EmailSheet>
         </DocumentPanel>
-        <DocumentPanel {...common(caseStudy)}>
-          <CaseStudySheet title={titleUnit(caseStudy)} blocks={caseStudy.blocks} />
-          {hasNotes ? (
-            <p className={styles.underSheet} data-testid="page-notes">
-              The page also shows where each fact about {pitch.company.name} was read.{' '}
-              <a href="#claims">See which</a>
-            </p>
-          ) : null}
-        </DocumentPanel>
-        <DocumentPanel {...common(resume)}>
-          <ResumeSheet
-            body={resume.body}
-            units={resume.blocks.flat()}
-            contact={pitch.resumeContact}
-          />
-          {pitch.sentAt || (isLocked && isOnRolish) ? null : (
-            <p className={styles.underSheet}>
-              How to reach you comes from your Resume page.{' '}
-              <Link href="/resume#contact">Change it there</Link>
-            </p>
-          )}
-        </DocumentPanel>
+        <div role="group" aria-label={isOnRolish ? 'Goes with it' : 'Attached to this email'}>
+          <DocumentPanel {...common(caseStudy)}>
+            <CaseStudySheet title={titleUnit(caseStudy)} blocks={caseStudy.blocks} />
+            {hasNotes ? (
+              <p className={styles.underSheet} data-testid="page-notes">
+                The page also shows where each fact about {pitch.company.name} was read.{' '}
+                <a href="#claims">See which</a>
+              </p>
+            ) : null}
+          </DocumentPanel>
+          <DocumentPanel {...common(resume)}>
+            <ResumeSheet
+              body={resume.body}
+              units={resume.blocks.flat()}
+              contact={pitch.resumeContact}
+            />
+            {pitch.sentAt || (isLocked && isOnRolish) ? null : (
+              <p className={styles.underSheet}>
+                How to reach you comes from your Resume page.{' '}
+                <Link href="/resume#contact">Change it there</Link>
+              </p>
+            )}
+          </DocumentPanel>
+        </div>
       </div>
     </>
   );
@@ -705,9 +734,12 @@ function PeoplePanel({
   isLocked,
   known,
   isOnRolish,
+  hasPageButton = false,
 }: {
   pitch: PitchView;
   now: Date;
+  /** The main button of the page leads to their own page already. */
+  hasPageButton?: boolean;
   /** The role takes applications here, so its own page is not a way to offer. */
   isOnRolish: boolean;
   known: KnownThere | null;
@@ -725,8 +757,8 @@ function PeoplePanel({
     : [...placed, ...pitch.recipients.filter((recipient) => !stepOf.has(recipient.id))];
   const size = pitch.sizeTierSource === 'company' && pitch.sizeTier ? pitch.sizeTier : null;
   return (
-    <div data-testid="recipients" id="recipients">
-      {isLocked ? null : (
+    <div data-testid="recipients" id="recipients" className={styles.to}>
+      {isLocked || people.length < 2 ? null : (
         <p className={styles.lead}>
           One person first, one copied. The rest only as follow-ups you approve.
         </p>
@@ -806,14 +838,19 @@ function PeoplePanel({
                     isDirect={pitch.role.isDirect}
                   />
                 ) : null}
-                <ContactHelpBox help={pitch.contactHelp} pitch={pitch} isOnRolish={isOnRolish} />
+                <ContactHelpBox help={pitch.contactHelp} pitch={pitch} />
               </>
             ) : null}
-            <AddRecipientForm
-              pitchId={pitch.id}
-              disabled={isChecking}
-              isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
-            />
+            <div className={styles.ways}>
+              <AddRecipientForm
+                pitchId={pitch.id}
+                disabled={isChecking}
+                isFinderOff={pitch.contactHelp?.reason === 'finder_off'}
+              />
+              {pitch.contactHelp ? (
+                <OtherWays help={pitch.contactHelp} hasPage={!isOnRolish && !hasPageButton} />
+              ) : null}
+            </div>
             {plan && plan.missing.length > 0 ? (
               <p className={styles.small} data-testid="recipients-missing">
                 Not known yet:{' '}
@@ -829,13 +866,10 @@ function PeoplePanel({
               </p>
             ) : null}
           </div>
-          {steps.length > 0 && pitch.status !== 'approved' ? (
+          {plan && plan.followUps.length > 0 && pitch.status !== 'approved' ? (
             <div className={styles.section} data-testid="plan">
               <p className={styles.small}>
-                {plan && plan.followUps.length > 0
-                  ? `${FOLLOW_UP_NOTE} Days count from the first email. `
-                  : ''}
-                Nothing is scheduled or sent yet.
+                {FOLLOW_UP_NOTE} Days count from the first email. Nothing is scheduled or sent yet.
               </p>
             </div>
           ) : null}
@@ -887,52 +921,46 @@ function PeopleYouKnow({
   );
 }
 
-/** Nobody to write to by name: what the candidate can still do with these words. */
-function ContactHelpBox({
-  help,
-  pitch,
-  isOnRolish,
-}: {
-  help: ContactHelp;
-  pitch: PitchView;
-  isOnRolish: boolean;
-}) {
+/** Nobody to write to by name: said plainly, with the inbox the company gives where it has one. */
+function ContactHelpBox({ help, pitch }: { help: ContactHelp; pitch: PitchView }) {
   const taken = new Set(pitch.recipients.map((recipient) => recipient.email));
-  const options = help.options.filter(
-    (option) =>
-      (option.kind !== 'careers_inbox' || !taken.has(option.email)) &&
-      !(isOnRolish && option.kind === 'apply_link'),
-  );
+  const inbox = help.options.find((option) => option.kind === 'careers_inbox');
   return (
     <div className={styles.nobody} data-testid="nobody-found">
       <h3>Nobody to write to by name yet</h3>
-      <p>{contactHelpText(help, taken.size > 0)}</p>
-      <ul>
-        {options.map((option) => (
-          <li key={option.kind}>
-            {contactOptionLabel(option)}
-            {option.kind === 'careers_inbox' ? <b> {option.email}</b> : null}
-            {option.kind === 'apply_link' ? (
-              <div>
-                <ButtonLink
-                  size="sm"
-                  href={option.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  prefetch={false}
-                >
-                  Open the application page
-                  <Icon name="external" size="sm" />
-                </ButtonLink>
-              </div>
-            ) : null}
-            {option.kind === 'copy_text' ? (
-              <CopyEmailButton text={`${option.subject}\n\n${option.body}`} />
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <p>
+        {contactHelpText(help, taken.size > 0)}
+        {inbox?.kind === 'careers_inbox' && !taken.has(inbox.email) ? (
+          <>
+            {' '}
+            {contactOptionLabel(inbox)}: <b>{inbox.email}</b>
+          </>
+        ) : null}
+      </p>
     </div>
+  );
+}
+
+/** What else they can do with these words, beside adding somebody. */
+function OtherWays({ help, hasPage }: { help: ContactHelp; hasPage: boolean }) {
+  return help.options.map((option) =>
+    option.kind === 'apply_link' && hasPage ? (
+      <ButtonLink
+        key={option.kind}
+        size="sm"
+        variant="quiet"
+        href={option.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        prefetch={false}
+      >
+        Open the application page
+        <Icon name="external" size="sm" />
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </ButtonLink>
+    ) : option.kind === 'copy_text' ? (
+      <CopyEmailButton key={option.kind} text={`${option.subject}\n\n${option.body}`} />
+    ) : null,
   );
 }
 
@@ -1000,7 +1028,8 @@ function ProofPanel({
         </div>
       ) : null}
       {DOC_KINDS.map((kind) => (
-        <WithDocument key={kind} kind={kind}>
+        <section key={kind} aria-label={`In the ${DOC_NAME[kind]}`}>
+          <h3 className={styles.docHead}>{DOC_LABELS[kind]}</h3>
           <ClaimList
             kind={kind}
             claims={pitch.claims.filter((claim) => claim.doc === kind)}
@@ -1008,7 +1037,7 @@ function ProofPanel({
               areSourcesShown && isShownOnPage(claim, pitch.company.websiteDomain)
             }
           />
-        </WithDocument>
+        </section>
       ))}
       <div className={styles.how}>
         <Popover label="How this is checked">
@@ -1048,7 +1077,7 @@ function ClaimList({
   }
   const groups = claimGroups(claims).map((group) => (
     <section key={group.title} aria-label={`${group.title}, in the ${DOC_NAME[kind]}`}>
-      <h3 className={styles.groupHead}>{group.title}</h3>
+      <h4 className={styles.groupHead}>{group.title}</h4>
       <ol className={styles.claims}>
         {group.claims.map((claim) => (
           <ClaimRow key={claim.number} claim={claim} isShown={isShown(claim)} />
@@ -1143,7 +1172,9 @@ function OpenClaims({ counts, before }: { counts: PitchView['counts']; before: s
       {counts.flagged > 0
         ? `${counts.flagged} ${counts.flagged === 1 ? 'claim' : 'claims'} not backed. `
         : ''}
-      <span className={styles.barMore}>Read them once more before you {before}.</span>
+      <span className={styles.barMore}>
+        <a href="#claims">Read them</a> once more before you {before}.
+      </span>
     </p>
   );
 }
@@ -1156,7 +1187,10 @@ function ApplyBar({ pitch, apply }: { pitch: PitchView; apply: ApplyRoute }) {
   return (
     <ApprovalRegion label="Apply through Rolish" testId="apply-bar">
       <div className={styles.barText}>
-        <h2>{isBlocked ? 'Before you can apply' : 'Apply through Rolish'}</h2>
+        <h2>
+          <StepNo no={3} />
+          {isBlocked ? 'Before you can apply' : 'Apply through Rolish'}
+        </h2>
         {isBlocked ? (
           <ul data-testid="apply-blockers">
             {apply.blockers.map((blocker) => (
@@ -1216,23 +1250,55 @@ function AppliedBar({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date })
   );
 }
 
+const StepNo = ({ no }: { no: number }) => (
+  <span className={styles.stepNo} aria-hidden="true">
+    {no}
+  </span>
+);
+
 /** Always in reach: what goes to whom, what is still in its way, and the one thing to do. */
-function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: string | null }) {
+function ApprovalBar({
+  pitch,
+  tooSoon,
+  applyOnPage,
+}: {
+  pitch: PitchView;
+  tooSoon: { from: Date; text: string } | null;
+  applyOnPage: ReactNode;
+}) {
   const { approval, counts, plan } = pitch;
   const asksSize = !pitch.sizeTier && approval.blockers.includes(SIZE_BLOCKER);
+  const needsPeople = !asksSize && !plan?.to;
+  // With nobody to write to, their own page is a way that is open today.
+  const isByPage = Boolean(applyOnPage) && (needsPeople || tooSoon !== null);
   const blockers = [
-    ...(tooSoon ? [tooSoon] : []),
+    ...(tooSoon ? [tooSoon.text] : []),
     ...approval.blockers.filter((blocker) => blocker !== SIZE_BLOCKER),
   ];
   const isChecking = pitch.checkStatus === 'running';
   const isOpen = counts.notChecked + counts.flagged > 0;
-  const needsPeople = !asksSize && !plan?.to;
   return (
     <ApprovalRegion>
       <div className={styles.barText}>
-        {blockers.length > 0 ? (
+        {isByPage ? (
+          <>
+            <h2>
+              <StepNo no={3} />
+              {tooSoon ? `The email can go from ${freeDay(tooSoon.from)}` : 'No address there yet'}
+            </h2>
+            {isOpen ? <OpenClaims counts={counts} before="apply" /> : null}
+            <p data-testid="approval-blockers">
+              {tooSoon
+                ? tooSoon.text
+                : 'You can apply with it on their own page today, or add somebody in step 1.'}
+            </p>
+          </>
+        ) : blockers.length > 0 ? (
           <div data-testid="approval-blockers">
-            <h2>Before you can approve</h2>
+            <h2>
+              <StepNo no={3} />
+              Before you can approve
+            </h2>
             <ul>
               {blockers.map((blocker) => (
                 <li key={blocker}>{blocker}</li>
@@ -1241,15 +1307,19 @@ function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: string | n
           </div>
         ) : asksSize ? (
           <>
-            <h2>One question left</h2>
+            <h2>
+              <StepNo no={3} />
+              One question left
+            </h2>
             <p>How many people work at {pitch.company.name}?</p>
           </>
         ) : (
           <>
             <h2>
+              <StepNo no={3} />
               {plan?.to ? (
                 <>
-                  To {recipientName(plan.to)}
+                  Send to {recipientName(plan.to)}
                   <span className={styles.barMore}>
                     {plan.cc ? `, CC ${recipientName(plan.cc)}` : ''}
                     {plan.followUps.length > 0
@@ -1258,7 +1328,7 @@ function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: string | n
                   </span>
                 </>
               ) : (
-                'Ready to approve'
+                'Send'
               )}
             </h2>
             {isOpen ? <OpenClaims counts={counts} before="approve" /> : null}
@@ -1267,7 +1337,18 @@ function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: string | n
           </>
         )}
       </div>
-      {asksSize && blockers.length === 0 ? (
+      {isByPage ? (
+        tooSoon ? (
+          <div className={styles.twoActs}>
+            {applyOnPage}
+            <GoToQuestion id="recipients" isQuiet>
+              Choose someone else
+            </GoToQuestion>
+          </div>
+        ) : (
+          applyOnPage
+        )
+      ) : asksSize && blockers.length === 0 ? (
         <GoToQuestion id={SIZE_ID}>Choose the size</GoToQuestion>
       ) : needsPeople && blockers.length > 0 ? (
         <GoToQuestion id="recipients">Choose who gets it</GoToQuestion>
@@ -1280,7 +1361,7 @@ function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: string | n
   );
 }
 
-/** What happens after approval stands above the words, over the full width. */
+/** What happens after approval: the third step. Once it has gone, the first thing on the page. */
 function SendPanel({
   pitch,
   sendSlot,
@@ -1305,11 +1386,11 @@ function SendPanel({
       className={`${styles.ready} ${styles.anchor}`}
     >
       <div className={styles.readyHead}>
-        <span aria-hidden="true">
-          <Icon name="check" />
-        </span>
         <div>
-          <h2>Ready to send</h2>
+          <h2>
+            <StepNo no={3} />
+            Ready to send
+          </h2>
           {pitch.approval.approvedAt ? (
             <p role="status" data-testid="approved">
               Approved on {formatDayTime(pitch.approval.approvedAt)}. Nothing has been sent. If you

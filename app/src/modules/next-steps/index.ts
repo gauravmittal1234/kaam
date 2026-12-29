@@ -7,15 +7,23 @@ import { listOwnInterviews } from '@/modules/interviews';
 import { listOwnOffers } from '@/modules/offers';
 import { listConversations, listTracker, mailState } from '@/modules/outreach';
 import { listPitches } from '@/modules/pitch';
+import { listPitchRoutes } from '@/modules/pitch-routes';
 import { isPrepOn, listPreps } from '@/modules/prep';
 import { listDueReminders } from '@/modules/reminders';
-import { nextSteps, type NextStep } from './steps';
+import { isStanding, nextSteps, type NextStep } from './steps';
 
-export { isNews, type NextStep } from './steps';
+export { isNews, isStanding, type NextStep } from './steps';
 
 export async function listNextSteps(
   userId: number,
-  { now = new Date() }: { now?: Date } = {},
+  {
+    now = new Date(),
+    withStanding = false,
+  }: {
+    now?: Date;
+    /** Also a shortlist that has been seen: Home keeps it. Elsewhere its own row says it. */
+    withStanding?: boolean;
+  } = {},
 ): Promise<NextStep[]> {
   const [
     offers,
@@ -38,8 +46,15 @@ export async function listNextSteps(
     mailState(userId),
     listDueReminders(userId, { now }),
   ]);
-  return nextSteps(
+  const unsent = pitches.filter((pitch) => ['needs_review', 'approved'].includes(pitch.status));
+  const routes = await listPitchRoutes(
+    userId,
+    unsent.map((pitch) => pitch.roleId),
+    { now },
+  );
+  const steps = nextSteps(
     {
+      routes,
       offers,
       interviews,
       conversations,
@@ -53,6 +68,7 @@ export async function listNextSteps(
     },
     now,
   );
+  return withStanding ? steps : steps.filter((step) => !isStanding(step));
 }
 
 /**
@@ -63,7 +79,7 @@ export function countSteps(steps: NextStep[]): { applications: number; messages:
   const count = (section: NextStep['section']) =>
     new Set(
       steps
-        .filter((step) => step.section === section)
+        .filter((step) => step.section === section && !isStanding(step))
         .map((step) => (step.pitchId === null ? step.key : step.pitchId)),
     ).size;
   return { applications: count('applications'), messages: count('messages') };

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveFunnelGoalsAction } from '@/app/actions/funnel';
 import { reach } from '@/components/forms';
 import { Art, ButtonLink, Card, CardHeader, Icon, SelectField } from '@/components/ui';
@@ -33,13 +33,13 @@ const SAVE_AFTER_MS = 500;
 
 const LIST_TITLE: Record<Step, string> = {
   applied: 'Newest applications',
-  replied: 'Companies that replied',
+  replied: 'Heard back',
   interview: 'Reached an interview',
   offer: 'Reached an offer',
 };
 const LIST_EMPTY: Record<Step, string> = {
   applied: 'What you send shows here.',
-  replied: 'Replies show here as they come.',
+  replied: 'Any answer from a company shows here.',
   interview: 'An application shows here once a company wants to talk.',
   offer: 'Offers show here.',
 };
@@ -58,11 +58,18 @@ export interface PlanProps {
   /** The newest few that reached each step. */
   lists: Record<Step, Reached[]>;
   unlinked: { interviews: number; offers: number };
+  /** What the stage of an application that heard back is called, where it is not that. */
+  stageNames: Record<number, string>;
+  /** The one thing to do now: a pitch to finish, or the best job with none yet. */
+  next: ReactNode;
   /** The logo of the company each application went to, by pitch, where there is one. */
   logos: Record<number, string>;
 }
 
-/** The funnel is the page: pull on a step, or move the slider, and all of it answers. */
+/**
+ * This week first: what is sent, what is left and the one job to do it with. Where the pace
+ * leads is an average over months and says nothing about today, so it waits behind a press.
+ */
 export function Plan(props: PlanProps) {
   const { counts, actions, lists, unlinked } = props;
   const [roleType, setRoleType] = useState(props.roleType);
@@ -113,6 +120,11 @@ export function Plan(props: PlanProps) {
     timer.current = setTimeout(() => flushNow.current(), SAVE_AFTER_MS);
   };
 
+  // The word its own page uses: a team that shortlisted them did more than answer.
+  const nameOf = (item: Reached) => {
+    const last = item.steps.at(-1) as Step;
+    return (last === 'replied' && props.stageNames[item.pitchId]) || STEP_LABEL[last];
+  };
   const outside = unlinked.interviews + unlinked.offers;
   const list = lists[step];
   return (
@@ -120,7 +132,32 @@ export function Plan(props: PlanProps) {
       <Card className={styles.hero}>
         <div className={styles.head}>
           <div className={styles.say}>
+            <p className={styles.week}>This week</p>
             <h2 data-testid="funnel-headline">{weekHeadline(sentThisWeek, weekly)}</h2>
+          </div>
+          <div>
+            <GoalSlider value={weekly} onChange={changeWeekly} />
+            <p
+              className={styles.saved}
+              role="status"
+              data-error={note?.isError || undefined}
+              data-testid="funnel-saved"
+            >
+              {note?.text}
+            </p>
+          </div>
+        </div>
+        {props.next}
+      </Card>
+      <Card>
+        <details className={styles.forecast} data-testid="funnel-forecast">
+          <summary>
+            <span>
+              <b>Where this pace leads</b> Interviews and an offer, going by averages
+            </span>
+            <Icon name="down" size="sm" />
+          </summary>
+          <div className={styles.inside}>
             <p className={styles.pace} data-testid="funnel-pace">
               {pace.interviews}, and {pace.offer}
             </p>
@@ -135,62 +172,47 @@ export function Plan(props: PlanProps) {
                 </span>
               </p>
             ) : null}
-          </div>
-          <div>
-            <GoalSlider
-              value={weekly}
-              words={`${pace.interviews}, and ${pace.offer}.`}
-              onChange={changeWeekly}
+            <Funnel
+              counts={counts}
+              target={target}
+              ahead={ahead}
+              actions={actions}
+              outside={unlinked}
+              step={step}
+              onStep={setStep}
+              handles={{
+                labels: paceLabels(weekly, counts, target),
+                onDrag: (by) => changeWeekly((value) => value + by),
+              }}
             />
-            <p
-              className={styles.saved}
-              role="status"
-              data-error={note?.isError || undefined}
-              data-testid="funnel-saved"
-            >
-              {note?.text}
-            </p>
+            <div className={styles.under}>
+              <FunnelKey target={target} ahead={`In ${AHEAD_MONTHS} months at your pace`} />
+              <SelectField
+                label="Role type"
+                name="roleType"
+                className={styles.role}
+                value={roleType}
+                hint={
+                  props.isRoleTypeKnown || roleType !== props.roleType
+                    ? undefined
+                    : 'We could not tell this from the roles you want. Choose the nearest one.'
+                }
+                onChange={(event) => {
+                  const next = event.target.value as RoleType;
+                  setRoleType(next);
+                  setNote(null);
+                  void save({ roleType: next });
+                }}
+              >
+                {ROLE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {ROLE_TYPE_LABEL[type]}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
           </div>
-        </div>
-        <Funnel
-          counts={counts}
-          target={target}
-          ahead={ahead}
-          actions={actions}
-          outside={unlinked}
-          step={step}
-          onStep={setStep}
-          handles={{
-            labels: paceLabels(weekly, counts, target),
-            onDrag: (by) => changeWeekly((value) => value + by),
-          }}
-        />
-        <div className={styles.under}>
-          <FunnelKey target={target} ahead={`In ${AHEAD_MONTHS} months at your pace`} />
-          <SelectField
-            label="Role type"
-            name="roleType"
-            className={styles.role}
-            value={roleType}
-            hint={
-              props.isRoleTypeKnown || roleType !== props.roleType
-                ? undefined
-                : 'We could not tell this from the roles you want. Choose the nearest one.'
-            }
-            onChange={(event) => {
-              const next = event.target.value as RoleType;
-              setRoleType(next);
-              setNote(null);
-              void save({ roleType: next });
-            }}
-          >
-            {ROLE_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {ROLE_TYPE_LABEL[type]}
-              </option>
-            ))}
-          </SelectField>
-        </div>
+        </details>
       </Card>
       <div className={styles.two}>
         <Card className={styles.calendar}>
@@ -233,9 +255,7 @@ export function Plan(props: PlanProps) {
                   title={<Link href={`/tracker/${item.pitchId}`}>{item.roleTitle}</Link>}
                   detail={`Sent ${writeDay(item.day)}`}
                   status={
-                    item.steps.length > 1 ? (
-                      <p className={styles.reached}>{STEP_LABEL[item.steps.at(-1) as Step]}</p>
-                    ) : null
+                    item.steps.length > 1 ? <p className={styles.reached}>{nameOf(item)}</p> : null
                   }
                 />
               ))}

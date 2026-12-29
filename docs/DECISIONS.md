@@ -581,3 +581,35 @@
 | 595 | "First role" is ticked only for a role the team posted on Rolish. Roles found elsewhere are named as listed, with what they cannot do | A tick for something nobody did here hides the step that brings applicants | Yes |
 | 596 | "Add your resume" is the one name for the way in on every empty page, and "Continue setting up" once it was begun | Four names for one action read as four actions | Yes |
 | 597 | A form says what is wrong in Rolish's own words beside the field and puts the cursor in the first one. The browser's own bubbles are never shown | The bubbles look foreign, vanish, and show one fault at a time | Yes |
+| 598 | The Resume page has one panel beside a large page: Template or Content. On a phone both stay in one column | Three narrow columns made the resume itself the smallest thing on the screen | Yes |
+| 599 | Network shows search and filters only from three people on | Controls before people look like an empty office | Yes |
+| 600 | The website offers the fourteen templates as Word and PDF without an account, and says that the Word files are always one plain column | It is useful on its own and brings people by search; the limit is true of our Word files | Yes |
+| 601 | The server refuses unchecked draft lines of a profile unless the person chooses to leave them out | "Every claim checked" must be true | Yes |
+| 602 | Only the name cannot be left out of a profile. A job left out takes its lines with it | A profile needs a name, and lines without a job mean nothing | Yes |
+| 603 | Profiles confirmed before this change are not asked again | They must keep working as they are | Yes |
+| 604 | Words found in the resume are not doubted; facts about the person count only in its first five lines | The city of an old job is not where somebody lives | Yes |
+| 605 | A Word resume is stored as given and only its words go to the AI. Word headers and footers are not read | The same safe reader as the preview | Yes |
+| 606 | Publishing a web resume needs an email, a phone number or a link, or a tick on "Nobody can contact me from this page". A city does not count. Nothing is ticked on a new page | No page goes live without a way to answer by accident, and nothing personal is shown by accident | Yes |
+| 607 | Ticking your own email for the web page also puts it on the resume, and the form says so | The web page is a copy of the resume | Yes |
+| 608 | The number on the Review tab is the same on all four resume tabs | One number everywhere | Yes |
+| 609 | Every application made on Rolish has a thread in the candidate's Messages. What happened to it is shown as dated lines from the stored events, never as messages, and does not count as unread | True history, and the unread number stays right | Yes |
+| 610 | Messages opens the newest thread that needs an answer, then the newest | The same rule on both sides | Yes |
+| 611 | The hiring search finds applicants first, then roles, then pages: from two letters, the start of a word, at most six of each, and only the member's own company. A company on hold is refused | It finds one person and shows no more than needed | Yes |
+| 612 | "How often you answer" is on the Company page, not Team | It is about the company | Yes |
+| 613 | A group or search party of one shows only "Invite friends" | Nobody would read a post there | Yes |
+| 614 | Pages in the "Me" menu mark that button in the top bar; they get no tab of their own | The smallest honest change | Yes |
+| 615 | On phones the status word on a row of the hiring Home is left out and the button stays | The name needs the room | Yes |
+| 616 | A plain reply says "Heard back" and a team's shortlist says "Shortlisted". A board column that holds both says "Heard back" | "Shortlisted" would be untrue for a plain reply | Yes |
+| 617 | Home is one ranked list for today, at most five rows, one button each. "Later" and swiping rows away are gone | A row leaves when the thing is really done | Yes |
+| 618 | "Prepare" on a shortlist opens the preparation card of that application | It does not start paid AI work by itself | Yes |
+| 619 | A job with an application leaves the job lists, their counts and the morning email, but not search or Saved | It has its place on Applications | Yes |
+| 620 | The morning's picks come first in the job list even when another job scores higher | They are that morning's news | Yes |
+| 621 | The long forecast on Your plan is closed on every visit | An average over months says nothing about today | Yes |
+| 622 | The interview calendar shows no example at all | Made-up interviews on real dates mislead | Yes |
+| 623 | A shared inbox such as careers@ takes one new pitch a week from each candidate and at most ten a day in all. A person's own address keeps the older rule | One candidate locked the inbox for everybody. Waiting for the founder's yes (docs/PENDING.md) | Yes |
+| 624 | How a pitch can go out is worked out from stored facts before anything is written, and shown on the card, the job and the first step | It costs nothing, and nobody writes into a dead end | Yes |
+| 625 | "Start pitch" opens a step that says who it goes to. Writing starts with "Write my pitch" | The same | Yes |
+| 626 | The review of a pitch is one page: To, Read, Send. Everything else opens as a drawer | Four ways to move around at once before | Yes |
+| 627 | Applying on the company's own page counts as sent only after the person says so | Rolish cannot see it happen | Yes |
+| 628 | Suggestions put jobs whose pitch can go today first, then those with no address yet, then the rest. A job with no address is still offered as a pitch: it can be used on the company's own page | Most outside jobs have no known address until one is looked up; playing them down would leave a new user with nothing to do | Yes |
+| 629 | A note to a friend leaves out the candidate's full name | They send it to somebody who knows them | Yes |

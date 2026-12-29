@@ -44,6 +44,9 @@
 
 /* ---- head ---- */
 .head {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
   display: grid;
   gap: var(--sp-2);
   min-width: 0;
@@ -375,143 +378,117 @@
   gap: 8px;
 }
 
-/* ---- the document in the middle, and what stands beside it ---- */
+/* ---- three steps in one column: to whom, the words, and sending ---- */
 .workspace {
   display: contents;
 }
-.bench {
-  display: grid;
-  grid-template-columns: minmax(0, 760px) 64px;
-  justify-content: center;
-  align-items: start;
-  gap: 16px 20px;
-}
-.bench[data-panel] {
-  grid-template-columns: minmax(0, 760px) 344px 64px;
-}
 .page {
-  grid-area: 1 / 1;
-  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 32px;
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
 }
-.rail {
-  grid-area: 1 / -2;
-  position: sticky;
-  top: calc(var(--nav-h) + 24px);
+.step {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
 }
-.rail button {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  min-width: 64px;
-  padding: 6px 0;
+.stepHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: var(--t-section);
+}
+.stepHead > span,
+.stepNo {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ind);
+  color: #fff;
+  font: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+.stepNo {
+  margin-right: 10px;
+  vertical-align: middle;
+}
+/* The first step is a card of its own; the second is the letter. */
+.to {
+  --pad: 24px;
   border-radius: 14px;
-  font: var(--t-small);
+  background: var(--surface);
+  overflow: clip;
+}
+.onRolish {
+  display: flex;
+  gap: 10px;
+  padding: 16px 24px;
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--ink2);
 }
-.railIcon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line2);
-  border-radius: 50%;
-  background: var(--surface);
-  transition:
-    background-color var(--fast),
-    border-color var(--fast),
-    color var(--fast),
-    transform var(--fast) var(--ease);
+.onRolish svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--green);
 }
-.rail button:hover .railIcon {
-  border-color: var(--ind);
-  color: var(--ind-press);
-}
-.rail button:active .railIcon {
-  transform: scale(0.94);
-}
-.rail button[aria-expanded='true'] {
+.onRolish b {
   color: var(--ink);
+  font-weight: 600;
 }
-.rail button[aria-expanded='true'] .railIcon {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
+.instead > summary {
+  width: max-content;
+  padding: 10px 0;
+  list-style: none;
+  color: var(--ind);
+  font: var(--t-label);
+  cursor: pointer;
 }
-.railIcon[data-yours]::after {
-  content: '';
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--ground);
+.instead > summary::-webkit-details-marker {
+  display: none;
+}
+.instead > .section {
+  --pad: 0px;
+  border: 0;
+}
+/* Everything that is not a step, on one quiet line. */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.more > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.yours {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--mar);
 }
-.side {
-  grid-area: 1 / 2;
-  position: sticky;
-  top: calc(var(--nav-h) + 24px);
-  max-height: calc(100dvh - var(--nav-h) - 48px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: 14px;
-  background: var(--surface);
-}
-/* Only when they opened it, not when the page did. */
-.side[data-opened] {
-  animation: beside var(--enter) var(--ease);
-}
-@keyframes beside {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-}
-.side,
 .sheet {
   --pad: 20px;
-}
-/* The sheet has its own space at the sides. */
-.sheet {
+  /* The sheet has its own space at the sides. */
   margin-inline: calc(var(--pad) * -1);
 }
-.sideHead {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 10px 8px var(--pad);
-  background: var(--surface);
-}
-.sideHead h2 {
-  font: var(--t-row);
-}
-.sideHead button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--ink2);
-}
-.sideHead button:hover {
-  background: var(--sunken);
-}
 .lead {
-  padding: 0 var(--pad) 12px;
+  padding: 16px var(--pad) 12px;
   color: var(--ink2);
 }
 .section > p a,
-.files a {
+.files a,
+.barText a {
   color: var(--ind);
   font-weight: 600;
 }
@@ -525,63 +502,13 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: 100%;
-  max-width: 844px;
-  margin: 0 auto;
+  max-width: 800px;
+  margin-inline: auto;
 }
 .after:empty {
   display: none;
 }
-@media (min-width: 1100px) {
-  .bench:has(> .side:not([hidden])) {
-    justify-content: space-between;
-  }
-  .bench:has(> .side:not([hidden])) ~ .after {
-    max-width: none;
-  }
-}
 @media (max-width: 960px) {
-  .bench {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .page,
-  .rail {
-    grid-area: auto;
-  }
-  /* The letter is what they came for: beside it, three small buttons on one line. */
-  .rail {
-    position: static;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-  }
-  .rail button {
-    flex: 1 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 1px solid var(--line2);
-    border-radius: 22px;
-    background: var(--surface);
-    font: var(--t-label);
-  }
-  .railIcon,
-  .rail button[aria-expanded='true'] .railIcon {
-    width: auto;
-    height: auto;
-    border: 0;
-    background: none;
-    color: inherit;
-  }
-  .railIcon[data-yours]::after {
-    border-color: var(--surface);
-  }
   .writing {
     grid-template-columns: minmax(0, 1fr);
     padding: 24px 20px 0;
@@ -609,11 +536,34 @@
   }
 }
 
-/* ---- the three documents ---- */
-.tabs {
-  composes: tabs from '../../../components/ui/Tabs.module.css';
+/* ---- the three documents: the letter, and the two files under it ---- */
+.docName button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
   padding: 0 var(--pad);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  font: var(--t-row);
+  text-align: left;
+}
+.docName button:hover {
+  background: var(--tint);
+}
+.docName button:focus-visible {
+  outline-offset: -2px;
+}
+.docName svg {
+  flex: none;
+  color: var(--mute);
+}
+.docName svg:last-child {
+  margin-left: auto;
+  transition: transform var(--menu);
+}
+.docName button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
 }
 .tabCount {
   min-width: 20px;
@@ -675,7 +625,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .side[data-opened],
+  .docName svg:last-child {
+    transition: none;
+  }
   .page[data-arrived] .mail > *,
   .page[data-arrived] .mail .prose > * {
     animation: none;
@@ -773,31 +725,6 @@ a.chip:hover {
   grid-template-columns: minmax(0, 68ch);
   gap: var(--sp-4);
   overflow-wrap: anywhere;
-}
-.attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-top: var(--sp-6);
-}
-.file {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: var(--ctl);
-  padding: 0 14px 0 var(--sp-3);
-  border: 1px solid var(--line2);
-  border-radius: var(--r-md);
-  background: var(--tint);
-  font: var(--t-label);
-  color: var(--ink2);
-  transition:
-    background-color var(--fast),
-    border-color var(--fast);
-}
-.file:hover {
-  border-color: var(--ink2);
-  background: var(--sunken);
 }
 /* the case study and the resume, as pages */
 .desk {
@@ -1008,6 +935,11 @@ a.chip:hover {
   margin-top: 2px;
   color: var(--green);
 }
+.docHead {
+  padding: 16px var(--pad) 8px;
+  border-top: 1px solid var(--line);
+  font: var(--t-row);
+}
 .groupHead {
   padding: var(--sp-4) var(--pad) var(--sp-1);
   font: var(--t-label);
@@ -1017,7 +949,6 @@ a.chip:hover {
 /* What is said about the candidate beside what is said about the company. */
 .groups {
   display: grid;
-  border-top: 1px solid var(--line);
 }
 .groups > section + section {
   border-top: 1px solid var(--line);
@@ -1225,11 +1156,16 @@ a.chip:hover {
 }
 .nobody ul {
   padding-left: 18px;
-  display: grid;
-  gap: var(--sp-3);
 }
-.nobody li > div {
-  margin-top: var(--sp-2);
+/* What they can do, on one line of quiet buttons. */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ways > form {
+  flex: 1 0 100%;
 }
 .people li button {
   margin: 0;
@@ -1284,27 +1220,28 @@ a.chip:hover {
 }
 
 /* ---- approving and sending ---- */
-/* The foot of the column, not a card over it: nothing shows through or round it. */
+/* The third step stays in reach at the foot of the window until it is reached. */
 .bar {
   position: sticky;
-  bottom: var(--foot-h);
+  bottom: calc(var(--foot-h) + 12px);
   z-index: 6;
   display: flex;
   align-items: center;
   gap: 12px 24px;
-  margin-top: -16px;
-  padding: 16px 20px 16px 40px;
-  border-top: 1px solid var(--line2);
-  border-radius: 0 0 14px 14px;
+  padding: 16px 20px 16px 24px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 14px 0 14px var(--ground);
-  clip-path: inset(0 0 -14px 0);
+  box-shadow: 0 8px 28px rgba(18, 20, 43, 0.12);
 }
 .bar[data-rest] {
   position: static;
 }
-.document:has(+ .bar) {
-  border-radius: 14px 14px 0 0;
+.twoActs {
+  flex: none;
+  display: grid;
+  justify-items: stretch;
+  gap: 4px;
 }
 .barText {
   flex: 1;
@@ -1341,31 +1278,24 @@ a.chip:hover {
   overflow: clip;
 }
 .readyHead {
-  display: flex;
-  gap: 18px;
-  padding: 28px 32px;
-  background: var(--mar);
-}
-.readyHead > span {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: #fff;
+  padding: 24px 24px 0;
 }
 .readyHead h2 {
-  font: 600 28px/34px var(--disp);
-  letter-spacing: -0.025em;
+  display: flex;
+  align-items: center;
+  font: var(--t-section);
 }
 .readyHead p {
   max-width: 72ch;
-  margin-top: 4px;
+  margin-top: 8px;
+  color: var(--ink2);
+}
+.readyHead a {
+  color: var(--ind);
+  font-weight: 600;
 }
 .send {
-  padding: 24px 32px 28px;
+  padding: 20px 24px 24px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -1382,11 +1312,12 @@ a.chip:hover {
     --pad: 24px;
   }
   .bar {
+    bottom: var(--foot-h);
     margin-inline: calc(var(--gutter) * -1);
     padding: 12px var(--gutter);
+    border-width: 1px 0 0;
     border-radius: 0;
     box-shadow: none;
-    clip-path: none;
   }
 }
 @media (max-width: 640px) {
@@ -1414,17 +1345,6 @@ a.chip:hover {
   .chip[data-empty] {
     display: inline-flex;
     padding: 0 14px;
-  }
-  .railIcon:not([data-yours]),
-  .railIcon svg {
-    display: none;
-  }
-  .railIcon[data-yours]::after {
-    position: static;
-    display: block;
-    width: 9px;
-    height: 9px;
-    border: 0;
   }
   /* One line: who it goes to, and the button. What approving means stands above the words. */
   .bar {
@@ -1456,7 +1376,7 @@ a.chip:hover {
     margin-top: 2px;
   }
   /* What is in the way needs its whole width. */
-  .bar:has(.barText ul) {
+  .bar:is(:has(.barText ul), :has(.twoActs)) {
     flex-direction: column;
     align-items: stretch;
   }
@@ -1464,15 +1384,19 @@ a.chip:hover {
     max-width: none;
   }
   .readyHead {
-    gap: 12px;
-    padding: 20px 16px;
-  }
-  .readyHead > span {
-    width: 40px;
-    height: 40px;
+    padding: 20px 16px 0;
   }
   .send {
-    padding: 20px 16px;
+    padding: 16px;
+  }
+  .page {
+    gap: 24px;
+  }
+  .to {
+    --pad: 16px;
+  }
+  .onRolish {
+    padding: 14px 16px;
   }
   .desk {
     padding: 0;

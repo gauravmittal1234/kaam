@@ -9,6 +9,7 @@
  * - nothing here reads a candidate's pay, preferences, matches, groups or tracker. The
  *   hiring side is given what the candidate sent, and that is all.
  */
+export { findForCompany, type Found } from './find';
 export { splitPosted } from './posted-text';
 export { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB } from './alerts';
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';
@@ -110,6 +111,7 @@ export {
   type HiringHome,
   type Need,
 } from './inbox';
+export { nextMove } from './next-move';
 export {
   dismissHiringAnswer,
   getHiringAttention,
@@ -121,10 +123,12 @@ export {
   markStageSeen,
   markThreadSeen,
   sendCandidateMessage,
+  threadsOf,
   type AppliedPitch,
   type OwnApplication,
   type OwnStages,
   type OwnThread,
+  type OwnThreadItem,
 } from './candidate';
 export { notifyCandidateOfApplication, notifyHiringTeam } from './notify';
 export {

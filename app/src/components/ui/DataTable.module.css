@@ -67,6 +67,7 @@
 }
 .table tbody :is(th, td) {
   height: 60px;
+  padding-block: 8px;
   border-bottom: 1px solid var(--line);
   color: var(--ink2);
   transition: background-color var(--fast);

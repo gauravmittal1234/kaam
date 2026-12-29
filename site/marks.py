@@ -9,6 +9,11 @@
   @sources                        every source the page used, as a list; put it last
   @resume(key)                    a full sample resume from logic/resumes.json, with its files
   @filled(key)                    a table or a mail made by the tools themselves: see logic/filled.mjs
+  @gallery                        the fourteen resume templates with their files, from logic/templates.json
+  @sample(product-manager)        a full sample resume for a role, from the same file, with pictures and files
+  ```fix                          weak line | the question to ask | strong line; the strong line must be in the sample
+  - Weak | Question | Strong
+  ```
   @questions                      the bank of interview questions, by kind of work, from logic/questions.json
   @pay(12)                        monthly in-hand pay for a CTC of 12 lakh, from the same file
 
@@ -39,6 +44,7 @@ def load(*path):
 SOURCES = load('logic', 'sources.json')
 RESUMES = load('logic', 'resumes.json')
 FILLED = load('logic', 'filled.json')
+TEMPLATES = load('logic', 'templates.json')
 GROUPS = ('india', 'global', 'apply', 'outreach', 'resume', 'ours')
 MONEY = re.compile(r'(₹|US\$|\$|Rs\.?)\s?\d')
 def faults(slug, p):
@@ -165,6 +171,58 @@ def resume(key):
     files = f'<p class="files"><a class="btn line" href="/files/{key}.docx" download>Word file</a><a class="btn line" href="/files/{key}.pdf" download>PDF</a><span>A sample of an invented person. Replace every line with your own.</span></p>'
     return f'<div class="cv" role="group" aria-label="Sample resume: {esc(r["label"])}"><p class="cv-n">{esc(r["name"])}</p><p class="cv-c">{esc(r["contact"])}</p>{"".join(section(s) for s in r["sections"])}</div>{files}'
 
+def webp(name):
+    with open(os.path.join(HERE, 'img', 'templates', name + '.webp'), 'rb') as f: b = f.read(30)
+    if b[12:16] != b'VP8 ': raise SystemExit(f'The site was not built. {name}.webp is not a plain WebP.')
+    return int.from_bytes(b[26:28], 'little') & 0x3fff, int.from_bytes(b[28:30], 'little') & 0x3fff
+def template_files(path, name):
+    """The two buttons. Word first, since that is the one to type in."""
+    def one(kind, end):
+        if not os.path.exists(os.path.join(HERE, 'content', 'files', f'{path}.{end}')): raise SystemExit(f'The site was not built. content/files/{path}.{end} is missing: see logic/make-templates.ts.')
+        return f'<a class="btn line" href="/files/{path}.{end}" download="{esc(name)}.{end}">{kind}<span class="sr">, {esc(name)}</span></a>'
+    return f'<p class="g-f">{one("Word", "docx")}{one("PDF", "pdf")}</p>'
+# The names of the templates in the app, and which are one plain column there: a test compares them with its code.
+NAMES = {'classic': 'Classic', 'modern': 'Modern', 'compact': 'Compact', 'impact': 'Impact', 'engineer': 'Engineer', 'metrics': 'Metrics', 'statement': 'Statement', 'studio': 'Studio',
+         'consulting': 'Consulting', 'leader': 'Leader', 'timeline': 'Timeline', 'skills': 'Skills first', 'starter': 'First job', 'campus': 'Campus'}
+SIDE_BY_SIDE = ('modern', 'metrics', 'statement', 'studio', 'timeline')
+def gallery():
+    """All of them stand on the page. The choice is a set of radio buttons that the style sheet reads, so it works with no script."""
+    def card(i, t):
+        w, h = webp(t['id']); name = NAMES[t['id']]
+        kinds = ' '.join(c['id'] for c in TEMPLATES['choices'] if t['id'] in c['best'])
+        load = 'fetchpriority="high"' if i == 0 else 'decoding="async"' if i < 3 else 'loading="lazy" decoding="async"'
+        layout = 'Has parts side by side. Better sent to a person.' if t['id'] in SIDE_BY_SIDE else 'One column. The safer kind for online forms.'
+        return (f'<li data-id="{t["id"]}" data-for="{kinds}"><a class="g-p" href="/files/templates/{t["id"]}.pdf"><img src="/img/templates/{t["id"]}.webp" width="{w}" height="{h}" alt="Open the {name} PDF. {esc(t["shows"])}" {load}></a>'
+                f'<h2 class="g-n">{name}</h2><p><b>For:</b> {esc(t["suits"][0].lower() + t["suits"][1:])}.</p><p><b>Skip it if</b> {esc(t["skip"][0].lower() + t["skip"][1:])}.</p><p class="g-l">{layout}</p>'
+                f'{template_files("templates/" + t["id"], name + " resume template")}</li>')
+    pick = lambda i, label, on='': f'<label><input type="radio" name="for" value="{i}" id="for-{i}"{on}><span>{esc(label)}</span></label>'
+    return (f'<div class="g"><fieldset class="g-c"><legend>What is it for?</legend><div>{pick("all", "All", " checked")}{"".join(pick(c["id"], c["label"]) for c in TEMPLATES["choices"])}</div></fieldset>'
+            f'<p class="g-s js-only" id="shown" role="status">{len(TEMPLATES["templates"])} templates</p>'
+            f'<ul class="g-all" id="templates" data-best="{html.escape(json.dumps(TEMPLATES["choices"]))}">{"".join(card(i, t) for i, t in enumerate(TEMPLATES["templates"]))}</ul></div>')
+
+MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
+def sample(key):
+    role = TEMPLATES['roles'][key]; p = TEMPLATES['people'][role['person']]
+    def month(m): return f'{MONTHS[int(m[5:]) - 1]} {m[:4]}' if m else 'present'
+    def entry(what, when, where, lines=()): return (f'<p class="cv-h"><b>{esc(what)}</b><span>{esc(when)}</span></p><p class="cv-w">{esc(where)}</p>' + (f'<ul>{"".join(f"<li>{esc(l)}</li>" for l in lines)}</ul>' if lines else ''))
+    parts = [('Summary', f'<p>{esc(p["summary"])}</p>'),
+             ('Experience', ''.join(entry(j['title'], f'{month(j["start"])} to {month(j["end"])}', f'{j["company"]}, {j["location"]}', j['lines']) for j in p['jobs'])),
+             ('Education', ''.join(entry(', '.join(filter(None, (e['degree'], e['field']))), f'{e["start"]} to {e["end"]}', e['place']) for e in p['education'])),
+             ('Skills', f'<p>{esc(", ".join(p["skills"]))}</p>')] + ([('Languages', f'<p>{esc("; ".join(p["languages"]))}</p>')] if p.get('languages') else [])
+    contact = ' | '.join(filter(None, (p['city'], p['phone'], p['email'], p.get('link'))))
+    def shot(f):
+        w, h = webp(f'{key}-{f}'); shows = next(t for t in TEMPLATES['templates'] if t['id'] == f)
+        return f'<li><a class="g-p" href="/files/roles/{key}-{f}.pdf"><img src="/img/templates/{key}-{f}.webp" width="{w}" height="{h}" alt="Open the {esc(role["label"])} PDF in the {NAMES[f]} template" decoding="async"></a><h3 class="g-n">{NAMES[f]}</h3>{template_files(f"roles/{key}-{f}", role["label"].capitalize() + " resume, " + NAMES[f])}</li>'
+    return (f'<ul class="g-two">{"".join(map(shot, role["files"]))}</ul><p class="g-note">No login. {esc(p["name"])} and every company here are invented. Replace every line with your own.</p>'
+            f'<div class="cv" role="group" aria-label="Sample resume: {esc(role["label"])}"><p class="cv-n">{esc(p["name"])}</p><p class="cv-c">{esc(p["headline"])}</p><p class="cv-c">{esc(contact)}</p>{"".join(f"<h4>{h}</h4>{words}" for h, words in parts)}</div>')
+SAID = {line for p in TEMPLATES['people'].values() for j in p['jobs'] for line in j['lines']}
+def fixes(words):
+    def one(line):
+        weak, ask, strong = (part.strip() for part in line[2:].split('|'))
+        if strong not in SAID: raise SystemExit(f'The site was not built. A strong line is not in any sample: "{strong}".')
+        return f'<li><p class="t-w"><span>Weak</span>{esc(weak)}</p><p class="t-q"><span>Ask yourself</span>{esc(ask)}</p><p class="t-s"><span>Strong</span>{esc(strong)}</p></li>'
+    return f'<ul class="turns">{"".join(one(l.strip()) for l in words.split(chr(10)) if l.strip())}</ul>'
+
 def questions():
     """The whole bank, closed by kind. The page's script reads it from here, so it stands in one place."""
     def one(q): return f'<div class="bank-q" data-words="{html.escape("|".join(q["words"]))}"><h3>{esc(q["q"])}</h3><p>{esc(q["why"])}</p><ul>{"".join(f"<li>{esc(n)}</li>" for n in q["needs"])}</ul></div>'
@@ -221,6 +279,9 @@ class Marks:
             return self.keep(mail(m[1], subject.removeprefix('Subject:').strip(), body))
         if (self.product or '@f(' in words or '@hub(' in words) and MONEY.search(words): raise SystemExit(f'The site was not built. A page that compares has a price in its own words: "{MONEY.search(words)[0]}". Put it in site/logic/compare.')
         words = re.sub(r'^```choose\n(.*?)\n```$', lambda m: self.keep(self.choose(m[1])), words, flags=re.S | re.M)
+        words = re.sub(r'^```fix\n(.*?)\n```$', lambda m: self.keep(fixes(m[1])), words, flags=re.S | re.M)
+        words = re.sub(r'^@gallery$', lambda m: self.keep(gallery()), words, flags=re.M)
+        words = re.sub(r'^@sample\(([\w-]+)\)$', lambda m: self.keep(sample(m[1])), words, flags=re.M)
         words = re.sub(r'^@open$', lambda m: self.keep(self.open()), words, flags=re.M)
         words = re.sub(r'^@raised$', lambda m: self.keep(raised()), words, flags=re.M)
         words = re.sub(r'^@versus$', lambda m: self.keep(self.versus()), words, flags=re.M)

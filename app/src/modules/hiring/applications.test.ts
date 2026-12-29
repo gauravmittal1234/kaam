@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { recomputeMatchesForUser } from '@/modules/matching';
+import { listNextSteps } from '@/modules/next-steps';
 import {
   getConversation,
   getTrackerPitch,
@@ -26,6 +27,7 @@ import { overridePorts, resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
 import {
   addVerifiedHiringUser,
+  codeIn,
   expectNoCandidatePay,
   loadUser,
   type VerifiedHiring,
@@ -62,7 +64,12 @@ import {
 import { getHiringHome } from './inbox';
 import { postRole } from './roles';
 import { STAGE_NOTICES_PER_DAY } from './types';
-import { leaveCompany, markCompanyReviewed } from './verify';
+import {
+  confirmWorkEmailCode,
+  leaveCompany,
+  markCompanyReviewed,
+  requestWorkEmailCode,
+} from './verify';
 
 const NOW = new Date('2026-12-26T06:00:00Z');
 /** The hiring people had their work email checked before the pitch went. */
@@ -185,6 +192,23 @@ describe('a sent pitch becomes an application', () => {
     expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
     expect(await runIntakeSweep({ now: new Date(NOW.getTime() + 120_000) })).toBe(0);
     expect(await applicationRows()).toEqual([]);
+  });
+
+  it('is still taken in when the work email is checked again after the pitch went', async () => {
+    await sendPitch(world, NOW);
+    await requestWorkEmailCode(
+      priya.user,
+      {
+        fullName: 'Priya Example',
+        jobTitle: 'Head of Product',
+        email: 'priya.hiring@tidewater.example',
+      },
+      { ip: null, now: new Date(NOW.getTime() + 30_000) },
+    );
+    const later = new Date(NOW.getTime() + 60_000);
+    await confirmWorkEmailCode(priya.user, codeIn(notices.at(-1)), { now: later });
+    await leaveCompany(ravi.actor);
+    expect(await runIntakeSweep({ now: later })).toBe(1);
   });
 
   it('is picked up by the worker’s recurring look, once', async () => {
@@ -525,7 +549,7 @@ describe('apply through Rolish', () => {
     await sendHiringMessage(priya.actor, applicationId, 'Could we talk this week?');
     const item = (await listTracker(world.asha)).items.find((each) => each.pitchId === pitchId)!;
     expect(item.stage).toBe('replied');
-    expect(stageName(item)).toBe('Replied');
+    expect(stageName(item)).toBe('Heard back');
   });
 
   it('keeps a pitch they stepped back from as withdrawn, whatever the team does', async () => {
@@ -565,6 +589,22 @@ describe('apply through Rolish', () => {
     expect((await own()).unseenStage).toBeNull();
     await moveStage(priya.actor, applicationId, 'offer');
     expect((await own()).unseenStage?.stage).toBe('offer');
+  });
+
+  it('stays on Home as a shortlist once seen, until the stage changes', async () => {
+    const applicationId = await sentApplication();
+    await moveStage(priya.actor, applicationId, 'shortlisted');
+    const { eventId } = (await listOwnApplications(world.asha))[0]!.unseenStage!;
+    const onHome = async () =>
+      (await listNextSteps(world.asha, { withStanding: true })).map((step) => step.key);
+    expect(await onHome()).toContain(`news-${applicationId}`);
+    await markStageSeen(world.asha, applicationId, eventId);
+    expect(await onHome()).toContain(`shortlist-${applicationId}`);
+    // Everywhere else its own row says it, so it is no step and counts on no badge.
+    const elsewhere = await listNextSteps(world.asha);
+    expect(elsewhere.map((step) => step.key)).not.toContain(`shortlist-${applicationId}`);
+    await moveStage(priya.actor, applicationId, 'interview');
+    expect(await onHome()).not.toContain(`shortlist-${applicationId}`);
   });
 
   it('does not email a pitch that was approved first and then applied with', async () => {

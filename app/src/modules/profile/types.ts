@@ -5,7 +5,7 @@ import type { ItemOrigin } from './schema';
 /** Shapes and limits for the profile module. Safe to import from client components. */
 
 export const LIMITS = {
-  resumePdfBytes: 5 * 1024 * 1024,
+  resumeFileBytes: 5 * 1024 * 1024,
   resumeTextMinChars: 200,
   resumeTextMaxChars: 50_000,
   resumesPerDay: 10,
@@ -209,6 +209,54 @@ export const profileInputSchema = z.object({
 });
 export type ProfileInput = z.input<typeof profileInputSchema>;
 export type ProfileData = z.output<typeof profileInputSchema>;
+
+/**
+ * How far somebody got with checking a draft: what they answered, and the profile as it stood.
+ * It may be half typed, so nothing in it is required; it is checked for real when confirmed.
+ */
+const loose = (max: number) => z.string().max(max).nullish();
+const looseNumber = z.number().int().min(0).max(9999).nullish();
+export const checkProgressSchema = z.object({
+  answers: z.record(z.string().max(40), z.enum(['right', 'out'])),
+  input: z.object({
+    fullName: z.string().max(120),
+    headline: loose(200),
+    location: loose(120),
+    summary: loose(2000),
+    experience: z
+      .array(
+        z.object({
+          ref,
+          company: z.string().max(200),
+          title: z.string().max(200),
+          location: loose(120),
+          startYear: looseNumber,
+          startMonth: looseNumber,
+          endYear: looseNumber,
+          endMonth: looseNumber,
+          isCurrent: z.boolean(),
+          highlights: z
+            .array(z.object({ ref, text: z.string().max(600) }))
+            .max(LIMITS.highlightsPerEntry),
+        }),
+      )
+      .max(LIMITS.experience),
+    education: z
+      .array(
+        z.object({
+          ref,
+          institution: z.string().max(200),
+          degree: loose(200),
+          fieldOfStudy: loose(200),
+          startYear: looseNumber,
+          endYear: looseNumber,
+        }),
+      )
+      .max(LIMITS.education),
+    skills: z.array(z.object({ ref, name: z.string().max(80) })).max(LIMITS.skills),
+  }),
+});
+export type CheckProgress = z.infer<typeof checkProgressSchema>;
 
 // ---------------------------------------------------------------------------
 // The confirmed profile, as read back.

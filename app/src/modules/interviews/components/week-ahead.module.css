@@ -38,8 +38,8 @@
   grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  min-height: 40px;
-  padding: 2px 12px 2px 20px;
+  min-height: 32px;
+  padding: 0 12px 2px 20px;
 }
 .date {
   display: flex;
@@ -118,9 +118,15 @@
     display: none;
   }
   .mark {
-    min-height: 40px;
+    min-height: 44px;
   }
   .week header a {
-    min-height: 40px;
+    min-height: 44px;
+  }
+  .week header {
+    padding-inline: 16px;
+  }
+  .week li {
+    padding-left: 16px;
   }
 }

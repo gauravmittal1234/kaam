@@ -7,6 +7,7 @@ import { errors } from '@/lib/errors';
 import {
   addNote,
   confirmWorkEmailCode,
+  findForCompany,
   leaveCompany,
   markHiringThreadSeen,
   moveStage,
@@ -17,6 +18,7 @@ import {
   setRoleOpen,
   updatePostedRole,
 } from '@/modules/hiring';
+import type { FoundItem } from '@/components/shell/find-places';
 import type { ActionResult } from './as-candidate';
 import { asHiringUser, asVerifiedHiring } from './as-hiring';
 
@@ -92,6 +94,34 @@ export async function leaveCompanyAction(): Promise<ActionResult> {
     await leaveCompany(actor);
     refresh(['/hiring/verify']);
     return {};
+  });
+}
+
+// --- the search in the bar -----------------------------------------------------
+
+/** Their own applicants and roles by name. What was typed is never put in an address. */
+export async function findInHiringAction(
+  typed: unknown,
+): Promise<ActionResult<{ found: FoundItem[] }>> {
+  return asVerifiedHiring('hiring.find_failed', async (actor) => {
+    const words = parse(z.string().max(100), typed, 'Type a name.');
+    const { applicants, roles } = await findForCompany(actor, words);
+    return {
+      found: [
+        ...applicants.map((item) => ({
+          href: `/hiring/applications/${item.applicationId}`,
+          label: item.name,
+          hint: item.roleTitle,
+          icon: 'user' as const,
+        })),
+        ...roles.map((role) => ({
+          href: `/hiring/roles/${role.roleId}`,
+          label: role.title,
+          hint: role.isOpen ? 'Role' : 'Closed role',
+          icon: 'briefcase' as const,
+        })),
+      ],
+    };
   });
 }
 

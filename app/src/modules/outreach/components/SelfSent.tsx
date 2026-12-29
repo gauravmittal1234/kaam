@@ -3,7 +3,8 @@
 import { useId, useState } from 'react';
 import { discardPitchAction, markSelfSentAction, undoSelfSentAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Field, Fieldset, Icon } from '@/components/ui';
+import { Button, ButtonLink, Dialog, Field, Fieldset, Icon } from '@/components/ui';
+import { PitchDownloads } from '@/modules/pitch/components/PitchDownloads';
 import { SELF_SENT_WAYS } from '@/modules/pitch/schema';
 import { SELF_SENT_LABEL } from '@/modules/pitch/types';
 import styles from './outreach.module.css';
@@ -132,6 +133,109 @@ function SelfSentDialog({
           error={error}
           onSubmit={(values) => run(() => markSelfSentAction(pitchId, values), close)}
         />
+      </Dialog>
+    </>
+  );
+}
+
+/**
+ * The way on with no address to write to: the words are copied, the company's own page opens, and
+ * once they say that they applied it is recorded like any pitch they sent themselves. Rolish
+ * sends nothing and fills in nothing there.
+ */
+export function ApplyOnTheirPage({
+  pitchId,
+  companyName,
+  url,
+  text,
+  today,
+  notChecked,
+  flagged,
+}: {
+  pitchId: number;
+  companyName: string;
+  /** Their page for this job. */
+  url: string;
+  /** What is copied: the subject and the email as they are saved now. */
+  text: string;
+  /** The day in India, YYYY-MM-DD. */
+  today: string;
+  /** Sentences not checked, and claims not backed. */
+  notChecked: number;
+  flagged: number;
+}) {
+  const unchecked = uncheckedText(notChecked, flagged);
+  const { pending, error, run, setError } = useRun();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isCopied, setIsCopied] = useState<boolean | null>(null);
+  const copy = () =>
+    // Missing where the page is not served securely.
+    (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'))).then(
+      () => setIsCopied(true),
+      () => setIsCopied(false),
+    );
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
+  };
+  return (
+    <>
+      <ButtonLink
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        prefetch={false}
+        variant="primary"
+        data-testid="apply-on-page"
+        onClick={() => {
+          void copy();
+          setIsOpen(true);
+        }}
+      >
+        Apply on their page with this pitch
+        <span className="visually-hidden"> (copies it and opens a new tab)</span>
+      </ButtonLink>
+      <Dialog
+        title={`Apply on ${companyName}’s page`}
+        isOpen={isOpen}
+        isLocked={pending}
+        onClose={close}
+        actions={
+          <>
+            <Button
+              variant="primary"
+              busy={pending}
+              onClick={() =>
+                run(() => markSelfSentAction(pitchId, { via: 'company_page', on: today }), close)
+              }
+            >
+              I have applied
+            </Button>
+            <Button variant="quiet" disabled={pending} onClick={close}>
+              Not yet
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.onPage} data-testid="apply-on-page-steps">
+          <p role="status">
+            {isCopied === false
+              ? 'Their page is open in a new tab. Your browser did not allow copying, so copy the email from your pitch.'
+              : 'Their page is open in a new tab, and your email is copied. Paste it where they ask for a message or a cover letter.'}
+          </p>
+          <PitchDownloads pitchId={pitchId} />
+          {unchecked ? (
+            <p className={styles.notice}>
+              <Icon name="alert" size="sm" />
+              <span>{unchecked}</span>
+            </p>
+          ) : null}
+          <p>
+            Come back when it is done, and it moves to your applications as sent by you today.
+            Rolish sends nothing itself.
+          </p>
+          <Problem error={error} />
+        </div>
       </Dialog>
     </>
   );

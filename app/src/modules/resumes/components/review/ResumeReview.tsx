@@ -3,17 +3,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { applyReviewEditsAction } from '@/app/actions/resume';
-import { ResumeTabs } from '@/components/ResumeTabs';
-import {
-  Button,
-  ButtonLink,
-  Drawer,
-  Icon,
-  PageHeader,
-  Segmented,
-  Stack,
-  SuccessMark,
-} from '@/components/ui';
+import { ResumeHeader } from '@/components/ResumeHeader';
+import { Button, ButtonLink, Drawer, Icon, Segmented, Stack, SuccessMark } from '@/components/ui';
 import { applyEdits, stateOf, withState } from '../../review/edits';
 import { reviewResume, type ReviewInput } from '../../review/engine';
 import { isSamePlace, settle } from '../../review/settle';
@@ -221,8 +212,10 @@ export function ResumeReview({
 
   return (
     <Stack>
-      <PageHeader
-        title="Resume"
+      <ResumeHeader
+        current="review"
+        toImprove={open.length}
+        subtitle="What to improve, one thing at a time."
         actions={
           <Button
             onClick={() => setAiming(true)}
@@ -235,7 +228,6 @@ export function ResumeReview({
           </Button>
         }
       />
-      <ResumeTabs current="review" toImprove={open.length} />
 
       <section className={styles.summary} aria-label="How it stands" data-testid="review-summary">
         <div className={styles.standing}>

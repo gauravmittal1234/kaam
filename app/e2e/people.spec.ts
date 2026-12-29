@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, signInAsNew } from './helpers';
+import { expectNoSidewaysScroll, signInAsNew, startPitchHere } from './helpers';
 
 const APP_DIR = path.resolve(__dirname, '..');
 const JOB = 'Senior Product Manager, Checkout';
@@ -64,12 +64,19 @@ test('who can put in a word: one person added by hand gives the job a note to pa
   await known.getByRole('button', { name: /Write a note/ }).click();
   const note = known.getByTestId('connection-note');
   const text = note.getByRole('textbox');
-  await expect(text).toHaveValue(/would you pass this on/);
-  await expect(text).toHaveValue(/I did: “Ran the pricing test/);
-  await expect(text).toHaveValue(/The job: https:\/\//);
+  // Three sentences: the job, one thing from the confirmed profile, and what is asked.
+  await expect(text).toHaveValue(
+    /^Hi Farah, I’d like to apply for the .+ role at .+\. At Lantern Labs \(fictional\) I [a-z]+ .+\. Could you pass this on to whoever is hiring for it\? https:\/\/\S+$/,
+  );
   await expect(text).not.toHaveValue(/₹|lakh/);
   expect(await opened()).toEqual([]);
-  await note.getByTestId('note-whatsapp').click();
+  // On a phone the one button at the foot is the note's, not the page's.
+  const isPhone = (page.viewportSize()?.width ?? 0) <= 640;
+  if (isPhone) {
+    await expect(page.getByRole('link', { name: /^Start pitch/ }).last()).toBeHidden();
+    await expect(note.getByTestId('note-whatsapp-pinned')).toBeInViewport();
+  }
+  await note.getByTestId(isPhone ? 'note-whatsapp-pinned' : 'note-whatsapp').click();
   await expect(note.getByRole('status')).toContainText('press send there');
   const urls = await opened();
   expect(urls).toHaveLength(1);
@@ -95,6 +102,10 @@ test('a search party: join by link, a number shown only by choice, a page shared
   await page.getByRole('button', { name: 'Start the party' }).click();
   await expect(page).toHaveURL(/\/groups\/\d+$/);
   const party = new URL(page.url()).pathname;
+  // One member: no week, no pages and no box to write in yet.
+  await expect(page.getByTestId('only-you')).toBeVisible();
+  await expect(page.getByTestId('party-week')).toHaveCount(0);
+  await expect(page.getByTestId('composer-post')).toHaveCount(0);
   await page.getByTestId('party-invite').click();
   await page.getByTestId('make-party-link').click();
   const link = (await page.getByTestId('invite-link').innerText()).trim();
@@ -120,7 +131,7 @@ test('a search party: join by link, a number shown only by choice, a page shared
   await page.goto('/matches');
   const job = page.getByTestId('match-row').getByRole('link', { name: JOB, exact: true }).first();
   await page.goto((await job.getAttribute('href')) as string);
-  await page.getByRole('button', { name: `Start pitch for ${JOB}` }).click();
+  await startPitchHere(page, JOB);
   await expect(page).toHaveURL(/\/pitches\/\d+$/);
   await expect(async () => {
     await page.goto(party);
@@ -158,7 +169,7 @@ test('your search in one picture: made here, without a name until it is ticked',
   await page.reload();
   await page.getByRole('button', { name: 'Make a picture' }).click();
   const picture = page.getByTestId('search-picture');
-  await expect(picture).toHaveAttribute('aria-label', /^My job search, .*Sent 12, Replied 4/);
+  await expect(picture).toHaveAttribute('aria-label', /^My job search, .*Sent 12, Heard back 4/);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Save picture' }).click(),

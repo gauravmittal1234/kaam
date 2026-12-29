@@ -395,11 +395,11 @@
 }
 @container wr (min-width: 960px) {
   .me-page {
-    padding: 40px 48px 28px;
+    padding: 32px 48px 24px;
   }
   .me-board {
     gap: 40px;
-    padding: 48px 48px 44px;
+    padding: 40px 48px 36px;
     border-bottom-width: 16px;
   }
   .me-round {
@@ -428,7 +428,7 @@
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    padding: 44px 0 0;
+    padding: 36px 0 0;
   }
   .me-strip li {
     position: relative;
@@ -477,13 +477,13 @@
     box-shadow: inset 0 0 0 4px #fff;
   }
   .me-title {
-    font-size: 46px;
+    font-size: 40px;
     letter-spacing: -0.035em;
   }
   .me-about {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
     gap: 32px;
-    padding: 76px 0 0;
+    padding: 48px 0 0;
   }
   .me-first {
     font-size: 36px;
@@ -491,26 +491,26 @@
     letter-spacing: -0.025em;
   }
   .me-line {
-    padding-top: 80px;
+    padding-top: 48px;
   }
   .me-line > .me-title {
-    margin: 0 0 40px;
+    margin: 0 0 24px;
   }
   /* The line turns at every station: each stop is three sides of a box, open to one side. */
   .me-stop {
-    --turn: 72px;
+    --turn: 56px;
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 40px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 32px;
     margin-top: calc(var(--thick) * -1);
-    padding: 56px 40px 68px 72px;
+    padding: 40px 0 44px 56px;
     border: var(--thick) solid var(--line);
     border-right: 0;
     border-radius: var(--turn) 0 0 var(--turn);
     margin-right: var(--turn);
   }
   .me-stop:nth-child(even) {
-    padding: 56px 72px 68px 40px;
+    padding: 40px 56px 44px 0;
     border: var(--thick) solid var(--line);
     border-left: 0;
     border-radius: 0 var(--turn) var(--turn) 0;
@@ -532,10 +532,10 @@
     border-bottom-width: 0;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-    padding-bottom: 24px;
+    padding-bottom: 8px;
   }
   .me-stop .me-stophead::before {
-    top: 56px;
+    top: 40px;
     left: calc(var(--thick) / -2 - 22px);
     width: 44px;
     height: 44px;
@@ -552,8 +552,8 @@
     box-shadow: inset 0 0 0 6px #fff;
   }
   .me-job {
-    font-size: 38px;
-    line-height: 1.05;
+    font-size: 32px;
+    line-height: 1.1;
     letter-spacing: -0.035em;
   }
   .me-place {
@@ -565,34 +565,35 @@
   }
   .me-what:not(:empty) {
     align-content: start;
-    gap: 20px;
+    gap: 16px;
     margin-top: 0;
   }
   .me-lead {
-    padding: 28px 28px 24px;
+    padding: 24px 28px 20px;
     border-radius: 12px;
   }
   .me-lead p {
     font-size: 21px;
   }
   .me-big {
-    font-size: 104px;
+    font-size: 76px;
   }
   .me-big.is-mid {
-    font-size: 84px;
+    font-size: 64px;
   }
   .me-big.is-long {
-    font-size: 66px;
+    font-size: 56px;
   }
   .is-study {
-    padding-top: 64px;
+    padding-top: 40px;
   }
+  /* What was studied on the left, where and when beside it. */
   .is-study .me-stop {
     display: block;
-    padding-block: 32px;
+    padding-block: 28px;
   }
   .is-study .me-stop .me-stophead::before {
-    top: 32px;
+    top: 28px;
   }
   .is-study .me-stop:first-child {
     padding-top: 0;
@@ -600,13 +601,23 @@
   .is-study .me-stop:first-child .me-stophead::before {
     top: 0;
   }
+  .is-study .me-stophead {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 2px 32px;
+  }
+  .is-study .me-stophead > :not(.me-job) {
+    grid-column: 2;
+    margin: 0;
+  }
   .is-study .me-job {
+    grid-row: 1 / span 2;
     font-size: 28px;
   }
   .me-exits {
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 44px 40px;
-    padding: 88px 0 0;
+    padding: 48px 0 0;
   }
   .me-exits .is-wide {
     grid-column: 1 / -1;

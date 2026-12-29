@@ -144,6 +144,11 @@
   .words {
     font: 400 14px/24px var(--body);
   }
+  /* The whole pitch is these two lines here: written out slowly, the card starts almost blank. */
+  .words span,
+  .words mark {
+    animation: none;
+  }
   .subject {
     font: var(--t-label);
   }

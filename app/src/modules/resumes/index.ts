@@ -22,6 +22,7 @@ export {
   pitchFileNames,
   pitchResumeFile,
 } from './pitch-files';
+export { reviewResume } from './review/engine';
 export { applyReviewEdits, type Reviewed } from './review/service';
 export { askedSkills } from './review/skills';
 export type { AimJob, Edit as ReviewEdit } from './review/types';

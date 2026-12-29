@@ -23,8 +23,9 @@
   height: 32px;
   font-size: 12px;
 }
+/* One step darker than the soft panels it stands on. */
 .t0 {
-  background: var(--ind-soft);
+  background: var(--ind-band);
   color: var(--ind-press);
 }
 .t1 {

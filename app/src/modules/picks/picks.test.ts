@@ -125,6 +125,33 @@ describe('the morning email', () => {
     );
   });
 
+  it('puts a job whose pitch can go today before one with no address yet', async () => {
+    await role('Senior Product Manager, Checkout');
+    const reachable = await addCompany('Harbourline (fictional)');
+    await getPool().query(
+      `UPDATE companies SET website_domain = 'harbourline.example' WHERE id = $1`,
+      [reachable],
+    );
+    await getPool().query(
+      `INSERT INTO company_research_pages (company_id, url, kind, text, contact_emails, fetched_at)
+       VALUES ($1, 'https://harbourline.example/careers', 'careers', 'x', '{careers@harbourline.example}', now())`,
+      [reachable],
+    );
+    // Older, so it would come second on the score and the date alone.
+    await addOpenRole({
+      companyId: reachable,
+      title: 'Senior Product Manager, Freight',
+      postedAt: at('01:00', 26),
+    });
+    await recompute();
+    await setPicksOn(asha, true, { now: EVENING_BEFORE });
+    await runMorningPicks({ now: at('08:05') });
+    expect(await titles(at('10:00'))).toEqual([
+      'Senior Product Manager, Freight',
+      'Senior Product Manager, Checkout',
+    ]);
+  });
+
   it('goes once a day, however often the worker runs or two run at once', async () => {
     await role('Senior Product Manager, Checkout');
     await recompute();
@@ -142,6 +169,26 @@ describe('the morning email', () => {
     // Nothing new: no email.
     await runMorningPicks({ now: at('08:00', 30) });
     expect(sent).toHaveLength(2);
+  });
+
+  it('drops a pick once it was sent, applied with or answered, and keeps a draft', async () => {
+    const checkout = await role('Senior Product Manager, Checkout');
+    const billing = await role('Senior Product Manager, Billing');
+    await recompute();
+    await setPicksOn(asha, true, { now: EVENING_BEFORE });
+    await runMorningPicks({ now: at('08:05') });
+    const pitch = (roleId: number, sentOn: string | null) =>
+      getPool().query(
+        `INSERT INTO pitches (user_id, role_id, company_id, status, stage, self_sent_on,
+           self_sent_via, self_sent_stage)
+         VALUES ($1, $2, $3, 'needs_review', 'done', $4::date,
+           CASE WHEN $4::date IS NULL THEN NULL ELSE 'linkedin' END,
+           CASE WHEN $4::date IS NULL THEN NULL ELSE 'not_a_fit' END)`,
+        [asha, roleId, company, sentOn],
+      );
+    await pitch(checkout, '2026-12-28');
+    await pitch(billing, null);
+    expect(await titles(at('10:00'))).toEqual(['Senior Product Manager, Billing']);
   });
 
   it('leaves out old, saved, dismissed, closed, pitched and repeated jobs', async () => {

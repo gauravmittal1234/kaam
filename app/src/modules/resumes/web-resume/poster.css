@@ -419,7 +419,7 @@
 }
 @container wr (min-width: 700px) {
   .po-first {
-    min-height: var(--wr-screen);
+    min-height: min(820px, var(--wr-screen));
     padding: 28px 4cqi 32px;
   }
   .po-name {
@@ -433,7 +433,7 @@
     font-size: 36px;
   }
   .po-band {
-    padding: 72px 4cqi 84px;
+    padding: 48px 4cqi 56px;
   }
   .po-say {
     grid-template-columns: 3fr 9fr;
@@ -535,7 +535,7 @@
     gap: 48px 4cqi;
   }
   .po-end {
-    padding: 72px 4cqi 20px;
+    padding: 48px 4cqi 20px;
   }
   .po-contact {
     margin-bottom: 72px;

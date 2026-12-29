@@ -30,7 +30,7 @@ import {
   insertRun,
   inTransaction,
   isAppliedWith,
-  lastSentThreadTo,
+  loadPitchesTo,
   listOwnPitches,
   listOwnSentPitches,
   loadClaims,
@@ -48,7 +48,7 @@ import {
   updatePitch,
   type PitchRow,
 } from './queries';
-import { RECIPIENT_WEEKLY_CAP_DAYS } from './recipients';
+import { lookBackFrom, mailboxOf, notYet, notYetText } from './limits';
 import {
   DOC_KINDS,
   SIZE_TIERS,
@@ -87,10 +87,23 @@ export {
   retirePitch,
   setSelfSentStage,
 } from './self-sent';
-export { isDoNotContact, isSendableAddress, mailboxOf } from './people';
+export { isDoNotContact, isSendableAddress } from './people';
+export {
+  freeDay,
+  isSharedInbox,
+  lookBackFrom,
+  mailboxOf,
+  notYet,
+  notYetText,
+  SHARED_INBOX_PITCHES_PER_DAY,
+  type NotYet,
+  type PitchToAddress,
+} from './limits';
 export { addDoNotContact, forgetPerson } from './removal';
-export { findPeopleForRole, runCompanyPeopleUpkeep } from './company-people';
+export { findPeopleForRole, isFinderOn, runCompanyPeopleUpkeep } from './company-people';
+export { knownRecipients, type KnownRecipient, type RoleToReach } from './known-recipients';
 export { preferredTitleIn, typesToFind, type FoundType } from './finder-rules';
+export { SIZE_BLOCKER } from './recipients';
 export { contactHelpText, contactOptionLabel } from './format';
 export { writeCheckedParagraphs, type CheckedParagraphs } from './message';
 export {
@@ -529,18 +542,11 @@ export async function setVoiceIntroIncluded(
   });
 }
 
-const dayText = (date: Date) =>
-  new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Kolkata',
-  }).format(date);
-
 /**
  * Approve exactly what the pitch holds now: subject, body, attachments, recipients. The
  * fingerprint of that content is stored; any later change voids the approval. Checked
  * here, before anything is recorded: the do-not-contact list, and that neither the main
- * recipient nor the copy has had a new pitch through Rolish this week from anyone.
+ * recipient nor the copy has had as many new pitches through Rolish as one address may (`notYet`).
  */
 export async function approvePitch(
   userId: number,
@@ -569,17 +575,14 @@ export async function approvePitch(
     }
 
     const first = [state.plan.to, state.plan.cc].filter((item) => item !== null);
-    const since = new Date(now.getTime() - RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
     // Locks are taken in a fixed order so two approvals cannot wait on each other.
-    for (const email of first.map((item) => item.email as string).sort()) {
-      await lockKey(tx, `pitch-recipient:${email}`);
-      const last = await lastSentThreadTo(tx, email, since, pitchId);
-      if (last) {
-        const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
-        throw errors.conflict(
-          `${email} has already had a new pitch through Rolish this week, and we hold to one a week per person. You can approve this from ${dayText(free)}, or choose someone else.`,
-        );
-      }
+    for (const mailbox of [
+      ...new Set(first.map((item) => mailboxOf(item.email as string))),
+    ].sort()) {
+      await lockKey(tx, `pitch-recipient:${mailbox}`);
+      const lately = await loadPitchesTo(tx, mailbox, lookBackFrom(now), pitchId);
+      const wait = notYet(mailbox, lately, userId, now);
+      if (wait) throw errors.conflict(notYetText(wait));
     }
 
     const hash = approvalHash(state.content);

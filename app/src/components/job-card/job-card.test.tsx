@@ -39,9 +39,26 @@ describe('JobCard', () => {
     expect(shown).not.toContain('style=');
   });
 
-  it('says there is no pay in the quiet line, and puts the first reason where it would be', () => {
+  it('keeps the line of the pay on a card when there is none', () => {
     const shown = html(
       <JobCard
+        company="A"
+        title="B"
+        pay={null}
+        fit={<Fit score={64} />}
+        reasons={[<p key="a">First</p>]}
+      />,
+    );
+    const at = ['Pay not stated', 'Good fit', 'First'].map((text) => shown.indexOf(text));
+    expect(at.every((index) => index >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(shown.match(/Pay not stated/g)).toHaveLength(1);
+  });
+
+  it('says it in the quiet line of a row, and puts the first reason where it would be', () => {
+    const shown = html(
+      <JobCard
+        look="row"
         company="A"
         title="B"
         pay={null}

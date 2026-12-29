@@ -1,0 +1,65 @@
+/* One slim line: this week, and what is booked next. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 40px;
+  padding: 8px var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.part p {
+  min-width: 0;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.part b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.part a {
+  color: var(--ink2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  margin-left: auto;
+  font: var(--t-label);
+  color: var(--ind);
+}
+@media (max-width: 640px) {
+  .strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px 16px;
+  }
+  .part + .part {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .link {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,61 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { CompanyMark, Icon, type IconName } from '@/components/ui';
+import styles from './today.module.css';
+
+export interface Move {
+  key: string;
+  icon: IconName;
+  title: string;
+  /** The role and the company, or why. Untrusted text: shown as text only. */
+  about: ReactNode;
+  /** Whose mark stands beside it. Null: it is about no company, and the icon stands there. */
+  company: { name: string; logo: string | null } | null;
+  /** A deadline or a time, or the figure it is about. */
+  when: string | null;
+  isUrgent: boolean;
+  /** The one thing to do about it. */
+  action: ReactNode;
+}
+
+/** More than this is a list to work through on its own page. */
+const SHOWN = 5;
+
+/**
+ * What waits for the person, most pressing first, one line and one button each. Nothing is
+ * marked as done here: a row goes away once it is really done.
+ */
+export function TodayList({ moves }: { moves: Move[] }) {
+  const more = moves.length - SHOWN;
+  return (
+    <section className={styles.today} data-testid="next-steps" aria-labelledby="next-title">
+      <header>
+        <h2 id="next-title">Today</h2>
+        {more > 0 ? <Link href="/tracker">{more.toLocaleString('en-IN')} more</Link> : null}
+      </header>
+      <ol>
+        {moves.slice(0, SHOWN).map((move) => (
+          <li key={move.key} data-key={move.key} data-urgent={move.isUrgent || undefined}>
+            {move.company ? (
+              <CompanyMark name={move.company.name} logo={move.company.logo} />
+            ) : (
+              <span className={styles.icon}>
+                <Icon name={move.icon} />
+              </span>
+            )}
+            <div className={styles.line}>
+              <div className={styles.words}>
+                <h3>{move.title}</h3>
+                <p>
+                  <span>{move.about}</span>
+                  {move.when ? <b>{move.when}</b> : null}
+                </p>
+              </div>
+              <div className={styles.action}>{move.action}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

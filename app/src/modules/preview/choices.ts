@@ -24,3 +24,6 @@ export const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 export const MAX_RESUME_LETTERS = 50_000;
 export const RESUME_TYPES =
   '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/** For the old Word format, and for a Word file with a password: both start the same way. */
+export const OLD_WORD =
+  'That is an older Word file (.doc), or one with a password. In Word, choose File, then Save As, and pick “Word Document (.docx)” or “PDF”. Then add the new file, or paste the text instead.';

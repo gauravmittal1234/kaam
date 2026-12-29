@@ -212,6 +212,19 @@ const viewsFor = (reader: Reader): Record<MatchView, SQL> => {
   };
 };
 
+/** The two lists of jobs to choose from without these roles, whichever posting of the job it was. */
+const withoutRoles = (views: Record<MatchView, SQL>, roleIds: number[]): Record<MatchView, SQL> => {
+  if (roleIds.length === 0) return views;
+  const isNone = sql`NOT EXISTS (
+    SELECT 1 FROM roles g WHERE (g.id = r.id OR g.duplicate_of_role_id = r.id)
+      AND g.id = ANY(${sql.param(roleIds)}::int[]))`;
+  return {
+    ...views,
+    fits: sql`${views.fits} AND ${isNone}`,
+    outside: sql`${views.outside} AND ${isNone}`,
+  };
+};
+
 /** Points an old posting gives away in the order only. The score shown is not touched. */
 const staleness = (now: Date): SQL => {
   const olderThan = (days: number) =>
@@ -227,9 +240,10 @@ export async function loadMatchList(
   filters: MatchFilters,
   now: Date,
   reader: Reader = 'own',
+  leaveOut: number[] = [],
 ): Promise<MatchList> {
   const db = getDb();
-  const VIEW = viewsFor(reader);
+  const VIEW = withoutRoles(viewsFor(reader), leaveOut);
   const { rank } = COLUMNS[reader];
   const counted = await db.execute<Record<MatchView, number>>(sql`
     SELECT
@@ -240,7 +254,8 @@ export async function loadMatchList(
     ${LIVE(userId)}`);
   const counts = counted.rows[0] ?? { fits: 0, outside: 0, saved: 0, dismissed: 0 };
 
-  const where: SQL[] = [VIEW[filters.view]];
+  // Looked for by name, it is found wherever it stands.
+  const where: SQL[] = [(filters.search ? viewsFor(reader) : VIEW)[filters.view]];
   if (filters.search) {
     const pattern = likePattern(filters.search);
     where.push(sql`(r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
@@ -401,7 +416,9 @@ export async function loadItemsByRole(userId: number, roleIds: number[]): Promis
 export async function loadFilterFacts(
   userId: number,
   filters: Pick<MatchFilters, 'view' | 'search'>,
+  leaveOut: number[] = [],
 ): Promise<FilterFacts[]> {
+  const views = withoutRoles(viewsFor('own'), filters.search ? [] : leaveOut);
   const pattern = likePattern(filters.search);
   const result = await getDb().execute<{
     cities: string[] | null;
@@ -418,7 +435,7 @@ export async function loadFilterFacts(
              WHERE ${GROUP} AND l.deleted_at IS NULL AND l.india_city IS NOT NULL) AS cities,
            (SELECT bool_or(${IS_REMOTE})
               FROM roles g WHERE ${GROUP}) AS is_remote
-    ${LIVE(userId)} AND ${viewsFor('own')[filters.view]}
+    ${LIVE(userId)} AND ${views[filters.view]}
       AND (r.title ILIKE ${pattern} ESCAPE '\\' OR c.name ILIKE ${pattern} ESCAPE '\\')`);
   return result.rows.map((row) => ({
     cities: row.cities ?? [],

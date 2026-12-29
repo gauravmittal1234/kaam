@@ -18,6 +18,7 @@ import { getRole } from '@/modules/roles';
 import {
   AddPerson,
   AiSortButton,
+  BringRow,
   ConnectionsBrowser,
   DeleteAllConnections,
   ExportGuide,
@@ -273,13 +274,7 @@ export default async function NetworkPage({
           }
         />
         {seats.length > 0 ? <WordBoard seats={seats} places={places} isSmall /> : null}
-        {overview.lastImport === null ? (
-          <Card className={styles.bring}>
-            <h2>Bring everyone at once</h2>
-            <p>LinkedIn gives you a file of your connections. Each job then shows who you know.</p>
-            <FirstStep />
-          </Card>
-        ) : null}
+        {overview.lastImport === null ? <BringRow /> : null}
       </Stack>
     </UploadResultProvider>
   );

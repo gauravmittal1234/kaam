@@ -10,7 +10,7 @@ import { addressFromName, addressProblem } from './address';
 import { buildResume } from './build';
 import { fileNameFor } from './files';
 import { resumePdf } from './pdf';
-import { publicDocument, publicSettings } from './public-copy';
+import { canBeReached, NOBODY_CAN_REACH, publicDocument, publicSettings } from './public-copy';
 import {
   countAddresses,
   DOWN,
@@ -155,7 +155,7 @@ const isTaken = (error: unknown): boolean => {
 export async function publishWebPage(userId: number, input: unknown): Promise<{ url: string }> {
   const parsed = publishSchema.safeParse(input);
   if (!parsed.success) throw errors.validation('Check the form and try again.');
-  const { address, contact, isListed } = parsed.data;
+  const { address, contact, isListed, isUnreachable } = parsed.data;
   const shows = (Object.keys(contact) as (keyof PageContact)[]).filter((line) => contact[line]);
   const problem = addressProblem(address);
   if (problem) throw errors.validation(problem);
@@ -166,6 +166,8 @@ export async function publishWebPage(userId: number, input: unknown): Promise<{ 
   if (copy.page.sections.length === 0) {
     throw errors.conflict('Every part of your resume is hidden, so there is nothing to publish.');
   }
+  // Nothing is shown that was not ticked, so this is asked and never assumed.
+  if (!isUnreachable && !canBeReached(copy.page)) throw errors.validation(NOBODY_CAN_REACH);
   // The file is made and kept first: a page is never up with a download that does not work.
   const fileKey = `resume-pages/${userId}/${randomBytes(16).toString('hex')}.pdf`;
   const { storage } = getPorts();

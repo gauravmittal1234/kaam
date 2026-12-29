@@ -79,7 +79,7 @@
 }
 
 /* ---- applications ---- */
-/* Sent, Replied, Interview, Offer. The bar is over the words; the current step is also named. */
+/* Sent, Heard back, Interview, Offer. The bar is over the words; the current step is also named. */
 .track {
   list-style: none;
   margin: 4px 0;
@@ -315,15 +315,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line2);
+  gap: 8px;
 }
 .ownWay[data-alone] {
   justify-content: center;
-  border: 0;
-  padding: 0;
 }
 /* Discarding is there to be found, not to be pressed by mistake. */
 .ownWay > button[data-variant='ghost'] {
@@ -432,9 +427,25 @@
   color: var(--surface);
   text-wrap: balance;
 }
-.gone a {
+.goneActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 24px;
+}
+.goneActs a {
   border-color: transparent;
+}
+.goneActs a + a {
+  color: var(--surface);
+}
+.goneActs a + a:hover {
+  background: var(--ink2);
+}
+.onPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 .flight {
   width: 100%;

@@ -4,7 +4,6 @@ import {
   Card,
   CardHeader,
   CompanyMark,
-  EmptyState,
   Icon,
   InboxReply,
   InboxThread,
@@ -116,7 +115,7 @@ function eventsOf({ pitchId, stage, timeline }: OwnApplication): ThreadEvent[] {
   const icon = stage === 'interview' ? 'calendar' : stage === 'offer' ? 'star' : null;
   return timeline.map((event, index) => ({
     id: `e${event.id}`,
-    text: event.text,
+    text: `${event.line}.`,
     at: event.occurredAt,
     open:
       icon && index === timeline.length - 1
@@ -162,25 +161,29 @@ export function OwnThreadView({
               <span>{THREAD_ON_HOLD}</span>
             </p>
           </InboxReply>
-        ) : null
+        ) : stage === 'not_moving_forward' ? null : (
+          <InboxReply>
+            <p className={styles.notice} data-testid="thread-waits">
+              <Icon name="info" size="sm" />
+              <span>
+                What {thread.companyName} writes to you arrives here. You can write back once they
+                message you, plan an interview or make an offer.
+              </span>
+            </p>
+          </InboxReply>
+        )
       }
     >
       <StageSeen application={application} />
       {unread ? <ThreadSeenMarker applicationId={thread.applicationId} side="candidate" /> : null}
-      {thread.messages.length === 0 && !isOlder ? (
-        <EmptyState art="messages" title="No messages yet">
-          When the hiring team writes to you, it appears here and you can reply.
-        </EmptyState>
-      ) : (
-        <Thread
-          messages={thread.messages}
-          events={application ? eventsOf(application) : undefined}
-          mine="candidate"
-          path={`/messages/hiring/${thread.applicationId}`}
-          hasOlder={thread.hasOlder}
-          isOlder={isOlder}
-        />
-      )}
+      <Thread
+        messages={thread.messages}
+        events={application ? eventsOf(application) : undefined}
+        mine="candidate"
+        path={`/messages/hiring/${thread.applicationId}`}
+        hasOlder={thread.hasOlder}
+        isOlder={isOlder}
+      />
     </InboxThread>
   );
 }

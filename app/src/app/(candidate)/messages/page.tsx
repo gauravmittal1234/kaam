@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ButtonLink, Card, EmptyState, OpenNewest, PageHeader, Stack } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { getCompanyLogos } from '@/modules/companies';
-import { listOwnApplications } from '@/modules/hiring';
+import { listOwnApplications, threadsOf } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -17,18 +17,24 @@ export default async function MessagesPage() {
     listConversations(user.id),
     listOwnApplications(user.id),
   ]);
-  const threads = applications.filter((item) => item.messageCount > 0);
+  const threads = threadsOf(applications);
   const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
   const isEmpty = conversations.length === 0 && threads.length === 0;
   // Without a profile there are no jobs to write to: the way starts one step before.
   const hasProfile = !isEmpty || (await getConfirmedProfile(user.id)) !== null;
+  // The newest one that waits for an answer, and only then the newest.
   const [newest] = [
-    ...conversations.map((item) => ({ href: `/messages/${item.pitchId}`, at: item.lastAt })),
+    ...conversations.map((item) => ({
+      href: `/messages/${item.pitchId}`,
+      at: item.lastAt,
+      waits: item.needsAnswer,
+    })),
     ...threads.map((item) => ({
       href: `/messages/hiring/${item.applicationId}`,
-      at: item.lastMessageAt ?? new Date(0),
+      at: item.latest.at,
+      waits: item.needsAnswer,
     })),
-  ].sort((a, b) => b.at.getTime() - a.at.getTime());
+  ].sort((a, b) => Number(b.waits) - Number(a.waits) || b.at.getTime() - a.at.getTime());
   return (
     <Stack>
       {isEmpty ? <PageHeader title="Messages" /> : null}

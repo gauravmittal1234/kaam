@@ -366,7 +366,7 @@ export async function stopAnsweredFollowUps(limit: number, now: Date): Promise<n
 
 /**
  * The candidate says where a sent pitch stands now. Pending follow-ups stop. For one they
- * sent themself they set every stage, "Replied" too: Rolish cannot see any of it.
+ * sent themself they set every stage, "Heard back" too: Rolish cannot see any of it.
  */
 export async function setStage(
   userId: number,

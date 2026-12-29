@@ -7,6 +7,7 @@ import {
   deleteOldPeople,
   loadCompanyPeople,
   loadLookup,
+  loadPeopleOfCompanies,
   loadPersonByName,
   saveLookup,
   type CompanyPerson,
@@ -242,16 +243,42 @@ export async function storedChoices(input: {
   now?: Date;
 }): Promise<Choice<CompanyPerson>[]> {
   if (!isFinderOn()) return [];
-  const role = readRole(input.role);
-  const departments = new Set(lookupsFor(input.type, role));
-  if (input.type === 'hiring_manager') departments.add('executive');
-  const people = await storedPeople(input.company, [...departments], input.now ?? new Date());
+  const departments = departmentsFor(input.type, input.role);
+  const people = await storedPeople(input.company, departments, input.now ?? new Date());
+  return choicesAmong(people, input).slice(0, ALTERNATES);
+}
+
+/** The departments a type is looked for in, among people who are stored already. */
+function departmentsFor(type: FoundType, role: RoleToFindFor): FinderDepartment[] {
+  const departments = new Set(lookupsFor(type, readRole(role)));
+  if (type === 'hiring_manager') departments.add('executive');
+  return [...departments];
+}
+
+/** The best first of these people for one type. */
+export function choicesAmong(
+  people: CompanyPerson[],
+  input: { type: FoundType; role: RoleToFindFor; tier: SizeTier | null; taken: string[] },
+): Choice<CompanyPerson>[] {
+  const departments = departmentsFor(input.type, input.role);
   return choose(
     input.type,
-    role,
-    people.filter((person) => !input.taken.includes(person.email)),
+    readRole(input.role),
+    people.filter(
+      (person) => departments.includes(person.department) && !input.taken.includes(person.email),
+    ),
     input.tier,
-  ).slice(0, ALTERNATES);
+  );
+}
+
+/** Everybody stored at these companies, by company. Never searches, so it costs nothing. */
+export async function storedAt(
+  companyIds: number[],
+  now: Date,
+): Promise<Map<number, CompanyPerson[]>> {
+  return isFinderOn()
+    ? loadPeopleOfCompanies(companyIds, daysBefore(now, PEOPLE_KEPT_DAYS))
+    : new Map();
 }
 
 /** Somebody found at the company before, by name: saves a paid search for their address. */

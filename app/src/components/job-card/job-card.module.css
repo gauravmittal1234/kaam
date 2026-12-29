@@ -173,6 +173,11 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
+.noAmount {
+  font: var(--t-body);
+  line-height: 24px;
+  color: var(--mute);
+}
 @container (max-width: 599px) {
   /* Said by its absence: there is no room to spare for it, only to hear it. */
   .meta > .noPay {
@@ -216,6 +221,27 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
+}
+/* A narrow card: every fact on a line of its own, from the edge, and under them how it goes out
+   beside what to do. */
+@container (max-width: 599px) {
+  .job[data-look='card'] .last {
+    flex-wrap: wrap;
+  }
+  .job[data-look='card'] .reasons {
+    flex: 0 0 100%;
+  }
+  .job[data-look='card'] .status {
+    flex: 0 1 auto;
+  }
+  .job[data-look='card'] .pay {
+    white-space: nowrap;
+  }
+}
+@container (max-width: 400px) {
+  .job[data-look='card'] > .body > :is(.first, .last) {
+    grid-column: 1 / -1;
+  }
 }
 /* In little room the strongest one is enough to see. The others are read out. */
 @container (max-width: 599px) {
@@ -431,6 +457,11 @@
     }
     .job[data-look='card'] .last .status {
       order: 2;
+    }
+    /* How it goes out stands over the button: beside it there is no room for the words. */
+    .job[data-look='card'] .last:has(.actions > :not([data-corner])) .status:has([data-route]) {
+      order: 0;
+      flex: 0 0 100%;
     }
     .job[data-look='card'] .actions > [data-corner='icon'] {
       margin-right: -8px;
