@@ -5,10 +5,10 @@ Two independent, strict AI judges used the version of review 16's fixes (`e71b2b
 | Side | 1440 | 390 | Review 16 (1440 / 390) |
 |---|---|---|---|
 | Candidate | 7.1 | 6.7 | 6.7 / 6.9 |
-| Hiring | 6.3 | 6.3 | see `16-panel.md` |
-| Public pages and website | 6.9 | 6.9 | see `16-panel.md` |
+| Hiring | 6.3 | 6.3 | 7.1 / 6.9 |
+| Public pages and website | 6.9 | 6.9 | 7.3 / 7.3 |
 
-The candidate side went up on a computer and slightly down on a phone. The goal is 10; no side is there.
+The candidate side went up on a computer and slightly down on a phone. Hiring scored lower: this judge tried a brand-new hiring account and an offer, which the last one had not. The goal is 10; no side is there.
 
 ## Candidate, by screen (1440 / 390)
 Sign in 8/8. First-run guide 7/7. Upload 8/8. Profile check 7/6. Preferences 7/7. Home 5/5. Jobs 8/7. Empty search 7/7. Job page 7/7. Start a pitch 6/6. Review and send 7/6. Apply on Rolish 7/7. Note to a friend 7/7. Applications 8/7. One application 6/6. Your plan 7/7. Interviews and offers 7/7. Prep 7/7. Messages 8/7. Resume and templates 8/7. Resume check 8/5. Web resume 8/7. Tell it out loud 7/7. Network 7/7. Groups 7/7. Insiders 5/5. Account 7/7. Menu and search 7/7.
