@@ -140,7 +140,7 @@ export async function findInHiringAction(
         ...applicants.map((item) => ({
           href: `/hiring/applications/${item.applicationId}`,
           label: item.name,
-          hint: item.roleTitle,
+          hint: item.job ?? item.roleTitle,
           icon: 'user' as const,
         })),
         ...roles.map((role) => ({

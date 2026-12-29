@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { signOutAction } from '@/app/actions/auth';
 import { AccountMenu, type MenuLink } from './AccountMenu';
-import type { FindItems } from './find-places';
+import type { FindItems, Place } from './find-places';
 import { NavTabs, type NavLink } from './NavTabs';
 import { QuickSearch } from './QuickSearch';
 import styles from './Shell.module.css';
@@ -29,6 +29,8 @@ export interface TopBarProps {
    * among the person's own things.
    */
   search?: { label: string; href?: string; find?: FindItems };
+  /** Pages the search also finds: a part of a section, or something to do. */
+  pages?: Place[];
   /** A page open to anyone that has a way in for those who have an account. */
   hasSignIn?: boolean;
   /** For someone whose session is not an ordinary one (the staff desk). */
@@ -43,6 +45,7 @@ export function TopBar({
   user,
   menu,
   search,
+  pages = [],
   hasSignIn,
   signOut = signOutAction,
 }: TopBarProps) {
@@ -53,11 +56,16 @@ export function TopBar({
         <span className={styles.spacer} />
         {user && links?.length ? (
           <QuickSearch
-            places={[...links, ...(menu?.flat() ?? [])].map(({ href, label, icon }) => ({
-              href,
-              label,
-              icon,
-            }))}
+            places={[
+              ...links.map(({ href, label, icon }) => ({ href, label, icon })),
+              ...(menu?.flat() ?? []).map(({ href, label, icon, words }) => ({
+                href,
+                label,
+                icon,
+                words,
+              })),
+              ...pages,
+            ]}
             wordsHref={search?.href}
             wordsLabel={search?.label}
             find={search?.find}

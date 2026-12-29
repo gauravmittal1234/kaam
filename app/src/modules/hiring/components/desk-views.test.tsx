@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { TeamInterviewsCard } from '@/modules/interviews/components';
+import { ToastProvider } from '@/components/ui';
 import type { AttentionItem } from '../inbox';
 import type { CompanyRoleSummary } from '../roles';
 import { TeamView } from './CompanyViews';
@@ -69,7 +70,7 @@ describe('roles nobody came for', () => {
         isInReview
       />,
     );
-    expect(waiting).toContain('Not open to apply yet');
+    expect(waiting).toContain('Waiting for review');
     expect(waiting).not.toContain('/edit"');
   });
   it('from a job board can be posted here, and a closed one asks for nothing', () => {
@@ -83,17 +84,21 @@ describe('roles nobody came for', () => {
 describe('the interviews of one applicant', () => {
   const card = (isDoorShown: boolean) =>
     renderToStaticMarkup(
-      <TeamInterviewsCard
-        applicationId={7}
-        interviews={[]}
-        isClosed={false}
-        isDoorShown={isDoorShown}
-        now={now}
-      />,
+      <ToastProvider>
+        <TeamInterviewsCard
+          applicationId={7}
+          candidateName="Asha Sample"
+          interviews={[]}
+          busy={[]}
+          isClosed={false}
+          isDoorShown={isDoorShown}
+          now={now}
+        />
+      </ToastProvider>,
     );
   it('has the button only when the head of the page does not', () => {
     expect(card(false)).toMatch(/<button[^>]*>(?:(?!<\/button>).)*Plan interview/);
-    expect(card(true)).not.toContain('<button');
+    expect(card(true)).not.toMatch(/<button[^>]*>(?:(?!<\/button>).)*Plan interview/);
   });
 });
 

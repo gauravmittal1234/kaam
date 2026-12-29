@@ -8,8 +8,9 @@
  */
 import { recordAudit } from '@/lib/audit';
 import type { DbOrTx } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { errors } from '@/lib/errors';
-import { writeMoment } from '@/lib/india-time';
+import { indiaClock, writeMoment } from '@/lib/india-time';
 import { getLogger } from '@/lib/logger';
 import { askToNotify, notifyWithLeave, type NoticeLeave } from '@/modules/application-notices';
 import {
@@ -35,6 +36,7 @@ import {
   inTransaction,
   loadApplicationIdOf,
   loadBooked,
+  loadBusy,
   loadForApplication,
   loadForCalendar,
   loadOwn,
@@ -48,6 +50,7 @@ import {
   type InterviewRow,
 } from './queries';
 import {
+  clashesWith,
   FORMAT_LABEL,
   MAX_PER_APPLICATION,
   MAX_ROUNDS,
@@ -55,10 +58,11 @@ import {
   type InterviewFormat,
   type InterviewSource,
   type OwnInterview,
+  type TeamBusy,
   type TeamInterview,
 } from './types';
 
-export type { Interview, InterviewSlot, OwnInterview, TeamInterview } from './types';
+export type { Interview, InterviewSlot, OwnInterview, TeamBusy, TeamInterview } from './types';
 
 /** Job kind. The handler is registered in ./jobs.ts. */
 export const INTERVIEW_UPKEEP_JOB = 'interviews.upkeep';
@@ -168,6 +172,68 @@ function assertNotClosed(application: SharedApplication): void {
   }
 }
 
+async function busyOf(
+  db: DbOrTx,
+  { companyId, userId }: HiringActor,
+  now: Date,
+): Promise<TeamBusy[]> {
+  return (await loadBusy(db, companyId, now)).map((row) => ({
+    interviewId: row.interviewId,
+    applicationId: row.applicationId as number,
+    kind: row.kind,
+    from: indiaClock(row.startsAt),
+    to: indiaClock(row.endsAt),
+    candidateName: row.candidateName,
+    roleTitle: row.roleTitle,
+    organiserName: row.organiserName,
+    isYours: row.organiserUserId === userId,
+  }));
+}
+
+/** What the team has booked and on offer, to draw beside the times somebody is choosing. */
+export async function listTeamBusy(
+  actor: HiringActor,
+  { now = new Date() }: Clock = {},
+): Promise<TeamBusy[]> {
+  return busyOf(getDb(), actor, now);
+}
+
+/**
+ * The times as they are stored. One that runs into something else of the team's is refused until
+ * it is meant, since two people may be interviewing. A time already on offer to another goes to
+ * whoever accepts first. One that this person has booked already can only be for somebody else to
+ * take, so it may stand beside the first.
+ */
+async function slotsFor(
+  tx: DbOrTx,
+  actor: HiringActor,
+  proposal: { slots: Date[]; minutes: number; isOverlapMeant: boolean },
+  { applicationId, interviewId, now }: { applicationId: number; interviewId?: number; now: Date },
+): Promise<{ startsAt: Date; mayOverlap: boolean }[]> {
+  // Two teammates offering at once take turns, so the second sees what the first offered.
+  await lockKey(tx, `team-times:${actor.companyId}`);
+  const busy = (await busyOf(tx, actor, now)).filter((each) => each.interviewId !== interviewId);
+  return proposal.slots.map((startsAt) => {
+    const end = new Date(startsAt.getTime() + proposal.minutes * 60_000);
+    const clashes = clashesWith(indiaClock(startsAt), indiaClock(end), busy);
+    const own = clashes.find(
+      (each) => each.applicationId === applicationId && each.kind === 'booked',
+    );
+    if (own) {
+      throw errors.conflict(
+        `${own.candidateName} already has an interview with you on ${writeMoment(startsAt)}.`,
+      );
+    }
+    const [first] = clashes;
+    if (first && !proposal.isOverlapMeant) {
+      throw errors.conflict(
+        `${writeMoment(startsAt)} is ${first.kind === 'booked' ? 'booked with' : 'on offer to'} ${first.candidateName}. Say that you mean it, or choose another time.`,
+      );
+    }
+    return { startsAt, mayOverlap: clashes.some((each) => each.isYours && each.kind === 'booked') };
+  });
+}
+
 /** Offer the candidate up to five times. The application moves on to Interview. */
 export async function proposeInterview(
   actor: HiringActor,
@@ -175,7 +241,7 @@ export async function proposeInterview(
   input: unknown,
   { now = new Date() }: Clock = {},
 ): Promise<{ interviewId: number }> {
-  const { slots, ...proposal } = readProposal(input, now);
+  const { slots, isOverlapMeant, ...proposal } = readProposal(input, now);
   const made = await withCompanyApplication(actor, applicationId, async (tx, application) => {
     assertNotClosed(application);
     const count = await countForApplication(tx, applicationId);
@@ -185,6 +251,12 @@ export async function proposeInterview(
     if (count.total >= MAX_PER_APPLICATION) {
       throw errors.conflict('This application has as many interviews as Rolish can hold.');
     }
+    const times = await slotsFor(
+      tx,
+      actor,
+      { slots, minutes: proposal.durationMinutes, isOverlapMeant },
+      { applicationId, now },
+    );
     const interviewId = await insertInterview(tx, {
       ...proposal,
       source: 'rolish',
@@ -199,7 +271,7 @@ export async function proposeInterview(
       createdAt: now,
       updatedAt: now,
     });
-    await insertSlots(tx, interviewId, 1, slots);
+    await insertSlots(tx, interviewId, 1, times);
     await openReplies(tx, applicationId, now);
     await moveStageForward(tx, application, 'interview', actor.userId, now);
     await followStage(tx, application.candidateUserId, application.pitchId, 'interview', now);
@@ -220,7 +292,7 @@ export async function proposeNewTimes(
   input: unknown,
   { now = new Date() }: Clock = {},
 ): Promise<void> {
-  const { slots, ...proposal } = readProposal(input, now);
+  const { slots, isOverlapMeant, ...proposal } = readProposal(input, now);
   const changed = await asTeam(actor, interviewId, now, async (tx, row, application) => {
     assertNotClosed(application);
     if (row.round >= MAX_ROUNDS) {
@@ -229,6 +301,12 @@ export async function proposeNewTimes(
     if (row.status === 'booked' && (await countForApplication(tx, application.id)).open > 0) {
       throw errors.conflict('Times are already on offer for this application. Settle those first.');
     }
+    const times = await slotsFor(
+      tx,
+      actor,
+      { slots, minutes: proposal.durationMinutes, isOverlapMeant },
+      { applicationId: application.id, interviewId, now },
+    );
     await updateInterview(
       tx,
       interviewId,
@@ -243,7 +321,7 @@ export async function proposeNewTimes(
       },
       now,
     );
-    await insertSlots(tx, interviewId, row.round + 1, slots);
+    await insertSlots(tx, interviewId, row.round + 1, times);
     await audit(tx, actor.userId, 'times_changed', interviewId, {
       wasBooked: row.startsAt !== null,
     });
@@ -364,8 +442,9 @@ export async function acceptSlot(
   try {
     booked = await asCandidate(userId, interviewId, now, async (tx, row, application) => {
       assertGoingOn(application);
-      const startsAt = await loadSlot(tx, interviewId, row.round, slotId);
-      if (!startsAt) throw errors.conflict(GONE);
+      const slot = await loadSlot(tx, interviewId, row.round, slotId);
+      if (!slot) throw errors.conflict(GONE);
+      const { startsAt, mayOverlap } = slot;
       // A second press on the same button.
       if (row.status === 'booked' && row.startsAt?.getTime() === startsAt.getTime()) return null;
       if (row.status !== 'proposed') throw errors.conflict(GONE);
@@ -381,6 +460,7 @@ export async function acceptSlot(
           startsAt,
           endsAt: new Date(startsAt.getTime() + row.durationMinutes * 60_000),
           bookedAt: now,
+          mayOverlap,
           givenUpStartsAt: null,
           givenUpEndsAt: null,
           sequence: row.sequence + 1,

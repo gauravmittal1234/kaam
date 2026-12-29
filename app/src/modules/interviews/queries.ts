@@ -125,11 +125,9 @@ export async function insertSlots(
   tx: DbOrTx,
   interviewId: number,
   round: number,
-  times: Date[],
+  times: { startsAt: Date; mayOverlap: boolean }[],
 ): Promise<void> {
-  await tx
-    .insert(interviewSlots)
-    .values(times.map((startsAt) => ({ interviewId, round, startsAt })));
+  await tx.insert(interviewSlots).values(times.map((time) => ({ interviewId, round, ...time })));
 }
 
 export async function loadSlot(
@@ -137,9 +135,9 @@ export async function loadSlot(
   interviewId: number,
   round: number,
   slotId: number,
-): Promise<Date | null> {
+): Promise<{ startsAt: Date; mayOverlap: boolean } | null> {
   const [row] = await tx
-    .select({ startsAt: interviewSlots.startsAt })
+    .select({ startsAt: interviewSlots.startsAt, mayOverlap: interviewSlots.mayOverlap })
     .from(interviewSlots)
     .where(
       and(
@@ -149,7 +147,7 @@ export async function loadSlot(
       ),
     )
     .limit(1);
-  return row?.startsAt ?? null;
+  return row ?? null;
 }
 
 /** The names on one of the candidate's own pitches. Null for anyone else's. */
@@ -301,6 +299,56 @@ export const loadUpcomingForCompany = (companyId: number, now: Date) =>
     and(eq(interviews.status, 'booked'), gt(interviews.endsAt, now), companyMayAct()),
     [asc(interviews.startsAt)],
   );
+
+/** Everything a company has booked or on offer that is still to come, soonest first. */
+export async function loadBusy(db: DbOrTx, companyId: number, now: Date) {
+  const about = {
+    interviewId: interviews.id,
+    applicationId: interviews.applicationId,
+    candidateName: applications.candidateName,
+    roleTitle: interviews.roleTitle,
+    organiserUserId: interviews.organiserUserId,
+    organiserName: users.displayName,
+  };
+  const ofCompany = and(
+    eq(interviews.companyId, companyId),
+    eq(interviews.source, 'rolish'),
+    companyMayAct(),
+  );
+  const booked = await db
+    .select({ ...about, startsAt: interviews.startsAt, endsAt: interviews.endsAt })
+    .from(interviews)
+    .innerJoin(applications, eq(applications.id, interviews.applicationId))
+    .leftJoin(users, eq(users.id, interviews.organiserUserId))
+    .where(and(ofCompany, eq(interviews.status, 'booked'), gt(interviews.endsAt, now)));
+  const offered = await db
+    .select({ ...about, startsAt: interviewSlots.startsAt, minutes: interviews.durationMinutes })
+    .from(interviewSlots)
+    .innerJoin(
+      interviews,
+      and(
+        eq(interviews.id, interviewSlots.interviewId),
+        eq(interviews.round, interviewSlots.round),
+      ),
+    )
+    .innerJoin(applications, eq(applications.id, interviews.applicationId))
+    .leftJoin(users, eq(users.id, interviews.organiserUserId))
+    .where(and(ofCompany, eq(interviews.status, 'proposed'), gt(interviewSlots.startsAt, now)));
+  return [
+    // A booked interview always has a time: the table says so.
+    ...booked.map((row) => ({
+      ...row,
+      kind: 'booked' as const,
+      startsAt: row.startsAt as Date,
+      endsAt: row.endsAt as Date,
+    })),
+    ...offered.map(({ minutes, ...row }) => ({
+      ...row,
+      kind: 'offered' as const,
+      endsAt: new Date(row.startsAt.getTime() + minutes * 60_000),
+    })),
+  ].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+}
 
 /** One booked, or once booked and then cancelled, interview for its calendar file. */
 export async function loadForCalendar(

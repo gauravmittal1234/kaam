@@ -30,3 +30,10 @@ Other people judged, and tried other things, so a few tenths up or down mean lit
 - With no job that fits, the nearest three stand there with what each misses.
 - The resume carries the sign-in email unless it is removed. Search shows own applications first. Groups says there is nothing to join yet.
 - Left as it was: the long Preferences page (it has folded parts and an index), and the number of first steps.
+
+## Hiring: done
+- An offer cannot go out with a past start date, and every odd figure in it needs its own yes.
+- Booked and offered times are drawn, a clash is asked about, and the candidate's own request stands at the top.
+- A half-written role is kept. A shared link shows the job, and leads back to it after sign-in.
+- On a phone the message just sent is in view. "Pass" is now "Decline". A role that waits for review says so.
+- Still open: the shared link has no preview picture, and board cards move by a menu, not by dragging.

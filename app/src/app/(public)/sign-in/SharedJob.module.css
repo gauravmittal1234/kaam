@@ -1,0 +1,66 @@
+/* The job somebody was sent, as a sheet on the coloured side of the page. */
+.job {
+  width: 100%;
+  max-width: 480px;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-over);
+}
+.job header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.job header p {
+  min-width: 0;
+  font: var(--t-row);
+  overflow-wrap: anywhere;
+}
+.job h2 {
+  margin-top: 20px;
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.job dl {
+  margin: 20px 0 0;
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.job dl > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+}
+.job dt {
+  color: var(--mute);
+}
+.job dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .job {
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .job header p {
+    font: var(--t-body);
+  }
+  .job h2 {
+    margin-top: 12px;
+    font: 600 20px/26px var(--disp);
+    letter-spacing: -0.01em;
+  }
+  .job dl {
+    margin-top: 12px;
+    padding-top: 12px;
+    gap: 4px;
+  }
+}

@@ -51,12 +51,52 @@ export function ListKeys({ className, children }: { className?: string; children
   );
 }
 
-/** Put at the end of a part that scrolls: it opens there. */
+/** Closer to the end than this, the reader is following what is written. */
+const NEAR_END = 120;
+
+/**
+ * Put at the end of a part that scrolls: it opens there, and stays there as more is written or as
+ * the part gets smaller, such as over a phone's keyboard. Whoever has scrolled up to read is left
+ * alone, unless they are the one writing: what they send is always shown to them.
+ */
 export function StartAtEnd() {
   const mark = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const part = mark.current?.parentElement;
-    if (part) part.scrollTop = part.scrollHeight;
+    if (!part) return;
+    let isFollowing = true;
+    const toEnd = () => {
+      part.scrollTop = part.scrollHeight;
+      isFollowing = true;
+    };
+    const onScroll = () => {
+      isFollowing = part.scrollHeight - part.clientHeight - part.scrollTop < NEAR_END;
+    };
+    const isWriting = () => {
+      const { activeElement } = document;
+      return (
+        activeElement instanceof HTMLTextAreaElement &&
+        part.parentElement?.contains(activeElement) === true
+      );
+    };
+    toEnd();
+    const written = new MutationObserver((changes) => {
+      const isNew = changes.some(({ addedNodes }) =>
+        [...addedNodes].some((node) => node instanceof HTMLLIElement),
+      );
+      if (isNew && (isFollowing || isWriting())) toEnd();
+    });
+    written.observe(part, { childList: true, subtree: true });
+    const resized = new ResizeObserver(() => {
+      if (isFollowing) toEnd();
+    });
+    resized.observe(part);
+    part.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      written.disconnect();
+      resized.disconnect();
+      part.removeEventListener('scroll', onScroll);
+    };
   }, []);
   return <span ref={mark} hidden />;
 }

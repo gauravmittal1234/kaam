@@ -653,3 +653,15 @@
 | 667 | The list on Home is called "Next for you", and an interview says its day (changes the wording of 617) | It holds things that are not today | Yes |
 | 668 | With a filter on, only the open tab shows a count | The other counts ignored the filter | Yes |
 | 669 | "Your plan" has no tip | It competed with the next step | Yes |
+| 670 | An offer refuses a start date in the past or over a year away, variable pay above twice the fixed, and a joining bonus above a year's fixed. Variable or bonus above half the fixed, a total above the posted range, and unusual figures each need their own "Yes, I mean it". The server checks the same | A slip in an offer is costly, and only fixed pay was guarded | Yes, `offers/doubts.ts` |
+| 671 | The same offer terms cannot be sent twice | It would only confuse | Yes |
+| 672 | Times the team has booked or offered are drawn in the calendar. Offering one again needs a deliberate tick (column `may_overlap`) | Two interviewers may exist; a slip is far more common | Yes |
+| 673 | A half-written role is kept in the browser only, for 30 days, for each person, and goes on posting and sign-out | Nothing unfinished is stored on the server | Yes |
+| 674 | A pay range whose top is more than 2.5 times the bottom is asked about once | It is most often a slip | Yes, one number |
+| 675 | The reject button says "Decline"; the stage stays "Not moving forward" | "Pass" means cleared the round in Indian English | Yes |
+| 676 | Closing a role tells applicants nothing, and leaves them where they are | It is no decision about them | Yes |
+| 677 | A role cannot be shared until the company is reviewed | Nobody could apply | Yes |
+| 678 | A shared link shows the job before sign-in only when it is open, posted on Rolish, and by a reviewed company. Everything else looks like the plain sign-in page | No hint that a closed or private role exists | Yes |
+| 679 | The shared job is remembered in an httpOnly cookie for 7 days at most, until the first steps are done | The person comes back to the job they came for | Yes |
+| 680 | The shared job page is not for search engines | It closes with the job. Job pages for Google are a decision of their own | Yes |
+| 681 | The hiring account has its own page | "Account" opened partway down Company | Yes |

@@ -10,6 +10,7 @@
  *   hiring side is given what the candidate sent, and that is all.
  */
 export { findForCompany, type Found } from './find';
+export { getSharedRole, type SharedRole } from './shared-role';
 export { splitPosted } from './posted-text';
 export { HIRING_ALERTS_EVERY_MS, HIRING_ALERTS_JOB } from './alerts';
 export { assertVerifiedHiring, VERIFY_FIRST, type HiringActor } from './access';

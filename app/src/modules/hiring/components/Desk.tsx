@@ -10,9 +10,10 @@ import {
   type ReactNode,
 } from 'react';
 import { Button, Card, type ButtonProps } from '@/components/ui';
+import { DESK_EVENT, openDeskPart, type DeskKey } from '@/lib/desk-part';
 import styles from './application.module.css';
 
-export type DeskKey = 'messages' | 'interviews' | 'offer' | 'notes';
+export type { DeskKey };
 
 export interface DeskPart {
   key: DeskKey;
@@ -25,7 +26,6 @@ export interface DeskPart {
   whenOpen?: ReactNode;
 }
 
-const OPEN = 'rolish:desk';
 const DESK_ID = 'desk';
 
 const onHash = (changed: () => void) => {
@@ -43,7 +43,7 @@ function bringIn(place: HTMLElement | null): void {
 /** A button elsewhere on the page that opens one part and brings it into view. */
 export function DeskButton({ to, children, ...rest }: ButtonProps & { to: DeskKey }) {
   return (
-    <Button {...rest} onClick={() => window.dispatchEvent(new CustomEvent(OPEN, { detail: to }))}>
+    <Button {...rest} onClick={() => openDeskPart(to)}>
       {children}
     </Button>
   );
@@ -79,8 +79,8 @@ export function Desk({ parts, first }: { parts: DeskPart[]; first: DeskKey }) {
           ?.focus({ preventScroll: true }),
       );
     };
-    window.addEventListener(OPEN, show);
-    return () => window.removeEventListener(OPEN, show);
+    window.addEventListener(DESK_EVENT, show);
+    return () => window.removeEventListener(DESK_EVENT, show);
   }, []);
   useEffect(() => {
     if (linked) bringIn(place.current);

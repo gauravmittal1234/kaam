@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { savePreferencesAction } from '@/app/actions/profile';
+import { takeSharedJobAction } from '@/app/actions/shared-job';
 import { flushSync } from 'react-dom';
 import { reach } from '@/components/forms';
 import {
@@ -332,7 +333,9 @@ export function PreferencesForm({
       setSaved(answers);
       setOpened([]);
       toast(done);
-      if (hasProfile) router.push('/matches');
+      // Somebody who came by the link of one job goes on to it.
+      const job = hasProfile ? await reach(() => takeSharedJobAction()) : null;
+      if (hasProfile) router.push(typeof job === 'string' ? job : '/matches');
       router.refresh();
     });
   }

@@ -48,6 +48,8 @@ const proposalSchema = z.strictObject(
       .min(1, 'Offer at least one time.')
       .max(MAX_SLOTS, `Offer up to ${MAX_SLOTS} times.`),
     ...shape,
+    /** The team already has something at one of these times, and offers it all the same. */
+    isOverlapMeant: z.boolean().default(false),
   },
   NOT_READ,
 );

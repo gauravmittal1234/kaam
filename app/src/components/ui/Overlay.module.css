@@ -88,10 +88,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 24px 24px;
+  padding: 16px 24px 24px;
 }
 .body:has(+ .actions) {
-  padding-bottom: 20px;
+  padding-bottom: 8px;
+}
+/* A line over the buttons while there is more under them. At the end the second layer, which
+   scrolls with the words, covers it. */
+.small .body,
+.medium .body {
+  background:
+    linear-gradient(var(--surface), var(--surface)) bottom / 100% 2px no-repeat local,
+    linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat scroll;
 }
 
 /* ---- in the middle ---- */
@@ -113,7 +121,6 @@
 }
 /* A long form scrolls behind the buttons: a line says where it goes on. */
 .wide .actions {
-  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 /* One question reads as a statement: the words a step larger. */
@@ -143,7 +150,6 @@
   padding-bottom: 16px;
 }
 .drawer .actions {
-  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 @starting-style {
@@ -160,7 +166,7 @@
     padding-inline: 20px;
   }
   .actions {
-    padding: 0 20px 20px;
+    padding: 16px 20px 20px;
     flex-direction: column;
   }
   .actions > * {

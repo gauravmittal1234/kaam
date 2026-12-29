@@ -7,6 +7,7 @@ import {
   readSignInCode,
   signInAsNew,
   startPitchFromJobs,
+  closeRole,
 } from './helpers';
 import { closeSheet, openPanel, sendPitchNow } from './pitch-panels';
 
@@ -343,7 +344,7 @@ test('an interview and an offer go from the hiring team to the candidate and bac
   // Closing the application cancels the booked interview, and the candidate can clear their calendar.
   await hiring.getByText('Change stage', { exact: true }).click();
   await hiring.getByRole('button', { name: 'Not moving forward' }).click();
-  await hiring.getByRole('dialog').getByRole('button', { name: 'Pass', exact: true }).click();
+  await hiring.getByRole('dialog').getByRole('button', { name: 'Decline', exact: true }).click();
   await expect(team).toContainText('Cancelled');
   await page.goto(`/tracker/${pitchId}`);
   await expect(mine).toContainText('The hiring team cancelled this');
@@ -443,8 +444,7 @@ test('contract work is posted, found, filtered and chosen, and its rate is never
 
   // Closed again: other tests count the open roles at this sample company.
   await hiring.goto(`/hiring/roles/${roleId}`);
-  await hiring.getByRole('button', { name: 'Close role' }).click();
-  await expect(hiring.getByRole('button', { name: 'Reopen role' })).toBeVisible();
+  await closeRole(hiring);
   await page.goto('/matches?view=outside&work=contract');
   await expect(row).toHaveCount(0);
   await hiring.context().close();

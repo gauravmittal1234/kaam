@@ -8,7 +8,7 @@ import { formatRupees, parseLakh, parseRupees, rupeesSpelled, shortRupees } from
  * components.
  */
 
-const PER: Record<PostedPayPeriod, string> = {
+export const PER_PERIOD: Record<PostedPayPeriod, string> = {
   year: 'a year',
   month: 'a month',
   day: 'a day',
@@ -49,7 +49,7 @@ export function payProblem(period: PostedPayPeriod, rupees: number | null): stri
   if (rupees >= least && rupees <= most) return null;
   return `That is ${rupees > most ? 'more' : 'less'} than ${shortRupees(
     rupees > most ? most : least,
-  )} ${PER[period]}. ${
+  )} ${PER_PERIOD[period]}. ${
     inLakh
       ? 'Enter pay in lakh: 42 means ₹42,00,000.'
       : rupees > most
@@ -58,11 +58,37 @@ export function payProblem(period: PostedPayPeriod, rupees: number | null): stri
   }`;
 }
 
+/** Above this many times the bottom, a range is asked about: it is most often a slip. */
+const WIDE_RANGE = 2.5;
+
+/**
+ * What to ask about a range whose top is far above its bottom, "12 to 180". Null when it is an
+ * ordinary one. `likely` is the top with one nought less, where that makes an ordinary range.
+ */
+export function widePay(
+  min: number | null,
+  max: number | null,
+): { times: number; likely: number | null } | null {
+  if (!min || !max || min < 0 || max <= min * WIDE_RANGE) return null;
+  const less = max / 10;
+  return {
+    times: Math.round((max / min) * 10) / 10,
+    likely: Number.isInteger(less) && less > min && less <= min * WIDE_RANGE ? less : null,
+  };
+}
+
 /** The figure read back in full, so that a wrong one shows. */
 export function payReadBack(period: PostedPayPeriod, typed: string): string {
   const rupees = readPay(period, typed);
-  if (rupees !== null && rupees > 0) return `${formatRupees(rupees)} ${PER[period]}`;
+  if (rupees !== null && rupees > 0) return `${formatRupees(rupees)} ${PER_PERIOD[period]}`;
   return period === 'year' ? 'In ₹ lakh, like 42' : 'In ₹, like 9,000';
+}
+
+/** Any figure in digits, in words and for how long: what makes a missing nought show. */
+export function rupeesInFull(rupees: number, period: PostedPayPeriod): string {
+  return period === 'year'
+    ? `${formatRupees(rupees)}. ${yearlyInWords(rupees)}`
+    : `${formatRupees(rupees)}. ${rupeesSpelled(rupees)} ${PER_PERIOD[period]}.`;
 }
 
 /** A year's pay in words and by the month: what makes a wrong unit impossible to miss. */

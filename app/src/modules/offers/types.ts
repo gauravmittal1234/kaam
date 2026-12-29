@@ -30,6 +30,84 @@ export function amountsProblem(terms: OfferTerms): string | null {
     partProblem('joining bonus', terms.joiningBonus)
   );
 }
+
+/**
+ * Parts out of all proportion, which no team means: variable pay over twice the fixed pay, a
+ * joining bonus over a whole year of it. Asked of what a team offers here, not of what a
+ * candidate writes down about an offer from elsewhere.
+ */
+export function sharesProblem(
+  terms: Pick<OfferTerms, 'fixedYearly' | 'variableYearly' | 'joiningBonus'>,
+): string | null {
+  const { fixedYearly: fixed, variableYearly: variable, joiningBonus: joining } = terms;
+  if (!fixed) return null;
+  if (variable && variable > fixed * 2) {
+    return `Check the variable pay: ${shortRupees(variable)} is more than twice the fixed pay, ${shortRupees(fixed)}. Enter it in lakh: 6 means ₹6,00,000.`;
+  }
+  if (joining && joining > fixed) {
+    return `Check the joining bonus: ${shortRupees(joining)} is more than a whole year of fixed pay, ${shortRupees(fixed)}. Enter it in lakh: 2 means ₹2,00,000.`;
+  }
+  return null;
+}
+
+/** The same day a year later, for days written YYYY-MM-DD. */
+const aYearAfter = (day: string) => `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`;
+
+/** What is wrong with the days of an offer. Days are YYYY-MM-DD, so they sort as text. */
+export function startProblem(startDate: string | null, today: string): string | null {
+  if (startDate === null) return null;
+  if (startDate < today) return 'The start date has passed. Choose a day from today on.';
+  if (startDate > aYearAfter(today)) return 'The start date is more than a year away. Check it.';
+  return null;
+}
+export function answerByProblem(
+  answerBy: string | null,
+  startDate: string | null,
+  today: string,
+): string | null {
+  if (answerBy === null) return null;
+  if (answerBy < today) return 'Choose an answer-by date that has not passed.';
+  if (answerBy > aYearAfter(today)) return 'The answer-by date is more than a year away. Check it.';
+  if (startDate !== null && answerBy > startDate) {
+    return 'The answer-by date is after the start date. They have to answer before they start.';
+  }
+  return null;
+}
+
+/** Everything a team's offer is checked for, by the form and again by the server. */
+export function teamOfferProblem(
+  offer: OfferTerms & { startDate: string | null; answerBy: string | null },
+  today: string,
+): string | null {
+  return (
+    amountsProblem(offer) ??
+    (offer.engagement === 'full_time' ? sharesProblem(offer) : null) ??
+    startProblem(offer.startDate, today) ??
+    answerByProblem(offer.answerBy, offer.startDate, today)
+  );
+}
+
+/** True when nothing in the terms has changed: sending them again would tell somebody of no change. */
+export function isSameOffer(
+  a: OfferTerms & Pick<Offer, 'startDate' | 'answerBy' | 'note'>,
+  b: OfferTerms & Pick<Offer, 'startDate' | 'answerBy' | 'note'>,
+): boolean {
+  return (
+    [
+      'engagement',
+      'fixedYearly',
+      'variableYearly',
+      'joiningBonus',
+      'esopText',
+      'rate',
+      'ratePeriod',
+      'lengthMonths',
+      'startDate',
+      'answerBy',
+      'note',
+    ] as const
+  ).every((key) => a[key] === b[key]);
+}
 export const ESOP_LIMIT = 1000;
 export const NOTE_LIMIT = 2000;
 export const MAX_OFFERS_PER_APPLICATION = 30;

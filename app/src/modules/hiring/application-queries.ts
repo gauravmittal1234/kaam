@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { companies, interviews, offers, pitches, roles, users } from '@/lib/db/schema';
 import { COMPANY_IS_REVIEWED } from '@/modules/companies';
@@ -25,6 +25,9 @@ import { MESSAGES_SHOWN, NOTES_SHOWN, ROLE_APPLICATIONS_SHOWN } from './types';
  * takes the company id from the guard and filters on it; every candidate-side function
  * takes the candidate's own id and filters on that, and none of them reads notes.
  */
+
+/** The resume they sent without its bullet points: the jobs, the employers and the dates. */
+const RESUME_OUTLINE = sql<string>`regexp_replace(${applications.resumeBody}, '\\n\\s*[•*-]\\s[^\\n]*', '', 'g')`;
 
 // --- taking an application in ------------------------------------------------
 
@@ -588,7 +591,7 @@ export async function loadApplicants(
       receivedAt: applications.createdAt,
       emailSubject: applications.emailSubject,
       caseStudyTitle: applications.caseStudyTitle,
-      resumeOutline: sql<string>`regexp_replace(${applications.resumeBody}, '\\n\\s*[•*-]\\s[^\\n]*', '', 'g')`,
+      resumeOutline: RESUME_OUTLINE,
       unansweredAt: UNANSWERED_AT,
       timesAskedAt: sql<Date | null>`${askedForTimes('updated_at')}`.mapWith(interviews.updatedAt),
       timesAskedNote: sql<string | null>`${askedForTimes('change_note')}`,
@@ -613,12 +616,18 @@ export async function loadApplicants(
 }
 
 /** Applicants of one company whose name has a word starting with each of these. */
-export async function findApplicantsByName(companyId: number, words: string[], limit: number) {
+/**
+ * Applicants with every word in their name or somewhere in the resume they sent, those found by
+ * name alone first. A match in the resume is only a guess: the caller reads which words count.
+ */
+export async function findApplicantsByWords(companyId: number, words: string[], limit: number) {
+  const byName = and(...words.map((word) => hasWordStarting(applications.candidateName, word)));
   return getDb()
     .select({
       applicationId: applications.id,
       name: applications.candidateName,
       roleTitle: roles.title,
+      resumeOutline: RESUME_OUTLINE,
     })
     .from(applications)
     .innerJoin(roles, eq(roles.id, applications.roleId))
@@ -627,10 +636,15 @@ export async function findApplicantsByName(companyId: number, words: string[], l
       and(
         eq(applications.companyId, companyId),
         COMPANY_IS_REVIEWED,
-        ...words.map((word) => hasWordStarting(applications.candidateName, word)),
+        ...words.map((word) =>
+          or(
+            hasWordStarting(applications.candidateName, word),
+            hasWordStarting(applications.resumeBody, word),
+          ),
+        ),
       ),
     )
-    .orderBy(desc(applications.createdAt), desc(applications.id))
+    .orderBy(desc(sql`(${byName})`), desc(applications.createdAt), desc(applications.id))
     .limit(limit);
 }
 

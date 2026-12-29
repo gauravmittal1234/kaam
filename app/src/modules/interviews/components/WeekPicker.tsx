@@ -3,8 +3,21 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Button, Icon } from '@/components/ui';
 import { writeDay } from '@/lib/india-time';
-import { addDays, clockWords, dayParts, daysFrom, mondayOf, spanOfDays, TIMES } from '../week';
+import { clashesWith, type TeamBusy } from '../types';
+import {
+  addDays,
+  addMinutes,
+  clockWords,
+  dayParts,
+  daysFrom,
+  mondayOf,
+  spanOfDays,
+  STEP_MINUTES,
+  TIMES,
+} from '../week';
 import styles from './plan.module.css';
+
+const KIND = { booked: 'Booked', offered: 'On offer' } as const;
 
 const MOVES: Record<string, [days: number, times: number]> = {
   ArrowLeft: [-1, 0],
@@ -23,6 +36,7 @@ export function WeekPicker({
   chosen,
   minutes,
   isFull,
+  busy = [],
   onToggle,
 }: {
   /** The first and last minute that can be offered, as the clock in India. */
@@ -34,6 +48,8 @@ export function WeekPicker({
   minutes: number;
   /** No more can be added; the chosen ones can still be taken off. */
   isFull: boolean;
+  /** What the team has booked or on offer to others. It can still be pressed. */
+  busy?: TeamBusy[];
   onToggle: (time: string) => void;
 }) {
   const isOpen = (at: string) => at >= earliest && at <= latest;
@@ -50,6 +66,7 @@ export function WeekPicker({
   const grid = useRef<HTMLDivElement>(null);
   const days = daysFrom(monday, 7);
   const shownDay = at.slice(0, 10);
+  const inWeek = clashesWith(monday, addDays(monday, 7), busy);
 
   const toWeek = (next: string) => {
     setMonday(next);
@@ -82,6 +99,17 @@ export function WeekPicker({
     <div className={styles.calendar}>
       <div className={styles.week}>
         <p aria-live="polite">{spanOfDays(monday, addDays(monday, 6))}</p>
+        {inWeek.length > 0 ? (
+          <ul className={styles.legend} aria-hidden="true">
+            {(['booked', 'offered'] as const)
+              .filter((kind) => inWeek.some((each) => each.kind === kind))
+              .map((kind) => (
+                <li key={kind} data-busy={kind}>
+                  {kind === 'booked' ? 'Booked' : 'On offer'}
+                </li>
+              ))}
+          </ul>
+        ) : null}
         <Button
           iconOnly
           size="sm"
@@ -141,6 +169,13 @@ export function WeekPicker({
               {TIMES.map((time) => {
                 const value = `${day}T${time}`;
                 const isChosen = chosen.includes(value);
+                const taken = clashesWith(value, addMinutes(value, STEP_MINUTES), inWeek);
+                // A booked one says more than one that is only on offer.
+                const first = taken.find((each) => each.kind === 'booked') ?? taken[0];
+                const said = taken.map(
+                  (each) =>
+                    `${each.kind === 'booked' ? 'booked with' : 'on offer to'} ${each.candidateName}`,
+                );
                 return (
                   <button
                     key={time}
@@ -149,7 +184,8 @@ export function WeekPicker({
                     data-at={value}
                     data-minutes={isChosen ? minutes : undefined}
                     aria-pressed={isChosen}
-                    aria-label={`${writeDay(day)}, ${clockWords(time)}`}
+                    aria-label={[`${writeDay(day)}, ${clockWords(time)}`, ...said].join(', ')}
+                    data-busy={first?.kind}
                     disabled={!isOpen(value)}
                     aria-disabled={(isFull && !isChosen) || undefined}
                     tabIndex={value === at ? 0 : -1}
@@ -160,6 +196,12 @@ export function WeekPicker({
                     }}
                   >
                     <span>{clockWords(time)}</span>
+                    {first ? (
+                      <i aria-hidden="true" data-starts={first.from >= value || undefined}>
+                        <b>{first.candidateName.split(' ')[0]}</b>
+                        <small>{KIND[first.kind]}</small>
+                      </i>
+                    ) : null}
                   </button>
                 );
               })}

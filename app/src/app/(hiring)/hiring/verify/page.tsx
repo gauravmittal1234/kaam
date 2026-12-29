@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getCompany, getCompanyLogos } from '@/modules/companies';
-import { DeleteAccount } from '@/modules/account-deletion/components/DeleteAccount';
 import { getOwnRate } from '@/modules/answers';
 import { OwnRate } from '@/modules/answers/components';
 import { getHiringAccount, getHiringPageActor, listTeam } from '@/modules/hiring';
@@ -38,8 +37,6 @@ export default async function VerifyPage() {
         ) : null
       }
       team={team}
-      signInEmail={user.email}
-      deletion={<DeleteAccount email={user.email} kind="hiring" hasComingBooking={false} />}
     />
   );
 }

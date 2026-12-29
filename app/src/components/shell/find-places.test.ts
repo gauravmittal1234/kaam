@@ -14,3 +14,8 @@ it('finds pages by the start of any word', () => {
   expect(found('ome')).toEqual([]);
   expect(found('')).toHaveLength(4);
 });
+
+it('finds a page by what is on it', () => {
+  const company = { href: '/c', label: 'Company', icon: 'home' as const, words: 'logo website' };
+  expect(findPlaces([...places, company], 'web')).toEqual([company]);
+});

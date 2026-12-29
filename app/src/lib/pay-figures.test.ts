@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { outsidePosted, payProblem, payReadBack, readPay, yearlyInWords } from './pay-figures';
+import {
+  outsidePosted,
+  payProblem,
+  payReadBack,
+  readPay,
+  widePay,
+  yearlyInWords,
+} from './pay-figures';
 
 describe('pay typed for a role', () => {
   it('reads a year in lakh and everything else in rupees', () => {
@@ -51,5 +58,18 @@ describe('pay typed for a role', () => {
     expect(outsidePosted(4_500_000, posted)).toBeNull();
     expect(outsidePosted(9_000_000, { low: 3_000_000, high: null })).toBeNull();
     expect(outsidePosted(9_000_000, null)).toBeNull();
+  });
+});
+
+describe('a very wide range', () => {
+  it('is asked about, with the likely figure when a nought is too many', () => {
+    expect(widePay(1_200_000, 18_000_000)).toEqual({ times: 15, likely: 1_800_000 });
+    expect(widePay(600_000, 8_000_000)).toEqual({ times: 13.3, likely: 800_000 });
+    expect(widePay(1_000_000, 3_000_000)).toEqual({ times: 3, likely: null });
+  });
+  it('is not when the range is ordinary, or half of it is not given', () => {
+    expect(widePay(1_000_000, 2_500_000)).toBeNull();
+    expect(widePay(null, 2_500_000)).toBeNull();
+    expect(widePay(1_000_000, null)).toBeNull();
   });
 });
