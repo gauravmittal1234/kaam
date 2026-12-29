@@ -1,0 +1,224 @@
+/* The mark of a vouch: a seal and the team's own words. */
+.note {
+  margin: 0;
+  min-width: 0;
+}
+.note figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.note figcaption b {
+  display: block;
+  font: var(--t-label);
+  color: var(--ink);
+}
+.note svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  fill: var(--mar);
+}
+.note path + path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.note blockquote {
+  margin: 12px 0 0;
+  font: 500 18px/27px var(--disp);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.note ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--t-label);
+  color: var(--mar-text);
+}
+.do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- the team writes it ---- */
+.card {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.card > *,
+.card form > * {
+  max-width: 100%;
+}
+.card h2 {
+  font: 600 20px/26px var(--disp);
+  letter-spacing: -0.015em;
+}
+.card > p {
+  color: var(--ink2);
+}
+.card form {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+}
+.card fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.card legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: var(--t-label);
+}
+.card fieldset label {
+  position: relative;
+  padding: 8px 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-full);
+  font: var(--t-label);
+  cursor: pointer;
+  transition:
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+.card fieldset label:hover {
+  border-color: var(--ink);
+}
+.card fieldset label[data-on] {
+  border-color: var(--mar);
+  background: var(--mar);
+}
+.card fieldset label:has(:disabled) {
+  border-color: var(--line);
+  color: var(--mute);
+  cursor: default;
+}
+.card fieldset label:has(:focus-visible) {
+  outline: 2px solid var(--ind);
+  outline-offset: 2px;
+}
+.card fieldset input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.line label {
+  font: var(--t-label);
+}
+.line textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/24px var(--body);
+  resize: vertical;
+}
+.line textarea:focus {
+  border-color: var(--ind);
+  outline: 2px solid var(--ind-band);
+}
+.line small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ind);
+}
+.card form [aria-live] {
+  padding: 16px 0 0;
+  border-top: 1px dashed var(--control);
+}
+.card form [aria-live] > p {
+  margin-bottom: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- the person it is about decides ---- */
+.own {
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--mar-soft);
+}
+.own h2 {
+  font: 600 24px/30px var(--disp);
+  letter-spacing: -0.02em;
+}
+.own header p {
+  max-width: 44em;
+  margin-top: 4px;
+  color: var(--ink2);
+}
+.own > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.own > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  align-items: center;
+  gap: 24px 48px;
+  margin-top: 24px;
+}
+.own li > div {
+  display: grid;
+  gap: 16px;
+  color: var(--ink2);
+}
+.own li b {
+  color: var(--ink);
+}
+@media (max-width: 860px) {
+  .own {
+    padding: 24px 16px;
+  }
+  .own > ul > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    padding: 20px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card fieldset label {
+    transition: none;
+  }
+}
