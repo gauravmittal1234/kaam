@@ -23,3 +23,10 @@ Other people judged, and tried other things, so a few tenths up or down mean lit
 - The weekly limit said "one address, one pitch a week". For shared inboxes that was no longer true.
 - A last working day in the past is said to be past.
 - Space under the title of the legal pages.
+
+## First steps, jobs and groups: done
+- A typed role or city counts on Next. A failed reading keeps the file, and offers pasting, another kind of file, or filling it in.
+- "Confirm profile" says how many lines are left and goes to the first.
+- With no job that fits, the nearest three stand there with what each misses.
+- The resume carries the sign-in email unless it is removed. Search shows own applications first. Groups says there is nothing to join yet.
+- Left as it was: the long Preferences page (it has folded parts and an index), and the number of first steps.

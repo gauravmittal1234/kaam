@@ -644,3 +644,12 @@
 | 658 | A stage set by hand can go back, only to Sent or Heard back, and never past an interview, an offer or a stage the team set | Slips happen; real events stay true | Yes |
 | 659 | A stage taken back within 10 minutes is left off the timeline; the records stay | The timeline tells what happened | Yes |
 | 660 | Applying on Rolish is confirmed in a sheet; the second reading page is gone, and the Rolish card is part of the job's header | The same text was read twice | Yes |
+| 661 | Words still standing in an entry box (role, city, skill) count on Next or Save | People do not press Enter first | Yes |
+| 662 | Reading a failed resume again uses the kept file, and counts as one of the 10 a day | One press, and the cost of the AI stays capped | Yes |
+| 663 | On a line that was not found in the resume, Right, Fix and Leave out have equal weight | An honest default | Yes |
+| 664 | With no job that fits, Home and Jobs show the nearest three and what each misses, with one press to add a city | The way on is a near job, not a form | Yes |
+| 665 | The sign-in email stands on the person's own resume until they remove it, and removing it covers the resume in a pitch too. The web resume still shows only what was ticked (457, 606) | Nobody could answer the resume | Yes |
+| 666 | Top search shows own applications first, then exact names, then the search row, then the rest (changes 651) | Enter should open what was named | Yes |
+| 667 | The list on Home is called "Next for you", and an interview says its day (changes the wording of 617) | It holds things that are not today | Yes |
+| 668 | With a filter on, only the open tab shows a count | The other counts ignored the filter | Yes |
+| 669 | "Your plan" has no tip | It competed with the next step | Yes |
