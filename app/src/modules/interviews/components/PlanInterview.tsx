@@ -3,10 +3,11 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { proposeInterviewAction, proposeNewTimesAction } from '@/app/actions/interviews';
 import { Problem, useRun } from '@/components/forms';
-import { Button, Dialog, Field, Icon, Popover } from '@/components/ui';
+import { Button, Dialog, Field, Fieldset, Icon, Popover, useToast } from '@/components/ui';
+import { openDeskPart } from '@/lib/desk-part';
 import { writeDay } from '@/lib/india-time';
-import { durationText, MAX_DAYS_AHEAD, MAX_SLOTS } from '../types';
-import { addDays, clockWords, dayParts } from '../week';
+import { clashesWith, durationText, MAX_DAYS_AHEAD, MAX_SLOTS, type TeamBusy } from '../types';
+import { addDays, addMinutes, clockWords, dayParts } from '../week';
 import { DetailFields, EMPTY, valuesFrom, type InterviewFormValues } from './DetailFields';
 import styles from './plan.module.css';
 import { WeekPicker } from './WeekPicker';
@@ -22,8 +23,16 @@ export function ProposeTimes({
   variant = 'outline',
   size = 'sm',
   block,
+  candidateName,
+  busy,
+  asked,
 }: {
   target: Target;
+  candidateName: string;
+  /** What the team has booked or on offer, this interview aside. */
+  busy: TeamBusy[];
+  /** What the candidate wrote when they asked for other times. Empty: they gave no reason. */
+  asked?: string | null;
   label: string;
   /** The first minute that can be chosen, as the clock in India. */
   earliest: string;
@@ -35,6 +44,7 @@ export function ProposeTimes({
   const [isOpen, setIsOpen] = useState(false);
   const { pending, error, run, setError } = useRun();
   const formId = useId();
+  const toast = useToast();
   const close = () => {
     setIsOpen(false);
     setError(null);
@@ -68,8 +78,23 @@ export function ProposeTimes({
           </>
         }
       >
+        {asked === undefined || asked === null ? null : (
+          <p className={styles.asked} data-testid="asked-times">
+            <Icon name="clock" size="sm" />
+            <span>
+              {asked ? (
+                <>
+                  {candidateName} asked for: <b>“{asked}”</b>
+                </>
+              ) : (
+                `${candidateName} asked for other times and did not say which.`
+              )}
+            </span>
+          </p>
+        )}
         <PlanForm
           id={formId}
+          busy={busy}
           earliest={earliest}
           initial={initial}
           onSend={(input) =>
@@ -78,7 +103,16 @@ export function ProposeTimes({
                 'applicationId' in target
                   ? proposeInterviewAction(target.applicationId, input)
                   : proposeNewTimesAction(target.interviewId, input),
-              close,
+              () => {
+                close();
+                openDeskPart('interviews');
+                toast(
+                  input.slots.length === 1
+                    ? `Sent to ${candidateName}. They can accept the time or ask for another.`
+                    : `${input.slots.length} times sent to ${candidateName}. They choose one.`,
+                  { duration: 6000 },
+                );
+              },
             )
           }
         />
@@ -97,17 +131,24 @@ function PlanForm({
   id,
   earliest,
   initial = EMPTY,
+  busy,
   onSend,
 }: {
   id: string;
   earliest: string;
   initial?: InterviewFormValues;
-  onSend: (input: ReturnType<typeof valuesFrom> & { slots: string[] }) => void;
+  busy: TeamBusy[];
+  onSend: (
+    input: ReturnType<typeof valuesFrom> & { slots: string[]; isOverlapMeant: boolean },
+  ) => void;
 }) {
   // Each option keeps its own key, so removing one does not shift what was typed in others.
   const [options, setOptions] = useState<Option[]>([{ key: 0, value: '' }]);
   const [minutes, setMinutes] = useState(initial.durationMinutes);
   const chosen = options.map((option) => option.value).filter(Boolean);
+  const overlaps = chosen
+    .map((time) => ({ time, with: clashesWith(time, addMinutes(time, minutes), busy) }))
+    .filter((each) => each.with.length > 0);
   const isFull = chosen.length >= MAX_SLOTS;
   const change = (next: Option[]) =>
     setOptions(next.length > 0 ? next : [{ key: nextKey(options), value: '' }]);
@@ -130,7 +171,11 @@ function PlanForm({
       setIsAsked(true);
       return;
     }
-    onSend({ ...valuesFrom(new FormData(event.currentTarget)), slots: chosen });
+    onSend({
+      ...valuesFrom(new FormData(event.currentTarget)),
+      slots: chosen,
+      isOverlapMeant: overlaps.length > 0,
+    });
   };
   return (
     <form
@@ -139,8 +184,9 @@ function PlanForm({
       onSubmit={submit}
       aria-label="Plan the interview"
       // The browser can only point at what it can see.
-      onInvalidCapture={() => {
-        if (details.current) details.current.open = true;
+      onInvalidCapture={(event) => {
+        const { current } = details;
+        if (current?.contains(event.target as Node)) current.open = true;
       }}
     >
       <section className={styles.left} aria-label="When">
@@ -163,10 +209,12 @@ function PlanForm({
           chosen={chosen}
           minutes={minutes}
           isFull={isFull}
+          busy={busy}
           onToggle={toggle}
         />
       </section>
       <section className={styles.right} aria-label="What you send">
+        <Overlaps overlaps={overlaps} />
         <Preview times={chosen} minutes={minutes} />
         <details ref={details} className={styles.details}>
           <summary>
@@ -239,6 +287,53 @@ function PlanForm({
         </details>
       </section>
     </form>
+  );
+}
+
+/** The chosen times that run into something else of the team's. Sent only once that is meant. */
+function Overlaps({ overlaps }: { overlaps: { time: string; with: TeamBusy[] }[] }) {
+  if (overlaps.length === 0) return null;
+  const all = overlaps.flatMap((each) => each.with);
+  const meant = all.some((each) => each.kind === 'booked')
+    ? 'Yes, somebody else takes one of these interviews'
+    : all.every((each) => each.isYours)
+      ? 'Yes, offer it to both. It goes to whoever accepts first'
+      : 'Yes, two of us can interview at the same time';
+  return (
+    <Fieldset
+      // Another overlap is another question.
+      key={all.map((each) => `${each.interviewId}${each.from}`).join()}
+      className={styles.overlaps}
+      data-testid="overlaps"
+      missing="Tick this if you mean it, or take that time off."
+    >
+      <legend className="visually-hidden">Times that overlap</legend>
+      <ul>
+        {overlaps.map(({ time, with: others }) => (
+          <li key={time}>
+            <Icon name="info" size="sm" />
+            <span>
+              <b>
+                {writeDay(time.slice(0, 10))}, {clockWords(time.slice(11))}
+              </b>{' '}
+              {others
+                .map(
+                  (each) =>
+                    `is ${each.kind === 'booked' ? 'booked with' : 'on offer to'} ${each.candidateName}${
+                      each.isYours || !each.organiserName ? '' : ` by ${each.organiserName}`
+                    } from ${clockWords(each.from.slice(11))} to ${clockWords(each.to.slice(11))}`,
+                )
+                .join(' and ')}
+              .
+            </span>
+          </li>
+        ))}
+      </ul>
+      <label>
+        <input type="checkbox" name="overlap" required />
+        {meant}
+      </label>
+    </Fieldset>
   );
 }
 

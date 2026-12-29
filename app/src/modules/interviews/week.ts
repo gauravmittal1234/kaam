@@ -10,6 +10,10 @@ export const STEP_MINUTES = 30;
 export const addDays = (day: string, count: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 
+/** "2026-12-28T11:15", from "2026-12-28T10:30" and 45. */
+export const addMinutes = (clock: string, count: number): string =>
+  new Date(Date.parse(`${clock}:00Z`) + count * 60_000).toISOString().slice(0, 16);
+
 /** The Monday on or before a day. */
 export function mondayOf(day: string): string {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();

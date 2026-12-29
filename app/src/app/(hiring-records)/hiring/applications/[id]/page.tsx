@@ -7,7 +7,7 @@ import {
   requireVerifiedHiringPage,
 } from '@/modules/hiring';
 import { ApplicationView, CompanyOnHold } from '@/modules/hiring/components';
-import { listForApplication, openInterviewText } from '@/modules/interviews';
+import { listForApplication, listTeamBusy, openInterviewText } from '@/modules/interviews';
 import { InterviewDoor, TeamInterviewsCard } from '@/modules/interviews/components';
 import { listOffersForApplication, postedTerms } from '@/modules/offers';
 import { OfferForm, TeamOffersCard } from '@/modules/offers/components';
@@ -41,10 +41,11 @@ export default async function ApplicationPage({
     ? await getApplication(actor, applicationId, paged, { now })
     : null;
   if (!application) notFound();
-  const [interviews, offers, role] = await Promise.all([
+  const [interviews, offers, role, busy] = await Promise.all([
     listForApplication(actor, application.applicationId, { now }),
     listOffersForApplication(actor, application.applicationId, { now }),
     getCompanyRole(actor, application.roleId),
+    listTeamBusy(actor, { now }),
   ]);
   const isClosed = application.stage === 'hired' || application.stage === 'not_moving_forward';
   const { action: mainAction } = nextMove(application.state);
@@ -63,7 +64,9 @@ export default async function ApplicationPage({
         interviews: (
           <InterviewDoor
             applicationId={application.applicationId}
+            candidateName={application.candidateName}
             interviews={interviews}
+            busy={busy}
             now={now}
           />
         ),
@@ -72,7 +75,9 @@ export default async function ApplicationPage({
       interviews={
         <TeamInterviewsCard
           applicationId={application.applicationId}
+          candidateName={application.candidateName}
           interviews={interviews}
+          busy={busy}
           isClosed={isClosed}
           isDoorShown={
             mainAction !== undefined && 'href' in mainAction && mainAction.href === '#interviews'

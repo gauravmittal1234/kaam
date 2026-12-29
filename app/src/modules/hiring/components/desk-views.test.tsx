@@ -85,7 +85,9 @@ describe('the interviews of one applicant', () => {
     renderToStaticMarkup(
       <TeamInterviewsCard
         applicationId={7}
+        candidateName="Asha Sample"
         interviews={[]}
+        busy={[]}
         isClosed={false}
         isDoorShown={isDoorShown}
         now={now}

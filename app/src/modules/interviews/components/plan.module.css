@@ -78,6 +78,11 @@
   padding: 4px 16px 16px;
 }
 
+/* Three words in a narrow column: "In person" in full. */
+.details button[aria-pressed] {
+  padding-inline: 4px;
+}
+
 /* ---- the week ---- */
 .calendar {
   border: 1px solid var(--line);
@@ -214,6 +219,114 @@
   height: 123px;
 }
 
+/* ---- what the team has given away already ---- */
+.cell i {
+  position: absolute;
+  inset: 0 2px;
+  padding: 0 4px;
+  overflow: hidden;
+  background: var(--sunken);
+  color: var(--ink2);
+  font: 600 11px/18px var(--body);
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cell i:not([data-starts]) * {
+  visibility: hidden;
+}
+.cell i b {
+  font-weight: 600;
+}
+.cell i small {
+  display: none;
+}
+.cell[data-busy='booked'] i {
+  background: var(--line2);
+  color: var(--ink);
+}
+.cell[data-busy='offered'] i {
+  background: var(--mar-soft);
+}
+.cell[aria-pressed='true'] i,
+.cell[data-busy]:hover:not(:disabled) i,
+.cell[data-busy]:focus-visible i {
+  opacity: 0;
+}
+.legend {
+  list-style: none;
+  margin: 0 8px 0 0;
+  padding: 0;
+  display: flex;
+  gap: 16px;
+  font: var(--t-small);
+  color: var(--ink2);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--mar-soft);
+  border: 1px solid var(--line2);
+}
+.legend li[data-busy='booked']::before {
+  background: var(--line2);
+}
+.overlaps {
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+  color: var(--ink);
+}
+.overlaps ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.overlaps li {
+  display: flex;
+  gap: 8px;
+}
+.overlaps li svg {
+  flex: none;
+  margin-top: 2px;
+}
+.overlaps label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: var(--t-label);
+  cursor: pointer;
+}
+/* What they asked for stays in sight while times are chosen. */
+.asked {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  background: var(--mar-soft);
+  color: var(--ink);
+}
+.asked svg {
+  flex: none;
+  margin-top: 2px;
+}
+
 /* ---- what the candidate sees ---- */
 .preview {
   padding: 14px 16px;
@@ -292,6 +405,9 @@
 }
 /* One day at a time, its times as buttons for a thumb. */
 @media (max-width: 640px) {
+  .legend {
+    display: none;
+  }
   .dayTabs {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -369,6 +485,35 @@
   .cell:disabled {
     border-color: var(--line);
     color: var(--mute);
+  }
+  .cell i,
+  .cell[data-busy] i {
+    position: static;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: 500 11px/14px var(--body);
+  }
+  .cell[data-busy]:hover:not(:disabled) i,
+  .cell[data-busy]:focus-visible i,
+  .cell[data-busy][aria-pressed='true'] i {
+    opacity: 1;
+  }
+  .cell i:not([data-starts]) * {
+    visibility: visible;
+  }
+  .cell i b {
+    display: none;
+  }
+  .cell i small {
+    display: block;
+    font: inherit;
+  }
+  .cell[data-busy='booked'] {
+    background: var(--sunken);
+  }
+  .cell[data-busy='offered'] {
+    background: var(--mar-soft);
   }
   .cell[aria-pressed='true'] {
     border-color: var(--ind);

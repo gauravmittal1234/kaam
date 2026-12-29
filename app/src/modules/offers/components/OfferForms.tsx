@@ -20,7 +20,9 @@ import {
   Segmented,
   SelectField,
   TextAreaField,
+  useToast,
 } from '@/components/ui';
+import { openDeskPart } from '@/lib/desk-part';
 import {
   ENGAGEMENT_LABEL,
   ENGAGEMENTS,
@@ -331,6 +333,7 @@ export function OfferForm({
   const [checked, setChecked] = useState<Typed | null>(null);
   const { pending, error, run, setError } = useRun();
   const formId = useId();
+  const toast = useToast();
   const top = useRef<HTMLDivElement>(null);
   const label = current ? 'Change the terms' : 'Make an offer';
   const close = () => {
@@ -427,7 +430,16 @@ export function OfferForm({
                     meant: chosen.getAll('meant').map(String),
                     ...(interviews === null ? {} : { interviews }),
                   }),
-                close,
+                () => {
+                  close();
+                  openDeskPart('offer');
+                  toast(
+                    current
+                      ? `New terms sent to ${candidateName}. The earlier ones no longer stand.`
+                      : `Offer sent to ${candidateName}. You hear when they answer.`,
+                    { duration: 6000 },
+                  );
+                },
               );
             }}
           >
