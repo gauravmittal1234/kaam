@@ -42,7 +42,12 @@ interface Run {
   link?: string;
 }
 
-export function toDocx(document: ResumeDocument, look: ResumeLook): Buffer {
+export function toDocx(
+  document: ResumeDocument,
+  look: ResumeLook,
+  /** What the file is, for its title. */
+  what = 'Resume',
+): Buffer {
   const accent = ACCENT_HEX[look.accent].slice(1);
   const small = look.format === 'compact' || look.format === 'engineer';
   const isSerif = look.format === 'consulting' || look.format === 'leader';
@@ -234,7 +239,7 @@ export function toDocx(document: ResumeDocument, look: ResumeLook): Buffer {
     },
     {
       name: 'docProps/core.xml',
-      content: `${HEAD}<cp:coreProperties xmlns:cp="${PACKAGE}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xml(document.name)} - Resume</dc:title><dc:creator>${xml(document.name)}</dc:creator></cp:coreProperties>`,
+      content: `${HEAD}<cp:coreProperties xmlns:cp="${PACKAGE}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xml(document.name)} - ${xml(what)}</dc:title><dc:creator>${xml(document.name)}</dc:creator></cp:coreProperties>`,
     },
     { name: 'word/document.xml', content: main },
     { name: 'word/styles.xml', content: styles },

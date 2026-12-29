@@ -1,5 +1,16 @@
 import type { LlmTextRequest } from '@/ports/llm';
 
+/** Shortens by taking checked sentences as they stand. For tests only. */
+export function doorsShortFrom(request: LlmTextRequest): unknown {
+  const text = request.data?.find((section) => section.label === 'sentences')?.text ?? '';
+  const all = [...text.matchAll(/^\[(\d+)\] (.*)$/gm)].map((match) => ({
+    text: match[2] as string,
+    from: [Number(match[1])],
+  }));
+  const short = [...all].sort((a, b) => a.text.length - b.text.length);
+  return { note: short.slice(0, 1), message: all.slice(0, 2), whatsapp: short.slice(0, 1) };
+}
+
 /** Reads practice answers by plain rules: what it quotes is really in them. For tests only. */
 export function practiceReviewFrom(request: LlmTextRequest): unknown {
   const text = (label: string) =>

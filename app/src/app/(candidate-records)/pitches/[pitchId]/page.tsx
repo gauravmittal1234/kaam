@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { requirePageUser } from '@/lib/auth';
 import { getConfig } from '@/lib/config';
 import { indiaDate } from '@/lib/india-time';
+import { DoorsLink } from '@/modules/doors/components/DoorsLink';
 import { getCompanyLogos } from '@/modules/companies';
 import { canReceiveOnRolish, getApplyPreview, mapAppliedPitches } from '@/modules/hiring';
 import { AlsoOnRolishNotice } from '@/modules/hiring/components';
@@ -70,6 +71,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const isSending = first ? first.isInDoubt || SENDING.includes(first.status) : false;
   const hasGone = pitch.sentAt !== null || pitch.selfSent !== null || appliedAt !== null;
   const now = new Date();
+  const hasDraft = pitch.documents !== null && pitch.status !== 'drafting';
   // A role posted here takes the pitch on Rolish itself: that way comes first.
   const isWaiting = !hasGone && !isSending && pitch.documents !== null;
   const route = isWaiting && !pitch.role.isDirect ? await getApplyPreview(user.id, pitch.id) : null;
@@ -185,14 +187,18 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
         ) : null
       }
       ownWay={
-        hasGone || isSending ? null : (
+        hasGone || isSending ? (
+          <DoorsLink pitchId={pitch.id} />
+        ) : (
           <OwnWayCard
             pitchId={pitch.id}
-            canMark={pitch.documents !== null && pitch.status !== 'drafting'}
+            canMark={hasDraft}
             today={indiaDate(now)}
             notChecked={pitch.counts.notChecked}
             flagged={pitch.counts.flagged}
-          />
+          >
+            {hasDraft ? <DoorsLink pitchId={pitch.id} /> : null}
+          </OwnWayCard>
         )
       }
       aside={

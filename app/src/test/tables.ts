@@ -27,6 +27,8 @@ export const APPLICATION_TABLES = [
   'panel_tokens',
   'panel_pairing_failures',
   'panel_pairing_codes',
+  'pitch_door_runs',
+  'pitch_doors',
   'debrief_promises',
   'debriefs',
   'practice_answers',

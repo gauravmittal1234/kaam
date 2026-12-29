@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { discardPitchAction, markSelfSentAction, undoSelfSentAction } from '@/app/actions/outreach';
 import { ConfirmButton, Problem, useRun } from '@/components/forms';
 import { Button, ButtonLink, Dialog, Field, Fieldset, Icon } from '@/components/ui';
@@ -232,12 +232,15 @@ export function ApplyOnTheirPage({
 
 /** For a pitch that has not gone: say that it went another way, or throw it away. */
 export function OwnWayCard({
+  children,
   pitchId,
   canMark,
   today,
   notChecked,
   flagged,
 }: {
+  /** Other ways on, before these. */
+  children?: ReactNode;
   pitchId: number;
   /** False while there is nothing written to send. */
   canMark: boolean;
@@ -248,6 +251,7 @@ export function OwnWayCard({
 }) {
   return (
     <div className={styles.ownWay} data-testid="own-way" data-alone={canMark ? undefined : ''}>
+      {children}
       {canMark ? (
         <SelfSentDialog
           pitchId={pitchId}

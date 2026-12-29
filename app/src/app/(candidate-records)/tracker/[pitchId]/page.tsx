@@ -15,6 +15,7 @@ import { TrackerNotesCard } from '@/modules/notetaker/components';
 import { listOwnOffers } from '@/modules/offers';
 import { AddOutsideOffer, OwnOfferList } from '@/modules/offers/components';
 import { getConversation, getTrackerPitch, mailState, reachedStage } from '@/modules/outreach';
+import { DoorsLink } from '@/modules/doors/components/DoorsLink';
 import { AddElsewhere, TrackerDetail, type ApplicationStep } from '@/modules/outreach/components';
 import { MoreMenu } from '@/modules/matching/components';
 import { TimelineItem } from '@/modules/outreach/components/ApplicationView';
@@ -131,12 +132,15 @@ export default async function ApplicationPage({
       }}
       time={suggested && !suggested.isKept ? suggested.line : null}
       add={
-        <MoreMenu label="Add" about={view.roleTitle}>
-          <AddElsewhere>
-            <AddOutsideInterview pitchId={pitchId} variant="ghost" />
-            <AddOutsideOffer pitchId={pitchId} variant="ghost" />
-          </AddElsewhere>
-        </MoreMenu>
+        <>
+          {isOver ? null : <DoorsLink pitchId={pitchId} variant="ghost" />}
+          <MoreMenu label="Add" about={view.roleTitle}>
+            <AddElsewhere>
+              <AddOutsideInterview pitchId={pitchId} variant="ghost" />
+              <AddOutsideOffer pitchId={pitchId} variant="ghost" />
+            </AddElsewhere>
+          </MoreMenu>
+        </>
       }
       // While nobody has answered, pay is on the page of the job.
       foot={
