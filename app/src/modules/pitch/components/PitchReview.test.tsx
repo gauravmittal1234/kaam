@@ -185,7 +185,9 @@ describe('a pitch for a role that takes applications through Rolish', () => {
 
 describe('somebody who had a pitch this week', () => {
   it('is said before anything is pressed, with choosing someone else as the way on', () => {
-    const out = render(pitchOf(), { tooSoon: 'You can write to them from 4 Jan.' });
+    const out = render(pitchOf(), {
+      tooSoon: { from: at, text: 'You can write to them from 4 Jan.' },
+    });
     expect(out).toContain('You can write to them from 4 Jan.');
     expect(out).toContain('Choose someone else');
     expect(out).not.toContain('Approve this pitch');
@@ -208,7 +210,7 @@ describe('the email way of a role that takes applications on Rolish', () => {
   it('says a weekly limit there, and does not mark People as theirs to do', () => {
     const out = render(pitchOf(), {
       apply: { blockers: [] },
-      tooSoon: 'You can write to them from 4 Jan.',
+      tooSoon: { from: at, text: 'You can write to them from 4 Jan.' },
     });
     expect(out).toContain('You can write to them from 4 Jan.');
     expect(out).toContain('Review and apply');

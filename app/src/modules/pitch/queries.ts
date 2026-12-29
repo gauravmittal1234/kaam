@@ -19,6 +19,7 @@ import {
   type RunKind,
   type RunStatus,
 } from './schema';
+import { mailboxOf, type PitchToAddress } from './limits';
 import { uncheckedSchema, type CheckedClaim, type PitchSummary } from './types';
 
 /**
@@ -487,37 +488,34 @@ export async function clearApprovedSlots(tx: DbOrTx, pitchId: number, now: Date)
 }
 
 /**
- * When another pitch (anyone's) last went, or started to go, to this address as its main
- * recipient or copy, if that was after `since`. A pitch that was approved and not sent has
- * reached nobody and does not count. Says nothing about whose pitch it was.
+ * The pitches whose first email went to this address since then, or is with a mailbox now, as
+ * To or as copy, from every candidate. `notYet` decides what they mean.
  */
-export async function lastSentThreadTo(
+export async function loadPitchesTo(
   tx: DbOrTx,
   email: string,
   since: Date,
   exceptPitchId: number,
-): Promise<Date | null> {
-  const at = sql<Date>`COALESCE(${pitches.sentAt}, ${pitches.sendLockedAt})`;
-  const [row] = await tx
-    .select({ at })
+): Promise<PitchToAddress[]> {
+  const rows = await tx
+    .select({
+      userId: pitches.userId,
+      pitchId: pitches.id,
+      at: sql<Date>`COALESCE(${pitches.sentAt}, ${pitches.sendLockedAt})`,
+    })
     .from(pitchRecipients)
     .innerJoin(pitches, eq(pitches.id, pitchRecipients.pitchId))
     .where(
       and(
-        sql`regexp_replace(${pitchRecipients.email}, '\\+[^@]*@', '@') = ${email
-          .trim()
-          .toLowerCase()
-          .replace(/\+[^@]*@/, '@')}`,
+        sql`regexp_replace(${pitchRecipients.email}, '\\+[^@]*@', '@') = ${mailboxOf(email)}`,
         isNull(pitchRecipients.deletedAt),
         inArray(pitchRecipients.approvedSlot, ['to', 'cc']),
         ne(pitches.id, exceptPitchId),
         isNull(pitches.deletedAt),
         or(gt(pitches.sentAt, since), gt(pitches.sendLockedAt, since)),
       ),
-    )
-    .orderBy(desc(at))
-    .limit(1);
-  return row?.at ? new Date(row.at) : null;
+    );
+  return rows.map((row) => ({ ...row, at: new Date(row.at) }));
 }
 
 /** How many people without a typed address this person named since: each may cost a paid search. */

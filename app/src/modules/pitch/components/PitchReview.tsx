@@ -115,8 +115,8 @@ export function PitchReview({
   areSourcesShown?: boolean;
   /** The role takes applications through Rolish: that is the way, and email is the other one. */
   apply?: ApplyRoute | null;
-  /** Somebody it would go to had a pitch this week: why, and from when they can be written to. */
-  tooSoon?: string | null;
+  /** Somebody it would go to has had all the pitches one address may for now: why, and until when. */
+  tooSoon?: { from: Date; text: string } | null;
   /** When the candidate applied with this pitch through Rolish, if they did. */
   appliedAt?: Date | null;
   /** The address it goes from. Null while no mailbox is connected: it is not known yet. */
@@ -166,7 +166,7 @@ export function PitchReview({
             content: (
               <>
                 {apply && tooSoon && !isLocked && !isApproved ? (
-                  <p className={styles.section}>{tooSoon}</p>
+                  <p className={styles.section}>{tooSoon.text}</p>
                 ) : null}
                 <PeoplePanel
                   pitch={pitch}
@@ -1217,11 +1217,11 @@ function AppliedBar({ pitch, appliedAt }: { pitch: PitchView; appliedAt: Date })
 }
 
 /** Always in reach: what goes to whom, what is still in its way, and the one thing to do. */
-function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: string | null }) {
+function ApprovalBar({ pitch, tooSoon }: { pitch: PitchView; tooSoon: { text: string } | null }) {
   const { approval, counts, plan } = pitch;
   const asksSize = !pitch.sizeTier && approval.blockers.includes(SIZE_BLOCKER);
   const blockers = [
-    ...(tooSoon ? [tooSoon] : []),
+    ...(tooSoon ? [tooSoon.text] : []),
     ...approval.blockers.filter((blocker) => blocker !== SIZE_BLOCKER),
   ];
   const isChecking = pitch.checkStatus === 'running';

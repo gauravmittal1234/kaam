@@ -66,7 +66,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
   const tooSoon =
     isWaiting && !pitch.company.isOnHold
       ? await tooSoonFor(
-          pitch.id,
+          { userId: user.id, pitchId: pitch.id },
           [pitch.plan?.to?.email, pitch.plan?.cc?.email].filter((email) => !!email) as string[],
           { now },
         )
@@ -100,7 +100,7 @@ export default async function PitchPage({ params }: { params: Promise<{ pitchId:
               sentAt={pitch.sentAt}
               hasVoiceIntro={pitch.voice.isIncluded}
               rolishNoticeShown={alsoOnRolish}
-              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : tooSoon}
+              holdText={pitch.company.isOnHold ? PITCH_ON_HOLD : (tooSoon?.text ?? null)}
               since={outreach}
               now={now}
             />

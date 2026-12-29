@@ -15,7 +15,7 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import { mailboxOf } from '@/modules/pitch';
+import { mailboxOf, type PitchToAddress } from '@/modules/pitch';
 import { pitches } from '@/modules/pitch/schema';
 import { getDb, type DbOrTx } from '@/lib/db';
 import { auditLogs, users } from '@/lib/db/schema';
@@ -363,25 +363,35 @@ export async function countSentSince(
 }
 
 /**
- * When this address last had a message through Rolish from any candidate, other than for
- * this pitch. A message that is with the mailbox right now counts from when it started.
+ * Every message but an answer that went to these addresses since then, from every candidate,
+ * by address without its "+tag". One that is with the mailbox right now counts from when it
+ * started. `notYet` in the pitch module decides what they mean.
  */
-export async function lastSentTo(
+export async function loadSentTo(
   tx: DbOrTx,
-  email: string,
+  emails: string[],
   since: Date,
-  exceptPitchId: number,
-): Promise<Date | null> {
-  const at = sql<Date>`COALESCE(${outreachMessages.sentAt}, ${outreachMessages.sendStartedAt})`;
-  const [row] = await tx
-    .select({ at })
+  exceptPitchId = 0,
+): Promise<Map<string, PitchToAddress[]>> {
+  const sent = new Map(emails.map((email) => [mailboxOf(email), [] as PitchToAddress[]]));
+  if (sent.size === 0) return sent;
+  const mailbox = (column: typeof outreachMessages.toEmail | typeof outreachMessages.ccEmail) =>
+    sql<string | null>`regexp_replace(${column}, '\\+[^@]*@', '@')`;
+  const wanted = sql`ANY(${sql.param([...sent.keys()])}::text[])`;
+  const rows = await tx
+    .select({
+      userId: outreachMessages.userId,
+      pitchId: outreachMessages.pitchId,
+      at: sql<Date>`COALESCE(${outreachMessages.sentAt}, ${outreachMessages.sendStartedAt})`,
+      to: mailbox(outreachMessages.toEmail),
+      cc: mailbox(outreachMessages.ccEmail),
+    })
     .from(outreachMessages)
     .where(
       and(
-        // One mailbox, whatever "+tag" it was written with.
         or(
-          sql`regexp_replace(${outreachMessages.toEmail}, '\\+[^@]*@', '@') = ${mailboxOf(email)}`,
-          sql`regexp_replace(${outreachMessages.ccEmail}, '\\+[^@]*@', '@') = ${mailboxOf(email)}`,
+          sql`${mailbox(outreachMessages.toEmail)} = ${wanted}`,
+          sql`${mailbox(outreachMessages.ccEmail)} = ${wanted}`,
         ),
         or(
           gt(outreachMessages.sentAt, since),
@@ -390,10 +400,13 @@ export async function lastSentTo(
         ne(outreachMessages.pitchId, exceptPitchId),
         ne(outreachMessages.kind, 'reply'),
       ),
-    )
-    .orderBy(desc(at))
-    .limit(1);
-  return row?.at ? new Date(row.at) : null;
+    );
+  for (const { userId, pitchId, at, to, cc } of rows) {
+    for (const address of new Set([to, cc])) {
+      if (address) sent.get(address)?.push({ userId, pitchId, at: new Date(at) });
+    }
+  }
+  return sent;
 }
 
 /**

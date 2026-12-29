@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { closeDb, getPool } from '@/lib/db';
+import { sql } from 'drizzle-orm';
+import { closeDb, getDb, getPool } from '@/lib/db';
 import { resetConfig } from '@/lib/config';
 import {
   addDoNotContact,
@@ -31,6 +32,8 @@ import {
   type OutreachWorld,
 } from '@/test/outreach';
 import { addCandidate, draftedPitch, S } from '@/test/pitch';
+import { createTestUser } from '@/test/users';
+import { assertMaySend } from './send';
 import {
   getTrackerPitch,
   mailState,
@@ -339,8 +342,70 @@ describe('sending an approved pitch', () => {
     await approvePitch(world.asha, world.pitchId, { now: NOW });
     await expect(requestSend(world.asha, world.pitchId, { now: NOW })).rejects.toThrow(/this week/);
     // Known before anything is pressed, and only for the address that had one.
-    expect(await tooSoonFor(world.pitchId, [PRIYA], { now: NOW })).toMatch(/this week/);
-    expect(await tooSoonFor(world.pitchId, ['nobody@tidewater.example'], { now: NOW })).toBeNull();
+    const mine = { userId: world.asha, pitchId: world.pitchId };
+    expect(await tooSoonFor(mine, [PRIYA], { now: NOW })).toMatchObject({
+      why: 'person',
+      from: new Date(NOW.getTime() + 5 * DAY),
+      text: expect.stringMatching(/this week.* from 31 Dec/),
+    });
+    expect(await tooSoonFor(mine, ['nobody@tidewater.example'], { now: NOW })).toBeNull();
+  });
+
+  it('lets many candidates write to a careers inbox, each once a week and ten a day in all', async () => {
+    const mine = { userId: world.asha, pitchId: world.pitchId };
+    const reached = async (userId: number, pitchId: number, daysAgo: number) =>
+      getPool().query(
+        `INSERT INTO outreach_messages (pitch_id, user_id, kind, step, status, to_email, subject, body,
+           approved_at, approved_hash, sent_at, provider_message_id, provider_thread_id)
+         VALUES ($1, $2, 'first', 0, 'sent', $3, 's', 'b', $4, repeat('a', 64), $4, 'm', 't')`,
+        [pitchId, userId, CAREERS, new Date(NOW.getTime() - daysAgo * DAY)],
+      );
+    const other = await addCandidate('other');
+    const otherPitch = await draftedPitch(world, other);
+    await reached(other, otherPitch, 1.5);
+    // Another candidate's pitch does not close it for this one.
+    expect(await tooSoonFor(mine, [CAREERS], { now: NOW })).toBeNull();
+    // It does for the same candidate, with another pitch.
+    expect(await tooSoonFor({ userId: other, pitchId: 0 }, [CAREERS], { now: NOW })).toMatchObject({
+      why: 'you',
+      from: new Date(NOW.getTime() + 5.5 * DAY),
+    });
+  });
+
+  it('gives the last free place of a careers inbox to one of two sends at the same moment', async () => {
+    const people: { userId: number; pitchId: number }[] = [];
+    for (let n = 0; n < 11; n += 1) {
+      const userId = await createTestUser(`candidate${n}`);
+      const { rows } = await getPool().query<{ id: number }>(
+        `INSERT INTO pitches (user_id, role_id, company_id, status, stage)
+         SELECT $1, role_id, company_id, 'drafting', 'queued' FROM pitches WHERE id = $2
+         RETURNING id`,
+        [userId, world.pitchId],
+      );
+      people.push({ userId, pitchId: rows[0]!.id });
+    }
+    const send = ({ userId, pitchId }: { userId: number; pitchId: number }) =>
+      getDb().transaction(async (tx) => {
+        const target = { userId, pitchId, kind: 'first' as const, toEmail: CAREERS, ccEmail: null };
+        await assertMaySend(tx, target, NOW);
+        await tx.execute(sql`
+          INSERT INTO outreach_messages (pitch_id, user_id, kind, step, status, to_email, subject,
+            body, approved_at, approved_hash, sent_at, provider_message_id, provider_thread_id)
+          VALUES (${pitchId}, ${userId}, 'first', 0, 'sent', ${CAREERS}, 's', 'b',
+            ${NOW.toISOString()}, repeat('a', 64), ${NOW.toISOString()}, 'm', 't')`);
+      });
+    for (const person of people.slice(0, 9)) await send(person);
+    const race = await Promise.allSettled(people.slice(9).map(send));
+    expect(race.map((item) => item.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const mine = { userId: world.asha, pitchId: world.pitchId };
+    expect(await tooSoonFor(mine, [CAREERS], { now: NOW })).toMatchObject({
+      why: 'full',
+      from: new Date(NOW.getTime() + DAY),
+    });
+    // The day after, there is room again.
+    expect(
+      await tooSoonFor(mine, [CAREERS], { now: new Date(NOW.getTime() + DAY + 1000) }),
+    ).toBeNull();
   });
 
   it('treats an address it cannot read as one it may not write to', async () => {

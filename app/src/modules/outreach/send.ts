@@ -7,6 +7,7 @@ import { enqueueIn } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import {
   APPLIED_LOCKED,
+  freeDay,
   getApprovedFollowUps,
   getApprovedPitch,
   getPitch,
@@ -15,15 +16,18 @@ import {
   isDoNotContact,
   isSendableAddress,
   lockPitchForSend,
+  lookBackFrom,
   mailboxOf,
   markPitchSent,
   mayPitchTo,
+  notYet,
+  notYetText,
   PITCH_ON_HOLD,
-  RECIPIENT_WEEKLY_CAP_DAYS,
   recordRolishNotice,
   releasePitchSendLock,
   SELF_SENT_LOCKED,
   type ApprovalContent,
+  type NotYet,
 } from '@/modules/pitch';
 import { isAccountOpen } from '@/modules/account-deletion';
 import { getMailbox } from '@/modules/mailbox';
@@ -47,11 +51,11 @@ import {
   insertMessage,
   isUnseen,
   inTransaction,
-  lastSentTo,
   listMessages,
   loadMessage,
   loadOutreach,
   loadReplyThread,
+  loadSentTo,
   lockKey,
   lockStepMessage,
   lockMessage,
@@ -172,13 +176,6 @@ export const linkLine = (token: string) => `${PAGE_LINK_LEAD} ${pageUrl(token)}`
 
 const firstBody = (approvedBody: string, token: string) => `${approvedBody}\n\n${linkLine(token)}`;
 
-const dayText = (date: Date) =>
-  new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Kolkata',
-  }).format(date);
-
 /** The approved words of the two documents, and the name on them. */
 interface Documents {
   caseStudyTitle: string | null;
@@ -236,18 +233,19 @@ function plainAttachmentsFrom(files: Documents): MailAttachment[] {
   ];
 }
 
-/** Why this address cannot be written to yet: somebody's pitch reached it this week. Null: it can. */
-async function weeklyRefusal(
+/** Which of these addresses cannot have this pitch yet, and from when: the latest one. */
+async function firstWait(
   tx: DbOrTx,
-  email: string,
-  pitchId: number,
+  { userId, pitchId }: { userId: number; pitchId: number },
+  emails: string[],
   now: Date,
-): Promise<string | null> {
-  const since = new Date(now.getTime() - RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
-  const last = await lastSentTo(tx, email, since, pitchId);
-  if (!last) return null;
-  const free = new Date(last.getTime() + RECIPIENT_WEEKLY_CAP_DAYS * DAY_MS);
-  return `${email} has already had a pitch through Rolish this week, and we hold to one a week per person. You can write to them from ${dayText(free)}, or choose someone else.`;
+): Promise<NotYet | null> {
+  const sent = await loadSentTo(tx, emails, lookBackFrom(now), pitchId);
+  return (
+    emails
+      .flatMap((email) => notYet(email, sent.get(mailboxOf(email)) ?? [], userId, now) ?? [])
+      .sort((a, b) => b.from.getTime() - a.from.getTime())[0] ?? null
+  );
 }
 
 /**
@@ -255,21 +253,18 @@ async function weeklyRefusal(
  * refuses. It is asked again under a lock when they approve and when they send.
  */
 export async function tooSoonFor(
-  pitchId: number,
+  pitch: { userId: number; pitchId: number },
   emails: string[],
   { now = new Date() }: { now?: Date } = {},
-): Promise<string | null> {
-  for (const email of emails) {
-    const refusal = await weeklyRefusal(getDb(), email, pitchId, now);
-    if (refusal) return refusal;
-  }
-  return null;
+): Promise<(NotYet & { text: string }) | null> {
+  const wait = await firstWait(getDb(), pitch, emails, now);
+  return wait && { ...wait, text: notYetText(wait) };
 }
 
 /**
  * Everything that must hold at the moment of sending, checked under locks so two sends
- * cannot both slip through: the do-not-contact list, an address that bounced, one new
- * pitch per recipient per week across all candidates, and the candidate's daily number.
+ * cannot both slip through: the do-not-contact list, an address that bounced, how
+ * many new pitches one address may have (`notYet`), and the candidate's daily number.
  */
 export async function assertMaySend(
   tx: DbOrTx,
@@ -303,8 +298,8 @@ export async function assertMaySend(
     }
     // Someone who wrote back is in a conversation: the weekly rule is about new pitches.
     if (message.kind === 'reply') continue;
-    const refusal = await weeklyRefusal(tx, email, message.pitchId, now);
-    if (refusal) throw errors.conflict(refusal);
+    const wait = await firstWait(tx, message, [email], now);
+    if (wait) throw errors.conflict(notYetText(wait));
   }
   const used = await countSentSince(
     tx,
@@ -649,7 +644,7 @@ export async function recordSent(messageId: number): Promise<void> {
         await insertEvent(tx, {
           ...event,
           kind: 'follow_up_planned',
-          detail: `To ${next.fullName ?? next.email}, due ${dayText(planned.dueAt as Date)}`,
+          detail: `To ${next.fullName ?? next.email}, due ${freeDay(planned.dueAt as Date)}`,
           messageId: planned.id,
         });
       }

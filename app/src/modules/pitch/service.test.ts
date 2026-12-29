@@ -1,3 +1,5 @@
+import { fakeFeedRole } from '@/adapters/fakes/fake-job-feed';
+import { importManualRoles } from '@/modules/roles';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, getPool } from '@/lib/db';
 import { saveProfile, saveVoiceIntro } from '@/modules/profile';
@@ -777,6 +779,32 @@ describe('approval', () => {
     });
     const eightDays = new Date(now.getTime() + 8 * 24 * 60 * 60 * 1000);
     expect((await approvePitch(ravi, other, { now: eightDays })).hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('lets another candidate approve a pitch to the same careers inbox, and the same one only after a week', async () => {
+    const now = new Date('2026-12-28T06:00:00Z');
+    // Only the careers inbox is known, so nobody has to be chosen.
+    await approvePitch(world.asha, pitchId, { now });
+    await getPool().query('UPDATE pitches SET sent_at = $2 WHERE id = $1', [pitchId, now]);
+
+    const ravi = await addCandidate('ravi');
+    const other = await draftedPitch(world, ravi);
+    const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    expect((await approvePitch(ravi, other, { now: nextDay })).hash).toMatch(/^[0-9a-f]{64}$/);
+
+    // The same candidate, with a pitch for another job there.
+    await importManualRoles(world.companyId, [
+      fakeFeedRole({ externalId: 'pricing', title: 'Product Lead, Pricing' }),
+    ]);
+    await getPool().query(
+      'UPDATE pitches SET user_id = $1, role_id = (SELECT max(id) FROM roles) WHERE id = $2',
+      [ravi, pitchId],
+    );
+    await setSizeTier(ravi, other, 'large');
+    await expect(approvePitch(ravi, other, { now: nextDay })).rejects.toMatchObject({
+      code: 'conflict',
+      message: expect.stringMatching(/You have already written to careers@.* from 4 Jan/),
+    });
   });
 
   it('does not hold a recipient for a pitch that was approved and never sent', async () => {

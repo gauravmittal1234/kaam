@@ -14,7 +14,7 @@ export const SMALL_COMPANY_MAX_PEOPLE = 50;
 export const LARGE_COMPANY_MIN_PEOPLE = 500;
 /** Days between the first send and each later recipient. */
 export const FOLLOW_UP_GAP_DAYS = 4;
-/** No more than one new pitch thread to one address in this many days, across all candidates. */
+/** A person has one new pitch in this many days, from anybody; see `limits.ts` for shared inboxes. */
 export const RECIPIENT_WEEKLY_CAP_DAYS = 7;
 
 export const SIZE_TIER_LABELS: Record<SizeTier, string> = {
@@ -134,7 +134,7 @@ const EMAIL =
 
 /** Mailbox names that mean "applications go here", not a person. */
 const CAREERS_LOCAL =
-  /^(careers?|jobs?|hiring|recruit(?:ing|ment)?|talent|hr|people|join(?:us)?|apply|applications?)$/;
+  /^(?:careers?|jobs?|hiring|recruit(?:ing|ment)?|talent(?:[._-]?acquisition)?|hr|people|join(?:[._-]?us)?|apply|applications?|resumes?|cvs?)(?:[._-](?:india|in|team))?$/;
 
 const LABEL =
   /\b(hiring manager|reports? to|reporting to|recruiter|talent partner|talent acquisition(?: partner| lead)?)\s*[:\-–—]\s*/i;
