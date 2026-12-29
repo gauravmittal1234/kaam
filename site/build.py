@@ -24,8 +24,8 @@ action is to sign in. Set these for a place other than a developer's machine:
                          leads to /invite in the app, which needs the same setting. The site itself
                          still has no form. Without it no page offers a list that is not there.
   ROLISH_POLICIES=final  publishes the legal pages and links them in the footer. The build STOPS
-                         unless every setting in POLICY_NEEDS below is set. Do this only when a
-                         lawyer has approved the words: see docs/LEGAL_NOTES.md.
+                         unless every setting in POLICY_NEEDS below is set. Do this only when the
+                         open points in docs/LEGAL_NOTES.md are settled.
   ROLISH_POLICIES=private
                          publishes the privacy page alone, linked in the footer. It needs no other
                          setting: its contact is the support address, it names no company, and where
@@ -920,8 +920,8 @@ page('/404.html', 'Page not found | Rolish', 'There is no page at this address.'
  + f'<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Or start from what you have</h2></div></div>{free_links()}</div></section>', own='lost')
 
 # ------------------------------------------------------------------ legal pages
-# site/policies/*.md hold the words, docs/LEGAL_NOTES.md what is still open. Until a lawyer has
-# approved them they are built only on a developer's machine, and no page links to them.
+# site/policies/*.md hold the words, docs/LEGAL_NOTES.md what is still open. Until those are settled,
+# they are built only on a developer's machine, and no page links to them.
 # In the .md files: "> " is the plain summary of a section, and [[words with a {setting}]] are left
 # out, whole, while that setting is missing.
 def settle(words):

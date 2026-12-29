@@ -2,7 +2,7 @@
 
 Notes to ourselves about `site/policies/*.md` and the notice beside the early-access form. They used to stand on the pages. A page never shows a gap: a line whose setting is missing is left out.
 
-The legal pages are built only on a developer's machine until `ROLISH_POLICIES=final` is set. Set it only when a lawyer has approved the words.
+The legal pages are built only on a developer's machine until `ROLISH_POLICIES=final` is set. Set it only when the open points below are settled. The live website uses `ROLISH_POLICIES=private`: the privacy page alone, with support@rolish.in (decision 737).
 
 `ROLISH_POLICIES=private` publishes the privacy page alone, with the support address as the contact and no word on who runs Rolish. In `privacy.md` keep the link to the complaints page in the form "use the [grievance page](grievance.html)": that page shows the support address there instead.
 
@@ -17,7 +17,7 @@ The legal pages are built only on a developer's machine until `ROLISH_POLICIES=f
 | `PRIVACY_ANSWER_DAYS` | How soon we answer a request about data (at most 90 days) |
 | `REFUND_DAYS` | How soon a refund arrives. Set it with the payment company's own times |
 
-## For a lawyer
+## Questions we now decide ourselves (decisions 726 to 731)
 
 - Early-access form: the notice is folded to one sentence with "Read the full notice" under it, above the tick. Is that allowed?
 - Privacy: confirm what is said of Anthropic against its commercial terms, and name them. Confirm that the paid Gemini API does not train on recordings, and name the terms.

@@ -2,24 +2,44 @@
 
 Things the build cannot do without you. Add to this list during the build; do not block on it.
 
-## Start here (29 December 2026)
-0. **GitHub's checks run again.** You made the repository public on 29 December 2026, and GitHub does not charge for its standard machines there. Keep it public until the work of that night is live. When it goes back to private the monthly allowance counts again: set a small spending limit first (Settings, Billing and plans). One release costs about $0.60 over the allowance.
-1. Sign in at https://app.rolish.in and say what looks wrong. The last scores are in `docs/reviews/20-panel.md`: candidate 7.8 on a computer and 7.9 on a phone, hiring 8.5 and 8, of 10 (website 8.6 in review 19). The faults they found have been fixed since, and the fixed version is live (29 December). It has not been scored again.
-2. **Decided on 30 December: no personal name on the website for now.** It shows support@rolish.in, and somebody must read that mailbox. Before open sign-up or real payments one person's name, title and contact must be shown for complaints (decision 727). It need not be the founder.
-3. **Decided on 30 December: no lawyer** (decisions 726 to 731). Lines below that wait for a lawyer now wait for our own careful reading of the rule. What cannot be decided here: registering a business, which real payments need (decision 728).
-4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
-5. Done on 29 December: rolish.in is confirmed in Google Search Console under gaurav@rolish.in, through the record that the Google mailbox already needed (do not delete it at GoDaddy), and the sitemap was sent. Its status said "Couldn't fetch" minutes later, before any visit: look again after a day or two.
-6. An accountant's look at the in-hand salary calculator before it is trusted by many.
-7. Decision 552: a candidate may write to a company that only they named, before anybody here has reviewed that company. Say if you want a review first.
-8. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
-9. Done on 29 December: your reply to the test pitch arrived in Messages, was sorted as "interested" and moved the application to "Heard back". It ran on this computer; on the server Gmail is still off (`MAIL_ADAPTER=off`). Still to do: press **Disconnect** once at the end of testing, and say yes to one test alert email from the server.
-   - Done on 29 December: the Chrome Web Store developer account exists, on the founder's own Google account, with a verified support address. It is declared **non-trader**: change it to trader before either extension is listed, which shows a legal name, phone and address publicly. Listing also needs points 2 and 3.
-10. Done on 30 December: the Razorpay test webhook and its secret (in `.env`). Still to do: a yes to put the test keys and that secret in the server's settings. Before real payments: live Razorpay keys limited to the server's address (13.205.97.227), a second webhook in Live Mode, some money in the Razorpay balance for refunds, and the founder's yes to the prices and refund rule in decisions 719 to 723 (`docs/PAYMENTS.md`, `docs/research/17-pricing.md`).
-11. Before public sign-up: a named grievance officer, Google's review for reading mail, and paid plans for Supabase and Resend. Then the listings in `docs/AI_LISTING.md`.
-12. Confirm or change the new rule for careers inboxes: one new pitch a week from each candidate, and at most 10 a day to one inbox from everybody. Before, one candidate closed the inbox for all others for a week. A named person's address keeps one a week.
-13. Whether the Backdoor comparison page should say that we studied Backdoor while building.
-14. A way in from the website. Today every page ends at "Invited? Sign in", and the judge called it a dead end. An "Ask for an invite" form is built and switched off (`INVITE_REQUESTS_ENABLED`). It keeps people's email addresses, so it needs your yes, and points 2 and 3 first. A lawyer should also read the consent words on it.
-15. Your rule for who gets the first email depends on company size: under 50, 50 to 500, over 500. The size we know is often "201 to 1,000", which covers two of them. For now those companies, and the ones of unknown size, use the order for 50 to 500, and the person can swap the two. Say if you want the order for over 500 there.
+## Start here (30 December 2026)
+
+Nothing here stops the private testing. It is in the order it matters.
+
+**Look at first**
+
+1. Sign in at https://app.rolish.in and say what looks wrong. New since the last look: the web resumes, a page for one job, the case study, thirty resume types, the ten features in `docs/plans/29-dec-night.md`, the logo and the website.
+2. The prices, the passes and the refund rule (decisions 719 to 723, `docs/research/17-pricing.md`). They are built and closed. Say yes, or change them.
+3. Two real people who may be quoted on the website, each with written permission. Nothing is made up in their place.
+
+**Before anybody can sign up**
+
+4. One person's name, title and contact for complaints, shown publicly (decision 727). It need not be the founder. Then `GRIEVANCE_OFFICER_NAME` and `GRIEVANCE_OFFICER_EMAIL`. Until then the website shows support@rolish.in only, and somebody must read that mailbox.
+5. Paid plans for Supabase (backups, no pausing) and Resend (more than 100 emails a day).
+6. Gmail for everybody: a second Google project, then Google's review for reading mail, with a yearly security check by an outside company that costs money. Without it only listed testers can connect Gmail, and each connection ends after 7 days: the present one about 3 January 2027.
+
+**Before real money**
+
+7. A registered business: Razorpay's live mode, and a company name on receipts, need it (decision 728).
+8. Razorpay in Live Mode: keys limited to the server's address (13.205.97.227), a second webhook, and some money in the balance for refunds (`docs/PAYMENTS.md`). The test keys and test webhook are on the server; payments are off.
+
+**Small, any time**
+
+9. When this version is live: make the repository private again, after setting a small spending limit (Settings, Billing and plans). One release costs about $0.60 over the free allowance.
+10. Google Search Console: look in a day or two whether the sitemap was read. Do not delete its record at GoDaddy.
+11. The Chrome Web Store account is declared **non-trader**. Change it to trader before an extension is listed; that shows a legal name, phone and address publicly.
+12. Press **Disconnect** once at the end of the Gmail test, and say yes to one test alert email from the server.
+13. Switches that are off, for you to open: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED`, and `INVITE_REQUESTS_ENABLED` ("Ask for an invite" on the website, which keeps people's email addresses).
+14. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
+15. The free AWS plan ends about 27 June 2027. Upgrade before that or the server closes.
+16. An accountant's look at the in-hand salary calculator, before many people trust it.
+17. Say if you want something else than: a candidate may write to a company only they named, before anybody has reviewed it (decision 552); one new pitch a week from each candidate to a careers inbox, at most 10 a day from everybody; companies of 201 to 1,000 people, or of unknown size, use the order for 50 to 500; the Backdoor comparison page does not say that we studied Backdoor.
+
+**Set aside by you**
+
+- WhatsApp (decision 733). The first part is kept on the branch `n29-whatsapp`. Nothing to do at Meta until it is picked up again.
+- A cloned voice for pitches (decision 734). People record their own.
+- A lawyer. We read the rules and decide (decisions 726 to 731). Every line below that says "lawyer" now means that.
 
 ## Accounts and keys
 - [x] Google Cloud test project `rolish-518919` with a Gmail login for this computer (values in `.env`). A second, production project is needed before launch.
