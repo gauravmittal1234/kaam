@@ -86,7 +86,7 @@ test('a candidate drafts a pitch from a match, checks its claims, edits, picks r
   await fold(page, 'Case study').click();
   await expect(page.getByTestId('case-study-body')).toBeVisible();
   await expect(page.getByTestId('case-study-body')).toContainText(
-    'What I would do in the first 90 days',
+    'Twelve weeks from a guess to a decision',
   );
   await expectNoSidewaysScroll(page);
   // A claim about the company names the page it came

@@ -21,8 +21,8 @@ export function HiringPanel() {
       <div className={styles.say}>
         <p className={styles.line}>Read the idea before the resume.</p>
         <p className={styles.under}>
-          Post a role. Each candidate answers with one page on how they would do the work, so you
-          know whom to call.
+          Post a role. Each candidate answers with a case study: one problem of yours, and how they
+          would solve it. You know whom to call.
         </p>
       </div>
       <figure className={styles.scene}>

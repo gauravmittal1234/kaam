@@ -29,8 +29,8 @@ export const STUDY_KINDS = [
   'measures',
   'risks',
   'needs',
-  'impact',
   'questions',
+  'impact',
 ] as const;
 export type StudyKind = (typeof STUDY_KINDS)[number];
 

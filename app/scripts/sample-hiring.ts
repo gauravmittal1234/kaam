@@ -16,6 +16,7 @@ import {
   listOwnInterviews,
   proposeInterview,
 } from '@/modules/interviews';
+import { SAMPLE_APPLICATION } from '@/modules/hiring/sample-application';
 import { answerOffer, makeOffer } from '@/modules/offers';
 import type { Notice } from '@/ports/notify';
 import { overridePorts, resetPorts } from '@/ports/registry';
@@ -87,7 +88,7 @@ const PEOPLE: Person[] = [
     daysAgo: 0.1,
     shared: { noticeDays: 30, city: 'Bengaluru' },
     subject: 'One idea for your checkout',
-    idea: 'Let shops save a customer’s payment choice after the second sale',
+    idea: 'Let a returning customer pay in one tap',
     noticed: 'Your post says small businesses take payments through this checkout every day.',
     plan: [
       'I would sit with ten shops in the first two weeks and write down each step a repeat customer takes.',
@@ -336,18 +337,25 @@ async function apply(person: Person, companyId: number): Promise<{ id: number; u
   ].join('\n');
   const letter = [
     'Hello,',
-    `${person.noticed} I have one idea for it, and I wrote it down on one page, attached.`,
+    `${person.noticed} I have one idea for it, and I worked it out in a case study, attached.`,
     'Could we speak for 20 minutes next week?',
     person.name,
   ].join('\n\n');
-  const caseStudy = [
-    'What I noticed',
-    person.noticed,
-    'What I would do first',
-    ...person.plan,
-    'What I have done before',
-    ...person.did.map((item) => item.said),
-  ].join('\n\n');
+  // The first is a whole one. The others are as short as they can be and still have every step.
+  const caseStudy =
+    person === PEOPLE[0]
+      ? SAMPLE_APPLICATION.caseStudyBody
+      : [
+          `## In short\nProblem: ${person.noticed}\nProposal: ${person.plan[0]}`,
+          `## The problem\n${person.noticed}`,
+          `## Why me\n${person.did.map((item) => `Done before: ${item.said}`).join('\n')}`,
+          `## The plan\n${person.plan
+            .map(
+              (text, index) =>
+                `Weeks ${index * 3 + 1} to ${index * 3 + 3}: Step ${index + 1}\nDo: ${text}`,
+            )
+            .join('\n')}`,
+        ].join('\n\n');
   const at = ago(person.daysAgo * DAY).now;
   const { rows } = await getPool().query<{ id: number; userId: number }>(
     `WITH person AS (

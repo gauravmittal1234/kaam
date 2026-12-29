@@ -57,3 +57,14 @@
   margin: 4px 0 16px;
   color: var(--ink2);
 }
+
+/* A case study with parts, as the hiring team will have it. */
+.study {
+  max-width: 860px;
+  padding: 24px var(--pad) 32px;
+}
+.study > h3 {
+  margin-bottom: 24px;
+  font: var(--t-page);
+  text-wrap: balance;
+}

@@ -396,13 +396,15 @@ test('a sent pitch reaches the hiring team without any pay, and a stage change s
   await expect(hiring.page.getByTestId('shared-facts')).toContainText('Notice period: not shared');
   // Their idea leads, in their own words.
   await expect(hiring.page.getByTestId('their-idea')).toHaveText(
-    'A first 90 days for your checkout',
+    'Let a returning customer pay in one tap',
   );
   const content = hiring.page.getByTestId('application-content');
   await expect(content).toContainText('An idea for your checkout team');
   await content.getByRole('tab', { name: 'Case study' }).click();
-  await expect(content.getByTestId('their-idea')).toHaveText('A first 90 days for your checkout');
-  await expect(content).toContainText('What I would do in the first 90 days');
+  await expect(content.getByTestId('their-idea')).toHaveText(
+    'Let a returning customer pay in one tap',
+  );
+  await expect(content).toContainText('Twelve weeks from a guess to a decision');
   await expect(content).toContainText('Lantern Labs');
   expect(await hiring.page.locator('body').innerText()).not.toMatch(PRIVATE_PAY);
   expect(await hiring.page.content()).not.toMatch(PRIVATE_PAY);

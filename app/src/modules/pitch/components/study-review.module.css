@@ -1,0 +1,306 @@
+/* The case study while it is still the candidate's to change. */
+.review {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px var(--pad) 48px;
+  background: var(--surface);
+}
+.title > p {
+  margin-bottom: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.title h3 {
+  position: relative;
+  max-width: 22em;
+  margin-bottom: 24px;
+  padding-right: 48px;
+  font: 600 32px/38px var(--disp);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.part {
+  position: relative;
+}
+.part > section > header {
+  padding-right: 48px;
+}
+.part + .part,
+.part + .form,
+.form + .part {
+  border-top: 1px solid var(--line2);
+}
+.pencil,
+.remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  color: var(--mute);
+  cursor: pointer;
+  transition:
+    background-color var(--fast),
+    color var(--fast);
+}
+.pencil {
+  position: absolute;
+  top: 34px;
+  right: 0;
+}
+.title .pencil {
+  top: 0;
+}
+.pencil:hover,
+.remove:hover {
+  background: var(--ind-soft);
+  color: var(--ind);
+}
+.part[data-dark] .pencil {
+  top: 10px;
+  right: 10px;
+  color: #fff;
+}
+.part[data-dark] .pencil:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.part[data-dark] > div {
+  padding-right: 56px;
+}
+.part:has(> [data-kind='impact']) .pencil {
+  top: 20px;
+  right: 12px;
+  color: var(--ink);
+}
+
+/* ---- a part as a form ---- */
+.form {
+  display: grid;
+  gap: 18px;
+  margin: 16px 0;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 2px var(--ind);
+}
+.form textarea {
+  min-height: 0;
+  field-sizing: content;
+}
+.form button {
+  justify-self: start;
+}
+.formName {
+  font: var(--t-section);
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.line .remove {
+  margin-top: 26px;
+}
+/* The second and later lines of one list: the label above says it for all of them. */
+.line[data-again] .remove {
+  margin-top: 2px;
+}
+.item {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.item > .remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  font: var(--t-label);
+  cursor: pointer;
+}
+.pick input {
+  accent-color: var(--ind);
+}
+.weeks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-right: 40px;
+}
+.weeks label {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-label);
+}
+.weeks select {
+  width: 64px;
+  min-height: var(--ctl);
+  padding: 0 10px;
+  border: 1px solid var(--control);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font: var(--t-body);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.note {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- what it is about ---- */
+.topics {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
+}
+.topics summary {
+  display: flex;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 14px var(--pad);
+  font: var(--t-body);
+  color: var(--ink2);
+  cursor: pointer;
+  list-style: none;
+}
+.topics summary::-webkit-details-marker {
+  display: none;
+}
+.topics summary > span {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.topics summary b {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.topics summary em {
+  flex: none;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.topics summary svg {
+  flex: none;
+  transition: transform var(--menu);
+}
+.topics[open] summary svg {
+  transform: rotate(180deg);
+}
+.fitLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 0 var(--pad);
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font: var(--t-body);
+}
+.topics ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 4px var(--pad) 24px;
+}
+.topics li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.topics h4 {
+  font: var(--t-row);
+  text-wrap: balance;
+}
+.topics li > p,
+.ask p {
+  font: var(--t-body);
+  color: var(--ink2);
+}
+.fits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  font: var(--t-meta);
+}
+.fits > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fits dt {
+  color: var(--mute);
+}
+.fits dd {
+  margin: 0;
+  font-weight: 600;
+}
+.fits > div::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.fits [data-fit='strong']::before {
+  background: var(--ink);
+}
+.fits [data-fit='fair']::before {
+  background: linear-gradient(to right, var(--ink) 50%, transparent 50%);
+}
+.ask {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .review {
+    padding: 24px var(--pad) 32px;
+  }
+  .title h3 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .form {
+    padding: 16px;
+  }
+  .item {
+    padding: 16px;
+  }
+  .topics summary {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topics summary svg {
+    transition: none;
+  }
+}

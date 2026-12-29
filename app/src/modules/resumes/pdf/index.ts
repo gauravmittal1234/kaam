@@ -5,6 +5,7 @@ import type { ResumeDocument, ResumeLook } from '../types';
 import { CaseStudyPdf } from './CaseStudyPdf';
 import { registerFonts } from './fonts';
 import { ResumePdf } from './ResumePdf';
+import { StudyPdf } from './StudyPdf';
 
 /** Make the PDF, on the server or in the worker. The same input always gives the same bytes. */
 async function render(element: ReactElement): Promise<Uint8Array> {
@@ -18,4 +19,8 @@ export const resumePdf = (document: ResumeDocument, look: ResumeLook): Promise<U
   render(createElement(ResumePdf, { document, look }));
 
 export const caseStudyPdf = (study: CaseStudyDocument): Promise<Uint8Array> =>
-  render(createElement(CaseStudyPdf, { study }));
+  render(
+    study.study
+      ? createElement(StudyPdf, { ...study, study: study.study })
+      : createElement(CaseStudyPdf, { study }),
+  );

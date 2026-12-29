@@ -108,7 +108,7 @@ export const TOPICS_BRIEF = [
 
 const RULES = [
   'It is read by the person who would hire them, who knows the company far better than you do. It must read like the work of',
-  'a strong operator: specific, honest about what is not known, nothing padded. 850 to 1050 words in all. Headlines are',
+  'a strong operator: specific, honest about what is not known, nothing padded. 1000 to 1250 words in all. Headlines are',
   'full thoughts of at most 12 words that say the point, never a label. No idea is said twice.',
   '"title": the idea in at most 10 words.',
   '"inShort": three single sentences: the problem, the proposal ("I would…"), and the first result to look for and when.',

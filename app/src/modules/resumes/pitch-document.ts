@@ -1,4 +1,5 @@
 import { isHeadingLine, paragraphsOf, resumeLines } from '@/modules/pitch/text';
+import { parseStudy, type Study } from '@/modules/study/grammar';
 import type { ContactItem, ResumeDocSection, ResumeDocument, ResumeJob } from './types';
 
 /**
@@ -96,6 +97,10 @@ export function resumeFromPitch(body: string, contact: ContactItem[] = []): Resu
 export interface CaseStudyDocument {
   title: string | null;
   author: string;
+  /** How the candidate can be reached, as approved. Drawn on a structured study only. */
+  contact: ContactItem[];
+  /** Null: an older case study, or one written as plain text. `blocks` then holds its words. */
+  study: Study | null;
   blocks: { kind: 'heading' | 'paragraph'; text: string }[];
 }
 
@@ -103,11 +108,15 @@ export function caseStudyFromPitch(study: {
   title: string | null;
   body: string;
   author: string;
+  contact?: ContactItem[];
 }): CaseStudyDocument {
+  const parsed = parseStudy(study.body);
   return {
     title: study.title?.trim() || null,
     author: study.author,
-    blocks: paragraphsOf(study.body).map((text) => ({
+    contact: study.contact ?? [],
+    study: parsed,
+    blocks: (parsed ? [] : paragraphsOf(study.body)).map((text) => ({
       kind: isHeadingLine(text) ? ('heading' as const) : ('paragraph' as const),
       text,
     })),

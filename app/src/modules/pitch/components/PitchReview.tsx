@@ -33,10 +33,11 @@ import {
 } from '../format';
 import { BrokenRules } from '@/modules/email-rules/components';
 import { writeDay } from '@/lib/india-time';
+import { parseStudy, plainStudy } from '@/modules/study/read';
 import { freeDay } from '../limits';
 import { RECIPIENT_LABELS, SIZE_TIER_LABELS } from '../recipients';
 import { DOC_KINDS, type DocKind } from '../schema';
-import { DOC_LABELS, PITCH_STEPS, SELF_SENT_TEXT } from '../types';
+import { DOC_LABELS, PITCH_GENERATIONS_PER_DAY, PITCH_STEPS, SELF_SENT_TEXT } from '../types';
 import type {
   ClaimView,
   ContactHelp,
@@ -62,6 +63,7 @@ import {
 } from './PitchControls';
 import { PitchDownloads } from './PitchDownloads';
 import { CaseStudySheet, EmailSheet, ResumeSheet, titleUnit } from './Sheets';
+import { StudyReview, StudyTopicChoice } from './StudyReview';
 import {
   ApprovalRegion,
   BringToSending,
@@ -334,7 +336,7 @@ export function PitchReview({
               <Card key={doc.kind} title={DOC_LABELS[doc.kind]} data-testid="part-document">
                 <div className={styles.part}>
                   {doc.title ? <h3>{doc.title}</h3> : null}
-                  <p>{doc.body}</p>
+                  <p>{plainStudy(doc.body)}</p>
                 </div>
               </Card>
             ))
@@ -606,6 +608,7 @@ function Documents({
   isOnRolish: boolean;
 }) {
   const { plan, voice } = pitch;
+  const isStudy = parseStudy(caseStudy.body) !== null;
   const hasNotes =
     areSourcesShown &&
     pitch.claims.some((claim) => isShownOnPage(claim, pitch.company.websiteDomain));
@@ -631,6 +634,12 @@ function Documents({
             You changed this pitch after you said it could go, so it was not sent. Read it again
             before you send it.
           </span>
+        </p>
+      ) : null}
+      {pitch.failure && !isLocked ? (
+        <p className={styles.notice} role="status" data-testid="rewrite-failed">
+          <Icon name="alert" size="sm" />
+          <span>{pitch.failure}</span>
         </p>
       ) : null}
       <div className={styles.document}>
@@ -671,8 +680,27 @@ function Documents({
           </EmailSheet>
         </DocumentPanel>
         <div role="group" aria-label={isOnRolish ? 'Goes with it' : 'Attached to this email'}>
-          <DocumentPanel {...common(caseStudy)}>
-            <CaseStudySheet title={titleUnit(caseStudy)} blocks={caseStudy.blocks} />
+          <DocumentPanel {...common(caseStudy)} isEditedInPlace={isStudy}>
+            {pitch.topics && !isLocked ? (
+              <StudyTopicChoice
+                pitchId={pitch.id}
+                topics={pitch.topics}
+                perDay={PITCH_GENERATIONS_PER_DAY}
+                canChange={canChange}
+              />
+            ) : null}
+            {isStudy ? (
+              <StudyReview
+                pitchId={pitch.id}
+                title={titleUnit(caseStudy)}
+                body={caseStudy.body}
+                units={caseStudy.blocks.flat()}
+                versionNo={caseStudy.versionNo}
+                canEdit={canChange}
+              />
+            ) : (
+              <CaseStudySheet title={titleUnit(caseStudy)} blocks={caseStudy.blocks} />
+            )}
             {hasNotes ? (
               <p className={styles.underSheet} data-testid="page-notes">
                 The page also shows where each fact about {pitch.company.name} was read.{' '}

@@ -42,7 +42,7 @@ import { OpenedMark, useWorkspace } from './Workspace';
 type Result = { ok: true } | { ok: false; error: string };
 
 /** Run a server action, keep its error to show, and re-read the screen when it worked. */
-function useRun() {
+export function useRun() {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ function useRun() {
   return { pending, error, run, setError };
 }
 
-function Problem({ error }: { error: string | null }) {
+export function Problem({ error }: { error: string | null }) {
   return (
     <p role="alert" className={styles.formError} hidden={!error}>
       {error}
@@ -128,7 +128,7 @@ export function WritePitchButton({ roleId }: { roleId: number }) {
 }
 
 const POLL_MS = 1500;
-const SLOW_AFTER_MS = 3 * 60 * 1000;
+const SLOW_AFTER_MS = 6 * 60 * 1000;
 
 interface Polled {
   status: string;
@@ -274,7 +274,7 @@ export function PitchProgress({
           <p className={styles.small}>
             {isSlow
               ? 'This is taking longer than usual. It is still running; you can leave this page and come back.'
-              : 'Usually a minute or two. You can leave: the draft will be under Applications.'}
+              : 'Usually three or four minutes: the case study is a long one. You can leave: the draft will be under Applications.'}
             {/* Read out once a second it would be noise. */}
             {now === null ? null : (
               <span aria-hidden="true"> {clock(Math.floor(waited / 1000))}</span>
@@ -346,7 +346,7 @@ export interface VersionLine {
   note: string | null;
 }
 
-const BEHIND =
+export const BEHIND =
   'This was changed somewhere else after you began, so nothing is saved yet. Your words are still here. Press Save again to use them; the other version stays in the version history.';
 
 const BODY_LABEL: Record<DocKind, string> = {
@@ -373,6 +373,7 @@ export function DocumentPanel({
   toCheck,
   versions,
   canEdit,
+  isEditedInPlace = false,
   children,
 }: {
   pitchId: number;
@@ -384,6 +385,8 @@ export function DocumentPanel({
   toCheck: number;
   versions: VersionLine[];
   canEdit: boolean;
+  /** Its parts are changed where they stand: no editor for the whole of it here. */
+  isEditedInPlace?: boolean;
   /** The read view. */
   children: ReactNode;
 }) {
@@ -460,13 +463,13 @@ export function DocumentPanel({
   const hasLooked = useRef(false);
   const isKeptNewest = kept ? kept.base === String(current ?? '') : false;
   useEffect(() => {
-    if (kept === undefined || !canEdit || hasLooked.current) return;
+    if (kept === undefined || !canEdit || isEditedInPlace || hasLooked.current) return;
     const timer = setTimeout(() => {
       hasLooked.current = true;
       if (kept && isKeptNewest) goOn(kept.texts, unsavedAt(kept));
     });
     return () => clearTimeout(timer);
-  }, [kept, canEdit, isKeptNewest, goOn]);
+  }, [kept, canEdit, isEditedInPlace, isKeptNewest, goOn]);
 
   const cancel = () => {
     const words = kept ?? null;
@@ -555,14 +558,14 @@ export function DocumentPanel({
           {isEmail ? <h3 className="visually-hidden">{label}</h3> : null}
           <p className={styles.small}>{subtitle}</p>
           {/* With changes waiting, the first thing is what becomes of them. */}
-          {!editing && !kept && canEdit ? (
+          {!editing && !kept && canEdit && !isEditedInPlace ? (
             <Button size="sm" variant="quiet" onClick={open}>
               <Icon name="edit" size="sm" />
               Edit<span className="visually-hidden"> {label.toLowerCase()}</span>
             </Button>
           ) : null}
         </div>
-        {kept && !editing ? (
+        {kept && !editing && !isEditedInPlace ? (
           <UnsavedNote
             when={unsavedAt(kept)}
             what={`the ${label.toLowerCase()}`}

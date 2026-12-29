@@ -227,6 +227,31 @@
   line-height: 31px;
 }
 
+/* A study with parts: the idea on marigold, the reading on white, in the shared document's own
+   layout at a size made for a page (modules/study/components). */
+.page[data-shape='study'] .body {
+  background: var(--surface);
+  padding-top: clamp(20px, 3vw, 40px);
+}
+.page[data-shape='study'] .body > .in > * {
+  --st-read: 400 18px/29px var(--body);
+  --st-small: 400 15px/23px var(--body);
+  --st-head: 600 clamp(27px, 3vw, 40px) / 1.1 var(--disp);
+  --st-sub: 600 18px/27px var(--body);
+  --st-lead: 400 18px/28px var(--body);
+  --st-figure: clamp(36px, 3.2vw, 44px);
+  --st-gap: clamp(40px, 5vw, 68px);
+}
+.page[data-shape='study'] .top h1 {
+  font-size: clamp(42px, 6.4vw, 88px);
+}
+.page[data-shape='study'] .top h1[data-size='medium'] {
+  font-size: clamp(36px, 5.2vw, 72px);
+}
+.page[data-shape='study'] .top h1[data-size='long'] {
+  font-size: clamp(31px, 4.2vw, 58px);
+}
+
 /* ---- where a fact was read ---- */
 .ref {
   display: inline-grid;
@@ -272,10 +297,12 @@
   color: #fff;
   font: 600 11px/1 var(--body);
 }
+.source,
 .sources li > div {
   min-width: 0;
   display: grid;
 }
+.source a,
 .sources a {
   text-decoration: underline;
   text-underline-offset: 3px;

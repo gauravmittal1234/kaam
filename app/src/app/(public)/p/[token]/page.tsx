@@ -8,6 +8,8 @@ import { getPublicPage, recordPageView } from '@/modules/outreach';
 import { formatDay } from '@/modules/pitch/format';
 import { getPageSources, type PageSource } from '@/modules/pitch/page-sources';
 import { sentencesOf } from '@/modules/pitch/text';
+import { StudyDocument } from '@/modules/study/components';
+import { parseStudy } from '@/modules/study/read';
 import { sectionsOf, shapeOf, sizeOf, type Section } from './layout-of';
 import { VoicePlayer } from './VoicePlayer';
 import styles from './page.module.css';
@@ -51,11 +53,13 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
     page.caseStudyTitle ??
     (page.isDirect ? `An idea for ${page.companyName}` : `For the ${page.roleTitle} role`);
   const firstName = page.candidateName.trim().split(/\s+/)[0] ?? page.candidateName;
-  const sections = sectionsOf(page.caseStudyBody);
-  const notes = numbered(await getPageSources(token), sections);
+  const study = parseStudy(page.caseStudyBody);
+  const sections = study ? [] : sectionsOf(page.caseStudyBody);
+  const sources = await getPageSources(token);
+  const notes = numbered(sources, sections);
 
   return (
-    <main id="main" className={styles.page} data-shape={shapeOf(sections)}>
+    <main id="main" className={styles.page} data-shape={study ? 'study' : shapeOf(sections)}>
       <article>
         <header className={styles.top}>
           <div className={styles.in}>
@@ -88,11 +92,28 @@ export default async function PublicPitchPage({ params }: { params: Promise<{ to
         </header>
         {/* Rendered as text, sentence by sentence. Never as markup. */}
         <div className={styles.body} data-testid="public-case-study">
-          <div className={styles.in} data-count={sections.length}>
-            {sections.map((section, index) => (
-              <SectionView key={index} section={section} notes={notes} />
-            ))}
-          </div>
+          {study ? (
+            <div className={styles.in}>
+              <StudyDocument
+                study={study}
+                id="study"
+                level={2}
+                hasContents
+                proofOf={(sentence) => {
+                  const found = sources.filter((source) => source.sentence === sentence);
+                  return found.length > 0
+                    ? found.map((note, index) => <SourceNote key={index} note={note} />)
+                    : null;
+                }}
+              />
+            </div>
+          ) : (
+            <div className={styles.in} data-count={sections.length}>
+              {sections.map((section, index) => (
+                <SectionView key={index} section={section} notes={notes} />
+              ))}
+            </div>
+          )}
         </div>
       </article>
       <footer className={styles.foot}>
@@ -173,11 +194,11 @@ function SectionView({ section, notes }: { section: Section; notes: Note[] }) {
   );
 }
 
-function SourceNote({ note }: { note: Note }) {
+function SourceNote({ note }: { note: PageSource }) {
   const name =
     note.kind === 'job_post' ? 'Your job post' : note.url ? new URL(note.url).host : 'Your website';
   return (
-    <div>
+    <div className={styles.source}>
       <strong>
         {note.url ? (
           <a href={note.url} target="_blank" rel="noopener noreferrer nofollow">

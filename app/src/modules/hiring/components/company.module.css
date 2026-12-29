@@ -32,6 +32,10 @@
 .paper p {
   white-space: pre-line;
 }
+/* A case study with parts lays itself out. */
+.study {
+  padding: 28px 48px 40px;
+}
 .paperTitle {
   font: var(--t-section);
 }
@@ -54,7 +58,8 @@
   .tabs {
     padding: 0 32px;
   }
-  .paper {
+  .paper,
+  .study {
     padding: 24px 32px 32px;
   }
 }
@@ -67,7 +72,8 @@
   .tabs {
     padding: 0 var(--pad);
   }
-  .paper {
+  .paper,
+  .study {
     padding: 16px var(--pad) 24px;
   }
 }

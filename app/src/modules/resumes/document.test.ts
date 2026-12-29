@@ -261,6 +261,8 @@ describe('the approved words of a pitch', () => {
     ).toEqual({
       title: 'An idea',
       author: 'Asha',
+      contact: [],
+      study: null,
       blocks: [
         { kind: 'heading', text: 'The problem' },
         { kind: 'paragraph', text: 'People leave.' },

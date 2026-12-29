@@ -13,6 +13,7 @@ import {
   requestRecheck,
   restoreDocumentVersion,
   retryPitch,
+  rewriteAboutTopic,
   saveDocument,
   setSizeTier,
   setVoiceIntroIncluded,
@@ -58,6 +59,19 @@ export async function retryPitchAction(pitchId: unknown): Promise<ActionResult> 
   return asCandidate('pitch.retry_failed', async (user) => {
     const id = pitchIdOf(pitchId);
     await retryPitch(user.id, id);
+    refresh(id);
+    return {};
+  });
+}
+
+/** Write the pitch again about another of the topics weighed for it. One draft of the day's. */
+export async function rewriteAboutTopicAction(
+  pitchId: unknown,
+  title: unknown,
+): Promise<ActionResult> {
+  return asCandidate('pitch.rewrite_failed', async (user) => {
+    const id = pitchIdOf(pitchId);
+    await rewriteAboutTopic(user.id, id, title);
     refresh(id);
     return {};
   });

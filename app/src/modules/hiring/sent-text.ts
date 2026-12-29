@@ -1,3 +1,5 @@
+import { parseStudy, sectionOf, studyUnits, textOf } from '@/modules/study/read';
+
 /**
  * Reading what a candidate sent, for the hiring screens. Everything here works on the text of
  * one application and nothing else, and only ever repeats it: it writes no words of its own
@@ -75,6 +77,11 @@ export function ideaOf(sent: { caseStudyTitle: string | null; emailSubject: stri
 
 /** The sentence their case study opens with, word for word. Null when it has no words. */
 export function openingOf(caseStudyBody: string): string | null {
+  const study = parseStudy(caseStudyBody);
+  const short = study && sectionOf(study, 'summary');
+  const problem = short && textOf(short.lines, 'problem');
+  if (problem) return problem;
+  if (study) return studyUnits(study).find((unit) => !unit.isName)?.text ?? null;
   const first = blocksOf(caseStudyBody, 'report').find((block) => block.kind !== 'heading');
   if (!first) return null;
   return (first.kind === 'list' ? first.items[0] : sentencesOf(first.text)[0]) ?? null;
@@ -133,7 +140,7 @@ export function backedClaims(
   }
   const usable = lines.filter((line) => line.words.size >= SHORTEST_LINE);
   const best = new Map<string, Backed & { score: number }>();
-  for (const claim of [...sentencesOf(sent.emailBody), ...sentencesOf(sent.caseStudyBody)]) {
+  for (const claim of [...sentencesOf(sent.emailBody), ...studySentences(sent.caseStudyBody)]) {
     if (!/\b(I|my|me)\b/.test(claim)) continue;
     const said = words(claim);
     for (const line of usable) {
@@ -153,6 +160,12 @@ export function backedClaims(
     .slice(0, limit)
     .map(({ claim, evidence, where: place }) => ({ claim, evidence, where: place }));
 }
+
+/** What the case study says, without the names of its lines. */
+const studySentences = (body: string): string[] => {
+  const study = parseStudy(body);
+  return study ? studyUnits(study).map((unit) => unit.text) : sentencesOf(body);
+};
 
 const AMOUNT =
   /(?:₹\s?)?\d[\d,]*(?:\.\d+)?(?:\s?%|\s?(?:percentage points|points|lakh|crore|million|billion|times)\b|x\b)|₹\s?\d[\d,]*(?:\.\d+)?|\b\d{1,3}(?:,\d{2,3})+\b/;
