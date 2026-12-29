@@ -31,6 +31,13 @@ people and roles with a scorecard.
 - **Not cheaper**, because the AI cost below leaves no room. A ₹299 week, as Arya sells, would pay
   for about eight pitches at our cost and nothing else.
 
+### Measured on 30 December 2026
+
+One real run on made-up people, with Claude: a pitch with its full case study cost $0.153 (five answers of the AI, 76
+seconds) without research on the company and without a second try; a LinkedIn rewrite $0.0016; the reading of one practice answer
+$0.0011, without writing down speech. At ₹100 to the dollar that is ₹15, 16 paise and 11 paise. The table below keeps the higher
+estimates until more drafts for real companies are measured.
+
 ### No plan loses money at full use
 
 Costs are our own estimates, at ₹100 to the dollar and rounded up. Only the preparation was measured: a pitch ₹35, a preparation ₹26, a

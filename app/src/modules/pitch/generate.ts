@@ -104,9 +104,9 @@ function prompt(isDirect: boolean, title: string, chosen: StudyTopic | null): st
     isDirect
       ? '3 short paragraphs (under 120 words in all):'
       : '3 or 4 short paragraphs (under 130 words in all):',
-    'first, the thing about this company the idea rests on and the idea, with one sentence that starts "I would" and holds',
-    'only what the candidate would do: no "because", no "since", no fact about the company, which belongs in the sentence',
-    'before it; then why the candidate can do it, with the one result from the profile that shows it best; last, a clear ask',
+    'first, the idea in one sentence that starts "I would", names who it helps and holds only what the candidate would do:',
+    'no "because", no "since", no fact about the company; after it, in a sentence of its own, the one thing about this',
+    'company it rests on. The reader knows what the company makes and what the job is: never open with either; then why the candidate can do it, with the one result from the profile that shows it best; last, a clear ask',
     'for a 20-minute call.',
     isDirect ? 'Do not call anything recent or new: that belongs in "whyNow" alone.' : '',
     EMAIL_RULES,
