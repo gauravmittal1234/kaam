@@ -1,15 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import {
-  ButtonLink,
-  Card,
-  EmptyState,
-  Icon,
-  Popover,
-  Stack,
-  TipSlot,
-} from '@/components/ui';
+import { ButtonLink, Card, EmptyState, Icon, Popover, Stack, TipSlot } from '@/components/ui';
 import { requirePageUser } from '@/lib/auth';
 import { ENGAGEMENT_LABEL } from '@/lib/engagement';
 import { getCompanyLogos } from '@/modules/companies';
@@ -87,10 +79,7 @@ export default async function MatchesPage({
   if (readiness.status !== 'ready') {
     return (
       <Stack>
-        <JobsHead
-          current="for-you"
-          actions={readiness.status === 'no_sync' ? null : waysIn}
-        />
+        <JobsHead current="for-you" actions={readiness.status === 'no_sync' ? null : waysIn} />
         <Card>
           {readiness.status === 'no_profile' ? (
             <EmptyState

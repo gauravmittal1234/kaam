@@ -83,7 +83,8 @@ export function SearchBar({ filters }: { filters: JobFilters }) {
     }
     // A company or a skill is a filter: the field is free for the next word.
     setTyped('');
-    if (one.kind === 'skill') return go({ q: '', skill: [...new Set([...filters.skill, one.label])] });
+    if (one.kind === 'skill')
+      return go({ q: '', skill: [...new Set([...filters.skill, one.label])] });
     return go({ q: '', company: [...new Set([...filters.company, String(one.companyId)])] });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

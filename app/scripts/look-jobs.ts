@@ -490,8 +490,16 @@ async function ownThings(userId: number): Promise<void> {
       `INSERT INTO connections (user_id, match_key, first_name, last_name, connected_on, company_name,
          company_key, company_source, position, role_group)
        VALUES ($1, $2, $3, $4, '2024-03-04', $5, $6, 'file', $7, $8) ON CONFLICT DO NOTHING`,
-      [userId, `look-${first}`, first, last, company, companyKey(company!), position,
-        position === 'Recruiter' ? 'recruiting' : 'other'],
+      [
+        userId,
+        `look-${first}`,
+        first,
+        last,
+        company,
+        companyKey(company!),
+        position,
+        position === 'Recruiter' ? 'recruiting' : 'other',
+      ],
     );
 }
 

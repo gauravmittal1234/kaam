@@ -60,7 +60,9 @@ export async function listCompanies(
       industry: string | null;
       funding_stage: string | null;
       size_band: string | null;
-    }>(`SELECT c.id, c.name, c.industry, c.funding_stage, c.size_band FROM companies c WHERE ${HAS_PAGE}`),
+    }>(
+      `SELECT c.id, c.name, c.industry, c.funding_stage, c.size_band FROM companies c WHERE ${HAS_PAGE}`,
+    ),
     getCatalogue(now),
     listRates({ now }),
   ]);
@@ -70,7 +72,9 @@ export async function listCompanies(
     if (own) own.push(job);
     else jobsOf.set(job.companyId, [job]);
   }
-  const rateOf = new Map(rates.filter((rate) => rate.isShown).map((rate) => [rate.companyId, rate]));
+  const rateOf = new Map(
+    rates.filter((rate) => rate.isShown).map((rate) => [rate.companyId, rate]),
+  );
   const week = now.getTime() - 7 * 86_400_000;
   return rows
     .map((row) => {
@@ -191,7 +195,9 @@ async function whatItDoes(
     const site = URL.canParse(fact.url) ? new URL(fact.url).hostname : '';
     return (
       (site === host || site.endsWith(`.${host}`)) &&
-      ownWords(company.name, [{ title: null, text: /[.!?]$/.test(fact.quote) ? fact.quote : `${fact.quote}.` }])
+      ownWords(company.name, [
+        { title: null, text: /[.!?]$/.test(fact.quote) ? fact.quote : `${fact.quote}.` },
+      ])
     );
   });
   return own

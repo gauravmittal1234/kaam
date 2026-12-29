@@ -297,7 +297,7 @@ export default async function CompanyPageRoute({ params }: Props) {
             </Card>
           </div>
           <div className={styles.side}>
-            <History items={mine} meetings={meetings} name={company.name} />
+            <History items={mine} meetings={meetings} name={company.name} now={now.getTime()} />
             {known.companyKey === null ? null : known.total > 0 ? (
               <KnownPeopleCard
                 companyId={company.id}
@@ -632,13 +632,14 @@ function History({
   items,
   meetings,
   name,
+  now,
 }: {
   items: TrackerItem[];
   meetings: { id: number; roleTitle: string; status: string; startsAt: Date | null }[];
   name: string;
+  now: number;
 }) {
   if (items.length === 0 && meetings.length === 0) return null;
-  const now = Date.now();
   return (
     <Card data-testid="own-history">
       <CardHeader title={`You and ${name}`} />

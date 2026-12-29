@@ -13,7 +13,7 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   browser,
   baseURL,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const email = await signInAsNew(page, browser, baseURL!, 'every-job');
   execFileSync('npx', ['tsx', 'scripts/e2e-seed-matches.ts', email], {
     cwd: APP_DIR,
@@ -35,7 +35,9 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await box.fill('product manager');
   await box.press('Enter');
   await expect(page).toHaveURL(/\/jobs\?q=product\+manager/);
-  await page.getByRole('button', { name: /^Pay/ }).click();
+  // Each group under its own button; on a phone all of them in one drawer.
+  const isPhone = (page.viewportSize()?.width ?? 0) < 640;
+  await page.getByRole('button', { name: isPhone ? /^Filters/ : /^Pay/ }).click();
   await page.getByRole('checkbox', { name: /^Pay is stated/ }).click();
   await expect(page).toHaveURL(/pay=stated/);
   await page.keyboard.press('Escape');
@@ -59,7 +61,9 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await expect(page).toHaveURL(/\/companies\/\d+$/);
   await page.getByRole('button', { name: /^Follow/ }).click();
   await expect(page.getByRole('button', { name: /^Following/ })).toBeVisible();
-  await expect(page.getByTestId('company-job').first()).toBeVisible();
+  const job = page.getByTestId('company-job').first();
+  await expect(job).toBeVisible();
+  const jobAddress = await job.getByRole('link').first().getAttribute('href');
   await expectNoSidewaysScroll(page);
 
   // The market: another city is tried, held in the address and taken back. Pay never is in it.
@@ -73,4 +77,13 @@ test('a candidate searches every job, keeps the search, follows a company and tr
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'Back to mine' }).click();
   await expect(page).toHaveURL(/\/market$/);
+
+  // Somebody without a profile reads the same job. It says what a profile would add, and no fit.
+  const other = await browser.newContext({ baseURL: baseURL! });
+  const theirs = await other.newPage();
+  await signInAsNew(theirs, browser, baseURL!, 'no-profile');
+  await theirs.goto(jobAddress!);
+  await expect(theirs.getByRole('link', { name: 'Confirm your profile' })).toBeVisible();
+  await expect(theirs.getByText(/(Strong|Good|Partial) fit/)).toHaveCount(0);
+  await other.close();
 });

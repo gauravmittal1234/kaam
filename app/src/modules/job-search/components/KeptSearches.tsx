@@ -100,7 +100,7 @@ export function SaveSearch({
         >
           <Field
             name="name"
-          label="Name"
+            label="Name"
             value={name}
             maxLength={80}
             required
@@ -200,7 +200,11 @@ function Manage({ search }: { search: ShownSearch }) {
       () => done && toast(done),
     );
   return (
-    <section className={styles.one} data-paused={search.isPaused || undefined} aria-label={search.name}>
+    <section
+      className={styles.one}
+      data-paused={search.isPaused || undefined}
+      aria-label={search.name}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -260,9 +264,7 @@ export function FollowEmail({ value, count }: { value: EmailEvery; count: number
   const { error, run } = useRun();
   return (
     <section className={styles.one} aria-label="Companies you follow">
-      <h3>
-        {count === 1 ? 'The company you follow' : `The ${count} companies you follow`}
-      </h3>
+      <h3>{count === 1 ? 'The company you follow' : `The ${count} companies you follow`}</h3>
       <EmailChoice
         label="Email me their new jobs"
         value={value}
@@ -281,7 +283,12 @@ export function UpdateSearch({ id, name, query }: { id: number; name: string; qu
     <Button
       size="sm"
       busy={pending}
-      onClick={() => run(() => changeSearchAction(id, { query }), () => toast(`“${name}” is changed.`))}
+      onClick={() =>
+        run(
+          () => changeSearchAction(id, { query }),
+          () => toast(`“${name}” is changed.`),
+        )
+      }
     >
       Update “{name.length > 24 ? `${name.slice(0, 23)}…` : name}”
     </Button>
@@ -295,9 +302,17 @@ export function FollowEmailButton({ value, count }: { value: EmailEvery; count: 
     <>
       <Button size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="bell" size="sm" />
-        {value === 'off' ? 'Email me new jobs' : value === 'daily' ? 'Daily email on' : 'Weekly email on'}
+        {value === 'off'
+          ? 'Email me new jobs'
+          : value === 'daily'
+            ? 'Daily email on'
+            : 'Weekly email on'}
       </Button>
-      <Dialog title="New jobs at companies you follow" isOpen={isOpen} onClose={() => setOpen(false)}>
+      <Dialog
+        title="New jobs at companies you follow"
+        isOpen={isOpen}
+        onClose={() => setOpen(false)}
+      >
         <FollowEmail value={value} count={count} />
       </Dialog>
     </>

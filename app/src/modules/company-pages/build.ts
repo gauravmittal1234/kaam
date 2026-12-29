@@ -131,7 +131,10 @@ export function ownWords(
 ): string | null {
   const plain = name.replace(/\s*\(.*\)$/, '').trim();
   const escaped = plain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const isAbout = new RegExp(`^(about (us|the company|${escaped})|who we are|our (company|story))\\b`, 'i');
+  const isAbout = new RegExp(
+    `^(about (us|the company|${escaped})|who we are|our (company|story))\\b`,
+    'i',
+  );
   const says = new RegExp(
     `^(at )?${escaped}('s|’s)? ?(is|are|builds?|makes?|helps?|runs?|provides?|offers?|sells?|, )`,
     'i',

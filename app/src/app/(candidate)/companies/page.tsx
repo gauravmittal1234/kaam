@@ -36,6 +36,7 @@ export default async function CompaniesPage({
     ),
   );
   const group = typeof raw.group === 'string' && GROUPS.includes(raw.group) ? raw.group : 'all';
+  const isScored = viewer.scores.size > 0;
   return (
     <Stack>
       <JobsHead
@@ -52,9 +53,10 @@ export default async function CompaniesPage({
         </p>
       ) : (
         <Directory
+          isScored={isScored}
           start={{
             q: typeof raw.q === 'string' ? raw.q.slice(0, 80) : '',
-            group: group as DirectoryGroup,
+            group: (group === 'fits' && !isScored ? 'all' : group) as DirectoryGroup,
           }}
           companies={companies.map(({ rate, ...company }) => ({
             ...company,

@@ -55,7 +55,13 @@ export function WeekColumns({ weeks, now }: { weeks: Week[]; now: number }) {
                 <rect y="97%" width="100%" height="3%" data-base="" />
                 {each.opened > 0 ? (
                   <>
-                    <rect y={`${100 - height}%`} width="100%" height={`${height}%`} rx="3" data-closed="" />
+                    <rect
+                      y={`${100 - height}%`}
+                      width="100%"
+                      height={`${height}%`}
+                      rx="3"
+                      data-closed=""
+                    />
                     <rect y={`${100 - open}%`} width="100%" height={`${open}%`} rx="3" />
                   </>
                 ) : null}

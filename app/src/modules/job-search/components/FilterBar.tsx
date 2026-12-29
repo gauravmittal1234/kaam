@@ -86,12 +86,20 @@ export function FilterBar({
   const same = (values: readonly string[]): Choice[] =>
     values.map((value) => ({ value, label: value }));
   const flag = (key: 'isRemote' | 'isPayStated' | 'isFollowed', label: string, count?: number) => (
-    <Tick label={label} count={count ?? 0} isOn={shown[key]} onPick={() => go({ [key]: !shown[key] })} />
+    <Tick
+      label={label}
+      count={count ?? 0}
+      isOn={shown[key]}
+      onPick={() => go({ [key]: !shown[key] })}
+    />
   );
   const isSet = (...keys: (keyof JobFilters)[]) =>
     keys.reduce((sum, key) => {
       const value = shown[key];
-      return sum + (Array.isArray(value) ? value.length : value === true || typeof value === 'number' ? 1 : 0);
+      return (
+        sum +
+        (Array.isArray(value) ? value.length : value === true || typeof value === 'number' ? 1 : 0)
+      );
     }, 0);
 
   const groups: { name: string; set: number; body: ReactNode }[] = [
@@ -110,8 +118,17 @@ export function FilterBar({
       set: isSet('kind', 'work'),
       body: (
         <>
-          {list('kind', 'Field', Object.entries(FAMILY_LABEL).map(([value, label]) => ({ value, label })))}
-          {list('work', 'Terms', ENGAGEMENTS.map((value) => ({ value, label: ENGAGEMENT_LABEL[value] })), true)}
+          {list(
+            'kind',
+            'Field',
+            Object.entries(FAMILY_LABEL).map(([value, label]) => ({ value, label })),
+          )}
+          {list(
+            'work',
+            'Terms',
+            ENGAGEMENTS.map((value) => ({ value, label: ENGAGEMENT_LABEL[value] })),
+            true,
+          )}
         </>
       ),
     },
@@ -151,7 +168,10 @@ export function FilterBar({
           legend="Posted in the last"
           any="Any time"
           value={shown.posted}
-          options={POSTED_DAYS.map((value) => ({ value, label: value === 1 ? 'Day' : `${value} days` }))}
+          options={POSTED_DAYS.map((value) => ({
+            value,
+            label: value === 1 ? 'Day' : `${value} days`,
+          }))}
           counts={counts.posted}
           onPick={(posted) => go({ posted })}
         />
@@ -238,13 +258,21 @@ export function FilterBar({
         actions={
           <>
             <Button variant="primary" busy={isPending} onClick={() => setOpen(false)}>
-              {total === 0 ? 'No jobs fit' : `Show ${total.toLocaleString('en-IN')} ${total === 1 ? 'job' : 'jobs'}`}
+              {total === 0
+                ? 'No jobs fit'
+                : `Show ${total.toLocaleString('en-IN')} ${total === 1 ? 'job' : 'jobs'}`}
             </Button>
             <Button
               variant="quiet"
               disabled={setCount === 0}
               onClick={() =>
-                go({ ...NO_FILTERS, isWorld: shown.isWorld, sort: shown.sort, q: shown.q, isDeep: shown.isDeep })
+                go({
+                  ...NO_FILTERS,
+                  isWorld: shown.isWorld,
+                  sort: shown.sort,
+                  q: shown.q,
+                  isDeep: shown.isDeep,
+                })
               }
             >
               Clear all
@@ -437,7 +465,9 @@ export function SortMenu({ filters, options }: { filters: JobFilters; options: C
         value={filters.sort}
         onChange={(event) => {
           const sort = event.target.value as JobFilters['sort'];
-          start(() => router.push(`/jobs${toQuery(filters, { sort, page: 1 })}`, { scroll: false }));
+          start(() =>
+            router.push(`/jobs${toQuery(filters, { sort, page: 1 })}`, { scroll: false }),
+          );
         }}
       >
         {options.map((option) => (
@@ -450,4 +480,3 @@ export function SortMenu({ filters, options }: { filters: JobFilters; options: C
     </label>
   );
 }
-

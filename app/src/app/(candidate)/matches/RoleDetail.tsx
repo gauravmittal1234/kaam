@@ -144,7 +144,8 @@ export async function RoleDetail({
       ])
     : [];
   const canPitch =
-    pitchId !== null || (isScored && role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
+    pitchId !== null ||
+    (isScored && role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
   // How a pitch can go out, before one is started. The pitch itself says it afterwards.
   const route =
     canPitch && pitchId === null ? await getPitchRoute(userId, role.id, { now: new Date() }) : null;
@@ -318,9 +319,7 @@ export async function RoleDetail({
             {pitchButton}
           </div>
         ) : null}
-        {isScored ? (
-          <SaveButton roleId={role.id} title={role.title} state={match.state} />
-        ) : null}
+        {isScored ? <SaveButton roleId={role.id} title={role.title} state={match.state} /> : null}
         <MoreMenu about={role.title}>
           {canPitch ? applyLink : null}
           {prepId !== null || isPrepOn() ? (

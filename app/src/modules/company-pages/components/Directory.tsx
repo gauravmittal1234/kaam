@@ -44,7 +44,8 @@ export type DirectoryGroup = (typeof GROUPS)[number]['value'];
 const EMPTY: Record<DirectoryGroup, string> = {
   all: 'No company has that name, industry or city.',
   fits: 'No company has an open job that fits your preferences now. Follow one you like, and its next job shows on Home.',
-  following: 'You follow no company yet. Press Follow on one: its new jobs show on Home, and by email if you want them.',
+  following:
+    'You follow no company yet. Press Follow on one: its new jobs show on Home, and by email if you want them.',
   hiring: 'No job was opened in the last seven days.',
   known: 'Nobody from your network is at one of these companies. Add people you know in Network.',
   fast: 'A company shows here when it has answered at least half of the people who wrote through Rolish, most within a week. That takes answers to ten people, and none has them yet.',
@@ -59,8 +60,11 @@ const many = (count: number, one: string) =>
 export function Directory({
   companies,
   start,
+  isScored,
 }: {
   companies: DirectoryCompany[];
+  /** Their profile was held against jobs. Without that, "0 fit you" would be untrue. */
+  isScored: boolean;
   start: { q: string; group: DirectoryGroup };
 }) {
   const [typed, setTyped] = useState(start.q);
@@ -86,7 +90,7 @@ export function Directory({
 
   return (
     <div className={styles.directory}>
-      <Skyline companies={companies} isIn={(one) => shown.includes(one)} />
+      <Skyline companies={companies} isScored={isScored} isIn={(one) => shown.includes(one)} />
       <div className={styles.tools}>
         <div className={styles.search} role="search">
           <Icon name="search" />
@@ -101,7 +105,7 @@ export function Directory({
           />
         </div>
         <div className={styles.groups} role="group" aria-label="Which companies">
-          {GROUPS.map((each) => (
+          {GROUPS.filter((each) => isScored || each.value !== 'fits').map((each) => (
             <button
               key={each.value}
               type="button"
@@ -118,7 +122,9 @@ export function Directory({
         {many(shown.length, 'company').replace('companys', 'companies')} shown
       </p>
       {shown.length === 0 ? (
-        <p className={styles.nobody}>{EMPTY[named.some(has) || words.length === 0 ? group : 'all']}</p>
+        <p className={styles.nobody}>
+          {EMPTY[named.some(has) || words.length === 0 ? group : 'all']}
+        </p>
       ) : (
         <ul ref={list} className={styles.list}>
           {shown.map((one) => (
@@ -178,7 +184,9 @@ function Row({ one }: { one: DirectoryCompany }) {
       <div className={styles.trend}>
         <Sparkline label={`${one.name}, jobs opened by week, last 8 weeks`} points={one.weeks} />
         <small>
-          {one.thisWeek > 0 ? `${one.thisWeek.toLocaleString('en-IN')} in 7 days` : 'None in 7 days'}
+          {one.thisWeek > 0
+            ? `${one.thisWeek.toLocaleString('en-IN')} in 7 days`
+            : 'None in 7 days'}
         </small>
       </div>
       <div className={styles.follow}>
@@ -194,9 +202,11 @@ function Row({ one }: { one: DirectoryCompany }) {
  */
 function Skyline({
   companies,
+  isScored,
   isIn,
 }: {
   companies: DirectoryCompany[];
+  isScored: boolean;
   isIn: (one: DirectoryCompany) => boolean;
 }) {
   const towers = companies
@@ -211,15 +221,19 @@ function Skyline({
   return (
     <section className={styles.sky} aria-labelledby="skyline">
       <div className={styles.skyWords}>
-        <h2 id="skyline">{hiring.toLocaleString('en-IN')} companies are hiring in India or remote</h2>
+        <h2 id="skyline">
+          {hiring.toLocaleString('en-IN')} companies are hiring in India or remote
+        </h2>
         <p>
-          <span>
-            <i data-kind="fits" aria-hidden="true" />
-            {fits.toLocaleString('en-IN')} {fits === 1 ? 'job fits' : 'jobs fit'} you
-          </span>
+          {isScored ? (
+            <span>
+              <i data-kind="fits" aria-hidden="true" />
+              {fits.toLocaleString('en-IN')} {fits === 1 ? 'job fits' : 'jobs fit'} you
+            </span>
+          ) : null}
           <span>
             <i aria-hidden="true" />
-            {(jobs - fits).toLocaleString('en-IN')} other open jobs
+            {(jobs - fits).toLocaleString('en-IN')} {isScored ? 'other open jobs' : 'open jobs'}
           </span>
         </p>
       </div>
@@ -231,11 +245,12 @@ function Skyline({
             <li key={one.id} data-out={!isIn(one) || undefined}>
               <Link
                 href={`/companies/${one.id}`}
-                aria-label={`${one.name}: ${many(one.jobs, 'open job')}, ${one.fits} fit you`}
+                aria-label={`${one.name}: ${many(one.jobs, 'open job')}${isScored ? `, ${one.fits} fit you` : ''}`}
               >
                 <span className={styles.tip} aria-hidden="true">
                   <b>{one.name}</b>
-                  {many(one.jobs, 'job')}, {one.fits} fit you
+                  {many(one.jobs, 'job')}
+                  {isScored ? `, ${one.fits} fit you` : null}
                 </span>
                 <svg aria-hidden="true" width="100%" height="100%">
                   <svg y={`${100 - height}%`} height={`${height}%`} width="100%">

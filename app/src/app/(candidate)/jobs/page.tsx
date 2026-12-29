@@ -148,7 +148,14 @@ export default async function AllJobsPage({
         <div className={styles.over}>
           <div className={styles.count} aria-live="polite">
             <h2>{many(found.total, 'job')}</h2>
-            {found.total > 0 ? <p>at {companyCount === 1 ? '1 company' : `${companyCount.toLocaleString('en-IN')} companies`}</p> : null}
+            {found.total > 0 ? (
+              <p>
+                at{' '}
+                {companyCount === 1
+                  ? '1 company'
+                  : `${companyCount.toLocaleString('en-IN')} companies`}
+              </p>
+            ) : null}
           </div>
           <div className={styles.tools}>
             <Segmented
@@ -195,9 +202,8 @@ export default async function AllJobsPage({
           <p className={styles.deep}>
             {asked.isDeep ? (
               <>
-                {many(found.named, 'job')} named so come first, then {many(found.mentioned, 'more')
-                  .replace(/mores$/, 'more')}{' '}
-                that mention it.
+                {many(found.named, 'job')} named so come first, then{' '}
+                {many(found.mentioned, 'more').replace(/mores$/, 'more')} that mention it.
                 <Link href={`/jobs${toQuery(filters, { isDeep: false, page: 1 })}`} scroll={false}>
                   Leave those out
                 </Link>
@@ -335,11 +341,21 @@ async function Starts({
     .slice(0, 3);
   const starts: { label: string; change: Partial<JobFilters>; count: number }[] = [
     ...(city
-      ? [{ label: `In ${city}`, change: { city: [city] }, count: count((job) => job.cities.includes(city)) }]
+      ? [
+          {
+            label: `In ${city}`,
+            change: { city: [city] },
+            count: count((job) => job.cities.includes(city)),
+          },
+        ]
       : []),
     { label: 'Remote', change: { isRemote: true }, count: count((job) => job.remote !== null) },
     { label: 'Pay stated', change: { isPayStated: true }, count: count((job) => job.pay !== null) },
-    { label: 'This week', change: { posted: 7 }, count: count((job) => (job.postedAt ?? 0) >= week) },
+    {
+      label: 'This week',
+      change: { posted: 7 },
+      count: count((job) => (job.postedAt ?? 0) >= week),
+    },
     ...families.map((each) => ({
       label: FAMILY_LABEL[each.family] ?? each.family,
       change: { kind: [each.family] },
@@ -433,10 +449,7 @@ async function Nothing({
           <ul>
             {ways.map((way) => (
               <li key={way.label}>
-                <Link
-                  href={`/jobs${toQuery(filters, { ...way.change, page: 1 })}`}
-                  scroll={false}
-                >
+                <Link href={`/jobs${toQuery(filters, { ...way.change, page: 1 })}`} scroll={false}>
                   <span>{way.label}</span>
                   <svg aria-hidden="true" width="100%" height="8">
                     <rect width="100%" height="8" rx="4" />

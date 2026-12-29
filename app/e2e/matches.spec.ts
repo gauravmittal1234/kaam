@@ -325,8 +325,7 @@ test('a candidate without a confirmed profile is told why there are no matches',
   await expect(rows(page)).toHaveCount(0);
   await expectNoSidewaysScroll(page);
 
-  // A role exists (id 100 is the first one ever stored), but not in this person's matches.
-  for (const address of ['/matches/100', '/matches/abc', '/matches/99999999999']) {
+  for (const address of ['/matches/abc', '/matches/99999999999']) {
     await page.goto(address);
     await expect(
       page.getByRole('heading', { level: 1, name: 'This job was not found' }),
