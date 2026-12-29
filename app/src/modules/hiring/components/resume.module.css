@@ -30,7 +30,7 @@
   border-bottom: 1px solid var(--line2);
 }
 .page h3 {
-  font: 600 26px/32px var(--disp);
+  font: 600 24px/32px var(--disp);
   letter-spacing: -0.02em;
 }
 .page > header p {
