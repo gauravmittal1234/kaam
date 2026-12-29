@@ -144,7 +144,8 @@ test('a friends group: join by link, a number shown only by choice, a page share
   await expect(page.getByTestId('party-page')).toContainText('The group can read it');
   await friend.reload();
   await friend.getByTestId('party-page').getByRole('link').click();
-  await expect(friend.getByTestId('shared-page')).toContainText('What I noticed');
+  // All of the page, not only its title.
+  await expect(friend.getByTestId('shared-page').getByRole('heading').nth(2)).toBeVisible();
   await expectNoSidewaysScroll(friend);
   const reading = friend.url();
   await page.getByRole('button', { name: 'Stop sharing' }).click();
