@@ -79,14 +79,22 @@ const stepFor = (role: CompanyRoleSummary) =>
   !role.isOpen
     ? null
     : role.isEditable
-      ? { href: `/hiring/roles/${role.roleId}/edit`, label: 'Improve the role' }
-      : { href: '/hiring/roles/new', label: 'Post it here to take applications' };
+      ? {
+          href: `/hiring/roles/${role.roleId}/edit`,
+          label: 'Improve the role',
+          short: 'Improve the role',
+        }
+      : {
+          href: '/hiring/roles/new',
+          label: 'Post it here to take applications',
+          short: 'Post it here',
+        };
 
-function EmptyRoleStep({ role }: { role: CompanyRoleSummary }) {
+function EmptyRoleStep({ role, isShort }: { role: CompanyRoleSummary; isShort?: boolean }) {
   const step = stepFor(role);
   return step ? (
     <Link href={step.href} className={styles.step}>
-      {step.label}
+      {isShort ? step.short : step.label}
       <span className="visually-hidden">: {role.title}</span>
     </Link>
   ) : null;
@@ -135,7 +143,11 @@ export function RolesTable({
               : role.isOpen
                 ? ' · Nobody yet'
                 : ' · Nobody'}
-            {role.total > 0 ? <StageBar {...role} /> : <EmptyRoleStep role={role} />}
+            {role.total > 0 ? (
+              <StageBar {...role} />
+            ) : (
+              <EmptyRoleStep role={role} isShort={isPlaceUnder} />
+            )}
           </span>
         </>
       ),
@@ -168,7 +180,7 @@ export function RolesTable({
         ) : (
           <span className={styles.quiet}>
             {role.isOpen ? 'Nobody yet' : 'Nobody'}
-            <EmptyRoleStep role={role} />
+            <EmptyRoleStep role={role} isShort={isPlaceUnder} />
           </span>
         ),
     },
