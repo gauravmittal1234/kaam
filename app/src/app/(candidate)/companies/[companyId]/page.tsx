@@ -399,6 +399,9 @@ function Facts({ company }: { company: CompanyRecord }) {
           <span className="visually-hidden"> (opens in a new tab)</span>
         </a>
       ) : null}
+      {known.length === 0 && !company.websiteDomain ? (
+        <span className={styles.unsaid}>Nothing published about its size or stage yet</span>
+      ) : null}
       <Popover label="Where this comes from" isIconOnly>
         <dl className={styles.sources}>
           {known.map(([label, { value, source }]) => (
@@ -460,7 +463,7 @@ function Hiring({ page, fits, now }: { page: CompanyPage; fits: number | null; n
             {page.closed > 0 ? `${many(page.closed, 'job')} of these closed again.` : null}
           </Popover>
         </figcaption>
-        <WeekColumns weeks={page.weeks} now={now.getTime()} />
+        {opened > 0 ? <WeekColumns weeks={page.weeks} now={now.getTime()} /> : null}
       </figure>
     </section>
   );

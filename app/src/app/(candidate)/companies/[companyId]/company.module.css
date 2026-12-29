@@ -37,6 +37,9 @@
   margin-left: -20px;
   clip-path: inset(0 -40px -40px 20px);
 }
+.facts > .unsaid {
+  padding-left: 20px;
+}
 .facts > :is([data-fact], a) {
   position: relative;
   padding-left: 20px;
