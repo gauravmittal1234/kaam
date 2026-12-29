@@ -29,7 +29,7 @@ A percentage without the target is half a fact. "Achieved 120%" of what? If your
 
 ## The sample
 
-Imran sells packaged food to shops in Indore. Statement is a bold page to send to a person. Classic is for online forms.
+Imran sells packaged food to shops in Indore. Targets and results sets each target beside what he sold, for a person to read. Classic is for online forms.
 
 @sample(sales-executive)
 

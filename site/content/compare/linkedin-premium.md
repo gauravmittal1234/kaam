@@ -19,7 +19,7 @@ Choose LinkedIn Premium if
 - You qualify for the free trial and have the time to use it properly.
 - You would also use the courses.
 Choose Rolish if you were invited and
-- You would rather reach people by email, with a page about their work attached.
+- You would rather reach people by email, with a case study about their work attached.
 - You want follow-ups. InMail does not allow a second message to someone who is silent.
 - You do not want another monthly bill.
 ```

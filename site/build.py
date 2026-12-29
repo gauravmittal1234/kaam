@@ -26,6 +26,10 @@ action is to sign in. Set these for a place other than a developer's machine:
   ROLISH_POLICIES=final  publishes the legal pages and links them in the footer. The build STOPS
                          unless every setting in POLICY_NEEDS below is set. Do this only when a
                          lawyer has approved the words: see docs/LEGAL_NOTES.md.
+  ROLISH_POLICIES=private
+                         publishes the privacy page alone, linked in the footer. It needs no other
+                         setting: its contact is the support address, it names no company, and where
+                         the words lead to the complaints page they give the support address.
 
 No page ever shows a gap or a note to ourselves: a line whose setting is missing is left out.
 
@@ -115,12 +119,16 @@ IS_LOCAL = re.match(r'http://(localhost|127\.0\.0\.1)(:\d+)?$', API) is not None
 IS_PRIVATE = os.environ.get('ROLISH_SIGNUPS') != 'open'
 # "Ask for an invite": a page of the app, so this site stays without a form.
 HAS_INVITES = IS_PRIVATE and os.environ.get('INVITE_REQUESTS_ENABLED') == '1'
-IS_FINAL = os.environ.get('ROLISH_POLICIES') == 'final'
+POLICIES = os.environ.get('ROLISH_POLICIES', '').strip()
+if POLICIES not in ('', 'final', 'private'): sys.exit('The site was not built. ROLISH_POLICIES is "final", "private" or not set.')
+IS_FINAL, IS_PRIVACY_ONLY = POLICIES == 'final', POLICIES == 'private'
 # What the legal pages need, by the name each has in site/policies/*.md.
 POLICY = {'legalName': LEGAL_NAME, 'contact': CONTACT, **{key: os.environ.get(name, '').strip() for key, name in {
     'address': 'COMPANY_ADDRESS', 'companyId': 'COMPANY_REGISTRATION', 'officer': 'GRIEVANCE_OFFICER',
     'designation': 'GRIEVANCE_DESIGNATION', 'phone': 'GRIEVANCE_PHONE', 'answerDays': 'PRIVACY_ANSWER_DAYS',
     'refundDays': 'REFUND_DAYS'}.items()}}
+# The privacy page by itself says where to write, and does not say who runs Rolish, even where a name is set.
+if IS_PRIVACY_ONLY: POLICY = {key: '' for key in POLICY} | {'contact': SUPPORT}
 POLICY_NEEDS = ('legalName', 'contact', 'address', 'companyId', 'officer', 'designation', 'answerDays')
 def stop(what, missing):
     if missing: sys.exit(f'The site was not built. {what} needs: {", ".join(missing)}. See the top of site/build.py.')
@@ -142,13 +150,17 @@ def remove(name):
     if os.path.exists(os.path.join(OUT, name)): os.remove(os.path.join(OUT, name))
 # The address of a file changes when its words do, so a browser may keep it for good.
 def stamp(words): return hashlib.sha256(words.encode('utf-8')).hexdigest()[:8]
+def every_page():
+    """Every address a visitor may have meant, for the page that says there is none."""
+    ours = [('/hiring.html', 'Hiring teams', 'Post a role and read ideas first'), ('/trust.html', 'How it works', 'What Rolish does, and where you decide'), ('/pricing.html', 'Pricing', 'Free today'), ('/insiders.html', 'Insiders', 'People you know at companies that are hiring'), ('/start.html', 'Private testing' if IS_PRIVATE else 'Early access', 'Who can use Rolish today')]
+    return ours + [(p['address'], p['name'], p['card']) for p in CONTENT.values()]
 def part(name):
     """The style and the script of one page, from site/logic/pages. Each is a file of its own, so no page carries another's."""
     out = {}
     for kind in ('css', 'js'):
         if not os.path.exists(os.path.join(HERE, 'logic', 'pages', f'{name}.{kind}')): continue
         words = read('logic', 'pages', f'{name}.{kind}')
-        if kind == 'js': words = marks.script(words.replace('/*PITCHES*/null', json.dumps(pages.PITCHES, ensure_ascii=False, separators=(',', ':'))))
+        if kind == 'js': words = marks.script(words.replace('/*PITCHES*/null', json.dumps(pages.PITCHES, ensure_ascii=False, separators=(',', ':'))).replace('/*PRACTICE*/null', read('logic', 'practice.json').strip()).replace('/*PAGES*/null', json.dumps(every_page(), ensure_ascii=False, separators=(',', ':')) if '/*PAGES*/' in words else 'null'))
         write(f'parts/{name}.{kind}', words); out[kind] = f'/parts/{name}.{kind}?v={stamp(words)}'
     return out
 CSS, JS = f'/site.css?v={stamp(read("site.css"))}', f'/site.js?v={stamp(read("site.js"))}'
@@ -248,6 +260,7 @@ def day(iso): d = datetime.date.fromisoformat(iso); return f'{d.day} {d:%B %Y}'
 
 NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
 POLICY_PAGES = [('privacy', 'Privacy'), ('terms', 'Terms'), ('refunds', 'Refunds'), ('grievance', 'Complaints')]
+PUBLISHED = POLICY_PAGES if IS_FINAL else POLICY_PAGES[:1] if IS_PRIVACY_ONLY else []
 SIGN_IN = f'{API}/sign-in'
 # The same page with Hiring already chosen.
 SIGN_IN_HIRING = SIGN_IN + '?as=hiring'
@@ -306,7 +319,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     cta, cta_label = (((INVITE_HIRING if is_hiring else INVITE), 'Ask for an invite') if HAS_INVITES
                       else ((SIGN_IN_HIRING if is_hiring else SIGN_IN), 'Invited? Sign in') if IS_PRIVATE else ('/start.html', 'Get early access'))
     more = (f'<a href="{SIGN_IN}">Sign in</a>' if HAS_INVITES else '') if IS_PRIVATE else '<a href="/leave.html">Leave the list</a>'
-    if IS_FINAL: more += ''.join(f'<a href="/{name}.html">{label}</a>' for name, label in POLICY_PAGES)
+    more += ''.join(f'<a href="/{name}.html">{label}</a>' for name, label in PUBLISHED)
     # The address of the notice stands here too, when it is set and is another one: see SUPPORT and CONTACT above.
     if CONTACT and CONTACT != SUPPORT: more += f'<a href="mailto:{esc(CONTACT)}">{esc(CONTACT)}</a>'
     # Every hub by name, so a new one adds one line. A phone shows only these; a wide screen has room for some of their pages.
@@ -433,7 +446,7 @@ if os.path.isdir(os.path.join(HERE, 'content', 'files')): shutil.copytree(os.pat
 # ------------------------------------------------------------------ pieces the pages below share
 # The day the words of each page last changed. Set it by hand when you change them; the sitemap tells it
 # to search engines, so it must be true.
-CHANGED = {'home': '2026-12-30', 'hiring': '2026-12-30', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-27'}
+CHANGED = {'home': '2026-12-30', 'hiring': '2026-12-30', 'trust': '2026-12-30', 'pricing': '2026-12-30', 'policies': '2026-12-27', 'privacy': '2026-12-30'}
 
 def picture(name, alt, sizes, small=None, below=700, eager=False, c=''):
     """A picture from site/img, at its true shape so nothing moves as it loads. `small` is another crop for phones."""
@@ -470,7 +483,8 @@ def facts(items, c='', level=3):
 def rows(items):
     return '<dl class="rows">' + ''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in items) + '</dl>'
 def questions(items):
-    return '<div class="faq">' + ''.join(f'<details><summary>{q}{ic("down")}</summary><p>{a}</p></details>' for q, a in items) + '</div>'
+    """The short answer stands beside the question, so nobody has to open anything to be answered. What opens is the rest of it."""
+    return '<div class="faq short">' + ''.join(f'<details><summary><span>{q}<em>{short}</em></span>{ic("down")}</summary><p>{a}</p></details>' for q, short, a in items) + '</div>'
 def head(h, p='', c=''): return f'<div class="head {c}"><h2>{h}</h2>{f"<p>{p}</p>" if p else ""}</div>'
 def hero(h, lede, below, photo='', caption=''):
     """The top of a page: large words on the left, what to do about them on the right, the thing itself under both."""
@@ -481,9 +495,12 @@ def hero(h, lede, below, photo='', caption=''):
 LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="leaf-p" d="M0 0h40v50H0z"/><path d="M7 11h17M7 20h26M7 28h26M7 36h15"/></svg>'
 
 # What anyone can use on this site today, with no account: address, and the words of its link.
-FREE = [('/resume-templates/', 'Resume templates', 'Fourteen, in Word and PDF'), ('/tools/resume-checker/', 'Resume checker', 'Finds the lines with a number missing'),
-        ('/tools/interview-questions/', 'Interview questions', 'Drawn from the job post you paste'), ('/tools/in-hand-salary-calculator/', 'In-hand salary', 'CTC to monthly pay, two offers compared')]
-def free_links(): return '<ul class="free">' + ''.join(f'<li><a href="{to}"><b>{name}</b><span>{what}</span></a></li>' for to, name, what in FREE) + '</ul>'
+FREE = [('/resume-templates/', 'A blank page', 'Pick from thirty resume types'), ('/tools/resume-checker/', 'A resume', 'Find the numbers it leaves out'),
+        ('/tools/interview-questions/', 'A job post', 'See what they are likely to ask'), ('/tools/follow-up-email/', 'An interview, and then silence', 'Write the follow-up'),
+        ('/tools/in-hand-salary-calculator/', 'An offer', 'Work out the monthly pay'), ('/tools/before-you-resign/', 'A resignation to write', 'Get the dates and money right')]
+def free_links():
+    """By what the reader has in hand, which they know, and not by the name of a tool, which they do not."""
+    return '<ul class="have">' + ''.join(f'<li><a href="{to}"><b>{have}</b><span>{what}</span></a></li>' for to, have, what in FREE) + '</ul>'
 
 def ends(kind='seeker'):
     """The end of a page: the next step for the reader of that page, not the same words everywhere."""
@@ -491,15 +508,16 @@ def ends(kind='seeker'):
     if IS_PRIVATE and kind in ('seeker', 'trust', 'pricing', 'insiders'):
         wait = ('Rolish is in private testing. Ask for an invite, and we write to you when there is a place.' if HAS_INVITES
                 else 'New people are not taken yet: Rolish is in private testing. These need no account and no email address.')
-        return f'''<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Use these today</h2><p>{wait}</p></div></div><div class="cta">{door("" if HAS_INVITES else "line")}</div>{free_links()}</div></section>'''
+        if kind == 'pricing': return f'<section class="end"><div class="wrap"><div class="end-w"><div><h2>Free to use now</h2><p>The tools and templates need no account and no email address. {wait.split(". ")[0].replace(": Rolish is in private testing", "") if not HAS_INVITES else "Rolish itself is in private testing, by invitation"}.</p></div></div><div class="cta"><a class="btn" href="/tools/">See the free tools</a>{door("line")}</div></div></section>'
+        return f'''<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>What do you have today?</h2><p>{wait}</p></div></div><div class="cta">{door("" if HAS_INVITES else "line")}</div>{free_links()}</div></section>'''
     h, p, b = {
       'seeker': ('Try Rolish', 'Join the list. We write to you when your group opens.', '<a class="btn" href="/start.html">Get early access</a>'),
       'hiring': (('Hire with Rolish', 'Tell us you are hiring, and we write to you when there is a place.' if HAS_INVITES else 'Rolish is in private testing, and new hiring teams are not taken yet. If you were invited, sign in with your work email. Your company is reviewed before the first application can arrive.',
                   door(hiring=True) + '<a class="btn line" href="/trust.html#teams">How teams are checked</a>') if IS_PRIVATE
            else ('Hire with Rolish', 'Tell us where you work. We write to you when hiring teams are let in.', '<a class="btn" href="/start.html?as=hiring">Ask for hiring access</a>')),
-      'trust': ('Now see what it writes', 'One page for one job, with the place each fact came from.', see),
+      'trust': ('Now see what it writes', 'A case study for one job, with the place each fact came from.', see),
       'pricing': ('Know what you are getting', 'What Rolish does by itself, what waits for you, and what it never does.', '<a class="btn" href="/trust.html">See how it works</a>'),
-      'insiders': ('Know someone there? Bring an idea', 'A page about their team’s work gives your friend something worth passing on.', see),
+      'insiders': ('Know someone there? Bring an idea', 'A case study about their team’s work gives your friend something worth passing on.', see),
     }[kind]
     return f'<section class="end"><div class="wrap"><div class="end-w"><div><h2>{h}</h2><p>{p}</p></div></div><div class="cta">{b}</div></div></section>'
 
@@ -527,12 +545,12 @@ def who_part():
 </div></section>'''
 
 FAQ = [
- ('Where do the jobs come from?', 'From the public job boards of a few dozen companies, most of them in technology. Companies can also post on Rolish, and you can add a job you found yourself. Each job shows what it needs beside what you have done.'),
- ('Is this mass emailing?', 'No. Each email is about one job or one company, and goes to people you chose, after you read it. Through Rolish, one person gets at most one new pitch a week, whoever is sending, and a shared careers inbox at most ten a day.'),
- ('How does it know who to write to?', 'It starts with the name or address in the job post, or a careers address on the company’s own website. If those name nobody, it may ask Hunter, a service that finds work addresses. You see who it is, why, and where the address came from before anything goes. It never makes up a name.'),
- ('Will my current employer find out?', 'Rolish writes only to the people you approve, about jobs you chose. It never posts about your search, and hiring teams can find you only if you turn that on. It starts off.'),
- ('Who is behind Rolish?', f'It is independent and built in India, and it is in {STAGE}. Write to us at {MAIL}.'),
- ('What if the AI gets me wrong?', 'A second check compares each claim about you with your profile and removes what it cannot back. It can still make mistakes, which is why you read every word before you send.'),
+ ('Where do the jobs come from?', 'Companies’ own job boards.', 'A few dozen companies, most of them in technology. Companies can also post on Rolish, and you can add a job you found yourself. Each job shows what it needs beside what you have done.'),
+ ('Is this mass emailing?', 'No. One job, one email, people you chose.', 'Each email is about one job or one company, and goes only after you read it. Through Rolish, one person gets at most one new pitch a week, whoever is sending, and a shared careers inbox at most ten a day.'),
+ ('How does it know who to write to?', 'From the job post first.', 'It starts with the name or address in the job post, or a careers address on the company’s own website. If those name nobody, it may ask Hunter, a service that finds work addresses. You see who it is, why, and where the address came from before anything goes. It never makes up a name.'),
+ ('Will my current employer find out?', 'Not from Rolish, unless you write to them.', 'It writes only to the people you approve, about jobs you chose. It never posts about your search, and hiring teams can find you only if you turn that on. It starts off.'),
+ ('Who is behind Rolish?', 'It is independent, and built in India.', f'Rolish is in {STAGE}. Write to us at {MAIL}.'),
+ ('What if the AI gets me wrong?', 'You read every word before it goes.', 'A second check compares each claim about you with your profile and removes what it cannot back. It can still make mistakes, so change or cut any line.'),
 ]
 # ------------------------------------------------------------------ the first page. Its words are in logic/pages/home.html
 def radios(name, items):
@@ -548,17 +566,21 @@ NEVER_ON = [
  ('Send without asking me', 'No email, follow-up or reply leaves without your yes.', 'It does not move. An email leaves only when you press Send, each time.'),
  ('Show a hiring team what I earn', 'Your pay is kept apart, and no AI model is given it.', 'It does not move. Hiring teams have no place where it could show.'),
  ('Sign in to my LinkedIn', 'Rolish never asks for that password.', 'It does not move. You send every LinkedIn message yourself.'),
- ('Apply to hundreds of jobs for me', 'One job, one page, one person you chose.', 'It does not move. One person gets at most one new pitch a week through Rolish, whoever is sending.'),
+ ('Apply to hundreds of jobs for me', 'One job, one case study, one person you chose.', 'It does not move. One person gets at most one new pitch a week through Rolish, whoever is sending.'),
 ]
 def switches():
     return (''.join(f'<li><button class="swt" type="button" role="switch" aria-checked="{"true" if on else "false"}" aria-labelledby="sw{i}" aria-describedby="sd{i}" data-on="{esc(yes)}" data-off="{esc(no)}" disabled></button><div><b id="sw{i}">{name}</b><p id="sd{i}" aria-live="polite">{yes if on else no}</p></div></li>' for i, (name, on, yes, no) in enumerate(YOURS))
           + ''.join(f'<li><button class="swt never" type="button" role="switch" aria-checked="false" aria-labelledby="sn{i}" aria-describedby="nd{i}" data-no="{esc(tried)}" disabled><i></i></button><div><b id="sn{i}">{name}</b><p id="nd{i}" aria-live="polite">{true}</p></div></li>' for i, (name, true, tried) in enumerate(NEVER_ON)))
-# The resumes to turn through: file in site/img, name, whom it suits. The first six are free to download on /resume-templates/.
-PAPERS = [('templates/metrics', 'Metrics', 'product'), ('templates/engineer', 'Engineer', 'tech and data'), ('templates/studio', 'Studio', 'design'), ('templates/consulting', 'Consulting', 'business'), ('templates/leader', 'Leader', 'senior roles'), ('templates/classic', 'Classic', 'online forms')]
-WEBS = [('w-print', 'Block print', 'a designer'), ('w-tiles', 'Tiles', 'a product manager'), ('w-editor', 'Code editor', 'an engineer')]
-def looks(items, first=False):
-    return ''.join(f'<label><input type="radio" name="look" value="{name}"{" checked" if first and i == 0 else ""}><span>{name}<small>{who}</small></span></label>' for i, (f, name, who) in enumerate(items))
-def rack(): return ''.join(f'<figure{c} data-l="{name}">{picture(f, f"A resume in the {name} design, made for {who}", "")}</figure>' for c, items in (('', PAPERS), (' class="w"', WEBS)) for f, name, who in items)
+# The resumes to turn through on the home page, on paper and on the web: change logic/looks.json and nothing else.
+with open(os.path.join(HERE, 'logic', 'looks.json'), encoding='utf-8') as f: LOOKS = json.load(f)
+def looks(kind):
+    return ''.join(f'<label><input type="radio" name="look" value="{esc(l["name"])}"{" checked" if kind == "paper" and i == 0 else ""}><span>{esc(l["name"])}<small>{esc(l["who"])}</small></span></label>' for i, l in enumerate(LOOKS[kind]))
+def rack():
+    def one(kind, l):
+        words = f'A resume of the type {l["name"]}, for {l["who"]}' if kind == 'paper' else f'A resume on the web in the {l["name"]} design, made for {l["who"]}'
+        small = l['file'] + '-m' if os.path.exists(os.path.join(HERE, 'img', l['file'] + '-m.webp')) else None
+        return f'<figure{" class=w" if kind == "web" else ""} data-l="{esc(l["name"])}">{picture(l["file"], words, "", small)}</figure>'
+    return ''.join(one(kind, l) for kind in ('paper', 'web') for l in LOOKS[kind])
 def pay_now(ctc=1500000):
     """The same sum as logic/salary.mjs for the first figure shown; pages.test.mjs checks it."""
     return {'hand': '₹1,08,599', 'pf': '₹9,005', 'tax': '₹7,397'}
@@ -606,13 +628,24 @@ CHECKED_HIRING = [
 ]
 def proofs(title, items, c=''):
     return f'<section class="proof{c}" id="proof"><div class="wrap"><h2>{title}</h2><ul>' + ''.join(f'<li><a href="{to}"><b>{what}</b><span>{see}</span></a></li>' for what, to, see in items) + '</ul></div></section>'
+# A practice question with a clock. Three from the app's own bank, with its own good lengths: see logic/practice.test.mjs.
+PRACTICE = json.loads(read('logic', 'practice.json'))
+# What stands around a pitch in the app. Each was read in app/src/modules before it was written here: market, company-pages, doors, resumes/linkedin, debrief.
+ALSO = [
+ ('Your market', 'Change the role, the city or your years, and see how many open jobs fit. It also shows which one skill would open more of them.'),
+ ('Company pages', 'The open jobs by team, what the postings ask for, and the pay they state.'),
+ ('The same case, sent another way', 'Shaped for LinkedIn, WhatsApp, a cover letter, or the questions in a company’s own form. You send it.'),
+ ('Your LinkedIn, rewritten', 'A headline, an About section and lines for each job, from your own resume. Set them beside what you have now, and paste what you like.'),
+ ('After the interview', 'Note what they asked and what you promised. A thank-you mail is put together from your own notes.'),
+]
 def home():
     sample = pages.facts('product', 'pay')
     words = pages.fill('home.html', {
       'door': door(), 'opens': OPENS, 'board': board(), 'proofs': proofs('Five things you can check yourself', CHECKED),
       'works': radios('work', [(k, p['label']) for k, p in pages.PITCHES['people'].items()]), 'companies': radios('company', [(k, c['label']) for k, c in pages.PITCHES['companies'].items()]),
       'ways': ''.join(f'<button type="button" role="tab" id="t-{k}" aria-controls="way-{k}" aria-selected="{"true" if i == 0 else "false"}">{l}</button>' for i, (k, l) in enumerate([('email', 'Email'), ('linkedin', 'LinkedIn'), ('whatsapp', 'WhatsApp'), ('letter', 'Cover letter')])),
-      'wave': wave(), 'switches': switches(), 'papers': looks(PAPERS, True), 'webs': looks(WEBS), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
+      'pr_q': PRACTICE[0]['q'], 'pr_len': PRACTICE[0]['say'], 'pr_needs': ''.join(f'<li><label><input type="checkbox" class="js-only"><span>{n}</span></label></li>' for n in PRACTICE[0]['needs']), 'also': rows(ALSO),
+      'wave': wave(), 'switches': switches(), 'papers': looks('paper'), 'webs': looks('web'), 'rack': rack(), 'faq': questions(FAQ), **pay_now()}, sample)
     tool = part_tool('/tools/resume-checker/')
     return words.replace('id="check"', f'id="check" data-tool="{tool}"') + ends()
 def part_tool(address):
@@ -624,7 +657,7 @@ ORG = {'@type': 'Organization', '@id': SITE + '/#org', 'name': 'Rolish', 'url': 
 WEB = {'@type': 'WebSite', '@id': SITE + '/#site', 'name': 'Rolish', 'url': SITE + '/', 'inLanguage': 'en-IN', 'publisher': {'@id': SITE + '/#org'}}
 
 page('/', 'Rolish: find jobs in India and pitch the hiring manager',
-     'Rolish finds jobs that fit you, helps you write one page on how you would do the work, and sends it from your own Gmail after you approve it.',
+     'Rolish finds jobs that fit you, drafts a case study of how you would do the work, and sends it from your own Gmail after you approve it.',
  home(), changed=CHANGED['home'], schema=[ORG, WEB], own='home')
 
 # ------------------------------------------------------------------ hiring
@@ -655,12 +688,15 @@ def hiring():
       'picks': ''.join(f'<button type="button" data-who="{p["id"]}" aria-pressed="false">{p["name"]}</button>' for p in PEOPLE),
       'asks': ''.join(f'<label><input type="checkbox" value="{q}"{" checked" if i == 0 else ""}><span>{q}</span></label>' for i, q in enumerate(['Have you worked on payments before?', 'How soon could you start?', 'Can you visit shops twice a month?']))}) + ends('hiring').replace('</p></div></div>', f'</p><p>A question first? Write to {MAIL}.</p></div></div>', 1)
 page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
-     'Post a role. Candidates reply with a short email and a one-page idea for the work, so you see how they think before the first call.',
+     'Post a role. Candidates reply with a short email and a case study of the work, so you see how they think before the first call.',
      hiring(), changed=CHANGED['hiring'], trail=[('/hiring.html', 'Hiring teams')], own='hiring')
 
 # ------------------------------------------------------------------ insiders. Its talks are not open, so search engines are not sent here.
 KNOW_JOBS = [('t', 'Tidewater Pay', 'Senior product manager, Checkout', ''), ('n', 'Northlight Clinics', 'Product manager, Bookings', ' mk-2'), ('b', 'Basket Lane', 'Product manager, Subscriptions', ' mk-5')]
 KNOW = [('t', 'Farah Qureshi', 'Designer at Tidewater Pay'), ('n', 'Joel D’Souza', 'Data at Northlight Clinics'), ('t', 'Kabir Anand', 'Engineer at Tidewater Pay'), ('x', 'Sana Pillai', 'Finance at Harbour Foods'), ('x', 'Imran Ali', 'Sales at Medley Supplies'), ('t', 'Ritu Das', 'Support at Tidewater Pay')]
+# The file LinkedIn gives you, and what is taken from it.
+FILE = '<figure class="file"><div role="img" aria-label="A sample connections file with four columns. First name, company and position are read. The column of email addresses is struck out."><table aria-hidden="true"><thead><tr><th>Name</th><th class="x">Email address</th><th>Company</th><th>Position</th></tr></thead><tbody>' + ''.join(f'<tr><td>{n}</td><td class="x"><i></i></td><td>{c}</td><td>{p}</td></tr>' for n, c, p in [('Farah Qureshi', 'Tidewater Pay', 'Designer'), ('Kabir Anand', 'Tidewater Pay', 'Engineer'), ('Joel D’Souza', 'Northlight Clinics', 'Data analyst'), ('Imran Ali', 'Medley Supplies', 'Sales')]) + '</tbody></table></div><figcaption>A made-up file. The email column is dropped.</figcaption></figure>'
+def steps(items): return '<ol class="file-s">' + ''.join(f'<li><h3>{h}</h3><p>{p}</p></li>' for h, p in items) + '</ol>'
 page('/insiders.html', 'People you know at companies that are hiring | Rolish',
      'See which of your own connections work at a company with an open job, and talk to other candidates in small groups.',
  hero('Someone you know may already work there',
@@ -671,7 +707,7 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
   <div><h2>People you already know</h2><ul class="folk">{''.join(f'<li data-at="{k}"><b>{n}</b><span>{w}</span></li>' for k, n, w in KNOW)}</ul></div></div>
   <p class="know-n"><span id="knowSay" role="status">Each person stands beside the job at their company.</span> <span class="fine">A sample. The people and companies are made up.</span></p></div></section>
 <section><div class="wrap"><div class="bighead"><h2>Your own connections, beside the job</h2><p>A person inside can tell you how the team works. First you need to see that you know them.</p></div>
-  {facts([('Ask LinkedIn for your file', 'LinkedIn lets you download a list of your connections. It can take up to two days to arrive. Rolish never signs in to LinkedIn.'), ('Upload it', 'It is read once and not kept. Email addresses in it are dropped.'), ('See who you know', 'They stand beside each open job at their company. Only you see them, and you can delete them all.')], 'three-f')}
+  <div class="file-w">{FILE}{steps([('Ask LinkedIn for your file', 'LinkedIn lets you download a list of your connections. It can take up to two days to arrive. Rolish never signs in to LinkedIn.'), ('Upload it', 'It is read once and not kept. Email addresses in it are dropped.'), ('See who you know', 'They stand beside each open job at their company. Only you see them, and you can delete them all.')])}</div>
 </div></section>
 <section class="tint" id="note"><div class="wrap split">
   <div>{head('A note that you send yourself')}<p>Pick a person, and Rolish fills in a short note. Ask for advice, or ask if they would refer you.</p><p>Change any word, copy it and send it on LinkedIn. Rolish does not write to your connections.</p></div>
@@ -683,11 +719,11 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
   {shown(picture('s-circle', 'A group. One member shares a job, and another asks how to explain a six month gap', '', small='s-group'), 'From the app. The people and companies are made up.')}
 </div></section>
 <section class="tint" id="sessions"><div class="wrap">{head('Later: a paid talk with someone who works there', 'Not open yet. Today nobody can be booked, and nobody is paid.')}
-  {facts([('What you could ask', 'How the team works, what the role is like, or how their interviews run. A talk is 20 or 45 minutes.'), ('What money will not buy', 'A referral, an interview or a job. You pay for time. An insider may not sell or promise any of the three.'), ('Who could be an insider', 'Someone with a checked work email, whose employer allows it. No company secrets, no interview questions, no recording.')], 'three-f')}{'' if IS_PRIVATE else '<p class="more-l"><a href="/start.html?as=insider">Become an insider</a></p>'}</div></section>
+  <div class="ask-w"><div><h3>Fine to ask</h3><ul><li>How does the team decide what to work on?</li><li>What is the role like on an ordinary day?</li><li>How do your interviews run?</li></ul></div><div class="no"><h3>Not for sale</h3><ul><li><s>Will you refer me if I pay?</s></li><li><s>Can you get me an interview?</s></li><li><s>Which questions will they ask me?</s></li></ul></div></div><p class="ask-n">A talk is 20 or 45 minutes, and you pay for the time only. An insider is someone with a checked work email, whose employer allows it. No company secrets, and no recording.</p>{'' if IS_PRIVATE else '<p class="more-l"><a href="/start.html?as=insider">Become an insider</a></p>'}</div></section>
 <section><div class="wrap split">{head('Questions people ask', f'Yours is not here? Write to {MAIL}.')}{questions([
-   ('Will Rolish message my connections?', 'No. It never contacts them. You choose whom to write to, and you send the note yourself.'),
-   ('Can I pay for a referral?', 'No. If someone refers you, it is free and their own choice.'),
-   ('What if I know nobody there?', 'Then write to the hiring manager with an idea. That is what the rest of Rolish is for.')])}</div></section>''' + ends('insiders'), trail=[('/insiders.html', 'Insiders')], own='insiders')
+   ('Will Rolish message my connections?', 'No, never.', 'You choose whom to write to, and you send the note yourself.'),
+   ('Can I pay for a referral?', 'No.', 'If someone refers you, it is free and their own choice.'),
+   ('What if I know nobody there?', 'Write to the hiring manager, with an idea.', 'That is what the rest of Rolish is for.')])}</div></section>''' + ends('insiders'), trail=[('/insiders.html', 'Insiders')], own='insiders')
 
 # ------------------------------------------------------------------ how it works, and what happens to data
 # Everything that leaves passes this screen, so the page about trust shows it.
@@ -717,11 +753,11 @@ WAITS = [
  ('Every change', 'A line you edit is marked “not checked” until you ask for a check. You can go back to an earlier version.'),
 ]
 NEVER = [
- ('Sends anything without you', 'No application, follow-up or reply goes to a company until you approve it.'),
- ('Signs in to your LinkedIn', 'It never asks for that password. You send every message there yourself.'),
- ('Shows what you earn', 'Not to a hiring team, and not to an AI model. Nor the least you would accept.'),
- ('Floods an inbox', 'One person gets at most one new pitch a week through Rolish, whoever is sending. A shared careers inbox, at most ten a day.'),
- ('Copies your voice', 'It can play an introduction you recorded. It never makes speech in your voice.'),
+ ('Send to all', 'Sends anything without you', 'No application, follow-up or reply goes to a company until you approve it.'),
+ ('Connect LinkedIn password', 'Signs in to your LinkedIn', 'It never asks for that password. You send every message there yourself.'),
+ ('Share my pay', 'Shows what you earn', 'Not to a hiring team, and not to an AI model. Nor the least you would accept.'),
+ ('Email the whole company', 'Floods an inbox', 'One person gets at most one new pitch a week through Rolish, whoever is sending. A shared careers inbox, at most ten a day.'),
+ ('Copy my voice', 'Copies your voice', 'It can play an introduction you recorded. It never makes speech in your voice.'),
 ]
 SHARED = [
  ('The company you apply to', 'Your name, email, page, resume and voice introduction, if you recorded one. You are told before you send. If they use Rolish, everyone there whose work email is checked can read it.'),
@@ -730,14 +766,14 @@ SHARED = [
  ('Hunter', 'May be asked for work addresses at a company. It gets the company and the department, and nothing about you.'),
  ('The services Rolish runs on', 'The app and its database are in Mumbai, with Amazon Web Services and Supabase. Resend, in the United States, sends the sign-in codes.'),
 ]
-PATH = [('Rolish', 'Finds a role that fits, and shows why'), ('You', 'Pick it, or skip it'), ('Rolish', 'Drafts the page, the email and the resume'), ('You', 'Read them, change them and choose who gets them'), ('You', 'Press Send'), ('Rolish', 'Shows you the reply, and drafts yours')]
+PATH = [('Rolish', 'Finds a role that fits, and shows why'), ('You', 'Pick it, or skip it'), ('Rolish', 'Drafts the case study, the email and the resume'), ('You', 'Read them, change them and choose who gets them'), ('You', 'Press Send'), ('Rolish', 'Shows you the reply, and drafts yours')]
 WHO_DOES = '<section class="turns-s" id="turns"><div class="wrap">' + f'<div class="bighead"><h2>Whose turn is it?</h2><p>White is Rolish. Yellow is you. Nothing passes a yellow step by itself.</p></div>' + '<ol class="turns-l">' + ''.join(f'<li{" class=mine" if who == "You" else ""}><b>{who}</b>{does}</li>' for who, does in PATH) + '</ol></div></section>'
 # The map. What it is called, the way it takes, who never gets it, the words at each place, a line to remember, and the rest.
 MAP = [
  ('My resume', 'you>us us>claude us>company', '', {'us': 'Keeps it for you', 'claude': 'Reads it and writes drafts', 'company': 'Gets it when you press Send'}, 'Read by an AI. Sent only by you.', 'Claude, made by Anthropic, reads it to find roles and write drafts. Anthropic does not train its models on it. A company gets it when you apply there, and not before.'),
  ('What I earn', 'you>us', 'claude company google hunter resend', {'us': 'Locked away from your profile'}, 'It stops here.', 'What you earn, and the least you would accept, are kept apart. No hiring team sees them, and no AI model is given them.'),
  ('My Gmail', 'you>us us>google', 'company hunter', {'google': 'Its permission covers all your email', 'us': 'Opens only what it started'}, 'A wide permission. A narrow use.', 'Google offers nothing narrower for reading replies. Rolish opens only the conversations it started for you. Disconnect at any time, and the replies it read are deleted.'),
- ('An email I approve', 'you>us us>google us>company', 'hunter resend', {'us': 'Waits for your yes', 'google': 'Sends it, from your Gmail', 'company': 'Gets the page, the email and the resume'}, 'It waits for you, every time.', 'You choose who gets it, read the final words and press Send. A follow-up and a reply wait in the same way. There is no tracking in the email.'),
+ ('An email I approve', 'you>us us>google us>company', 'hunter resend', {'us': 'Waits for your yes', 'google': 'Sends it, from your Gmail', 'company': 'Gets the case study, the email and the resume'}, 'It waits for you, every time.', 'You choose who gets it, read the final words and press Send. A follow-up and a reply wait in the same way. There is no tracking in the email.'),
  ('Who to write to', 'us>hunter', 'company', {'hunter': 'Asked for a work address', 'us': 'Names a company and a department'}, 'A question about them, not about you.', 'If the job post and the company’s website name nobody, Rolish may ask Hunter for a work address. It gives the company and the department, and nothing about you.'),
  ('My LinkedIn file', 'you>us', 'company google hunter resend claude', {'us': 'Reads it once, keeps no file'}, 'Yours, and nobody else’s.', 'You download the file from LinkedIn and upload it. Email addresses in it are dropped. Only you see who you know, and you can delete them all. Rolish never signs in to LinkedIn.'),
  ('Me, when I leave', 'you>us', '', {'us': 'Erased within about a day'}, 'Gone, with a list of what stays.', 'Your profile, resumes, pitches and notes go within about a day, and from backups within 15 days more. Your name and email address stay sealed for 180 days, because Indian law asks for it. Emails you sent are in other people’s inboxes.'),
@@ -754,7 +790,7 @@ page('/trust.html', 'How Rolish works: what it does and what it never does',
  <nav class="jump" aria-label="On this page"><a href="#map-s">Follow one thing</a><a href="#does">What it does</a><a href="#waits">What waits for you</a><a href="#never">What it never does</a><a href="#data">Your data</a><a href="#teams">Hiring teams</a></nav></div>'''.replace('<nav class="jump"', '<nav class="jump js-jump"') + the_map() + WHO_DOES
  + f'''<section id="does"><div class="wrap">{head('What it does')}<ol class="does">{''.join(f'<li><h3>{h}</h3><p>{p}</p>{drawn(k)}</li>' for k, h, p in DOES)}</ol></div></section>'''
  + f'''<section class="waits" id="waits"><div class="wrap waits-g"><div>{head('What waits for you')}<dl>{''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in WAITS)}</dl></div><div id="approve">{APPROVE()}<p class="waits-n">Approving fixes the words. A second press, on Send, makes it leave.</p></div></div></section>'''
- + f'''<section class="never" id="never"><div class="wrap">{head('What it never does')}<dl>{''.join(f'<div><dt>{h}</dt><dd>{p}</dd></div>' for h, p in NEVER)}</dl></div></section>'''
+ + f'''<section class="never" id="never"><div class="wrap">{head('What it never does', 'Five buttons you will not find in Rolish.')}<ul>{''.join(f'<li><s aria-hidden="true">{b}</s><h3>{h}</h3><p>{p}</p></li>' for b, h, p in NEVER)}</ul></div></section>'''
  + f'''<section id="data"><div class="wrap"><div class="bighead"><h2>What happens to your data</h2><p>Rolish does not sell it, or use it for advertising.</p></div>
   <div class="mail-d">{INBOX}<div><h3>{DATA['gmail'][0]}</h3><p>{DATA['gmail'][1]}</p></div></div>
   <ul class="kept">{''.join(f'<li>{drawn(k)}<h3>{DATA[k][0]}</h3><p>{DATA[k][1]}</p></li>' for k in ('pay', 'resume', 'linkedin'))}</ul></div></section>
@@ -768,12 +804,12 @@ page('/trust.html', 'How Rolish works: what it does and what it never does',
 # ------------------------------------------------------------------ pricing
 # What each visitor gets. Lines about parts that are new: check that each has shipped before it stands here.
 GETS = [
- ('Job seekers', ['Jobs matched to your profile, and a search of all of them', 'A page, a full case study, an email and a resume for each pitch', 'Sending from your own Gmail, and replies in one place', 'Many resume designs, a review, and a web resume', 'Interview practice with notes, and help with an offer']),
+ ('Job seekers', ['Jobs matched to your profile, and a search of all of them', 'A full case study, an email and a resume for each pitch', 'Sending from your own Gmail, and replies in one place', 'Thirty types of resume, a review, and a web resume', 'Practice interviews with notes, and help with an offer']),
  ('Hiring teams', ['Post up to 20 new roles a day', 'Read each candidate’s idea, email and resume', 'Compare people side by side, with your team’s marks', 'Message candidates, book interviews and send offers', 'Share the work with your team']),
  ('Anyone, with no account', [f'<a href="{to}">{x}</a>' for to, x in [('/resume-templates/', 'Resume templates, in Word and PDF'), ('/tools/resume-checker/', 'A resume checker that gives no score'), ('/tools/interview-questions/', 'Interview questions from a job post'), ('/tools/in-hand-salary-calculator/', 'In-hand salary and offer calculator'), ('/tools/', 'Every free tool')]]),
 ]
 # The daily limits, as a week of five days: name, words, where the bar starts, five days at the limit, what it means.
-WEEK = [('p', 'd-pi', 'pitches', 12, 50, 'Up to 10 drafts a day. Each is a page, an email and a resume for one job.'),
+WEEK = [('p', 'd-pi', 'pitches', 12, 50, 'Up to 10 drafts a day. Each is a case study, an email and a resume for one job.'),
         ('i', 'd-in', 'interviews to prepare for', 4, 25, 'Up to 5 a day. Questions from your own resume, and what is public about the company.'),
         ('r', 'd-re', 'follow-ups and replies', 14, 50, 'Up to 20 emails a day, and your pitches count towards the 20.')]
 page('/pricing.html', f'Rolish pricing: free during {STAGE}',
@@ -787,13 +823,13 @@ page('/pricing.html', f'Rolish pricing: free during {STAGE}',
   <p class="week-s js-only" id="weekSay" role="status"></p>
   <p class="one-w">One address gets one new pitch a week, whoever is sending, so nobody’s inbox is flooded through Rolish. Replies in a conversation are not held back.</p></div></section>
 <section class="tint"><div class="wrap split">{head('What could cost money later?', f'Nothing is priced yet. Here is what we can say today. Another question? Write to {MAIL}.')}{questions([
-  ('What happens after testing?', 'No price has been set. Rolish holds no card details from you, so nothing can be charged without asking you first.'),
-  ('What will be paid for?', 'Insider sessions, one at a time, when they open. They are not open yet.'),
-  ('Does this turn into a paid plan by itself?', 'No. There is no trial and no card on file, so there is nothing to forget to cancel.'),
-  ('Do hiring teams pay to see me?', 'No. They pay nothing today. A team sees you when you apply to it, or if you chose to be found.'),
-  ('Can I pay to be shown first?', 'No. Nothing on Rolish is sold today, and that includes a place in a list.'),
-  ('Will Rolish ever ask me to pay for a job?', 'No. An honest employer does not ask for money to hire you. If someone asks in the name of Rolish, do not pay.')]).replace('<details>', '<details open>', 1)}</div></section>
-''' + ends('pricing').replace('<section class="end free-s">', '<section class="end">').replace(free_links(), ''), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')], own='pricing')
+  ('What happens after testing?', 'No price has been set.', 'Rolish holds no card details from you, so nothing can be charged without asking you first.'),
+  ('What will be paid for?', 'Insider sessions, when they open.', 'You would pay for one at a time. They are not open yet.'),
+  ('Does this turn into a paid plan by itself?', 'No.', 'There is no trial and no card on file, so there is nothing to forget to cancel.'),
+  ('Do hiring teams pay to see me?', 'No.', 'They pay nothing today. A team sees you when you apply to it, or if you chose to be found.'),
+  ('Can I pay to be shown first?', 'No.', 'Nothing on Rolish is sold today, and that includes a place in a list.'),
+  ('Will Rolish ever ask me to pay for a job?', 'Never.', 'An honest employer does not ask for money to hire you. If someone asks in the name of Rolish, do not pay.')]).replace('<details>', '<details open>', 1)}</div></section>
+''' + ends('pricing'), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')], own='pricing')
 
 # ------------------------------------------------------------------ start. Its forms and ids are used by site.js and app/e2e/waitlist.spec.ts
 def notice_block():
@@ -805,6 +841,11 @@ def sent_block(text):
     return f'''<div class="done" id="sent" hidden><h2 tabindex="-1">Check your email<span id="sentName"></span>.</h2><p class="lede">{text}</p><p class="fine">Nothing after a few minutes? Look in spam, then ask for it again. One address gets at most three emails a day from this form.</p><p class="problem" id="againProblem" role="alert" hidden></p><div class="again"><button class="btn line" type="button" id="again">Send it again</button><button class="btn line" type="button" id="other">Use another address</button></div></div>'''
 FIRST = [('Upload your resume', 'Check what Rolish read from it'), ('Say what you want', 'Role, place, company stage and minimum pay'), ('Pick a job and read your first pitch', 'Edit it, skip it or send it')]
 STEPS = f'''<ol class="steps" id="steps">{''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in FIRST)}</ol>'''
+# What works today, as the road it is. A solid stop works; a hollow one does not yet.
+def lane(name, stops, more, c=''): return f'<li class="lane {c}"><h3>{name}</h3><ol>' + ''.join(f'<li>{x}</li>' for x in stops) + f'</ol>{more}</li>'
+LANES = '<ul class="lanes-w">' + lane('For job seekers', ['Jobs that fit, with the reasons', 'A case study, an email and a resume', 'Sent from your Gmail, after your yes', 'Replies, with a draft answer', 'Practice interviews', 'Help with the offer'], '<p class="more-l"><a href="/#sample">See a sample page</a></p>') \
+      + lane('For hiring teams', ['Your company is reviewed', 'You post a role', 'The idea first, then the resume', 'Messages', 'Interviews', 'Offers'], '<p class="more-l"><a href="/hiring.html">See what a team gets</a></p>') \
+      + lane('Not open yet', ['Paid talks with someone who works there', 'Notes from recorded interview calls'], '', 'off') + '</ul>'
 if IS_PRIVATE:
     page('/start.html', 'Rolish is in private testing', 'Who can use Rolish today, how to sign in if you were invited, and what the first visit is like.',
      hero('Rolish is in private testing',
@@ -817,14 +858,12 @@ if IS_PRIVATE:
 <section id="now"><div class="wrap">{head('Use these now, with no account', 'What you type into a tool stays in your browser. Nothing asks for your name or email.')}
   {results([CONTENT['/resume-templates/'] | {'peek': 'Word and PDF, no login | Resume templates', 'card': 'For freshers, tech, sales, design and more'}, *children(CONTENT['/tools/'])])}</div></section>
 <section class="tint"><div class="wrap">{head('What works in the app today')}
-  <div class="works"><div><h3>For job seekers</h3><ul class="ticks">{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Jobs in India set against your resume, with the reasons', 'A page, an email and a resume drafted for one job, for you to change', 'Sending from your own Gmail, after you approve', 'Replies, interview practice and help with an offer'])}</ul><p class="more-l"><a href="/#sample">See a sample page</a></p></div>
-  <div><h3>For hiring teams</h3><ul class="ticks">{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Posting a role, once your company is reviewed', 'Reading each person’s idea before the resume', 'Messages, interviews and offers in one place'])}</ul><p class="more-l"><a href="/hiring.html">See what a team gets</a></p></div>
-  <div><h3>Not open yet</h3><ul class="ticks off"><li>{ic("x")}Paid talks with someone who works at a company</li><li>{ic("x")}Notes from recorded interview calls</li></ul></div></div></div></section>
+  {LANES}</div></section>
 <section><div class="wrap split">{head('Questions people ask', f'Yours is not here? Write to {MAIL}.')}{questions([
-   ('When will it open to everyone?', 'There is no date to give you. When it opens, it opens on this page.'),
-   ('Can I join a list?', ('Yes. Ask for an invite, and we write to you when there is a place. Asking does not open an account, and every email has a link that deletes your address.' if HAS_INVITES else 'Not yet. There is no list today, and this website does not ask for your name or email.')),
-   ('What does it cost?', 'Nothing during private testing, for job seekers and for hiring teams. No card is asked for.'),
-   ('Someone offered me an invite for money. Is it real?', 'No. An invite is never sold. Do not pay, and do not share a code that Rolish sent you.')])}</div></section>''', own='start')
+   ('When will it open to everyone?', 'There is no date yet.', 'When it opens, it opens on this page.'),
+   ('Can I join a list?', 'Yes. Ask for an invite.' if HAS_INVITES else 'Not yet.', ('We write to you when there is a place. Asking does not open an account, and every email has a link that deletes your address.' if HAS_INVITES else 'There is no list today, and this website does not ask for your name or email.')),
+   ('What does it cost?', 'Nothing during private testing.', 'That holds for job seekers and for hiring teams, and no card is asked for.'),
+   ('Someone offered me an invite for money. Is it real?', 'No.', 'An invite is never sold. Do not pay, and do not share a code that Rolish sent you.')])}</div></section>''', own='start')
 else:
     page('/start.html', 'Get early access to Rolish',
      'Join Rolish early access as a job seeker, a hiring team or an insider.',
@@ -877,7 +916,8 @@ for p in CONTENT.values(): content(p)
 page('/404.html', 'Page not found | Rolish', 'There is no page at this address.',
  hero('There is no page here', f'The address may be mistyped, or the page may have moved. If a link of ours brought you here, please write to {MAIL}.',
    '<div class="cta"><a class="btn" href="/">I am looking for work</a><a class="btn line" href="/hiring.html">I am hiring</a></div>')
- + f'<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Or use one of these</h2></div></div>{free_links()}</div></section>')
+ + f'<section class="near" id="near" hidden><div class="wrap" id="nearL"></div></section>'
+ + f'<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Or start from what you have</h2></div></div>{free_links()}</div></section>', own='lost')
 
 # ------------------------------------------------------------------ legal pages
 # site/policies/*.md hold the words, docs/LEGAL_NOTES.md what is still open. Until a lawyer has
@@ -892,17 +932,27 @@ def settle(words):
     words = re.sub(r'\{(\w+)\}', lambda m: POLICY[m[1]] or sys.exit(f'{m[0]} must stand inside [[ ]] in site/policies'), words)
     return '\n'.join(line.rstrip() for line in words.split('\n') if line.strip() not in ('', '-') or not line)
 
+def alone(words):
+    """The privacy page with no page beside it: "use the [grievance page](grievance.html)" becomes "write to" and our address."""
+    words = re.sub(r'\b(U|u)se (?:the|our) \[[^\]]+\]\(grievance\.html\)', lambda m: ('Write' if m[1] == 'U' else 'write') + ' to ' + SUPPORT, words)
+    left = re.search(r'\[[^\]]+\]\((?:grievance|terms|refunds)\.html\)', words)
+    if left: sys.exit(f'The site was not built. site/policies/privacy.md leads to a page that ROLISH_POLICIES=private does not publish: {left[0]}. Write it as "use the [grievance page](grievance.html)", or leave the link out.')
+    return words
+
 def policy(name, label):
-    title, rest = settle(read('policies', name + '.md')).removeprefix('# ').split('\n', 1)
+    words = settle(read('policies', name + '.md'))
+    title, rest = (alone(words) if IS_PRIVACY_ONLY else words).removeprefix('# ').split('\n', 1)
     at = rest.find('\n## ')
     lede, law = marked(rest[:at]).replace("<p>", '<p class="lede">', 1), marked(rest[at:])
+    if IS_PRIVACY_ONLY: lede, law = lede.replace(SUPPORT, MAIL), law.replace(SUPPORT, MAIL)
     others = ''.join(f'<a href="/{n}.html"{" aria-current=page" if n == name else ""}>{l}</a>' for n, l in POLICY_PAGES)
+    kin = '' if IS_PRIVACY_ONLY else f'<nav class="kin" aria-label="Legal pages">{others}</nav>'
     page(f'/{name}.html', f'{title} | Rolish', f'The Rolish {title.lower()}, with a plain summary of each part.',
-         f'<div class="wrap page-h"><nav class="kin" aria-label="Legal pages">{others}</nav><h1>{esc(title)}</h1>{lede}</div>{reading(law)}',
-         changed=CHANGED['policies'] if IS_FINAL else '')
+         f'<div class="wrap page-h">{kin}<h1>{esc(title)}</h1>{lede}</div>{reading(law)}',
+         changed=CHANGED['policies'] if IS_FINAL else CHANGED['privacy'] if IS_PRIVACY_ONLY else '')
 
 for name, label in POLICY_PAGES:
-    if IS_FINAL or IS_LOCAL: policy(name, label)
+    if (name, label) in PUBLISHED or (IS_LOCAL and not IS_PRIVACY_ONLY): policy(name, label)
     else: remove(name + '.html')
 
 # ------------------------------------------------------------------ search engines, and links that lead nowhere

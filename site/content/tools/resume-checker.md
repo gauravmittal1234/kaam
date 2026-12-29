@@ -67,6 +67,6 @@ The checker uses fixed rules. No AI reads your resume, and it never leaves your 
 
 Pasting from a PDF can break lines or mix two columns. If a question shows a jumbled line, paste that part again from the Word file.
 
-Starting from nothing? Take one of the [fourteen resume templates](/resume-templates/), in Word and PDF. There are full samples [for freshers](/guides/resume-format-for-freshers/), [with a career gap](/guides/resume-with-career-gap/), and for [product managers](/resume/product-manager/), [sales executives](/resume/sales-executive/) and [customer support](/resume/customer-support-executive/). Once the page is ready, see [the question you are likely to be asked](/tools/interview-questions/).
+Starting from nothing? Take one of the [thirty types of resume](/resume-templates/), in Word and PDF. There are full samples [for freshers](/guides/resume-format-for-freshers/), [with a career gap](/guides/resume-with-career-gap/), and for [product managers](/resume/product-manager/), [sales executives](/resume/sales-executive/) and [customer support](/resume/customer-support-executive/). Once the page is ready, see [the question you are likely to be asked](/tools/interview-questions/).
 
 The rules and the advice on this page are our own view. We wrote both with the help of AI.

@@ -1,6 +1,6 @@
 <section class="top"><div class="wrap">
   <h1>Apply with an idea, not just a resume</h1>
-  <div class="top-w"><p class="lede">Rolish finds jobs in India that fit you, and drafts one page on how you would do the work. You change every word you like. Then you send it, from your own Gmail.</p>
+  <div class="top-w"><p class="lede">Rolish finds jobs in India that fit you, and drafts a case study of how you would do the work. You change every word you like. Then you send it, from your own Gmail.</p>
   <div class="cta">{{door}}<a class="btn line" href="#check">Check my resume, free</a></div><p class="fine">{{opens}}</p></div>
 </div></section>
 
@@ -38,41 +38,53 @@
 {{proofs}}
 
 <section class="fold-s" id="case"><div class="wrap">
-  <div class="bighead"><h2>Behind the page, the whole case</h2><p>Each pitch carries a full case study. It says what the problem is, why you, what else you considered, the plan week by week, and how anyone will know it worked.</p></div>
+  <div class="bighead"><h2>Behind the idea, the whole case study</h2><p>What you see above is the short version. The case study sets out the problem, why you, the options, a plan by week, how to measure it and what could go wrong.</p></div>
   <div class="fold" id="fold" tabindex="0" role="group" aria-label="A sample case study in five parts">
     <article><h3>The problem</h3><p class="f-q">“{post}”</p><p class="f-s">Their own words, from the job post</p><p>{noticed}</p></article>
     <article><h3>Why me</h3><p>{before}</p><ul class="f-l"><li>{l0}</li><li>{l1}</li><li>{l2}</li></ul><p class="f-s">Every line stands in the resume</p></article>
     <article><h3>What else I considered</h3><dl class="f-o"><div><dt>{o1}</dt><dd>{o1w}</dd></div><div><dt>{o2}</dt><dd>{o2w}</dd></div><div class="on"><dt>{pick}</dt><dd>{why}</dd></div></dl></article>
     <article><h3>The plan</h3><ol class="f-p"><li><b>Weeks 1 and 2</b><i></i><span>{p1}</span></li><li><b>Weeks 3 to 6</b><i></i><span>{p2}</span></li><li><b>Weeks 7 to 12</b><i></i><span>{p3}</span></li></ol></article>
-    <article><h3>How we will know</h3><p class="f-m">{measure}</p><svg viewBox="0 0 200 74" aria-hidden="true"><path class="fm-b" d="M0 60h200"/><path class="fm-a" d="M0 22h200"/><path class="fm-l" d="M2 58C60 58 80 54 104 42S150 24 198 22"/><circle cx="2" cy="58" r="4"/><circle cx="198" cy="22" r="4"/></svg><p class="f-s">Today’s figure is agreed in week one. No number is guessed here.</p><p><b>And watch:</b> <span>{guard}</span></p></article>
+    <article><h3>How we will know</h3><p class="f-m">{measure}</p><svg viewBox="0 0 200 74" aria-hidden="true"><path class="fm-b" d="M0 60h200"/><path class="fm-a" d="M0 22h200"/><path class="fm-l" d="M2 58C60 58 80 54 104 42S150 24 198 22"/><circle cx="2" cy="58" r="4"/><circle cx="198" cy="22" r="4"/></svg><p class="f-s">Today’s figure is agreed in week one. No number is guessed here.</p><p><b>The risk to watch:</b> <span>{guard}</span></p></article>
   </div>
 </div></section>
 
 <section class="story-s" id="send"><div class="wrap">
   <div class="story" id="story"><div class="pin">
-    <div class="story-h"><h2>One page, all the way to the offer</h2><p>Follow the same sheet of paper from a job post to an answer.</p></div>
+    <div class="story-h"><h2>One idea, all the way to the offer</h2><p>Follow the same case study from a job post to an answer.</p></div>
     <ol class="beats">
       <li><div class="beat"><h3>Find a job worth an idea</h3><p>Rolish sets open jobs beside your resume and says why each one fits. Search every open job yourself, read up on a company, or paste a post you found anywhere else.</p></div>
         <div class="scene s-find"><div class="s-bar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>All jobs</div>
           <ul><li class="on"><i class="mk">{letter}</i><div><b>{role}</b><span>{company}</span></div><em>Fits you</em></li><li class="s-why"><span>They need</span><p>{post}</p><span>You did</span><p>{fact}</p></li><li><i class="mk mk-2">O</i><div><b>One more role</b><span>Asks for ten years. You can still see it</span></div></li></ul></div></li>
-      <li><div class="beat"><h3>Write the page</h3><p>The first draft comes from your resume, the job post and the company’s own website. Then it is yours: rewrite a line, ask for another idea, or go back to an older version.</p></div>
+      <li><div class="beat"><h3>Write the case</h3><p>The first draft comes from your resume, the job post and the company’s own website. Then it is yours: rewrite a line, ask for another idea, or go back to an older version.</p></div>
         <div class="scene s-page"><div class="still"><b>{title}</b><p>{first}</p><p>{before}</p></div><p class="s-cap">A first draft, before anybody has touched it.</p></div></li>
       <li><div class="beat"><h3>Send it your way</h3><p>Email goes from your own Gmail, to people you picked, when you press Send. The same idea also comes as a LinkedIn note, a WhatsApp message or a cover letter, for you to send yourself.</p></div>
         <div class="scene s-send"><div class="tabs js-only" role="tablist" aria-label="Ways to send">{{ways}}</div>
-          <div class="way" id="way-email" role="tabpanel" aria-labelledby="t-email"><p class="w-h"><span>To</span> {to}, {company}</p><p class="w-h"><span>About</span> {title}</p><p>Hi {toFirst},</p><p>{before} Your post for a {role} is about the same kind of problem.</p><p>I wrote one page on what I would do first. Could we talk for 20 minutes?</p><p>{whoFirst}</p></div>
-          <div class="way" id="way-linkedin" role="tabpanel" aria-labelledby="t-linkedin"><p>Hi {toFirst}, I read the {role} post. One idea: {titleLow}. {before} May I send you the page?</p><p class="w-n">Short enough for a note with a request. You paste it and press send.</p></div>
-          <div class="way" id="way-whatsapp" role="tabpanel" aria-labelledby="t-whatsapp"><p class="w-b">Hello {toFirst}, this is {who}. I have one idea for {company}: {titleLow}. It is a page long. May I share it?</p><p class="w-n">WhatsApp opens with the words filled in. The number stays in your browser.</p></div>
+          <div class="way" id="way-email" role="tabpanel" aria-labelledby="t-email"><p class="w-h"><span>To</span> {to}, {company}</p><p class="w-h"><span>About</span> {title}</p><p>Hi {toFirst},</p><p>{before} Your post for a {role} is about the same kind of problem.</p><p>I wrote a case study of what I would do, week by week. Could we talk for 20 minutes?</p><p>{whoFirst}</p></div>
+          <div class="way" id="way-linkedin" role="tabpanel" aria-labelledby="t-linkedin"><p>Hi {toFirst}, I read the {role} post. One idea: {titleLow}. {before} May I send you the case study?</p><p class="w-n">Short enough for a note with a request. You paste it and press send.</p></div>
+          <div class="way" id="way-whatsapp" role="tabpanel" aria-labelledby="t-whatsapp"><p class="w-b">Hello {toFirst}, this is {who}. I have one idea for {company}: {titleLow}. I have written the case study. May I share it?</p><p class="w-n">WhatsApp opens with the words filled in. The number stays in your browser.</p></div>
           <div class="way" id="way-letter" role="tabpanel" aria-labelledby="t-letter"><p>Dear {toFirst},</p><p>{noticed} {first}</p><p>{before}</p><p>Sincerely, {who}</p></div>
           <div class="s-foot"><span>A sample. Nothing is sent.</span><button class="btn js-only" type="button" id="go">Send</button></div></div></li>
       <li><div class="beat"><h3>Hear back</h3><p>Replies come to one place, with an answer drafted for you to change. If nobody answers, a follow-up waits for your yes. A reply stops every follow-up.</p></div>
-        <div class="scene s-reply"><ol class="s-line"><li><b>Sent</b><span>Monday, 9:10 am</span></li><li><b>Page opened</b><span>4:32 pm. Rolish counts visits, not who made them</span></li><li><b>{toFirst} replied</b><span>Tuesday, 11:05 am</span></li></ol><div class="bub"><b>{to}</b><p>Thanks, {whoFirst}. I read your page. Can we talk on Thursday at 3?</p></div><div class="bub me"><b>Your answer, a draft</b><p>Thursday at 3 works well. I will bring the plan for the first two weeks.</p></div></div></li>
-      <li><div class="beat"><h3>Practise before the call</h3><p>The questions come from your own page and resume. Answer aloud or type, and get notes on each answer: what worked, and the one thing to add.</p></div>
+        <div class="scene s-reply"><ol class="s-line"><li><b>Sent</b><span>Monday, 9:10 am</span></li><li><b>Page opened</b><span>4:32 pm. Rolish counts visits, not who made them</span></li><li><b>{toFirst} replied</b><span>Tuesday, 11:05 am</span></li></ol><div class="bub"><b>{to}</b><p>Thanks, {whoFirst}. I read your case study. Can we talk on Thursday at 3?</p></div><div class="bub me"><b>Your answer, a draft</b><p>Thursday at 3 works well. I will bring the plan for the first two weeks.</p></div></div></li>
+      <li><div class="beat"><h3>Practise before the call</h3><p>The questions come from your own case study and resume. Answer aloud or type, and get notes on each answer: what worked, and the one thing to add.</p></div>
         <div class="scene s-prac"><p class="q-n">They may ask</p><p class="q">{q}</p><div class="wave" aria-hidden="true">{{wave}}</div><ul><li class="good"><b>Keep</b>You gave the result before the story.</li><li class="add"><b>Add</b>Say what you would do differently now.</li></ul></div></li>
       <li><div class="beat"><h3>Answer the offer</h3><p>See what similar jobs pay before you name a figure. Move a bar to the pay you want, and Rolish drafts the message.</p></div>
-        <div class="scene s-offer"><p class="o-c">{company}</p><p class="o-t">We would like you to join us as {role}.</p><p class="o-p">It began with your page.</p><dl><div><dt>Fixed and variable</dt><dd>Ask which part is certain</dd></div><div><dt>Joining date</dt><dd>Set it against your notice</dd></div></dl><div class="o-b" aria-hidden="true"><span>Accept</span><span>Ask for a change</span><span>Decline</span></div></div></li>
+        <div class="scene s-offer"><p class="o-c">{company}</p><p class="o-t">We would like you to join us as {role}.</p><p class="o-p">It began with your idea.</p><dl><div><dt>Fixed and variable</dt><dd>Ask which part is certain</dd></div><div><dt>Joining date</dt><dd>Set it against your notice</dd></div></dl><div class="o-b" aria-hidden="true"><span>Accept</span><span>Ask for a change</span><span>Decline</span></div></div></li>
     </ol>
     <div class="stage" id="stage"><div class="mover" id="mover" aria-hidden="true"><b>{title}</b><p>{noticed}</p><p>{first}</p><p>{before}</p><i></i><i></i><i></i><i></i><i></i></div></div>
   </div></div>
+</div></section>
+
+<section id="practice"><div class="wrap">
+  <div class="bighead"><h2>Say it out loud before it counts</h2><p>Start the clock and answer as you would on the day. This page does not listen, and nothing is recorded.</p></div>
+  <div class="prac">
+    <div class="pr-l"><p class="pr-q" id="prQ">{{pr_q}}</p>
+      <p class="pr-t js-only" id="prT">0:00</p>
+      <div class="pr-b" id="prB" aria-hidden="true"><i></i><b></b></div>
+      <p class="pr-s" id="prS" role="status">A good answer to this one takes {{pr_len}}.</p>
+      <div class="acts js-only"><button class="btn" type="button" id="prGo">Start the clock</button><button class="btn line" type="button" id="prNext">Another question</button></div></div>
+    <div class="pr-r"><h3>What to get in</h3><ul id="prN">{{pr_needs}}</ul><p class="pr-n">In Rolish this is a whole interview: 3, 5 or 8 questions about the job and your resume. You speak or type, and get notes on each answer.</p></div>
+  </div>
 </div></section>
 
 <section class="check" id="check"><div class="wrap">
@@ -100,7 +112,7 @@
     <fieldset><legend class="sr">Resume design</legend><div><p>On paper</p>{{papers}}</div><div id="web"><p>On the web</p>{{webs}}</div></fieldset>
     <div class="rack" id="rack">{{rack}}</div>
   </div>
-  <p class="wear-n">Real designs. The people in them are made up. <a href="/resume-templates/">Download the paper ones free, with no account</a>. Inside Rolish, the same facts also become a stronger LinkedIn headline and summary, for you to paste.</p>
+  <p class="wear-n">Real designs. The people in them are made up. <a href="/resume-templates/">Download the paper ones free, with no account</a>.</p>
 </div></section>
 
 <section class="pay-s" id="pay"><div class="wrap">
@@ -113,6 +125,11 @@
     <dl class="bar-k"><div><dt class="b1">In hand</dt><dd id="k1">{{hand}}</dd></div><div><dt class="b2">PF and gratuity</dt><dd id="k2">{{pf}}</dd></div><div><dt class="b3">Taxes</dt><dd id="k3">{{tax}}</dd></div></dl>
     <p class="fine">An estimate for 2026-27, new tax regime, with basic at half of CTC and no variable pay. <a href="/tools/in-hand-salary-calculator/">Change the details, or compare two offers</a></p>
   </form>
+</div></section>
+
+<section class="tint" id="also"><div class="wrap split">
+  <div class="bighead side"><h2>Around every application</h2><p>The rest of the search, in the same place.</p></div>
+  {{also}}
 </div></section>
 
 <section id="faq"><div class="wrap split">

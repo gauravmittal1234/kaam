@@ -88,4 +88,4 @@ This is our view, not legal advice. For a job with rules of its own, ask somebod
 
 ## Post it on Rolish
 
-Rolish asks for the same parts, and shows the job as people will see it while you write. Applicants send a page on how they would do the work, next to their resume. It is in private testing: [see how it works for hiring teams](/hiring.html).
+Rolish asks for the same parts, and shows the job as people will see it while you write. Applicants send a case study of how they would do the work, next to their resume. It is in private testing: [see how it works for hiring teams](/hiring.html).

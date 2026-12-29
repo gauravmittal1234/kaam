@@ -188,3 +188,14 @@ button.co{cursor:pointer;min-height:32px}
 @media (max-width:760px){.names{gap:4px 18px}.live-b .names{position:relative;padding-top:40px}.live-b .names::before{content:"Touch a name to see its open jobs";position:absolute;left:0;top:0;font-size:var(--s);font-weight:400;color:var(--mute)}.live-b.one .names::before{content:none}.live-b .co{position:static}}
 .board{overflow:clip}.live-b .flip .ct{left:auto;right:0;top:auto;bottom:88%;transform:none}
 @media (max-width:760px){.live-b li .ct:is(*,.flip *){left:0;right:auto;top:0;bottom:auto;margin:0;transform:none}}
+
+/* a practice question on a clock. The band is the good length */
+.prac{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:36px clamp(40px,7vw,110px);margin-top:clamp(28px,3.4vw,48px);align-items:start}
+.pr-q{font-weight:500;font-size:var(--t2);letter-spacing:-.02em;line-height:1.14;min-height:2.28em;text-wrap:balance}
+.pr-t{margin-top:28px;font-weight:500;font-size:var(--t1);letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.pr-b{position:relative;height:14px;border-radius:7px;background:var(--line);margin-top:22px;overflow:hidden}.pr-b i{position:absolute;top:0;bottom:0;left:var(--a,16.67%);width:var(--w,33.33%);background:var(--sheet)}.pr-b b{position:absolute;inset:4px auto 4px 0;width:100%;border-radius:0 3px 3px 0;background:var(--ind);transform:scaleX(var(--at,0));transform-origin:left}
+.pr-s{margin-top:16px;min-height:3.2em;color:var(--ink2);max-width:34em}.pr-l .acts{margin-top:12px}
+.pr-r h3{font-size:var(--t3);letter-spacing:-.01em;line-height:1.32}.pr-r ul{margin-top:14px;display:grid;gap:12px}.pr-r label{display:flex;gap:12px;align-items:flex-start}.pr-r input{flex:none;width:22px;height:22px;margin:3px 0 0}.pr-n{margin-top:26px;padding-top:22px;border-top:1px solid var(--line2);color:var(--ink2)}
+html:not(.js) .pr-r li{padding-left:18px;position:relative}html:not(.js) .pr-r li::before{content:"";position:absolute;left:0;top:12px;width:7px;height:7px;border-radius:50%;background:var(--ind)}
+@media (max-width:1000px){.prac{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.pr-q{min-height:3.42em}.pr-t{margin-top:18px}}

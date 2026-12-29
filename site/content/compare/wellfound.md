@@ -19,7 +19,7 @@ Choose Wellfound if
 - You are happy to write a short note for each job.
 - You want an account now.
 Choose Rolish if you were invited and
-- You want to send more than a note: a page on how you would do the work.
+- You want to send more than a note: a case study of how you would do the work.
 - You want to keep going after two weeks of silence.
 - You also look at companies that are no longer small.
 ```

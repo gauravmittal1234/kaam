@@ -20,7 +20,7 @@ related: /resume-templates/, /tools/resume-checker/, /guides/resume-with-career-
 | A B.Com, BBA or arts graduate looking for an office job | [Sample 2](#sample-2) |
 | A graduate with no internship and no project | [Sample 3](#sample-3) |
 
-No login, no email, no watermark. The Word files use normal headings and text, so you can type over them. Want a different look? Two of the [fourteen resume templates](/resume-templates/#for-first), First job and Campus, are made for freshers.
+No login, no email, no watermark. The Word files use normal headings and text, so you can type over them. Want a different look? Two of the [thirty types of resume](/resume-templates/#for-first), First steps and Placement, are made for freshers.
 
 <h2 id="sample-1">Sample 1: engineering, with projects</h2>
 

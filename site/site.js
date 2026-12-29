@@ -127,18 +127,34 @@ addEventListener('hashchange', reveal); reveal();
 const larges = $$('a[data-large]');
 if (larges.length && window.HTMLDialogElement) {
   const box = document.createElement('dialog'); box.className = 'large'; box.setAttribute('aria-labelledby', 'large-n');
-  box.innerHTML = '<div class="large-h"><h2 id="large-n"></h2><a class="btn line">Open the PDF</a><button class="btn line" type="button">Close</button></div><div class="large-p" tabindex="0"><img alt=""></div>';
+  box.innerHTML = '<div class="large-h"><h2 id="large-n" aria-live="polite"></h2><button class="btn line large-go" type="button">Back</button><button class="btn line large-go" type="button">Next</button><button class="btn line" type="button">Close</button></div><div class="large-p" tabindex="0" role="group" aria-label="The resume, large"><img alt=""></div><div class="large-i"></div>';
   document.body.append(box);
-  const page = $('.large-p', box), img = $('img', box);
+  const page = $('.large-p', box), img = $('img', box), info = $('.large-i', box), [back, next, shut] = $$('button', box);
+  let now;
+  const show = a => {
+    now = a; const small = $('img', a), card = a.closest('li'), add = (name, words) => { const p = document.createElement('p'); p.className = name; p.textContent = words; info.append(p); };
+    // The small picture stands until the large one is here.
+    img.width = small.getAttribute('width'); img.height = small.getAttribute('height'); img.src = small.currentSrc || small.src;
+    const large = new Image(); large.onload = () => { if (now === a) img.src = large.src; }; large.src = small.src.replace('.webp', '-large.webp');
+    img.alt = small.alt.replace(/^Open (.*?),? large\.?/, 'A resume: $1.');
+    $('h2', box).textContent = a.dataset.large; info.replaceChildren(); box.classList.toggle('is-one', !a.dataset.does);
+    if (a.dataset.does) {
+      add('large-d', a.dataset.does);
+      info.append(...$$('.g-l,.g-i,.g-f', card).map(part => part.cloneNode(true)));
+      if (a.dataset.pages > 1) add('large-c', `The PDF has ${a.dataset.pages} pages. This is the first.`);
+    }
+    page.scrollTop = 0;
+  };
+  // Through the ones the choice has left, in the order they stand.
+  const step = by => { const some = larges.filter(a => a.offsetParent).sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1); show(some[(some.indexOf(now) + by + some.length) % some.length]); };
   larges.forEach(a => a.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-    e.preventDefault(); const small = $('img', a);
-    img.src = small.currentSrc || small.src; img.width = small.getAttribute('width'); img.height = small.getAttribute('height'); img.alt = small.alt.replace(/^Open (.*?),? large\.?/, 'A resume: $1.');
-    $('h2', box).textContent = a.dataset.large; $('a', box).href = a.href; document.documentElement.classList.add('held'); box.showModal(); page.scrollTop = 0;
+    e.preventDefault(); document.documentElement.classList.add('held'); show(a); box.showModal();
   }));
-  $('button', box).addEventListener('click', () => box.close());
+  back.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1)); shut.addEventListener('click', () => box.close());
+  box.addEventListener('keydown', e => { if (now.dataset.does && !e.altKey && !e.metaKey && !e.ctrlKey) { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); } });
   box.addEventListener('click', e => { if (e.target === box) box.close(); });
-  box.addEventListener('close', () => document.documentElement.classList.remove('held'));
+  box.addEventListener('close', () => { document.documentElement.classList.remove('held'); now?.focus(); });
 }
 
 /* a tool on a phone: its answer stands at the foot while the form is in view and the answer itself is not */

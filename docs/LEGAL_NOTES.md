@@ -4,6 +4,8 @@ Notes to ourselves about `site/policies/*.md` and the notice beside the early-ac
 
 The legal pages are built only on a developer's machine until `ROLISH_POLICIES=final` is set. Set it only when a lawyer has approved the words.
 
+`ROLISH_POLICIES=private` publishes the privacy page alone, with the support address as the contact and no word on who runs Rolish. In `privacy.md` keep the link to the complaints page in the form "use the [grievance page](grievance.html)": that page shows the support address there instead.
+
 ## Not said on the pages today, because it is not known
 
 | Setting | What is missing without it |

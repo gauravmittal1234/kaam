@@ -23,7 +23,7 @@ Hi Arvind,
 
 Several recent Play Store reviews of Kirana Cart complain about the same thing: the delivery fee shows up only on the last screen.
 
-One idea: show "Add ₹60 for free delivery" on the cart page, and test it in Bhopal first. I have put the plan on one page, attached.
+One idea: show "Add ₹60 for free delivery" on the cart page, and test it in Bhopal first. I have attached a short case study with the plan.
 
 At Sample Pharmacy I ran a similar change. We moved the fee to the cart, and orders left at payment fell from 31% to 24% in six weeks.
 
@@ -41,11 +41,11 @@ Meera Joshi
 4. **The proof.** The same kind of work, with a before, an after and a time. Use a number only if you can explain it in an interview.
 5. **The ask.** A question they can answer in one line. Not "Can we have a 30-minute call?".
 
-## The one-page idea
+## The case study
 
-Attach a page, not a deck. This is Meera's:
+The email is short. The case study behind it is where you are thorough: the problem, why you, the options, a plan by week, how to measure it and what could go wrong. This is Meera's, shortened:
 
-<div class="idea"><p class="cv-n">Show the delivery fee earlier</p><p class="cv-c">For Kirana Cart, by Meera Joshi. Invented example.</p><h4>What I saw</h4><p>In 50 recent Play Store reviews, 11 mention a surprise fee at the end. In the app, the fee first appears on the payment screen.</p><h4>What I think is happening</h4><p>People with small carts reach payment, see ₹35 added, and leave. This is a guess. Your team can see the real numbers.</p><h4>What I would try</h4><p>On the cart page, show the fee and how much more gets free delivery. Bhopal only, half of the users, for three weeks.</p><h4>What would tell us it works</h4><p>Fewer carts left at payment. Watch that the average order does not fall and that support chats about fees go down.</p><h4>What could go wrong</h4><p>Some people may leave sooner, at the cart. If orders fall in the first week, stop.</p></div>
+<div class="idea"><p class="cv-n">Show the delivery fee earlier</p><p class="cv-c">For Kirana Cart, by Meera Joshi. Invented example.</p><h4>What I saw</h4><p>In 50 recent Play Store reviews, 11 mention a surprise fee at the end. In the app, the fee first appears on the payment screen.</p><h4>What I think is happening</h4><p>People with small carts reach payment, see ₹35 added, and leave. This is a guess. Your team can see the real numbers.</p><h4>Why me</h4><p>At Sample Pharmacy we moved the fee to the cart, and orders left at payment fell from 31% to 24% in six weeks.</p><h4>What else I considered</h4><p>A lower fee for everyone costs money on every order. A pop-up at the end comes too late. Showing the fee early is cheaper to try.</p><h4>The plan</h4><p>Week 1: agree today's numbers with the team. Weeks 2 to 4: show the fee and how much more gets free delivery on the cart page, in Bhopal only, for half of the users. Week 5: keep it, change it or stop.</p><h4>What would tell us it works</h4><p>Fewer carts left at payment. Watch that the average order does not fall and that support chats about fees go down.</p><h4>What could go wrong</h4><p>Some people may leave sooner, at the cart. If orders fall in the first week, stop.</p></div>
 
 It works because it says what is a fact and what is a guess. You are outside the company, so say so.
 

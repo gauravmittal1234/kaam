@@ -1,0 +1,16 @@
+{
+  "about": "The resumes to turn through on the home page, in order. To change one: put the picture in site/img as a plain WebP (640 wide or more, taller than it is wide), name it here without .webp, and build. A second file ending in -m.webp is used on phones when it is there. Keep each name different.",
+  "paper": [
+    { "file": "templates/metrics-large", "name": "Big numbers", "who": "product" },
+    { "file": "templates/portfolio-large", "name": "Portfolio cover", "who": "design" },
+    { "file": "templates/timeline-large", "name": "Timeline", "who": "steady growth" },
+    { "file": "templates/charts-large", "name": "Drawn", "who": "analysts" },
+    { "file": "templates/targeted-large", "name": "Made for one job", "who": "one company" },
+    { "file": "templates/classic-large", "name": "Classic", "who": "online forms" }
+  ],
+  "web": [
+    { "file": "w-print", "name": "Block print", "who": "a designer" },
+    { "file": "w-tiles", "name": "Tiles", "who": "a product manager" },
+    { "file": "w-editor", "name": "Code editor", "who": "an engineer" }
+  ]
+}
