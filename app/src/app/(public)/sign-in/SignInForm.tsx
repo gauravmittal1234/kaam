@@ -1,15 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { signInAction, type SignInState } from '@/app/actions/auth';
 import { reach } from '@/components/forms';
 import { Button, Field, Icon, type IconName } from '@/components/ui';
 import type { AccountKind } from '@/lib/db/schema';
 import { CodeField } from '@/modules/accounts/components';
 import styles from './SignIn.module.css';
-
-const initialState: SignInState = { step: 'email', email: '', accountKind: 'candidate' };
 
 const KINDS: { value: AccountKind; name: string; text: string; icon: IconName }[] = [
   { value: 'candidate', name: 'Looking for work', text: 'Find jobs and pitch', icon: 'briefcase' },
@@ -21,20 +19,27 @@ export function SignInForm({
   heading,
   showDevMailboxLink,
   returnTo,
+  startAs = 'candidate',
 }: {
   /** The page's title, when the form carries it. It changes with the step. */
   heading?: { title: string; text: string };
   showDevMailboxLink: boolean;
   /** Set when signing in to connect an app, which is for candidates only. */
   returnTo?: string;
+  /** The side chosen before anything is pressed. A link for hiring teams says `?as=hiring`. */
+  startAs?: AccountKind;
 }) {
   const [state, action, pending] = useActionState(
     async (previous: SignInState, formData: FormData): Promise<SignInState> => {
       const result = await reach(() => signInAction(previous, formData));
       return 'isUnreached' in result ? { ...previous, error: result.error } : result;
     },
-    initialState,
+    { step: 'email', email: '', accountKind: startAs },
   );
+  // An answer to what was sent says nothing about what is being typed now.
+  const [changed, setChanged] = useState<SignInState | null>(null);
+  const error = changed === state ? undefined : state.error;
+  const onInput = () => setChanged(state);
 
   if (state.step === 'email') {
     return (
@@ -45,7 +50,7 @@ export function SignInForm({
             <p>{heading.text}</p>
           </div>
         ) : null}
-        <form action={action} className={styles.form} noValidate>
+        <form action={action} onInput={onInput} className={styles.form} noValidate>
           <input type="hidden" name="intent" value="request" />
           <Field
             label="Email"
@@ -56,7 +61,7 @@ export function SignInForm({
             autoCapitalize="none"
             spellCheck={false}
             defaultValue={state.email}
-            error={state.error}
+            error={error}
             required
             autoFocus
           />
@@ -98,13 +103,13 @@ export function SignInForm({
           Enter the 8-digit code sent to <b>{state.email}</b>. It works only in this browser.
         </p>
       </div>
-      <form action={action} className={styles.form} noValidate>
+      <form action={action} onInput={onInput} className={styles.form} noValidate>
         <input type="hidden" name="intent" value="verify" />
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         <input type="hidden" name="email" value={state.email} />
         <input type="hidden" name="accountKind" value={state.accountKind} />
-        <CodeField sendsItself error={state.error} />
-        {state.notice && !state.error ? (
+        <CodeField sendsItself error={error} />
+        {state.notice && !error ? (
           <p className={styles.notice} role="status">
             {state.notice}
           </p>

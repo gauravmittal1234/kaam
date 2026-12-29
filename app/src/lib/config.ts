@@ -154,6 +154,9 @@ const schema = z.object({
   PREVIEW_ENABLED: z.enum(['0', '1']).default('0'),
   // "1" opens /check: "Is this job real?", for people with no account. Off, it does not exist.
   CHECK_ENABLED: z.enum(['0', '1']).default('0'),
+  // "1" opens /invite, where anyone may leave an email address to be asked in later. It lets nobody
+  // in: INVITED_EMAILS alone does. The website reads the same setting when it is built.
+  INVITE_REQUESTS_ENABLED: z.enum(['0', '1']).default('0'),
   // "1" lets a visitor to /preview add a resume, which is compared and forgotten. Needs
   // PREVIEW_ENABLED=1. Off until the founder has approved a privacy page that says so.
   PREVIEW_RESUME_ENABLED: z.enum(['0', '1']).default('0'),
@@ -193,6 +196,8 @@ export interface Config {
   isPreviewOn: boolean;
   /** /check, for people with no account: on only with CHECK_ENABLED=1. */
   isCheckOn: boolean;
+  /** /invite, to ask for an invite: on only with INVITE_REQUESTS_ENABLED=1. */
+  isInviteRequestOn: boolean;
   /** A visitor may add a resume there: on only with PREVIEW_RESUME_ENABLED=1 as well. */
   isPreviewResumeOn: boolean;
   appName: string;
@@ -535,6 +540,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
     devToolsEnabled: values.DEV_TOOLS === '1' && !isProduction,
     isPreviewOn: values.PREVIEW_ENABLED === '1',
     isCheckOn: values.CHECK_ENABLED === '1',
+    isInviteRequestOn: values.INVITE_REQUESTS_ENABLED === '1',
     isPreviewResumeOn: values.PREVIEW_ENABLED === '1' && values.PREVIEW_RESUME_ENABLED === '1',
     appName: values.APP_NAME,
     appUrl,

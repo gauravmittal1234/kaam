@@ -15,6 +15,10 @@ action is to sign in. Set these for a place other than a developer's machine:
                          PRIVACY_CONTACT_EMAIL (a mailbox somebody reads) and, for a public place,
                          SITE_URL are set and the notice is no longer a draft. Give the app the same
                          values: it refuses a form whose notice is not word for word its own.
+  INVITE_REQUESTS_ENABLED=1
+                         turns "Invited? Sign in" into "Ask for an invite" on every page. The button
+                         leads to /invite in the app, which needs the same setting. The site itself
+                         still has no form. Without it no page offers a list that is not there.
   ROLISH_POLICIES=final  publishes the legal pages and links them in the footer. The build STOPS
                          unless every setting in POLICY_NEEDS below is set. Do this only when a
                          lawyer has approved the words: see docs/LEGAL_NOTES.md.
@@ -100,6 +104,8 @@ CONTACT = os.environ.get('PRIVACY_CONTACT_EMAIL', '').strip()
 SITE = os.environ.get('SITE_URL', '').strip().rstrip('/')
 IS_LOCAL = re.match(r'http://(localhost|127\.0\.0\.1)(:\d+)?$', API) is not None
 IS_PRIVATE = os.environ.get('ROLISH_SIGNUPS') != 'open'
+# "Ask for an invite": a page of the app, so this site stays without a form.
+HAS_INVITES = IS_PRIVATE and os.environ.get('INVITE_REQUESTS_ENABLED') == '1'
 IS_FINAL = os.environ.get('ROLISH_POLICIES') == 'final'
 # What the legal pages need, by the name each has in site/policies/*.md.
 POLICY = {'legalName': LEGAL_NAME, 'contact': CONTACT, **{key: os.environ.get(name, '').strip() for key, name in {
@@ -225,6 +231,9 @@ def day(iso): d = datetime.date.fromisoformat(iso); return f'{d.day} {d:%B %Y}'
 NAV = [('/', 'Job seekers'), ('/hiring.html', 'Hiring teams'), ('/trust.html', 'How it works'), ('/pricing.html', 'Pricing')]
 POLICY_PAGES = [('privacy', 'Privacy'), ('terms', 'Terms'), ('refunds', 'Refunds'), ('grievance', 'Complaints')]
 SIGN_IN = f'{API}/sign-in'
+# The same page with Hiring already chosen.
+SIGN_IN_HIRING = SIGN_IN + '?as=hiring'
+INVITE, INVITE_HIRING = f'{API}/invite', f'{API}/invite?as=hiring'
 # address -> the day its words last changed. Filled by page(); it becomes the sitemap.
 LISTED = {}
 
@@ -274,8 +283,10 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
     if HUBS:
         links += (f'<details class="more"><summary>Resources{ic("down")}</summary><div>'
                   + ''.join(f'<a href="{h["address"]}"{here if h["address"] == address else ""}><b>{esc(h["name"])}</b><span>{esc(h["card"])}</span></a>' for h in HUBS) + '</div></details>')
-    cta, cta_label = (SIGN_IN, 'Invited? Sign in') if IS_PRIVATE else ('/start.html', 'Get early access')
-    more = '' if IS_PRIVATE else '<a href="/leave.html">Leave the list</a>'
+    is_hiring = address == '/hiring.html'
+    cta, cta_label = (((INVITE_HIRING if is_hiring else INVITE), 'Ask for an invite') if HAS_INVITES
+                      else ((SIGN_IN_HIRING if is_hiring else SIGN_IN), 'Invited? Sign in') if IS_PRIVATE else ('/start.html', 'Get early access'))
+    more = (f'<a href="{SIGN_IN}">Sign in</a>' if HAS_INVITES else '') if IS_PRIVATE else '<a href="/leave.html">Leave the list</a>'
     if IS_FINAL: more += ''.join(f'<a href="/{name}.html">{label}</a>' for name, label in POLICY_PAGES)
     # No address until a mailbox really exists: see PRIVACY_CONTACT_EMAIL above.
     if CONTACT: more += f'<a href="mailto:{esc(CONTACT)}">{esc(CONTACT)}</a>'
@@ -340,7 +351,7 @@ def page(address, title, desc, body, changed='', trail=(), schema=(), head='', s
       <div><h2>Rolish</h2><a href="/">Job seekers</a><a href="/hiring.html">Hiring teams</a><a href="/insiders.html">Insiders</a><a href="/pricing.html">Pricing</a></div>
       {resources}<div><h2>Trust</h2><a href="/trust.html">How it works</a><a href="/trust.html#data">Your data</a><a href="/start.html">{'Private testing' if IS_PRIVATE else 'Early access'}</a>{more}</div>
     </div>
-    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up. The pictures of people were made by computer and show nobody real.</span></p>
+    <p class="legal"><span>© 2026 Rolish. Built in India.</span><span>People and companies in the product examples are made up.</span></p>
   </div>
 </footer>
 </body>
@@ -368,7 +379,7 @@ def reading(body, after=''):
 def content(p):
     up = parent(p)
     trail = [(p['address'], p['name'])] if not up else [(up['address'], up['name']), (p['address'], p['name'])]
-    checked = '' if p['kind'] == 'hub' and p.get('cards') != 'no' else f'<p class="checked">Last checked <time datetime="{p["checked"]}">{day(p["checked"])}</time></p>'
+    checked = '' if p['kind'] == 'hub' and p.get('cards') != 'no' else f'<p class="checked">Last checked <time datetime="{p["checked"]}">{day(p["checked"])}</time>{". We make Rolish, one of the two on this page." if p["kind"] == "compare" else ""}</p>'
     top = f'<div class="wrap page-h">{crumbs(trail)}<h1>{esc(p["h1"])}</h1><p class="lede">{inline(p["intro"])}</p>{checked}</div>'
     unknown = [a for a in p['related'] if a not in CONTENT]
     if unknown: sys.exit(f'The site was not built. {p["address"]} says it is related to {", ".join(unknown)}, which is not in site/content.')
@@ -422,10 +433,14 @@ def shown(picture_html, caption, c=''):
     return f'<figure class="shot {c}">{picture_html}<figcaption>{caption}</figcaption></figure>'
 
 def act(label='Get early access', to='/start.html', more='', more_label=''):
-    """The action of a page. While Rolish is private there is no list to join, only a door for the invited."""
-    if IS_PRIVATE: to, label = SIGN_IN, 'Invited? Sign in'
+    """The action of a page once sign-ups are open. See door() for while they are not."""
     second = f'<a class="btn line" href="{more}">{more_label}</a>' if more else ''
     return f'<div class="cta"><a class="btn" href="{to}">{label}</a>{second}</div>'
+def door(c='', hiring=False):
+    """While Rolish is private: the way in there really is today, and never one that is not."""
+    to, label = ((INVITE_HIRING if hiring else INVITE), 'Ask for an invite') if HAS_INVITES else ((SIGN_IN_HIRING if hiring else SIGN_IN), 'Invited? Sign in')
+    # Beside another button, a phone leaves it out: the header has the same one.
+    return f'<a class="btn {c}{" big-only" if c == "line" else ""}" href="{to}">{label}</a>'
 STAGE = 'private testing' if IS_PRIVATE else 'early access'
 OPENS = 'In private testing, by invitation. Free today.' if IS_PRIVATE else 'Opening in small groups. Free during early access, and no card is asked for.'
 
@@ -436,22 +451,31 @@ def rows(items):
 def questions(items):
     return '<div class="faq">' + ''.join(f'<details><summary>{q}{ic("down")}</summary><p>{a}</p></details>' for q, a in items) + '</div>'
 def head(h, p='', c=''): return f'<div class="head {c}"><h2>{h}</h2>{f"<p>{p}</p>" if p else ""}</div>'
-def hero(h, lede, below, photo, caption=''):
-    return f'<section class="hero"><div class="wrap"><div><h1>{h}</h1><p class="lede">{lede}</p>{below}</div><figure>{photo}{f"<figcaption>{caption}</figcaption>" if caption else ""}</figure></div></section>'
-HERO_SIZES = '(max-width: 900px) 100vw, 580px'
+def hero(h, lede, below, photo='', caption=''):
+    """The top of a page: the words, and under them the product itself. No picture of a person who does not exist."""
+    shot = f'<figure>{photo}{f"<figcaption>{caption}</figcaption>" if caption else ""}</figure>' if photo else ''
+    return f'<section class="hero{"" if photo else " bare"}"><div class="wrap"><div class="hero-w"><h1>{h}</h1><div><p class="lede">{lede}</p>{below}</div></div>{shot}</div></section>'
 
-# The yellow page of the photograph, drawn small. It stands for the page a candidate sends, and for nothing else.
+# The yellow page, drawn small. It stands for the page a candidate sends, and for nothing else.
 LEAF = '<svg class="leaf" viewBox="0 0 40 50" aria-hidden="true"><path class="leaf-p" d="M0 0h40v50H0z"/><path d="M7 11h17M7 20h26M7 28h26M7 36h15"/></svg>'
+
+# What anyone can use on this site today, with no account: address, and the words of its link.
+FREE = [('/resume-templates/', 'Resume templates', 'Fourteen, in Word and PDF'), ('/tools/resume-checker/', 'Resume checker', 'Finds the lines with a number missing'),
+        ('/tools/interview-questions/', 'Interview questions', 'Drawn from the job post you paste'), ('/tools/in-hand-salary-calculator/', 'In-hand salary', 'CTC to monthly pay, two offers compared')]
+def free_links(): return '<ul class="free">' + ''.join(f'<li><a href="{to}"><b>{name}</b><span>{what}</span></a></li>' for to, name, what in FREE) + '</ul>'
 
 def ends(kind='seeker'):
     """The end of a page: the next step for the reader of that page, not the same words everywhere."""
     see = '<a class="btn" href="/#sample">See a sample page</a>'
-    door = f'<a class="btn" href="{SIGN_IN}">Sign in</a>' if IS_PRIVATE else '<a class="btn" href="/start.html">Get early access</a>'
+    if IS_PRIVATE and kind in ('seeker', 'trust', 'pricing', 'insiders'):
+        wait = ('Rolish is in private testing. Ask for an invite, and we write to you when there is a place.' if HAS_INVITES
+                else 'New people are not taken yet: Rolish is in private testing. These need no account and no email address.')
+        return f'''<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Use these today</h2><p>{wait}</p></div></div><div class="cta">{door("" if HAS_INVITES else "line")}</div>{free_links()}</div></section>'''
     h, p, b = {
-      'seeker': ('Were you invited?', 'Sign in with that email address. There is no list to join yet.', door + '<a class="btn line" href="/start.html">How private testing works</a>') if IS_PRIVATE
-           else ('Try Rolish', 'Join the list. We write to you when your group opens.', door),
-      'hiring': ('Invited to hire with Rolish?', 'Sign in with your work email. Your company is reviewed before the first application can arrive.', door + '<a class="btn line" href="/trust.html#teams">How teams are checked</a>') if IS_PRIVATE
-           else ('Hire with Rolish', 'Tell us where you work. We write to you when hiring teams are let in.', '<a class="btn" href="/start.html?as=hiring">Ask for hiring access</a>'),
+      'seeker': ('Try Rolish', 'Join the list. We write to you when your group opens.', '<a class="btn" href="/start.html">Get early access</a>'),
+      'hiring': (('Hire with Rolish', 'Tell us you are hiring, and we write to you when there is a place.' if HAS_INVITES else 'Rolish is in private testing, and new hiring teams are not taken yet. If you were invited, sign in with your work email. Your company is reviewed before the first application can arrive.',
+                  door(hiring=True) + '<a class="btn line" href="/trust.html#teams">How teams are checked</a>') if IS_PRIVATE
+           else ('Hire with Rolish', 'Tell us where you work. We write to you when hiring teams are let in.', '<a class="btn" href="/start.html?as=hiring">Ask for hiring access</a>')),
       'trust': ('Now see what it writes', 'One page for one job, with the place each fact came from.', see),
       'pricing': ('Know what you are getting', 'What Rolish does by itself, what waits for you, and what it never does.', '<a class="btn" href="/trust.html">See how it works</a>'),
       'insiders': ('Know someone there? Bring an idea', 'A page about their team’s work gives your friend something worth passing on.', see),
@@ -576,7 +600,7 @@ def who_part():
     return f'''<section id="who"><div class="wrap split">
   {head('Who is behind Rolish')}
   <div class="say"><p>Rolish is independent and built in India. It is in {STAGE} with {'invited people' if IS_PRIVATE else 'small groups of people'}.</p>
-  <p>There are no customer stories, ratings or user counts on this site, because there are none to show yet. Every person and company in the examples is made up. The photographs were made by computer.</p></div>
+  <p>There are no customer stories, ratings or user counts on this site, because there are none to show yet. Every person and company in the examples is made up.</p></div>
 </div></section>'''
 
 FAQ = [
@@ -593,8 +617,9 @@ page('/', 'Rolish: find jobs in India and pitch the hiring manager',
      'Rolish finds jobs that fit you, helps you write one page on how you would do the work, and sends it from your own Gmail after you approve it.',
  hero('Apply with an idea, not just a resume',
    'Rolish finds jobs in India that fit you. Its AI drafts one page on how you would do the work. You check and change every word, then send it from your own Gmail.',
-   f'<div class="cta"><a class="btn" href="#sample">See a sample page</a>' + (f'<a class="btn line big-only" href="{SIGN_IN}">Invited? Sign in</a>' if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + f'</div><p class="fine">{OPENS}</p>',
-   picture('hero', 'A hiring manager smiles as he reads one yellow page, beside a tall stack of white resumes', HERO_SIZES, eager=True))
+   f'<div class="cta"><a class="btn" href="#sample">See a sample page</a>' + (door('line') if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + f'</div><p class="fine">{OPENS}</p>',
+   picture('s-jobs', 'The Jobs page of the app. On the left, open jobs, each with its pay and how well it fits. On the right, one job, and what it needs beside what the person has done.', '', small='s-jobs-m', eager=True),
+   'The Jobs page, from the app. The person, the companies and the jobs are made up.')
  + WAYS + SAMPLE + SEND + JOBS + RESUME + LATER
  + f'<section class="tint" id="data"><div class="wrap split"><div>{head("What Rolish can see, and what it opens")}{INBOX}</div><div>{rows([("Your Gmail", "Google’s permission covers all your email, because it offers nothing narrower for reading replies. Rolish opens only the conversations it started for you."), ("What you earn", "Never shown to a hiring team, and never given to an AI model.")])}<p class="more-l"><a href="/trust.html#data">Everything else about your data</a></p></div></div></section>'
  + f'<section id="faq"><div class="wrap split">{head("Questions people ask")}{questions(FAQ)}</div></section>'
@@ -609,8 +634,11 @@ page('/hiring.html', 'Hire from ideas, not a pile of resumes | Rolish',
      'Post a role. Candidates reply with a short email and a one-page idea for the work, so you see how they think before the first call.',
  hero('See how someone thinks before you call them',
    'Post a role. Each candidate answers with one page on how they would do the work. You read the idea first and the resume second.',
-   act('Ask for hiring access', '/start.html?as=hiring', '#role', 'See how a role is posted') + f'<p class="fine">Free during {STAGE}.</p>',
-   picture('desk', 'A hiring manager reads one yellow page before making a call, with an empty chair across the table', HERO_SIZES, eager=True))
+   ('<div class="cta"><a class="btn" href="#role">Try posting a role</a>' + door('line', hiring=True) + '</div>' if IS_PRIVATE and not HAS_INVITES
+    else '<div class="cta">' + door(hiring=True) + '<a class="btn line" href="#role">Try posting a role</a></div>' if IS_PRIVATE else act('Ask for hiring access', '/start.html?as=hiring', '#role', 'Try posting a role'))
+   + '<ul class="ticks">' + ''.join(f'<li>{ic("check")}{x}</li>' for x in ['The idea, the email and the resume of each person, on one screen', 'Shortlist, message and book interviews from there', f'Free during {STAGE}']) + '</ul>',
+   picture('s-people', 'The Applicants page of the app. On the left, the people who applied, each with an idea for the job. On the right, one person’s page: what they noticed and what they would do first.', '', small='s-people-m', eager=True),
+   'The Applicants page, from the app. The people and the company are made up.')
  + f'''<section class="tint" id="ideas"><div class="wrap">{head('Read the idea before the resume', 'Your list shows what each person would do. Open one, and it is about your company. It was drafted with Rolish’s AI from their own profile, then checked and sent by them.')}
   <div class="desk hire">
     <div class="shot-l">{picture('s-list', 'The list of applicants. Under each name is their idea for the job, and what is waiting for you', '')}<p class="fine">The list, from the app. The app calls the page a case study.</p></div>
@@ -640,10 +668,10 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
      'See which of your own connections work at a company with an open job, and talk to other candidates in small groups.',
  hero('Someone you know may already work there',
    'Rolish sets the people you know beside the jobs that are open. In Groups, candidates share jobs and answer each other. Nobody here sells a referral.',
-   '<div class="cta"><a class="btn" href="#connections">See how it looks</a>' + (f'<a class="btn line" href="{SIGN_IN}">Invited? Sign in</a>' if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + '</div>',
-   picture('talk', 'Two people talk across a small table over tea', HERO_SIZES, eager=True))
+   '<div class="cta"><a class="btn" href="#connections">See how it works</a>' + (door('line') if IS_PRIVATE else '<a class="btn line" href="/start.html">Get early access</a>') + '</div>',
+   picture('s-network', 'Two companies with open jobs. Beside each, the people you know there, each with a button to write a note', '', small='s-know', eager=True),
+   'From the app. The people and companies are made up.')
  + f'''<section class="first" id="connections"><div class="wrap">{head('Your own connections, beside the job', 'A person inside can tell you how the team works. First you need to see that you know them.')}
-  {shown(picture('s-network', 'Two companies with open jobs. Beside each, the people you know there, each with a button to write a note', '', small='s-know'), 'From the app. The people and companies are made up.', 'full')}
   {facts([('Ask LinkedIn for your file', 'LinkedIn lets you download a list of your connections. It can take up to two days to arrive. Rolish never signs in to LinkedIn.'), ('Upload it', 'It is read once and not kept. Email addresses in it are dropped.'), ('See who you know', 'They stand beside each open job at their company. Only you see them, and you can delete them all.')], 'three-f')}
 </div></section>
 <section class="tint" id="note"><div class="wrap split">
@@ -663,6 +691,8 @@ page('/insiders.html', 'People you know at companies that are hiring | Rolish',
    ('What if I know nobody there?', 'Then write to the hiring manager with an idea. That is what the rest of Rolish is for.')])}</div></section>''' + ends('insiders'), trail=[('/insiders.html', 'Insiders')])
 
 # ------------------------------------------------------------------ how it works, and what happens to data
+# Everything that leaves passes this screen, so the page about trust shows it.
+APPROVE = lambda: shown(picture('s-approve', 'A pitch in the app, before it is sent. It says who gets it and what is not known yet, then the email to read and edit, and a button: Approve this pitch.', '', small='s-approve-m'), 'From the app, with a made-up job.')
 DOES = [
  ('Finds roles', 'It reads the public job boards of a few dozen companies, most of them in technology, and sets each role against your profile. A job site lists far more. Roles that do not suit you are set aside, where you can still see them.'),
  ('Works on what you found', 'Paste a job from anywhere else. Or name a company that has posted nothing, and the work you would do there. Rolish must be able to read the company’s website. That pitch goes by email only, and the email says that no job was posted. You approve every word.'),
@@ -695,6 +725,7 @@ page('/trust.html', 'How Rolish works: what it does and what it never does',
      'Email goes out only after you approve it, from your own Gmail. Claims are traced to your profile. Your pay is never shown to a hiring team.',
  f'''<div class="wrap page-h">{crumbs([('/trust.html', 'How it works')])}<h1>How Rolish works, and where you decide</h1><p class="lede">Rolish does the reading and the first draft. Anything that reaches another person waits for you.</p>
  <nav class="jump" aria-label="On this page"><a href="#does">What it does</a><a href="#waits">What waits for you</a><a href="#never">What it never does</a><a href="#data">Your data</a><a href="#teams">Hiring teams</a></nav></div>''' + WHO_DOES
+ + f'''<section class="tint" id="approve"><div class="wrap split wide-r"><div>{head('The screen every pitch waits on')}<p>First, who it goes to, and what Rolish does not know about them. Then the email, the page and the resume, each open to change.</p><p>Approving fixes the words. A second press, on Send, is what makes it leave.</p></div>{APPROVE()}</div></section>'''
  + f'''<section class="sides"><div class="wrap">{''.join(f'<div id="{i}"><h2>{h}</h2>{rows(items)}</div>' for i, h, items in [('does', 'What it does', DOES), ('waits', 'What waits for you', WAITS), ('never', 'What it never does', NEVER)])}</div></section>'''
  + f'''<section class="tint" id="data"><div class="wrap split"><div>{head('What happens to your data', 'Rolish does not sell it, or use it for advertising.')}{INBOX}</div><div>{rows(told('gmail', 'pay', 'resume', 'linkedin', 'leaving', 'stays'))}<div class="faq others"><details><summary>Who else receives it{ic("down")}</summary>{rows(SHARED)}</details></div></div></div></section>'''
  + f'''<section id="teams"><div class="wrap">{head('How hiring teams are checked')}{facts([('Work email', 'Everyone who posts a role or reads an application proves it with a code, and again every 90 days.'), ('Company', 'A person at Rolish reviews each company before it can receive applications.'), ('What is not checked', 'Rolish does not check a candidate’s identity or past employers. Hiring teams should do that themselves.')], 'three-f')}</div></section>'''
@@ -704,11 +735,13 @@ page('/trust.html', 'How Rolish works: what it does and what it never does',
 page('/pricing.html', f'Rolish pricing: free during {STAGE}',
      f'Rolish is free for candidates and hiring teams during {STAGE}. There are no paid plans today.',
  f'''<div class="wrap page-h">{crumbs([('/pricing.html', 'Pricing')])}<h1>Free during {STAGE}</h1><p class="lede">For job seekers and for hiring teams. There are no paid plans, and no card is asked for.</p></div>
-<section class="first"><div class="wrap plans">
+<section class="first"><div class="wrap plans three-p">
   <div class="plan"><div class="plan-p" role="img" aria-label="An email, a resume, and on top of them one yellow page called: Retry a failed autopay on salary day"><i></i><i></i><div class="way-s"><b>Retry a failed autopay on salary day</b>{LINES}</div></div>
     <h2>Job seekers</h2><p class="price">₹0</p><ul>{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Jobs matched to your profile', 'A page, email and resume for each pitch', 'Fourteen resume templates, a review and a web resume', 'Sending from your own Gmail, and replies in one place', 'Interview preparation and help with an offer'])}</ul></div>
   <div class="plan"><div class="plan-p list">{picture('s-list', 'The list of applicants in the app, each with an idea for the job', '')}</div>
     <h2>Hiring teams</h2><p class="price">₹0</p><ul>{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Post up to 20 new roles a day', 'Read each candidate’s idea, email and resume', 'Message candidates and book interviews', 'Send offers', 'Share the work with your team'])}</ul></div>
+  <div class="plan"><div class="plan-p sum" role="img" aria-label="The salary calculator: a CTC of ₹15 lakh is about ₹1,08,599 a month"><p><span>CTC of ₹15 lakh</span><b>₹1,08,599</b><span>in hand, a month</span></p></div>
+    <h2>Anyone, with no account</h2><p class="price">₹0</p><ul>{''.join(f'<li>{ic("check")}<a href="{to}">{x}</a></li>' for to, x in [('/resume-templates/', 'Fourteen resume templates, in Word and PDF'), ('/tools/resume-checker/', 'A resume checker that gives no score'), ('/tools/interview-questions/', 'Interview questions from a job post'), ('/tools/in-hand-salary-calculator/', 'In-hand salary and offer calculator'), ('/tools/', 'Every free tool')])}</ul></div>
 </div></section>
 <section class="tint" id="limits"><div class="wrap">{head('What a job seeker can do in a day')}
   <ul class="caps">{''.join(f'<li><b>{n}</b><h3>{h}</h3><span class="tally{c}" aria-hidden="true">{"<i></i>" * n}</span><p>{p}</p></li>' for n, h, p, c in [
@@ -719,7 +752,12 @@ page('/pricing.html', f'Rolish pricing: free during {STAGE}',
 <section><div class="wrap split">{head('What could cost money later')}{rows([
   ('After testing', 'No price has been set. Rolish holds no card details from you, so nothing can be charged without asking you first.'),
   ('Insider sessions', 'These will be paid for, one session at a time, when they open. They are not open yet.')])}</div></section>
-''' + ends('pricing'), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')])
+<section class="tint"><div class="wrap split">{head('Questions about money')}{questions([
+  ('Does this turn into a paid plan by itself?', 'No. There is no trial and no card on file, so there is nothing to forget to cancel.'),
+  ('Do hiring teams pay to see me?', 'No. They pay nothing today, and they cannot search for candidates. A team sees you only when you apply to it.'),
+  ('Can I pay to be shown first?', 'No. Nothing on Rolish is sold today, and that includes a place in a list.'),
+  ('Will Rolish ever ask me to pay for a job?', 'No. An honest employer does not ask for money to hire you. If someone asks in the name of Rolish, do not pay.')])}</div></section>
+''' + ends('pricing').replace('<section class="end free-s">', '<section class="end">').replace(free_links(), ''), changed=CHANGED['pricing'], trail=[('/pricing.html', 'Pricing')])
 
 # ------------------------------------------------------------------ start. Its forms and ids are used by site.js and app/e2e/waitlist.spec.ts
 def notice_block():
@@ -734,15 +772,23 @@ STEPS = f'''<ol class="steps" id="steps">{''.join(f'<li><b>{a}</b><span>{b}</spa
 if IS_PRIVATE:
     page('/start.html', 'Rolish is in private testing', 'Who can use Rolish today, how to sign in if you were invited, and what the first visit is like.',
      hero('Rolish is in private testing',
-       'A few invited people are using it before it opens to everyone. If you are one of them, sign in with the email address you were invited at. Rolish sends a code to it, and there is no password.',
-       f'<div class="cta"><a class="btn" href="{SIGN_IN}">Sign in</a><a class="btn line" href="/#sample">See a sample page</a></div>',
-       picture('door', 'A blue door stands open onto a warm yellow room', HERO_SIZES, eager=True))
-     + f'''<section class="tint"><div class="wrap split first-v"><div>{head('Your first visit')}{STEPS}</div>
+       ('A few invited people use the app today, and more are let in a few at a time. You can ask for an invite. Until then, a good part of this site works for anyone.' if HAS_INVITES
+        else 'A few invited people use the app today, and <b>new people are not taken yet</b>. A good part of this site works for anyone, though, with no account and no email address.'),
+       (f'<div class="cta"><a class="btn" href="{INVITE}">Ask for an invite</a><a class="btn line" href="{SIGN_IN}">Invited? Sign in</a></div>' if HAS_INVITES
+        else f'<div class="cta"><a class="btn" href="#now">See what you can use now</a>{door("line")}</div>'))
+     + f'''<section class="tint" id="now"><div class="wrap">{head('Use these now, with no account', 'What you type into a tool stays in your browser. Nothing asks for your name or email.')}
+  {results([CONTENT['/resume-templates/'] | {'peek': 'Word and PDF, no login | Fourteen resume templates', 'card': 'For freshers, tech, sales, design and more'}, *children(CONTENT['/tools/'])])}</div></section>
+<section><div class="wrap">{head('What works in the app today')}
+  <div class="works"><div><h3>For job seekers</h3><ul class="ticks">{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Jobs in India set against your resume, with the reasons', 'A page, an email and a resume drafted for one job, for you to change', 'Sending from your own Gmail, after you approve', 'Replies, interview practice and help with an offer'])}</ul><p class="more-l"><a href="/#sample">See a sample page</a></p></div>
+  <div><h3>For hiring teams</h3><ul class="ticks">{''.join(f'<li>{ic("check")}{x}</li>' for x in ['Posting a role, once your company is reviewed', 'Reading each person’s idea before the resume', 'Messages, interviews and offers in one place'])}</ul><p class="more-l"><a href="/hiring.html">See what a team gets</a></p></div>
+  <div><h3>Not open yet</h3><ul class="ticks off"><li>{ic("x")}Paid talks with someone who works at a company</li><li>{ic("x")}Notes from recorded interview calls</li></ul></div></div></div></section>
+<section class="tint" id="invited"><div class="wrap split first-v"><div>{head('If you were invited', 'Sign in with the address you were invited at. Rolish sends a code to it, and there is no password.')}{STEPS}</div>
   {sheet('Before you press Send', 'Three things to ask yourself', 'Read it once as the person who will get it', [('Is every fact about me true?', 'The AI can make mistakes. You are the one who knows.'), ('Is this the right person?', 'Rolish shows who they are, and where the address came from.'), ('Does it sound like me?', 'Change any word. It is your name at the end.')], label='Before you press Send')}</div></section>
-<section><div class="wrap">{head('Good to know')}{facts([
-   ('What you send is real', 'An email goes from your own Gmail to a real person. Nothing goes until you have read it, approved it and pressed Send.'),
-   ('It is free', 'For job seekers and for hiring teams. There are no paid plans.'),
-   ('If you were not invited', 'There is no list to join today, and this website does not ask for your name or email. When sign-ups open, they open on this page.')], 'three-f')}</div></section>''')
+<section><div class="wrap split">{head('Questions people ask')}{questions([
+   ('When will it open to everyone?', 'There is no date to give you. When it opens, it opens on this page.'),
+   ('Can I join a list?', ('Yes. Ask for an invite, and we write to you when there is a place. Asking does not open an account, and every email has a link that deletes your address.' if HAS_INVITES else 'Not yet. There is no list today, and this website does not ask for your name or email.')),
+   ('What does it cost?', 'Nothing during private testing, for job seekers and for hiring teams. No card is asked for.'),
+   ('Someone offered me an invite for money. Is it real?', 'No. An invite is never sold. Do not pay, and do not share a code that Rolish sent you.')])}</div></section>''')
 else:
     page('/start.html', 'Get early access to Rolish',
      'Join Rolish early access as a job seeker, a hiring team or an insider.',
@@ -794,8 +840,8 @@ for p in CONTENT.values(): content(p)
 # ------------------------------------------------------------------ wrong address
 page('/404.html', 'Page not found | Rolish', 'There is no page at this address.',
  hero('There is no page here', 'The address may be mistyped, or the page may have moved.',
-   '<div class="cta"><a class="btn" href="/">I am looking for work</a><a class="btn line" href="/hiring.html">I am hiring</a></div>',
-   picture('chair', 'An empty chair at a table with one yellow page on it', HERO_SIZES, eager=True)))
+   '<div class="cta"><a class="btn" href="/">I am looking for work</a><a class="btn line" href="/hiring.html">I am hiring</a></div>')
+ + f'<section class="end free-s"><div class="wrap"><div class="end-w"><div><h2>Or use one of these</h2></div></div>{free_links()}</div></section>')
 
 # ------------------------------------------------------------------ legal pages
 # site/policies/*.md hold the words, docs/LEGAL_NOTES.md what is still open. Until a lawyer has

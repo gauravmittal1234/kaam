@@ -10,8 +10,6 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /guides/direct-outreach-tools/, /guides/email-hiring-manager/, /compare/weekday/
 -->
-@open
-
 ## Which one suits you
 
 ```choose
@@ -30,6 +28,8 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
+
+@open
 
 ## How Backdoor works
 

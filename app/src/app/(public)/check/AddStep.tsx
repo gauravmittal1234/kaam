@@ -4,9 +4,10 @@ import styles from './check.module.css';
 
 /** For those who want to go on with the job: what the app does, and whether one can join today. */
 export function AddStep() {
-  const { appName, invitedEmails, waitlist } = getConfig();
+  const { appName, invitedEmails, isInviteRequestOn, waitlist } = getConfig();
   const isOpen = invitedEmails === null;
   const canJoinList = !isOpen && waitlist.isOpen && waitlist.siteOrigin !== null;
+  const canAsk = !isOpen && !canJoinList && isInviteRequestOn;
   return (
     <section className={styles.add} aria-labelledby="add-title" data-testid="check-add">
       <div>
@@ -22,8 +23,12 @@ export function AddStep() {
           <ButtonLink href={waitlist.siteOrigin as string} variant="primary">
             Join the waitlist
           </ButtonLink>
+        ) : canAsk ? (
+          <ButtonLink href="/invite" variant="primary">
+            Ask for an invite
+          </ButtonLink>
         ) : null}
-        <ButtonLink href="/matches/add" variant={canJoinList ? 'outline' : 'primary'}>
+        <ButtonLink href="/matches/add" variant={canJoinList || canAsk ? 'outline' : 'primary'}>
           {isOpen ? 'Add it to my jobs' : 'I have an invite: add it'}
         </ButtonLink>
       </div>

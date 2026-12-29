@@ -6,7 +6,15 @@ import { errors } from '@/lib/errors';
 import { enqueue } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
-import { CONFIRM_TTL_MS, currentNotice, DAY_MS, LIMITS, WAITLIST_MAIL_JOB } from './constants';
+import {
+  CONFIRM_TTL_MS,
+  currentNotice,
+  DAY_MS,
+  INVITE_NOTICE,
+  LIMITS,
+  WAITLIST_MAIL_JOB,
+} from './constants';
+import { inviteWords } from './invite-mail';
 import {
   countRequests,
   findEntryId,
@@ -14,10 +22,11 @@ import {
   loadForMail,
   saveUnconfirmed,
   setTokens,
+  type NewEntry,
 } from './queries';
 import { hashEmail, hashToken, leaveTokenFor, newConfirmToken } from './tokens';
 
-interface Caller {
+export interface Caller {
   /** Null when the app cannot know it (TRUSTED_PROXY_HOPS=0): then only the other limits apply. */
   ip: string | null;
   now?: Date;
@@ -39,7 +48,8 @@ const line = (max: number, tooLong: string) =>
         .trim(),
     )
     .pipe(z.string().max(max, tooLong));
-const email = z
+/** An email address as typed, made plain. */
+export const address = z
   .string('Enter an email like name@company.com.')
   .transform(normalizeEmail)
   .pipe(z.email('Enter an email like name@company.com.').max(320));
@@ -49,7 +59,7 @@ const joinSchema = z.object({
   name: line(120, 'The name can be up to 120 characters.').pipe(
     z.string().min(2, 'Enter your name.'),
   ),
-  email,
+  email: address,
   role: line(120, 'The role or company can be up to 120 characters.').default(''),
   agree: z.literal('yes', 'Tick the box to agree, and to say that you are 18 or older.'),
   notice: z.string(),
@@ -62,7 +72,7 @@ function assertOpen(): void {
 }
 
 /** Hidden from people, so only a program fills it in. */
-const isRobot = (input: object) => 'website' in input && Boolean(input.website);
+export const isRobot = (input: object) => 'website' in input && Boolean(input.website);
 
 interface Admitted {
   /** Within what one address may be sent. */
@@ -121,7 +131,6 @@ async function admit(
  */
 export async function joinWaitlist(input: object, caller: Caller): Promise<Asked> {
   assertOpen();
-  const now = caller.now ?? new Date();
   if (isRobot(input)) return { asked: true };
   const parsed = joinSchema.safeParse(input);
   if (!parsed.success) {
@@ -132,16 +141,30 @@ export async function joinWaitlist(input: object, caller: Caller): Promise<Asked
   if (entry.notice !== notice.version) {
     throw errors.validation('This page is out of date. Reload it, read the notice and try again.');
   }
-  const id = await inSqlTransaction(async (tx) => {
-    const { hasMail, record } = await admit(tx, entry.email, { ip: caller.ip, now }, false);
-    await record();
-    if (!hasMail) return null;
-    await saveUnconfirmed(tx, {
+  return takeRequest(
+    {
       email: entry.email,
       name: entry.name,
       kind: entry.as,
       wanted: entry.role || null,
       noticeVersion: notice.version,
+    },
+    caller,
+  );
+}
+
+/** Hold a checked request against the limits, keep it unconfirmed and book the email. */
+export async function takeRequest(
+  entry: Pick<NewEntry, 'email' | 'name' | 'kind' | 'wanted' | 'noticeVersion'>,
+  caller: Caller,
+): Promise<Asked> {
+  const now = caller.now ?? new Date();
+  const id = await inSqlTransaction(async (tx) => {
+    const { hasMail, record } = await admit(tx, entry.email, { ip: caller.ip, now }, false);
+    await record();
+    if (!hasMail) return null;
+    await saveUnconfirmed(tx, {
+      ...entry,
       noticeLegalName: getConfig().waitlist.legalName,
       now,
       confirmExpiresAt: new Date(now.getTime() + CONFIRM_TTL_MS),
@@ -160,7 +183,7 @@ export async function joinWaitlist(input: object, caller: Caller): Promise<Asked
 export async function askToLeave(input: object, caller: Caller): Promise<Asked> {
   const now = caller.now ?? new Date();
   if (isRobot(input)) return { asked: true };
-  const parsed = z.object({ email }).safeParse(input);
+  const parsed = z.object({ email: address }).safeParse(input);
   if (!parsed.success) throw errors.validation('Enter an email like name@company.com.');
   const id = await inSqlTransaction(async (tx) => {
     const address = parsed.data.email;
@@ -199,7 +222,8 @@ export async function sendWaitlistMail(
       confirmHash: confirmToken && hashToken(confirmToken),
       leaveHash: hashToken(leaveToken),
     });
-    return { to: entry.email, confirmToken, leaveToken };
+    const isInvite = entry.noticeVersion.startsWith(INVITE_NOTICE);
+    return { to: entry.email, isInvite, confirmToken, leaveToken };
   });
   if (!mail) return;
   const leaveLink = `${appUrl}/waitlist/leave/${mail.leaveToken}`;
@@ -207,39 +231,47 @@ export async function sendWaitlistMail(
     waitlist.contactEmail ? ` Questions about your details: ${waitlist.contactEmail}.` : ''
   }`;
   // Never the name or role that was typed: a stranger may have typed them.
-  const [subject, ...body] = mail.confirmToken
-    ? [
-        `Confirm your place on the ${appName} list`,
-        `Someone, we hope you, asked for early access to ${appName} with this address. To take the place, open this page and press Confirm. The link works for 2 days:`,
-        `${appUrl}/waitlist/confirm/${mail.confirmToken}`,
-        'If it was not you, do nothing: we delete the request in 2 days. To delete it now:',
+  const [subject, ...body] = mail.isInvite
+    ? inviteWords(mail.confirmToken ? 'confirm' : about, {
+        appName,
+        confirmLink: `${appUrl}/waitlist/confirm/${mail.confirmToken}`,
         leaveLink,
-      ]
-    : about === 'join'
+        signInLink: `${appUrl}/sign-in`,
+        contact: waitlist.contactEmail,
+      })
+    : mail.confirmToken
       ? [
-          `You are already on the ${appName} list`,
-          `Someone, perhaps you, asked for early access to ${appName} with this address. It is already on the list, and nothing was changed.`,
-          'To leave the list and delete your details, open this page and press the button. You can join again afterwards with other details:',
+          `Confirm your place on the ${appName} list`,
+          `Someone, we hope you, asked for early access to ${appName} with this address. To take the place, open this page and press Confirm. The link works for 2 days:`,
+          `${appUrl}/waitlist/confirm/${mail.confirmToken}`,
+          'If it was not you, do nothing: we delete the request in 2 days. To delete it now:',
           leaveLink,
         ]
-      : about === 'open'
+      : about === 'join'
         ? [
-            `${appName} is open for you`,
-            `You asked for early access to ${appName}, and your place is ready. Open this page and sign in with this email address. There is no password: we send you a code.`,
-            `${appUrl}/sign-in`,
-            'We will not remind you. If you no longer want the place, open this page and press the button to delete your details:',
+            `You are already on the ${appName} list`,
+            `Someone, perhaps you, asked for early access to ${appName} with this address. It is already on the list, and nothing was changed.`,
+            'To leave the list and delete your details, open this page and press the button. You can join again afterwards with other details:',
             leaveLink,
           ]
-        : [
-            `Leave the ${appName} list`,
-            `Someone, we hope you, asked to take this address off the ${appName} early-access list. To leave it and delete your details, open this page and press the button:`,
-            leaveLink,
-            'If it was not you, do nothing.',
-          ];
+        : about === 'open'
+          ? [
+              `${appName} is open for you`,
+              `You asked for early access to ${appName}, and your place is ready. Open this page and sign in with this email address. There is no password: we send you a code.`,
+              `${appUrl}/sign-in`,
+              'We will not remind you. If you no longer want the place, open this page and press the button to delete your details:',
+              leaveLink,
+            ]
+          : [
+              `Leave the ${appName} list`,
+              `Someone, we hope you, asked to take this address off the ${appName} early-access list. To leave it and delete your details, open this page and press the button:`,
+              leaveLink,
+              'If it was not you, do nothing.',
+            ];
   await getPorts().notify.send({
     channel: 'email',
     to: mail.to,
     subject: subject as string,
-    body: [...body, sender].join('\n\n'),
+    body: (mail.isInvite ? body : [...body, sender]).join('\n\n'),
   });
 }

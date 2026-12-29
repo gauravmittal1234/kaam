@@ -108,6 +108,11 @@ for _c in RAISED:
 if len({c['name'].lower() for c in RAISED}) < len(RAISED): raise SystemExit('The site was not built. site/logic/raised.json has a company twice.')
 # The page is only as fresh as the company nobody has looked at for longest.
 RAISED_CHECKED = min(c['seen'] for c in RAISED)
+def tint(name):
+    """The colour the app gives a company that has no logo: tintFor in app/src/components/ui/Avatar.tsx."""
+    total = 7
+    for letter in name: total = (total * 31 + ord(letter)) % 9973
+    return total % 7
 def raised(today=None):
     today = today or datetime.date.today()
     age = lambda iso: (today - datetime.date.fromisoformat(iso)).days
@@ -119,7 +124,7 @@ def raised(today=None):
         note = f'<p class="r-m">{esc(c["note"])}</p>' if c.get('note') else ''
         one = c['jobs'] == 1
         return (f'<li data-cities="{html.escape("|".join(c["cities"]))}" data-work="{"|".join(c["work"])}" data-date="{c["date"]}" data-jobs="{c["jobs"]}">'
-                f'<div class="r-w"><h2 class="r-n">{esc(c["name"])}</h2><p class="r-m">{esc(c["place"])}</p><p>{esc(c["what"])}</p></div>'
+                f'<div class="r-w"><i class="mk mk-{tint(c["name"])}" aria-hidden="true">{esc(c["name"][0].upper())}</i><div><h2 class="r-n">{esc(c["name"])}</h2><p class="r-m">{esc(c["place"])}</p><p>{esc(c["what"])}</p></div></div>'
                 f'<div class="r-g"><p>{got}</p><p>{esc(c["round"])}, {when(c["date"])}</p>'
                 f'<p class="r-old"{"" if age(c["date"]) > OLD_AFTER else " hidden"}>More than {OLD_AFTER} days ago</p>{note}</div>'
                 f'<div><p><b>{c["jobs"]} open job{"" if one else "s"}</b> in India, seen {when(c["seen"])}</p><ul class="r-t">{"".join(f"<li>{esc(t)}</li>" for t in c["titles"])}</ul></div>'
@@ -192,7 +197,7 @@ def gallery():
         kinds = ' '.join(c['id'] for c in TEMPLATES['choices'] if t['id'] in c['best'])
         load = 'fetchpriority="high"' if i == 0 else 'decoding="async"' if i < 3 else 'loading="lazy" decoding="async"'
         layout = 'Has parts side by side. Better sent to a person.' if t['id'] in SIDE_BY_SIDE else 'One column. The safer kind for online forms.'
-        return (f'<li data-id="{t["id"]}" data-for="{kinds}"><a class="g-p" href="/files/templates/{t["id"]}.pdf"><img src="/img/templates/{t["id"]}.webp" width="{w}" height="{h}" alt="Open the {name} PDF. {esc(t["shows"])}" {load}></a>'
+        return (f'<li data-id="{t["id"]}" data-for="{kinds}"><a class="g-p" data-large="{name}" href="/files/templates/{t["id"]}.pdf"><img src="/img/templates/{t["id"]}.webp" width="{w}" height="{h}" alt="Open {name} large. {esc(t["shows"])}" {load}><span class="g-o" aria-hidden="true">See it large</span></a>'
                 f'<h2 class="g-n">{name}</h2><p><b>For:</b> {esc(t["suits"][0].lower() + t["suits"][1:])}.</p><p><b>Skip it if</b> {esc(t["skip"][0].lower() + t["skip"][1:])}.</p><p class="g-l">{layout}</p>'
                 f'{template_files("templates/" + t["id"], name + " resume template")}</li>')
     pick = lambda i, label, on='': f'<label><input type="radio" name="for" value="{i}" id="for-{i}"{on}><span>{esc(label)}</span></label>'
@@ -212,9 +217,9 @@ def sample(key):
     contact = ' | '.join(filter(None, (p['city'], p['phone'], p['email'], p.get('link'))))
     def shot(f):
         w, h = webp(f'{key}-{f}'); shows = next(t for t in TEMPLATES['templates'] if t['id'] == f)
-        return f'<li><a class="g-p" href="/files/roles/{key}-{f}.pdf"><img src="/img/templates/{key}-{f}.webp" width="{w}" height="{h}" alt="Open the {esc(role["label"])} PDF in the {NAMES[f]} template" decoding="async"></a><h3 class="g-n">{NAMES[f]}</h3>{template_files(f"roles/{key}-{f}", role["label"].capitalize() + " resume, " + NAMES[f])}</li>'
+        return f'<li><a class="g-p" data-large="{NAMES[f]}" href="/files/roles/{key}-{f}.pdf"><img src="/img/templates/{key}-{f}.webp" width="{w}" height="{h}" alt="Open the {esc(role["label"])} resume in the {NAMES[f]} template, large" decoding="async"><span class="g-o" aria-hidden="true">See it large</span></a><h3 class="g-n">{NAMES[f]}</h3>{template_files(f"roles/{key}-{f}", role["label"].capitalize() + " resume, " + NAMES[f])}</li>'
     return (f'<ul class="g-two">{"".join(map(shot, role["files"]))}</ul><p class="g-note">No login. {esc(p["name"])} and every company here are invented. Replace every line with your own.</p>'
-            f'<div class="cv" role="group" aria-label="Sample resume: {esc(role["label"])}"><p class="cv-n">{esc(p["name"])}</p><p class="cv-c">{esc(p["headline"])}</p><p class="cv-c">{esc(contact)}</p>{"".join(f"<h4>{h}</h4>{words}" for h, words in parts)}</div>')
+            f'<details class="bank as-text"><summary>Read it as text <span>to copy a line</span></summary><div class="cv" role="group" aria-label="Sample resume: {esc(role["label"])}"><p class="cv-n">{esc(p["name"])}</p><p class="cv-c">{esc(p["headline"])}</p><p class="cv-c">{esc(contact)}</p>{"".join(f"<h4>{h}</h4>{words}" for h, words in parts)}</div></details>')
 SAID = {line for p in TEMPLATES['people'].values() for j in p['jobs'] for line in j['lines']}
 def fixes(words):
     def one(line):
@@ -226,7 +231,7 @@ def fixes(words):
 def questions():
     """The whole bank, closed by kind. The page's script reads it from here, so it stands in one place."""
     def one(q): return f'<div class="bank-q" data-words="{html.escape("|".join(q["words"]))}"><h3>{esc(q["q"])}</h3><p>{esc(q["why"])}</p><ul>{"".join(f"<li>{esc(n)}</li>" for n in q["needs"])}</ul></div>'
-    return ''.join(f'<details class="bank" data-kind="{k["kind"]}" data-titles="{html.escape("|".join(k["titles"]))}"><summary>{esc(k["name"])} <span>{len(k["questions"])} questions</span></summary>{"".join(map(one, k["questions"]))}</details>' for k in load('logic', 'questions.json'))
+    return ''.join(f'<details class="bank" data-kind="{k["kind"]}" data-titles="{html.escape("|".join(k["titles"]))}"><summary><b>{esc(k["name"])}</b><small>{esc(k["questions"][0]["q"])}</small> <span>{len(k["questions"])} questions</span></summary>{"".join(map(one, k["questions"]))}</details>' for k in load('logic', 'questions.json'))
 
 class Marks:
     def __init__(self, product=None): self.kept, self.used, self.cited, self.product = [], [], [], product
@@ -241,9 +246,15 @@ class Marks:
         end = '' if f['say'][-1] in '.?!' else '.'
         return f'{esc(f["say"])}{end}<sup class="cite"><a href="#source-{n}" aria-label="Source {n}">{n}</a></sup>'
     def versus(self):
+        """The five rows that decide it, then the others in a part that opens."""
         p = COMPARE[self.product]
-        rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{esc(r["label"])}</th><td role="cell" data-of="{esc(p["name"])}">{self.fact(r["them"])}</td><td role="cell" data-of="Rolish">{self.fact("rolish." + r["us"])}</td></tr>' for r in p['rows'])
-        return f'<div class="table vs"><table role="table"><thead role="rowgroup"><tr role="row"><td role="cell"></td><th scope="col" role="columnheader">{esc(p["name"])}</th><th scope="col" role="columnheader">Rolish</th></tr></thead><tbody role="rowgroup">{rows}</tbody></table></div>'
+        FIRST = ('Price', 'Price for you', 'Open to you today', 'Who it suits', 'What the company gets', 'What they receive', 'What the employer reads', 'What the startup gets', 'Jobs', 'Your say')
+        top = [p['rows'][0], *sorted((r for r in p['rows'][1:] if r['label'] in FIRST), key=lambda r: FIRST.index(r['label']))][:5]
+        rest = [r for r in p['rows'] if r not in top]
+        def grid(some):
+            rows = ''.join(f'<tr role="row"><th scope="row" role="rowheader">{esc(r["label"])}</th><td role="cell" data-of="{esc(p["name"])}">{self.fact(r["them"])}</td><td role="cell" data-of="Rolish">{self.fact("rolish." + r["us"])}</td></tr>' for r in some)
+            return f'<div class="table vs"><table role="table"><thead role="rowgroup"><tr role="row"><td role="cell"></td><th scope="col" role="columnheader">{esc(p["name"])}</th><th scope="col" role="columnheader">Rolish</th></tr></thead><tbody role="rowgroup">{rows}</tbody></table></div>'
+        return grid(top) + (f'<details class="bank vs-more"><summary>More differences <span>{len(rest)} rows</span></summary>{grid(rest)}</details>' if rest else '')
     def hub(self, group):
         def name(slug, p): return f'<a href="{f"/compare/{slug}/" if p["page"] else html.escape(p["site"])}">{esc(p["name"])}</a>'
         ones = sorted(((slug, p) for slug, p in COMPARE.items() if p['group'] == group), key=lambda x: x[1]['order'])

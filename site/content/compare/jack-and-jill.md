@@ -10,8 +10,6 @@ published: 2026-12-29
 checked: 2026-12-29
 related: /compare/wellfound/, /compare/weekday/, /compare/cutshort/
 -->
-@open
-
 ## Which one suits you
 
 ```choose
@@ -29,6 +27,8 @@ Choose Rolish if you were invited and
 ## Side by side
 
 @versus
+
+@open
 
 ## How Jack & Jill works
 

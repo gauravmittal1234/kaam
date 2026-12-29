@@ -6,11 +6,13 @@ import { JobCard } from '@/components/job-card';
 import { Button, Card, EmptyState, Field, Icon, SelectField } from '@/components/ui';
 import { whereText } from '@/modules/matching/format';
 import { ANYWHERE, KINDS, MAX_YEARS, REMOTE } from '@/modules/preview/choices';
+import type { Miss } from '@/modules/preview/fit';
 import { FirstIdea } from './FirstIdea';
 import styles from './preview.module.css';
 
 const START: PreviewState = {
   roles: null,
+  near: [],
   error: null,
   typed: { kind: '', years: '', place: '', pay: '' },
 };
@@ -28,13 +30,15 @@ export function PreviewForm({
 }) {
   const [state, action, isPending] = useActionState(previewAction, START);
   const results = useRef<HTMLHeadingElement>(null);
-  const { roles, typed, error } = state;
+  const { roles, near, typed, error } = state;
+  /** What is on the screen: what fits, or else the nearest. */
+  const shown = roles && (roles.length > 0 ? roles : near);
   /** The job to compare a resume with, and the list it was picked from. */
   const [picked, setPicked] = useState<{ from: typeof roles; roleId: number } | null>(null);
   const idea = useRef<HTMLHeadingElement>(null);
-  const canAddResume = nextAfterIdea !== null && roles !== null && roles.length > 0;
+  const canAddResume = nextAfterIdea !== null && shown !== null && shown.length > 0;
   const isPicked = picked !== null && picked.from === roles;
-  const pickedId = isPicked ? picked.roleId : (roles?.[0]?.roleId ?? 0);
+  const pickedId = isPicked ? picked.roleId : (shown?.[0]?.roleId ?? 0);
   useEffect(() => {
     if (roles) results.current?.focus();
   }, [roles]);
@@ -116,14 +120,24 @@ export function PreviewForm({
                 : `${roles.length} open jobs that fit`}
           </h2>
           {roles.length === 0 ? (
-            <Card>
-              <EmptyState title="Try a wider search" headingLevel={3}>
-                Choose “Anywhere in India”, or leave the minimum pay empty.
-              </EmptyState>
-            </Card>
-          ) : (
+            near.length === 0 ? (
+              <Card>
+                <EmptyState title="Nothing comes close either" headingLevel={3}>
+                  {wider(typed)}
+                </EmptyState>
+              </Card>
+            ) : (
+              <p className={styles.close}>
+                {near.length === 1
+                  ? 'This one comes closest. It says first what is different.'
+                  : `These ${near.length} come closest. Each says first what is different.`}{' '}
+                {wider(typed, near)}
+              </p>
+            )
+          ) : null}
+          {(shown ?? []).length === 0 ? null : (
             <ul className={styles.jobs}>
-              {roles.map((role) => (
+              {(shown ?? []).map((role) => (
                 <JobCard
                   key={role.roleId}
                   data-testid="preview-job"
@@ -147,7 +161,7 @@ export function PreviewForm({
                       </Button>
                     ) : undefined
                   }
-                  foot={<WhyItFits reasons={role.reasons} />}
+                  foot={<WhyItFits reasons={role.reasons} isNear={roles.length === 0} />}
                 />
               ))}
             </ul>
@@ -158,8 +172,8 @@ export function PreviewForm({
       )}
       {canAddResume ? (
         <FirstIdea
-          key={roles.map((role) => role.roleId).join()}
-          roles={roles}
+          key={shown.map((role) => role.roleId).join()}
+          roles={shown}
           pickedId={pickedId}
           isPicked={isPicked}
           onPick={(roleId) => setPicked({ from: roles, roleId })}
@@ -174,12 +188,38 @@ export function PreviewForm({
   );
 }
 
-function WhyItFits({ reasons }: { reasons: { text: string; isFit: boolean }[] }) {
+/**
+ * What to change, from the answers that were given and from no others. With the nearest jobs on the
+ * screen, only what keeps one of them out.
+ */
+function wider(typed: PreviewState['typed'], near: PreviewState['near'] = []): string {
+  const isInTheWay = (miss: Miss) =>
+    near.length === 0 || near.some((role) => role.reasons.some((reason) => reason.miss === miss));
+  const ways = [
+    typed.place !== ANYWHERE && isInTheWay('place') ? 'choose “Anywhere in India”' : null,
+    typed.pay.trim() && isInTheWay('pay') ? 'lower the minimum pay' : null,
+  ].filter((way) => way !== null);
+  if (ways.length > 0) return `To see more, ${ways.join(' or ')}.`;
+  return near.length > 0
+    ? ''
+    : 'We have little of this work on our list today. The list changes, so look again in a few days.';
+}
+
+function WhyItFits({
+  reasons,
+  isNear = false,
+}: {
+  reasons: { text: string; isFit: boolean; miss?: string }[];
+  isNear?: boolean;
+}) {
   return (
-    <ul className={styles.why} aria-label="Why it fits">
+    <ul
+      className={styles.why}
+      aria-label={isNear ? 'What is different, and what fits' : 'Why it fits'}
+    >
       {reasons.map((reason) => (
-        <li key={reason.text} data-fits={reason.isFit}>
-          <Icon name={reason.isFit ? 'check' : 'info'} size="sm" />
+        <li key={reason.text} data-fits={reason.isFit} data-miss={reason.miss}>
+          <Icon name={reason.isFit ? 'check' : reason.miss ? 'dash' : 'info'} size="sm" />
           {reason.text}
         </li>
       ))}
