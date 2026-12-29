@@ -80,65 +80,6 @@
 .faces > span > * {
   box-shadow: 0 0 0 2px var(--surface);
 }
-.rolesHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px var(--pad);
-}
-.rolesHead h2 {
-  font: var(--t-row);
-}
-.rolesHead h2 span {
-  font-weight: 400;
-  color: var(--mute);
-}
-.roles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.roles li {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 60px;
-  padding: 10px var(--pad);
-  border-top: 1px solid var(--line);
-  color: var(--mute);
-  transition: background-color var(--fast);
-}
-.roles li:hover {
-  background: var(--tint);
-}
-.roles li > div {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.roles li > span,
-.roles li > svg {
-  flex: none;
-}
-.roles a {
-  font: var(--t-label);
-  color: var(--ink);
-}
-.roles a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.roles small {
-  display: block;
-  font: var(--t-meta);
-}
-.noRoles {
-  padding: 0 var(--pad) 20px;
-  color: var(--mute);
-}
 .company {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -391,37 +332,29 @@
   font-weight: 600;
   color: var(--ind);
 }
-/* The one thing to do here. */
+/* A colleague by email or by link, in a card like the others. */
 .invite {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
   align-items: center;
   gap: 24px 40px;
-  padding: 28px var(--pad);
-  border-radius: var(--r-lg);
-  background: var(--ink);
-  color: var(--surface);
+  padding: 24px var(--pad);
 }
 .invite h2 {
-  font: 600 24px/32px var(--disp);
-  letter-spacing: -0.01em;
+  font: var(--t-section);
   text-wrap: balance;
 }
 .invite h2 + p {
-  margin-top: 8px;
+  margin-top: 4px;
+  color: var(--mute);
 }
 .invite form {
   display: grid;
   gap: 12px;
 }
-.invite label {
-  color: var(--surface);
-}
-.invite input {
-  color: var(--ink);
-}
 .invite form > p {
   font: var(--t-meta);
+  color: var(--mute);
   overflow-wrap: anywhere;
 }
 
@@ -620,9 +553,6 @@
   .invite {
     grid-template-columns: minmax(0, 1fr);
     padding: 20px var(--pad);
-  }
-  .invite h2 {
-    font: 600 20px/28px var(--disp);
   }
   .company > a {
     grid-column: 1 / -1;

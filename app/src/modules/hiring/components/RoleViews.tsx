@@ -74,6 +74,24 @@ function StageBar({ counts, total }: Pick<CompanyRoleSummary, 'counts' | 'total'
   );
 }
 
+/** What to do about an open role nobody came for. A role from a job board is changed there. */
+const stepFor = (role: CompanyRoleSummary) =>
+  !role.isOpen
+    ? null
+    : role.isEditable
+      ? { href: `/hiring/roles/${role.roleId}/edit`, label: 'Improve the role' }
+      : { href: '/hiring/roles/new', label: 'Post it here to take applications' };
+
+function EmptyRoleStep({ role }: { role: CompanyRoleSummary }) {
+  const step = stepFor(role);
+  return step ? (
+    <Link href={step.href} className={styles.step}>
+      {step.label}
+      <span className="visually-hidden">: {role.title}</span>
+    </Link>
+  ) : null;
+}
+
 /** Roles to compare down a column. The whole row opens the role with its people. */
 export function RolesTable({
   roles,
@@ -89,7 +107,9 @@ export function RolesTable({
   /** With no room for a column of its own, the place stands under the title. */
   isPlaceUnder?: boolean;
 }) {
-  const columns: Column<CompanyRoleSummary>[] = [
+  // With nobody in any of them there are no figures to compare, only what to do about it.
+  const isEmpty = roles.every((role) => role.total === 0);
+  const all: Column<CompanyRoleSummary>[] = [
     {
       key: 'role',
       header: 'Role',
@@ -115,7 +135,7 @@ export function RolesTable({
               : role.isOpen
                 ? ' · Nobody yet'
                 : ' · Nobody'}
-            {role.total > 0 ? <StageBar {...role} /> : null}
+            {role.total > 0 ? <StageBar {...role} /> : <EmptyRoleStep role={role} />}
           </span>
         </>
       ),
@@ -130,15 +150,15 @@ export function RolesTable({
             {role.counts.new.toLocaleString('en-IN')}
             <span className={styles.phoneOnly}>new</span>
           </span>
-        ) : (
-          <span className={styles.zero}>0</span>
-        ),
+        ) : role.total > 0 ? (
+          <span className={styles.quiet}>0</span>
+        ) : null,
       isNumber: true,
       onPhone: 'value',
     },
     {
       key: 'applicants',
-      header: 'Everyone by stage',
+      header: isEmpty ? 'Applicants' : 'Everyone by stage',
       cell: (role) =>
         role.total > 0 ? (
           <span className={styles.people}>
@@ -146,7 +166,10 @@ export function RolesTable({
             <StageBar {...role} />
           </span>
         ) : (
-          <span className={styles.quiet}>{role.isOpen ? 'Nobody yet' : 'Nobody'}</span>
+          <span className={styles.quiet}>
+            {role.isOpen ? 'Nobody yet' : 'Nobody'}
+            <EmptyRoleStep role={role} />
+          </span>
         ),
     },
     {
@@ -154,11 +177,8 @@ export function RolesTable({
       header: 'Last 14 days',
       cell: (role) => {
         const points = arrivals.get(role.roleId);
-        return points ? (
-          <Sparkline label="New applicants, last 14 days" points={points} />
-        ) : (
-          <span className={styles.quiet}>None</span>
-        );
+        if (points) return <Sparkline label="New applicants, last 14 days" points={points} />;
+        return role.total > 0 ? <span className={styles.quiet}>None</span> : null;
       },
     },
     {
@@ -168,6 +188,7 @@ export function RolesTable({
       isNumber: true,
     },
   ];
+  const columns = isEmpty ? all.filter(({ key }) => key !== 'new' && key !== 'trend') : all;
   return (
     <div className={styles.table}>
       <DataTable
@@ -341,6 +362,7 @@ export function RoleDetailView({
   now: Date;
 }) {
   const { posted } = role;
+  const step = stepFor(role);
   // The skills and the experience stand beside it: the text is the one that was typed.
   const text = posted?.description ?? role.descriptionText;
   const facts: [string, string | null][] = [
@@ -399,10 +421,18 @@ export function RoleDetailView({
         </header>
         {applicants.length === 0 ? (
           <Card>
-            <EmptyState art="hiring" icon="people" title="Nobody has applied yet" headingLevel={3}>
-              {role.isOpen
-                ? 'Each person arrives with one idea for your team, a case study and a resume.'
-                : 'Reopen the role for candidates to find it again.'}
+            <EmptyState
+              art="hiring"
+              icon="people"
+              title="Nobody has applied yet"
+              headingLevel={3}
+              action={step ? <ButtonLink href={step.href}>{step.label}</ButtonLink> : undefined}
+            >
+              {!role.isOpen
+                ? 'Reopen the role for candidates to find it again.'
+                : role.isEditable
+                  ? 'Candidates it fits find it in their jobs. Say clearly what the work is, and add the pay if you can.'
+                  : 'Candidates can apply on Rolish only to a role you post here.'}
             </EmptyState>
           </Card>
         ) : (

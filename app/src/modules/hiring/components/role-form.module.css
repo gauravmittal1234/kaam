@@ -118,6 +118,13 @@
   font: var(--t-meta);
   color: var(--mute);
 }
+.under [role='alert'] ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
 .under [role='alert'] {
   font-weight: 600;
   color: var(--red);

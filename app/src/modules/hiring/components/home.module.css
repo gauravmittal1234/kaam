@@ -353,6 +353,10 @@
   }
 }
 @media (max-width: 640px) {
+  /* The button says what is waited for: the room goes to the name. */
+  .line [data-tone] {
+    display: none;
+  }
   .strip {
     flex-wrap: wrap;
   }

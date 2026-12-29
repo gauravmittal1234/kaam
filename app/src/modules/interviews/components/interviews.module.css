@@ -142,6 +142,9 @@
   padding: 20px var(--pad) 4px;
   color: var(--ink2);
 }
+.none:last-child {
+  padding-bottom: 20px;
+}
 .none + * {
   border-top: 0;
 }

@@ -115,7 +115,7 @@ function eventsOf({ pitchId, stage, timeline }: OwnApplication): ThreadEvent[] {
   const icon = stage === 'interview' ? 'calendar' : stage === 'offer' ? 'star' : null;
   return timeline.map((event, index) => ({
     id: `e${event.id}`,
-    text: event.line,
+    text: `${event.line}.`,
     at: event.occurredAt,
     open:
       icon && index === timeline.length - 1

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { getCompany, getCompanyLogos } from '@/modules/companies';
 import { DeleteAccount } from '@/modules/account-deletion/components/DeleteAccount';
-import { getHiringAccount, getHiringPageActor, listCompanyRoles, listTeam } from '@/modules/hiring';
+import { getOwnRate } from '@/modules/answers';
+import { OwnRate } from '@/modules/answers/components';
+import { getHiringAccount, getHiringPageActor, listTeam } from '@/modules/hiring';
 import { CompanyView } from '@/modules/hiring/components';
 
 export const metadata: Metadata = { title: 'Company' };
@@ -12,10 +14,10 @@ export default async function VerifyPage() {
   const { user, actor, isOnHold } = await getHiringPageActor();
   const account = await getHiringAccount(user);
   const id = account.company?.id;
-  const [company, logos, roles, team] = await Promise.all([
+  const [company, logos, rate, team] = await Promise.all([
     id ? getCompany(id) : null,
     getCompanyLogos(id ? [id] : []),
-    actor && !isOnHold ? listCompanyRoles(actor) : [],
+    actor && !isOnHold ? getOwnRate(actor.companyId) : null,
     actor && !isOnHold ? listTeam(actor) : [],
   ]);
   const facts = [
@@ -29,7 +31,11 @@ export default async function VerifyPage() {
       account={account}
       facts={facts}
       logo={id ? logos.get(id) : null}
-      roles={roles}
+      answers={
+        actor && !isOnHold && account.company ? (
+          <OwnRate rate={rate} companyName={account.company.name} />
+        ) : null
+      }
       team={team}
       signInEmail={user.email}
       deletion={<DeleteAccount email={user.email} kind="hiring" hasComingBooking={false} />}
