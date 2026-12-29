@@ -1,4 +1,5 @@
 import { Avatar, Badge, Button, Card, Field, PageHeader, Stack } from '@/components/ui';
+import { getConfig } from '@/lib/config';
 import { requireStaff } from '@/lib/auth/staff-request';
 import { recordOpened } from '@/modules/staff';
 import { KIND_LABEL, listWaitlist, MAX_INVITES, WAITLIST_KINDS } from '@/modules/waitlist';
@@ -20,6 +21,7 @@ export default async function StaffWaitlistPage() {
   // Names and addresses: who read them is on the record.
   await recordOpened(staff, { action: 'waitlist.open' });
   const { confirmed, unconfirmed, entries, toInvite } = await listWaitlist({ limit: LIMIT });
+  const isPrivate = getConfig().invitedEmails !== null;
   return (
     <Stack>
       <PageHeader
@@ -54,6 +56,12 @@ export default async function StaffWaitlistPage() {
           </>
         }
       />
+      {isPrivate ? (
+        <p className={styles.pager}>
+          Rolish is private, so only people whose address is in INVITED_EMAILS can be told. Add the
+          address there first, then invite them here.
+        </p>
+      ) : null}
       <ul className={styles.lines} aria-label="People to invite">
         {WAITLIST_KINDS.map((kind) => (
           <li key={kind} data-testid={`to-invite-${kind}`}>
@@ -96,10 +104,10 @@ export default async function StaffWaitlistPage() {
               <tr key={entry.id} data-testid="waitlist-entry">
                 <Cell kind="main">
                   <div className={styles.record}>
-                    <Avatar name={entry.name} />
+                    <Avatar name={entry.name || entry.email} />
                     <span>
-                      <strong>{entry.name}</strong>
-                      <small>{entry.email}</small>
+                      <strong>{entry.name || entry.email}</strong>
+                      <small>{entry.name ? entry.email : 'Asked for an invite'}</small>
                     </span>
                   </div>
                 </Cell>
@@ -128,7 +136,7 @@ export default async function StaffWaitlistPage() {
                     variant="ghost"
                     confirm={{
                       open: 'Delete…',
-                      title: `Delete the entry of ${entry.name}?`,
+                      title: `Delete the entry of ${entry.name || entry.email}?`,
                       text: GONE,
                       isDestructive: true,
                     }}

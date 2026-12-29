@@ -93,6 +93,7 @@ export async function saveUnconfirmed(tx: Sql, entry: NewEntry): Promise<void> {
 
 export interface MailEntry {
   id: number;
+  noticeVersion: string;
   email: string;
   createdAt: Date;
   confirmedAt: Date | null;
@@ -109,7 +110,8 @@ export async function findEntryId(tx: Sql, email: string): Promise<number | null
 export async function loadForMail(tx: Sql, id: number): Promise<MailEntry | null> {
   return first(
     await tx.query<MailEntry>(
-      `SELECT id, email, created_at AS "createdAt", confirmed_at AS "confirmedAt",
+      `SELECT id, email, notice_version AS "noticeVersion", created_at AS "createdAt",
+         confirmed_at AS "confirmedAt",
          confirm_expires_at AS "confirmExpiresAt"
        FROM waitlist_entries WHERE id = $1 FOR UPDATE`,
       [id],
@@ -133,6 +135,7 @@ export interface EntryToConfirm {
   name: string;
   kind: WaitlistKind;
   wanted: string | null;
+  noticeVersion: string;
   confirmedAt: Date | null;
   expiresAt: Date;
 }
@@ -140,7 +143,8 @@ export interface EntryToConfirm {
 export async function loadByConfirmHash(hash: string): Promise<EntryToConfirm | null> {
   return first(
     await sqlPool().query<EntryToConfirm>(
-      `SELECT name, kind, wanted, confirmed_at AS "confirmedAt", confirm_expires_at AS "expiresAt"
+      `SELECT name, kind, wanted, notice_version AS "noticeVersion",
+         confirmed_at AS "confirmedAt", confirm_expires_at AS "expiresAt"
        FROM waitlist_entries WHERE confirm_token_hash = $1`,
       [hash],
     ),
@@ -223,11 +227,15 @@ export async function loadConfirmed(limit: number): Promise<WaitlistEntry[]> {
   return rows;
 }
 
-/** Confirmed and not told yet, by who they are. */
-export async function countToInvite(): Promise<Record<WaitlistKind, number>> {
+/** Confirmed and not told yet, by who they are. `only`: the addresses that may sign in, or null for all. */
+export async function countToInvite(
+  only: string[] | null = null,
+): Promise<Record<WaitlistKind, number>> {
   const { rows } = await sqlPool().query<{ kind: WaitlistKind; n: number }>(
     `SELECT kind, count(*)::int AS n FROM waitlist_entries
-     WHERE confirmed_at IS NOT NULL AND invited_at IS NULL GROUP BY kind`,
+     WHERE confirmed_at IS NOT NULL AND invited_at IS NULL
+       AND ($1::text[] IS NULL OR email = ANY($1)) GROUP BY kind`,
+    [only],
   );
   const counts = { candidate: 0, hiring: 0, insider: 0 };
   for (const { kind, n } of rows) counts[kind] = n;
@@ -240,6 +248,7 @@ export async function markInvited(
   kind: WaitlistKind,
   count: number,
   now: Date,
+  only: string[] | null = null,
 ): Promise<number[]> {
   // Chosen once, in a named query. As a subquery of the update, Postgres may run it again for
   // each row, and more people than were asked for would be told.
@@ -247,6 +256,7 @@ export async function markInvited(
     sql`WITH next AS MATERIALIZED (
           SELECT id FROM waitlist_entries
           WHERE kind = ${kind} AND confirmed_at IS NOT NULL AND invited_at IS NULL
+            AND (${only === null} OR email IN (SELECT jsonb_array_elements_text(${JSON.stringify(only ?? [])}::jsonb)))
           ORDER BY confirmed_at, id LIMIT ${count} FOR UPDATE SKIP LOCKED)
         UPDATE waitlist_entries SET invited_at = ${now.toISOString()}, updated_at = now()
         FROM next WHERE waitlist_entries.id = next.id
