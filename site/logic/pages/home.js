@@ -2,6 +2,7 @@
 import { rupees } from '../../logic/money.mjs';
 import { inHand } from '../../logic/salary.mjs';
 import { factsOf } from '../../logic/facts.mjs';
+import { isOld } from '../../logic/jobs.mjs';
 
 const DATA = /*PITCHES*/null;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -77,7 +78,7 @@ if (!still && innerWidth > 1000 && fold.getBoundingClientRect().top > innerHeigh
 }
 
 /* ---- one sheet of paper, followed to the offer. On a phone each step keeps its own picture */
-const story = $('#story'), stage = $('#stage'), beats = $$('.beats > li', story), scenes = beats.map((b) => $('.scene', b)), wide = matchMedia('(min-width: 1001px)');
+const story = $('#story'), stage = $('#stage'), beats = $$('.beats > li', story), scenes = beats.map((b) => $('.scene', b)), wide = matchMedia('(min-width: 1001px) and (min-height: 600px)'), pin = $('.pin', story);
 let at = 0;
 const mover = $('#mover'), underline = () => {
   // The line in the job post is the first shape of the sheet: it lies exactly under those words.
@@ -86,11 +87,22 @@ const mover = $('#mover'), underline = () => {
   const set = (name, v) => mover.style.setProperty(name, `${v}px`);
   set('--ux', x - scenes[0].offsetWidth / 2); set('--uy', y - scenes[0].offsetHeight / 2); set('--uw', p.offsetWidth); set('--uh', p.offsetHeight);
 };
-const go = (n) => { at = n; story.dataset.at = n + 1; beats.forEach((b, i) => b.classList.toggle('now', i === n)); scenes.forEach((s, i) => { s.classList.toggle('now', i === n); }); };
-const place = () => { story.classList.toggle('live', wide.matches); scenes.forEach((s, i) => (wide.matches ? stage : beats[i]).append(s)); if (wide.matches) { underline(); follow(); } };
-const follow = () => { if (!wide.matches) return; const mid = innerHeight * .52; let n = 0; beats.forEach((b, i) => { if (b.getBoundingClientRect().top < mid) n = i; }); if (n !== at || !story.dataset.at) go(n); };
-addEventListener('scroll', follow, { passive: true }); wide.addEventListener('change', place); place();
-beats.forEach((b, i) => b.addEventListener('focusin', () => wide.matches && go(i)));
+// While it is held, each heading is a button: scroll to the step, or press it.
+const steps = beats.map((b, i) => {
+  const h = $('h3', b), p = $('p', b), words = h.textContent, step = document.createElement('button'), more = document.createElement('div');
+  step.type = 'button'; step.className = 'step'; step.textContent = words; more.className = 'more'; p.before(more); more.append(p); step.addEventListener('click', () => jump(i));
+  return { h, step, words };
+});
+const span = () => story.offsetHeight - pin.offsetHeight, topOf = () => pin.parentElement.getBoundingClientRect().top - parseFloat(getComputedStyle(pin).top);
+const jump = (i) => (wide.matches ? scrollTo({ top: scrollY + topOf() + span() * (i + .5) / 6, behavior: still ? 'instant' : 'smooth' }) : beats[i].scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' }));
+const go = (n) => { at = n; story.dataset.at = n + 1; beats.forEach((b, i) => { b.classList.toggle('now', i === n); steps[i].step.setAttribute('aria-expanded', i === n); }); scenes.forEach((s, i) => { s.classList.toggle('now', i === n); }); };
+const place = () => {
+  story.classList.toggle('live', wide.matches); story.closest('section').classList.toggle('pinned', wide.matches);
+  steps.forEach(({ h, step, words }) => h.replaceChildren(wide.matches ? step : words)); scenes.forEach((s, i) => (wide.matches ? stage : beats[i]).append(s));
+  if (wide.matches) { underline(); follow(); }
+};
+const follow = () => { if (!wide.matches) return; const n = Math.max(0, Math.min(5, Math.floor(-topOf() / span() * 6))); if (n !== at || !story.dataset.at) go(n); };
+addEventListener('scroll', follow, { passive: true }); wide.addEventListener('change', place); place(); document.fonts?.ready.then(() => wide.matches && underline());
 
 const tabs = $$('.tabs button'), ways = tabs.map((t) => $(`#${t.getAttribute('aria-controls')}`)), send = $('#go');
 const show = (n, isFocused) => { tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === n); t.tabIndex = i === n ? 0 : -1; ways[i].hidden = i !== n; }); if (isFocused) tabs[n].focus(); send.textContent = n === 0 ? 'Send' : 'Copy'; send.previousElementSibling.textContent = n === 0 ? 'A sample. Nothing is sent.' : 'You send this one yourself.'; };
@@ -101,7 +113,7 @@ send.addEventListener('click', async () => {
   if (send.textContent !== 'Send') return;
   send.textContent = 'Sent';
   await wait(still ? 0 : 450);
-  beats[3].scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' });
+  jump(3);
   setTimeout(() => { send.textContent = 'Send'; }, 2500);
 });
 
@@ -155,3 +167,36 @@ const count = () => {
 };
 pay.addEventListener('input', count); $('#payF').addEventListener('submit', (e) => e.preventDefault()); count();
 new ResizeObserver(() => { tie(); if (wide.matches) underline(); }).observe(papers);
+
+/* ---- the companies whose jobs are read: a count for each name, or no figures at all when the count is old */
+(() => {
+  const board = $('#jobs'), day = board.dataset.counted, names = $$('#names li'), say = $('#boardSay');
+  if (!day) return;
+  if (isOld(day)) { $('h2', board).textContent = board.dataset.plain; $$('.ct', board).forEach((e) => e.remove()); say.remove(); return; }
+  // One stop for the keyboard, then the arrow keys.
+  const buttons = names.map((li, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'co', tabIndex: i ? -1 : 0 }); b.append(...li.firstChild.childNodes); li.replaceChildren(b); return b; });
+  let isTouched = false;
+  const show = (i) => { names.forEach((li, n) => li.classList.toggle('on', n === i)); board.classList.toggle('one', i >= 0);
+    // Near the right edge the count sits inside the name's end, so it is never cut.
+    if (i >= 0) { const li = names[i]; li.classList.remove('flip'); li.classList.toggle('flip', $('.ct', li).getBoundingClientRect().right > innerWidth - 8); } };
+  const mine = (i) => { isTouched = true; show(i); };
+  board.classList.add('live-b');
+  buttons.forEach((b, i) => {
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mine(i); });
+    b.addEventListener('focus', () => mine(i)); b.addEventListener('click', () => mine(i));
+    b.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: buttons.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); const next = buttons[(to + buttons.length) % buttons.length]; b.tabIndex = -1; next.tabIndex = 0; next.focus();
+    });
+  });
+  $('#names').addEventListener('pointerleave', () => { if (!$('#names').contains(document.activeElement)) show(-1); });
+  $('#names').addEventListener('focusout', (e) => { if (!$('#names').contains(e.relatedTarget)) show(-1); });
+  if (still) return;
+  // Once, when it comes into view, a marker passes over the first few names. Under five seconds, and it stops when touched.
+  new IntersectionObserver(async ([seen], watch) => {
+    if (!seen.isIntersecting) return;
+    watch.disconnect();
+    for (const i of [0, 1, 4, 7, 8, -1]) { if (isTouched) return; show(i); await wait(800); }
+  }, { threshold: .6 }).observe($('#names'));
+})();
