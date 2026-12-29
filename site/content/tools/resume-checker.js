@@ -107,10 +107,10 @@ function read(isAsked) {
 
 if (!resumeRules) {
   complain(box, 'This tool needs a newer browser. The table further down has the same questions, to use by hand.');
-  byId('read').disabled = byId('sample').disabled = true;
+  byId('read').disabled = byId('try-sample').disabled = true;
 } else {
   document.querySelector('#missing form').addEventListener('submit', (e) => { e.preventDefault(); read(true); });
   box.addEventListener('paste', () => { if (!box.value.trim()) setTimeout(() => read(true)); });
   box.addEventListener('input', () => { complain(box, ''); if (!box.value.trim()) { found = null; out.replaceChildren(...example); } });
-  byId('sample').addEventListener('click', () => { box.value = SAMPLE; read(true); });
+  byId('try-sample').addEventListener('click', () => { box.value = SAMPLE; read(true); });
 }
