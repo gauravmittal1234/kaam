@@ -59,6 +59,9 @@ export default async function GroupsPage() {
   // Somebody in no group sees which ones they could join, without another page.
   const found = hasGroups ? [] : (await listOpenGroups(user.id, { topic: null, page: 1 })).items;
   const open = found.slice(0, OPEN_SHOWN);
+  // A post in a group of one would reach nobody: it is offered once somebody else is there.
+  const shared = groups.filter((group) => group.memberCount > 1);
+  const [alone] = groups;
   const tabs = <NetworkTabs current="/groups" isBookingOn={isBookingOn()} />;
   const appear = (
     <DrawerButton label="How you appear" title="How you appear">
@@ -170,7 +173,7 @@ export default async function GroupsPage() {
         }
       />
       {tabs}
-      {groups.some((group) => group.isParty) ? null : <PartyCard />}
+      {shared.length === 0 || groups.some((group) => group.isParty) ? null : <PartyCard />}
       <div className={styles.home}>
         <aside className={styles.homeGroups}>
           <h2>Your groups</h2>
@@ -197,25 +200,50 @@ export default async function GroupsPage() {
           </ButtonLink>
         </aside>
         <Stack className={styles.homeFeed}>
-          <Card>
-            <CardBody>
-              <PostToGroup
-                groups={groups.map(({ groupId, name }) => ({ groupId, name }))}
-                name={profile.displayName}
-              />
-            </CardBody>
-          </Card>
-          {recent.posts.length === 0 ? (
+          {shared.length > 0 ? (
             <Card>
-              <EmptyState art="groups" icon="chat" title="Nobody has written yet" tall>
-                A role you spotted is a good first post.
+              <CardBody>
+                <PostToGroup
+                  groups={shared.map(({ groupId, name }) => ({ groupId, name }))}
+                  name={profile.displayName}
+                />
+              </CardBody>
+            </Card>
+          ) : alone ? (
+            <Card data-testid="only-you">
+              <EmptyState
+                art="groups"
+                icon="people"
+                title={
+                  groups.length > 1
+                    ? 'Nobody has joined your groups yet'
+                    : `Only you are in ${alone.name}`
+                }
+                tall
+                action={
+                  <ButtonLink href={`/groups/${alone.groupId}`} variant="primary">
+                    Invite friends
+                  </ButtonLink>
+                }
+              >
+                When somebody joins, you can write to each other here.
               </EmptyState>
             </Card>
+          ) : null}
+          {recent.posts.length === 0 ? (
+            shared.length === 0 ? null : (
+              <Card>
+                <EmptyState art="groups" icon="chat" title="Nobody has written yet" tall>
+                  A role you spotted is a good first post.
+                </EmptyState>
+              </Card>
+            )
           ) : (
             <Feed groupId={null} first={recent} canModerate={false} />
           )}
         </Stack>
       </div>
+      {shared.length === 0 && !groups.some((group) => group.isParty) ? <PartyCard isQuiet /> : null}
       <GrievanceNote />
     </Stack>
   );

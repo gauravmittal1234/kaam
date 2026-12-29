@@ -47,6 +47,11 @@ test.describe('Groups: candidates share with each other, and hiring teams cannot
     await expect(page).toHaveURL(/\/groups\/\d+$/);
     const groupPath = new URL(page.url()).pathname;
     await expect(page.getByRole('heading', { level: 1, name: groupName })).toBeVisible();
+    // With nobody to read it there is no box to write in: inviting is the one thing to do.
+    await expect(page.getByTestId('only-you')).toContainText('Only you are here so far');
+    await expect(page.getByRole('button', { name: 'Invite friends' })).toHaveCount(1);
+    await expect(page.getByTestId('composer-post')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Your menu, you are in Groups' })).toBeVisible();
 
     // An invite-only group is not listed among open groups.
     await page.goto('/groups/browse');
