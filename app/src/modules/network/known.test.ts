@@ -36,44 +36,53 @@ describe('what the profile says about a company', () => {
 
 describe('the note to pass on', () => {
   const base = {
-    candidateName: 'Asha Sample',
     role: { title: 'Senior Product Manager', companyName: 'Tidewater Pay' },
     link: 'https://jobs.tidewater.example/spm',
-    latest: { title: 'Senior Product Manager', company: 'Lantern Labs' },
+    latest: { title: 'Product Manager', company: 'Lantern Labs', highlights: [] as string[] },
   };
-  it('puts the line of the profile beside the line of the posting', () => {
+  const did = (text: string) => ({
+    skill: 'Pricing',
+    need: 'Run pricing',
+    yours: { text, title: 'Product Manager', company: 'Harbour Works' },
+  });
+  it('is three sentences a friend can read on a phone, with one proof and the link', () => {
     const block = forwardBlock({
       ...base,
-      reasons: [
-        {
-          skill: 'Pricing',
-          need: '• Run pricing for new payment methods',
-          yours: { text: 'Ran the pricing test.', where: 'Senior Product Manager, Lantern Labs' },
-        },
-        { skill: 'SQL', need: 'Know SQL', yours: null },
-      ],
+      reasons: [did('• Ran the pricing test for 3 plans.'), did('Led a team of 4.')],
     });
-    expect(block).toBe(
-      [
-        'Asha Sample, for Senior Product Manager at Tidewater Pay',
-        '',
-        'Why I could fit:',
-        '• The job asks: “Run pricing for new payment methods”',
-        '  I did: “Ran the pricing test.” (Senior Product Manager, Lantern Labs)',
-        '• The job asks: “Know SQL”',
-        '  I have: SQL, in my skills',
-        '',
-        'The job: https://jobs.tidewater.example/spm',
-      ].join('\n'),
+    expect(forwardMessage('Priya', block)).toBe(
+      'Hi Priya, I’d like to apply for the Senior Product Manager role at Tidewater Pay. ' +
+        'At Harbour Works I ran the pricing test for 3 plans. ' +
+        'Could you pass this on to whoever is hiring for it? https://jobs.tidewater.example/spm',
     );
-    expect(forwardMessage('Priya', block)).toMatch(/^Hi Priya, would you pass this on/);
   });
-  it('claims nothing when nothing lines up', () => {
-    const block = forwardBlock({ ...base, reasons: [], link: null });
-    expect(block).not.toContain('fit');
-    expect(block).toContain('My latest job: Senior Product Manager, Lantern Labs');
-    expect(block).toContain('The job is posted on Rolish.');
-    expect(forwardBlock({ ...base, reasons: [], latest: null })).not.toContain('latest');
+  it('takes the proof from the newest job when no line of the posting is answered', () => {
+    const latest = {
+      ...base.latest,
+      highlights: ['Responsible for pricing', 'Shipped UPI refunds'],
+    };
+    expect(forwardBlock({ ...base, reasons: [], latest })).toContain(
+      'At Lantern Labs I shipped UPI refunds.',
+    );
+  });
+  it('never bends a line that does not say what they did, nor quotes a long one', () => {
+    for (const text of [
+      'Responsible for pricing',
+      'Need based pricing work',
+      'Leads pricing',
+      `Ran ${'a very long test '.repeat(12)}`,
+      'Ran a test. Then left',
+    ]) {
+      expect(forwardBlock({ ...base, reasons: [did(text)] })).toContain(
+        'My latest job is Product Manager at Lantern Labs.',
+      );
+    }
+  });
+  it('claims nothing without a profile line, and says where a job without a page is', () => {
+    expect(forwardBlock({ ...base, reasons: [], link: null, latest: null })).toBe(
+      'I’d like to apply for the Senior Product Manager role at Tidewater Pay, which is posted on Rolish. ' +
+        'Could you pass this on to whoever is hiring for it?',
+    );
   });
 });
 

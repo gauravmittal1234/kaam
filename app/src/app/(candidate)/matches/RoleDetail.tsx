@@ -37,6 +37,7 @@ import {
   MoreMenu,
   NotForMeButton,
   ReasonList,
+  RouteNote,
   SaveButton,
 } from '@/modules/matching/components';
 import { descriptionBlocks } from '@/lib/description-blocks';
@@ -46,6 +47,7 @@ import { getPayView } from '@/modules/pay';
 import { PayCard } from '@/modules/pay/components';
 import { getPitchIdsForRoles, isPitchDraftingOn } from '@/modules/pitch';
 import { StartPitchButton } from '@/modules/pitch/components';
+import { getPitchRoute } from '@/modules/pitch-routes';
 import { findPrepIdForRole, isPrepOn } from '@/modules/prep';
 import { PrepareForRoleButton } from '@/modules/prep/components';
 import { getConfirmedProfile } from '@/modules/profile';
@@ -57,10 +59,8 @@ import { WhoAnswers } from './WhoAnswers';
 import { WordIn } from './WordIn';
 import own from './role.module.css';
 
-/** Up to about this many letters, a posting is much shorter than the reasons are. */
+/** Up to about this many letters, a posting leaves room under it for the people. */
 const SHORT_POSTING = 900;
-/** The strongest come first; the rest are one press away. */
-const FITS_SHOWN = 3;
 /** What the job is, and what is done in it. */
 const OPEN_SECTIONS = 2;
 const BOARD_NAME = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' } as const;
@@ -119,6 +119,9 @@ export async function RoleDetail({
     : [];
   const canPitch =
     pitchId !== null || (role.isOpen && Boolean(standing?.mayBeWrittenTo) && isPitchDraftingOn());
+  // How a pitch can go out, before one is started. The pitch itself says it afterwards.
+  const route =
+    canPitch && pitchId === null ? await getPitchRoute(userId, role.id, { now: new Date() }) : null;
   const applyHost = hostOfLink(role.applyUrl);
   const applyLink =
     appliesHere || !role.applyUrl ? null : (
@@ -199,7 +202,7 @@ export async function RoleDetail({
           </div>
         ) : null}
       </dl>
-      <Popover label="Where this comes from">
+      <Popover label="Where this comes from" isAtEnd>
         <ul className={styles.factSources} data-testid="fact-sources">
           <li>
             {isAdded
@@ -394,6 +397,7 @@ export async function RoleDetail({
         </div>
         {actions}
       </div>
+      {route ? <RouteNote route={route} /> : null}
       {pitchButton ? <TipSlot id="job-pitch" /> : null}
       {scale && !inPane ? (
         <div className={own.scale}>
@@ -448,8 +452,9 @@ export async function RoleDetail({
       ) : null}
     </>
   );
-  // On a phone the pairs say it. What is missing or outside is never folded away.
-  const isCalm = pairs.length > 0 && gaps.length === 0;
+  // The pairs say it. What else counts is one press away; what is missing or outside never is.
+  const hasPairs = pairs.length > 0;
+  const isCalm = hasPairs && gaps.length === 0;
   const tail = (
     <>
       <div className={own.reasons} data-rest={(isCalm && outside.length === 0) || undefined}>
@@ -458,17 +463,9 @@ export async function RoleDetail({
             <ReasonList reasons={outside} />
           </Reasons>
         ) : null}
-        <Reasons id="why-fits" title="Why it matches" isRest={pairs.length > 0}>
+        <Reasons id="why-fits" title="Also in your favour" isRest={hasPairs} isPlain={!hasPairs}>
           {fits.length > 0 ? (
-            <>
-              <ReasonList reasons={fits.slice(0, FITS_SHOWN)} />
-              {fits.length > FITS_SHOWN ? (
-                <details className={own.moreFits}>
-                  <summary>{fits.length - FITS_SHOWN} more</summary>
-                  <ReasonList reasons={fits.slice(FITS_SHOWN)} />
-                </details>
-              ) : null}
-            </>
+            <ReasonList reasons={fits} />
           ) : (
             <p className={styles.small}>Nothing we compared lines up with this role.</p>
           )}
@@ -488,7 +485,7 @@ export async function RoleDetail({
         </Reasons>
       </div>
       {match.aiNote ? (
-        <div className={own.ai} data-rest={pairs.length > 0 || undefined}>
+        <div className={own.ai} data-rest={hasPairs || undefined}>
           <div className={styles.aiNote} data-testid="ai-note">
             <p>{match.aiNote}</p>
             <small>
@@ -514,9 +511,9 @@ export async function RoleDetail({
           </Popover>
         }
       />
-      {pairs.length > 0 ? <Pairs pairs={pairs} /> : null}
-      {pairs.length > 0 ? (
-        <PhoneFold label="See all the reasons" openLabel="Show fewer reasons">
+      {hasPairs ? <Pairs pairs={pairs} /> : null}
+      {hasPairs ? (
+        <PhoneFold isEverywhere label="See all the reasons" openLabel="Show fewer reasons">
           {tail}
         </PhoneFold>
       ) : (
@@ -615,25 +612,12 @@ export async function RoleDetail({
     <>
       {hero}
       {apply}
-      {isShort ? (
-        // Too little text to stand beside the reasons: it shares a row with the people instead.
-        <>
-          {whyYou}
-          <div className={own.two} data-short>
-            {posting}
-            {people}
-          </div>
-        </>
-      ) : (
-        // What they ask for and what the candidate has, side by side.
-        <div className={own.two}>
-          <div>
-            {whyYou}
-            {people}
-          </div>
-          <div>{posting}</div>
-        </div>
-      )}
+      {/* What the candidate has and what is asked for, side by side; on a phone, one after the other. */}
+      <div className={own.two} data-short={isShort || undefined}>
+        {whyYou}
+        {posting}
+        {people}
+      </div>
       {pitchButton ? <ActionBar isPhoneOnly>{pitchButton}</ActionBar> : null}
     </>
   );
@@ -643,17 +627,22 @@ function Reasons({
   id,
   title,
   isRest,
+  isPlain,
   children,
 }: {
   id: string;
   title: string;
+  /** The heading over it says enough to the eye. */
+  isPlain?: boolean;
   /** Behind the press on a phone. */
   isRest?: boolean;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} data-rest={isRest || undefined}>
-      <h3 id={id}>{title}</h3>
+      <h3 id={id} className={isPlain ? 'visually-hidden' : undefined}>
+        {title}
+      </h3>
       {children}
     </section>
   );

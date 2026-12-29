@@ -104,11 +104,11 @@ export function ConnectionNote({
       <TextAreaField
         name={`note-${target.id}`}
         label={`Your note to ${target.firstName}`}
-        rows={kind === 'forward' ? 12 : 6}
+        rows={6}
         maxLength={2500}
         hint={
           kind === 'forward'
-            ? 'The reasons are lines from the posting and from your profile. Change anything you like.'
+            ? 'What you did is a line from your profile. Change anything you like.'
             : undefined
         }
         value={text}
@@ -116,7 +116,7 @@ export function ConnectionNote({
       />
       <div className={styles.noteFoot}>
         <Button
-          variant="primary"
+          variant={url ? 'primary' : undefined}
           onClick={copyAndOpen}
           disabled={!text.trim()}
           data-testid="copy-open-linkedin"
@@ -124,7 +124,13 @@ export function ConnectionNote({
           {url ? 'Copy message and open LinkedIn' : 'Copy message'}
           <Icon name={url ? 'external' : 'copy'} size="sm" />
         </Button>
-        <Button onClick={openWhatsApp} disabled={!text.trim()} data-testid="note-whatsapp">
+        <Button
+          variant={url ? undefined : 'primary'}
+          onClick={openWhatsApp}
+          disabled={!text.trim()}
+          className={styles.noteWide}
+          data-testid="note-whatsapp"
+        >
           Open WhatsApp
           <Icon name="external" size="sm" />
         </Button>
@@ -133,6 +139,18 @@ export function ConnectionNote({
       <p role="status" className={styles.noteDone} hidden={!note}>
         {note}
       </p>
+      {/* On a phone the next thing to do is at the foot, in place of what the page has there. */}
+      <div className={styles.notePin} data-note-pin>
+        <Button
+          variant="primary"
+          onClick={openWhatsApp}
+          disabled={!text.trim()}
+          data-testid="note-whatsapp-pinned"
+        >
+          Open WhatsApp
+          <Icon name="external" size="sm" />
+        </Button>
+      </div>
     </div>
   );
 }
