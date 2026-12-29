@@ -91,6 +91,8 @@ export function StartAtEnd() {
       if (isFollowing) toEnd();
     });
     resized.observe(part);
+    // What is in it can get longer after it opened, as when the letters arrive.
+    for (const child of part.children) resized.observe(child);
     part.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       written.disconnect();
