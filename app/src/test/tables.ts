@@ -53,6 +53,8 @@ export const APPLICATION_TABLES = [
   'insider_availability_changes',
   'insider_availability',
   'insider_profiles',
+  'plan_uses',
+  'plan_passes',
   'dev_payments',
   'payment_orders',
   'ledger_entries',

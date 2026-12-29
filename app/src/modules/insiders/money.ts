@@ -134,7 +134,7 @@ export async function correct(
  */
 export async function sendRefunds(now: Date): Promise<number> {
   let sent = 0;
-  for (const refund of await listRefundsToSend()) {
+  for (const refund of await listRefundsToSend('session')) {
     try {
       const session = await loadSession(sessionIdOf(refund.reference));
       if (!session?.chargeId) throw new Error('A refund has no charge to go back to.');

@@ -121,6 +121,10 @@ const schema = z.object({
   // The secret given to Razorpay with our notice address, /api/payments/razorpay/notice.
   RAZORPAY_WEBHOOK_SECRET: optionalString,
   PAYMENTS_LIVE: optionalString,
+  // The first day (in India, as 2027-02-01) of plans and passes: /plans and /hiring/plans.
+  // Unset, there are none: no page, no link and no monthly limit. Who joined before this day
+  // keeps what they had, so once plans are open it must not be moved later.
+  PLANS_OPEN_FROM: z.iso.date().optional(),
   STORAGE_ADAPTER: z.enum(['local']).default('local'),
   NOTIFY_ADAPTER: z.enum(['dev', 'webhook', 'resend']).optional(),
   // Where NOTIFY_ADAPTER=webhook posts notices, and the secret it presents.
@@ -252,6 +256,8 @@ export interface Config {
   razorpay:
     | { keyId: string; keySecret: string; webhookSecret: string | undefined; isLive: boolean }
     | undefined;
+  /** The first day of plans and passes in India ("2027-02-01"), or null: there are none. */
+  plansOpenFrom: string | null;
   emailFinderCreditsPerMonth: number;
   prepResearchPerDay: number;
   aiDollarsPerDay: number;
@@ -612,6 +618,7 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
             isLive: values.RAZORPAY_KEY_ID.startsWith('rzp_live_'),
           }
         : undefined,
+    plansOpenFrom: values.PLANS_OPEN_FROM ?? null,
     emailFinderCreditsPerMonth: values.EMAIL_FINDER_CREDITS_PER_MONTH,
     prepResearchPerDay: values.PREP_RESEARCH_PER_DAY,
     aiDollarsPerDay: values.AI_DOLLARS_PER_DAY,

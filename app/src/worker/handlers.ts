@@ -42,6 +42,8 @@ import '@/modules/picks/account';
 import '@/modules/reminders/account';
 import '@/modules/reminders/jobs';
 import '@/modules/pitch/account';
+import '@/modules/plans/account';
+import '@/modules/plans/jobs';
 import '@/modules/prep/account';
 import '@/modules/profile/account';
 import '@/modules/resumes/account';

@@ -2,7 +2,7 @@ import { enqueueUnique } from '@/lib/jobs/queue';
 import { getLogger } from '@/lib/logger';
 import { getPorts } from '@/ports/registry';
 import { checkPayment, isPaidElsewhere } from './booking';
-import { referenceOf, sessionIdOf } from './money';
+import { referenceOf } from './money';
 
 /** What reaches us from the payment service: the candidate coming back, and its own notices. */
 
@@ -33,17 +33,27 @@ export async function finishReturn(
   return 'checking';
 }
 
-/** False when the notice is not signed by the payment service. */
-export async function acceptPaymentNotice(rawBody: string, signature: string): Promise<boolean> {
+/**
+ * False when the notice is not signed by the payment service. `others` are the other things paid
+ * for through it, by the first word of their reference: each gets the number after it.
+ */
+export async function acceptPaymentNotice(
+  rawBody: string,
+  signature: string,
+  others: Record<string, (id: number) => Promise<unknown>> = {},
+): Promise<boolean> {
   if (!isPaidElsewhere()) return false;
   const notice = await getPorts().payments.readNotice(rawBody, signature);
   if (!notice) return false;
-  const sessionId = notice.reference ? sessionIdOf(notice.reference) : null;
+  const { reference } = notice;
+  const [about = '', id] = reference?.split(':') ?? [];
   if (notice.isRefundFailure) {
     // The money is owed and is not on its way. A person has to look in the payment dashboard.
-    getLogger().error('payments.refund_failed', { sessionId });
-  } else if (sessionId) {
-    await lookLater(sessionId);
+    getLogger().error('payments.refund_failed', { reference });
+  } else if (about === 'session') {
+    await lookLater(Number(id));
+  } else {
+    await others[about]?.(Number(id));
   }
   return true;
 }

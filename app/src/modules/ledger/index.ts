@@ -19,13 +19,13 @@ import {
  * positive, and what we owe (`insider_payable`, `refunds_due`, `unearned`) is negative.
  */
 export type LedgerAccount =
-  /** Taken from candidates and not given back: held by the payment service. */
+  /** Taken from buyers and not given back: held by the payment service. */
   | 'gateway'
-  /** Paid for a session that has not happened yet. */
+  /** Paid for a session that has not happened yet, or a pass that has not ended. */
   | 'unearned'
   /** Earned by Rolish as the seller. */
   | 'revenue'
-  /** Owed back to candidates and not yet handed to the payment service. */
+  /** Owed back to buyers and not yet handed to the payment service. */
   | 'refunds_due'
   /** What insiders' payouts cost Rolish. */
   | 'insider_cost'
@@ -112,11 +112,15 @@ export async function ledgerTotals(): Promise<{ sumPaise: number; unbalanced: nu
   return loadTotals();
 }
 
-/** Refunds that were decided and not yet handed to the payment service, oldest first. */
+/**
+ * Refunds that were decided and not yet handed to the payment service, oldest first. `about` is
+ * the first word of their references: "session" or "pass".
+ */
 export async function listRefundsToSend(
+  about: string,
   limit = 50,
 ): Promise<{ transactionId: number; reference: string; amountPaise: number }[]> {
-  return loadRefundsToSend(limit);
+  return loadRefundsToSend(about, limit);
 }
 
 /** Record that the payment service took a refund. `transactionId` is the one that decided it. */

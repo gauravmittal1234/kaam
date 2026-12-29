@@ -12,8 +12,8 @@ import {
   sayAbsentAction,
   setMeetingLinkAction,
 } from '@/app/actions/insiders';
+import { leaveFor } from '@/components/forms/leave-for';
 import { Button, Dialog, Field, Fieldset, TextAreaField } from '@/components/ui';
-import type { Checkout } from '@/ports/payments';
 import {
   CANDIDATE_TERMS,
   COMMENT_MAX,
@@ -34,22 +34,6 @@ function Problem({ error }: { error: string | null }) {
       {error}
     </p>
   ) : null;
-}
-
-/** Leave for the payment page. It only takes a posted form, so one is made and sent. */
-function leaveFor({ action, fields }: Checkout): void {
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = action;
-  for (const [name, value] of Object.entries(fields)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
-    input.value = value;
-    form.append(input);
-  }
-  document.body.append(form);
-  form.submit();
 }
 
 export function PayPanel({
