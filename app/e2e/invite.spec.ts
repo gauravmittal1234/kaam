@@ -31,12 +31,14 @@ test('ask for an invite, confirm it by a press, and take it back', async ({ page
   await expectNoSidewaysScroll(page);
 
   const ask = page.getByRole('button', { name: 'Ask for an invite' });
-  await page.getByLabel('Email').fill('asha@');
+  await page.getByRole('textbox', { name: 'Email' }).fill('asha@');
   await page.getByRole('checkbox').check();
   await ask.click();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('email address');
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
+    'Enter an email like name@company.com.',
+  );
   // The problem goes away with the next letter, and what was chosen stays.
-  await page.getByLabel('Email').fill(email);
+  await page.getByRole('textbox', { name: 'Email' }).fill(email);
   await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
   await expect(page.getByRole('radio', { name: /Hiring/ })).toBeChecked();
   await page.getByRole('checkbox').uncheck();
@@ -62,7 +64,7 @@ test('the way to remove an address answers alike for one nobody gave', async ({ 
   await page.goto('/invite');
   await page.getByRole('link', { name: 'Remove my address' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Remove my address' })).toBeVisible();
-  await page.getByLabel('Email').fill(fictionalEmail('nobody'));
+  await page.getByRole('textbox', { name: 'Email' }).fill(fictionalEmail('nobody'));
   await page.getByRole('button', { name: 'Send me the link' }).click();
   await expect(page.getByRole('main')).toContainText('If we hold');
   await expectNoSidewaysScroll(page);
