@@ -31,6 +31,7 @@ export async function HiringFrame({ children }: { children: ReactNode }) {
             badge: waiting?.applicants,
             badgeLabel: 'waiting for you',
           },
+          { href: '/hiring/people', label: 'Find people', icon: 'search' },
           {
             href: '/hiring/messages',
             label: 'Messages',

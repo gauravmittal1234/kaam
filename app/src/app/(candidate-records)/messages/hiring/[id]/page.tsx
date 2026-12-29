@@ -7,6 +7,7 @@ import { getOwnThread, listOwnApplications, threadsOf } from '@/modules/hiring';
 import { OwnThreadView } from '@/modules/hiring/components';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
+import { listOwnInvitations } from '@/modules/people';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,18 +41,22 @@ export default async function HiringThreadPage(props: Props) {
   const user = await requirePageUser('candidate');
   const thread = await loadFrom(props);
   if (!thread) notFound();
-  const [conversations, applications] = await Promise.all([
+  const [conversations, applications, invitations] = await Promise.all([
     listConversations(user.id),
     listOwnApplications(user.id),
+    listOwnInvitations(user.id),
   ]);
   const threads = threadsOf(applications, thread.applicationId);
-  const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
+  const logos = await getCompanyLogos(
+    [...conversations, ...threads, ...invitations].map((item) => item.companyId),
+  );
   const own = applications.find((item) => item.applicationId === thread.applicationId);
   const logo = own ? logos.get(own.companyId) : undefined;
   return (
     <MessagesFrame
       conversations={conversations}
       threads={threads}
+      invitations={invitations}
       current={`/messages/hiring/${thread.applicationId}`}
       logos={logos}
     >

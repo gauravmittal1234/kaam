@@ -1,0 +1,278 @@
+/* Being found: the switch and whom it is hidden from, beside exactly what is shown. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: 24px;
+}
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.block {
+  padding: 24px;
+}
+.block h2 {
+  font: var(--t-section);
+}
+.sub {
+  margin: 4px 0 16px;
+  color: var(--mute);
+}
+.main .switch b {
+  font: var(--t-section);
+}
+.switch {
+  composes: remote from '../../profile/components/preferences.module.css';
+}
+.switch small {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.main[data-on] .switch small {
+  color: var(--green);
+}
+.noProfile {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.figures {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.figures > div {
+  flex: 1 1 110px;
+  display: flex;
+  flex-direction: column-reverse;
+}
+.figures dt {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.figures dd {
+  margin: 0;
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+}
+
+/* ---- whom it is hidden from ---- */
+.hidden {
+  display: grid;
+  gap: 16px;
+}
+.companies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.companies li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+.companies svg {
+  flex: none;
+  color: var(--mute);
+}
+.companies span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.companies small {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.earlier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.earlier p {
+  flex: 1 0 100%;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.earlier button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.earlier button:hover {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+
+/* ---- the preview ---- */
+.preview {
+  overflow: hidden;
+}
+.paper {
+  padding: 24px 32px 32px;
+}
+.option {
+  padding: 16px 32px;
+  border-top: 1px solid var(--line);
+}
+.never {
+  padding: 20px 32px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--tint);
+}
+.never h3 {
+  font: var(--t-label);
+}
+.never ul {
+  list-style: none;
+  margin: 10px 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+.never li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink2);
+}
+.never svg {
+  flex: none;
+  color: var(--mute);
+}
+
+/* ---- one invitation, on Messages ---- */
+.ask {
+  display: grid;
+  gap: 12px;
+}
+.ask > p {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.answers > :last-child {
+  margin-left: auto;
+}
+.reasons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 4px;
+}
+.reasons label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.role {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border-radius: var(--r-lg);
+  background: var(--ind-soft);
+}
+.role > div {
+  flex: 1;
+  min-width: 0;
+}
+.role b {
+  display: block;
+  font: var(--t-row);
+}
+.role span {
+  color: var(--ink2);
+}
+@media (max-width: 960px) {
+  .page,
+  .side {
+    display: contents;
+  }
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  /* The switch, what it shows, and then whom it is hidden from. */
+  .side > :first-child {
+    order: 1;
+  }
+  .preview {
+    order: 2;
+  }
+  .side > :last-child {
+    order: 3;
+  }
+}
+@media (max-width: 640px) {
+  .block,
+  .paper,
+  .option,
+  .never {
+    padding-left: var(--pad);
+    padding-right: var(--pad);
+  }
+  .never ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .earlier button {
+    min-height: 44px;
+  }
+}
+.role a {
+  flex: none;
+  padding: 10px 0;
+  font: var(--t-label);
+  color: var(--ind);
+}
+.role > svg {
+  flex: none;
+  color: var(--ind);
+}
+.closed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink2);
+}
+.closed svg {
+  flex: none;
+  color: var(--mute);
+}
+.after {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}

@@ -1,0 +1,359 @@
+/* Finding people, inviting them, and the invitations that went out. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.bar h1 {
+  font: var(--t-page);
+  letter-spacing: -0.02em;
+}
+.small {
+  font: var(--t-meta);
+  color: var(--mute);
+  text-wrap: pretty;
+}
+
+/* ---- narrowing ---- */
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.role {
+  flex: 1 1 240px;
+  min-width: 0;
+  height: var(--ctl);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--ind);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.role > span {
+  flex: none;
+  padding-left: 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.role select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 32px 0 8px;
+  border: 0;
+  background-color: transparent;
+  font: var(--t-label);
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.picks {
+  display: flex;
+  gap: 8px;
+}
+.picks > div {
+  width: 160px;
+}
+/* The choice says what it is about: its name is only heard. */
+.picks label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.picks select {
+  text-overflow: ellipsis;
+}
+.picks select[data-on] {
+  border-color: var(--ind);
+  background-color: var(--ind-soft);
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.more {
+  display: none;
+  flex: none;
+}
+.more b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--ind);
+  color: #fff;
+  font: 600 12px/20px var(--body);
+  text-align: center;
+}
+.must {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.must > span {
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.must button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font: var(--t-meta);
+  color: var(--ink2);
+  transition: background-color var(--fast);
+}
+.must button:hover {
+  border-color: var(--control);
+}
+.must button[aria-pressed='true'] {
+  border-color: var(--ind);
+  background: var(--ind-soft);
+  color: var(--ind-press);
+  font-weight: 600;
+}
+.found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.found b {
+  color: var(--ink);
+}
+.found button {
+  padding: 4px 0;
+  font-weight: 600;
+  color: var(--ind);
+}
+.found[data-busy] {
+  opacity: 0.6;
+}
+.sheet {
+  display: grid;
+  gap: 20px;
+}
+
+/* ---- the list and the person beside it ---- */
+.facts,
+.has {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.facts {
+  color: var(--ink);
+}
+.has {
+  color: var(--mute);
+}
+.cut {
+  padding: 16px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.private {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.pane {
+  max-width: 720px;
+  padding: 28px 32px 40px;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 16px 32px;
+}
+.foot > p {
+  flex: 1 1 200px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+.limit {
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+}
+.who h2 {
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+.who p {
+  grid-row: 2;
+  color: var(--mute);
+}
+.who > :last-child {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.talk {
+  display: grid;
+  align-content: end;
+  min-height: 100%;
+}
+
+/* ---- the note ---- */
+.invite {
+  display: grid;
+  gap: 16px;
+}
+.invite dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.invite dl > div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+.invite dt {
+  color: var(--mute);
+}
+.invite dd {
+  margin: 0;
+  font-weight: 600;
+}
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.starters button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-full);
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+.starters button:hover {
+  background: var(--ind-soft);
+  color: var(--ind-press);
+}
+
+/* ---- nobody yet: what to do, and a sample of what comes ---- */
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  overflow: hidden;
+}
+.say {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  padding: 40px;
+}
+.say h2 {
+  font: 600 28px/36px var(--disp);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.say > p {
+  max-width: 46ch;
+  font: var(--t-read);
+  color: var(--ink2);
+}
+.say ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.say li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  color: var(--ink2);
+}
+.say li svg {
+  margin-top: 2px;
+  color: var(--ind);
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.example {
+  padding: 32px 40px 40px;
+  border-left: 1px solid var(--line);
+  background: var(--tint);
+}
+.example > p {
+  margin-bottom: 20px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
+@media (max-width: 1100px) {
+  .picks,
+  .wide {
+    display: none;
+  }
+  .more {
+    display: inline-flex;
+  }
+}
+@media (max-width: 960px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .say {
+    padding: 28px var(--pad);
+  }
+  .example {
+    padding: 24px var(--pad) 28px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 640px) {
+  .say h2 {
+    font: 600 24px/32px var(--disp);
+  }
+  .pane {
+    padding: 20px var(--pad) 28px;
+  }
+  .foot {
+    padding: 12px var(--pad);
+  }
+  .must button,
+  .found button,
+  .starters button {
+    min-height: 44px;
+  }
+  .role > span {
+    display: none;
+  }
+}

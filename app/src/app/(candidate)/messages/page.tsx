@@ -5,6 +5,7 @@ import { getCompanyLogos } from '@/modules/companies';
 import { listOwnApplications, threadsOf } from '@/modules/hiring';
 import { listConversations } from '@/modules/outreach';
 import { MessagesFrame } from '@/modules/outreach/components';
+import { listOwnInvitations } from '@/modules/people';
 import { getConfirmedProfile } from '@/modules/profile';
 import { SetUpLink } from '../SetUpLink';
 
@@ -13,13 +14,16 @@ export const dynamic = 'force-dynamic';
 
 export default async function MessagesPage() {
   const user = await requirePageUser('candidate');
-  const [conversations, applications] = await Promise.all([
+  const [conversations, applications, invitations] = await Promise.all([
     listConversations(user.id),
     listOwnApplications(user.id),
+    listOwnInvitations(user.id),
   ]);
   const threads = threadsOf(applications);
-  const logos = await getCompanyLogos([...conversations, ...threads].map((item) => item.companyId));
-  const isEmpty = conversations.length === 0 && threads.length === 0;
+  const logos = await getCompanyLogos(
+    [...conversations, ...threads, ...invitations].map((item) => item.companyId),
+  );
+  const isEmpty = conversations.length + threads.length + invitations.length === 0;
   // Without a profile there are no jobs to write to: the way starts one step before.
   const hasProfile = !isEmpty || (await getConfirmedProfile(user.id)) !== null;
   // The newest one that waits for an answer, and only then the newest.
@@ -32,6 +36,11 @@ export default async function MessagesPage() {
     ...threads.map((item) => ({
       href: `/messages/hiring/${item.applicationId}`,
       at: item.latest.at,
+      waits: item.needsAnswer,
+    })),
+    ...invitations.map((item) => ({
+      href: `/messages/invitations/${item.invitationId}`,
+      at: item.last.at,
       waits: item.needsAnswer,
     })),
   ].sort((a, b) => Number(b.waits) - Number(a.waits) || b.at.getTime() - a.at.getTime());
@@ -60,7 +69,13 @@ export default async function MessagesPage() {
           </EmptyState>
         </Card>
       ) : (
-        <MessagesFrame conversations={conversations} threads={threads} current={null} logos={logos}>
+        <MessagesFrame
+          invitations={invitations}
+          conversations={conversations}
+          threads={threads}
+          current={null}
+          logos={logos}
+        >
           <Card>
             {/* Seen for a moment on a wide screen; a phone shows only the list. */}
             <EmptyState

@@ -31,6 +31,7 @@ import {
   suspendInsider,
 } from '@/modules/insiders';
 import { formatPaise } from '@/modules/insiders/constants';
+import { settleInvitationReport } from '@/modules/people';
 import { allowPublicPage, BLOCK_REASONS, blockPublicPage } from '@/modules/public-pages';
 import {
   deleteWaitlistByEmail,
@@ -491,6 +492,25 @@ export async function deleteWaitlistByEmailAction(
     work: async ({ email }) => {
       await deleteWaitlistByEmail(email);
       return 'The entry with that address is deleted.';
+    },
+  });
+}
+
+// --- reported invitations --------------------------------------------------------
+
+export async function settleInvitationReportAction(
+  _previous: StaffFormState,
+  formData: FormData,
+): Promise<StaffFormState> {
+  return runDecision(z.object({ invitationId: id }), formData, {
+    entry: ({ invitationId }) => ({
+      action: 'invitation_report.settle',
+      subjectType: 'invitation',
+      subjectId: invitationId,
+    }),
+    work: async ({ invitationId }) => {
+      await settleInvitationReport(invitationId);
+      return `The report on invitation ${invitationId} is settled.`;
     },
   });
 }

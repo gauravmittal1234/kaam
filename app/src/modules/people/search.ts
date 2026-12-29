@@ -17,32 +17,12 @@ import { loadFindable, type FoundPerson } from './gate';
 import { peopleViews } from './schema';
 import { PEOPLE_SHOWN, type Fit, type PersonCard } from './types';
 
+import type { PeopleFilters } from './filters';
+
 /**
  * Searching the people who chose to be found, against one open role of the caller's company. The
  * company comes from the guard, the people from `gate.ts`, and what is shown of them from `card.ts`.
  */
-
-export interface PeopleFilters {
-  /** Kind of work they are open to. */
-  work: Engagement | null;
-  minYears: number | null;
-  city: string | null;
-  isRemote: boolean;
-  /** Only skills the role itself lists. */
-  skills: string[];
-  /** Of those who share it. */
-  maxNotice: number | null;
-}
-export const NO_FILTERS: PeopleFilters = {
-  work: null,
-  minYears: null,
-  city: null,
-  isRemote: false,
-  skills: [],
-  maxNotice: null,
-};
-export const isFiltered = (filters: PeopleFilters) =>
-  JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
 
 type Query = Record<string, string | string[] | undefined>;
 const one = (value: Query[string]) => (Array.isArray(value) ? value[0] : value);

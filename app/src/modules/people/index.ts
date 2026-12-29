@@ -19,13 +19,11 @@ export {
 } from './finding';
 export {
   findPeople,
-  isFiltered,
   isPersonKey,
   listSearchRoles,
   openPerson,
   peopleFiltersFrom,
   type FoundCard,
-  type PeopleFilters,
   type PeopleList,
 } from './search';
 export {
@@ -47,4 +45,5 @@ export {
   type SentInvitationDetail,
 } from './invitations';
 export { invitationReportsQueue, listInvitationReports, settleInvitationReport } from './staff';
+export { isFiltered, NO_FILTERS, peopleHref, type PeopleFilters } from './filters';
 export * from './types';
