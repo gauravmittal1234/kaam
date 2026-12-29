@@ -40,6 +40,15 @@ export const TOPIC_LABEL: Record<Topic, string> = {
   profile_review: 'A look at your profile',
   practice: 'Interview practice',
 };
+/** The same, in the fewest words: on something to press, or in a sentence. */
+export const TOPIC_SHORT: Record<Topic, string> = {
+  team: 'The team',
+  role: 'The role',
+  interview_process: 'How interviews run',
+  career: 'Growing there',
+  profile_review: 'Your profile',
+  practice: 'Interview practice',
+};
 
 export const LANGUAGES = [
   'en',

@@ -4,30 +4,26 @@ import {
   Avatar,
   Badge,
   ButtonLink,
-  Card,
   CompanyMark,
-  EmptyState,
   Icon,
   PageHeader,
   Stack,
   TabRow,
   type BadgeTone,
 } from '@/components/ui';
-import type { InsiderCard } from '../browse';
 import {
-  formatPaise,
-  LANGUAGE_LABEL,
   PAYMENTS_NOTE,
-  SESSION_KINDS,
   TOPIC_LABEL,
   type PaymentsMode,
   type SessionStatus,
   type Topic,
 } from '../constants';
-import { formatDate, formatTime, formatWhen, indiaDateOf } from '../schedule';
+import { formatDate, formatTime, indiaDateOf } from '../schedule';
 import type { SessionView } from '../sessions';
 import { InsiderFace } from './Face';
+import { ExampleCall } from './ExampleCall';
 import styles from './insiders.module.css';
+import meet from './meet.module.css';
 
 const TABS = [
   { href: '/network', label: 'Connections' },
@@ -81,32 +77,31 @@ export function NotOpenYet({ mode }: { mode: PaymentsMode }) {
   );
 }
 
-/** All there is to see for somebody with a link while booking is shut: one calm card. */
+/** All there is to see for somebody with a link while booking is shut: what a call will give. */
 export function InsidersClosed() {
   return (
     <Stack>
       <PageHeader back={{ href: '/network', label: 'Network' }} title="Insiders" />
-      <Card data-testid="booking-off">
-        <EmptyState
-          art="interview"
-          icon="people"
-          title="Insider calls are not open yet"
-          tall
-          action={
+      <section className={meet.pair} data-testid="booking-off" aria-labelledby="closed">
+        <div>
+          <h2 id="closed">Insider calls are not open yet</h2>
+          <p>
+            Later you can book a call with somebody who works where you want to work. For now, see
+            who you know there already.
+          </p>
+          <div className={meet.act}>
             <ButtonLink href="/network" variant="primary">
               Open your network
             </ButtonLink>
-          }
-        >
-          Later you can book a call with somebody who works where you want to work. For now, see who
-          you know there already.
-        </EmptyState>
-      </Card>
+          </div>
+        </div>
+        <ExampleCall />
+      </section>
     </Stack>
   );
 }
 
-/** One person who can be talked to: the whole card opens them. Also what an insider previews. */
+/** What candidates see of an insider, for the insider to look at. */
 export function PersonCard({
   insiderId = 0,
   firstName,
@@ -115,8 +110,6 @@ export function PersonCard({
   logo,
   about,
   topics,
-  href,
-  linkLabel,
   level: Title = 'h3',
   foot,
   ...rest
@@ -129,27 +122,17 @@ export function PersonCard({
   logo?: string | null;
   about?: string;
   topics: Topic[];
-  href?: string;
-  linkLabel?: string;
   level?: 'h2' | 'h3' | 'p';
   foot: ReactNode;
   'data-testid'?: string;
 }) {
   return (
-    <article className={styles.person} data-opens={href ? true : undefined} {...rest}>
+    <article className={styles.person} {...rest}>
       <div className={styles.personTop}>
         <InsiderFace id={insiderId} />
         {companyName ? <CompanyMark name={companyName} logo={logo} /> : null}
       </div>
-      <Title className={styles.personName}>
-        {href ? (
-          <Link href={href} aria-label={linkLabel}>
-            {firstName}
-          </Link>
-        ) : (
-          firstName
-        )}
-      </Title>
+      <Title className={styles.personName}>{firstName}</Title>
       <p className={styles.personRole}>{roleTitle}</p>
       {companyName ? <p className={styles.small}>{companyName}</p> : null}
       {about ? <p className={styles.personAbout}>{about}</p> : null}
@@ -163,65 +146,6 @@ export function PersonCard({
       ) : null}
       <div className={styles.personFoot}>{foot}</div>
     </article>
-  );
-}
-
-/** The price of the shortest session a person offers. */
-const cheapest = (minutes: number[]) =>
-  Math.min(
-    ...SESSION_KINDS.filter((kind) => minutes.includes(kind.minutes)).map(
-      (kind) => kind.pricePaise,
-    ),
-  );
-
-/** People to talk to, as cards: a row each on a phone. */
-export function InsiderGrid({
-  people,
-  logos,
-  isBookingOn,
-  label,
-}: {
-  people: InsiderCard[];
-  logos: ReadonlyMap<number, string>;
-  isBookingOn: boolean;
-  label?: string;
-}) {
-  return (
-    <ul className={styles.grid} aria-label={label}>
-      {people.map((insider) => (
-        <li key={insider.insiderId}>
-          <PersonCard
-            data-testid="insider-row"
-            insiderId={insider.insiderId}
-            firstName={insider.firstName}
-            roleTitle={insider.roleTitle}
-            companyName={insider.companyName}
-            logo={logos.get(insider.companyId) ?? null}
-            about={insider.about}
-            topics={insider.topics}
-            href={`/insiders/${insider.insiderId}`}
-            linkLabel={`${isBookingOn ? 'See times for' : 'See the profile of'} ${insider.firstName}, ${insider.companyName}`}
-            foot={
-              isBookingOn && insider.nextFree ? (
-                <>
-                  <span>
-                    <strong>{formatWhen(insider.nextFree)}</strong> <span>Next free, IST</span>
-                  </span>
-                  <span>
-                    <strong>{formatPaise(cheapest(insider.sessionMinutes))}</strong>{' '}
-                    <span>and up</span>
-                  </span>
-                </>
-              ) : (
-                <span>
-                  Speaks {insider.languages.map((language) => LANGUAGE_LABEL[language]).join(', ')}
-                </span>
-              )
-            }
-          />
-        </li>
-      ))}
-    </ul>
   );
 }
 

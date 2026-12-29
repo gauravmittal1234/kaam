@@ -98,6 +98,8 @@ export interface SessionView {
   pricePaise: number | null;
   /** For the insider. Null for the candidate. */
   payoutPaise: number | null;
+  /** It is over, and this candidate can still say how it went. */
+  canGiveFeedback: boolean;
 }
 
 export interface SessionDetail extends SessionView {
@@ -126,7 +128,6 @@ export interface SessionDetail extends SessionView {
   youSaidAbsent: boolean;
   /** The other person says you did not come. */
   otherSaidAbsent: boolean;
-  canGiveFeedback: boolean;
   hasFeedback: boolean;
   /** The other person said you did not come, and you can say that you did. */
   canObject: boolean;
@@ -142,7 +143,7 @@ export interface SessionDetail extends SessionView {
   settledPaise: number | null;
 }
 
-function toView(session: SessionRow, side: SessionSide): SessionView {
+function toView(session: SessionRow, side: SessionSide, now: Date): SessionView {
   return {
     sessionId: session.id,
     insiderId: session.insiderProfileId,
@@ -157,6 +158,7 @@ function toView(session: SessionRow, side: SessionSide): SessionView {
     endsAt: session.endsAt,
     pricePaise: side === 'candidate' ? session.pricePaise : null,
     payoutPaise: side === 'insider' ? session.payoutPaise : null,
+    canGiveFeedback: side === 'candidate' && !session.hasFeedback && isFeedbackOpen(session, now),
   };
 }
 
@@ -251,7 +253,7 @@ export async function getSession(
     : { refundPaise: 0, payoutPaise: 0 };
   const isLateCharge = session.status === 'expired' && session.chargeId !== null;
   return {
-    ...toView(session, side),
+    ...toView(session, side, now),
     ...linkFor(session, side, now),
     note: session.note,
     holdExpiresAt: session.status === 'held' ? session.holdExpiresAt : null,
@@ -271,7 +273,6 @@ export async function getSession(
     canSayAbsent: canClaimAbsence(session, now) && ownClaim === null,
     youSaidAbsent: ownClaim !== null,
     otherSaidAbsent: otherClaim !== null,
-    canGiveFeedback: isCandidate && !session.hasFeedback && isFeedbackOpen(session, now),
     hasFeedback: isCandidate && session.hasFeedback,
     canObject: canObject(session, side),
     youObjected: (isCandidate ? session.candidateObjectedAt : session.insiderObjectedAt) !== null,
@@ -316,8 +317,8 @@ export async function listSessions(
       (session.holdExpiresAt > now || session.paymentStartedAt !== null);
     if (session.status === 'held' && !isLiveHold) continue;
     const isComing = isLiveHold || (session.status === 'confirmed' && now < session.endsAt);
-    if (isComing) upcoming.unshift(toView(session, side));
-    else past.push(toView(session, side));
+    if (isComing) upcoming.unshift(toView(session, side, now));
+    else past.push(toView(session, side, now));
   }
   return { upcoming, past };
 }

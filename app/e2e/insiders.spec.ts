@@ -145,13 +145,14 @@ test.describe('Insider sessions', () => {
     await expect(candidate.getByTestId('payments-not-live')).toContainText(
       'Booking is not open yet',
     );
-    await candidate.locator('summary').filter({ hasText: 'Filter' }).click();
     await candidate
       .getByLabel('Company', { exact: true })
       .selectOption({ label: 'Tidewater Pay (fictional)' });
     await candidate.getByLabel('Only companies I have a match or pitch with').check();
-    await candidate.getByRole('button', { name: 'Show', exact: true }).click();
-    await expect(candidate).toHaveURL(/mine=1/);
+    // Each choice shows at once: there is nothing else to press.
+    await expect(candidate).toHaveURL(/companyId=\d+&mine=1/);
+    await candidate.getByRole('button', { name: 'The team', exact: true }).click();
+    await expect(candidate).toHaveURL(/topic=team/);
     const row = candidate
       .getByRole('region', { name: 'Where you have a match or pitch' })
       .getByTestId('insider-row')
@@ -165,9 +166,15 @@ test.describe('Insider sessions', () => {
     await expect(candidate.getByText('full refund').first()).toBeVisible();
     await pickDay(candidate);
     await candidate.getByRole('radio', { name: '11:00 am', exact: true }).check();
-    await candidate
-      .getByLabel('What do you want to talk about?')
-      .fill('How does the team plan its work?');
+    const note = candidate.getByLabel('What do you want to talk about?');
+    await note.fill('How does the team plan its work?');
+    // A question picked on the other side of the page goes on a line of its own.
+    const starter = candidate.getByRole('button', { name: 'What does a normal week look like?' });
+    await starter.click();
+    await expect(starter).toHaveAttribute('aria-pressed', 'true');
+    await expect(note).toHaveValue(
+      'How does the team plan its work?\nWhat does a normal week look like?',
+    );
     await expectNoSidewaysScroll(candidate);
     await candidate.getByRole('button', { name: 'Continue to payment' }).click();
 
@@ -343,6 +350,31 @@ test.describe('Insider sessions', () => {
     script('scripts/e2e-insiders.ts', 'took-place', id);
     await page.reload();
     await expect(page.getByTestId('session-outcome')).toHaveText('This session took place.');
+  });
+
+  test('a time picked on the list is picked on the page, and one that has gone is said', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    script('scripts/e2e-insiders.ts', 'people');
+    await signInAsNew(page, browser, baseURL!, 'picks');
+    await page.goto('/insiders');
+    const time = page
+      .getByRole('list', { name: /Free times with Leela/ })
+      .getByRole('link')
+      .nth(1);
+    const clock = await time.locator('b').innerText();
+    await time.click();
+    await expect(page.getByRole('radio', { name: clock, exact: true })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeEnabled();
+    await expectNoSidewaysScroll(page);
+
+    const url = new URL(page.url());
+    url.searchParams.set('at', '2020-01-01T10:00:00.000Z');
+    await page.goto(url.toString());
+    await expect(page.getByText('That time has gone. Pick another one.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
   });
 
   test('a hiring account has no way in', async ({ page, browser, baseURL }) => {
