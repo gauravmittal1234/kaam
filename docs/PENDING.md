@@ -8,7 +8,7 @@ Things the build cannot do without you. Add to this list during the build; do no
 2. **The name of who runs Rolish, as it may be shown publicly.** The contact address is decided: support@rolish.in, shown on the website from the next version (29 December). Somebody must read that mailbox. The privacy page and both assistant listings still wait for the name; reviews 18 and 19 named this the strongest reason to distrust the site.
 3. A lawyer's yes to the privacy page (`site/policies/privacy.md`). Ask also about placement-agency rules and paid plans (`docs/research/12-seo-strategy.md`).
 4. Switches that are off and can be opened by you: `CHECK_ENABLED` ("Is this job real?"), `PREVIEW_ENABLED` (open jobs without an account), `PREVIEW_RESUME_ENABLED` (after point 3). They are in `/etc/rolish/rolish.env` on the server.
-5. Google Search Console: one DNS record at GoDaddy, so that Google can be asked to read the site.
+5. Done on 29 December: rolish.in is confirmed in Google Search Console under gaurav@rolish.in, through the record that the Google mailbox already needed (do not delete it at GoDaddy), and the sitemap was sent. Its status said "Couldn't fetch" minutes later, before any visit: look again after a day or two.
 6. An accountant's look at the in-hand salary calculator before it is trusted by many.
 7. Decision 552: a candidate may write to a company that only they named, before anybody here has reviewed that company. Say if you want a review first.
 8. The list of recently funded startups needs a look every week, about 45 minutes (`docs/RAISED_LIST.md`). After 14 days the page says it is old.
