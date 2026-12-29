@@ -44,6 +44,8 @@ import {
 import { descriptionBlocks } from '@/lib/description-blocks';
 import { fewDetails, formatDay, isOldPosting, postedWhen } from '@/modules/matching/format';
 import { CompanyLink } from '@/modules/company-pages/components/CompanyLink';
+import { canHavePage, getPageForRole } from '@/modules/fit';
+import { MakePageButton } from '@/modules/fit/components';
 import { getCatalogue } from '@/modules/job-search';
 import { listConnectionsAtCompany } from '@/modules/network';
 import { getPayView } from '@/modules/pay';
@@ -311,6 +313,7 @@ export async function RoleDetail({
           text: 'They take applications on Rolish. Read your pitch, then apply with it.',
         }
       : null;
+  const jobPage = isScored ? await getPageForRole(userId, role.id) : null;
   const actions = (
     <div className={own.do}>
       <div className={own.actions}>
@@ -322,6 +325,9 @@ export async function RoleDetail({
         {isScored ? <SaveButton roleId={role.id} title={role.title} state={match.state} /> : null}
         <MoreMenu about={role.title}>
           {canPitch ? applyLink : null}
+          {isScored && (jobPage || (role.isOpen && canHavePage(role))) ? (
+            <MakePageButton roleId={role.id} pageId={jobPage?.id ?? null} />
+          ) : null}
           {prepId !== null || isPrepOn() ? (
             <PrepareForRoleButton
               roleId={role.id}
