@@ -26,6 +26,7 @@ import { overridePorts, resetPorts } from '@/ports/registry';
 import { fakeAudio } from '@/test/audio';
 import {
   addVerifiedHiringUser,
+  codeIn,
   expectNoCandidatePay,
   loadUser,
   type VerifiedHiring,
@@ -62,7 +63,12 @@ import {
 import { getHiringHome } from './inbox';
 import { postRole } from './roles';
 import { STAGE_NOTICES_PER_DAY } from './types';
-import { leaveCompany, markCompanyReviewed } from './verify';
+import {
+  confirmWorkEmailCode,
+  leaveCompany,
+  markCompanyReviewed,
+  requestWorkEmailCode,
+} from './verify';
 
 const NOW = new Date('2026-12-26T06:00:00Z');
 /** The hiring people had their work email checked before the pitch went. */
@@ -185,6 +191,23 @@ describe('a sent pitch becomes an application', () => {
     expect(await createApplicationForSentPitch(world.asha, world.pitchId)).toBeNull();
     expect(await runIntakeSweep({ now: new Date(NOW.getTime() + 120_000) })).toBe(0);
     expect(await applicationRows()).toEqual([]);
+  });
+
+  it('is still taken in when the work email is checked again after the pitch went', async () => {
+    await sendPitch(world, NOW);
+    await requestWorkEmailCode(
+      priya.user,
+      {
+        fullName: 'Priya Example',
+        jobTitle: 'Head of Product',
+        email: 'priya.hiring@tidewater.example',
+      },
+      { ip: null, now: new Date(NOW.getTime() + 30_000) },
+    );
+    const later = new Date(NOW.getTime() + 60_000);
+    await confirmWorkEmailCode(priya.user, codeIn(notices.at(-1)), { now: later });
+    await leaveCompany(ravi.actor);
+    expect(await runIntakeSweep({ now: later })).toBe(1);
   });
 
   it('is picked up by the worker’s recurring look, once', async () => {
