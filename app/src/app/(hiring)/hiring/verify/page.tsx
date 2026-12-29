@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getCompany, getCompanyLogos } from '@/modules/companies';
+import { getCompany, getCompanyLogos, OWN_FACT_CHOICES } from '@/modules/companies';
 import { getOwnRate } from '@/modules/answers';
 import { OwnRate } from '@/modules/answers/components';
 import { getHiringAccount, getHiringPageActor, listTeam } from '@/modules/hiring';
@@ -36,6 +36,7 @@ export default async function VerifyPage() {
               industry: company.facts.industry.value,
               fundingStage: company.facts.fundingStage.value,
               sizeBand: company.facts.sizeBand.value,
+              choices: OWN_FACT_CHOICES,
             }
           : null
       }

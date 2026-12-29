@@ -22,7 +22,6 @@ import {
   TextAreaField,
   useToast,
 } from '@/components/ui';
-import { COMPANY_SIZE_BANDS, FUNDING_STAGES, INDUSTRIES } from '@/modules/profile/types';
 import type { HiringAccount } from '../verify';
 import styles from './settings.module.css';
 
@@ -304,6 +303,7 @@ export interface OwnFacts {
   industry: string | null;
   fundingStage: string | null;
   sizeBand: string | null;
+  choices: Record<'industry' | 'fundingStage' | 'sizeBand', readonly string[]>;
 }
 
 /** What the company says about itself, and the facts Rolish may have wrong. */
@@ -317,9 +317,14 @@ export function EditCompany({ facts }: { facts: OwnFacts }) {
     setError(null);
   };
   const choices = [
-    { name: 'industry', label: 'Industry', list: INDUSTRIES, now: facts.industry },
-    { name: 'fundingStage', label: 'Funding', list: FUNDING_STAGES, now: facts.fundingStage },
-    { name: 'sizeBand', label: 'People', list: COMPANY_SIZE_BANDS, now: facts.sizeBand },
+    { name: 'industry', label: 'Industry', list: facts.choices.industry, now: facts.industry },
+    {
+      name: 'fundingStage',
+      label: 'Funding',
+      list: facts.choices.fundingStage,
+      now: facts.fundingStage,
+    },
+    { name: 'sizeBand', label: 'People', list: facts.choices.sizeBand, now: facts.sizeBand },
   ];
   return (
     <>

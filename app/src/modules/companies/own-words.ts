@@ -11,6 +11,13 @@ export const ABOUT_LIMIT = 300;
 /** Where a fact came from when the company's own people gave it. */
 export const OWN_TEAM_SOURCE = 'Added by the company’s own hiring team';
 
+/** What each fact can be, for the form it is chosen in. */
+export const OWN_FACT_CHOICES = {
+  industry: INDUSTRIES,
+  fundingStage: FUNDING_STAGES,
+  sizeBand: COMPANY_SIZE_BANDS,
+} as const;
+
 const emptyToNull = (value: unknown) => (value === '' ? null : value);
 const ownFactsSchema = z.object({
   about: z
