@@ -47,6 +47,19 @@
   font: 600 20px/28px var(--disp);
   outline: none;
 }
+.example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.example h2 {
+  font: var(--t-row);
+}
+.example > p {
+  margin-bottom: 8px;
+  font: var(--t-meta);
+  color: var(--mute);
+}
 .jobs {
   list-style: none;
   margin: 0;

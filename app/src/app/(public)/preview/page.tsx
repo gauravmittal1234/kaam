@@ -25,7 +25,7 @@ export default function PreviewPage() {
   if (!isPreviewOn()) notFound();
   return (
     <>
-      <TopBar appName={getConfig().appName} homeHref="/preview" />
+      <TopBar appName={getConfig().appName} homeHref="/preview" hasSignIn />
       <Shell>
         <PreviewForm
           cities={[...INDIA_CITIES].sort()}
