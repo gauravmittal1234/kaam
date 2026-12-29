@@ -82,8 +82,12 @@
   font: var(--t-label);
   color: var(--mute);
 }
-.asked input[type='text'] {
+.asked textarea {
   flex: 1 1 200px;
+  /* A long question is read whole. */
+  field-sizing: content;
+  resize: none;
+  padding: 9px 12px;
   min-width: 0;
   min-height: 44px;
   border: 0;
@@ -94,7 +98,7 @@
 .asked li:focus-within {
   background: var(--ind-soft);
 }
-.asked input[type='text']:focus {
+.asked textarea:focus {
   outline: 0;
 }
 .asked fieldset {
@@ -187,7 +191,11 @@
   font: var(--t-body);
 }
 .promises input[type='text'] {
-  flex: 1;
+  flex: 1 1 200px;
+}
+.promises input[type='date'] {
+  flex: none;
+  width: 160px;
 }
 .adds {
   display: flex;

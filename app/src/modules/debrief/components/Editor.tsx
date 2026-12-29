@@ -123,7 +123,7 @@ export function Editor({
       questions: [...form.questions, { key: (nextKey.current += 1), text: '', went: 'fine' }],
     });
     requestAnimationFrame(() =>
-      list.current?.querySelector<HTMLInputElement>('li:last-child input[type="text"]')?.focus(),
+      list.current?.querySelector<HTMLTextAreaElement>('li:last-child textarea')?.focus(),
     );
   }
   const addPromise = (isMine: boolean) =>
@@ -208,8 +208,8 @@ export function Editor({
           <ol className={styles.asked} ref={list}>
             {form.questions.map((each, index) => (
               <li key={each.key} data-went={each.text.trim() ? each.went : undefined}>
-                <input
-                  type="text"
+                <textarea
+                  rows={1}
                   aria-label={`Question ${index + 1}`}
                   placeholder="They asked"
                   maxLength={LIMITS.question}
