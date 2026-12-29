@@ -67,7 +67,7 @@ export function ApplicationView({
   /** The filled button that starts each of them, for when it is the next thing to do. */
   doors: Partial<Record<'interviews' | 'offer', ReactNode>>;
 }) {
-  const { applicationId, candidateName, stage, messages, notes, paged } = application;
+  const { applicationId, candidateName, stage, messages, declineNotes, notes, paged } = application;
   const path = `/hiring/applications/${applicationId}`;
   const isOlder = paged.messagesBefore !== undefined;
   // Only the newest page marks the thread as read: an older one does not show what is new.
@@ -85,10 +85,16 @@ export function ApplicationView({
       whenOpen: isUnread ? <ThreadSeenMarker applicationId={applicationId} side="hiring" /> : null,
       children: (
         <div data-testid="messages-card">
-          {messages.length > 0 || isOlder ? (
+          {messages.length > 0 || isOlder || declineNotes.length > 0 ? (
             <div className={styles.thread}>
               <Thread
                 messages={messages}
+                events={declineNotes.map(({ id, text, at }) => ({
+                  id: `d${id}`,
+                  text: 'Declined, with this line.',
+                  note: text,
+                  at,
+                }))}
                 mine="hiring"
                 path={path}
                 hasOlder={application.hasOlderMessages}

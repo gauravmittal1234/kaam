@@ -266,6 +266,8 @@ export async function insertStageEvent(
   stage: ApplicationStage,
   /** From when the candidate is shown it. A little ahead while the team can take it back. */
   at: Date,
+  /** The team's own line with a decline. */
+  note: string | null = null,
 ): Promise<number> {
   // One still held is behind this one: it is shown now, so they are always read in order.
   const now = new Date(Math.min(at.getTime(), Date.now()));
@@ -280,7 +282,7 @@ export async function insertStageEvent(
     );
   const [row] = await tx
     .insert(applicationEvents)
-    .values({ applicationId, kind: 'stage_changed', stage, occurredAt: at })
+    .values({ applicationId, kind: 'stage_changed', stage, note, occurredAt: at })
     .returning({ id: applicationEvents.id });
   if (!row) throw new Error('Event row was not created.');
   return row.id;
@@ -323,10 +325,30 @@ export async function hasStageEvent(
   return row !== undefined;
 }
 
+/** What the team wrote with a decline, newest last. Call only after the company check: this takes no company id. */
+export async function loadDeclineNotes(applicationId: number) {
+  return getDb()
+    .select({
+      id: applicationEvents.id,
+      text: sql<string>`${applicationEvents.note}`,
+      at: applicationEvents.occurredAt,
+    })
+    .from(applicationEvents)
+    .where(
+      and(eq(applicationEvents.applicationId, applicationId), isNotNull(applicationEvents.note)),
+    )
+    .orderBy(asc(applicationEvents.id))
+    .limit(20);
+}
+
 /** Whom to tell about a stage move that was held for a moment. Null when it was taken back. */
 export async function loadHeldNotice(eventId: number) {
   const [row] = await getDb()
-    .select({ candidateUserId: applications.candidateUserId, pitchId: applications.pitchId })
+    .select({
+      candidateUserId: applications.candidateUserId,
+      pitchId: applications.pitchId,
+      note: applicationEvents.note,
+    })
     .from(applicationEvents)
     .innerJoin(applications, eq(applications.id, applicationEvents.applicationId))
     .where(eq(applicationEvents.id, eventId))
@@ -837,6 +859,7 @@ export async function loadOwnEvents(userId: number, applicationIds: number[]) {
       id: applicationEvents.id,
       kind: applicationEvents.kind,
       stage: applicationEvents.stage,
+      note: applicationEvents.note,
       occurredAt: applicationEvents.occurredAt,
     })
     .from(applicationEvents)

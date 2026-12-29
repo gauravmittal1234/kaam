@@ -743,6 +743,7 @@ describe('what the hiring side sees', () => {
         'candidateName',
         'caseStudyBody',
         'caseStudyTitle',
+        'declineNotes',
         'emailBody',
         'emailSubject',
         // Only whether there are older notes and messages, and which page this is.
@@ -868,6 +869,59 @@ describe('the pipeline', () => {
       'The hiring team is not moving forward with your application.',
     );
     expect(JSON.stringify([own, notices])).not.toContain('budget');
+  });
+
+  it('carries a line of the team with a decline, to the app and the email, as it was typed', async () => {
+    const id = await sentApplication();
+    const line = 'Thank you.\n  <b>We enjoyed</b> your idea.';
+    const read = 'Thank you. <b>We enjoyed</b> your idea.';
+    await moveStage(priya.actor, id, 'not_moving_forward', { note: line });
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline.at(-1)).toMatchObject({
+      text: 'The hiring team is not moving forward with your application.',
+      teamLine: read,
+    });
+    expect(notices.at(-1)?.body).toContain(
+      `The hiring team is not moving forward with your application.\n\nThey wrote: “${read}”`,
+    );
+    // The team can look up what was said.
+    expect((await getApplication(ravi.actor, id))?.declineNotes).toMatchObject([{ text: read }]);
+  });
+
+  it('takes a line only with a decline, and only so long', async () => {
+    const id = await sentApplication();
+    for (const [stage, note] of [
+      ['shortlisted', 'Hello'],
+      ['not_moving_forward', 'x'.repeat(401)],
+      ['not_moving_forward', { text: 'no' }],
+    ] as const) {
+      await expect(moveStage(priya.actor, id, stage, { note })).rejects.toMatchObject({
+        code: 'validation',
+      });
+    }
+    await moveStage(priya.actor, id, 'not_moving_forward', { note: '  \n ' });
+    const own = await getOwnApplicationForPitch(world.asha, world.pitchId);
+    expect(own?.timeline.at(-1)?.teamLine).toBeNull();
+    expect(notices.at(-1)?.body).not.toContain('They wrote');
+  });
+
+  it('sends the line of a held decline with its email, and drops it when taken back', async () => {
+    const id = await sentApplication();
+    const event = async () =>
+      (
+        await getPool().query<{ payload: { eventId: number } }>(
+          `SELECT payload FROM jobs WHERE kind = 'hiring.stage_notice' ORDER BY id DESC LIMIT 1`,
+        )
+      ).rows[0]?.payload.eventId as number;
+    await moveStage(priya.actor, id, 'not_moving_forward', { isUndoable: true, note: 'First.' });
+    const first = await event();
+    await undoStageMove(priya.actor, id, { from: 'new', to: 'not_moving_forward' });
+    await sendHeldStageNotice(first);
+    expect(notices).toEqual([]);
+    expect((await getApplication(priya.actor, id))?.declineNotes).toEqual([]);
+    await moveStage(priya.actor, id, 'not_moving_forward', { isUndoable: true, note: 'Second.' });
+    await sendHeldStageNotice(await event());
+    expect(notices.at(-1)?.body).toContain('“Second.”');
   });
 
   describe('a move that can be taken back', () => {

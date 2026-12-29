@@ -154,6 +154,8 @@ export const applicationEvents = pgTable('application_events', {
   applicationId: integer('application_id').notNull(),
   kind: varchar('kind', { length: 16 }).$type<'received' | 'stage_changed'>().notNull(),
   stage: varchar('stage', { length: 20 }).$type<ApplicationStage>(),
+  /** What the team added for the candidate when it declined. */
+  note: varchar('note', { length: 400 }),
   occurredAt: ts('occurred_at').notNull().defaultNow(),
   createdAt: createdAt(),
 });

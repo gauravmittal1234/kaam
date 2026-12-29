@@ -36,6 +36,8 @@ export interface OwnApplicationEvent {
   text: string;
   /** The same, short and with the company's name: a line in Messages. */
   line: string;
+  /** What the team added in its own words when it declined. Untrusted: show as text only. */
+  teamLine: string | null;
   occurredAt: Date;
 }
 
@@ -129,6 +131,7 @@ async function own(
           event.kind === 'stage_changed' && event.stage && event.stage !== 'new'
             ? STAGE_LINE[event.stage](row.companyName)
             : RECEIVED_LINE[row.source](row.companyName),
+        teamLine: event.note,
         occurredAt: event.occurredAt,
       })),
       messageCount: messages?.total ?? 0,

@@ -34,7 +34,7 @@ export const CANDIDATE_VISIBLE_STAGES: ApplicationStage[] = [
 
 /**
  * What the candidate reads on their tracker for each stage. Neutral, and written by us:
- * never a hiring note, never a reason.
+ * never a private note, never a reason. A decline can carry a line of the team's own below it.
  */
 export const STAGE_NOTICE: Record<Exclude<ApplicationStage, 'new'>, string> = {
   shortlisted: 'The hiring team shortlisted your application.',
@@ -43,6 +43,16 @@ export const STAGE_NOTICE: Record<Exclude<ApplicationStage, 'new'>, string> = {
   hired: 'The hiring team marked this application as hired.',
   not_moving_forward: 'The hiring team is not moving forward with your application.',
 };
+
+/** What a hiring team may add in its own words when it declines. */
+export const DECLINE_NOTE_LIMIT = 400;
+/** Places to begin. Kind, true whoever it is for, and none of them says what was wrong. */
+export const DECLINE_STARTS = [
+  'Thank you for the time you put into this.',
+  'We enjoyed reading your idea.',
+  'We chose somebody else for this role.',
+  'Please write to us again for another role.',
+] as const;
 
 /** What the candidate is told, before it is told. Back to "New" is the one quiet move. */
 export const told = (stage: ApplicationStage): string =>

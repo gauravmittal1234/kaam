@@ -74,6 +74,7 @@ export function OwnApplicationCard({ application }: { application: OwnApplicatio
         {application.timeline.map((event) => (
           <li key={event.id}>
             <span>{event.text}</span>
+            {event.teamLine ? <q>{event.teamLine}</q> : null}
             <span className={styles.small}>{formatDayTime(event.occurredAt)}</span>
           </li>
         ))}
@@ -120,6 +121,7 @@ function eventsOf({ pitchId, stage, timeline }: OwnApplication): ThreadEvent[] {
     id: `e${event.id}`,
     text: `${event.line}.`,
     at: event.occurredAt,
+    note: event.teamLine,
     open:
       icon && index === timeline.length - 1
         ? { href: `/tracker/${pitchId}`, label: 'See it', icon }

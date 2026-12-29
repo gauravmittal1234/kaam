@@ -187,10 +187,11 @@ export async function setRoleOpenAction(roleId: unknown, isOpen: unknown): Promi
 export async function moveStageAction(
   applicationId: unknown,
   stage: unknown,
+  note?: unknown,
 ): Promise<ActionResult<{ move: StageMove }>> {
   return asVerifiedHiring('hiring.stage_failed', async (actor) => {
     const id = applicationIdOf(applicationId);
-    const move = await moveStage(actor, id, stage, { isUndoable: true });
+    const move = await moveStage(actor, id, stage, { isUndoable: true, note });
     refresh([`/hiring/applications/${id}`]);
     return { move };
   });
