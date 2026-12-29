@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LlmTextRequest } from '@/ports/llm';
+import { fitReadFrom } from './fit-responder';
 import { checkFrom, notesFrom } from './notetaker-responders';
 import { doorsShortFrom, practiceReviewFrom } from './practice-responders';
 
@@ -106,6 +107,7 @@ const specSchema = z.discriminatedUnion('$responder', [
   z.object({ $responder: z.literal('notetaker.check') }),
   z.object({ $responder: z.literal('practice.review') }),
   z.object({ $responder: z.literal('doors.shorten') }),
+  z.object({ $responder: z.literal('fit.read') }),
 ]);
 
 /** True for a fixture that names a responder instead of holding a fixed answer. */
@@ -122,6 +124,7 @@ export function responderFor(fixture: unknown): Responder {
   if (spec.data.$responder === 'notetaker.summary') return notesFrom;
   if (spec.data.$responder === 'notetaker.check') return checkFrom();
   if (spec.data.$responder === 'doors.shorten') return doorsShortFrom;
+  if (spec.data.$responder === 'fit.read') return fitReadFrom;
   if (spec.data.$responder === 'practice.review') return practiceReviewFrom;
   if (spec.data.$responder === 'pitch.claims') return claimsFrom(spec.data.evidence);
   if (spec.data.$responder === 'pitch.screen') return screenFrom({ claims: spec.data.claims });

@@ -1,0 +1,285 @@
+.make {
+  display: contents;
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+.sides {
+  display: none;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: var(--sp-6);
+}
+.seen {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  /* Rounded corners without a box that scrolls: the strip has to stick to the window. */
+  overflow: clip;
+  --fit-top: var(--nav-h);
+}
+.panel {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--sp-4));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-6);
+  max-height: calc(100dvh - var(--nav-h) - var(--sp-8));
+  padding-bottom: var(--sp-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.part {
+  width: 100%;
+}
+.part h2 {
+  margin: 0;
+  font: var(--t-section);
+}
+.help,
+.quiet {
+  margin: var(--sp-1) 0 0;
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.quiet {
+  margin: 0;
+}
+
+/* the asks */
+.asks {
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line2);
+}
+.ask {
+  border-bottom: 1px solid var(--line2);
+  scroll-margin: var(--sp-4);
+}
+.askHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--sp-3) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 14px/20px var(--body);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.askHead span::first-letter {
+  text-transform: uppercase;
+}
+.askHead:hover span {
+  color: var(--ind);
+}
+.askHead small {
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.askHead small[data-answer='proven'] {
+  color: var(--green);
+}
+.askBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-1) 0 var(--sp-5);
+}
+.proofs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.proofs p {
+  margin: 0;
+  font: var(--t-body);
+}
+.proofs small {
+  display: block;
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.problem {
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+/* what else is shown: one line, until it is changed */
+.also {
+  width: 100%;
+}
+.also summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+  list-style: none;
+}
+.also summary::before {
+  content: none;
+}
+.also summary b {
+  font: var(--t-section);
+}
+.also summary span {
+  grid-row: 2;
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.also summary::after {
+  content: 'Change';
+  color: var(--ind);
+  font: var(--t-label);
+}
+.also[open] summary::after {
+  content: 'Done';
+}
+
+/* ticks */
+.ticks {
+  display: flex;
+  flex-direction: column;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+.ticks label,
+.choose label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: var(--sp-2) 0;
+  font: var(--t-body);
+  cursor: pointer;
+}
+.ticks input,
+.choose input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ind);
+}
+.ticks small {
+  display: block;
+  color: var(--mute);
+  font: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.ticks label:has(:disabled),
+.choose label:has(:disabled) {
+  color: var(--mute);
+  cursor: default;
+}
+
+/* the link */
+.url {
+  margin: var(--sp-1) 0 var(--sp-3);
+  color: var(--ink2);
+  font: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.acts a {
+  font: var(--t-label);
+}
+.views {
+  margin-top: var(--sp-3);
+  color: var(--mute);
+  font: var(--t-meta);
+}
+.views summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.views p {
+  margin: var(--sp-1) 0 0;
+}
+
+/* choosing a proof */
+.choose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.choose p {
+  margin: 0;
+}
+.wanted {
+  font: 400 16px/24px var(--body);
+}
+.choose fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choose legend {
+  padding: 0 0 var(--sp-1);
+  font: var(--t-label);
+}
+.choose fieldset[data-kind='skills'] {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-6);
+}
+
+/* the list of pages */
+.when {
+  color: var(--mute);
+  font: var(--t-meta);
+}
+
+@media (max-width: 1100px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+@media (max-width: 960px) {
+  .sides {
+    display: block;
+  }
+  .work {
+    display: block;
+  }
+  .work[data-side='page'] .panel,
+  .work[data-side='edit'] .seen {
+    display: none;
+  }
+  .panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}

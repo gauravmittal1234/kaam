@@ -26,6 +26,7 @@ import '@/modules/waitlist/jobs';
 import '@/modules/assistant/account';
 import '@/modules/debrief/account';
 import '@/modules/doors/account';
+import '@/modules/fit/account';
 import '@/modules/funnel/account';
 import '@/modules/groups/account';
 import '@/modules/guide/account';
