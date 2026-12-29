@@ -619,3 +619,13 @@
 | 633 | While Rolish is private, staff can invite only addresses in `INVITED_EMAILS` | Nobody is told it is open and then refused | Yes |
 | 634 | With no exact fit, the open job search shows up to three nearest real jobs and says what differs | More useful than an empty page, and honest | Yes |
 | 635 | Compare pages start with the answer and five rows; the "not open yet" box comes after. That we make Rolish is said near the top | Readers came for the answer | Yes |
+| 636 | Pay for a year is typed in lakh everywhere, and the server refuses amounts that cannot be a year's pay | 48 went out as ₹48 a year | Yes |
+| 637 | An offer outside the posted range needs a tick, and every offer has a last look at what the candidate will read | Stops slips; still allowed | Yes |
+| 638 | An interview or open times must be kept or cancelled when an offer goes out, and the candidate is told | Two open questions at once confuse | Yes |
+| 639 | The candidate hears of a stage move after 12 seconds, so that Undo is real. A move that cancels an interview is told at once and has no Undo | A told decision cannot be untold | Yes, one constant |
+| 640 | A sign-in code from the last 24 hours on an acceptable work address counts as the work email check. The review of new companies stays | It is the same proof; asking twice loses people | Yes |
+| 641 | "Improve the role" shows only after 7 days, and never while the company is under review | It needs a true reason | Yes |
+| 642 | On site, hybrid or remote is shown to candidates for roles posted here | They need it to decide | Yes |
+| 643 | A hiring team sees the current job and years only from the resume that was sent; no years unless every job has dates | Nothing beyond what was shared, no guesses | Yes |
+| 644 | The resume PDF a hiring team downloads has no contact line | Contact details stay with the candidate | Yes |
+| 645 | A company's website can only be the domain of its checked work email | The domain decides the logo and who may join | With care |
